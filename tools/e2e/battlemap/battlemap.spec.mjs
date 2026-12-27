@@ -3,7 +3,7 @@
  * map declares on its navigation card. A capture tool arms the setup window and
  * a press on the group's own button, after a visit to another control, rests the
  * group at its off tool; the Country brush is drawn off, with its reason, on a
- * scene with no hex grid, opens its palette, and closing the palette puts the
+ * scene with no hex grid, opens its palette clear of the middle of the map, and closing the palette puts the
  * group back at rest; a grid change on the scene in view redraws the tools and
  * moves an open setup window's family, parity and units. Each scene card in the
  * navigation bar carries one icon for a Judge (none on a level row), a click on
@@ -22,6 +22,7 @@ const [HEX_ODD_COLUMNS, HEX_EVEN_COLUMNS] = [4, 5];
 const FLAG = "flags.acks-extras.battlemap";
 const SYSTEMS = ["delve", "journey", "settlement"];
 const MODES = ["square", "corners", "scale", "eraser"];
+/** @type {(key: string, data?: Record<string, string>) => string} */
 const B = (key, data) => label(`ACKS-BATTLEMAP.${key}`, data);
 
 /** A control button of the scene controls, the Battlemap group's among them. */
@@ -31,6 +32,8 @@ const group = (page) => control(page, "acksBattlemap");
 const tool = (page, name) => page.locator(`button[data-action="tool"][data-tool="${name}"]`);
 const assistant = (page) => page.locator('[id="acks-extras-battlemap"]');
 const palette = (page) => page.locator('[id="acks-extras-terrain-palette"]');
+/** @type {(page: import("@playwright/test").Page) => import("@playwright/test").Locator} */
+const mapModes = (page) => page.locator('[id="acks-extras-map-modes"]');
 /** The setup window's stop button, there only while a capture mode is armed. */
 const armedRow = (win) => win.locator('[data-action="disarm"]');
 const isOn = (button, on = true) => expect(button).toHaveAttribute("aria-pressed", String(on));
@@ -74,6 +77,7 @@ async function expanded(page, scene) {
   await expect(card(page, scene)).toBeVisible();
 }
 
+/** @type {(ledger: {create: (kind: string, data: object) => Promise<{id: string, uuid: string}>}, name: string, data?: object) => Promise<{id: string, uuid: string}>} */
 const makeScene = (ledger, name, data = {}) => ledger.create("Scene", { name: `${name} ${tagOf()}`, navigation: true, ownership: { default: OBSERVER }, ...data });
 
 test("each capture tool arms the setup window and a press on the group's button after another control arms nothing", { annotation: { type: "replaces", description: "test-battlemap-controls" } }, async ({ judge, ledger }) => {
@@ -137,6 +141,17 @@ test("the Country brush is off on a scene with no hex grid, and on a hex scene i
   await expect(palette(judge)).toBeVisible();
   await isOn(brush);
   await expect(hint).toHaveCount(0);
+
+  // The middle of the map stays free of Map setup, of the palette and of the map modes a layer opens beside them: a press there paints.
+  await expect(assistant(judge)).toBeVisible();
+  await palette(judge).locator('[data-action="pickLayer"][data-layer="territory"]').click();
+  await palette(judge).locator('[data-action="pickBrush"][data-brush="borderlands"]').click();
+  await expect(mapModes(judge)).toBeVisible();
+  const { width, height } = judge.viewportSize();
+  await judge.mouse.click(width / 2, height / 2);
+  await stored(judge, hex.uuid, "regions.0.flags.acks-extras.territory").toBe("borderlands");
+  await shut(mapModes(judge));
+  await palette(judge).locator('[data-action="pickLayer"][data-layer="terrain"]').click();
 
   // Escape puts the brush down and the group at rest, and leaves the palette open; a swatch arms it again.
   await judge.keyboard.press("Escape");

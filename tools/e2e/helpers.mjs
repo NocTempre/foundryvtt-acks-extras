@@ -5,9 +5,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect } from "@playwright/test";
+import { timed } from "./clients.mjs";
 import { ROOT } from "./env.mjs";
 import { windowMeasure } from "./shot.mjs";
 import { markOwn, ownPages, pageRefs, withoutRefs } from "../../scripts/importer/page-refs.mjs";
+import { resolveLevelValue } from "../../scripts/lib/vocab.mjs";
 
 let lang;
 /** The module's own words, flat keys and the few nested ones alike. */
@@ -34,6 +36,12 @@ export const tipWords = (text) => withoutRefs(markOwn(text, OWN_PAGES));
 /** @type {(text: string) => string} A text as a window draws it: each page it names is a link, and reads as the link's name. */
 export const drawnWords = (text) => pageRefs(text).toReversed().reduce((said, { start, end, label: name }) => said.slice(0, start) + name + said.slice(end), text);
 
+/** @type {(text: string) => string | RegExp} What finds a text on a card or in a dialog that names a page: as it is written, or with its pages drawn as links. A text that names none is itself. */
+export const pagedText = (text) => {
+  const drawn = drawnWords(text);
+  return drawn === text ? text : new RegExp([text, drawn].map((said) => said.split(/\s+/u).map((word) => RegExp.escape(word)).join(String.raw`\s+`)).join("|"), "iu");
+};
+
 /** @type {(text: string) => string} The pages a text names, as `data-pages` holds them on the figure whose tooltip named them. */
 export const tipPages = (text) => pageRefs(text).map((ref) => ref.name).join("; ");
 
@@ -45,17 +53,19 @@ export const tipsNamingPages = async (win) => {
 
 /** @type {(page: import("@playwright/test").Page, uuid: string) => Promise<import("@playwright/test").Locator>} Open the sheet of the document at `uuid` and answer its window. */
 export async function openSheet(page, uuid) {
+  // Another seat's document reaches this page a moment after it is made.
+  await page.waitForFunction(async (ref) => Boolean(await fromUuid(ref)), uuid);
   const id = await page.evaluate(async (ref) => {
     const doc = await fromUuid(ref);
     await doc.sheet.render({ force: true });
-    // One open already stays behind the windows opened since.
-    doc.sheet.bringToFront();
     return doc.sheet.id;
   }, uuid);
   const win = page.locator(`[id="${id}"]`);
   await expect(win).toBeVisible();
   // A part that waits for its imported tables stands as an outline until they are read.
   await expect(win.locator(".acks-extras-rules-pending")).toHaveCount(0, { timeout: 60_000 });
+  // One open already stays behind the windows opened since.
+  await pressTitle(win);
   return win;
 }
 
@@ -83,14 +93,22 @@ export async function drawnOut(win) {
   }).toBe(true);
 }
 
+/** @type {(control: import("@playwright/test").Locator, button?: "left" | "right") => Promise<void>} Press a control as a hand does, a greyed one too: it still takes a press, and Playwright alone would wait for it to come alive. */
+export async function pressIt(control, button = "left") {
+  await expect(control).toBeVisible();
+  // One window builds a large list and holds the page for about fifteen seconds.
+  await control.click({ button, timeout: 60_000, force: (await control.getAttribute("aria-disabled")) === "true" });
+}
+
 /** @type {(control: import("@playwright/test").Locator, button?: "left" | "right") => Promise<import("@playwright/test").Locator>} Press `control`, with the right button where asked, and answer the window it opens: the one frame its page did not hold before. Told by the frame and not by a count, since an answered window leaves its page a moment after the press. */
 export async function opens(control, button = "left") {
   const page = control.page();
+  // The window that holds the control may still be on its way, and is not the one it opens.
+  await expect(control).toBeVisible();
   await frames(page).evaluateAll((all) => {
     for (const el of all) el.dataset.e2eSeen = "";
   });
-  // One window builds a large list and holds the page for about fifteen seconds.
-  await control.click({ button, timeout: 60_000 });
+  await pressIt(control, button);
   const opened = page.locator(".application:has(> .window-header):not([data-e2e-seen])");
   await expect(opened).toHaveCount(1, { timeout: 60_000 });
   return page.locator(`[id="${await opened.getAttribute("id")}"]`);
@@ -143,7 +161,7 @@ export async function settingsMenus(page) {
 }
 
 /** A window's drag corner, which core marks by its class alone. */
-export const corner = (win) => win.locator(":scope > .window-resize-handle");
+export const corner = (/** @type {import("@playwright/test").Locator} */ win) => win.locator(":scope > .window-resize-handle");
 
 /** @type {(win: import("@playwright/test").Locator) => Promise<void>} A window without a frame has its close button alone and no corner, and moves by a free space of its page. */
 export async function loose(win) {
@@ -163,24 +181,29 @@ export async function loose(win) {
 /** @type {(win: import("@playwright/test").Locator) => Promise<void>} A settings menu keeps the frame where it shows what is in the world; each kind is checked by its own. */
 export const framedOrLoose = async (win) => ((await corner(win).count()) ? resizes : loose)(win);
 
-/** A window's drag corner is shown, nothing covers it, and a real pointer on it makes the window larger. */
+/** @typedef {{ x: number, y: number, width: number, height: number }} Box where something is drawn */
+
+/**
+ * A window's drag corner is shown, nothing covers it, and a real pointer on it makes the window larger.
+ * @param {import("@playwright/test").Locator} win
+ */
 export async function resizes(win) {
   const handle = corner(win);
   await expect(handle).toBeVisible();
   await handle.click({ trial: true });
-  const [was, at] = [await win.boundingBox(), await handle.boundingBox()];
+  const [was, at] = /** @type {[Box, Box]} */ ([await win.boundingBox(), await handle.boundingBox()]);
   const { mouse } = win.page();
   await mouse.move(at.x + at.width / 2, at.y + at.height / 2);
   await mouse.down();
   await mouse.move(at.x + 60, at.y + 70, { steps: 20 });
   await mouse.up();
-  const now = await win.boundingBox();
+  const now = /** @type {Box} */ (await win.boundingBox());
   expect(now.width + now.height).toBeGreaterThan(was.width + was.height);
 }
 
 /** The `[kind, type]` of every sheet this module draws for a document of its own (`module.json`), and the system's character, monster, item, spell and ability. */
 export function sheetTypes() {
-  const declared = JSON.parse(fs.readFileSync(path.join(ROOT, "module.json"), "utf8")).documentTypes;
+  const { documentTypes: declared } = /** @type {{ documentTypes: Record<string, Record<string, unknown> | undefined> }} */ (JSON.parse(fs.readFileSync(path.join(ROOT, "module.json"), "utf8")));
   const own = ["Actor", "Item"].flatMap((kind) => Object.keys(declared[kind] ?? {}).map((type) => [kind, `acks-extras.${type}`]));
   return [["Actor", "character"], ["Actor", "monster"], ["Item", "item"], ["Item", "spell"], ["Item", "ability"], ...own];
 }
@@ -193,14 +216,43 @@ export function sheetTypes() {
  * @returns {Promise<void>}
  */
 export async function tab(win, id) {
-  const at = win.locator(`[data-action="tab"][data-tab="${id}"]`).first();
+  const tabs = win.locator(`[data-action="tab"][data-tab="${id}"]`);
+  // A column of groups folded to icons keeps its page buttons, out of sight: a user presses the tab in view.
+  const seen = tabs.filter({ visible: true }).first();
   const group = win.locator(`[data-action="openTabGroup"][data-tabs~="${id}"]`);
   const press = { timeout: 5000 };
   await expect(async () => {
     if ((await group.count()) > 0 && (await group.getAttribute("aria-pressed", press)) !== "true") await group.click(press);
-    if (await at.isVisible()) await at.click(press);
-    await expect(at).toHaveClass(/(?:^|\s)active(?:\s|$)/u, { timeout: 500 });
+    const inView = await seen.isVisible();
+    if (inView) await seen.click(press);
+    await expect(inView ? seen : tabs.first()).toHaveClass(/(?:^|\s)active(?:\s|$)/u, { timeout: 500 });
   }).toPass({ timeout: 30_000 });
+}
+
+/** @type {(win: import("@playwright/test").Locator, selector: string) => Promise<import("@playwright/test").Locator>} Turn a tabbed window to the page that holds a control, and answer the control. */
+export async function reach(win, selector) {
+  const control = win.locator(selector).first();
+  await control.waitFor({ state: "attached" });
+  const page = await control.evaluate((el) => /** @type {HTMLElement | null} */ (el.closest(".tab[data-tab]"))?.dataset["tab"] ?? "");
+  if (page && !(await control.isVisible())) await tab(win, page);
+  return control;
+}
+
+/** @type {(sheet: import("@playwright/test").Locator, mode: string) => Promise<void>} Set how a party travels, on the page that holds the choice. */
+export async function travelMode(sheet, mode) {
+  await tab(sheet, "mode");
+  await sheet.locator('select[name="travel.mode"]').selectOption(mode);
+}
+
+/** @type {(win: import("@playwright/test").Locator) => Promise<string[]>} The pages a tabbed window has a tab for. A page this document has no use for is drawn empty and has none; one that holds something and has none is a fault. */
+export async function pagesOffered(win) {
+  const pages = await win.locator('.tab[data-group="primary"][data-tab]:not(nav *)').evaluateAll((all) => all.map((page) => {
+    const id = page.getAttribute("data-tab") ?? "";
+    const offered = Boolean(page.closest(".application")?.querySelector(`[data-action="tab"][data-tab="${id}"], [data-action="openTabGroup"][data-tabs~="${id}"]`));
+    return { id, offered, holds: page.textContent.trim() !== "" || page.querySelector("input, select, button, img") !== null };
+  }));
+  expect(pages.filter(({ offered, holds }) => holds && !offered).map(({ id }) => id), "pages that hold something and have no tab").toEqual([]);
+  return pages.filter(({ offered }) => offered).map(({ id }) => id);
 }
 
 /** @type {(win: import("@playwright/test").Locator) => import("@playwright/test").Locator} The page a tabbed window shows. */
@@ -209,26 +261,100 @@ export const shownPage = (win) => win.locator('.tab[data-group="primary"].active
 /**
  * Open every page of a tabbed window at the size it stands at, and answer what each hides or breaks:
  * the faults of the window rules, every control that has to be scrolled to, and every row with one-line and two-line entries.
+ * The window is left on the page it stood on.
  * @param {import("@playwright/test").Locator} win
  * @returns {Promise<string[]>}
  */
 export async function pagesHiding(win) {
-  const ids = await win.locator('.tab[data-group="primary"]').evaluateAll((pages) => pages.map((page) => page.getAttribute("data-tab") ?? ""));
   /** @type {string[]} */
   const found = [];
-  for (const id of ids) {
+  const [stood] = await shownPage(win).evaluateAll((all) => all.map((page) => page.getAttribute("data-tab") ?? ""));
+  for (const id of await pagesOffered(win)) {
     await tab(win, id);
     const { faults, notes } = await windowMeasure(win);
     found.push(...[...faults, ...notes.filter((note) => /^(?:below the fold|uneven lines)/u.test(note))].map((what) => `${id}: ${what}`));
   }
+  if (stood) await tab(win, stood);
   return found;
 }
 
-/** Press the sidebar's tab `id` and answer that tab's panel. */
+/** @type {(within: import("@playwright/test").Locator) => import("@playwright/test").Locator} The window something lies in, or a window itself. */
+const windowAround = (within) => within.locator("xpath=ancestor-or-self::*[contains(concat(' ', normalize-space(@class), ' '), ' application ')]").last();
+
+/** @type {(win: import("@playwright/test").Locator) => Promise<{ x: number, y: number, ahead: boolean }>} A spot of a window's title bar that a pointer reaches and no button takes, and whether the window stands ahead of all others already. */
+async function titleSpot(win) {
+  const found = await win.evaluate((el) => {
+    const depth = (/** @type {Element} */ at) => Number(getComputedStyle(at).zIndex) || 0;
+    const ahead = [...document.querySelectorAll(".application:has(> .window-header)")].every((other) => other === el || depth(other) < depth(el));
+    const box = el.querySelector(":scope > .window-header")?.getBoundingClientRect();
+    if (!box) return null;
+    for (const down of [0.5, 0.2, 0.8]) {
+      for (let x = box.left + 6; x < box.right; x += 8) {
+        const y = box.top + box.height * down;
+        const hit = document.elementFromPoint(x, y);
+        if (hit && el.contains(hit) && !hit.closest("button, a, input, select, [data-action]")) return { x, y, ahead };
+      }
+    }
+    return null;
+  });
+  if (!found) throw new Error("another window lies over the whole title bar, so nobody can reach this one");
+  return found;
+}
+
+/** @type {(within: import("@playwright/test").Locator) => Promise<void>} Bring the window something lies in ahead of the others by a press on its title bar; one that is ahead needs none. */
+export async function pressTitle(within) {
+  const win = windowAround(within);
+  const { x, y, ahead } = await titleSpot(win);
+  if (!ahead) await win.page().mouse.click(x, y);
+}
+
+/** @type {(win: import("@playwright/test").Locator, across: number) => Promise<void>} Drag a window by its title bar, so far to the right or, below 0, to the left; it stops at the edge of the screen. */
+export async function dragTitle(win, across) {
+  const { x, y } = await titleSpot(win);
+  const page = win.page();
+  const { mouse } = page;
+  // Past the edge of the screen a pointer says nothing to the page.
+  const edge = (page.viewportSize()?.width ?? Infinity) - 2;
+  await mouse.move(x, y);
+  await mouse.down();
+  await mouse.move(Math.max(2, Math.min(edge, x + across)), y, { steps: 12 });
+  await mouse.up();
+}
+
+/**
+ * Press the sidebar's tab `id`, and answer that tab's panel. A window that lies over it is the module's fault, and fails the press.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id
+ */
 export async function sidebarTab(page, id) {
-  await page.locator(`#sidebar-tabs [data-tab="${id}"]`).click();
+  // A press on the tab that is open already folds the sidebar away.
+  if (!await page.locator(`#sidebar:has(#sidebar-content.expanded) #sidebar-tabs [data-tab="${id}"].active`).count()) await page.locator(`#sidebar-tabs [data-tab="${id}"]`).click();
   return page.locator(`#${id}`);
 }
+
+/** @type {(page: import("@playwright/test").Page) => Promise<import("@playwright/test").Locator>} Turn the sidebar's Placeables tab to the Regions of the viewed scene, and answer it. */
+export async function regionList(page) {
+  const panel = await sidebarTab(page, "placeables");
+  await panel.locator('[data-action="tab"][data-tab^="region"]').click();
+  return panel;
+}
+
+/** @type {(page: import("@playwright/test").Page, id: string) => Promise<import("@playwright/test").Locator>} Open the window of a Region of the viewed scene by **Edit** on its right-click menu in the sidebar, the one way to a locked one. */
+export async function openRegion(page, id) {
+  const list = await regionList(page);
+  await list.locator(`.placeable-entry[data-entry-id="${id}"]`).click({ button: "right" });
+  return opens(page.locator("#context-menu").getByText(await coreLabel(page, "SIDEBAR.Edit"), { exact: true }));
+}
+
+/** @type {(page: import("@playwright/test").Page) => Promise<void>} Fold the sidebar away by the arrow under its tabs. */
+export async function foldSidebar(page) {
+  const open = page.locator("#sidebar:has(#sidebar-content.expanded)");
+  if (await open.count()) await open.locator('[data-action="toggleState"]').click();
+  await expect(open).toHaveCount(0);
+}
+
+/** The module's version in the tree the walks run from, as an import stamps it on what it writes. */
+export const moduleVersion = () => /** @type {{ version: string }} */ (JSON.parse(fs.readFileSync(path.join(ROOT, "module.json"), "utf8"))).version;
 
 /** @typedef {{ game: { time: { worldTime: number, advance: (by: number) => Promise<number> } }, acksExtras: { lib: { worldTime: { nextMonthStart: (at: number) => number, secondsPerDay: () => number, clockReading: () => { hour: number, hoursPerDay: number, secondsPerHour: number } | null } } } }} Clock the game clock and the module's reading of the world calendar's months */
 
@@ -237,6 +363,9 @@ export const advanceMonths = (page, n) => page.evaluate(async (months) => {
   const { game, acksExtras } = /** @type {Clock} */ (/** @type {unknown} */ (globalThis));
   for (let i = 0; i < months; i++) await game.time.advance(acksExtras.lib.worldTime.nextMonthStart(game.time.worldTime) - game.time.worldTime);
 }, n);
+
+/** @type {(value: unknown, least: number) => number | undefined} The first class level, of the fourteen, at which a value of an imported row reaches `least`. */
+export const levelReaching = (value, least) => Array.from({ length: 14 }, (_, at) => at + 1).find((level) => (resolveLevelValue(value, level) ?? 0) >= least);
 
 /** @type {(page: import("@playwright/test").Page) => Promise<void>} Move the game clock one day of the world calendar on, as the party sheet's **+1 day** does. */
 export const advanceDay = (page) => page.evaluate(async () => {
@@ -260,15 +389,15 @@ export const printTemplates = (page, uuid, rows) => page.evaluate(async ([id, pr
   await acksExtras.classes.templates.materializeTemplates(await fromUuid(id), printed);
 }, /** @type {[string, object[]]} */ ([uuid, rows]));
 
-/** The open dialog that shows `text`. Foundry gives a dialog no accessible name, so it is found by what it says. */
-export function dialog(page, text) {
-  return page.getByRole("dialog").filter({ hasText: text });
+/** The open dialog that shows `text`, its pages linked or not. Foundry gives a dialog no accessible name, so it is found by what it says. */
+export function dialog(/** @type {import("@playwright/test").Page} */ page, /** @type {string | RegExp} */ text) {
+  return page.getByRole("dialog").filter({ hasText: typeof text === "string" ? pagedText(text) : text });
 }
 
-/** The newest chat card that shows `text`, in the chat tab this opens. */
+/** The newest chat card that shows `text`, its pages linked or not, in the chat tab this opens. */
 export async function card(page, text) {
   await page.evaluate(() => { ui.sidebar.changeTab("chat", "primary"); ui.sidebar.expand(); });
-  return page.locator("#chat [data-message-id]").filter({ hasText: text }).last();
+  return page.locator("#chat [data-message-id]").filter({ hasText: typeof text === "string" ? pagedText(text) : text }).last();
 }
 
 /** @type {(page: import("@playwright/test").Page, text?: string) => Promise<number>} How many of the world's chat messages hold `text`. */
@@ -277,8 +406,8 @@ export const cardsHolding = (page, text = "") => page.evaluate((wanted) => {
   return game.messages.contents.filter(({ content }) => content.includes(wanted)).length;
 }, text);
 
-/** What core's own lang key `key` shows on this seat, for a control of core's that has no hook but its words. */
-export const coreLabel = (page, key) => page.evaluate((k) => game.i18n.localize(k), key);
+/** @type {(page: import("@playwright/test").Page, key: string) => Promise<string>} What core's own lang key `key` shows on this seat, for a control of core's that has no hook but its words. */
+export const coreLabel = (page, key) => page.evaluate((k) => /** @type {{ game: { i18n: { localize: (key: string) => string } } }} */ (/** @type {unknown} */ (globalThis)).game.i18n.localize(k), key);
 
 /**
  * How many parts the glyph named `name` on the token `tokenId` draws on this seat, 0 without one.
@@ -290,20 +419,64 @@ export const coreLabel = (page, key) => page.evaluate((k) => game.i18n.localize(
 export const glyphParts = (page, tokenId, name) => page.evaluate(([id, glyph]) =>
   canvas.tokens?.get(id)?.children.find((child) => child.name === glyph)?.children.length ?? 0, [tokenId, name]);
 
+/** @type {(page: import("@playwright/test").Page, sceneId: string) => Promise<void>} Wait until the seat's canvas shows the scene and is done drawing it. */
+const onCanvas = (page, sceneId) => expect.poll(() => page.evaluate(([id]) => canvas.ready && !canvas.loading && canvas.scene?.id === id, [sceneId]), { timeout: 30_000 }).toBe(true);
+
+/** @type {(box: import("@playwright/test").Locator) => Promise<void>} Wait until a box has kept its height for ten drawn frames: a slow seat may take longer over an unfolding than any fixed time. */
+const steady = (box) => box.evaluate(async (el) => {
+  let [height, kept] = [-1, 0];
+  while (kept < 10) {
+    await new Promise(requestAnimationFrame);
+    const now = el.getBoundingClientRect().height;
+    kept = now === height ? kept + 1 : 0;
+    height = now;
+  }
+});
+
 /**
- * View the scene `sceneId` as a Judge does, from the Scenes tab's context menu,
+ * View the scene `sceneId` as the seat's own user does, a Judge from the Scenes tab's context menu and a player from the scene's card in the navigation bar,
  * and answer once its canvas holds the scene's tokens and the menu is gone: the
  * menu closes with an animation after the view, and a press on the canvas
  * while it is still closing only closes it. A scene the canvas already shows
  * is answered at once: core's menu offers no View for it.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} sceneId
  */
 export async function viewScene(page, sceneId) {
-  if (await page.waitForFunction(() => !canvas.loading) && await page.evaluate(([id]) => canvas.ready && canvas.scene?.id === id, [sceneId])) return;
+  await page.waitForFunction(() => !canvas.loading);
+  if (await page.evaluate(([id]) => canvas.ready && canvas.scene?.id === id, [sceneId])) return;
+  if (!(await page.evaluate(() => /** @type {{ game: { user: { isGM: boolean } } }} */ (/** @type {unknown} */ (globalThis)).game.user.isGM))) {
+    const inBar = page.locator(`#scene-navigation [data-scene-id="${sceneId}"][data-action="viewScene"]`);
+    if (!(await inBar.isVisible())) await page.locator('#scene-navigation [data-action="toggleExpand"]').click();
+    await inBar.click();
+    await onCanvas(page, sceneId);
+    if (await page.locator("#scene-navigation.expanded").count()) await page.locator('#scene-navigation [data-action="toggleExpand"]').click();
+    return;
+  }
   const directory = await sidebarTab(page, "scenes");
-  await directory.locator(`[data-entry-id="${sceneId}"]`).click({ button: "right" });
-  await page.locator("#context-menu").getByText(await coreLabel(page, "SCENE.View"), { exact: true }).click();
-  await expect.poll(() => page.evaluate(([id]) => canvas.ready && !canvas.loading && canvas.scene?.id === id, [sceneId]), { timeout: 30_000 }).toBe(true);
-  await expect(page.locator("#context-menu")).toHaveCount(0);
+  const entry = directory.locator(`[data-entry-id="${sceneId}"]`);
+  const search = directory.locator('input[type="search"]');
+  // A scene filed in a closed folder is found as a person finds it: the search opens the folder.
+  const filed = !(await entry.isVisible());
+  if (filed) {
+    await search.fill(await page.evaluate((id) => {
+      const { game: world } = /** @type {{ game: { scenes: { get: (id: unknown) => { name: string } | undefined } } }} */ (/** @type {unknown} */ (globalThis));
+      return world.scenes.get(id)?.name ?? "";
+    }, sceneId));
+  }
+  await entry.click({ button: "right" });
+  const view = page.locator("#context-menu").getByText(await coreLabel(page, "SCENE.View"), { exact: true });
+  await expect(view).toBeVisible();
+  // Core leaves a menu open that is pressed while it still unfolds.
+  await steady(page.locator("#context-menu"));
+  // The press answers only once the scene has begun to draw, which a server without a graphics card takes long over.
+  await view.click({ timeout: 60_000 });
+  if (filed) await search.fill("");
+  await onCanvas(page, sceneId);
+  // Core may still leave its menu open over the drawn scene: a person puts it away with Escape.
+  const menu = page.locator("#context-menu");
+  await expect(menu).toHaveCount(0, { timeout: 5000 }).catch(() => page.keyboard.press("Escape"));
+  await expect(menu).toHaveCount(0);
 }
 
 /**
@@ -439,6 +612,151 @@ export async function tokenPoint(page, tokenId) {
   return spot;
 }
 
+/**
+ * @typedef {{ x: number, y: number }} Spot
+ * @typedef {{ id: string, document: Spot, bounds: Spot & { width: number, height: number }, checkCollision: (to: Spot, how: object) => boolean }} Drawn
+ * @typedef {{ pan: (view: object) => void, clientCoordinatesFromCanvas: (at: Spot) => Spot, dimensions: { size: number }, tokens: { hover: Drawn | null, preview: { children: Drawn[] }, placeables: Drawn[], get: (id: string) => Drawn | undefined } }} Table the canvas, as a hand on it meets it
+ */
+
+/** @type {(page: import("@playwright/test").Page, points: Spot[]) => Promise<void>} Scroll and zoom the map, as a hand does, until all these points of it are in view with room around them. */
+const inView = (page, points) => page.evaluate((all) => {
+  const { canvas } = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis));
+  const [xs, ys] = [all.map(({ x }) => x), all.map(({ y }) => y)];
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const around = canvas.dimensions.size * 4;
+  const { clientWidth: wide, clientHeight: high } = document.documentElement;
+  canvas.pan({ x: (left + right) / 2, y: (top + bottom) / 2, scale: Math.min(1, wide / 2 / (right - left + around), high / 2 / (bottom - top + around)) });
+}, points);
+
+/** @type {(page: import("@playwright/test").Page, tokenId: string, on: Spot) => Promise<boolean>} Move the pointer to a point of the screen, and answer whether the map takes it as on this token. */
+async function pointedAt(page, tokenId, on) {
+  await page.mouse.move(on.x, on.y);
+  return page.waitForFunction((id) => /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis)).canvas.tokens.hover?.id === id, tokenId, { timeout: 500 }).then(() => true, () => false);
+}
+
+/**
+ * Put the pointer on a token where it can be taken hold of: a point of it that no other token or window covers. Null where it is covered whole.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} tokenId a token of the viewed scene, in view
+ * @returns {Promise<{ on: Spot, at: Spot } | null>} the point on the screen, and on the map
+ */
+async function holdOf(page, tokenId) {
+  const points = await page.evaluate((id) => {
+    const { canvas } = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis));
+    const token = canvas.tokens.get(id);
+    if (!token) return [];
+    const { x, y, width, height } = token.bounds;
+    const under = (/** @type {Spot} */ at) => canvas.tokens.placeables.filter(({ bounds: b }) => at.x >= b.x && at.y >= b.y && at.x <= b.x + b.width && at.y <= b.y + b.height).length;
+    const parts = [0.5, 0.3, 0.7, 0.12, 0.88];
+    return parts.flatMap((down) => parts.map((across) => ({ x: x + width * across, y: y + height * down })))
+      .map((at) => ({ at, on: canvas.clientCoordinatesFromCanvas(at), count: under(at) }))
+      .filter(({ on }) => document.elementFromPoint(on.x, on.y)?.tagName === "CANVAS").toSorted((a, b) => a.count - b.count).slice(0, 8);
+  }, tokenId);
+  for (const { on, at } of points) if (await pointedAt(page, tokenId, on)) return { on, at };
+  return null;
+}
+
+/** @type {(page: import("@playwright/test").Page, tokenId: string, to: Spot) => Promise<boolean>} Whether a token is drawn on the viewed map with no wall between it and a point it would be moved to. */
+export const wayIsClear = (page, tokenId, to) => page.evaluate(([id, goal]) => {
+  const { canvas } = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis));
+  const token = canvas.tokens.get(id);
+  if (!token) return false;
+  const { width, height } = token.bounds;
+  return !token.checkCollision({ x: goal.x + width / 2, y: goal.y + height / 2 }, { type: "move", mode: "any" });
+}, /** @type {[string, Spot]} */ ([tokenId, to]));
+
+/** @type {(page: import("@playwright/test").Page, tokenId: string, to: Spot) => Promise<void>} Drag a token of the viewed scene by hand until its corner lies at a point of the map, with Shift held at the drop, which keeps it off the grid. */
+export async function dragToken(page, tokenId, to) {
+  const from = await page.evaluate((id) => {
+    const { x = 0, y = 0 } = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis)).canvas.tokens.get(id)?.document ?? {};
+    return { x, y };
+  }, tokenId);
+  await inView(page, [from, to]);
+  const hold = await holdOf(page, tokenId);
+  if (!hold) throw new Error("no point of the token can be taken hold of");
+  const end = await page.evaluate((at) => /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis)).canvas.clientCoordinatesFromCanvas(at), { x: hold.at.x + to.x - from.x, y: hold.at.y + to.y - from.y });
+  await page.mouse.down();
+  await page.keyboard.down("Shift");
+  try {
+    await page.mouse.move(end.x, end.y, { steps: 15 });
+    // The canvas follows the hand a frame or more behind: wait until the picture under it has come to the spot, for as long as a slow seat may take.
+    await page.waitForFunction(([id, x, y]) => {
+      const { canvas } = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis));
+      const carried = canvas.tokens.preview.children.find((piece) => piece.id === id);
+      return carried && Math.hypot(carried.document.x - x, carried.document.y - y) <= 2;
+    }, /** @type {[string, number, number]} */ ([tokenId, to.x, to.y]), { timeout: 5000 }).catch(() => null);
+    // A hand rests before it lets go; let go at once, the token can come down where the canvas had last measured its way to.
+    // Eighteen drawn frames are 300 ms at the least, and longer on a seat that draws slowly.
+    await page.evaluate(async () => {
+      for (let n = 0; n < 18; n += 1) await new Promise(requestAnimationFrame);
+    });
+  } finally {
+    await page.mouse.up();
+    await page.keyboard.up("Shift");
+  }
+}
+
+/** @type {(page: import("@playwright/test").Page, tokenId: string) => Promise<boolean>} Press the combat button on the menu a right click opens on a token of the viewed scene. Answers false, with nothing pressed, for a token that others cover whole. */
+export async function joinFight(page, tokenId) {
+  const middle = await page.evaluate((id) => {
+    const { x = 0, y = 0, width = 0, height = 0 } = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis)).canvas.tokens.get(id)?.bounds ?? {};
+    return { x: x + width / 2, y: y + height / 2 };
+  }, tokenId);
+  await inView(page, [middle]);
+  const hold = await holdOf(page, tokenId);
+  if (!hold) return false;
+  await page.mouse.click(hold.on.x, hold.on.y, { button: "right" });
+  await page.locator('#token-hud [data-action="combat"]').click();
+  // A second right click shuts the menu, which would lie over the tokens beside it; a party's token goes in under its members, and takes its menu along.
+  if (await pointedAt(page, tokenId, hold.on) && await page.locator("#token-hud").isVisible()) await page.mouse.click(hold.on.x, hold.on.y, { button: "right" });
+  return true;
+}
+
+/** @type {(page: import("@playwright/test").Page) => Promise<string[]>} Close every window as a person does, with Escape and then by its own cross, the front one first. Answers the titles of those that neither closes. */
+export async function shutByHand(page) {
+  const open = frames(page);
+  for (let n = 0; n < 3 && await open.count() > 0; n++) {
+    await page.keyboard.press("Escape");
+    await expect(open).toHaveCount(0, { timeout: 2000 }).catch(() => null);
+  }
+  /** @type {string[]} */
+  const stuck = [];
+  for (let n = 0; n < 40; n++) {
+    const next = await open.evaluateAll((all, known) => all.filter(({ id }) => !known.includes(id)).toSorted((a, b) => Number(getComputedStyle(b).zIndex) - Number(getComputedStyle(a).zIndex))[0]?.id ?? null, stuck);
+    if (next === null) break;
+    const win = page.locator(`[id="${next}"]`);
+    const gone = await win.locator('[data-action="close"]').first().click({ timeout: 3000 }).then(() => expect(win).toHaveCount(0, { timeout: 3000 })).then(() => true, () => false);
+    if (!gone) stuck.push(next);
+  }
+  return Promise.all(stuck.map((id) => page.locator(`[id="${id}"] .window-title`).first().textContent({ timeout: 1000 }).then((title) => title?.trim() ?? id, () => id)));
+}
+
+/**
+ * Drag one thing onto another as a hand does: the pointer rests over the target before it lets go, and moves all the while. A single move, as `dragTo` makes,
+ * loses the drop with no word when the target draws itself again between the move and the release; a real mouse goes on telling the page where it is.
+ * @type {(source: import("@playwright/test").Locator, target: import("@playwright/test").Locator) => Promise<void>}
+ */
+export async function dragByHand(source, target) {
+  const { mouse } = target.page();
+  // A list still being searched moves its rows, and the press would then take up another one.
+  await expect.poll(async () => {
+    const was = await source.boundingBox();
+    await target.page().waitForTimeout(300);
+    const now = await source.boundingBox();
+    return Boolean(was && now) && was.x === now.x && was.y === now.y;
+  }, "what is dragged lies still").toBe(true);
+  await source.hover();
+  await mouse.down();
+  await target.hover();
+  const box = await target.boundingBox();
+  if (!box) throw new Error("what is dragged onto has no place on the screen");
+  for (const off of [4, -4, 4, 0]) {
+    await target.page().waitForTimeout(100);
+    await mouse.move(box.x + box.width / 2 + off, box.y + box.height / 2);
+  }
+  await mouse.up();
+}
+
 /** @type {(page: import("@playwright/test").Page) => Promise<number>} How many screen pixels one of the viewed scene's takes. */
 export const sceneScale = (page) => page.evaluate(() => /** @type {{stage: {scale: {x: number}}}} */ (/** @type {unknown} */ (canvas)).stage.scale.x);
 
@@ -484,9 +802,9 @@ export async function editView(win) {
   await expect(summary).toBeVisible();
 }
 
-/** @type {(sheet: import("@playwright/test").Locator) => Promise<void>} Turn a sheet's edit mode on, where it is off. */
+/** @type {(sheet: import("@playwright/test").Locator) => Promise<void>} Turn a sheet's edit mode on, where it is off: the switch in its title bar, or an item's pencil. */
 export async function editing(sheet) {
-  const edit = sheet.locator('[data-action="editMode"]');
+  const edit = sheet.locator('[data-action="editMode"], [data-action="edit"]');
   if ((await edit.getAttribute("aria-pressed")) !== "true") await edit.click();
   await expect(edit).toHaveAttribute("aria-pressed", "true");
 }
@@ -498,8 +816,10 @@ export async function chooseClass(sheet, classUuid, band) {
   await picker.getByLabel(label("ACKS-CLASSES.pick.showAll")).check();
   await pickFrom(picker.locator('select[name="acks-class"]'), classUuid);
   if (band) await picker.locator('select[name="acks-template"]').selectOption(band);
-  await picker.getByRole("button", { name: label("ACKS-CLASSES.pick.apply"), exact: true }).click();
-  await expect(picker).toHaveCount(0);
+  await timed(`press to the class applied${band ? ", with a package" : ""}`, async () => {
+    await picker.getByRole("button", { name: label("ACKS-CLASSES.pick.apply"), exact: true }).click();
+    await expect(picker).toHaveCount(0);
+  }, sheet.page());
 }
 
 /** @type {(page: import("@playwright/test").Page, uuid: string, name: string) => Promise<string>} The uuid of the item of this name an actor holds, once it does. */
@@ -530,17 +850,46 @@ export async function drawRoad(page, ledger, sceneUuid, points) {
 
 /** @type {(page: import("@playwright/test").Page, at: { x: number, y: number }) => Promise<void>} Bring a point of the viewed scene to the middle of the view, and press it. */
 export async function pressMap(page, at) {
-  const { x, y } = await page.evaluate((point) => {
-    /** @typedef {{ pan: (view: object) => void, clientCoordinatesFromCanvas: (at: object) => { x: number, y: number } }} Board */
+  const { x, y } = await page.evaluate(async (point) => {
+    /** @typedef {{ pan: (view: object) => void, app: { ticker: { addOnce: (heard: () => void, on: null, priority: number) => void } }, clientCoordinatesFromCanvas: (at: object) => { x: number, y: number } }} Board */
     const { canvas } = /** @type {{ canvas: Board }} */ (/** @type {unknown} */ (globalThis));
     canvas.pan({ ...point, scale: 1 });
+    // The map answers for its new place once it is drawn there; the lowest priority is heard after the draw.
+    await new Promise((/** @type {(drawn?: unknown) => void} */ drawn) => {
+      canvas.app.ticker.addOnce(drawn, null, -50);
+    });
     return canvas.clientCoordinatesFromCanvas(point);
   }, at);
   await page.mouse.click(x, y);
 }
 
-/** @type {(page: import("@playwright/test").Page, key: string) => Promise<string>} What a socket holds for a trade good: its item, or its own key where the catalogue has none. */
-export const goodRef = (page, key) => page.evaluate((good) => {
-  const { acksExtras } = /** @type {{ acksExtras: { markets: { merchandiseFor: (key: string) => { uuid?: string } | null } } }} */ (/** @type {unknown} */ (globalThis));
-  return acksExtras.markets.merchandiseFor(good)?.uuid ?? good;
+/** @type {(page: import("@playwright/test").Page, key: string) => Promise<string>} What a socket holds for a trade good: its item, or its own key where the catalogue has none, asked once the catalogue is read. */
+export const goodRef = (page, key) => page.evaluate(async (good) => {
+  const { marketSets } = /** @type {{ marketSets: { catalogue: { load: () => Promise<unknown> } } }} */ (await import("/modules/acks-extras/scripts/markets/rules.mjs"));
+  await marketSets.catalogue.load();
+  const { acksExtras } = /** @type {{ acksExtras: { markets: { merchandiseFor: (key: string) => Promise<{ uuid?: string } | null> } } }} */ (/** @type {unknown} */ (globalThis));
+  return (await acksExtras.markets.merchandiseFor(good))?.uuid ?? good;
 }, key);
+
+/**
+ * Wait until no actor, item or effect has been written and no token has moved or changed its look for a second, for ten seconds at most: a sheet's change goes on writing after what a test
+ * reads has landed (a load, a coin's fold, a month's stock), and a write to a document the sweep has deleted, or a frame of a deleted token's animation, is an error in the test after.
+ * @param {import("@playwright/test").Page} page
+ */
+export const quiet = (page) => page.evaluate(() => new Promise((done) => {
+  const { Hooks: bus } = /** @type {{ Hooks: { on: (name: string, heard: () => void) => number, off: (name: string, id: number) => void } }} */ (/** @type {unknown} */ (globalThis));
+  const hooks = ["Actor", "Item", "ActiveEffect"].flatMap((name) => ["create", "update", "delete"].map((act) => `${act}${name}`));
+  let last = Date.now();
+  const began = last;
+  const heard = hooks.map((name) => ({ name, id: bus.on(name, () => {
+    last = Date.now();
+  }) }));
+  const timer = setInterval(() => {
+    const { canvas } = /** @type {{ canvas: { tokens?: { placeables: { animationContexts: Map<string, unknown> }[] } | null } }} */ (/** @type {unknown} */ (globalThis));
+    if (canvas.tokens?.placeables.some((token) => token.animationContexts.size > 0)) last = Date.now();
+    if (Date.now() - last < 1000 && Date.now() - began < 10_000) return;
+    clearInterval(timer);
+    for (const { name, id } of heard) bus.off(name, id);
+    done(null);
+  }, 100);
+}));

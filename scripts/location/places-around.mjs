@@ -33,7 +33,9 @@ function spotOf(subject, scene) {
 function areaHolding(place, spot) {
   const region = regionOfLocation(place);
   if (region) return region.parent === spot.scene && region.testPoint({ ...spot.point, elevation: spot.elevation }) ? "region" : null;
-  if (placeStandsOn(spot.scene, place)) return placeReachesSpot(place, spot) ? "token" : null;
+  // The Judge's seat knows the pins an import leaves hidden from the players; a player's seat names none of them.
+  const unseen = game.user.isGM;
+  if (placeStandsOn(spot.scene, place, unseen)) return placeReachesSpot(place, spot, unseen) ? "token" : null;
   return sceneOfLocation(place) === spot.scene ? "map" : null;
 }
 

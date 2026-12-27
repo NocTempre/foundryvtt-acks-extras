@@ -6,6 +6,7 @@
  * Run: npm test
  */
 import assert from "node:assert";
+import { holding, putBack, until } from "./suite.mjs";
 import { Semaphore } from "./semaphore-mock.mjs";
 
 const { buildMacros, packs } = await import("./pack-data/henchmen.mjs");
@@ -218,13 +219,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     getFlag: (scope, key) => (scope === "acks-extras" && key === "retainBonus" ? bonus : undefined),
   });
   const withBase = (limit, fn) => {
-    const saved = globalThis.acksExtras;
-    try {
-      globalThis.acksExtras = { lib: { tables: { hasDoc: (doc) => doc === "wages" && limit !== undefined, getTable: (doc, id) => (id === "henchmanLimit" ? limit : null) } } };
+    holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === "wages" && limit !== undefined, getTable: (doc, id) => (id === "henchmanLimit" ? limit : null) } } } }, () => {
       fn();
-    } finally {
-      globalThis.acksExtras = saved;
-    }
+    });
   };
   withBase({ base: 9 }, () => {
     assert.strictEqual(getRetainBase(employer({ mod: 1 })), 10, "the imported base plus the Charisma modifier");
@@ -268,13 +265,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   const { extractTable } = await import("../scripts/importer/table-extract.mjs");
   const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extractions.mjs");
   const withCap = (table, fn) => {
-    const saved = globalThis.acksExtras;
-    try {
-      globalThis.acksExtras = { lib: { tables: { hasDoc: (doc) => doc === "wages" && table !== undefined, getTable: (doc, id) => (id === "employerLevelCap" ? table : null) } } };
+    holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === "wages" && table !== undefined, getTable: (doc, id) => (id === "employerLevelCap" ? table : null) } } } }, () => {
       fn();
-    } finally {
-      globalThis.acksExtras = saved;
-    }
+    });
   };
   const extraction = TABLE_EXTRACTIONS.wages.tables.employerLevelCap;
   const anchor = extraction.values[0].find;
@@ -330,13 +323,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   const { extractTable } = await import("../scripts/importer/table-extract.mjs");
   const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extractions.mjs");
   const withTables = (docs, fn) => {
-    const saved = globalThis.acksExtras;
-    try {
-      globalThis.acksExtras = { lib: { tables: { hasDoc: (doc) => docs[doc] !== undefined, getTable: (doc, id) => docs[doc]?.[id] ?? null } } };
+    holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => docs[doc] !== undefined, getTable: (doc, id) => docs[doc]?.[id] ?? null } } } }, () => {
       fn();
-    } finally {
-      globalThis.acksExtras = saved;
-    }
+    });
   };
   const page = (lines) => lines.map((str, i) => ({ x: 320, y: 100 + i * 12, str }));
 
@@ -429,23 +418,19 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 
   const { insistPenaltyIsJudges } = await import("../scripts/henchmen/rules/loyalty.mjs");
   const judged = ({ edited = false, held = null, cite = null } = {}) => {
-    const saved = globalThis.acksExtras;
-    try {
-      globalThis.acksExtras = {
-        lib: {
-          tables: {
-            PRIORITY: { WORLD: 20 },
-            hasDoc: (doc) => doc === "morale" && held != null,
-            getTable: () => held,
-            getLayer: () => (edited ? { edited: { hirelingObedience: { columns: false, parts: ["insistPenalty"] } } } : null),
-            citeOf: () => cite,
-          },
+    return holding(globalThis, { acksExtras: {
+      lib: {
+        tables: {
+          PRIORITY: { WORLD: 20 },
+          hasDoc: (doc) => doc === "morale" && held != null,
+          getTable: () => held,
+          getLayer: () => (edited ? { edited: { hirelingObedience: { columns: false, parts: ["insistPenalty"] } } } : null),
+          citeOf: () => cite,
         },
-      };
+      },
+    } }, () => {
       return insistPenaltyIsJudges();
-    } finally {
-      globalThis.acksExtras = saved;
-    }
+    });
   };
   assert.strictEqual(judged({ held: { insistPenalty: 2 }, cite: "p. 1" }), false, "an imported figure, with its page, is not the Judge's");
   assert.strictEqual(judged({ held: { bands: [] }, cite: "p. 1" }), false, "a table with no penalty is no Judge's figure");
@@ -595,14 +580,11 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   const { postingSegments, networkSupplement, henchmanLevels } = await import("../scripts/henchmen/rules/availability.mjs");
   // The levels are the imported rows', and these rows are invented.
   const withRows = (rows, fn) => {
-    const saved = globalThis.acksExtras;
-    try {
+    holding(globalThis, { acksExtras: globalThis.acksExtras }, () => {
       const table = rows === undefined ? null : { rows };
       globalThis.acksExtras = { lib: { tables: { hasDoc: (doc) => doc === "availability" && Boolean(table), getTable: (doc, id) => (id === "henchmanAvailability" ? table : null) } } };
       fn();
-    } finally {
-      globalThis.acksExtras = saved;
-    }
+    });
   };
   withRows([{ level: 6 }, { level: 1 }, { level: 3, __missing: true }, { level: "2" }, { level: 1 }, { level: -1 }], () => {
     assert.deepStrictEqual(henchmanLevels(), [1, 6], "the imported rows' whole levels, lowest first, once each, an unread row left out");
@@ -619,6 +601,16 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.strictEqual(networkSupplement(undefined, 4), 0, "no roll adds nobody");
 }
 
+/** A die that answers from a list, the last answer standing once the list runs out. */
+const dice = (answers) => {
+  const calls = [];
+  const roll = async (formula) => {
+    calls.push(formula);
+    return answers[Math.min(calls.length - 1, answers.length - 1)];
+  };
+  return { roll, calls };
+};
+
 // ---- a market's classes never offered: every class draw rolls again on one, and a search for one is refused ----
 // The class keys, ranges and tiers are invented; what is pinned is the procedure.
 {
@@ -634,30 +626,17 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     classRarityTables: { variants: { default: { tiers: { common: ["Alpha", "Delta"], rare: ["Beta"] } } } },
   };
   const withRarity = async (tables, fn) => {
-    const saved = globalThis.acksExtras;
-    try {
-      globalThis.acksExtras = {
-        lib: {
-          tables: {
-            hasDoc: (doc) => doc === "rarity" && Boolean(tables),
-            getTable: (doc, id) => tables?.[id] ?? null,
-            bracketRow: (rows, value) => rows.find((r) => value >= r.min && value <= r.max) ?? null,
-          },
+    await holding(globalThis, { acksExtras: {
+      lib: {
+        tables: {
+          hasDoc: (doc) => doc === "rarity" && Boolean(tables),
+          getTable: (doc, id) => tables?.[id] ?? null,
+          bracketRow: (rows, value) => rows.find((r) => value >= r.min && value <= r.max) ?? null,
         },
-      };
+      },
+    } }, async () => {
       await fn();
-    } finally {
-      globalThis.acksExtras = saved;
-    }
-  };
-  /** A die that answers from a list, the last answer standing once the list runs out. */
-  const dice = (answers) => {
-    const calls = [];
-    const roll = async (formula) => {
-      calls.push(formula);
-      return answers[Math.min(calls.length - 1, answers.length - 1)];
-    };
-    return { roll, calls };
+    });
   };
 
   assert.strictEqual(classBlocked([" alpha "], "Alpha"), true, "a blocked class matches as overrideRarity does, case and edge spaces aside");
@@ -714,30 +693,18 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     ...(sqm ? { specificQualificationMods: sqm } : {}),
   });
   const withTables = async (tables, fn) => {
-    const saved = globalThis.acksExtras;
-    try {
-      globalThis.acksExtras = {
-        lib: {
-          tables: {
-            hasDoc: (doc) => doc === "rarity",
-            getTable: (doc, id) => tables[id] ?? null,
-            bracketRow: (rows, value) => rows.find((r) => value >= (r.min ?? -Infinity) && value <= (r.max ?? Infinity)) ?? null,
-            bandDie,
-          },
+    await holding(globalThis, { acksExtras: {
+      lib: {
+        tables: {
+          hasDoc: (doc) => doc === "rarity",
+          getTable: (doc, id) => tables[id] ?? null,
+          bracketRow: (rows, value) => rows.find((r) => value >= (r.min ?? -Infinity) && value <= (r.max ?? Infinity)) ?? null,
+          bandDie,
         },
-      };
+      },
+    } }, async () => {
       await fn();
-    } finally {
-      globalThis.acksExtras = saved;
-    }
-  };
-  const dice = (answers) => {
-    const calls = [];
-    const roll = async (formula) => {
-      calls.push(formula);
-      return answers[Math.min(calls.length - 1, answers.length - 1)];
-    };
-    return { roll, calls };
+    });
   };
   const pool = (spec) => rollMonthlyPool(spec, 3, dice([1]).roll, () => 0);
   const without = (key) => Object.fromEntries(Object.entries(STEPS).filter(([k]) => k !== key));
@@ -802,15 +769,11 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 {
   const { rollAttributes } = await import("../scripts/henchmen/rules/candidates.mjs");
   const withPeople = async (table, fn) => {
-    const saved = globalThis.acksExtras;
-    try {
-      globalThis.acksExtras = {
-        lib: { tables: { hasDoc: (doc) => doc === "people" && table !== undefined, getTable: (doc, id) => (id === "hirelingAttributes" ? table : null) } },
-      };
+    await holding(globalThis, { acksExtras: {
+      lib: { tables: { hasDoc: (doc) => doc === "people" && table !== undefined, getTable: (doc, id) => (id === "hirelingAttributes" ? table : null) } },
+    } }, async () => {
       await fn();
-    } finally {
-      globalThis.acksExtras = saved;
-    }
+    });
   };
   const counted = () => {
     const calls = [];
@@ -855,13 +818,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   }
 
   const withTable = (table, fn) => {
-    const saved = globalThis.acksExtras;
-    try {
-      globalThis.acksExtras = { lib: { tables: { hasDoc: (doc) => doc === ARRIVALS_DOC && table !== undefined, getTable: (doc, id) => (doc === ARRIVALS_DOC && id === ARRIVALS_TABLE ? table : null) } } };
+    return holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === ARRIVALS_DOC && table !== undefined, getTable: (doc, id) => (doc === ARRIVALS_DOC && id === ARRIVALS_TABLE ? table : null) } } } }, () => {
       return fn();
-    } finally {
-      globalThis.acksExtras = saved;
-    }
+    });
   };
   assert.deepStrictEqual(withTable({ firstShare: 0.6, secondShare: 0.3, secondMin: 2 }, arrivalShares), SHARES, "the import's three figures are read as printed");
   assert.strictEqual(withTable(undefined, arrivalShares), null, "no availability document, no shares");
@@ -918,15 +877,11 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     [EXTERNAL_MODES.hiring.printedDoc, EXTERNAL_MODES.hiring.printed],
     "the throw reads the table the hosted page reads",
   );
-  const saved = globalThis.acksExtras;
-  try {
-    globalThis.acksExtras = { lib: { tables: { hasDoc: (doc) => doc === HIRING_OFFER_DOC, getTable: (doc, id) => (id === HIRING_OFFER_TABLE ? { bands: BANDS, refusalPenalty: -7, slanderPenalty: -3 } : null) } } };
+  holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === HIRING_OFFER_DOC, getTable: (doc, id) => (id === HIRING_OFFER_TABLE ? { bands: BANDS, refusalPenalty: -7, slanderPenalty: -3 } : null) } } } }, () => {
     assert.strictEqual(hiringOffer().slanderPenalty, -3, "the world's import is read from the influence document");
     globalThis.acksExtras = { lib: { tables: { hasDoc: () => false } } };
     assert.deepStrictEqual(hiringOffer(), { outcomes: null, refusalPenalty: null, slanderPenalty: null }, "a world without it reads nothing");
-  } finally {
-    globalThis.acksExtras = saved;
-  }
+  });
 
   const { THROWS_DATA } = await import("../scripts/henchmen/data/throws-data.mjs");
   assert.strictEqual(THROWS_DATA.tables.reactionToHiringOutcomes, undefined, "the shipped config carries no hiring column");
@@ -948,9 +903,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     [IRREFUSABLE.tableId]: { hesitateLoyalty: -3, acceptLoyalty: 2, elanLoyalty: 4 },
     [OFFICER_START.tableId]: { mercenaryOfficers: -7 },
   };
-  const saved = globalThis.acksExtras;
-  try {
-    globalThis.acksExtras = { lib: { tables: { hasDoc: (doc) => doc === "influence" || doc === OFFICER_START.docId, getTable: (doc, id) => docs[id] ?? null } } };
+  await holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === "influence" || doc === OFFICER_START.docId, getTable: (doc, id) => docs[id] ?? null } } } }, async () => {
     assert.deepStrictEqual([loyaltyChange("start"), loyaltyChange("levelGain"), loyaltyChange("calamity")], [8, 9, -10], "the start, the level-gain and the calamity figures are read");
     assert.deepStrictEqual(hireStart(), { figure: 8, ...LOYALTY_CHANGES }, "a hire begins at the start figure and names where it is read");
     assert.deepStrictEqual(hireStart({ officer: true }), { figure: -7, ...OFFICER_START }, "an officer begins at the officers' own figure");
@@ -994,9 +947,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.strictEqual(loyaltyDeltaForOutcome("hostility"), 0, "a result that changes none still changes none");
     assert.strictEqual(irrefusableStart("accept").figure, null, "no start without the import");
     assert.strictEqual(irrefusableStart("escape").figure, null);
-  } finally {
-    globalThis.acksExtras = saved;
-  }
+  });
 
   assert.deepStrictEqual([EXTERNAL_MODES.irrefusableOffer.printedDoc, EXTERNAL_MODES.irrefusableOffer.printed], [IRREFUSABLE.docId, IRREFUSABLE.tableId], "the starts are read from the table the hosted captured-offer page reads");
   assert.deepStrictEqual(EXTERNAL_MODES.irrefusableOffer.bandKeys, [...IRREFUSABLE_OUTCOMES], "the hosted page names its results in this feature's vocabulary, the top rung included");
@@ -1114,34 +1065,30 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 {
   const { spendGold } = await import("../scripts/henchmen/acks-adapter.mjs");
   const { acksExtras: ns } = await import("../scripts/namespace.mjs");
-  const saved = { lib: ns.lib, game: globalThis.game, ui: globalThis.ui, ChatMessage: globalThis.ChatMessage };
+  const { lib } = ns;
   const posted = [];
   const warned = [];
   let covered = true;
   ns.lib = { money: { sinkCoin: async () => ({ ok: covered }) } };
-  globalThis.game = {
-    users: [{ id: "gm", isGM: true }, { id: "p", isGM: false }],
-    i18n: { format: (key, data) => `${key}|${Object.entries(data).map(([k, v]) => `${k}=${v}`).join("|")}` },
-  };
-  globalThis.ui = { notifications: { warn: (text) => warned.push(text) } };
-  globalThis.ChatMessage = { create: (msg) => posted.push(msg), getSpeaker: () => ({}) };
-  try {
+  await holding(globalThis, {
+    game: {
+      users: [{ id: "gm", isGM: true }, { id: "p", isGM: false }],
+      i18n: { format: (key, data) => `${key}|${Object.entries(data).map(([k, v]) => `${k}=${v}`).join("|")}` },
+    },
+    ui: { notifications: { warn: (text) => warned.push(text) } },
+    ChatMessage: { create: (msg) => posted.push(msg), getSpeaker: () => ({}) },
+  }, () => until(() => { ns.lib = lib; }, async () => {
     const actor = { name: "Trader" };
     assert.strictEqual(await spendGold(actor, 0.03, "stay"), true, "a covered sum is paid");
-    assert.match(posted[0].content, /^ACKS-HENCHMEN\.gold\.spent\|.*\|gp=0\.03\|/, "the receipt shows 3 cp as 0.03 gp, not 0");
+    assert.match(String(posted[0].content), /^ACKS-HENCHMEN\.gold\.spent\|.*\|gp=0\.03\|/, "the receipt shows 3 cp as 0.03 gp, not 0");
     assert.deepStrictEqual(posted[0].whisper, ["gm"], "and is whispered to the Judge");
     await spendGold(actor, 0.52, "stay");
-    assert.match(posted[1].content, /\|gp=0\.52\|/, "52 cp reads 0.52 gp, not 1");
+    assert.match(String(posted[1].content), /\|gp=0\.52\|/, "52 cp reads 0.52 gp, not 1");
     covered = false;
     assert.strictEqual(await spendGold(actor, 0.52, "stay"), false, "a short purse pays nothing");
-    assert.match(warned[0], /^ACKS-HENCHMEN\.gold\.insufficient\|.*\|gp=0\.52\|/, "the warning names the sum that was short");
+    assert.match(String(warned[0]), /^ACKS-HENCHMEN\.gold\.insufficient\|.*\|gp=0\.52\|/, "the warning names the sum that was short");
     assert.strictEqual(posted.length, 2, "and posts no receipt");
-  } finally {
-    ns.lib = saved.lib;
-    globalThis.game = saved.game;
-    globalThis.ui = saved.ui;
-    globalThis.ChatMessage = saved.ChatMessage;
-  }
+  }));
 }
 
 // ---- a refused signing bonus: owed, a calamity, then paid or forgiven ----
@@ -1254,10 +1201,8 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     // the hire's record enrichment logs its own failure here; it is held and
     // checked to be that one alone.
     const errors = [];
-    const consoleError = console.error;
-    console.error = (...args) => errors.push(args.map(String).join(" "));
     let res;
-    try {
+    await holding(console, { error: (...args) => errors.push(args.map(String).join(" ")) }, async () => {
       const created = [];
       const makeActorOnce = globalThis.Actor.create;
       globalThis.Actor.create = async (d) => (created.push(structuredClone(d)), makeActorOnce(d));
@@ -1269,9 +1214,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       assert.strictEqual(location.system.candidates.find((c) => c.id === "c0").attributes, undefined, "and records no attributes on the candidate");
       location.system.candidates.splice(location.system.candidates.findIndex((c) => c.id === "c0"), 1);
       res = await hire.hire(location, "c1", employer, { signingBonusGp: 6 });
-    } finally {
-      console.error = consoleError;
-    }
+    });
     assert.ok(errors.every((e) => /hire enrichment failed/.test(e)), "no failure but the stand-in's enrichment");
     assert.ok(!res.error, "a refused bonus never stops the hire");
     const hireling = actors.get("hire1");
@@ -1354,11 +1297,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     Object.setPrototypeOf(HenchmanRecord.prototype, working.prototype);
     const recordOf = () => actors.get("hire1").getFlag("acks-extras", "record");
     const sheetMorale = () => actors.get("hire1").system.details.morale;
-    const quiet = async (fn) => {
-      const was = console.error;
-      console.error = () => {};
-      try { return await fn(); } finally { console.error = was; }
-    };
+    const quiet = (fn) => holding(console, { error: () => {} }, () => fn());
     const crew = { ...candidate, id: "c2", status: "available", kind: "specialist", specialistType: "marinerRower" };
     const marshal = { ...candidate, id: "c3", status: "available", kind: "specialist", specialistType: "marshalLightInfantry" };
     const unread = { ...candidate, id: "c4", status: "available", kind: "specialist", specialistType: "scout" };
@@ -1537,10 +1476,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 {
   const { raceForClass, pickCulture, generateAge } = await import("../scripts/henchmen/rules/identity.mjs");
   const ns = (globalThis.acksExtras ??= {});
-  const saved = { classes: ns.classes, lib: ns.lib };
   const cultures = { culture1: { race: "human" }, culture2: { race: "human", alsoRaces: ["people1"] }, people2: { race: "people2" }, fenfolk: { race: "human" } };
   const ageRows = [{ level: 1, noble: 20, mage: 30 }, { level: 3, noble: 25, mage: 35 }];
-  try {
+  holding(ns, { classes: ns.classes, lib: ns.lib }, () => {
     ns.lib = {
       tables: {
         hasDoc: (doc) => doc === "people",
@@ -1573,10 +1511,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.strictEqual(generateAge(zero, 1, "lamplighter"), null, "no age table imported: no age");
     ns.lib.tables.getTable = (doc, id) => (id === "ageByClass" ? { rows: [] } : null);
     assert.strictEqual(generateAge(zero, 1, "lamplighter"), null, "an empty age table: no age");
-  } finally {
-    ns.classes = saved.classes;
-    ns.lib = saved.lib;
-  }
+  });
 }
 
 // ---- a level far up the ladder: only the imported cap bounds it ----
@@ -1585,15 +1520,12 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // high employer level asks for a high candidate level.
 {
   const { maxHenchmanLevel } = await import("../scripts/henchmen/rules/wages.mjs");
-  const saved = globalThis.acksExtras;
-  try {
+  holding(globalThis, { acksExtras: globalThis.acksExtras }, () => {
     const table = { rungs: [{ min: 2, max: null, cap: 1, perLevel: 1 }] };
     globalThis.acksExtras = { lib: { tables: { hasDoc: (doc) => doc === "wages", getTable: (doc, id) => (id === "employerLevelCap" ? table : null) } } };
     assert.strictEqual(maxHenchmanLevel(40), 39, "a level far up the ladder is capped by the imported rise alone");
     assert.strictEqual(maxHenchmanLevel(40, true), 39, "and a ruler's bound is their own level less one");
-  } finally {
-    globalThis.acksExtras = saved;
-  }
+  });
 }
 
 // ---- a name from a culture's imported template: the patronym rides beside the colours ----
@@ -1602,7 +1534,6 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 {
   const { generateName } = await import("../scripts/henchmen/rules/identity.mjs");
   const ns = (globalThis.acksExtras ??= {});
-  const saved = ns.lib;
   const cultures = {
     fen: { male: ["Aldo", "Brem"], female: ["Cira", "Dena"] },
     moor: { male: ["Aldo", "Brem"], female: ["Cira", "Dena"], surnames: ["Holt"] },
@@ -1624,7 +1555,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       },
     };
   };
-  try {
+  holding(ns, { lib: ns.lib }, () => {
     install(true);
     assert.deepStrictEqual(generateName(seq(0, 0.99), "fen", "male"), { given: "Aldo", full: "Aldo Bremvik" }, "the male template with a parent drawn from the male names");
     assert.deepStrictEqual(generateName(seq(0.99, 0), "fen", "female"), { given: "Dena", full: "Dena Vel Aldo" }, "the female template, the parent still the father's");
@@ -1637,9 +1568,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     palettes.fen.patronym = { male: "no placeholder", female: "" };
     install(true);
     assert.deepStrictEqual(generateName(seq(0, 0.99), "fen", "male"), { given: "Aldo", full: "Aldo" }, "a template that holds no {parent} is ignored");
-  } finally {
-    ns.lib = saved;
-  }
+  });
 }
 
 // ---- an identity drawn from a location's demographics carries the culture's label and a name from its list ----
@@ -1648,14 +1577,12 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 {
   const { generateIdentity, raceOfCulture } = await import("../scripts/henchmen/rules/identity.mjs");
   const ns = (globalThis.acksExtras ??= {});
-  const saved = ns.lib;
   const cultures = {
     alpha: { label: "Test Culture A", male: ["Aldo", "Brem"], female: ["Cira", "Dena"] },
     beta: { label: "Test Culture B", race: "reptile", male: ["Ezk"], female: ["Fyl"] },
     gamma: { male: ["Gor"], female: ["Hel"] },
   };
-  try {
-    ns.lib = { tables: { hasDoc: (doc) => doc === "people", getTable: (doc, id) => (id === "cultures" ? { list: cultures } : null) } };
+  holding(ns, { lib: { tables: { hasDoc: (doc) => doc === "people", getTable: (doc, id) => (id === "cultures" ? { list: cultures } : null) } } }, () => {
     const only = (culture) => generateIdentity({ rand: () => 0, demographics: [{ culture, weight: 1 }], level: 1 });
     const drawn = only("alpha");
     assert.strictEqual(drawn.culture, "alpha", "the one weighted culture is the one drawn");
@@ -1665,9 +1592,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.strictEqual(only("gamma").cultureLabel, "gamma", "an entry with no label falls to its id, never a stand-in word");
     assert.strictEqual(raceOfCulture("beta"), "reptile", "a culture's declared race is read from its entry");
     assert.strictEqual(raceOfCulture("alpha"), "human", "an entry that declares none is human");
-  } finally {
-    ns.lib = saved;
-  }
+  });
 }
 
 // ---- a dwarven candidate's caste is an imported share and an imported word, under ordinal ids ----
@@ -1676,11 +1601,10 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 {
   const { generateOccupation } = await import("../scripts/henchmen/rules/identity.mjs");
   const ns = (globalThis.acksExtras ??= {});
-  const saved = ns.lib;
   const castes = { order: ["caste1", "caste2", "caste3", "caste4"], caste1Pct: 30, caste2Pct: 20, caste3Pct: 10, caste4Pct: null, caste1Label: "Alder", caste2Label: "Birch", caste3Label: "Cedar", caste4Label: "Dogwood" };
   const raw = { occupationTypes: { rows: [{ type: "farmer", resolve: "farmer", bands: { generalStreet: { min: 1, max: 100 } } }] }, occupationSubTables: { categories: { farmer: { rows: [{ min: 1, max: 100, occupation: "Reaper" }] } } } };
   const install = (tables) => { ns.lib = { tables: { hasDoc: (doc) => doc === "people", getTable: (doc, id) => tables[id] ?? null } }; };
-  try {
+  holding(ns, { lib: ns.lib }, () => {
     install({ ...raw, dwarvenCastes: castes });
     assert.deepStrictEqual(generateOccupation(() => 0.05, "dwarf"), { category: "caste", occupation: "Alder" }, "a low roll is the first caste, its word as imported");
     assert.deepStrictEqual(generateOccupation(() => 0.55, "dwarf"), { category: "caste", occupation: "Cedar" }, "the third caste's span is read after the first two");
@@ -1695,9 +1619,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.deepStrictEqual(generateOccupation(() => 0.05, "dwarf"), { category: "farmer", occupation: "Reaper" }, "no caste table falls to the occupation tables");
     install({});
     assert.deepStrictEqual(generateOccupation(() => 0.05, "dwarf"), { category: "", occupation: "" }, "no table of any kind leaves the occupation blank");
-  } finally {
-    ns.lib = saved;
-  }
+  });
 }
 
 // ---- the followers roll's arrival level and platoon size: imported, never shipped ----
@@ -1719,7 +1641,6 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.deepStrictEqual(extractTable(page([`Badger text: ${platoonAnchor}20 mice) or a part of one, a heron rolls.`]), platoonExtraction), { troops: 20 }, "the platoon extraction reads the figure inside the bracket after its unit's name");
   assert.deepStrictEqual(extractTable(page(["Badger text: a heron rolls once for every flock of mice."]), platoonExtraction), {}, "a page without the clause reads nothing");
 
-  const savedAcks = globalThis.acksExtras;
   const savedGlobals = Object.fromEntries(["game", "ui", "foundry", "Roll", "ChatMessage"].map((k) => [k, globalThis[k]]));
   const lib = (docs, cite = "TEST 1") => ({ tables: { hasDoc: (doc) => docs[doc] !== undefined, getTable: (doc, id) => docs[doc]?.[id] ?? null, bracketRow, bandDie, citeOf: (doc, id) => (docs[doc]?.[id] ? cite : null) } });
   const FOUR = {
@@ -1782,7 +1703,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     globalThis.ChatMessage = { create: (m) => seen.chat.push(m), getSpeaker: () => ({}) };
     await openFollowersDialog(actorAt(level, stronghold));
   };
-  try {
+  await holding(globalThis, { acksExtras: globalThis.acksExtras }, () => until(() => {
+    putBack(savedGlobals);
+  }, async () => {
     const arrival = { arrivalLevel: { level: 4 } };
     const platoon = { platoonSize: { troops: 20 } };
     const silent = (label) => assert.deepStrictEqual([seen.warn, seen.info, seen.chat, seen.prompt], [[], [], [], 0], `${label}: no dialog, no notice, no card`);
@@ -1982,13 +1905,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.strictEqual(followerTablesImported(), true, "every table present");
     assert.deepStrictEqual([0, 1, 12].map(knownLevel), [0, 1, 12], "a whole number of zero or more is a level");
     assert.deepStrictEqual([undefined, null, "3", -1, 1.5, Number.NaN].map(knownLevel), [null, null, null, null, null, null], "anything else is unknown, never a stand-in");
-  } finally {
-    globalThis.acksExtras = savedAcks;
-    for (const [k, v] of Object.entries(savedGlobals)) {
-      if (v === undefined) delete globalThis[k];
-      else globalThis[k] = v;
-    }
-  }
+  }));
 }
 
 console.log(`test-henchmen: OK (${macros.length} macros, bulk offers, network step, power values, henchman limit, network posting, classes never offered, arrival split, hiring offer, hosted pages, spend receipt, refused signing bonus, followers arrival level, platoon size)`);

@@ -145,6 +145,21 @@ export const hasMarks = (statement) => marksAt(statement).some((at) => at !== un
 export const marksOf = (text, marks) => Array.from(text).filter((ch) => marks.has(ch));
 
 /**
+ * The colour each run of a page that holds a mark prints in. `items` are the
+ * page's marked runs in the order the page tells its text, `inked` the same runs
+ * as the drawing sets them; null where the two do not pair one to one.
+ * @template {{str: string}} T
+ * @param {T[]} items
+ * @param {{text: string, fill: string|null}[]} inked
+ * @param {Set<string>} marks
+ * @returns {Map<T, string|null>|null}
+ */
+export function inksOf(items, inked, marks) {
+  const paired = items.length === inked.length && items.every((it, i) => inked[i]?.text.includes(marksOf(it.str, marks)[0] ?? "\0"));
+  return paired ? new Map(items.map((it, i) => [it, inked[i]?.fill ?? null])) : null;
+}
+
+/**
  * The colour each strike's mark prints in: `inks` are the colours of the damage
  * cell's marks in print order. `colors` is null where no strike has one, and
  * `short` says a strike with a mark found none.

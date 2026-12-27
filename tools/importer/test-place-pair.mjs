@@ -17,19 +17,8 @@ import { withBlockSums } from "../../scripts/importer/refresh.mjs";
 import { poiLocationData } from "../../scripts/importer/poi-binding.mjs";
 import { answersFor, bindPatch, claimIds, nameClaim, nameOwner, placePairs, rowBlockPatch, takeoverPatch } from "../../scripts/importer/place-pair.mjs";
 import { blockSum, decides } from "../../scripts/importer/held-edits.mjs";
+import { applied } from "./update-mock.mjs";
 import { holds as ok, passed as pass, same as eq } from "../suite.mjs";
-
-/** Stored data with an update payload written over it, dotted keys and all. */
-function applied(source, patch) {
-  const out = structuredClone(source);
-  for (const [key, value] of Object.entries(patch)) {
-    const keys = key.split(".");
-    let node = out;
-    for (const k of keys.slice(0, -1)) node = node[k] ??= {};
-    node[keys.at(-1)] = structuredClone(value);
-  }
-  return out;
-}
 
 const E = { id: "ea.place1", book: "ea", name: "Old Keep", region: "Book EA", parentUuid: "Actor.eaBook" };
 const L = { id: "lb.site9", book: "lb", name: "The Keep", region: "Book LB", parentUuid: "Actor.lbRegion" };

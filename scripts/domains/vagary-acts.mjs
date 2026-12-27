@@ -22,7 +22,7 @@ import { rowsOf } from "../lib/sheet-rows.mjs";
 import { saveSucceeds, saveThrow } from "../lib/saves.mjs";
 import * as services from "../lib/services.mjs";
 import { bracketRow, optTable } from "../lib/tables.mjs";
-import { docOf, makeLoc } from "../lib/util.mjs";
+import { docOf, makeLoc, wholeDoc } from "../lib/util.mjs";
 import { dateLabel, nextMonthStart, secondsPerDay, secondsPerWeek } from "../lib/world-time.mjs";
 
 /** @typedef {import("./vagary-logic.mjs").Vagary} Vagary */
@@ -458,7 +458,7 @@ async function siegeTrain(ctx) {
   /** @type {RollCardAction[]} */
   const buttons = [];
   for (const { uuid, manned } of ctx.engines) {
-    const engine = /** @type {Actor.Stored | null} */ (docOf(uuid));
+    const engine = /** @type {Actor.Stored | null} */ (wholeDoc(uuid));
     if (!engine) continue;
     const save = await deathSave(ctx, { level: manned ? Number(ctx.figures["crewedLevel"]) || 0 : 0, bonus: 0 });
     rows.push({ name: engine.name, detail: loc(manned ? "result.manned" : "result.unmanned"), ...(save ? { trace: String(save.natural), total: save.total, target: save.target, outcome: loc(save.success ? "result.holds" : "result.breaks"), emphasis: save.success ? "success" : "failure" } : { total: "—", outcome: loc("result.noSave") }) });

@@ -42,6 +42,7 @@ export const ABSENT = Object.freeze({ STRIP: "strip", KEEP: "keep", BLANK: "blan
  * @typedef {object} FigureDoc
  * @property {string} [name]
  * @property {string | null} [id]
+ * @property {{has: (id: string) => boolean} | null} [collection] the one a world document stands in
  * @property {(data: object) => Promise<unknown>} update
  */
 
@@ -79,6 +80,14 @@ const abstract = (figure, name) => {
  * @returns {string}
  */
 const docLabel = (doc) => doc?.name ?? doc?.id ?? "a document";
+
+/**
+ * Whether a document has left the collection it stood in, so that nothing can be stored on it.
+ *
+ * @param {FigureDoc} doc
+ * @returns {boolean}
+ */
+const gone = ({ id, collection }) => typeof id === "string" && Boolean(collection) && !collection?.has(id);
 
 /**
  * The abstract figure. `compute` answers `undefined` for a target the figure
@@ -165,7 +174,7 @@ export class StoredFigure {
   /**
    * Store the figures a pass found differing. `pairs` is `[[doc, value], …]`; by
    * default each is one `doc.update(this.update(doc, value))`, and a throwing
-   * one is logged and blocks no other. A figure that writes through something
+   * one is logged and blocks no other; a document deleted since the pass found it is passed over. A figure that writes through something
    * other than one document's update (an effect created or deleted, a batch per
    * parent) overrides it. Resolves to how many targets it wrote.
    * @param {Array<[FigureDoc, unknown]>} pairs
@@ -176,10 +185,11 @@ export class StoredFigure {
     for (const [doc, value] of pairs) {
       try {
         const data = this.update(doc, value);
-        if (!data) continue;
+        if (!data || gone(doc)) continue;
         await doc.update(data);
         written++;
       } catch (error) {
+        if (gone(doc)) continue;
         console.error(`acks-extras | the "${declared(this).id}" figure could not be stored on ${docLabel(doc)}`, error);
       }
     }

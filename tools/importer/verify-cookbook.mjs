@@ -29,6 +29,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook, pageArtPlacements, pageItems } from "../../scripts/importer/extract.mjs";
 import { placementMatches, extractionContext, extractionProblems, isRegionOutput, outputProblems } from "../../scripts/importer/scene-binding.mjs";
+import { unlined } from "../../scripts/importer/transforms/line-figures.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { cutText, cutsIn } from "../../scripts/importer/faction-binding.mjs";
@@ -84,6 +85,17 @@ async function headingMisses(doc, cb, registers, id, opts) {
   }
   return misses;
 }
+
+// How a book restated for ACKS II prints the game it was first written for: its check numbers, stat line and core book.
+/** @type {Record<string, RegExp|undefined>} */
+const OTHER_GAME = { oys: /\bDC ?\d|\bADV on\b|\bLV ?\d|\bMV (?:near|close|far|double)|\bCR\W{1,2}pg\b|\bShadowdark (?:RPG|core)/iu };
+
+/**
+ * Where an entry's texts still read as the other game's, by field and paragraph.
+ * @type {(book: string, fields: Record<string, unknown>) => string[]}
+ */
+const otherGame = (book, fields) => Object.entries(fields).flatMap(([field, value]) => (Array.isArray(value) ? /** @type {({text?: string}|null)[]} */ (value) : [])
+  .flatMap((para, i) => (OTHER_GAME[book]?.test(para?.text ?? "") ? [`${field}[${i}]`] : [])));
 
 /** Every ref emitted anywhere in a value tree must resolve in registers.nodes. */
 function checkRefs(value, entryId, path0) {
@@ -152,6 +164,11 @@ for (const file of bookFiles) {
       const problems = statCellProblems(cells, f.stats ?? {}, descriptionText(f.description));
       for (const problem of problems) console.log(`FAIL ${id}: ${problem}`);
       if (problems.length) failures++;
+    }
+
+    for (const at of otherGame(bookId, f)) {
+      console.log(`FAIL ${id}: ${at} reads a figure of the book's other game`);
+      failures++;
     }
 
     // Merge claims; flag cross-entry double-claims.
@@ -239,9 +256,9 @@ for (const file of bookFiles) {
       console.log(`OK   ${id}: ${f.description.length} paras/${words}w`);
       continue;
     }
-    if (kind === "kind.prose" || kind === "kind.adventureItem" || kind === "kind.door" || kind === "kind.magicItem") {
-      // A passage and a book's item are a name and the paragraphs under it;
-      // neither carries stats. A magic item also reports which of its header
+    if (unlined(id) || kind === "kind.prose" || kind === "kind.adventureItem" || kind === "kind.door" || kind === "kind.magicItem") {
+      // A passage, a person the book gives no block and a book's item are a name
+      // and the paragraphs under it; none carries stats. A magic item also reports which of its header
       // figures its locators found, by field name; a missing one is not a
       // failure, since an entry may print none. Residue is a warning here, so
       // read it off the RESIDUE lines, not the exit code.

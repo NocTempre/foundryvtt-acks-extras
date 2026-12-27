@@ -3,7 +3,6 @@
  * assert it materializes real weapons. Skips cleanly without the reference lib
  * (so CI, which has no PDFs, does not fail on it).
  */
-import assert from "node:assert";
 import fs from "node:fs";
 import { openBook } from "../../scripts/importer/extract.mjs";
 import { FILES, booksMissing } from "./reference-lib.mjs";
@@ -12,6 +11,7 @@ import { pressGrid } from "../../scripts/importer/grid-press.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { initCookbook } from "../../scripts/importer/importing/state.mjs";
 import * as weaponRecords from "../../scripts/importer/transforms/weapon-grid-records.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 
 if (booksMissing("test-weapon-tables")) process.exit(0);
 
@@ -21,9 +21,6 @@ const press = await pressGrid(WEAPON_TABLE);
 const rows = weaponRecords.weaponRows(weaponRecords.rowsOf(press), WEAPON_TABLE);
 
 const byName = Object.fromEntries(rows.map((r) => [r.name.toLowerCase(), r]));
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
 
 // The grid is found blind, on the page the recipe cites, and each caller gets its own copy of the answer.
 check("the press finds the grid on the cited page", press.reason === null && press.page === WEAPON_TABLE.page && press.records.length > 0);
@@ -70,11 +67,10 @@ const weaponRows = rows.filter((r) => !r.ammunition);
 let withDie = 0;
 for (const r of weaponRows) {
   const it = bindWeaponRow(r, "def.weapon.x", "cite");
-  assert.ok(it.type === "weapon" && it.name, `bound weapon shape: ${r.name}`);
-  assert.ok(it.system.tags === undefined && typeof it.system.special === "object", `the system's own fields, no legacy tags: ${r.name}`);
+  check(`bound weapon shape: ${r.name}`, it.type === "weapon" && it.name);
+  check(`the system's own fields, no legacy tags: ${r.name}`, it.system.tags === undefined && typeof it.system.special === "object");
   if (/\dd\d/.test(it.system.damage?.base?.formula ?? "")) withDie++;
 }
-pass++;
 check(`most weapons carry a damage die (${withDie}/${weaponRows.length})`, withDie >= weaponRows.length - 8);
 
 /* --- the grid's third type ------------------------------------------- */

@@ -8,6 +8,17 @@ import { test, expect, live, label, openSheet, putSetting, storedSetting, system
 
 live(import.meta.url);
 
+test("Change the style", { annotation: { type: "replaces", description: "guide:appearance#change-the-style" } }, async ({ judge }) => {
+  /** @type {unknown} */
+  const was = await putSetting(judge, "acks-extras", "style", "acks");
+  try {
+    await walkGuide(judge, "appearance", "change-the-style");
+    await storedSetting(judge, "acks-extras", "style").toBe("foundry");
+  } finally {
+    await putSetting(judge, "acks-extras", "style", was);
+  }
+});
+
 test("Turn the ACKS look off", { annotation: { type: "replaces", description: "guide:appearance#turn-the-acks-look-off" } }, async ({ judge }) => {
   /** @type {unknown} */
   const was = await putSetting(judge, "acks-extras", "look", "world");

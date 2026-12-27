@@ -1,0 +1,18 @@
+{
+  "_id": "acksOpenMapModes",
+  "_key": "!macros!acksOpenMapModes",
+  "name": "Map Modes (GM)",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/eye.svg",
+  "command": "// Choose what your map draws over its terrain.\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | only the Judge opens this window.\", { console: false });\nconst at = globalThis.acksExtras?.battlemap?.mapModes;\nif (typeof at?.openMapModes !== \"function\") return ui.notifications.warn(\"ACKS Extras | Map Modes needs a newer build of this module.\", { console: false });\nawait at.openMapModes();",
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  },
+  "folder": "acksFldMaps00000"
+}

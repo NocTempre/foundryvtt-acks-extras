@@ -72,9 +72,9 @@
     {{#if @root.editable}}
     <div class="faction-control-pick">
       <label>{{localize "ACKS-FACTIONS.hijinks.crew.pick"}}
-        <select data-pick="crew-{{id}}">{{#each @root.hijinks.memberOptions}}<option value="{{value}}">{{label}}</option>{{/each}}</select>
+        <select data-pick="crew-{{id}}" data-socket-pick><option value=""></option>{{#each @root.hijinks.memberOptions}}<option value="{{value}}">{{label}}</option>{{/each}}</select>
       </label>
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="hijinkCrewAdd"><i class="fas fa-plus" inert></i> {{localize "ACKS-FACTIONS.hijinks.crew.add"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="hijinkCrewAdd" data-needs-pick="crew-{{id}}" disabled><i class="fas fa-plus" inert></i> {{localize "ACKS-FACTIONS.hijinks.crew.add"}}</button>
       {{#if mayBegin}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="hijinkBegin" data-tooltip="ACKS-FACTIONS.hijinks.tip.begin"><i class="fas fa-play" inert></i> {{localize "ACKS-FACTIONS.hijinks.begin"}}</button>{{/if}}
       {{#if mayThrow}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="hijinkThrow" data-tooltip="ACKS-FACTIONS.hijinks.tip.throw"><i class="fas fa-dice-d20" inert></i> {{localize "ACKS-FACTIONS.hijinks.throw"}}</button>{{/if}}
     </div>

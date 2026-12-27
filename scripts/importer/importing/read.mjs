@@ -10,7 +10,7 @@ import { holdingPresses } from "../entry-press.mjs";
 import { data, ctx, cookbookEntry, bookOf, bookLabel } from "./state.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import * as services from "../../lib/services.mjs";
-import { lostEntries, startBlanks, takeBlanks } from "../blank-reads.mjs";
+import { lostEntries, startBlanks, takeBlanks, unfoundIn, warnUnfound } from "../blank-reads.mjs";
 import { runLost, runNotes } from "../progress.mjs";
 import { said } from "../notice.mjs";
 
@@ -43,7 +43,7 @@ function lostLine(ids) {
 /**
  * Say once what the run owes, then forget it: the pictures it could not read, the picture-read
  * entries it could not make, the books its rules tables wanted, and the entries holding a part that did not read where its book
- * prints it (`blank-reads.mjs`, whose tally this closes). The entries it could not write are said first, as a fault.
+ * prints it (`blank-reads.mjs`, whose tally this closes), and the people short of a proficiency. The entries it could not write are said first, as a fault.
  */
 function sayOwed() {
   const tell = (/** @type {string} */ line) => {
@@ -57,6 +57,7 @@ function sayOwed() {
     tell(game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n, books: books.map(([id]) => bookLabel(id)).join(", ") }));
   };
   const lost = lostEntries();
+  const unfound = unfoundIn();
   const blanks = takeBlanks();
   try {
     if (lost.length) {
@@ -69,6 +70,10 @@ function sayOwed() {
     say("owedPictures", "pictures");
     say("owedEntries", "entries");
     if (owedTables.size) tell(game.i18n.format(`${LANG_PREFIX}.tables.missingBooks`, { books: [...owedTables].join(", ") }));
+    if (unfound.length) {
+      tell(game.i18n.format(`${LANG_PREFIX}.ui.unfoundProficiencies`, { n: unfound.length }));
+      warnUnfound(unfound);
+    }
     if (blanks) tell(game.i18n.format(`${LANG_PREFIX}.ui.blankReads`, { n: blanks }));
   } finally {
     owed.clear();

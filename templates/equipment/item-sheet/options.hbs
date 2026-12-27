@@ -1,0 +1,64 @@
+{{!-- Options: what the item can hold, and the switches that give it a page of its own. --}}
+<div class="acks-extras-frame__stack">
+  <div class="acks-extras-item-sheet__rule">
+    <span class="acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.options.title'}}</span>
+  </div>
+  <div class="acks-row acks-row--wrap">
+    <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.options.holdsHint'}}">
+      <input type="checkbox" data-action="toggleHolds" {{checked details.holdsDeclared}} {{disabled (not editing)}}>
+      <span>{{localize 'ACKS-EQUIPMENT.itemSheet.options.holds'}}</span>
+    </label>
+    {{#if details.holds}}
+    <label class="acks-extras-item-sheet__field is-xs" data-tooltip-text="{{details.capacityTip}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.options.capacity'}}</span>
+      <input class="acks-input acks-input--line acks-nums" type="number" name="{{capacityPath}}" value="{{details.capacityStone}}" min="0" step="0.5" {{disabled (not editing)}}>
+    </label>
+    {{/if}}
+    {{#if gm}}
+    {{#if details.poison}}
+    <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.poison.onHint'}}">
+      <input type="checkbox" data-action="togglePoison" {{checked details.poison.on}} {{disabled (not editing)}}>
+      <span>{{localize 'ACKS-EQUIPMENT.poison.title'}}</span>
+    </label>
+    {{/if}}
+    {{#if details.strike.offered}}
+    <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.strike.onHint'}}">
+      <input type="checkbox" data-action="toggleStrike" {{checked details.strike.on}} {{disabled (not editing)}}>
+      <span>{{localize 'ACKS-EQUIPMENT.strike.title'}}</span>
+    </label>
+    {{/if}}
+    <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.options.magicHint'}}">
+      <input type="checkbox" data-action="toggleMagic" {{checked snap.magic.is}} {{disabled (not editing)}}>
+      <span>{{localize 'ACKS-MARKETS.magic.isMagic'}}</span>
+    </label>
+    <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.options.disguisableHint'}}">
+      <input type="checkbox" data-action="toggleDisguisable" {{checked details.disguisable}} {{disabled (not editing)}}>
+      <span>{{localize 'ACKS-EQUIPMENT.itemSheet.options.disguisable'}}</span>
+    </label>
+    <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.options.luckHint'}}">
+      <input type="checkbox" data-action="toggleLuck" {{checked details.luck}} {{disabled (not editing)}}>
+      <span>{{localize 'ACKS-EQUIPMENT.itemSheet.options.luck'}}</span>
+    </label>
+    {{/if}}
+  </div>
+  {{#if details.holds}}
+  <div class="acks-extras-item-sheet__accept">
+    <div class="acks-row">
+      <span class="acks-extras-item-sheet__fact-label is-spot" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.options.acceptHint'}}">{{localize 'ACKS-EQUIPMENT.itemSheet.options.accept'}}</span>
+      <span class="acks-spacer"></span>
+      <span class="acks-extras-item-sheet__rule-note">{{#if details.accepts.length}}{{localize 'ACKS-EQUIPMENT.itemSheet.options.acceptCount' n=details.accepts.length}}{{else}}{{localize 'ACKS-EQUIPMENT.itemSheet.options.acceptAny'}}{{/if}}</span>
+    </div>
+    <div class="acks-tag-group">
+      {{#each details.acceptChips}}
+      <button type="button" class="acks-tag acks-extras-item-sheet__chip-toggle{{#if on}} acks-tag--solid{{else}} acks-tag--ghost{{/if}}" data-action="toggleAccept" data-kind="{{key}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{disabled (not @root.editing)}}>
+        {{localize (concat 'ACKS-EQUIPMENT.itemSheet.kind.' key)}}
+      </button>
+      {{/each}}
+    </div>
+    <label class="acks-extras-item-sheet__field is-grow">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.options.refusal'}}</span>
+      <input class="acks-input acks-input--line" type="text" name="{{containerPath}}.refusal" value="{{details.refusal}}" placeholder="{{localize 'ACKS-EQUIPMENT.itemSheet.options.refusalHint'}}" {{disabled (not editing)}}>
+    </label>
+  </div>
+  {{/if}}
+</div>

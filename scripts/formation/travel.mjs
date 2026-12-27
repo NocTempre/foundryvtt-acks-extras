@@ -23,6 +23,7 @@
  * committed tests; everything that writes goes through `patchFormation`.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
+import { CITY_REACHED } from "./constants.mjs";
 import { isPrimaryGM, numOrNull } from "../lib/util.mjs";
 import { autoVerdict, isAutoFail, rollThrow } from "../lib/throws.mjs";
 import { traceLine } from "../lib/roll-dialog.mjs";
@@ -37,13 +38,14 @@ import { atRestAncillaryHours, atRestKnown } from "./at-rest.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
 import { SECONDS_PER_DAY } from "../lib/time-unit.mjs";
 import { hexLabelFromOffset, isHexScene, layerRegionsOf } from "../battlemap/terrain-paint.mjs";
+import { GRID_TYPE } from "../battlemap/constants.mjs";
 import { sceneTravelSystem, systemCalledFor } from "../battlemap/scene-setup.mjs";
 import { COUNTRY_KEYS, countryAt, riverTableFor } from "../battlemap/country.mjs";
 import { FOLLOWING_KINDS, TERRITORY_KEYS } from "./country-keys.mjs";
 import { TRAVEL_MODES } from "../lib/vocab.mjs";
 import { seaIn, seaSubmitted } from "./sea-record.mjs";
 import { SLOT_HOURS, marchBudget, marchIsSpent } from "./march.mjs";
-import { sceneHasDistrict } from "./district-find.mjs";
+import { sceneHasDistrict, sceneHasMarket } from "./district-find.mjs";
 import { worldSeason } from "./season.mjs";
 import {
   CLIMATES,
@@ -678,14 +680,17 @@ export function pushLog(log, entry) {
  *   counted on; the board is stamped with its city (`cityStampOf`). Naming
  *   none leaves whatever stamp the board carries. Callers that know the scene
  *   pass it, since an unstamped board is read as foreign on the next arrival.
+ * @param {boolean} [opts.arrives] false for a party put on a map, which came from nowhere
  */
-export function setJourneyMode(formationId, journey, { sceneId = null } = {}) {
+export async function setJourneyMode(formationId, journey, { sceneId = null, arrives = true } = {}) {
   // A mode string, or a bare boolean for the journey/delve switch.
   const mode = typeof journey === "string"
     ? (TRAVEL_MODES.includes(journey) ? journey : "delve")
     : (journey ? "journey" : "delve");
-  return patchFormation(formationId, (record) => {
+  let reached = /** @type {boolean} */ (false);
+  const written = /** @type {{name: string, sceneId?: string | null} | null} */ (await patchFormation(formationId, (record) => {
     const t = storedTravelOf(record);
+    reached = t.mode !== mode && !stepsOut(t, cityStampOf(sceneId));
     const token = getPartyToken(record);
     // The token's stored corner, as `storedPosition` (turn-engine.mjs) reads it,
     // since a move still being drawn has its prepared corner part way along.
@@ -697,7 +702,7 @@ export function setJourneyMode(formationId, journey, { sceneId = null } = {}) {
       mode,
       // Entering a city asks the factions' ledgers whether anyone hunts the
       // party in its quarter (hunt.mjs); leaving one keeps the board whole.
-      settlement: mode === "settlement" ? withHunt(enteredSettlement(t, sceneId), record) : t.settlement,
+      settlement: mode === "settlement" ? withHunt(enteredSettlement(t, sceneId), record) : leftSettlement(t.settlement, sceneId),
       // A journey begun on the token reads the country under it now.
       ...(mode === "journey" && token?.parent
         ? { map: mapReadingAt(token.parent, tokenCentre(corner, token.parent), { at: game.time?.worldTime ?? null }) }
@@ -709,7 +714,11 @@ export function setJourneyMode(formationId, journey, { sceneId = null } = {}) {
       pausedBy: null,
       ...(corner ? { lastPosition: { x: corner.x, y: corner.y } } : {}),
     };
-  });
+  }));
+  if (written && arrives && mode === "settlement" && reached) {
+    Hooks.callAll(CITY_REACHED, { formationId, name: written.name, sceneId: sceneId ?? written.sceneId ?? null });
+  }
+  return written;
 }
 
 /**
@@ -720,12 +729,41 @@ export function setJourneyMode(formationId, journey, { sceneId = null } = {}) {
  * city it does not itself name is foreign, an unstamped board included
  * (`boardIsElsewhere`); the scene handed in is stamped as its city
  * (`cityStampOf`).
+ * @param {{mode: string, settlement: Board}} travel
  */
 function enteredSettlement(travel, sceneId) {
   const board = travel.settlement;
   const stamp = cityStampOf(sceneId);
+  if (stepsOut(travel, stamp)) return board;
   if (travel.mode !== "settlement" || boardIsElsewhere(board, stamp)) return reenterSettlement(board, stamp);
   return { ...board, sceneId: stamp ?? board.sceneId };
+}
+
+/**
+ * Is a party taking up this city again only coming out of one of its buildings?
+ * A building is a delve and the city goes on round it, so its tally is kept and
+ * nobody has reached the city. The board still names the city only while every
+ * map since was one of its own (`leftSettlement`).
+ * @param {{mode: string, settlement: Board}} travel
+ * @param {string | null} stamp
+ */
+function stepsOut(travel, stamp) {
+  return travel.mode === "delve" && stamp !== null && travel.settlement.sceneId === stamp;
+}
+
+/** @typedef {{sceneId?: string | null}} Board what a settlement board says of the city its tally is counted in */
+
+/**
+ * The settlement board of a party on a map with no city's movement. On a map of
+ * another place it names no city any more, so the next arrival is a fresh one.
+ * @template {Board} B
+ * @param {B} board
+ * @param {string | null} sceneId
+ * @returns {B}
+ */
+function leftSettlement(board, sceneId) {
+  const stamp = /** @type {string | null} */ (cityStampOf(sceneId));
+  return stamp !== null && board.sceneId && board.sceneId !== stamp ? { ...board, sceneId: null } : board;
 }
 
 /**
@@ -787,27 +825,33 @@ function cityMapOf(place, links) {
 /**
  * The travel system a scene calls for, and what said so: the one the Judge
  * declared (the battlemap setup tool writes it), else a journey for a map
- * whose cell is a mile or more across, else a settlement for a map with a
- * district drawn on it, else nothing.
- * @returns {{system: string|null, source: "declared"|"scale"|"districts"|null}}
+ * whose cell is a mile or more across, else a settlement for the map of a place
+ * with a market or a map with a district drawn on it, else a delve for a map in
+ * squares, else nothing.
+ * @returns {ReturnType<typeof systemCalledFor>}
  */
 export function inferredTravelSystem(scene) {
   return systemCalledFor({
     declared: sceneTravelSystem(scene),
     expedition: isExpeditionScale(scene),
     districts: sceneHasDistrict(scene),
+    market: sceneHasMarket(scene),
+    squares: scene?.grid?.type === GRID_TYPE.SQUARE,
   });
 }
 
 /**
  * The encounter line a scene reads: what it calls for, else the mode of a party
- * standing on it. A settlement has neither line, so it answers nothing.
+ * standing on it, else the delve its squares call for. A settlement has neither line, so it answers nothing.
  * @returns {"dungeon"|"wilderness"|null}
  */
 export function sceneEncounterLine(scene) {
   if (!scene) return null;
   const party = Object.values(getFormations()).find((f) => f.sceneId === scene.id);
-  const mode = inferredTravelSystem(scene).system ?? (party ? travelOf(party).mode : null);
+  const { system, source } = inferredTravelSystem(scene);
+  const stands = party ? travelOf(party).mode : null;
+  // Squares alone are the default a landing party takes, not the map's word.
+  const mode = source === "squares" ? stands ?? system : system ?? stands;
   return { delve: "dungeon", journey: "wilderness" }[mode] ?? null;
 }
 
@@ -823,8 +867,8 @@ export function sceneScaleChanged(changes) {
 /**
  * Take the travel system the scene calls for (`inferredTravelSystem`); it
  * runs when a party token lands and when the declaration itself changes. A
- * scene that says nothing and shows nothing changes nothing, so a party
- * mid-march is not reset by crossing an unlabelled scene.
+ * scene that says nothing and shows nothing (a picture with no grid) changes
+ * nothing, so a party mid-march is not reset by crossing it.
  *
  * A second city is an arrival even though the mode does not change
  * (`boardIsElsewhere`); a map of a building inside the city is the same city
@@ -841,7 +885,15 @@ export async function adoptSceneSystem(formationId, scene) {
   const t = travelOf(formation);
   const sceneId = cityStampOf(scene);
   const elsewhere = system === "settlement" && boardIsElsewhere(t.settlement, sceneId);
-  if (t.mode === system && !elsewhere) return null;
+  if (t.mode === system && !elsewhere) {
+    if (leftSettlement(t.settlement, sceneId) !== t.settlement) {
+      await patchFormation(formationId, (record) => {
+        const held = storedTravelOf(record);
+        record.travel = { ...held, settlement: leftSettlement(held.settlement, sceneId) };
+      });
+    }
+    return null;
+  }
   await setJourneyMode(formationId, system, { sceneId });
   return { mode: system, source };
 }
@@ -1899,10 +1951,10 @@ export async function rollWeatherNow(formationId, { by = null } = {}) {
  * off a road (`throwDayNavigation`, journey.mjs).
  *
  * @param {string} formationId
- * @param {{miles?: number|null, hours?: number|null, hexes?: number|null, notes?: string, edits?: import("../lib/throw-dialog.mjs").ThrowEdits, rations?: {food?: string, water?: string}}} [day] `edits` is what a hand changed on End day's board, and `rations` a cut of what each mouth may have
+ * @param {{miles?: number|null, hours?: number|null, hexes?: number|null, notes?: string, edits?: import("../lib/throw-dialog.mjs").ThrowEdits, rations?: {food?: string, water?: string}, clock?: boolean}} [day] `edits` is what a hand changed on End day's board, `rations` a cut of what each mouth may have, and `clock` false for a day the world's clock has passed already
  * @returns the log entry written, with what the meals came to as `told` where there is anything to tell, or null when the formation is gone
  */
-export async function endDay(formationId, { miles = null, hours = null, hexes = null, notes = "", edits = {}, rations = {} } = {}) {
+export async function endDay(formationId, { miles = null, hours = null, hexes = null, notes = "", edits = {}, rations = {}, clock = true } = {}) {
   let entry = null;
   let advancedToday = 0;
 
@@ -1941,6 +1993,6 @@ export async function endDay(formationId, { miles = null, hours = null, hexes = 
   });
   if (!record) return null;
   const jump = untilNextDawn() ?? Math.max(0, DAY_SECONDS - advancedToday);
-  if (jump > 0 && mayAdvanceWorldTime()) await game.time.advance(jump);
+  if (clock && jump > 0 && mayAdvanceWorldTime()) await game.time.advance(jump);
   return withTold(entry, provisions ? toldOf(provisions) : []);
 }

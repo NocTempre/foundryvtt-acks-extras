@@ -118,6 +118,9 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
    */
   #selected = null;
 
+  /** Whether the window has shown a search. */
+  #searching = false;
+
   /** The press whose render is pending: where keyboard focus returns once the HTML is replaced. */
   #press = new PressFocus();
 
@@ -288,6 +291,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     const context = await super._prepareContext(options);
     const open = Boolean(this.formation) && Boolean(readSceneSearch(this.#partyId));
     context.open = open;
+    this.#searching ||= open;
     context.isGM = game.user.isGM;
     // Ending follows Foundry's permission on the party actor that holds the session, not the Judge's seat.
     context.canEnd = open && Boolean(getPartyActor(this.formation)?.canUserModify(game.user, "update"));
@@ -382,6 +386,16 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
   /** @override — a change that lands while the first draw is being made still draws again. */
   _watchLive() {
     return this.state >= foundry.applications.api.ApplicationV2.RENDER_STATES.RENDERING;
+  }
+
+  /**
+   * A search ended on any seat closes the window here; every other change draws it again.
+   * @override
+   * @returns {Promise<unknown>}
+   */
+  _watchDraw() {
+    const { formation } = this;
+    return this.#searching && !(formation && readSession(formation)) ? this.close() : this.render();
   }
 
   /**
@@ -567,8 +581,8 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
       no: { label: `${ROOT}end.keep` },
     });
     if (!answer || typeof answer !== "object") return;
+    // The watch closes this window, as it does on every seat.
     this.#note(await endSceneSearch(this.#partyId, answer));
-    this.render();
   }
 
   /**

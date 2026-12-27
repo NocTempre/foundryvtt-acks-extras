@@ -18,6 +18,8 @@ const APART = "/^(?:gap|(?:row|column)-gap|(?:padding|margin)(?:-[a-z-]+)?)$/";
 const UNNAMED_GAP = ["/(?:^|\\s)-?(?=[\\d.]*[1-9])[\\d.]+(?:px|r?em)(?=\\s|$)/i", "/calc\\([\\d.]+(?:px|r?em) /i"];
 /** A fade written as a number, which takes any ink on it under the contrast floor. */
 const FADED = ["/^(?:0?\\.\\d*[1-9]\\d*|[1-9]\\d?(?:\\.\\d+)?%)$/"];
+/** The icon font by its own name, which changes with Foundry's version: the wrong one draws an empty box. */
+const ICON_FONT = ["/font ?awesome \\d/i"];
 /** A design token read with a fallback, which hides a missing one. The caps tokens are declared by one look only. */
 const FALLBACK = ["/var\\(--acks-(?!caps-(?:font|tracking|variant|weight)\\b|extras-)[\\w-]+\\s*,/"];
 
@@ -33,6 +35,7 @@ const GROUND = ["/var\\(--acks-(?:burgundy|burgundy-ink|banner)\\)(?!\\s*\\d)/"]
  */
 const refusal = (property) => {
   if (property === "text-transform") return "A literal uppercase holds capitals under the System style too: use var(--acks-caps)";
+  if (property === "font-family") return "Foundry names its icon font: var(--font-awesome)";
   if (property === "font-size" || property === "font") return "The size answers to the type knob and is picked by name: a bare var(--acks-fs-*), or a var(--acks-extras-fs-*) of styles/lib-parts.css";
   if (/^(?:padding|margin)|gap$/u.test(property)) return "A gap is a step of the design system's: var(--acks-sp-1) to var(--acks-sp-9)";
   if (property.startsWith("background")) return "A ground says what it means: read the --acks-extras-*-fill of styles/lib-parts.css (.claude/rules/design-language.md)";
@@ -85,7 +88,7 @@ export default {
       files: ["../styles/**/*.css"],
       extends: ["stylelint-config-standard"],
       rules: {
-        "declaration-property-value-disallowed-list": [{ ...CAPITALS, "font-size": FIXED_SIZE, "font": FIXED_SIZE, "/./": FALLBACK }, { message: refusal }],
+        "declaration-property-value-disallowed-list": [{ ...CAPITALS, "font-size": FIXED_SIZE, "font": FIXED_SIZE, "font-family": ICON_FONT, "/./": FALLBACK }, { message: refusal }],
         "function-url-scheme-disallowed-list": ["data"],
         "no-unknown-custom-properties": true,
         "rule-selector-property-disallowed-list": [{ [ANY_BUTTON]: FONTS }, { message: GLYPH_FONT }],
@@ -96,7 +99,7 @@ export default {
     {
       files: ["../styles/!(lib-parts).css"],
       rules: {
-        "declaration-property-value-disallowed-list": [{ ...CAPITALS, "font-size": UNNAMED_SIZE, "font": FIXED_SIZE, [APART]: UNNAMED_GAP, "opacity": FADED, "/^background/": GROUND, "/./": [...FALLBACK, ...MEANING] }, { message: refusal }],
+        "declaration-property-value-disallowed-list": [{ ...CAPITALS, "font-size": UNNAMED_SIZE, "font": FIXED_SIZE, "font-family": ICON_FONT, [APART]: UNNAMED_GAP, "opacity": FADED, "/^background/": GROUND, "/./": [...FALLBACK, ...MEANING] }, { message: refusal }],
         "rule-selector-property-disallowed-list": [{ [ANY_BUTTON]: FONTS, [WINDOW_GROUND]: ["/^background/", "box-shadow"], [ROOT_SIZE]: ["/^(?:min-|max-)?(?:width|height)$/"], [PICKED]: ["font-weight", "outline", "text-decoration"] }, { message: oneLook }],
       },
     },

@@ -65,11 +65,17 @@ async function proficiency(page, name) {
   return plain(page, found?.uuid ?? "");
 }
 
+/** @type {(item: { type?: string, flags?: Record<string, { poison?: object, strike?: { save?: string, type?: string, when?: string } } | undefined> }) => boolean} Whether an attack carries a venom: a poison, or a blow that deals poisonous damage or asks a Death save. */
+function isVenomous({ type, flags }) {
+  const { poison, strike } = flags?.["acks-extras"] ?? {};
+  return Boolean(poison) || (type === "weapon" && !strike?.when && (strike?.type === "poisonous" || strike?.save === "death"));
+}
+
 /** @type {(page: Page) => Promise<Record<string, unknown>>} An imported creature with a venomous attack. */
 async function venomous(page) {
   for (const row of (await actorRows(page, "monster", [])).filter(({ name }) => VENOMOUS.test(name))) {
     const data = await plain(page, row.uuid);
-    if (JSON.stringify(data).includes('"poison":{')) return data;
+    if (/** @type {Parameters<typeof isVenomous>[0][]} */ (data["items"] ?? []).some(isVenomous)) return data;
   }
   blocked("needs import: the Monstrous Manual's venomous creatures");
   return {};

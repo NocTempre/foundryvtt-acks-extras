@@ -6,6 +6,7 @@
  * grammar is copied.
  */
 import { encounterRecipe, readParts } from "../../scripts/importer/ecology-recipe.mjs";
+import { REGISTER_ORIGIN } from "../../scripts/lib/magic-vocab.mjs";
 
 /** @typedef {import("../../scripts/importer/ecology-recipe.mjs").PartCells} PartCells */
 
@@ -70,3 +71,21 @@ export const textOf = (section) => ({ combat: COMBAT, ecology: ECOLOGY })[sectio
  */
 export const invented = ({ cells = CELLS, ...over } = {}) =>
   encounterRecipe({ encounter: ENCOUNTER, variant: "zorb", cite: "XX p.1", ...over, parts: readParts(cells, textOf).parts });
+
+/** @typedef {{label?: string, source?: object, count?: object, chance?: number, when?: object, moraleWhileAlive?: number, fixedHp?: number, cite?: string, basis?: string}} PartOver */
+
+/**
+ * A part in the stored shape, as the import writes it.
+ * @param {string} key
+ * @param {string} role
+ * @param {PartOver} [over]
+ */
+export const storedPart = (key, role, over = {}) => ({
+  key, origin: REGISTER_ORIGIN, label: over.label ?? key, role,
+  source: { uuid: "", templateCell: "", stat: "", name: "", ...over.source },
+  count: { dice: "", literal: null, ratioOf: "", percent: null, round: "", perUnit: "", forEvery: null, ...over.count },
+  chance: over.chance ?? null,
+  when: { state: "", place: "", units: [], ...over.when },
+  branch: { group: "", band: "" },
+  moraleWhileAlive: over.moraleWhileAlive ?? null, fixedHp: over.fixedHp ?? null, cite: over.cite ?? "XX p. 1", basis: over.basis ?? "page",
+});

@@ -175,7 +175,7 @@ export async function applyPartyForm(formation, picked, { judge = false, overrid
     // The band's mode picker rides this submit: a select reports its change
     // here, where an action (which fires on click) would read the old value.
     if (TRAVEL_MODES.includes(data.travel.mode) && data.travel.mode !== travelOf(formation).mode) {
-      await setJourneyMode(formation.id, data.travel.mode, { sceneId: formation.sceneId });
+      await setJourneyMode(formation.id, data.travel.mode, { sceneId: formation.sceneId, arrives: false });
     }
     const report = {};
     await applyTravelForm(formation.id, data.travel, { override: judge && override, keepWanted: !judge, report });

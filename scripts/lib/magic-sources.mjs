@@ -4,16 +4,19 @@
  * style board (`--acks-extras-source-<key>`), which a part marked
  * `data-magic-source` wears; and the icon of each spell type. FOUNDRY-FREE.
  */
-import { MAGIC_SOURCES, SPELL_TYPES } from "./magic-vocab.mjs";
+import { LIST_LOOKS, SPELL_TYPES } from "./magic-vocab.mjs";
 
-/** What a source of no name of its own wears: magic's own colour and mark. */
+/** What a source of no name of its own wears: magic's own mark, in plain ink. */
 const ANY = { key: "", icon: "fa-wand-sparkles", label: "" };
+
+/** A ceremony is a way to cast, not a source: it wears its source's colour, eldritch where none is named (HFH 105), under its own icon. */
+const CEREMONY = { word: "ceremonial", icon: "fa-bell" };
 
 /**
  * Other spellings of a source's name.
  * @type {Record<string, string>}
  */
-const ALSO = { faery: "fae", faerie: "fae", fairy: "fae", gnostic: "gnosis" };
+const ALSO = { faery: "fae", faerie: "fae", fairy: "fae", gnostic: "gnosis", [CEREMONY.word]: "eldritch" };
 
 /** @type {Record<string, string>} */
 const TYPE_ICONS = {
@@ -28,9 +31,9 @@ const TYPE_ICONS = {
  */
 export function sourceOf(list) {
   const words = [list?.look, list?.key, list?.label, list?.kind].map((word) => (word ?? "").trim().toLowerCase());
-  const key = words.map((word) => ALSO[word] ?? word).find((word) => Object.hasOwn(MAGIC_SOURCES, word));
-  const source = key && MAGIC_SOURCES[/** @type {keyof typeof MAGIC_SOURCES} */ (key)];
-  return source ? { key, icon: source.icon, label: [list?.look && list.label, source.label].find(Boolean) ?? "" } : { ...ANY, label: [list?.label, list?.key].find(Boolean) ?? "" };
+  const key = words.map((word) => ALSO[word] ?? word).find((word) => Object.hasOwn(LIST_LOOKS, word));
+  const source = key && LIST_LOOKS[/** @type {keyof typeof LIST_LOOKS} */ (key)];
+  return source ? { key, icon: words.includes(CEREMONY.word) ? CEREMONY.icon : source.icon, label: [list?.look && list.label, source.label].find(Boolean) ?? "" } : { ...ANY, label: [list?.label, list?.key].find(Boolean) ?? "" };
 }
 
 /**

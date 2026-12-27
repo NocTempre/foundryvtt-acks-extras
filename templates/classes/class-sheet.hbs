@@ -132,7 +132,7 @@
       <p class="hint">{{localize "ACKS-CLASSES.sheet.training.hint"}}</p>
       <div class="form-group">
         <label>{{localize "ACKS-CLASSES.sheet.training.weapons"}}</label>
-        <input name="training.weapons" type="text" value="{{training.weapons}}" placeholder="{{localize "ACKS-CLASSES.sheet.training.weaponsHint"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.training.weaponsHint"}}">
+        <input name="training.weapons" type="text" value="{{training.weapons}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.training.weaponsHint"}}">
       </div>
       {{#if training.words.weapons}}<p class="hint" data-training-words>{{training.words.weapons}}</p>{{/if}}
       {{#if training.words.unknown}}<p class="hint" data-training-unknown>{{localize "ACKS-CLASSES.sheet.training.unknown" tokens=training.words.unknown}}</p>{{/if}}
@@ -159,29 +159,6 @@
       <label>{{localize "ACKS-CLASSES.sheet.codeOfBehavior"}}</label>
       <prose-mirror name="system.codeOfBehavior" value="{{prose.codeOfBehavior.source}}" document-uuid="{{item.uuid}}" compact toggled>{{{prose.codeOfBehavior.html}}}</prose-mirror>
     </div>
-  </section>
-
-  <section class="tab acks-extras-classes-tabpane {{tabs.progression.cssClass}}" data-group="primary" data-tab="progression">
-    {{#if isStub}}<div class="acks-callout acks-callout--warning"><span><span class="acks-callout-label">{{localize "ACKS-CLASSES.sheet.missing.levels"}}</span>{{localize "ACKS-CLASSES.sheet.stubNotice"}}</span></div>{{/if}}
-    {{#if xpUnread}}<div class="acks-callout acks-callout--warning"><span><span class="acks-callout-label">{{localize "ACKS-CLASSES.sheet.missing.xp"}}</span>{{#if cite}}{{localize "ACKS-CLASSES.sheet.xpUnread" cite=cite}}{{else}}{{localize "ACKS-CLASSES.sheet.xpBlank"}}{{/if}}</span></div>{{else if titlesUnread}}<div class="acks-callout acks-callout--warning"><span><span class="acks-callout-label">{{localize "ACKS-CLASSES.sheet.missing.titles"}}</span>{{localize "ACKS-CLASSES.sheet.titlesUnread" cite=cite}}</span></div>{{/if}}
-    <fieldset>
-      <legend>{{localize "ACKS-CLASSES.sheet.levels"}}
-        <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="levels" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.level")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.level")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
-      <table class="acks-table acks-table--compact acks-extras-classes-table">
-        <thead><tr><th>{{localize "ACKS.details.level"}}</th><th>{{localize "ACKS.details.experience.baseshort"}}</th><th>{{localize "ACKS-CLASSES.sheet.title"}}</th><th>{{localize "ACKS.HitDice"}}</th><th></th></tr></thead>
-        <tbody>
-        {{#each levels}}
-          <tr>
-            <td><input name="system.levels.{{index}}.level" type="number" value="{{level}}" aria-label="{{localize "ACKS.details.level"}}"></td>
-            <td><input name="system.levels.{{index}}.xp" type="number" value="{{xp}}" class="acks-extras-classes-num-wide" aria-label="{{localize "ACKS.details.experience.baseshort"}}"{{#if @root.xpTip}} data-tooltip-text="{{@root.xpTip}}"{{/if}}></td>
-            <td><input name="system.levels.{{index}}.title" type="text" value="{{title}}" aria-label="{{localize "ACKS-CLASSES.sheet.title"}}"></td>
-            <td><input name="system.levels.{{index}}.hd" type="text" value="{{hd}}" aria-label="{{localize "ACKS.HitDice"}}"></td>
-            <td><button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="levels" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.level")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.level")}}"><i class="fa-solid fa-trash" inert></i></button></td>
-          </tr>
-        {{/each}}
-        </tbody>
-      </table>
-    </fieldset>
   </section>
 
   <section class="tab acks-extras-classes-tabpane {{tabs.saves.cssClass}}" data-group="primary" data-tab="saves">
@@ -447,8 +424,9 @@
     {{> "modules/acks-extras/templates/lib/bucket.hbs" lists.classProfs}}
   </section>
 
-  <section class="tab acks-extras-classes-tabpane {{tabs.powers.cssClass}}" data-group="primary" data-tab="powers">
+  <section class="tab acks-extras-page--columns acks-extras-classes-tabpane {{tabs.powers.cssClass}}" data-group="primary" data-tab="powers">
     {{> "modules/acks-extras/templates/lib/bucket.hbs" lists.powers}}
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" lists.racialTraits}}
   </section>
 
   <section class="tab acks-extras-classes-tabpane {{tabs.skills.cssClass}}" data-group="primary" data-tab="skills">

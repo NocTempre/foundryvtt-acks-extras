@@ -21,40 +21,28 @@
       <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.crude'}}</p>
     </div>
   </section>
-  <section class="tab acks-extras-page acks-extras-page--columns {{tabs.effect.cssClass}}" data-group="primary" data-tab="effect">
+  <section class="tab acks-extras-page acks-extras-page--columns acks-extras-hints-under {{tabs.effect.cssClass}}" data-group="primary" data-tab="effect">
     {{!-- The level on screen picks what the fields of this page and of Catches edit. --}}
-    <div class="acks-extras-page__wide">
-      <div class="form-group">
-        <label data-tooltip="{{localize 'ACKS-FORMATION.traps.hint.level'}}">{{localize 'ACKS-FORMATION.traps.field.level'}}</label>
-        <input type="number" name="system.level" value="{{system.level}}"
-               data-dtype="Number" min="1" max="{{levelMax}}" {{#unless editable}}disabled{{/unless}}>
-      </div>
-      {{!-- Which levels this trap actually states something for. An imported trap
-            fills all six; a hand-made one usually fills the one being played. --}}
-      {{!-- Each step says its state in words for assistive technology and in a
-            tooltip; the line under the strip says it in text for everyone. --}}
-      <div class="acks-extras-trap-levels" data-tooltip="{{localize 'ACKS-FORMATION.traps.hint.levelStrip'}}">
-      <ol class="acks-extras-trap-strip" aria-label="{{localize 'ACKS-FORMATION.traps.strip.label'}}">
-        {{#each levelStrip}}
-          <li class="{{#if current}}is-current{{/if}} {{#if stated}}is-stated{{else}}is-blank{{/if}}"
-              {{#if current}}aria-current="step"{{/if}} data-tooltip-text="{{label}}">
-            <span aria-hidden="true">{{level}}</span>
-            <span class="acks-extras-trap-sr">{{label}}</span>
-          </li>
-        {{/each}}
-      </ol>
-      <p class="hint" data-tooltip="ACKS-FORMATION.traps.strip.summaryTip">{{levelSummary}}</p>
-      </div>
+    <div class="form-group">
+      <label data-tooltip="{{localize 'ACKS-FORMATION.traps.hint.level'}}">{{localize 'ACKS-FORMATION.traps.field.level'}}</label>
+      <input type="number" name="system.level" value="{{system.level}}"
+             data-dtype="Number" min="1" max="{{levelMax}}" {{#unless editable}}disabled{{/unless}}>
     </div>
-    <div class="acks-extras-page__wide">
-    {{!-- The book's own sentence for this level, kept whole beside the typed
-          fields the import could read out of it. --}}
-    <div class="form-group stacked">
-      <label>{{localize 'ACKS-FORMATION.traps.field.tierText'}}</label>
-      <textarea name="{{tierPath}}.text" rows="2"
-                {{#unless editable}}disabled{{/unless}}>{{tier.text}}</textarea>
-      <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.tierText'}}</p>
-    </div>
+    {{!-- Which levels this trap actually states something for. An imported trap
+          fills all six; a hand-made one usually fills the one being played. --}}
+    {{!-- Each step says its state in words for assistive technology and in a
+          tooltip; the line under the strip says it in text for everyone. --}}
+    <div class="acks-extras-trap-levels" data-tooltip="{{localize 'ACKS-FORMATION.traps.hint.levelStrip'}}">
+    <ol class="acks-extras-trap-strip" aria-label="{{localize 'ACKS-FORMATION.traps.strip.label'}}">
+      {{#each levelStrip}}
+        <li class="{{#if current}}is-current{{/if}} {{#if stated}}is-stated{{else}}is-blank{{/if}}"
+            {{#if current}}aria-current="step"{{/if}} data-tooltip-text="{{label}}">
+          <span aria-hidden="true">{{level}}</span>
+          <span class="acks-extras-trap-sr">{{label}}</span>
+        </li>
+      {{/each}}
+    </ol>
+    <p class="hint" data-tooltip="ACKS-FORMATION.traps.strip.summaryTip">{{levelSummary}}</p>
     </div>
     <fieldset>
       <legend>{{localize 'ACKS-FORMATION.traps.legendResolve'}}</legend>
@@ -129,10 +117,9 @@
 
       {{#if tier.pitDepthFeet}}
         <div class="form-group">
-          <label>{{localize 'ACKS-FORMATION.traps.field.spiked'}}</label>
+          <label data-tooltip="ACKS-FORMATION.traps.hint.spiked">{{localize 'ACKS-FORMATION.traps.field.spiked'}}</label>
           <input type="checkbox" name="{{tierPath}}.spiked" {{checked tier.spiked}}
                  data-dtype="Boolean" {{#unless editable}}disabled{{/unless}}>
-          <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.spiked'}}</p>
         </div>
       {{/if}}
     </fieldset>
@@ -166,6 +153,14 @@
     </fieldset>
   </section>
   <section class="tab acks-extras-page {{tabs.description.cssClass}}" data-group="primary" data-tab="description">
+    {{!-- The book's own sentence for this level, kept whole beside the typed
+          fields the import could read out of it. --}}
+    <div class="form-group stacked">
+      <label>{{localize 'ACKS-FORMATION.traps.field.tierText'}}</label>
+      <textarea name="{{tierPath}}.text" rows="2"
+                {{#unless editable}}disabled{{/unless}}>{{tier.text}}</textarea>
+      <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.tierText'}}</p>
+    </div>
     <div class="form-group stacked">
       <label>{{localize 'ACKS-FORMATION.traps.field.description'}}</label>
       {{!-- The sheet's ONLY render of system.description: a second control of the

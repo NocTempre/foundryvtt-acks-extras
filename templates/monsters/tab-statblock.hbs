@@ -1,12 +1,11 @@
-{{!-- Statblock: every throw with its target, three columns. The whole row is
+{{!-- Statblock: every throw with its target, in up to three columns. The whole row is
       the button; the pin puts it on the folded card. The third column holds
       readings — movement, senses, the load bar, the defence pills and the
       spell slots — which carry no pin and make no roll. Context:
       statblock {intro, columns: [[group]]}; a group is {key, kind, name,
       note, noteTip, empty, rows | bar | pills, tab, tabLabel}. --}}
 <div class="acks-extras-frame__stack">
-  <div class="acks-extras-frame__intro">{{statblock.intro}}</div>
-  <div class="acks-extras-frame__cols is-3">
+  <div class="acks-extras-frame__cols is-flow">
     {{#each statblock.columns as |col|}}
     <div class="acks-extras-frame__col">
       {{#each col as |group|}}
@@ -81,5 +80,6 @@
       {{/each}}
     </div>
     {{/each}}
+    <div class="acks-extras-frame__intro">{{statblock.intro}}</div>
   </div>
 </div>

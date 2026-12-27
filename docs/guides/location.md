@@ -102,8 +102,14 @@ yet**. The die on it throws the monster's own in-lair count and writes the line,
 hidden from players; a party arriving on the lair's Scene rolls it the same way
 ([formation](formation.md#overland-travel)). It rolls once: take the line off to
 roll again. A lair in a compendium rolls only from its world copy, which
-dragging it into the Actors sidebar makes. Any other line of creatures can be
-marked as in its lair, and a creature can stand on two lines.
+dragging it into the Actors sidebar makes. Any other line can be marked as in
+its lair, a person's and a group's too, and a creature can stand on two lines.
+A Region can say it for everyone in it, on the **Lair** field of its
+**ACKS Encounter Zone** behavior: a Region over the whole map or a smaller one,
+whose answer then wins. A mark you set yourself stands.
+The mark goes with the bodies onto a map, where a token's controls show and
+change it, and a Diplomacy or Intimidation roll reads it
+([influence](influence.md)).
 
 ## Store goods there
 
@@ -173,10 +179,9 @@ takes the coin back, with **Take it back** or **Take everything**.
 
 Stored goods are real items on the location actor, so an item that has left a
 character genuinely stops weighing on them. Stowing is a **move, not a copy**:
-the item leaves the character. Dragging between two ordinary character sheets is
-the system's own copy, which is why a plain "treasure actor" leaves the original
-behind — a place is the surface built to hand goods over without duplicating
-them.
+the item leaves the character. The way back is a move too: a row dragged from the
+place's **Storage** tab onto a character's sheet leaves the place. Only a seat
+that owns the place can drag a row off it; anyone else presses **Take it back**.
 
 > Attribution is a UI convention, not a security boundary. Anything that must
 > genuinely stay private belongs on a GM-owned actor.
@@ -333,8 +338,9 @@ booking, the training's end and the fighter's own sheet put it there; a Judge's
 
 **School → Terms**, a Judge's page, holds what everything is worked out from:
 prices, months of training, upkeep, wages, rents, prizes and the throws. Every
-term is blank until you type it or an import fills it, and one left blank is
-asked for instead of guessed. The books: AX3 pp. 104-106 and AXIOMS 4. AX3's
+term is blank until you type it or an import fills it. One left blank is asked
+for, unless its hint says what blank stands for. The worth of a fighter with a
+level is typed on that fighter, under **Change this fighter**. The books: AX3 pp. 104-106 and AXIOMS 4. AX3's
 three schools import as factions with their terms filled in.
 
 - **End the training** throws for how it ended, once its time is over. A Judge
@@ -346,8 +352,8 @@ three schools import as factions with their terms filled in.
   The rent, the prize and the record follow when that contest is decided there.
 - **A grey button** says why it waits when you point at it. A Judge's right click
   goes ahead anyway, or opens the board that changes how the fighter stands.
-- **Pay the months**, on **School → Money**, appears when a month has begun since
-  the last payment. It takes the upkeep, the wages and a visiting healer's fee
+- **Pay the months**, on **School → Money**, is grey until something is owed: a month
+  has begun since the last payment, and it costs something. It takes the upkeep, the wages and a visiting healer's fee
   from the keeper's purse.
 
 A fighter's wins, losses and nickname stay with the character, and show on the
@@ -427,7 +433,9 @@ all of them. Who holds the town can matter too: see
 
 The **ACKS Extras Macros** compendium (Compendium Packs sidebar tab) carries
 **Open Storage Manager**, which opens the manager, and **My Stored Goods**,
-which opens your character's sheet on its Storage tab.
+which opens your character's sheet on its Storage tab. **Edited Rules Tables
+(GM)** and **Missing Rules Tables (GM)** list the rules tables this world has
+edited and those it does not hold yet.
 
 ## Common problems
 

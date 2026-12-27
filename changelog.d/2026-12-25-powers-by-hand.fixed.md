@@ -1,1 +1,0 @@
-- **Trade and gnosis powers made by hand count like imported ones.** An ability named Access to Capital, Guildhouse, Monopoly Power, Rumormongering, Steady Trade Route or Extemporaneous Invocations works on a character that holds it, and so does one renamed whose **Provides** box names the power (Items tab → the ability's sheet).

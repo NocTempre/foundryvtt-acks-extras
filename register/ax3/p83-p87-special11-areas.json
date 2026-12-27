@@ -1,7 +1,7 @@
 [
   {"id": "ax3.special11-1", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 1", "anchor": {"number": "1.", "as": "runin"}, "pages": [84, 85], "meta": {"space": "ax3.special11", "parent": "ax3.special11"}, "assists": {"columns": [40, 310], "flowColumns": {"85": [54, 324]}, "excludeBoxes": [{"page": 85, "x0": 50, "x1": 300, "y0": 80, "y1": 415}, {"page": 85, "x0": 322, "x1": 580, "y0": 166, "y1": 730}], "rightEdge": 30}, "things": [
       {"kind": "container", "name": [2320, 2324], "holds": [{"coin": "cp", "at": [2438, 2442]}, {"coin": "sp", "at": [2446, 2450]}, {"coin": "gp", "at": [2458, 2460]}]}
-    ]},
+    ], "occupantRefs": {"0": null, "1": null, "2": null, "3": null}, "occupantCounts": {"0": {"text": [664, 667]}, "2": {"text": [719, 722]}}, "occupantNotes": {"0": [426, 783], "1": [950, 1189], "2": [426, 783], "3": [426, 783]}, "occupantsInText": [{"named": [618, 625], "of": "ax3.poi12", "index": 0, "count": [612, 617], "note": [426, 783]}, {"of": "ax3.special11-1", "index": 1, "count": [681, 684], "note": [426, 783]}, {"of": "ax3.special11-1", "index": 3, "count": [970, 971], "note": [950, 1189]}, {"of": "ax3.special11-1", "index": 2, "count": [990, 993], "note": [950, 1189]}, {"named": [1053, 1060], "of": "ax3.poi12", "index": 0, "count": [1047, 1052], "note": [950, 1189]}, {"of": "ax3.special11-1", "index": 0, "count": [1135, 1138], "note": [950, 1189]}, {"ref": "ax3.npc3", "note": [1062, 1134]}]},
   {
     "id": "ax3.special11-2",
     "kind": "kind.location",
@@ -23,7 +23,11 @@
         36,
         306
       ]
-    }
+    },
+    "occupantRefs": {"0": null},
+    "occupantNames": {"0": [0, 4]},
+    "occupantNotes": {"0": [469, 531]},
+    "occupantsInText": [{"named": [503, 511], "index": 1, "note": [469, 531]}]
   },
   {"id": "ax3.special11-3", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 3", "anchor": {"number": "3.", "as": "runin"}, "pages": [86], "meta": {"space": "ax3.special11", "parent": "ax3.special11"}, "assists": {"columns": [36, 306]}, "things": [
       {"kind": "floor", "holds": [{"good": [43, 117], "at": [40, 42], "cost": {"gp": [119, 120]}, "weight": {"at": [124, 126], "unit": [127, 129]}, "lot": true}, {"good": [140, 162], "at": [138, 139], "cost": {"gp": [164, 166]}, "weight": {"at": [170, 172], "unit": [173, 175]}, "lot": true}, {"good": [186, 208], "at": [184, 185], "cost": {"gp": [210, 212]}, "weight": {"at": [216, 218], "unit": [219, 221]}, "lot": true}, {"good": [233, 255], "at": [230, 232], "cost": {"gp": [257, 258]}, "weight": {"at": [262, 264], "unit": [265, 267]}, "lot": true}, {"good": [273, 287], "at": [270, 272], "cost": {"gp": [289, 290]}, "weight": {"at": [294, 295], "unit": [296, 298]}, "lot": true}, {"good": [309, 327], "at": [307, 308], "cost": {"gp": [329, 331]}, "lot": true}, {"good": [344, 361], "at": [342, 343], "cost": {"gp": [363, 365]}, "lot": true}, {"good": [378, 399], "at": [376, 377], "cost": {"gp": [401, 404]}, "weight": {"at": [414, 416], "unit": [417, 419]}, "lot": true}, {"good": [430, 447], "at": [428, 429], "cost": {"gp": [449, 451]}, "weight": {"at": [455, 457], "unit": [458, 460]}, "lot": true}, {"good": [475, 496], "at": [473, 474], "cost": {"gp": [498, 500]}, "weight": {"at": [504, 506], "unit": [507, 509]}, "lot": true}]}
@@ -40,13 +44,7 @@
     "pages": [
       86
     ],
-    "meta": {
-      "space": "ax3.special11",
-      "parent": "ax3.special11",
-      "roster": [
-        "ax3.npc2"
-      ]
-    },
+    "meta": {"space": "ax3.special11", "parent": "ax3.special11"},
     "assists": {
       "columns": [
         36,
@@ -61,7 +59,10 @@
           "y1": 332
         }
       ]
-    }
+    },
+    "occupantRefs": {"0": null},
+    "occupantNotes": {"0": [809, 903]},
+    "occupantsInText": [{"named": [697, 704], "of": "ax3.poi12", "index": 0, "count": [691, 696], "note": [665, 808]}, {"of": "ax3.special11-1", "index": 3, "note": [809, 903]}, {"ref": "ax3.npc2", "note": [904, 981]}]
   },
   {
     "id": "ax3.special11-5",
@@ -111,9 +112,7 @@
     },
     "occupantsInText": [{"of": "ax3.special11-1", "index": 2, "count": [703, 706], "note": [653, 736]}, {"named": [519, 526], "of": "ax3.poi12", "index": 0, "count": [723, 728], "note": [653, 736]}, {"of": "ax3.special11-1", "index": 1, "note": [738, 836]}]
   },
-  {"id": "ax3.special11-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 7", "anchor": {"number": "7.", "as": "runin"}, "pages": [86, 87], "occupantNotes": {"0": [652, 983]}, "occupantRefs": {"0": null}, "meta": {"space": "ax3.special11", "parent": "ax3.special11", "roster": ["ax3.npc1"]}, "assists": {"columns": [36, 306], "flowColumns": {"87": [55, 325]}, "excludeBoxes": [{"page": 87, "x0": 40, "x1": 315, "y0": 355, "y1": 770}, {"page": 87, "x0": 315, "x1": 590, "y0": 70, "y1": 770}]}, "things": [
-      {"kind": "container", "name": [1557, 1570], "holds": [{"coin": "gp", "at": [1580, 1583]}, {"coin": "sp", "at": [1590, 1594]}]}
-    ]},
+  {"id": "ax3.special11-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 7", "anchor": {"number": "7.", "as": "runin"}, "pages": [86, 87], "occupantNotes": {"0": [652, 983]}, "occupantRefs": {"0": null}, "meta": {"space": "ax3.special11", "parent": "ax3.special11"}, "assists": {"columns": [36, 306], "flowColumns": {"87": [55, 325]}, "excludeBoxes": [{"page": 87, "x0": 40, "x1": 315, "y0": 355, "y1": 770}, {"page": 87, "x0": 315, "x1": 590, "y0": 70, "y1": 770}]}, "things": [{"kind": "container", "name": [1557, 1570], "holds": [{"coin": "gp", "at": [1580, 1583]}, {"coin": "sp", "at": [1590, 1594]}]}, {"kind": "fixture", "name": [375, 380], "holds": [{"good": [1310, 1364], "cost": {"gp": [1366, 1369]}, "weight": {"at": [1373, 1376], "unit": [1377, 1379]}}, {"good": [1384, 1434], "cost": {"gp": [1436, 1439]}, "weight": {"at": [1443, 1446], "unit": [1447, 1449]}}, {"good": [1466, 1531], "at": [1458, 1462], "cost": {"gp": [1533, 1535]}, "weight": {"at": [1539, 1542], "unit": [1543, 1545]}}]}], "occupantsInText": [{"ref": "ax3.npc1", "note": [562, 651]}, {"of": "ax3.special11-4", "index": 0, "count": [897, 902], "note": [785, 922]}]},
   {
     "id": "ax3.special11",
     "kind": "kind.location",

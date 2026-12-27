@@ -23,36 +23,26 @@
  * Run: node tools/test-trap-disarm.mjs
  */
 import assert from "node:assert/strict";
-import { trapDocuments } from "./foundry-mock.mjs";
+import { stage, trapDocuments } from "./foundry-mock.mjs";
 import { mockRegion, rect, standOnRegions } from "./region-fixture.mjs";
 import { Semaphore } from "./semaphore-mock.mjs";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 
 /* --- stand-ins -------------------------------------------------------------- */
-class Stub {}
 /** What the dialog is asked and what each test has the person click. */
 const dialogs = [];
 let click = () => true;
-globalThis.foundry = {
+stage({ foundry: {
   ...trapDocuments,
   utils: {
-    deepClone: (v) => JSON.parse(JSON.stringify(v)),
     randomID: () => "id",
     escapeHTML: (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;"),
   },
-  applications: {
-    api: {
-      ApplicationV2: Stub,
-      HandlebarsApplicationMixin: (B) => B,
-      DialogV2: { wait: async (config) => (dialogs.push(config), click(config)) },
-    },
-    sheets: { ItemSheetV2: Stub },
-    handlebars: {},
-  },
-};
+  applications: { api: { DialogV2: { wait: async (config) => (dialogs.push(config), click(config)) } } },
+} });
 const notices = [];
-globalThis.game = {
-  i18n: { localize: (key) => key, format: (key, data = {}) => `${key} ${JSON.stringify(data)}`, has: () => true },
+stage({ game: {
+  i18n: { format: (key, data = {}) => `${key} ${JSON.stringify(data)}`, has: () => true },
   user: { id: "judge", isGM: true, hasPermission: () => true },
   users: Object.assign(
     [{ id: "judge", isGM: true, active: true }],
@@ -60,10 +50,9 @@ globalThis.game = {
   ),
   scenes: new Map(),
   settings: { get: (module, key) => (key === "exploding20s" ? false : { F: formation }) },
-};
+} });
 globalThis.ui = { notifications: { warn: (m) => notices.push(m) } };
 globalThis.CONFIG = { RegionBehavior: { dataModels: {}, typeIcons: {} }, queries: {} };
-globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
 /** What the Judge's client queried another user with (`asked`), and that user's answer. */
 const asked = [];
 let remoteAnswer = () => false;
@@ -144,6 +133,16 @@ const relayed = (name, senderId, payload) => CONFIG.queries[`acks-extras.${name}
 const throwOnce = (natural, total) => throws.push([natural, total]);
 
 /* --- the order of the writes ------------------------------------------------ */
+/** A disarm that worked, its discharge question still open for `answer`. */
+async function disarmUnanswered() {
+  reset();
+  let answer;
+  click = () => new Promise((resolve) => { answer = resolve; });
+  throwOnce(15, 20);
+  const done = await attemptDisarm(formation, alder, { targetUuid, spend: false });
+  return { answer, done };
+}
+
 await ok("a made throw writes the trap disarmed and known BEFORE the question; a discharge answer writes it discharged after", async () => {
   reset();
   let stateAtQuestion = null;
@@ -215,11 +214,7 @@ await ok("with the clock not spent, the return carries outcome disarmed and an a
 });
 
 await ok("a discharge answer after the return writes discharged and whispers one line naming the thrower", async () => {
-  reset();
-  let answer;
-  click = () => new Promise((resolve) => { answer = resolve; });
-  throwOnce(15, 20);
-  const done = await attemptDisarm(formation, alder, { targetUuid, spend: false });
+  const { answer, done } = await disarmUnanswered();
   assert.equal(stateNow(), "disarmed");
   assert.equal(chats.length, 1, "only the roll card so far");
   answer(true);
@@ -241,11 +236,7 @@ await ok("a thrower's name in the discharge note is escaped", async () => {
 });
 
 await ok("a Judge's reset between the write and the answer wins: the late discharge writes nothing", async () => {
-  reset();
-  let answer;
-  click = () => new Promise((resolve) => { answer = resolve; });
-  throwOnce(15, 20);
-  const done = await attemptDisarm(formation, alder, { targetUuid, spend: false });
+  const { answer, done } = await disarmUnanswered();
   await place.update({ "flags.acks-extras.things": [{ id: "thing-1", kind: "trap", ref: "Item.trap", hidden: false, params: {}, state: { state: "armed" } }] });
   const before = writes.length;
   answer(true);
@@ -266,23 +257,12 @@ await ok("an ask that fails leaves the trap disarmed and asked still resolves; a
   assert.equal(stateNow(), "disarmed");
   remoteAnswer = () => false;
 
-  reset();
-  let answer;
-  click = () => new Promise((resolve) => { answer = resolve; });
-  throwOnce(15, 20);
-  const done = await attemptDisarm(formation, alder, { targetUuid, spend: false });
+  const { answer, done } = await disarmUnanswered();
   const logged = [];
-  const realError = console.error;
-  const realUpdate = place.update;
-  console.error = (...args) => logged.push(args);
-  place.update = async () => { throw new Error("write refused"); };
-  try {
+  await holding(console, { error: (...args) => logged.push(args) }, () => holding(place, { update: async () => { throw new Error("write refused"); } }, async () => {
     answer(true);
     await done.asked;
-  } finally {
-    console.error = realError;
-    place.update = realUpdate;
-  }
+  }));
   assert.equal(logged.length, 1, "the failure is logged, not thrown");
   assert.equal(stateNow(), "disarmed");
 });

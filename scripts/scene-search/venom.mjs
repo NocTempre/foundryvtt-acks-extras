@@ -31,7 +31,7 @@ const VENOMLESS = Object.freeze(["baby", "juvenile"]);
  * @param {NonNullable<ReturnType<typeof venomOf>>} venom
  * @returns {unknown} an Item, the world's own or one made for this
  */
-function doseOf({ actor, attack }) {
+function doseOf({ actor, poison: carried }) {
   const creature = creatureOf(/** @type {never} */ (actor));
   const doses = /** @type {DoseItem[]} */ (/** @type {unknown} */ (game.items.contents)).flatMap((item) => {
     const poison = item.flags?.[MODULE_ID]?.poison;
@@ -40,7 +40,7 @@ function doseOf({ actor, attack }) {
   const best = rowFor(doses, creature);
   const held = doses.find((dose) => dose === best);
   if (held) return held.item;
-  const poison = { .../** @type {object} */ (attack.flags?.[MODULE_ID]?.poison), source: creature.name };
+  const poison = { ...carried, source: creature.name };
   return Item.implementation.fromSource(/** @type {never} */ ({ name: say("dose", { name: creature.name }), type: "item", flags: { [MODULE_ID]: { poison } } }));
 }
 

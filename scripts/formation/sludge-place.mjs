@@ -1,5 +1,5 @@
 // @ts-check
-/* global CONFIG, Hooks, foundry, game */
+/* global CONFIG, Hooks, canvas, foundry, game */
 /**
  * Where the sludge lies: a Region behavior that holds the figures of one
  * stretch of it and the picture its window shows. The figures are filled from
@@ -9,7 +9,7 @@
 import { MODULE_ID, SLUDGE_BEHAVIOR_TYPE } from "./constants.mjs";
 import { unswitched } from "../lib/automations.mjs";
 import { behaviorsUnder } from "../lib/regions.mjs";
-import { citeOf, ensure, optTable } from "../lib/tables.mjs";
+import { citeOf, ensure, optTable, peeking } from "../lib/tables.mjs";
 import { actorTokens, makeLoc, numOrNull } from "../lib/util.mjs";
 import { getFormationForActor, getPartyToken } from "./formation-model.mjs";
 import { isParty } from "./party-record.mjs";
@@ -98,8 +98,14 @@ async function fill(behavior) {
 export function registerSludgePlace() {
   Object.assign(CONFIG.RegionBehavior.dataModels, { [SLUDGE_BEHAVIOR_TYPE]: buildBehavior() });
   Object.assign(CONFIG.RegionBehavior.typeIcons, { [SLUDGE_BEHAVIOR_TYPE]: "fa-solid fa-droplet" });
+  // A throw reads the figures at once, so every seat has them in hand while the scene it views holds sludge.
+  Hooks.on("canvasReady", unswitched(() => {
+    if (canvas.scene?.regions.some(({ behaviors }) => behaviors.some(({ type }) => /** @type {string} */ (type) === SLUDGE_BEHAVIOR_TYPE))) void sludgeLoaded();
+  }));
   Hooks.on("createRegionBehavior", unswitched((behavior, _options, userId) => {
-    if (/** @type {string} */ (behavior.type) !== SLUDGE_BEHAVIOR_TYPE || userId !== game.user.id) return;
+    if (/** @type {string} */ (behavior.type) !== SLUDGE_BEHAVIOR_TYPE) return;
+    void sludgeLoaded();
+    if (userId !== game.user.id) return;
     fill(/** @type {SludgeBehavior} */ (/** @type {unknown} */ (behavior))).catch((/** @type {unknown} */ error) => {
       console.error(`${MODULE_ID} | the sludge could not be filled in`, error);
     });
@@ -110,13 +116,13 @@ export function registerSludgePlace() {
 const HINDERED = Object.freeze(["kw:acrobatics", "kw:sneaking"]);
 
 /**
- * What the sludge does to its wader's throws, as `rollModsOf` shapes an entry.
+ * What the sludge does to its wader's throws, as `rollModsOf` shapes an entry; none while its figures load.
  * @param {Actor.Implementation} actor
  * @returns {object[]}
  */
 export function sludgeRollEntries(actor) {
   const place = sludgeOf(actor);
-  const value = place ? sludgeFigures(place).throws : null;
+  const value = place ? peeking(() => sludgeFigures(place)).throws : null;
   if (value === null || value === 0) return [];
   return [{ effect: null, id: "sludge", label: loc("name"), cite: sludgeCite(), sourceAlignment: null, part: { on: "throw", key: "sludge", refs: [...HINDERED], value } }];
 }

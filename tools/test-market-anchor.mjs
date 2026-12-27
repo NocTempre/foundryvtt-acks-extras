@@ -14,36 +14,19 @@
  * Run: node tools/test-market-anchor.mjs
  */
 import assert from "node:assert";
+import { holding } from "./suite.mjs";
 import { CALENDAR, DAY, MONTH_DAYS } from "./time-unit-fixture.mjs";
-import { marketFoundry, statedTables } from "./foundry-mock.mjs";
+import { flatDice, marketFoundry, stage, statedTables } from "./foundry-mock.mjs";
 
 globalThis.foundry = marketFoundry();
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
 
-const cards = [];
-globalThis.game = {
-  i18n: { localize: (k) => k, format: (k) => k },
-  time: { worldTime: 0, calendar: CALENDAR },
+const cards = flatDice();
+stage({ game: {
+  time: { calendar: CALENDAR },
   settings: { get: (_mod, key) => (key === "enableSlavery" ? true : null) },
   users: { filter: () => [], get: () => null },
-};
-globalThis.Hooks = { once() {}, on() {}, callAll() {} };
-globalThis.ui = { notifications: { warn() {}, info() {} } };
-globalThis.ChatMessage = { create: async (m) => void cards.push(m), getSpeaker: () => ({}) };
-globalThis.Roll = class {
-  constructor(formula) {
-    this.formula = formula;
-  }
-
-  async evaluate() {
-    this.total = Number(this.formula);
-    return this;
-  }
-
-  async render() {
-    return "";
-  }
-};
+} });
 
 // Only the arrival shares and one slavery row: a month rolls no segment, and the card has a line to post.
 const TABLES = {
@@ -158,8 +141,7 @@ for (const [label, market] of [
 
 // ---- a day-counted world (no calendar): the same first-month reading ----
 {
-  game.time.calendar = undefined;
-  try {
+  await holding(game.time, { calendar: undefined }, async () => {
     const perMonth = MONTH_DAYS * DAY;
     const loc = place();
     assert.strictEqual((await processLocation(loc, 0)).changed, true, "first contact rolls");
@@ -173,20 +155,15 @@ for (const [label, market] of [
 
     // ---- a clock with no calendar has no month, so no next roll ----
     assert.strictEqual(nextMarketRollTime(5 * DAY), null, "with no calendar there is no next roll");
-  } finally {
-    game.time.calendar = CALENDAR;
-  }
+  });
 }
 assert.strictEqual(nextMarketRollTime(5 * DAY), month(1), "in a calendar world the next roll is the next calendar month's start");
 assert.strictEqual(nextMarketRollTime(month(1) + DAY), month(2), "and from a later month the one after");
 {
   const noMonths = { ...CALENDAR, months: { values: [] } };
-  game.time.calendar = noMonths;
-  try {
+  holding(game.time, { calendar: noMonths }, () => {
     assert.strictEqual(nextMarketRollTime(5 * DAY), null, "a calendar with an empty month list has no next roll");
-  } finally {
-    game.time.calendar = CALENDAR;
-  }
+  });
 }
 
 // ---- createPosting: an anchored market at 0 is not rolled again by a posting ----

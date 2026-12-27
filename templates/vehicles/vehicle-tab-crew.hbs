@@ -1,0 +1,106 @@
+<section class="tab acks-extras-vehicle-tab acks-extras-page--columns standard-form acks-extras-hints-under {{tab.cssClass}}" data-tab="crew" data-group="primary">
+  {{! The complement. Who is ABOARD each role lives in the stations on the Aboard tab (the
+      unnamed stepper writes the same field); this table states what it needs. }}
+  <fieldset class="acks-extras-page__wide">
+    <legend>{{localize "ACKS-VEHICLES.crew.legend"}}
+      {{#if editable}}<button type="button" class="acks-extras-ctl" data-action="addRole" aria-label="{{localize 'ACKS-VEHICLES.crew.add'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}</legend>
+    <div class="acks-table-scroll acks-extras-page__list">
+    <table class="acks-table acks-table--compact acks-extras-vehicle-crew">
+      <thead><tr><th>{{localize "ACKS-VEHICLES.crew.role"}}</th>
+          <th>{{localize "ACKS-VEHICLES.crew.required"}}</th><th data-tooltip="ACKS-VEHICLES.crew.hint">{{localize "ACKS-VEHICLES.crew.motive"}}</th>
+          <th data-tooltip="{{localize 'ACKS-VEHICLES.crew.gearStoneHint'}}">{{localize "ACKS-VEHICLES.crew.gearStone"}}</th><th></th></tr></thead>
+      <tbody>
+      {{#each roles}}
+      <tr class="{{#if short}}is-short{{/if}}">
+        <td><input type="text" name="system.crew.roles.{{index}}.label" value="{{label}}"
+                   aria-label="{{localize 'ACKS-VEHICLES.crew.role'}}"></td>
+        <td><input type="number" name="system.crew.roles.{{index}}.required" min="0" value="{{required}}"
+                   aria-label="{{localize 'ACKS-VEHICLES.crew.required'}}"></td>
+        <td><input type="checkbox" name="system.crew.roles.{{index}}.motive" {{checked motive}}
+                   aria-label="{{localize 'ACKS-VEHICLES.crew.motive'}}"></td>
+        <td>{{#unless motive}}<input type="number" name="system.crew.roles.{{index}}.gearStone" min="0" step="any"
+                   value="{{gearStone}}" placeholder="—" aria-label="{{localize 'ACKS-VEHICLES.crew.gearStone'}}">{{/unless}}</td>
+        <td>{{#if @root.editable}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeRole" data-index="{{index}}"
+               aria-label="{{localize 'ACKS-VEHICLES.crew.remove'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}</td>
+      </tr>
+      {{/each}}
+      </tbody>
+    </table>
+    </div>
+  </fieldset>
+
+  {{#if isSea}}
+  <div class="form-group">
+    <label>{{localize "ACKS-VEHICLES.means.label"}}</label>
+    <div class="form-fields">
+      <select name="system.crew.means">
+        <option value="" {{#unless system.crew.means}}selected{{/unless}}>{{meansAuto}}</option>
+        {{#each meansOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </div>
+    <p class="hint">{{localize "ACKS-VEHICLES.means.hint"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "ACKS-VEHICLES.vessel.seafaring"}}</label>
+    <div class="form-fields">
+      <input type="number" name="system.seafaringRank" min="0"{{#if masterRank}} max="{{masterRank}}"{{/if}} value="{{system.seafaringRank}}">
+    </div>
+    <p class="hint">{{localize "ACKS-VEHICLES.vessel.seafaringHint"}}</p>
+    {{#if skills.seafaring}}<p class="hint">{{skills.seafaring}}</p>{{/if}}
+    {{#if skills.charts}}<p class="hint">{{skills.charts}}</p>{{/if}}
+  </div>
+  {{! What the crew is suffering and how the vessel is rigged: the switches the speeds on Travel answer to. }}
+  <div class="form-group acks-extras-page__wide">
+    <strong>{{localize "ACKS-VEHICLES.conditions.legend"}}</strong>
+    <div class="form-fields">
+      <label class="checkbox" data-tooltip="ACKS-VEHICLES.vessel.mastHint"><input type="checkbox" name="system.mastStowed" {{checked system.mastStowed}}> {{localize "ACKS-VEHICLES.vessel.mastStowed"}}</label>
+      <label class="checkbox" data-tooltip="ACKS-VEHICLES.vessel.hungerHint"><input type="checkbox" name="system.condition.underfed" {{checked system.condition.underfed}}> {{localize "ACKS-VEHICLES.vessel.underfed"}}</label>
+      <label class="checkbox" data-tooltip="ACKS-VEHICLES.vessel.hungerHint"><input type="checkbox" name="system.condition.starving" {{checked system.condition.starving}}> {{localize "ACKS-VEHICLES.vessel.starving"}}</label>
+    </div>
+  </div>
+  {{/if}}
+
+  {{#if isLand}}
+  {{! What is in harness. Drop an animal here to hitch it. Real animals in
+      harness are chips in the stations on the Aboard tab; the rows here are the ABSTRACT
+      complement a Judge states by hand. }}
+  <fieldset data-accept-drop data-team>
+    <legend>{{localize "ACKS-VEHICLES.team.legend"}} <span data-tooltip="ACKS-VEHICLES.tip.pull">({{pull}})</span>
+      {{#if editable}}<button type="button" class="acks-extras-ctl" data-action="addAnimal" aria-label="{{localize 'ACKS-VEHICLES.team.add'}}" data-tooltip="{{localize 'ACKS-VEHICLES.team.add'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}</legend>
+    {{#if underTeamed}}
+      <div class="acks-callout acks-callout--warning"><span>{{localize "ACKS-VEHICLES.team.under"}}</span></div>
+    {{/if}}
+    <ol class="acks-extras-vehicle-animals acks-extras-page__list">
+      {{#each animals}}
+        <li class="{{#unless pulling}}is-idle{{/unless}}">
+          <input class="acks-extras-vehicle-animal-count" type="number" min="1" step="1"
+                 name="system.team.animals.{{index}}.count" value="{{count}}"
+                 aria-label="{{localize 'ACKS-VEHICLES.team.count'}}"
+                 data-tooltip="{{localize 'ACKS-VEHICLES.team.count'}}">
+          <span class="acks-extras-vehicle-animal-name">{{name}}</span>
+          <select name="system.team.animals.{{index}}.kind" aria-label="{{localize 'ACKS-VEHICLES.team.kind'}}">
+            {{#each @root.draftKinds}}<option value="{{value}}" {{#if (eq value ../kind)}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+          <span class="acks-extras-vehicle-pull" data-tooltip="ACKS-VEHICLES.tip.pullRow">{{#if pull}}{{pull}}{{else}}&mdash;{{/if}}</span>
+          {{#if @root.editable}}
+            <button type="button" class="acks-extras-ctl" data-action="togglePulling" data-index="{{index}}" aria-pressed="{{#if pulling}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-VEHICLES.team.togglePulling'}}"
+               data-tooltip="{{localize 'ACKS-VEHICLES.team.togglePulling'}}"><i class="fa-solid {{#if pulling}}fa-link{{else}}fa-link-slash{{/if}}" inert></i></button>
+            <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeAnimal" data-index="{{index}}" aria-label="{{localize 'ACKS-VEHICLES.team.remove'}}"><i class="fa-solid fa-trash" inert></i></button>
+          {{/if}}
+        </li>
+      {{/each}}
+    </ol>
+    <p class="hint">{{localize "ACKS-VEHICLES.team.dropHint"}}</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "ACKS-VEHICLES.vessel.driver"}}</legend>
+    <div class="form-group">
+      <label>{{localize "ACKS-VEHICLES.vessel.driving"}}</label>
+      <div class="form-fields"><input type="checkbox" name="system.driverProficient" {{checked system.driverProficient}}></div>
+      <p class="hint">{{localize "ACKS-VEHICLES.vessel.drivingHint"}}</p>
+      {{#if skills.driving}}<p class="hint">{{skills.driving}}</p>{{/if}}
+    </div>
+  </fieldset>
+  {{/if}}
+</section>

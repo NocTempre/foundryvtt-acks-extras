@@ -2,8 +2,8 @@
 /**
  * A voyage from both seats: a player reads the sea's pages without the Judge's
  * controls and fishes for their own character; an item's Fresh food choice
- * outlasts a reload; a calamity recorded with a hireling aboard opens the
- * hireling's loyalty roll.
+ * outlasts a reload; a calamity recorded with a hireling aboard posts
+ * the hireling's own card, whose button opens the loyalty roll.
  */
 import { test, expect, live, play } from "../fixtures.mjs";
 
@@ -11,7 +11,7 @@ live(import.meta.url);
 
 const {
   OBSERVER, OWNER, PART, aboard, blocked, chat, editing, faces, label, offered, openSheet, opens, party, person, playerIds, posts, provision, put, rejoin, shut,
-  tab, tagOf, travels, worked,
+  sidebarTab, tab, tagOf, travels, worked,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: sea travel by hand" } };
 
@@ -62,7 +62,7 @@ test("an item's Fresh food choice is still there after a reload", NEW, async ({ 
   const details = async () => {
     const sheet = await openSheet(judge, bread.uuid);
     await editing(sheet);
-    await tab(sheet, "details");
+    await tab(sheet, "supply");
     return { sheet, fresh: sheet.locator(`select[name="${FRESH}"]`) };
   };
   const { fresh } = await details();
@@ -90,7 +90,9 @@ test("recording a calamity at sea opens the loyalty roll of the hireling it befe
   const said = await posts(judge, S("day.title"), () => made.sheet.locator('[data-action="travelEndDay"]:visible').first().click());
   const record = said.locator('[data-action="acks-extras-sea-calamity"]');
   if (!(await record.count())) blocked("needs import: the Revised Rulebook's voyage tables (RR 317-321)");
-  const loyalty = await opens(record);
+  await sidebarTab(judge, "chat");
+  const calamity = await posts(judge, label("ACKS-HENCHMEN.card.calamityTitle", { name: cook.name }), () => record.click());
+  const loyalty = await opens(calamity.getByRole("button", { name: label("ACKS-HENCHMEN.card.rollLoyalty") }));
   await expect(loyalty).toContainText(cook.name);
   await shut(loyalty);
   await expect(chat(judge, S("day.title")).last()).toBeVisible();

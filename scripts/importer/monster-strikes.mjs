@@ -72,6 +72,7 @@ export function strikeFlag(row, cite) {
     blunt: row.blunt === true,
     flings: row.flings === true,
     follows: row.follows ?? "",
+    venom: row.ability === "venom",
     ...comesOn(row, time),
     injury: row.delay && time ? { time, unit: row.delay } : { time: "", unit: "instant" },
     effects: effectsOf(row, time),

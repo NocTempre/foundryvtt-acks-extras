@@ -4,7 +4,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { entryText, sumsUpdate } from "../prose.mjs";
-import { noteBlank, noteLost } from "../blank-reads.mjs";
+import { noteBlank, noteLost, noteUnfound } from "../blank-reads.mjs";
 import { playStamp } from "../held-edits.mjs";
 import { asMinted, stampPlay } from "../refresh.mjs";
 import { setAsideMinted } from "../earlier-ids.mjs";
@@ -248,7 +248,7 @@ async function importAdventureActor(bookId, id, folderId) {
   if (sl?.proficiencies?.length) {
     const { items: profItems, missing } = await resolveAbilities(sl.proficiencies);
     bound.items = [...(bound.items ?? []), ...profItems];
-    if (missing.length) console.log(`${MODULE_ID} | ${id}: unresolved proficiencies ${missing.join(", ")}`);
+    if (missing.length) noteUnfound(String(id), missing);
   }
   const actor = await createDoc(Actor, {
     // The entry ships an ordinal label; the name is the page's own.
@@ -361,6 +361,21 @@ function libraryNameFor({ matchClass, matchSpell }, read = [], { oneOf = new Map
 }
 
 /**
+ * The library's spell for each name a book prints, an older edition's name read as ACKS II's, and imported from its own
+ * book first where the library lacks it; null for a name nothing answers.
+ * @param {string[]} printed
+ * @param {unknown} bookId
+ */
+export async function spellDocsNamed(printed, bookId) {
+  // Loaded on use, as `importCharacter` loads it.
+  const matchers = await import("../../character-sheet/pdf/match.mjs");
+  const rename = withPairs(bookId, libraryNameFor(matchers));
+  const names = printed.map((name) => rename("spell", name));
+  await importSpellsNamed(names, matchers.matchSpell);
+  return names.map((name) => matchers.matchSpell(name));
+}
+
+/**
  * Give a creature the spells its line states (`statedLine`'s `casts`): the system's slot block and a copy of each named
  * spell, imported from its book first where the library lacks it. A name nothing answers is noted against `id`.
  * @param {{items: object[], system: object}} bound
@@ -371,12 +386,7 @@ function libraryNameFor({ matchClass, matchSpell }, read = [], { oneOf = new Map
  */
 export async function giveSpells(bound, casts, { id, bookId }) {
   if (!casts) return;
-  // Loaded on use, as `importCharacter` loads it.
-  const matchers = await import("../../character-sheet/pdf/match.mjs");
-  const rename = withPairs(bookId, libraryNameFor(matchers));
-  const names = casts.repertoire.flatMap((group) => group.names).map((name) => rename("spell", name));
-  await importSpellsNamed(names, matchers.matchSpell);
-  const docs = names.map((name) => matchers.matchSpell(name));
+  const docs = await spellDocsNamed(casts.repertoire.flatMap((group) => group.names), bookId);
   // Two printed spells may be one of ACKS II's.
   for (const doc of new Set(docs)) if (doc) bound.items.push(asMinted(spellPayload(doc)));
   const lacking = docs.filter((doc) => !doc).length;
@@ -714,7 +724,8 @@ export async function cookbookFillCompanions() {
  * proficiency-vs-class-power disambiguation); tier 2 imports the definition
  * from the cookbook, where its book is open on this seat; an unresolvable
  * token, a definition whose book is closed included, is reported, never fatal. A
- * "(specialty)" suffix survives onto the embedded copy's name only.
+ * "(specialty)" suffix survives onto the embedded copy's name only, and a
+ * gloss bracketed after it is dropped (`specialtyIn`).
  */
 export async function resolveAbilities(tokens) {
   const items = [];
@@ -726,9 +737,7 @@ export async function resolveAbilities(tokens) {
     const printed = String(raw).trim();
     if (!printed) continue;
     const token = rebracket(printed, (name) => nameIndex.has(slug(name)));
-    const m = token.match(/^(.*?)\s*\(([^)]+)\)\s*\d*$/);
-    const base = (m ? m[1] : token.replace(/\s*\d+$/, "")).trim();
-    const specialty = m?.[2] ?? null;
+    const { base, specialty } = specialtyIn(token, (name) => Boolean(idForName(nameIndex, name, present)));
     // A printed short form reaches the index through an alias authored on the
     // entry; nothing here knows which words a printing merged.
     const guess = idForName(nameIndex, base, present);
@@ -746,6 +755,29 @@ export async function resolveAbilities(tokens) {
     items.push(data);
   }
   return { items, missing };
+}
+
+/** A name and the last bracket after it, with the times it was taken. */
+// ratchet-ok: the letters are group names; the shape is brackets and a figure
+const LAST_BRACKET = /^(?<base>.*?)\s*\((?<specialty>[^)]+)\)\s*\d*$/u;
+
+/**
+ * A proficiency token's name and its bracketed specialty, null where it has none. A bracket that follows another is a
+ * gloss on what the first says ("Name (spec) (what it does)"), unless `known` answers for the name with its bracket on.
+ * @param {string} token
+ * @param {(name: string) => boolean} known whether a name is a defined ability
+ * @returns {{base: string, specialty: string | null}}
+ */
+export function specialtyIn(token, known) {
+  let read = LAST_BRACKET.exec(token)?.groups;
+  if (!read) return { base: token.replace(/\s*\d+$/u, "").trim(), specialty: null };
+  while (!known(read["base"] ?? "")) {
+    /** @type {Record<string, string> | undefined} */
+    const inner = LAST_BRACKET.exec(read["base"] ?? "")?.groups;
+    if (!inner) break;
+    read = inner;
+  }
+  return { base: (read["base"] ?? "").trim(), specialty: read["specialty"] ?? null };
 }
 
 /**

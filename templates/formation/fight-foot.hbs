@@ -9,7 +9,13 @@
   {{/if}}
   {{#if roll}}{{#if why}}<p class="hint">{{why}}</p>{{/if}}{{/if}}
   {{#if evade}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="fightEvade" data-tooltip="ACKS-FORMATION.fight.evadeTip"><i class="fa-solid fa-person-running" inert></i> {{localize "ACKS-FORMATION.fight.evade"}}</button>{{/if}}
-  {{#if next}}<button type="button" class="acks-btn" data-action="fightNext" data-tooltip="ACKS-FORMATION.fight.nextTip">{{localize "ACKS-FORMATION.fight.next"}}</button>{{/if}}
+  {{#if next}}<button type="button" class="acks-btn{{#if skirmish}} acks-btn--secondary{{/if}}" data-action="fightNext" data-tooltip="ACKS-FORMATION.fight.nextTip"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-FORMATION.fight.next"}}</button>{{/if}}
+  {{#if start}}<button type="button" class="acks-btn{{#unless skirmish}} acks-btn--secondary{{/unless}}" data-action="fightSkirmish" data-tooltip="ACKS-FORMATION.skirmish.startTip"><i class="fa-solid fa-chess-board" inert></i> {{localize "ACKS-FORMATION.skirmish.start"}}</button>{{/if}}
+  {{#if fought}}
+  <button type="button" class="acks-btn acks-btn--secondary" data-action="fightClear" data-tooltip="ACKS-FORMATION.skirmish.clearTip">{{localize "ACKS-FORMATION.skirmish.clear"}}</button>
+  <button type="button" class="acks-btn acks-btn--secondary" data-action="fightOrders" data-tooltip="ACKS-FORMATION.skirmish.ordersTip"><i class="fa-solid fa-flag" inert></i> {{localize "ACKS-FORMATION.skirmish.orders"}}</button>
+  <button type="button" class="acks-btn" data-action="fightFinish" data-tooltip="ACKS-FORMATION.skirmish.finishTip"><i class="fa-solid fa-flag-checkered" inert></i> {{localize "ACKS-FORMATION.skirmish.finish"}}</button>
+  {{/if}}
   {{#if roll}}<button type="button" class="acks-btn acks-btn--roll" data-action="fightRoll" data-tooltip-text="{{#if why}}{{why}}{{else}}{{localize 'ACKS-FORMATION.fight.rollTip'}}{{/if}}"{{#if why}} disabled{{/if}}><i class="fa-solid fa-dice" inert></i> {{localize (ifThen again "ACKS-FORMATION.fight.rollAgain" "ACKS-FORMATION.fight.roll")}}</button>{{/if}}
   {{#if apply}}
   <button type="button" class="acks-btn acks-btn--secondary" data-action="fightLater" data-tooltip="ACKS-FORMATION.fight.laterTip">{{localize "ACKS-FORMATION.fight.later"}}</button>

@@ -8,6 +8,7 @@
  * Run: node tools/test-group-move.mjs
  */
 import assert from "node:assert/strict";
+import { stage } from "./foundry-mock.mjs";
 import { queue as t, runQueued } from "./suite.mjs";
 
 /* -------------------------------------------- */
@@ -17,19 +18,10 @@ import { queue as t, runQueued } from "./suite.mjs";
 let nextId = 0;
 const uid = (p) => `${p}${(++nextId).toString().padStart(4, "0")}`;
 
-globalThis.Hooks = { on() {}, call: () => true, callAll() {} };
-globalThis.foundry = {
-  abstract: { TypeDataModel: class {} },
-  data: { fields: new Proxy({}, { get: () => class {} }) },
-  utils: {
-    deepClone: (v) => structuredClone(v),
-    getProperty: (o, p) => p.split(".").reduce((a, k) => a?.[k], o),
-    randomID: () => uid("rnd"),
-  },
-};
+stage({ Hooks: { call: () => true }, foundry: { utils: { randomID: () => uid("rnd") } } });
 
 const docs = new Map();
-globalThis.game = { scenes: [], users: { activeGM: { isSelf: true } }, i18n: { localize: (k) => k } };
+stage({ game: { scenes: [], users: { activeGM: { isSelf: true } } } });
 globalThis.fromUuid = async (uuid) => docs.get(uuid) ?? null;
 globalThis.fromUuidSync = (uuid) => docs.get(uuid) ?? null;
 

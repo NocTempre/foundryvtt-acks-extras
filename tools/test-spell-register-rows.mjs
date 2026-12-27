@@ -59,6 +59,14 @@ const cb = JSON.parse(fs.readFileSync(path.join(cookbookDir, "spells.json"), "ut
 
 const specsOf = (id) => cb.entries[id].fields.effects.specs;
 const valuesOf = (id) => cb.entries[id].fields.values?.specs ?? [];
+/** Holds that each entry carries extractions the lint finds nothing in, under plain keys. */
+const extracted = (ids) => {
+  for (const id of ids) {
+    assert.ok(specsOf(id)?.length, `${id} effects`);
+    assert.deepEqual(spellExtractionProblems({ effects: specsOf(id), values: valuesOf(id) }), [], id);
+    for (const s of specsOf(id)) assert.match(s.key, /^[a-z][A-Za-z0-9]*$/);
+  }
+};
 const rowOf = (id, key) => specsOf(id).find((s) => s.key === key);
 /** A spec as the row a materialized import leaves: no extraction keys, plus the located fields a test names. */
 const asRow = (spec, located = {}) => {
@@ -86,11 +94,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
   /* ------------------------------------------------------------------ */
 
   t("the four tracked entries carry extractions in the compiled cookbook, and the extraction lint finds nothing in them", () => {
-    for (const id of Object.values(ID)) {
-      assert.ok(specsOf(id)?.length, `${id} effects`);
-      assert.deepEqual(spellExtractionProblems({ effects: specsOf(id), values: valuesOf(id) }), [], id);
-      for (const s of specsOf(id)) assert.match(s.key, /^[a-z][A-Za-z0-9]*$/);
-    }
+    extracted(Object.values(ID));
     assert.deepEqual(Object.values(ID).map((id) => specsOf(id).map((s) => [s.key, s.type])), [
       [["delay", "afflictionDelay"]],
       [["water", "purify"], ["food", "purify"]],
@@ -203,11 +207,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
   };
 
   t("the ten save and condition entries carry extractions in the compiled cookbook, and the extraction lint finds nothing in them", () => {
-    for (const id of Object.values(ID)) {
-      assert.ok(specsOf(id)?.length, `${id} effects`);
-      assert.deepEqual(spellExtractionProblems({ effects: specsOf(id), values: valuesOf(id) }), [], id);
-      for (const s of specsOf(id)) assert.match(s.key, /^[a-z][A-Za-z0-9]*$/);
-    }
+    extracted(Object.values(ID));
   });
 
   t("every condition the extractions name is in lib's catalogue, and the row keys are the authored ones", () => {
@@ -593,11 +593,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
   /* ------------------------------------------------------------------ */
 
   t("the ten buff entries carry extractions in the compiled cookbook, and the extraction lint finds nothing in them", () => {
-    for (const id of Object.values(ID)) {
-      assert.ok(specsOf(id)?.length, `${id} effects`);
-      assert.deepEqual(spellExtractionProblems({ effects: specsOf(id), values: valuesOf(id) }), [], id);
-      for (const s of specsOf(id)) assert.match(s.key, /^[a-z][A-Za-z0-9]*$/);
-    }
+    extracted(Object.values(ID));
     assert.deepEqual(Object.values(ID).map((id) => specsOf(id).map((s) => s.key)), [
       ["aura", "bonus"],
       ["missile", "melee", "mageMissile"],
@@ -897,5 +893,43 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
     assert.equal(isModRow(rowOf(ID.slick, "floor")), false);
   });
 }
+
+/** @typedef {{key: string, type: string, pick?: string, pickOption?: string, saveEffect?: string, conditions?: string[], extraordinary?: boolean, from?: {into?: string}[]}} Spec */
+/** @typedef {{save?: {category?: string, effect?: string}, from?: {into?: string}[]}} Value */
+const { entries: shipped } = /** @type {{entries: Record<string, {book: string, fields: {effects?: {specs: Spec[]}, values?: {specs: Value[]}}}>}} */ (cb);
+
+t("a spell its page lets a willing creature take without a save asks which its target is, and only the unwilling is saved for", () => {
+  const asked = Object.values(shipped).map(({ fields }) => (fields.effects?.specs ?? []).filter(({ pick }) => pick === "will")).filter((rows) => rows.length > 0);
+  assert.equal(asked.length, 12);
+  for (const [forced, helped, ...rest] of asked) {
+    assert.deepEqual([rest, forced.pickOption, helped.pickOption, forced.type], [[], "unwilling", "willing", helped.type]);
+    const open = [forced, helped].map((row) => ({ ...row, conditions: row.conditions ?? [] }));
+    assert.deepEqual(open.map((row) => [rowOpens(row), Boolean(saveGoverns(row, { effect: "negates" }) && rowResisted(row, null))]), [[true, true], [true, false]], forced.key);
+  }
+});
+
+t("every spell's damage row reads whether its damage is extraordinary, or states that its page tags it neither way", () => {
+  const silent = Object.entries(shipped)
+    .flatMap(([id, { fields }]) => (fields.effects?.specs ?? []).filter(({ type, from, extraordinary }) => type === "damage" && extraordinary !== false && !from?.some(({ into }) => into === "extraordinary")).map(({ key }) => `${id}/${key}`));
+  assert.deepEqual(silent, []);
+});
+
+t("every spell with a row that a save changes reads which save it is", () => {
+  const silent = Object.entries(shipped)
+    .filter(([, { fields }]) => fields.effects?.specs.some(({ saveEffect }) => ["half", "negates", "passed"].includes(saveEffect ?? "")))
+    .filter(([, { fields }]) => !fields.values?.specs.some(({ save, from }) => Boolean(save?.category) || Boolean(from?.some(({ into }) => into === "save.category"))))
+    .map(([id]) => id);
+  assert.deepEqual(silent, []);
+});
+
+t("a structure that crashes asks a save of those aboard, and one that flies asks none", () => {
+  const { effects, values } = shipped["def.spell.flyingFortress"].fields;
+  const [read] = materializeEffects(values?.specs, ["Whoever rides it may halve this with a Blast saving throw."]);
+  assert.deepEqual(read.save, { effect: "half", kind: "save", perTarget: true, category: "blast" });
+  const governed = (/** @type {string} */ use) => (effects?.specs ?? []).filter(({ pickOption }) => pickOption === use).map((row) => saveGoverns(row, read.save));
+  assert.deepEqual([governed("fly"), governed("crash")], [[false], [true]]);
+  const [plain] = materializeEffects(values?.specs, ["Whoever rides it is hurt."]);
+  assert.equal(plain.save.category, undefined, "a page that names no save leaves the category blank");
+});
 
 console.log(`\n${n} tests passed`);

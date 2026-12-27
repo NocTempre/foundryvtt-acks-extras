@@ -25,7 +25,7 @@
     <button type="button" data-action="keep" data-tooltip="ACKS-MAGIC.cast.dialog.keepTip"><i class="fa-solid fa-floppy-disk" inert></i>{{localize "ACKS-LIB.throwDialog.save"}}</button>
     {{/if}}
     {{#if f.castNow}}<button type="button" data-action="castNow" data-tooltip="ACKS-MAGIC.cast.dialog.castNowTip" aria-label="{{f.castNow.aria}}"{{#if f.blocked}} disabled{{/if}}><i class="fa-solid fa-bolt" inert></i>{{f.castNow.label}}</button>{{/if}}
-    <button type="button" class="acks-extras-cast-go" data-action="cast"{{#if f.blocked}} disabled{{/if}}><i class="fa-solid fa-wand-sparkles" inert></i>{{f.cast}}</button>
+    <button type="button" class="acks-btn acks-extras-cast-go" data-action="cast"{{#if f.blocked}} disabled{{/if}}><i class="fa-solid fa-wand-sparkles" inert></i>{{f.cast}}</button>
   </div>
   {{/with}}
 </footer>

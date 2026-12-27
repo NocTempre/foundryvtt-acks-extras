@@ -68,9 +68,7 @@
       "group": "NPC Party",
       "actor": "character"
     },
-    "assists": {
-      "statLabelKey": "hzuqmw"
-    },
+    "assists": {"statLabelKey": "hzuqmw", "excludeBoxes": [{"page": 201, "x0": 430, "x1": 600, "y0": 80, "y1": 130}]},
     "equipment": [[257, 292], [294, 337], [339, 349], [351, 363], [365, 380], [382, 397], [399, 407], [413, 424, "backpack"], [426, 435, "backpack"], [437, 449, "backpack"], [451, 466, "backpack"], [468, 481, "backpack"], [483, 498, "backpack"], [500, 515, "backpack"], [517, 546, "backpack"], [548, 569, "backpack"], [571, 590, "backpack"], [592, 605], [611, 616, "pouch"], [621, 625]]
   },
   {

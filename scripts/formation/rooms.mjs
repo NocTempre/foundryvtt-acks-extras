@@ -7,6 +7,7 @@
  * arithmetic is `room-logic.mjs`.
  */
 import { lairChanceOf, lineReading } from "../lib/group-encounter-logic.mjs";
+import { variantAt } from "../lib/library-choices.mjs";
 import { xpValueOf } from "../lib/monster-xp.mjs";
 import { inTurn } from "../lib/record-delete.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
@@ -114,15 +115,18 @@ function readCreature(name, actor) {
 
 /**
  * What a room keeps of the creature or trap a hand put in it, and the kind of room that makes it.
- * @param {string} uuid
+ * @param {string} key its document, or a variant's key in the list of creatures
  * @returns {Promise<{kind: RoomKind, actor: Actor.Stored | null, held: {what: string, uuid: string, xp: number | null}} | null>} null where nothing answers
  */
-export async function thingAt(uuid) {
+export async function thingAt(key) {
+  const variant = key.includes(".") ? null : await variantAt(key);
+  const uuid = variant?.uuid ?? key;
   const doc = /** @type {{documentName: string, name: string} | null} */ (/** @type {unknown} */ (await fromUuid(/** @type {never} */ (uuid))));
   if (!doc) return null;
   if (doc.documentName !== "Actor") return { kind: "trap", actor: null, held: { what: doc.name, uuid, xp: null } };
-  const actor = await creatureOf(doc.name, uuid);
-  return { kind: "monster", actor, held: readCreature(doc.name, actor) };
+  const name = variant?.name ?? doc.name;
+  const actor = await creatureOf(name, uuid);
+  return { kind: "monster", actor, held: readCreature(name, actor) };
 }
 
 /** What a room keeps of the creature or trap a hand put in it, nothing where none answers. */
@@ -377,7 +381,7 @@ export async function arrive(place, said = {}) {
   const { stocking } = place.system;
   const { room: comer, how } = await stockRoom(freshRoom(had.length + 1, stocking.level ?? null), stocking, { ...said, kind: "monster" }, dice);
   if (comer.what === "") return false;
-  const actor = /** @type {Actor.Stored | null} */ (comer.uuid ? await fromUuid(/** @type {never} */ (comer.uuid)) : null);
+  const actor = await creatureOf(comer.what, comer.uuid);
   const { chance, times } = said.chance === undefined || said.chance === null ? stayingOf(actor, had) : { chance: said.chance, times: null };
   if (chance === null) {
     await postArrival(place, comer, [...how, loc("card.noChance")], "", dice);

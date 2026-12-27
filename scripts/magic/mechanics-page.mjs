@@ -52,9 +52,6 @@ export function mechanicsPage(spell, level, { say, nameOf, fieldLabel, areaText 
   return { effectRows, preview };
 }
 
-/** The level a spell's owner casts at, first level where nobody owns it. */
-export const ownerLevel = (/** @type {{parent?: {system?: {details?: {level?: unknown}}} | null}} */ spell) => Number(spell.parent?.system?.details?.level ?? 1) || 1;
-
 /** @typedef {Parameters<typeof moveEffectRow>[0]} Store */
 
 /**

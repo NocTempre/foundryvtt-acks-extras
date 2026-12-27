@@ -3,8 +3,8 @@
 /** The At sea tab's own presses and its Waters select, as the party sheet registers them. All but Fish are the Judge's. */
 import { askFishing } from "./fishing.mjs";
 import { requestPartyPress } from "./player-requests.mjs";
-import { survivalStateOf } from "./provision-day.mjs";
-import { writeSurvival } from "./survival-marks.mjs";
+import { afterTheDay } from "./day-turn.mjs";
+import { changeSurvival } from "./survival-marks.mjs";
 import { askWind } from "./sea-day.mjs";
 import { mealsOf } from "./sea-stores.mjs";
 import { shipAtSea } from "./sea.mjs";
@@ -75,12 +75,14 @@ async function typeScurvy(sheet, control, said) {
   const app = /** @type {Sheet} */ (sheet);
   const input = /** @type {HTMLInputElement} */ (control);
   spendPicks(app.element, [input.dataset["pick"]]);
-  for (const { actor } of app.formation ? mealsOf(app.formation).rows : []) {
+  const typed = (app.formation ? mealsOf(app.formation).rows : []).flatMap(({ actor }) => {
     const patch = actor?.isOwner ? said(actor, input) : null;
-    if (!actor || !patch) continue;
-    const whole = Object.fromEntries(Object.entries(patch).map(([key, n]) => [key, Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0]));
-    await writeSurvival(actor, { ...survivalStateOf(/** @type {never} */ (actor)), ...whole });
-  }
+    if (!actor || !patch) return [];
+    return [{ actor, whole: Object.fromEntries(Object.entries(patch).map(([key, n]) => [key, Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0])) }];
+  });
+  await afterTheDay(app.formation?.id, async () => {
+    for (const { actor, whole } of typed) await changeSurvival(actor, (state) => ({ ...state, ...whole }));
+  });
   app.render();
 }
 

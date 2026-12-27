@@ -19,7 +19,7 @@ import { scaleOf } from "../../lib/scale.mjs";
 import * as services from "../../lib/services.mjs";
 import { rowsOf } from "../../lib/sheet-rows.mjs";
 import { askBoard } from "../../lib/throw-dialog.mjs";
-import { docOf, escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
+import { escape as esc, makeLoc, numOrNull, wholeDoc } from "../../lib/util.mjs";
 
 /** @typedef {import("../month.mjs").DomainActor} DomainActor */
 /** @typedef {{actor: DomainActor, isEditable: boolean, submit: () => Promise<unknown>}} Sheet */
@@ -183,7 +183,7 @@ export function moraleView(domain) {
  * @param {DomainActor} domain
  */
 async function moveCoin(domain) {
-  const ruler = /** @type {Actor.Stored | null} */ (docOf(domain.system.rulerUuid));
+  const ruler = /** @type {Actor.Stored | null} */ (wholeDoc(domain.system.rulerUuid));
   if (!ruler?.isOwner) {
     notifyGuidance("warn", loc("coin.noRuler"));
     return;

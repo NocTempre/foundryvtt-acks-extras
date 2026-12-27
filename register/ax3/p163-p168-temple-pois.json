@@ -14,7 +14,7 @@
       "group": "Temple District — Points of Interest",
       "role": "gate"
     },
-    "occupantsInText": [{"ref": "ax3.npc111", "count": [1236, 1238], "note": [1288, 1404]}]
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [1236, 1238], "note": [1288, 1404]}, {"named": [1565, 1584], "index": 0}]
   },
   {
     "id": "ax3.poi54",

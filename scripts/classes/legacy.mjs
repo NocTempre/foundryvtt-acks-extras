@@ -305,9 +305,9 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-legacy", "acks-extras-win--form"],
+    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-legacy", "acks-extras-win--sheet", "acks-extras-least--page"],
     position: { height: "auto" },
-    window: { icon: "fa-solid fa-landmark", contentClasses: ["standard-form"], resizable: true },
+    window: { icon: "fa-solid fa-landmark", contentClasses: ["standard-form", "acks-extras-columns"], resizable: true },
     actions: {
       ...classesSets.experience.actions({ record: LegacyApp.#onRecord, settleWill: LegacyApp.#onSettleWill }),
       deleteEntry: LegacyApp.#onDeleteEntry,

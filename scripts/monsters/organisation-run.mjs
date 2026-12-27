@@ -18,7 +18,8 @@ import { loadVariantCreatures, variantCreatures } from "../lib/template-variants
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { ORG_PROTOTYPE_FLAG, hostGenOf, makeFaction, nodesOf, orgHostOf, planRoll, rostersHolding, rowAncestors, runPlan, unitsOf } from "../lib/org.mjs";
 import { setParentGroup } from "../lib/group.mjs";
-import { isLairRow } from "../lib/lair-logic.mjs";
+import { IN_LAIR_FLAG } from "../lib/in-lair.mjs";
+import { lairOfRow } from "../lib/lair-logic.mjs";
 import { addOccupant, removeOccupant } from "../lib/place.mjs";
 import { holdsUnitsOfUnits, isGenerateRoot, listedElsewhere, needsFactionCard } from "./generate-host.mjs";
 import { makeLoc } from "../lib/util.mjs";
@@ -95,7 +96,7 @@ export function leaderPinsOf(spec, op, family = null) {
  * It marks nothing as a minted prototype, so no Delete treats a leader as one.
  * @param {Actor} family the family template
  * @param {object} spec as for `leaderPinsOf`
- * @param {object} op as for `leaderPinsOf`, with `speaksCommon` where the roll threw it and `fixedHp` where the recipe fixes the leader's hit points
+ * @param {object} op as for `leaderPinsOf`, with `speaksCommon` where the roll threw it and `fixedHp` where the recipe fixes the leader's hit points, and `lair` where the roll found them at home
  * @param {object|null} [mount] the mount a leader rides, as a stack records it
  * @returns {Promise<Actor|null>}
  */
@@ -106,6 +107,7 @@ export async function makeLeaderActor(family, spec, op, mount = null) {
   const hp = Number(op.fixedHp) || 0;
   const update = {
     ...(Object.keys(figures).length ? { [`flags.${MODULE_ID}.${LEADER_FLAG}`]: figures } : {}),
+    ...(op.lair ? { [`flags.${MODULE_ID}.${IN_LAIR_FLAG}`]: true } : {}),
     ...(hp ? { "system.hp.value": hp, "system.hp.max": hp } : {}),
   };
   if (Object.keys(update).length) await actor.update(update);
@@ -309,7 +311,7 @@ export async function retireRoot(root, groups) {
   for (const placeUuid of rostersHolding(root.uuid)) {
     const place = await fromUuid(placeUuid).catch(() => null);
     const held = (place?.system?.roster ?? []).map((r) => r?.toObject?.() ?? r).find((r) => r.uuid === root.uuid) ?? {};
-    for (const g of docs) await addOccupant(place, g, { ownerUuid: held.ownerUuid ?? "", notes: held.notes ?? "", hidden: Boolean(held.hidden), lair: isLairRow(place, held) });
+    for (const g of docs) await addOccupant(place, g, { ownerUuid: held.ownerUuid ?? "", notes: held.notes ?? "", hidden: Boolean(held.hidden), lair: lairOfRow(place, held) });
     await removeOccupant(place, root.uuid);
   }
   const holds = [...(game.actors ?? [])].some((a) => a.system?.unit?.parentGroupUuid === root.uuid);

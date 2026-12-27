@@ -94,6 +94,17 @@ const windowClass = {
     'Property[key.name="window"] > ObjectExpression:not(:has(> Property[key.name="positioned"])) > Property:matches([key.name=/^(?:frame|minimizable)$/], [key.name="resizable"][value.value=false])': (/** @type {import("estree").Node} */ node) => {
       context.report({ node, message: FRAMED });
     },
+    'Property[key.name="actions"] > ObjectExpression > Property:matches([key.name=/^(?:close|tab|toggleControls)$/], [key.value=/^(?:close|tab|toggleControls)$/])': (/** @type {import("estree").Node} */ node) => {
+      context.report({ node, message: "Foundry answers a press named close, tab or toggleControls itself, on the whole window, and never calls a handler of that name: name the action otherwise" });
+    },
+    'PropertyDefinition[key.name="DEFAULT_OPTIONS"]:has(Property[key.name="submitOnChange"][value.value=true])': (/** @type {import("estree").Node} */ node) => {
+      const names = /classes: \[(?<names>[^\]]*)\]/u.exec(context.sourceCode.getText(node))?.groups?.["names"] ?? "";
+      if (!/acks-extras|MODULE_ID/u.test(names)) context.report({ node, message: 'A form sent on change names a class of the module, "acks-extras": the shared part that keeps a press across its redraw goes by it (scripts/lib/press-safe-change.mjs)' });
+    },
+    ':matches(CallExpression[callee.property.name="addEventListener"][arguments.0.value="change"], CallExpression[callee.name="writeOnChange"]) :matches(CallExpression[callee.property.name=/^(?:replaceChildren|replaceWith)$/], AssignmentExpression[left.property.name="innerHTML"])': (/** @type {import("estree").Node} */ node) => {
+      if (context.sourceCode.getAncestors(node).some((each) => each.type === "CallExpression" && each.callee.type === "Identifier" && each.callee.name === "calm")) return;
+      context.report({ node, message: "What a change draws by hand waits for the press that left the field, or that press is lost: const calm = afterPress(root), then calm(() => the redraw) (scripts/lib/press-safe-change.mjs)" });
+    },
     'ClassBody > MethodDefinition[key.name="_renderFrame"]': (/** @type {import("estree").Node} */ node) => {
       context.report({ node, message: FRAMED });
     },
@@ -171,11 +182,31 @@ const TYPED_DICE = [
   { selector: `TemplateElement[value.raw=${DICE}]`, message: PRINTED_DICE },
 ];
 
+const RUNG_HOST = "wireRungs calls its window back: hand it `this`, from a class with rungCite, rungWrite and rungRedraw (scripts/lib/rung-view.mjs)";
+/** @type {Refusal[]} */
+const RUNG_WINDOWS = [
+  { selector: "CallExpression[callee.name='wireRungs']:not([arguments.0.type='ThisExpression'])", message: RUNG_HOST },
+  ...["rungCite", "rungWrite", "rungRedraw"].map((name) => ({ selector: `ClassBody:has(CallExpression[callee.name='wireRungs']):not(:has(> MethodDefinition[key.name='${name}']))`, message: RUNG_HOST })),
+];
+
 const DOCUMENTS = "A field that picks a document is a socket, never a drop down (scripts/lib/select-socket.mjs). Give its option the document's uuid: `uuid` in an option object, `data-uuid` in markup";
+/** Core locks a reader's form at the end of its own render pass: what a window opens again before that is over stays locked. */
+const RENDER_PASS = [{
+  selector: 'ExpressionStatement > :matches(CallExpression, ChainExpression) > MemberExpression[object.type="Super"][property.name="_onRender"], ExpressionStatement > ChainExpression > CallExpression > MemberExpression[object.type="Super"][property.name="_onRender"]',
+  message: "Await super._onRender: core locks a reader's form at the end of its own pass, after what is done before it.",
+}];
 /** @type {Refusal[]} */
 const DROP_DOWNS = [
   { selector: "ObjectExpression:has(> Property[key.name='value'][value.property.name=/^_?id$/]):has(> Property[key.name='label'][value.property.name='name']):not(:has(> Property[key.name='uuid']))", message: DOCUMENTS },
   { selector: "TemplateLiteral[quasis.0.value.raw=/<option [^>]*value=.$/]:not(:has(> TemplateElement[value.raw=/data-uuid=/])):matches(:has(> MemberExpression[property.name=/^_?id$/]), :has(> CallExpression[arguments.0.property.name=/^_?id$/])):matches(:has(> MemberExpression[property.name='name']), :has(> CallExpression[arguments.0.property.name='name']))", message: DOCUMENTS },
+];
+
+const MOVED = "A walk moves no window by code: a user presses its title bar or drags it (`pressTitle`, `dragTitle` in tools/e2e/helpers.mjs), and a window nobody can reach is the module's fault";
+// `bringToFront` on a browser page of its own is Playwright's, and stands outside what runs in the page. A walk that tests a window's sizes says so with a disable line.
+/** @type {Refusal[]} */
+const MOVED_WINDOWS = [
+  { selector: "CallExpression[callee.property.name='setPosition']", message: MOVED },
+  { selector: "CallExpression[callee.property.name=/^(?:evaluate|evaluateAll|evaluateHandle|waitForFunction|addInitScript)$/] CallExpression[callee.property.name='bringToFront']", message: MOVED },
 ];
 
 const CATALOG_KIND = "A catalog file holds literals only: no function, call, import, spread, template or expression, so nothing in it computes a figure";
@@ -219,18 +250,19 @@ export default [
       "import-x/no-unresolved": ["error", { ignore: ["^/"] }],
     },
   },
-  { files: ["scripts/**/*.mjs"], languageOptions: { globals: readable(globals.scripts) }, rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE] } },
+  { files: ["scripts/**/*.mjs"], languageOptions: { globals: readable(globals.scripts) }, rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE] } },
   { files: ["scripts/**/*.mjs"], rules: { "own/automations": "error", "own/cold-tables": "error", "own/icon-names": "error", "own/notice-words": "error", "own/one-owner": "error", "own/window-class": "error" } },
-  { files: ["scripts/lib/notify.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE] } },
+  { files: ["scripts/lib/notify.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...LANGUAGE, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE] } },
   // The library itself, and two whose actions await `loadLibrary` before each read.
-  { files: ["scripts/lib/library.mjs", "scripts/classes/template-packages.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...NOTICES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE] } },
-  { files: ["scripts/lib/stock-dice.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS] } },
-  { files: ["scripts/importer/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...NOTICES, ...SPOKEN, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE, ...MAP_READERS, ...BOOK_ROLES] } },
+  { files: ["scripts/lib/library.mjs", "scripts/classes/template-packages.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...NOTICES, ...LANGUAGE, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE] } },
+  { files: ["scripts/lib/stock-dice.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS] } },
+  { files: ["scripts/importer/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...NOTICES, ...SPOKEN, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE, ...MAP_READERS, ...BOOK_ROLES] } },
   // A book's own folder, and the registry that declares the ids.
-  { files: ["scripts/importer/books/**/*.mjs", "scripts/importer/books.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...NOTICES, ...SPOKEN, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE, ...MAP_READERS] } },
+  { files: ["scripts/importer/books/**/*.mjs", "scripts/importer/books.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...NOTICES, ...SPOKEN, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE, ...MAP_READERS] } },
   // The table catalog's data files (`scripts/lib/rules/catalog.mjs` builds the codecs from them).
-  { files: ["scripts/lib/rules/catalog/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE, ...CATALOG] } },
+  { files: ["scripts/lib/rules/catalog/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE, ...CATALOG] } },
   { files: ["tools/**/*.mjs", ".claude/**/*.mjs"], rules: { "no-restricted-syntax": ["error", COMPUTED] } },
+  { files: ["tools/e2e/**/*.mjs"], rules: { "no-restricted-syntax": ["error", COMPUTED, ...MOVED_WINDOWS] } },
   { files: ["tools/importer/compile-cookbook.mjs"], rules: { "no-restricted-syntax": ["error", COMPUTED, ...BOOK_ROLES] } },
   { files: ["tools/**/*.mjs", ".claude/**/*.mjs", "analysis/*.mjs"], languageOptions: { globals: readable(globals.tools) } },
   ...folders,

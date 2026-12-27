@@ -1,0 +1,63 @@
+{{!-- The Maps page: whether the party is mapped, the map session, and the maps its members carry. --}}
+<div class="tab acks-extras-party-sheet__panel{{#if tabs.maps.active}} active{{/if}}" data-group="primary" data-tab="maps">
+  {{#if formation}}
+  <section class="maps">
+    <h3>{{localize "ACKS-FORMATION.map.section"}}</h3>
+    {{#if mapping.state}}
+    <p class="mapping-state{{#unless mapping.state.mapping}} warn{{/unless}}" data-tooltip-text="{{mapping.state.tip}}">
+      <i class="fa-solid fa-pen-ruler"></i> {{mapping.state.label}}
+    </p>
+    {{/if}}
+    {{#if measure.active}}
+    <p class="mapping-state">
+      <span class="acks-extras-party-sheet__chip is-judge"><i class="fa-solid fa-gavel" inert></i> {{measure.chip}}</span>
+      <button type="button" data-action="measureOverrideClear" data-tooltip="{{localize 'ACKS-FORMATION.measureOverride.clearHint'}}">{{localize "ACKS-FORMATION.measureOverride.clear"}}</button>
+    </p>
+    {{/if}}
+    {{#if mapping.session}}
+    <p class="session">
+      <i class="fa-solid fa-map"></i> {{localize "ACKS-FORMATION.map.sessionLabel"}} <strong>{{mapping.itemName}}</strong>
+      {{#if isGM}}{{#unless mapping.proficient}}<i class="fa-solid fa-pen-nib distorted" data-tooltip="{{localize 'ACKS-FORMATION.map.distortedHint'}}"></i>{{/unless}}{{/if}}
+      {{#unless mapping.viewing}}<span class="warn">({{localize "ACKS-FORMATION.map.notViewing"}})</span>{{/unless}}
+    </p>
+    {{else}}
+    <p class="hint">{{localize "ACKS-FORMATION.map.noSession"}}</p>
+    {{/if}}
+    {{#if isGM}}
+    <div class="buttons">
+      <button type="button" data-action="newMap" {{#unless mapping.canStart}}disabled{{/unless}}
+              data-tooltip="{{localize 'ACKS-FORMATION.map.newMapHint'}}">
+        <i class="fa-solid fa-map"></i> {{localize "ACKS-FORMATION.map.newMap"}}
+      </button>
+      {{#if mapping.session}}
+      <button type="button" data-action="archiveMap" data-tooltip="{{localize 'ACKS-FORMATION.map.archiveHint'}}">
+        <i class="fa-solid fa-floppy-disk"></i> {{localize "ACKS-FORMATION.map.archive"}}
+      </button>
+      <button type="button" data-action="closeMap" data-tooltip="{{localize 'ACKS-FORMATION.map.closeHint'}}">
+        <i class="fa-solid fa-box-archive"></i> {{localize "ACKS-FORMATION.map.close"}}
+      </button>
+      {{/if}}
+      <button type="button" data-action="saveFogMap" data-tooltip="{{localize 'ACKS-FORMATION.map.saveFogHint'}}">
+        <i class="fa-solid fa-floppy-disk"></i> {{localize "ACKS-FORMATION.map.saveFog"}}
+      </button>
+    </div>
+    {{/if}}
+    {{#each mapItems}}
+    <div class="light map-item" data-item-uuid="{{this.uuid}}">
+      <i class="fa-map {{#if this.active}}fa-solid lit{{else}}fa-regular{{/if}}" inert></i>
+      <span class="label">
+        {{#if this.canOpen}}<button type="button" class="acks-extras-linkbtn" data-action="openMapItem"
+                data-tooltip="{{localize 'ACKS-FORMATION.map.openHint'}}">{{this.name}} — {{this.holder}} <em>({{this.sceneName}})</em></button>{{else}}{{this.name}} — {{this.holder}} <em>({{this.sceneName}})</em>{{/if}}
+        {{#if this.distorted}}<i class="fa-solid fa-pen-nib distorted" role="img" aria-label="{{localize 'ACKS-FORMATION.map.distortedHint'}}" data-tooltip=""></i>{{/if}}
+        {{#if this.anchored}}<i class="fa-solid fa-anchor" role="img" aria-label="{{localize 'ACKS-FORMATION.map.anchoredHint'}}" data-tooltip=""></i>{{/if}}
+      </span>
+      <button type="button" data-action="anchorMap" {{#unless this.canAnchor}}disabled{{/unless}}
+              data-tooltip="{{#if this.canAnchor}}{{localize 'ACKS-FORMATION.map.anchorHint'}}{{else}}{{this.anchorReason}}{{/if}}">
+        <i class="fa-solid fa-anchor" inert></i> {{localize "ACKS-FORMATION.map.anchor"}}
+      </button>
+    </div>
+    {{#unless this.canAnchor}}{{#if this.anchorReason}}<p class="hint acks-extras-refusal">{{this.anchorReason}}</p>{{/if}}{{/unless}}
+    {{/each}}
+  </section>
+  {{/if}}
+</div>

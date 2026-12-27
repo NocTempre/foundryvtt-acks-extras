@@ -9,15 +9,16 @@
  */
 import { askOne } from "../lib/ask.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
+import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { bindSockets, socketView } from "../lib/document-socket.mjs";
 import { gpText } from "../lib/figure-text.mjs";
-import { creatureChoices, isCreature, libraryChoices } from "../lib/library-choices.mjs";
+import { creatureOrVariantChoices, isCreature, libraryChoices } from "../lib/library-choices.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { askBoard, asksBoard, rollAction } from "../lib/throw-dialog.mjs";
 import { withSwap } from "../lib/table-swaps.mjs";
 import { inTurn } from "../lib/record-delete.mjs";
 import { landTyped } from "../lib/typing-kept.mjs";
-import { escape as esc, makeLoc, numOrNull } from "../lib/util.mjs";
+import { docOf, escape as esc, makeLoc, numOrNull } from "../lib/util.mjs";
 import { TRAP_ITEM_TYPE } from "./constants.mjs";
 import { ROOM_KINDS, holdsCreature, repeated, uniquesFor } from "./room-logic.mjs";
 import { ROOM_PREFIX, arrive, creatureTold, dealRoom, freshRoom, heldAt, holdsText, kindSaid, levelsNow, restockRoom, roomSet, roomTables, stockRooms, thingAt, treasureChance, writeRoom, writeRooms } from "./rooms.mjs";
@@ -90,10 +91,11 @@ const idOf = (/** @type {HTMLElement} */ control) => /** @type {HTMLElement | nu
 /** Every trap, as a socket's list offers them. */
 const trapChoices = () => libraryChoices("Item", ({ type }) => type === TRAP_ITEM_TYPE);
 
-/** The creatures the page gives a unique room of this level, each its document where one is held. */
+/** The creatures the page gives a unique room of this level, each its document where one is held; a template's variant is known by its name alone. */
 const uniqueChoices = async (/** @type {number | null} */ level) => Promise.all(uniquesFor(roomTables().uniques, level).map(async (name, at) => {
   const { uuid } = await creatureTold(name);
-  return { uuid: uuid || `${NAMED}${at}`, name, caption: loc("forLevel") };
+  const own = uuid && /** @type {{type?: string} | null} */ (docOf(uuid))?.type !== TEMPLATE_TYPE;
+  return { uuid: own ? uuid : `${NAMED}${at}`, name, caption: loc("forLevel") };
 }));
 
 /**
@@ -104,17 +106,17 @@ const uniqueChoices = async (/** @type {number | null} */ level) => Promise.all(
 async function choicesFor({ kind, level }) {
   if (kind === "trap") return trapChoices();
   const first = kind === "unique" ? await uniqueChoices(level) : [];
-  return [...first, ...(await creatureChoices()).filter(({ uuid }) => first.every((one) => one.uuid !== uuid))];
+  return [...first, ...(await creatureOrVariantChoices()).filter(({ uuid, name }) => first.every((one) => one.uuid !== uuid && one.name !== name))];
 }
 
 /**
  * What a room keeps of the row a hand picked.
  * @param {Room} room
- * @param {string} key a document, or a creature the page names and no document stands for
+ * @param {string} key a document, a variant, or a creature the page names and no document stands for
  * @returns {Promise<Partial<Room>>}
  */
 async function pickedIn({ level }, key) {
-  if (key === "" || key.includes(".")) return key ? heldAt(key) : { what: "", uuid: "", xp: null };
+  if (!key.startsWith(NAMED)) return key ? heldAt(key) : { what: "", uuid: "", xp: null };
   return creatureTold(uniquesFor(roomTables().uniques, level)[Number(key.slice(NAMED.length))] ?? "");
 }
 
@@ -229,7 +231,7 @@ function askStocking(place, swap) {
  */
 async function whatField(traps) {
   const group = (/** @type {string} */ label, /** @type {Choice[]} */ rows) => `<optgroup label="${esc(label)}">${rows.map(({ uuid, name }) => `<option value="${esc(uuid)}">${esc(name)}</option>`).join("")}</optgroup>`;
-  const offered = `${group(loc("kind.monster"), await creatureChoices())}${traps ? group(loc("kind.trap"), await trapChoices()) : ""}`;
+  const offered = `${group(loc("kind.monster"), await creatureOrVariantChoices())}${traps ? group(loc("kind.trap"), await trapChoices()) : ""}`;
   return field("what", `<select id="room-what" name="what" data-socket-pick><option value="">${esc(loc("board.rolled"))}</option>${offered}</select>`);
 }
 

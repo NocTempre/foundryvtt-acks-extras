@@ -22,8 +22,8 @@
     <table class="acks-extras-party-grid__table acks-table acks-table--compact">
       <thead><tr>
         <th scope="col" class="acks-extras-party-grid__corner">{{localize "ACKS-FORMATION.standingTab.who"}}</th>
-        <th scope="col"><img class="acks-extras-party-grid__face" src="{{standing.party.img}}" alt="">{{localize "ACKS-FORMATION.standingTab.party"}}</th>
-        {{#each standing.members}}<th scope="col"><img class="acks-extras-party-grid__face" src="{{img}}" alt="">{{name}}</th>{{/each}}
+        <th scope="col"><span class="acks-extras-party-grid__column"><img class="acks-extras-party-grid__face" src="{{standing.party.img}}" alt="">{{localize "ACKS-FORMATION.standingTab.party"}}</span></th>
+        {{#each standing.members}}<th scope="col"><span class="acks-extras-party-grid__column"><img class="acks-extras-party-grid__face" src="{{img}}" alt="">{{name}}</span></th>{{/each}}
       </tr></thead>
       {{#each standing.groups}}
       <tbody>

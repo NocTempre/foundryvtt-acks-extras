@@ -2,9 +2,9 @@
 /**
  * Where a module's own group goes inside an item sheet, and the scroller that
  * holds it. Two sheets are met: the extras item sheet (equipment's
- * `AcksItemSheet`, a Details panel inside one body scroller) and the system's
+ * `AcksItemSheet`, with a Powers page for these groups) and the system's
  * item sheet (a `details` part that scrolls at its own root). A group goes
- * INSIDE that scroller, last in the Details tab, so it scrolls with the tab and
+ * INSIDE that scroller, last on its page, so it scrolls with the page and
  * shows on no other: a block appended to `.window-content` sits outside every
  * part's scroller, keeps its full height, and takes it from the body.
  * Foundry-free: it reads a DOM subtree it is handed.
@@ -12,13 +12,13 @@
 
 /**
  * The selectors that name a Details host, first match wins: the extras item
- * sheet's Details panel (its inner stack, for the panel's own spacing), that
- * sheet's body when it has no tabs, and the system's `details` part.
+ * sheet's Powers panel (its inner stack, for the panel's own spacing), that
+ * sheet's own place for them when it has no tabs, and the system's `details` part.
  */
 export const DETAILS_HOSTS = Object.freeze([
-  ".acks-extras-item-sheet__panel[data-tab=\"details\"] > .acks-extras-item-sheet__stack",
-  ".acks-extras-item-sheet__panel[data-tab=\"details\"]",
-  ".acks-extras-item-sheet__scroll",
+  ".acks-extras-item-sheet__panel[data-tab=\"powers\"] > .acks-extras-frame__stack",
+  ".acks-extras-item-sheet__panel[data-tab=\"powers\"]",
+  ".acks-extras-item-sheet__simple-groups",
   "[data-application-part=\"details\"]",
 ]);
 

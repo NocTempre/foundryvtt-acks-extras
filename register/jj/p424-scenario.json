@@ -263,6 +263,7 @@
   },
   {
     "id": "jj.scenario8-9",
+    "occupantsInText": [{"named": [343, 349], "index": 0, "note": [351, 427]}],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 8 9",

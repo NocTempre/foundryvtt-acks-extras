@@ -5,7 +5,8 @@
  * mode to the GMs', which the system's own rolls follow. A card made with no
  * mode is turned the same way as it is created. Either way the message is marked,
  * and a player's window shows no trace of a marked one: core would otherwise list
- * a whispered roll as privately made. A Judge who picks another mode has it kept.
+ * a whispered roll as privately made. A Judge who picks another mode has it kept,
+ * and one who asks the chat for a public roll gets it.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { hideDiceWhile, seatMessageMode } from "../lib/roll-audience.mjs";
@@ -58,6 +59,25 @@ function isForPlayer({ speaker }) {
   });
 }
 
+/** The chat's own command for a roll everybody sees. */
+const PUBLIC_COMMAND = /^\/(?:pr|publicroll)\s/iu;
+/** How long the roll of that command may take to be posted, in milliseconds. */
+const COMMAND_WAIT = 2000;
+
+/** When this seat last asked for a public roll by that command; 0 once it is posted. */
+let askedPublicAt = 0;
+
+/**
+ * Whether a message is the public roll this Judge just asked the chat for.
+ * @param {NewMessage} message
+ * @returns {boolean}
+ */
+function isAskedPublic({ rolls, content }) {
+  if (rolls.length === 0 || content.includes("acks-") || Date.now() - askedPublicAt > COMMAND_WAIT) return false;
+  askedPublicAt = 0;
+  return true;
+}
+
 /** A roll, or one of the family's cards, which print their totals in their own text. */
 const isResult = (/** @type {NewMessage} */ { rolls, content }) => rolls.length > 0 || /class="[^"]*\backs-(?:chat|extras-roll-card)\b/u.test(content);
 
@@ -70,7 +90,7 @@ const isResult = (/** @type {NewMessage} */ { rolls, content }) => rolls.length 
 function onPreCreate(doc, _data, _options, userId) {
   if (userId !== game.user.id || !isBehind()) return;
   const message = /** @type {NewMessage} */ (doc);
-  if (!isResult(message) || isForPlayer(message)) return;
+  if (!isResult(message) || isForPlayer(message) || isAskedPublic(message)) return;
   const whisper = message.whisper.length > 0 ? message.whisper : gmIds();
   message.updateSource({ whisper, [`flags.${MODULE_ID}.${BEHIND}`]: true });
 }
@@ -121,4 +141,7 @@ export function installHiding() {
   hideTrace();
   hideDiceWhile(isBehind);
   Hooks.on("preCreateChatMessage", onPreCreate);
+  Hooks.on("chatMessage", (/** @type {unknown} */ _log, /** @type {string} */ words) => {
+    askedPublicAt = PUBLIC_COMMAND.test(words) ? Date.now() : 0;
+  });
 }

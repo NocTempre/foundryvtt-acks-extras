@@ -1,1 +1,0 @@
-- **A place with a foray opens again.** With a party in the world, a foray on the place stopped its sheet from opening: Actors sidebar tab → open a place → Forays tab.

@@ -1,1 +1,0 @@
-- Fleeing in fear (RR p.308): when a Frightened or Faltering creature that ran in a fight ends its turn (Combat Tracker sidebar tab), its chat card offers one more save, with what the map shows of its path. A failed save sets Prone. Click to roll, right-click to change the figures.

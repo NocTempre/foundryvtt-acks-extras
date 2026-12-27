@@ -13,6 +13,7 @@ import {
   countText,
   appearingChanges,
 } from "../scripts/lib/encounter-line.mjs";
+import { namedCreatures } from "../scripts/formation/creature-link.mjs";
 import { sizeFromEcology } from "../scripts/lib/group-logic.mjs";
 import { statBlockExtras, statExtras } from "../scripts/importer/transforms/stat-block.mjs";
 import { passed, test as ok } from "./suite.mjs";
@@ -162,6 +163,15 @@ ok("a lair chance a book prints as a percent arrives a number", () => {
   assert.equal(chance("None"), 0, "a creature printed with no lair is never in one");
   assert.equal(chance("N/A"), undefined);
   assert.equal(chance(""), undefined);
+});
+
+ok("a counted name ends where its sentence runs on, and a word more of a name does not", () => {
+  const known = new Map([["Rattlers", "r"], ["Rattler", "r"], ["Orc", "o"], ["Dun Ooze", "d"]]);
+  const named = (/** @type {string} */ text) => namedCreatures(text, (name) => (known.has(name) ? { uuid: known.get(name) ?? "" } : null)).map(({ uuid, formula }) => [uuid, formula]);
+  assert.deepEqual(named("1d6 Rattlers in gowns spring up"), [["r", "1d6"]]);
+  assert.deepEqual(named("<strong>1 Dun Ooze</strong> pours out"), [["d", "1"]]);
+  assert.deepEqual(named("1 Dun Ooze pours from the wall"), [["d", "1"]]);
+  assert.deepEqual(named("1 Orc warrior"), [], "a name of more words is another creature's");
 });
 
 console.log(`\n${passed} encounter-line checks passed`);

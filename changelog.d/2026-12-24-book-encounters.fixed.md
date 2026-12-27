@@ -1,1 +1,0 @@
-- **The wilderness encounter throw counts a followed river as a road, and a known route as familiar ground** (Actors sidebar tab → the party's sheet → **Judge** tab). A large creature is now seen from as far off as its size allows, as a large party already was (RR 281-283).

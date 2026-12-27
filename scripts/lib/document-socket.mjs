@@ -16,9 +16,9 @@ import { tableDocId, tableStampId } from "./table-codecs.mjs";
 import { escape, makeLoc } from "./util.mjs";
 
 /** @typedef {{uuid: string, name: string, img?: string | null, documentName: string, sheet?: {render: (options: object) => unknown} | null}} Linked */
-/** @typedef {{uuid: string, name: string, img?: string | null, caption?: string, glyph?: string}} Choice one row of a socket's list; a `uuid` with no dot is the caller's own key for a thing no document stands for, drawn with `glyph` */
+/** @typedef {{uuid: string, name: string, img?: string | null, caption?: string, glyph?: string | {src: string}}} Choice one row of a socket's list; a `uuid` with no dot is the caller's own key for a thing no document stands for, drawn with `glyph` */
 /** @typedef {{takes: (doc: Linked) => boolean, refusal: string, write: (uuid: string, doc: Partial<Linked> | null, at: number) => unknown, choices?: () => Choice[] | Promise<Choice[]>, make?: () => Promise<Linked | null>, remove?: (at: number) => unknown}} Socket what it accepts, the line a refused drop is told, its writer, called with "" when emptied and with the place of the row dropped on (-1 for none), what its list offers, what its plus makes (null where nothing was made), and, for a list, what takes the row at a place away */
-/** @typedef {{uuid: string, name: string, caption?: string, glyph?: string, img?: string, missing?: boolean, itemId?: string, deletes?: boolean, qtyText?: string, captionTip?: string, extra?: {partial: string}, chips?: {text: string, tip?: string, tone?: string}[]}} LinkRow one link of a list: `missing` draws a row no document answers for dashed, `itemId` lets a sheet drag its own item out, `deletes` says the thing itself goes with its row, and `extra` and `chips` are the row's own (`templates/lib/bucket-row.hbs`) */
+/** @typedef {{uuid: string, name: string, caption?: string, glyph?: string | {src: string}, img?: string, missing?: boolean, itemId?: string, deletes?: boolean, qtyText?: string, captionTip?: string, extra?: {partial: string}, chips?: {text: string, tip?: string, tone?: string}[]}} LinkRow one link of a list: `missing` draws a row no document answers for dashed, `itemId` lets a sheet drag its own item out, `deletes` says the thing itself goes with its row, and `extra` and `chips` are the row's own (`templates/lib/bucket-row.hbs`) */
 
 const loc = makeLoc(BUCKET_LANG_PREFIX);
 const ACTIONS = Object.freeze({ clear: "socketClear", open: "socketOpen", list: "socketList", make: "socketMake" });
@@ -38,7 +38,7 @@ const held = (uuid) => /** @type {Partial<Linked> | null} */ (/** @type {unknown
  * @param {string} [socket.name] read off the document where it is not stated, as the picture is
  * @param {string} [socket.img]
  * @param {string} [socket.caption] a line under the name
- * @param {string} [socket.glyph] the mark of a thing with no picture
+ * @param {string | {src: string}} [socket.glyph] the mark of a thing with no picture: a Font Awesome class or an icon file
  * @param {string} [socket.hint] the words of the empty socket
  * @param {boolean} [socket.editable]
  * @param {boolean} [socket.removable] false where what it holds is the value an emptied socket falls back to
@@ -121,6 +121,8 @@ export async function pickDocument(legend, offered, now) {
   const list = await foundry.applications.handlebars.renderTemplate(BUCKET_TEMPLATE, { key: "choice", pick: true, legend, rows, empty: !rows.length, emptyText: loc("noneFit") });
   const filter = rows.length > FILTER_ABOVE ? `<input type="search" name="filter" placeholder="${escape(loc("filter"))}" aria-label="${escape(loc("filter"))}">` : "";
   const taken = await foundry.applications.api.DialogV2.prompt({
+    // Behind an open modal question nothing can be pressed, so the list opens over it as another.
+    modal: Boolean(document.querySelector("dialog:modal")),
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     window: { title: legend, icon: "fa-solid fa-list" },
     content: `${filter}<div class="acks-extras-bucket__choices">${list}</div>`,
@@ -146,7 +148,7 @@ async function choose(box, { choices, write }) {
 }
 
 /**
- * Stand an open list on what the socket holds, mark the row picked, and wire its filter.
+ * Stand an open list on what the socket holds, the keyboard with it, mark the row picked, and wire its filter.
  * @param {HTMLElement} root
  * @param {string} [now]
  */
@@ -160,6 +162,8 @@ function showChoices(root, now) {
     radio.addEventListener("change", mark);
   }
   mark();
+  // Where the window opens the keyboard: core's own wait on the button, after the list, from which Tab leaves the window.
+  (root.querySelector('input[name="filter"]') ?? radios.find((radio) => radio.checked) ?? radios[0])?.toggleAttribute("autofocus", true);
   if (!root.querySelector('input[name="filter"]')) return;
   const callback = (/** @type {Event | null} */ _event, /** @type {string} */ _query, /** @type {RegExp} */ rgx) => {
     for (const radio of radios) {

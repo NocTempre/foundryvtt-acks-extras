@@ -21,6 +21,7 @@
  * register it in `MAGIC_VOCAB`, add its keys to `lang/en.json`.
  */
 import { foldName } from "./name-match.mjs";
+import { TRAINING } from "./looks.mjs";
 import { worded } from "./words.mjs";
 
 /** The thirteen spell types (RR ch. 5 §V.6; JJ ch. 14) — the builder's table axis. */
@@ -47,8 +48,10 @@ export const MAGIC_SOURCES = Object.freeze(worded("ACKS-LIB.enum.magicSource.", 
   fae: { icon: "fa-clover" },
   gnosis: { icon: "fa-gears" },
   eldritch: { icon: "fa-moon" },
-  ceremonial: { icon: "fa-bell" },
 }));
+
+/** What a list can look like: the source it casts from, or the tactics of a class whose powers only borrow a caster's rules. */
+export const LIST_LOOKS = Object.freeze({ ...MAGIC_SOURCES, tactics: TRAINING.tactics });
 
 /**
  * The shapes a printed range line takes (RR ch. 5 §V.8). The number on the
@@ -296,6 +299,8 @@ export const EFFECT_RECUR_TARGETS = Object.freeze(worded("ACKS-LIB.enum.effectRe
 export const REGISTER_ORIGIN = "register";
 /** The origin of a row a custom spell's build wrote, until a hand edits it. */
 export const BUILD_ORIGIN = "build";
+/** The mark of an effect row the import wrote from the build a book prints for the spell. */
+export const PRINTED_ORIGIN = "printed";
 
 /**
  * The shape of a register row's authored `key` (a module word). A row a Judge
@@ -312,6 +317,9 @@ export const HEAL_KINDS = Object.freeze(worded("ACKS-LIB.enum.healKind.", {
   level: {},
   life: {},
 }));
+
+/** Each kind of healing as what it does to its subject. */
+export const HEAL_DEEDS = Object.freeze(worded("ACKS-LIB.enum.healDeed.", { hitPoints: {}, temporary: {}, trauma: {}, condition: {}, level: {}, life: {} }));
 
 /** A summoned or commanded creature's disposition toward the caster. */
 export const CONTROL_KINDS = Object.freeze(worded("ACKS-LIB.enum.controlKind.", {

@@ -1,1 +1,0 @@
-- **A hireling's name is no longer cut off by the tag under it**: a button that holds two lines now grows to fit them, in every window (character sheet → **Followers** → **Roster**). The morale and loyalty figures on a hireling's card show their labels whole for the same reason.

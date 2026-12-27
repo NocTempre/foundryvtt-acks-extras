@@ -23,6 +23,7 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
  * @typedef {object} ClassSystem
  * @property {{classProfs?: string[], powers?: string[], skills?: {ref: string, ladderKey: string}[]}} [inventory]
  * @property {string[]} [unresolvedProfs]
+ * @property {{name: string, ref: string}[]} [racialTraits]
  * @property {Award[]} [awards]
  * @property {Tradition[]} [casting]
  * @property {{granted?: string[]}} [languages]
@@ -70,21 +71,42 @@ export const spellRow = (kind, { ref, at, level, own }, data = {}) =>
 const bare = (refs) => (refs ?? []).map((ref, at) => ({ ref, at }));
 
 /**
+ * The name a row keeps beside its reference: none beside a library id, which answers with the document's own.
+ * @param {string} ref
+ * @param {string} name
+ */
+const keptName = (ref, name) => (ref && !ref.startsWith("uuid:") ? "" : name);
+
+/**
+ * A racial trait as the class stores it.
+ * @param {string} ref
+ * @param {{name?: string}} doc
+ */
+const traitRow = (ref, { name = "" }) => ({ name: keptName(ref, name), ref, html: "" });
+
+/**
  * The class's own proficiencies, powers and skills. A printed name the import matched to nothing stands in the
  * proficiency list as a row to drop the right ability on.
  * @param {ClassSystem} sys
  * @param {(current: string) => Options} ladders
  * @returns {RefList[]}
  */
-function inventoryLists({ inventory = {}, unresolvedProfs = [] }, ladders) {
+function inventoryLists({ inventory = {}, unresolvedProfs = [], racialTraits = [] }, ladders) {
   const ability = ITEM_TYPE.ability;
   return [
     {
       key: "classProfs", path: "inventory.classProfs", legend: loc("sheet.inventory.classProfs"), icon: "fa-list-check", type: ability, what: "abilityDoc", sorted: true,
       rows: [...bare(inventory.classProfs), ...unresolvedProfs.map((name, at) => ({ ref: "", name, at, path: "unresolvedProfs" }))],
       choices: abilityChoices(["proficiency"]),
+      named: (row) => ({ path: "unresolvedProfs", row }),
     },
     { key: "powers", path: "inventory.powers", legend: loc("sheet.inventory.powers"), icon: "fa-bolt", type: ability, what: "abilityDoc", sorted: true, rows: bare(inventory.powers), choices: abilityChoices(["classPower", "drawback"]) },
+    {
+      key: "racialTraits", path: "racialTraits", legend: loc("race.traits"), icon: "fa-dna", type: ability, what: "abilityDoc",
+      rows: racialTraits.map(({ name, ref }, at) => ({ name, ref, at })),
+      fresh: traitRow, filled: (ref, { name = "" }) => ({ ref, name: keptName(ref, name) }), choices: abilityChoices(["classPower", "drawback"]),
+      named: (name) => ({ path: "racialTraits", row: traitRow("", { name }) }),
+    },
     {
       key: "skills", path: "inventory.skills", legend: loc("sheet.inventory.skills"), icon: "fa-user-ninja", type: ability, what: "abilityDoc",
       rows: (inventory.skills ?? []).map(({ ref, ladderKey }, at) => ({ ref, at, extra: rowFields("skill", { index: at, ladders: ladders(ladderKey) }) })),
@@ -110,6 +132,7 @@ function awardLists({ awards = [] }, { needs, lists, rowOf }) {
     if (/** @type {{type?: string}|null} */ (row)?.type !== ITEM_TYPE.spell) return {};
     return { spell: { lists: lists(list), level: spellLevel, own: ownLevel(row, [list]) } };
   };
+  const awardRow = (/** @type {string} */ ref, /** @type {string} */ name) => ({ kind: "fixed", ref, name: keptName(ref, name), atLevel: last });
   const derived = { text: loc("sheet.awardRow.derived"), tip: loc("sheet.awardRow.derivedTip"), tone: "gold" };
   return [
     {
@@ -119,9 +142,10 @@ function awardLists({ awards = [] }, { needs, lists, rowOf }) {
         extra: rowFields("award", { index: at, atLevel: award.atLevel, note: award.note, adds: award.adds, needs: needs(award), ...spellOf(award) }),
         chips: award.derived ? [derived] : [],
       })),
-      fresh: (ref, { name = "" }) => ({ kind: "fixed", ref, name, atLevel: last }),
-      filled: (ref, { name = "" }) => ({ ref, name }),
+      fresh: (ref, { name = "" }) => awardRow(ref, name),
+      filled: (ref, { name = "" }) => ({ ref, name: keptName(ref, name) }),
       choices: awardChoices,
+      named: (name) => ({ path: "awards", row: awardRow("", name) }),
     },
     ...rows.filter(({ award }) => award.kind === "choice" && award.choice?.from === "custom").map(({ award, at }) => ({
       key: `offer-${at}`, path: `awards.${at}.choice.refs`, legend: loc("sheet.awardRow.listed"), icon: "fa-list-ul", type: ITEM_TYPE.ability, what: "abilityDoc",

@@ -1,1 +1,0 @@
-- **A right click on Examine opens the throw's figures**, to change for one roll or to keep, as other throws do (a held item's sheet → **Details** tab → **Variations** → **Examine**). It did nothing before.

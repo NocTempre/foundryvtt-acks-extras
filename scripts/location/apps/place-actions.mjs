@@ -17,7 +17,7 @@ import { stopHoldingGoods } from "./storage-manager.mjs";
  */
 export async function onCatchUp() {
   /** @type {unknown} */
-  const hiring = await processLocation(this.actor);
+  const hiring = await processLocation(this.actor, undefined, { byHand: true });
   /** @type {unknown} */
   const trade = await processImports(this.actor);
   const { arrived } = /** @type {{arrived: number}} */ (hiring);

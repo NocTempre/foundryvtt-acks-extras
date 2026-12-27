@@ -274,7 +274,7 @@ const FINDS = {
       return (await setHex(formation, loc("roughGoing.name"), { travelFactor: ground * share })) ? paceRow("roughGoing", ground * share, detail) : null;
     },
   },
-  vista: sightFind("vista", "vistaSight", "fa-solid fa-mountain-sun"),
+  vista: sightFind("vista", "vistaSight", "fa-solid fa-binoculars"),
   enshroudingTerrain: sightFind("enshroudingTerrain", "shroudSight", "fa-solid fa-smog"),
   safeHaven: {
     icon: "fa-solid fa-campground",

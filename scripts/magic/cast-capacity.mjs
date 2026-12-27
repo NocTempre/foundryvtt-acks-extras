@@ -22,6 +22,7 @@
  * repertoire: a verdict of its own at the cast (`spellCapacity`'s `bookOnly`).
  */
 import { bookOnlyUnder, CAPACITY, choosesRepertoire, costAt, INHERITED, listsHeldUnder, namesOf, placesByLevel, pointsCapacity, spellRead } from "./held-lists.mjs";
+import { placesTaken, placesUsed } from "./spell-forms.mjs";
 import { foldKey, spellTraditions, traditionLabel, extrasUnder } from "./spell-logic.mjs";
 import { levelUnder } from "./spell-names.mjs";
 
@@ -234,14 +235,14 @@ function bucketByLevel(items) {
  * A group whose tradition chooses its repertoire (`choosesRepertoire`) is marked
  * `chooses`; each of its appearances carries `bookOnly` from the spell, and each
  * level its slot rows name carries `repertoire`: the places there (`repertoirePlaces`)
- * and `used`, how many of the level's spells are not kept in the spell book. A
+ * and `used`, those the level's spells not kept in the spell book take, two for one known in both forms (`placesTaken`). A
  * spell on two of the class's lists stands under the ones it is held for
  * (`listsHeldUnder`). Elsewhere `bookOnly` is false and `repertoire` null.
  *
  * @param {object} from
  * @param {object[]} [from.casting]  the class's `system.casting`
  * @param {Array<{key: string, slots?: Array<{n: number, max: number, used: number}>, pool?: {max: number, used: number}, capacity?: string}>} [from.pools]  `poolState`'s answer
- * @param {Array<{ref: *, name: string, lvl: *, class: string, cast: number, extras: object, cookbook?: string, bookOnly?: boolean|string[], heldFor?: string[]}>} [from.spells]  `ref` is returned untouched; the rest is `spellRead`'s with the name and core's count
+ * @param {Array<{ref: *, name: string, lvl: *, class: string, cast: number, extras: object, cookbook?: string, bookOnly?: boolean|string[], heldFor?: string[], forms?: import("./spell-forms.mjs").FormMarks, repeated?: Record<string, import("./spell-forms.mjs").CastForm[]>}>} [from.spells]  `ref` is returned untouched; the rest is `spellRead`'s with the name and core's count
  * @param {Record<string, {max?: number}>} [from.coreSpells]  core's `system.spells` as stored
  * @param {number} [from.intMod]  the character's Intellect modifier, which a chosen repertoire's places add where it is a bonus
  * @param {number} [from.extraPlaces]  the places the character's abilities add at each level of a chosen repertoire
@@ -269,7 +270,7 @@ export function spellStanding({ casting = [], pools = [], spells = [], coreSpell
     for (const { s, lists, held } of read) {
       const own = held.includes(t) ? lists.find((l) => keys.has(l.source)) : null;
       if (!own) continue;
-      here.push({ ref: s.ref, name: s.name, level: levelOf(own.level), lists, own, also: lists.filter((l) => l !== own), offList: false, bookOnly: chooses && bookOnlyUnder(s.bookOnly, t.key) });
+      here.push({ ref: s.ref, name: s.name, level: levelOf(own.level), lists, own, also: lists.filter((l) => l !== own), offList: false, bookOnly: chooses && bookOnlyUnder(s.bookOnly, t.key), places: chooses ? placesTaken(s.forms, t.key, s.repeated?.[t.key]) : 1 });
     }
     const entry = pools.find((p) => p.key === t.key);
     const slots = new Map((entry?.slots ?? []).map((x) => [x.n, { used: x.used, max: x.max }]));
@@ -279,7 +280,7 @@ export function spellStanding({ casting = [], pools = [], spells = [], coreSpell
       const slot = slots.get(level) ?? null;
       const atLevel = buckets.get(level) ?? [];
       const room = chooses && places.has(level) ? repertoirePlaces(places.get(level), inherited ? chaMod : intMod, extraPlaces) : null;
-      return { level, slot, ...costAt(entry, level), repertoire: room ? { ...room, ...(inherited ? { inherited } : {}), used: atLevel.filter((x) => !x.bookOnly).length } : null, spells: atLevel };
+      return { level, slot, ...costAt(entry, level), repertoire: room ? { ...room, ...(inherited ? { inherited } : {}), used: placesUsed(atLevel) } : null, spells: atLevel };
     });
     return { key: t.key, label: t.label || t.key, kind: t.kind, chooses, pool: entry?.pool ? { used: entry.pool.used, max: entry.pool.max } : null, note: entry?.capacity ?? "", levels };
   });

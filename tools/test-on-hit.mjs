@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { TURN_SECONDS } from "./time-unit-fixture.mjs";
 import { judgeEdit } from "./judge-edit-mock.mjs";
-import { passed, testAsync as t } from "./suite.mjs";
+import { holding, passed, testAsync as t } from "./suite.mjs";
 import { agedBy, daysApplied, effectsLeft, poisonUse, poisonedBy, readPoison } from "../scripts/equipment/poison-logic.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
@@ -151,13 +151,9 @@ await t("a card with no formula, no count or no readable clock writes nothing an
   assert.deepEqual(onHitOutcome({ phase: "verdict", saved: false, card: { ...FLAG, formula: "" } }), judge);
   assert.deepEqual(onHitOutcome({ phase: "verdict", saved: false, card: { ...FLAG, delayTurns: null } }), judge);
   assert.deepEqual(onHitOutcome({ phase: "verdict", saved: false, card: { ...FLAG, delayTurns: 0 } }), judge);
-  const saved = gameStub.time.worldTime;
-  gameStub.time.worldTime = null;
-  try {
+  holding(gameStub.time, { worldTime: null }, () => {
     assert.deepEqual(onHitOutcome({ phase: "verdict", saved: false, card: FLAG }), judge, "an unreadable clock");
-  } finally {
-    gameStub.time.worldTime = saved;
-  }
+  });
 });
 
 await t("any phase but the Save press writes nothing", () => {
@@ -218,9 +214,7 @@ await t("the target falls back to the attack context's", async () => {
 
 await t("a failed spend or a failed post is logged and never thrown", async () => {
   const logged = [];
-  const saved = console.error;
-  console.error = (...a) => logged.push(a);
-  try {
+  await holding(console, { error: (...a) => logged.push(a) }, async () => {
     assert.doesNotThrow(() =>
       settleShot({ actor: actorWith(stackOf(FLAG)), item: bow, outcome: { resolution: { isHit: true }, result: { target } }, type: "missile", profile }, {
         spend: async () => { throw new Error("spend"); },
@@ -228,9 +222,7 @@ await t("a failed spend or a failed post is logged and never thrown", async () =
       }),
     );
     await new Promise((r) => setTimeout(r, 0));
-  } finally {
-    console.error = saved;
-  }
+  });
   assert.equal(logged.length, 2);
 });
 
@@ -242,6 +234,22 @@ await t("a poisoned weapon calls for the target's save on a hit, and pricks an u
   assert.deepEqual([asks(true, 12), asks(false, 12), asks(false, 1), asks(false, 1, true)], ["target", null, "attacker", null]);
   assert.equal(asks(false, 1, false, readPoison({ ...VENOM, appliedAt: null })), null, "a creature's own venom does not prick it");
   assert.equal(asks(true, 12, false, readPoison({ ...VENOM, injury: null, ingestion: { time: "1", unit: "hour" } })), null, "a poison that must be eaten does nothing on a blade");
+});
+
+await t("a creature's venom is its poison, or the special attack that is one", async () => {
+  const { venomOn } = await import("../scripts/equipment/item-sheet/poison-fields.mjs");
+  const { strikeFlag } = await import("../scripts/importer/monster-strikes.mjs");
+  const bears = (/** @type {object} */ flags, type = "weapon") => venomOn({ type, flags: { [MODULE_ID]: flags } });
+  const bite = strikeFlag({ on: "bite", kinds: ["paralyzed"], unit: "turn", rounds: "2d3", save: { category: "death", modifier: { flat: -3 } } }, "XX p. 9");
+  // An import of an earlier build holds no mark.
+  const { venom: _mark, ...older } = bite;
+  for (const strike of [bite, older]) {
+    assert.deepEqual(readPoison(bears({ strike })), readPoison({ saveMod: -3, injury: { unit: "instant" }, effects: [{ kind: "paralyzed", amount: "2d3", unit: "turn" }], cite: "XX p. 9" }), "the dose is the bite's own");
+  }
+  assert.ok(bears({ strike: { type: "poisonous", save: "paralysis" } }), "poisonous damage is a venom whatever its save");
+  assert.ok(bears({ strike: strikeFlag({ ability: "venom", save: { category: "death" } }, "") }, "ability"), "so is the ability that is one");
+  assert.equal(bears({ poison: { saveMod: 5 }, strike: bite }).saveMod, 5, "a poison given by hand comes first");
+  assert.deepEqual([bears({}), bears({ strike: { save: "paralysis" } }), bears({ strike: { save: "death", when: "near" } }), bears({ strike: { save: "death" } }, "ability")], [null, null, null, null], "a grab, a stench and a gaze are none");
 });
 
 await t("a coat weakens by the day: an easier save, then no damage, its conditions kept", () => {

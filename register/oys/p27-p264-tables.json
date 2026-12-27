@@ -273,6 +273,7 @@
   },
   {
     "id": "oys.fireCause",
+    "stands": {"1": "oys.ladies", "2": "oys.patrons", "3": "oys.npc22", "7": "oys.patrons"},
     "kind": "kind.rolltable",
     "book": "oys",
     "name": "Cause of the Fire",
@@ -323,6 +324,7 @@
   },
   {
     "id": "oys.blame",
+    "stands": {"1": "oys.ladies", "2": "oys.patrons", "5": "oys.npc23"},
     "kind": "kind.rolltable",
     "book": "oys",
     "name": "Who Is Blamed",
@@ -373,6 +375,7 @@
   },
   {
     "id": "oys.patrons",
+    "stands": {"1": "oys.npc6", "2": "oys.npc4", "3": "oys.npc1", "4": "oys.npc8", "5": "oys.npc7", "6": "oys.npc14", "7": "oys.npc42", "8": "oys.npc5", "9": "oys.npc10", "10": "oys.npc43", "11": "oys.npc12", "12": "oys.npc11"},
     "kind": "kind.rolltable",
     "book": "oys",
     "name": "Patrons",
@@ -423,6 +426,7 @@
   },
   {
     "id": "oys.ladies",
+    "stands": {"1": "oys.npc24", "2": "oys.npc25", "3": "oys.npc26", "4": "oys.npc27", "5": "oys.npc28", "6": "oys.npc29", "7": "oys.npc30", "8": "oys.npc31", "9": "oys.npc32", "10": "oys.npc33", "11": "oys.npc3", "12": "oys.npc34", "13": "oys.npc35", "14": "oys.npc13", "15": "oys.npc36", "16": "oys.npc37", "17": "oys.npc38", "18": "oys.npc39", "19": "oys.npc40", "20": "oys.npc41"},
     "kind": "kind.rolltable",
     "book": "oys",
     "name": "Ladies of the House",
@@ -585,6 +589,14 @@
     "book": "oys",
     "luck": [2, 10],
     "award": 5,
+    "burns": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
     "name": "Carousing Benefits, the House",
     "anchor": {
       "label": "Carousing"
@@ -803,6 +815,12 @@
     "book": "oys",
     "luck": [2, 10],
     "award": 5,
+    "burns": [
+      14
+    ],
+    "standing": {
+      "12": 14
+    },
     "judge": {"12": 9},
     "name": "Carousing Benefits, the Tavern",
     "anchor": {
@@ -1033,156 +1051,6 @@
           "x1": 50,
           "y0": 340,
           "y1": 350
-        }
-      }
-    }
-  },
-  {
-    "id": "oys.d1Wandering",
-    "kind": "kind.rolltable",
-    "book": "oys",
-    "name": "Dungeon 1 Wandering",
-    "anchor": {
-      "label": "Dungeon"
-    },
-    "pages": [
-      133
-    ],
-    "meta": {
-      "group": "Adventure Tables"
-    },
-    "assists": {
-      "nameExpect": {
-        "page": 133,
-        "box": {
-          "x0": 90,
-          "x1": 320,
-          "y0": 42,
-          "y1": 54
-        },
-        "hash": "1ublmg4"
-      },
-      "grid": {
-        "page": 133,
-        "y0": 93,
-        "y1": 229,
-        "dieX0": 46,
-        "dieX1": 64,
-        "cellX0": 64,
-        "cellX1": 412,
-        "claimDie": true,
-        "headerSkip": [
-          69,
-          85
-        ]
-      },
-      "rollAt": {
-        "page": 133,
-        "box": {
-          "x0": 42,
-          "x1": 68,
-          "y0": 71,
-          "y1": 82
-        }
-      }
-    }
-  },
-  {
-    "id": "oys.d2Wandering",
-    "kind": "kind.rolltable",
-    "book": "oys",
-    "name": "Dungeon 2 Wandering",
-    "anchor": {
-      "label": "Dungeon"
-    },
-    "pages": [
-      170
-    ],
-    "meta": {
-      "group": "Adventure Tables"
-    },
-    "assists": {
-      "nameExpect": {
-        "page": 170,
-        "box": {
-          "x0": 90,
-          "x1": 320,
-          "y0": 42,
-          "y1": 54
-        },
-        "hash": "1ublmg4"
-      },
-      "grid": {
-        "page": 170,
-        "y0": 93,
-        "y1": 229,
-        "dieX0": 37,
-        "dieX1": 55,
-        "cellX0": 64,
-        "cellX1": 412,
-        "claimDie": true,
-        "headerSkip": [
-          69,
-          85
-        ]
-      },
-      "rollAt": {
-        "page": 170,
-        "box": {
-          "x0": 33,
-          "x1": 59,
-          "y0": 71,
-          "y1": 82
-        }
-      }
-    }
-  },
-  {
-    "id": "oys.d3Wandering",
-    "kind": "kind.rolltable",
-    "book": "oys",
-    "name": "Dungeon 3 Wandering",
-    "anchor": {
-      "label": "Dungeon"
-    },
-    "pages": [
-      212
-    ],
-    "meta": {
-      "group": "Adventure Tables"
-    },
-    "assists": {
-      "nameExpect": {
-        "page": 212,
-        "box": {
-          "x0": 90,
-          "x1": 320,
-          "y0": 41,
-          "y1": 53
-        },
-        "hash": "1vkebca"
-      },
-      "grid": {
-        "page": 212,
-        "y0": 92,
-        "y1": 228,
-        "dieX0": 37,
-        "dieX1": 55,
-        "cellX0": 64,
-        "cellX1": 412,
-        "claimDie": true,
-        "headerSkip": [
-          68,
-          84
-        ]
-      },
-      "rollAt": {
-        "page": 212,
-        "box": {
-          "x0": 33,
-          "x1": 59,
-          "y0": 70,
-          "y1": 81
         }
       }
     }

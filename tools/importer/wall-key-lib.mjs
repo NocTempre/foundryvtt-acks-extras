@@ -193,11 +193,16 @@ export function nearest(index, x, y) {
   return best;
 }
 
-/** Samples along segments every `step`: `{x, y, w, kind, c}` with `w` the length a sample stands for and `c` its piece. */
+/**
+ * Samples along segments every `step`, with `w` the length a sample stands for and `c` its piece.
+ * @param {unknown} segs `{c, door}` each
+ * @param {number} step
+ * @returns {{x: number, y: number, w: number, kind: string, c: number[]}[]}
+ */
 export function sample(segs, step) {
   const out = [];
-  for (const s of segs) {
-    const [x0, y0, x1, y1] = s.c;
+  for (const s of /** @type {{c: number[], door?: number}[]} */ (segs)) {
+    const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = s.c;
     const l = Math.hypot(x1 - x0, y1 - y0);
     const n = Math.max(1, Math.ceil(l / step));
     for (let q = 0; q < n; q++) {
@@ -362,10 +367,10 @@ export const lengthOf = (segs) => segs.reduce((n, s) => n + Math.hypot(s.c[2] - 
  * between two nodes is blocked by a wall (a door passes it, a secret door does not): a wall blocks the
  * lattice edges it crosses, found per node row and column with the half-open rule, so a wall through
  * a shared vertex blocks once. Every node is labelled with its component. With a `fence` (a polygon of
- * page points) a node outside it is solid and flagged in `out`.
+ * page points, or the test of what lies outside) a node outside it is solid and flagged in `out`.
  * @returns {{label: Int32Array, cols: number, rows: number, x0: number, y0: number, step: number, count: number, blockR: Uint8Array, blockD: Uint8Array, clear: Float32Array, out: Uint8Array|null}}
  */
-export function floodFree(walls, crop, step, cell, fence = null) {
+export function floodFree(walls, crop, step, cell, { fence = null, hair = SOLID } = {}) {
   const cols = Math.ceil(crop.w / step), rows = Math.ceil(crop.h / step);
   const nx = (i) => crop.x + (i + 0.5) * step, ny = (j) => crop.y + (j + 0.5) * step;
   const blockR = new Uint8Array(cols * rows); // edge from (i, j) to (i + 1, j)
@@ -391,11 +396,12 @@ export function floodFree(walls, crop, step, cell, fence = null) {
   const f = { cols, rows, x0: crop.x, y0: crop.y, step, blockR, blockD };
   const clear = clearanceOf(walls, f, cell);
   const out = fence ? new Uint8Array(cols * rows) : null;
+  const outside = typeof fence === "function" ? fence : (x, y) => !inPoly(x, y, fence);
   if (fence) {
-    for (let n = 0; n < out.length; n++) if (!inPoly(nx(n % cols), ny((n / cols) | 0), fence)) { out[n] = 1; clear[n] = 0; }
+    for (let n = 0; n < out.length; n++) if (outside(nx(n % cols), ny((n / cols) | 0))) { out[n] = 1; clear[n] = 0; }
   }
   // A node on a wall, or hairs from one, is no place to stand: a sliver between two near-parallel walls is no way through.
-  const solid = clear.map((d) => (d < SOLID * cell ? 1 : 0));
+  const solid = clear.map((d) => (d < hair * cell ? 1 : 0));
   const label = new Int32Array(cols * rows).fill(-1);
   let count = 0;
   const stack = [];
@@ -492,7 +498,7 @@ export function leaksFrom(f, clear, start, targets, cell) {
  *   makes the space outside it solid and its edge a border, so a space leaving the fenced map is a border contact
  */
 export function reachOf(walls, crop, px, places, outside, { leaks = true, fence = null } = {}) {
-  const f = floodFree(walls, crop, REACH_STEP * px, px, fence);
+  const f = floodFree(walls, crop, REACH_STEP * px, px, { fence });
   // The free node nearest a point, looking out a cell: a point on a wall stands on the nearest side of it.
   const nodeAt = ([x, y]) => {
     const i0 = Math.min(f.cols - 1, Math.max(0, Math.floor((x - f.x0) / f.step))), j0 = Math.min(f.rows - 1, Math.max(0, Math.floor((y - f.y0) / f.step)));
@@ -962,4 +968,446 @@ export async function openRow(o) {
   /** The importer's trace of the row at one setting, with the row's corrections or the list given. */
   const traceAt = (mode, threshold, corrections) => traceWith(wallsAt(mode, threshold, corrections));
   return { row, rowId, book, baseExt, lattice, px, crop, scale, crops, images, edge, keyFile, keyWalls, keyDoorPoints, keyPoly, traceAt, traceWith, wallsAt, budget: correctionBudget(lattice), cap: correctionCap(lattice) };
+}
+
+/** @typedef {{c: number[], door: number, sight?: number, levels?: string[]}} SceneWall one wall in scene pixels */
+/** @typedef {[number, number]} ScenePoint */
+
+/** How deep the niche of a secret door drawn on one side alone runs at most, in cells. */
+const NICHE = 1;
+/** How far to each side of a wall its light is read, in cells. */
+const BESIDE = 0.2;
+/** The share of a place's walls that may have one light on both sides: the partitions that stand free in it. */
+const FREE_WALLS = 0.3;
+/** The least share that still counts where what is lit behind a place's walls runs on for LIT.far cells; under LIT.near it is a stair's rail or a pillar. */
+const SOME_WALLS = 0.1;
+const LIT = { near: 2.5, far: 5 };
+/** How near a place's stated edge its own walls stand, in cells. */
+const OWN_WALL = 0.5;
+
+/** How near a wall light still passes, in cells: it needs no room to walk through. */
+const CRACK = 0.02;
+
+/** How wide a blank the drawn map may hold, in cells: a street, or the space between two strokes of hatching. */
+const HOLLOW = 3;
+/** How near the edge a wall that runs off the map may end and still meet it, in cells. */
+const MEETS = 0.35;
+
+/**
+ * Grows the nodes of one kind by `by` along rows, then columns: the ink of a picture, or its blanks.
+ * @param {{mask: Uint8Array, cols: number, rows: number}} from a node a byte, 0 or 1
+ * @param {number} want the kind that grows
+ * @param {number} by
+ * @returns {{mask: Uint8Array, cols: number, rows: number}}
+ */
+function grown({ mask, cols, rows }, want, by) {
+  /** @type {(from: Uint8Array, long: number, lines: number, along: number, across: number) => Uint8Array} */
+  const pass = (from, long, lines, along, across) => {
+    const out = new Uint8Array(from.length).fill(1 - want);
+    for (let l = 0; l < lines; l++) {
+      for (let i = 0, until = -1; i < long + by; i++) {
+        if (i < long && from[l * across + i * along] === want) until = i + 2 * by;
+        if (i >= by && i <= until) out[l * across + (i - by) * along] = want;
+      }
+    }
+    return out;
+  };
+  return { mask: pass(pass(mask, cols, rows, 1, cols), rows, cols, cols, 1), cols, rows };
+}
+
+const QUARTER = 0.25;
+/** Where a lattice node is asked for ink: at the middle of each of its quarters. */
+const QUARTERS = [QUARTER, 1 - QUARTER].flatMap((u, _, both) => both.map((v) => [u, v]));
+
+/**
+ * Whether a point lies past the edge of the drawn map, which is not the edge of its picture: every blank
+ * up to HOLLOW wide between two drawn things is the map's, what is left round them is paper.
+ * @param {{x: number, y: number, w: number, h: number}} crop
+ * @param {number} cell
+ * @param {(x: number, y: number) => boolean} dark whether the page draws something at a point
+ * @returns {(x: number, y: number) => boolean}
+ */
+export function pastTheEdge(crop, cell, dark) {
+  const step = REACH_STEP * cell;
+  const wide = Math.ceil(HOLLOW / 2 / REACH_STEP);
+  // Blank all round, so a map that fills its picture ends at the picture's border.
+  const pad = 2 * wide + 1;
+  const [cols, rows] = [Math.ceil(crop.w / step) + 2 * pad, Math.ceil(crop.h / step) + 2 * pad];
+  const ink = new Uint8Array(cols * rows);
+  for (let n = 0; n < ink.length; n++) {
+    const [x, y] = [crop.x + ((n % cols) - pad) * step, crop.y + (Math.floor(n / cols) - pad) * step];
+    ink[n] = QUARTERS.some(([u = 0, v = 0]) => dark(x + u * step, y + v * step)) ? 1 : 0;
+  }
+  const map = grown(grown({ mask: ink, cols, rows }, 1, wide), 0, wide + Math.round(MEETS / REACH_STEP)).mask;
+  return (x, y) => map[(Math.floor((y - crop.y) / step) + pad) * cols + Math.floor((x - crop.x) / step) + pad] !== 1;
+}
+
+/**
+ * The places whose light gets out, every door shut and the edge of the drawn map a wall: the rock behind
+ * their own walls is lit with them.
+ * @param {SceneWall[]} rows
+ * @param {{x: number, y: number, w: number, h: number}} crop in the walls' own units
+ * @param {number} cell the same units to a cell
+ * @param {{id: string, rings: ScenePoint[][]}[]} places each with its outlines
+ * @param {(x: number, y: number) => boolean} past what lies past the map's edge (`pastTheEdge`)
+ * @returns {{id: string, share: number, at: ScenePoint[]}[]} the share of its walls lit from behind, and where the light behind them stands; `id` is "" for a space no place states
+ */
+export function lightLeaks(rows, crop, cell, places, past) {
+  const walls = rows.filter((row) => row.sight !== 0).map(({ c }) => ({ c, door: 0 }));
+  const f = floodFree(walls, crop, REACH_STEP * cell, cell, { fence: past, hair: CRACK });
+  /** @type {(p: ScenePoint) => number} */
+  const at = ([x, y]) => {
+    const [i, j] = [Math.floor((x - f.x0) / f.step), Math.floor((y - f.y0) / f.step)];
+    return i < 0 || j < 0 || i >= f.cols || j >= f.rows ? -1 : f.label[j * f.cols + i] ?? -1;
+  };
+  const beside = sample(walls, REACH_STEP * cell).map(({ x, y, c: [x0 = 0, y0 = 0, x1 = 0, y1 = 0] }) => {
+    const long = Math.hypot(x1 - x0, y1 - y0);
+    const [u, v] = [(BESIDE * cell * (y0 - y1)) / long, (BESIDE * cell * (x1 - x0)) / long];
+    /** @type {[ScenePoint, ScenePoint]} */
+    const sides = [[x + u, y + v], [x - u, y - v]];
+    return { x, y, sides, free: at(sides[0]) !== -1 && at(sides[0]) === at(sides[1]) };
+  });
+  /** @type {(p: ScenePoint) => boolean} */
+  const floor = ([x, y]) => places.some(({ rings }) => rings.some((ring) => inPoly(x, y, ring)));
+  const rest = new Set(beside.filter(({ free, sides }) => free && !sides.every(floor)));
+  const leaks = places.flatMap(({ id, rings }) => {
+    const edges = rings.flatMap((ring) => ring.map((p, i) => [...p, ...(ring[(i + 1) % ring.length] ?? p)]));
+    const own = beside.filter(({ x, y, sides }) => !sides.every(floor) && edges.some((c) => nearOnSeg(x, y, c).d <= OWN_WALL * cell));
+    const lit = own.filter(({ free }) => free);
+    for (const p of lit) rest.delete(p);
+    const share = lit.length / (own.length || 1);
+    const behind = lit.flatMap(({ sides }) => sides.filter((p) => !floor(p)));
+    const run = behind.length * REACH_STEP;
+    return (share > FREE_WALLS && run > LIT.near) || (share > SOME_WALLS && run > LIT.far) ? [{ id, share, at: behind }] : [];
+  });
+  // What is left bounds the floor no place states: a passage, a sewer, a room without a number.
+  while (rest.size) {
+    const group = [...rest].slice(0, 1);
+    for (const p of group) {
+      rest.delete(p);
+      const near = [...rest].filter((q) => Math.hypot(q.x - p.x, q.y - p.y) <= MEETS * cell);
+      for (const q of near) rest.delete(q);
+      group.push(...near);
+    }
+    if (group.length * REACH_STEP > LIT.near) leaks.push({ id: "", share: 1, at: group.map(({ x, y }) => /** @type {ScenePoint} */ ([x, y])) });
+  }
+  return leaks;
+}
+
+/** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
+
+const HALF = 0.5;
+/** @type {(f: ReturnType<typeof floodFree>, n: number) => ScenePoint} the middle of one node of a flood */
+const middleOf = (f, n) => [f.x0 + ((n % f.cols) + HALF) * f.step, f.y0 + (Math.floor(n / f.cols) + HALF) * f.step];
+
+/**
+ * How much of each space every part of a place holds, in nodes of a flood: a place of several parts, as
+ * a row of like rooms is, is judged part by part.
+ * @param {ReturnType<typeof floodFree>} f
+ * @param {{id: string, rings: ScenePoint[][]}[]} places each with its outlines
+ * @returns {{id: string, floor: Map<number, number>, most: number}[]} `most` is the space that fills most of it
+ */
+function partsIn(f, places) {
+  const parts = places.flatMap(({ id, rings }) => rings.map((ring) => ({ id, ring, floor: /** @type {Map<number, number>} */ (new Map()) })));
+  for (let n = 0; n < f.label.length; n++) {
+    const label = f.label[n] ?? -1;
+    if (label === -1) continue;
+    const [x, y] = middleOf(f, n);
+    for (const { ring, floor } of parts) if (inPoly(x, y, ring)) floor.set(label, (floor.get(label) ?? 0) + 1);
+  }
+  return parts.map(({ id, floor }) => ({ id, floor, most: mostOf(floor) }));
+}
+
+/** @type {(floor: Map<number, number>) => number} the key of the largest count, -1 of none */
+const mostOf = (floor) => [...floor].reduce((a, b) => (b[1] > a[1] ? b : a), [-1, 0])[0];
+
+/**
+ * The ground closed off behind a way out's door: a space that is no place's floor while the doors are
+ * shut and that holds the way's own box. The page draws no wall round it, and it is no niche.
+ * @param {SceneWall[]} rows
+ * @param {{x: number, y: number, w: number, h: number}} crop in the walls' own units
+ * @param {number} cell the same units to a cell
+ * @param {{id: string, rings: ScenePoint[][]}[]} places each with its outlines
+ * @param {Box[]} ways the boxes of the ways in and out
+ * @returns {(c: number[]) => boolean} whether a wall or a door bounds such ground
+ */
+export function behindWays(rows, crop, cell, places, ways) {
+  const f = floodFree(rows.map(({ c }) => ({ c, door: 0 })), crop, REACH_STEP * cell, cell, { hair: CRACK });
+  /** @type {(x: number, y: number) => number} */
+  const at = (x, y) => f.label[Math.floor((y - f.y0) / f.step) * f.cols + Math.floor((x - f.x0) / f.step)] ?? -1;
+  const ground = new Set(ways.map((b) => at((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2)));
+  for (const { most } of partsIn(f, places)) ground.delete(most);
+  ground.delete(-1);
+  return ([x0 = 0, y0 = 0, x1 = 0, y1 = 0]) => {
+    const long = Math.hypot(x1 - x0, y1 - y0) || 1;
+    const [u, v] = [(BESIDE * cell * (y0 - y1)) / long, (BESIDE * cell * (x1 - x0)) / long];
+    return [1, -1].some((side) => ground.has(at((x0 + x1) / 2 + side * u, (y0 + y1) / 2 + side * v)));
+  };
+}
+
+/** How far through a door the way must be clear, in cells: nearer than that, what stands behind it is a wall left across the opening. */
+const THROUGH = HALF;
+/** Where along a door its way through is tried, as shares of its width. */
+const ACROSS = [HALF / 2, HALF, 1 - HALF / 2];
+
+/** @type {(from: ScenePoint, to: ScenePoint, c: number[]) => boolean} whether a step meets a wall */
+const meets = ([px, py], [qx, qy], [x0 = 0, y0 = 0, x1 = 0, y1 = 0]) => {
+  /** @type {(a: ScenePoint, b: ScenePoint, p: ScenePoint) => number} */
+  const side = ([ax, ay], [bx, by], [x, y]) => Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
+  return side([px, py], [qx, qy], [x0, y0]) !== side([px, py], [qx, qy], [x1, y1]) && side([x0, y0], [x1, y1], [px, py]) !== side([x0, y0], [x1, y1], [qx, qy]);
+};
+
+/**
+ * What is still shut with every door open: the doors with a wall right behind them, but for one at the
+ * map's edge that a way out stands before; those with no
+ * place's light on either side, and the places neither on the map's largest way nor on one a way in or
+ * out stands on.
+ * @param {SceneWall[]} rows
+ * @param {object} map
+ * @param {{x: number, y: number, w: number, h: number}} map.crop in the walls' own units
+ * @param {number} map.cell the same units to a cell
+ * @param {{id: string, rings: ScenePoint[][]}[]} map.places each with its outlines
+ * @param {(x: number, y: number) => boolean} map.past what lies past the map's edge (`pastTheEdge`)
+ * @param {Box[]} map.ways the boxes of the ways in and out
+ * @param {boolean} map.outdoors whether the map's edge is a way in as well: open ground round a building, and no rock
+ * @returns {{barred: SceneWall[], stray: SceneWall[], cut: string[]}}
+ */
+export function stillShut(rows, { crop, cell, places, past, ways, outdoors }) {
+  const walls = rows.filter((row) => !row.door && row.sight !== 0).map(({ c }) => ({ c, door: 0 }));
+  const f = floodFree(walls, crop, REACH_STEP * cell, cell, { fence: past, hair: CRACK });
+  const parts = partsIn(f, places);
+  /** @type {Set<number>} */
+  const onWay = new Set();
+  for (let n = 0; n < f.label.length; n++) {
+    const [x, y] = middleOf(f, n);
+    if (ways.some((b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1)) onWay.add(f.label[n] ?? -1);
+    if (outdoors && f.out?.[n]) for (const by of [1, -1, f.cols, -f.cols]) onWay.add(f.label[n + by] ?? -1);
+  }
+  /** @type {Map<number, number>} */
+  const size = new Map();
+  for (const { floor } of parts) for (const [label, count] of floor) size.set(label, (size.get(label) ?? 0) + count);
+  onWay.add(mostOf(size));
+  const homes = new Set(parts.map(({ most }) => most));
+  for (const none of [onWay, homes]) none.delete(-1);
+  /** @type {(p: ScenePoint) => number} */
+  const at = ([x, y]) => f.label[Math.floor((y - f.y0) / f.step) * f.cols + Math.floor((x - f.x0) / f.step)] ?? -1;
+  const doors = rows.filter((row) => row.door).map((row) => {
+    const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = row.c;
+    const long = Math.hypot(x1 - x0, y1 - y0) || 1;
+    const sides = [1, -1].map((side) => {
+      const [u, v] = [(side * cell * (y0 - y1)) / long, (side * cell * (x1 - x0)) / long];
+      return ACROSS.map((t) => {
+        /** @type {ScenePoint} */
+        const from = [x0 + t * (x1 - x0), y0 + t * (y1 - y0)];
+        /** @type {ScenePoint} */
+        const to = [from[0] + THROUGH * u, from[1] + THROUGH * v];
+        const beside = at([from[0] + BESIDE * u, from[1] + BESIDE * v]);
+        return { clear: walls.every(({ c }) => !meets(from, to, c)), lit: beside === -1 || homes.has(beside) };
+      });
+    });
+    const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
+    const before = ways.some((b) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1)) <= cell);
+    const atEdge = [1, -1].some((side) => past(x + (side * cell * (y0 - y1)) / long, y + (side * cell * (x1 - x0)) / long));
+    return { row, barred: !(before && atEdge) && sides.some((tries) => tries.every(({ clear }) => !clear)), lit: sides.some((tries) => tries.some((t) => t.lit)) };
+  });
+  return {
+    barred: doors.filter((d) => d.lit && d.barred).map(({ row }) => row),
+    stray: doors.filter((d) => places.length && !d.lit).map(({ row }) => row),
+    cut: [...new Set(parts.filter(({ most }) => !onWay.has(most)).map(({ id }) => id))],
+  };
+}
+
+/** How near two walls' ends are one jamb, in cells; and the share of a niche wall's length that leads straight off its door. */
+const SAME_JAMB = 0.12;
+const STRAIGHT_OFF = 0.8;
+
+/**
+ * The secret doors that stand on one side of a thick wall alone: a wall runs off from each jamb to the
+ * same side, shorter than a cell, and no secret door closes the far end, so the niche gives the door away.
+ * @template {SceneWall} T
+ * @param {T[]} rows
+ * @param {number} cell the walls' own units to a cell
+ * @returns {T[]}
+ */
+export function openNiches(rows, cell) {
+  const near = SAME_JAMB * cell;
+  /** @type {(row: SceneWall) => [ScenePoint, ScenePoint]} */
+  const ends = ({ c: [x0 = 0, y0 = 0, x1 = 0, y1 = 0] }) => [[x0, y0], [x1, y1]];
+  /** @type {(p: ScenePoint, q: ScenePoint) => boolean} */
+  const same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= near;
+  const secret = rows.filter((row) => row.door === 2);
+  return secret.filter((door) => {
+    const [a, b] = ends(door);
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    /** @type {ScenePoint} */
+    const across = [(a[1] - b[1]) / long, (b[0] - a[0]) / long];
+    /** @type {(jamb: ScenePoint, side: number) => ScenePoint[]} */
+    const flanks = (jamb, side) => rows.filter((row) => !row.door).flatMap((row) => {
+      const [p, q] = ends(row);
+      return [same(p, jamb) ? q : null, same(q, jamb) ? p : null].flatMap((far) => {
+        if (!far) return [];
+        const run = Math.hypot(far[0] - jamb[0], far[1] - jamb[1]);
+        const out = side * ((far[0] - jamb[0]) * across[0] + (far[1] - jamb[1]) * across[1]);
+        return run <= NICHE * cell && out > STRAIGHT_OFF * run && out > near ? [far] : [];
+      });
+    });
+    const partners = secret.map((other) => ends(other)).filter((jambs) => [a, b].every((j) => jambs.every((e) => !same(e, j))));
+    /** @type {(p: ScenePoint, q: ScenePoint) => boolean} whether another secret door closes the niche at its far end */
+    const closed = (p, q) => partners.some((jambs) => jambs.some((e) => same(e, p)) && jambs.some((e) => same(e, q)));
+    const niches = [1, -1].flatMap((side) => flanks(a, side).flatMap((p) => flanks(b, side).map((q) => closed(p, q))));
+    return niches.length > 0 && !niches.includes(true);
+  });
+}
+
+/** How far from a drawn wall a room's stated side still lies on it, in page points. */
+const BESIDE_DRAWN = 1.8;
+/** How far a trace may run beside its drawn wall, in cells: a slightly slanted one is set straight, one set on the grid stands further off. */
+export const TRACED_BESIDE = Object.freeze({ line: 0.3, grid: 0.5 });
+/** How long a wall may run with nothing drawn by it: in page points, and in cells. */
+const STRAY = { points: 4.5, cells: 0.75 };
+/** How a page may draw its walls, the plainest first: how thick at least, in page points, and under what gray. */
+const PENS = [{ thick: 1, black: 150 }, { thick: 0.6, black: 150 }, { thick: 0, black: 150 }, { thick: 0, black: 200 }];
+/** How far beside a wall a thinner line or the end of the shading still stands for it, in page points; the longest gap between such a line's dashes, in cells. */
+const THIN = { beside: 1, gap: 0.3 };
+/** Where the two sides of a wall are read for shading, in page points off it, the gray that is bare paper and that is shaded floor, and the gray past the render's edge. */
+const SHADE = { off: 2, paper: 252, floor: 246, bare: 255 };
+/** The share of a map's walls its own pen draws. */
+const PENNED = 0.9;
+
+/**
+ * Where a page draws something thick enough to be a wall: thin lines (a grid, hatching, furniture) are
+ * worn away first, and what is left is grown by the room a trace has beside a line. How thick is the
+ * map's own: the plainest pen that draws nearly all of its walls.
+ * @param {{image: {gray: Uint8Array, width: number, height: number}, crop: {x: number, y: number}, scale: number}} page its render, the crop in page points, and render pixels to a page point
+ * @param {{c: number[], door?: number}[]} walls in page points
+ * @param {number} [beside] how far beside a line still counts as on it, in page points
+ * @returns {(x: number, y: number) => boolean} for a page point; past the render's edge it is true
+ */
+export function drawnWalls({ image: { gray, width, height }, crop, scale }, walls, beside = BESIDE_DRAWN) {
+  const line = sample(walls.filter((wall) => !wall.door).map(({ c }) => ({ c, door: 0 })), 1);
+  const length = line.reduce((n, { w }) => n + w, 0);
+  /** @type {(mask: Uint8Array, x: number, y: number) => boolean} */
+  const on = (mask, x, y) => {
+    const [i, j] = [Math.floor((x - crop.x) * scale), Math.floor((y - crop.y) * scale)];
+    return i < 0 || j < 0 || i >= width || j >= height || mask[j * width + i] === 1;
+  };
+  /** @type {(pen: {thick: number, black: number}) => Uint8Array} */
+  const drawnBy = ({ thick, black }) => {
+    const thin = Math.floor((thick * scale) / 2);
+    const lines = { mask: Uint8Array.from(gray, (v) => (v < black ? 1 : 0)), cols: width, rows: height };
+    return grown(thin ? grown(grown(lines, 0, thin), 1, thin) : lines, 1, Math.floor(beside * scale)).mask;
+  };
+  let ink = new Uint8Array(0);
+  for (const pen of PENS) {
+    ink = drawnBy(pen);
+    const mask = ink;
+    if (line.reduce((n, { x, y, w }) => n + (on(mask, x, y) ? w : 0), 0) >= PENNED * length) break;
+  }
+  return (x, y) => on(ink, x, y);
+}
+
+/**
+ * The stretches of a line of samples that hold no `ok` one and are longer than `least`.
+ * @template T
+ * @param {T[]} line
+ * @param {number} step the length one sample stands for
+ * @param {number} least
+ * @param {(p: T) => boolean} ok
+ * @returns {{from: T, to: T, long: number}[]}
+ */
+function bareRuns(line, step, least, ok) {
+  /** @type {{from: T, to: T, long: number}[]} */
+  const runs = [];
+  /** @type {T[]} */
+  let run = [];
+  const end = () => {
+    const [from, to] = [run[0], run.at(-1)];
+    if (from && to && run.length * step > least) runs.push({ from, to, long: run.length * step });
+    run = [];
+  };
+  for (const p of line) {
+    if (ok(p)) end();
+    else run.push(p);
+  }
+  end();
+  return runs;
+}
+
+/**
+ * Whether a page draws a stretch of wall in another way than its thick pen: a thinner line, or a row of
+ * dashes, right under the whole of it, or the end of the shaded floor against bare paper, where the
+ * drawn map ends.
+ * @param {{image: {gray: Uint8Array, width: number, height: number}, crop: {x: number, y: number}, scale: number}} page (`drawnWalls`)
+ * @returns {(line: ScenePoint[], step: number, cell: number) => boolean} for the samples of one straight stretch
+ */
+export function drawnThin({ image: { gray, width, height }, crop, scale }) {
+  /** @type {(x: number, y: number) => number} */
+  const at = (x, y) => {
+    const [i, j] = [Math.floor((x - crop.x) * scale), Math.floor((y - crop.y) * scale)];
+    return i < 0 || j < 0 || i >= width || j >= height ? SHADE.bare : gray[j * width + i] ?? SHADE.bare;
+  };
+  const near = Array.from({ length: 5 }, (_, i) => (i / 2 - 1) * THIN.beside);
+  /** @type {(p: ScenePoint) => boolean} */
+  const inked = ([x, y]) => near.some((u) => near.some((v) => at(x + u, y + v) < (PENS[0]?.black ?? 0)));
+  return (line, step, cell) => {
+    const [[x0, y0], [x1, y1]] = [line[0] ?? [0, 0], line.at(-1) ?? [0, 0]];
+    const long = Math.hypot(x1 - x0, y1 - y0) || 1;
+    const [nx, ny] = [(SHADE.off * (y1 - y0)) / long, (SHADE.off * (x0 - x1)) / long];
+    if (!bareRuns(line, step, THIN.gap * cell, inked).length) return true;
+    return line.every(([x, y]) => {
+      const sides = [at(x + nx, y + ny), at(x - nx, y - ny)];
+      return Math.max(...sides) >= SHADE.paper && Math.min(...sides) <= SHADE.floor;
+    });
+  };
+}
+
+/**
+ * The walls that stand where the page draws none: a hatching stroke or a grid line read as a wall. A
+ * door is not judged, since what the page draws of it is thin.
+ * @param {{c: number[], door?: number, invisible?: boolean}[]} walls in page points
+ * @param {number} cell page points to a cell
+ * @param {(x: number, y: number) => boolean} drawn (`drawnWalls`)
+ * @param {(line: ScenePoint[], step: number, cell: number) => boolean} [thin] (`drawnThin`)
+ * @returns {{at: ScenePoint[], long: number}[]}
+ */
+export function strayWalls(walls, cell, drawn, thin = () => false) {
+  const step = 0.5;
+  const least = Math.max(STRAY.points, STRAY.cells * cell);
+  return walls.filter((wall) => !wall.door && !wall.invisible).flatMap(({ c }) =>
+    bareRuns(sample([{ c, door: 0 }], step), step, least, ({ x, y }) => drawn(x, y)).flatMap(({ from, to, long }) => {
+      /** @type {ScenePoint[]} */
+      const at = [[from.x, from.y], [to.x, to.y]];
+      const line = sample([{ c: at.flat(), door: 0 }], step).map(({ x, y }) => /** @type {ScenePoint} */ ([x, y]));
+      return thin(line, step, cell) ? [] : [{ at, long }];
+    }));
+}
+
+/** How near a room's stated side its wall may stand, and how long a side may go without one, in cells. */
+const SIDE = { near: 0.5, bare: 1 };
+
+/**
+ * The sides of the stated rooms where the page draws a wall and none is traced. A side with nothing
+ * drawn by it is an opening the page shows, as is one another room of the storey shares.
+ * @param {SceneWall[]} walls in page points, doors included
+ * @param {number} cell page points to a cell
+ * @param {{id: string, rings: ScenePoint[][]}[]} places in page points
+ * @param {(x: number, y: number) => boolean} drawn (`drawnWalls`)
+ * @returns {{id: string, at: ScenePoint[], long: number}[]}
+ */
+export function bareSides(walls, cell, places, drawn) {
+  const near = indexSegs(walls, SIDE.near * cell);
+  const step = REACH_STEP * cell;
+  return places.flatMap(({ id, rings }) => {
+    const others = places.filter((p) => p.id !== id).flatMap((p) => p.rings);
+    return rings.flatMap((ring) => {
+      const line = sample(ring.map((p, i) => ({ c: [...p, ...(ring[(i + 1) % ring.length] ?? p)], door: 0 })), step);
+      return bareRuns(line, step, SIDE.bare * cell, ({ x, y }) => !drawn(x, y)
+        || (nearest(near, x, y)?.d ?? Infinity) <= SIDE.near * cell || others.some((other) => inPoly(x, y, other)))
+        .map(({ from, to, long }) => {
+          /** @type {ScenePoint[]} */
+          const at = [[from.x, from.y], [to.x, to.y]];
+          return { id, at, long };
+        });
+    });
+  });
 }

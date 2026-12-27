@@ -535,7 +535,8 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.acks-extras-unrest-page.is-warband > .acks-extras-unrest-main {
+.acks-extras-unrest-page:is(.is-warband, .is-altars) > .acks-extras-unrest-main {
+  padding-block: var(--acks-sp-3);
   gap: var(--acks-sp-2);
 }
 
@@ -565,7 +566,7 @@
 
 
 .acks-extras-unrest-page.active.is-altars {
-  grid-template-columns: minmax(0, 11fr) minmax(0, 13fr) minmax(0, 25fr);
+  grid-template-columns: minmax(0, 8fr) minmax(0, 12fr) minmax(0, 29fr);
 }
 
 .acks-extras-unrest-main.is-list {
@@ -575,7 +576,7 @@
 /* A list with no natural end scrolls by itself, under a head that stays. */
 .acks-extras-unrest-main > .acks-extras-unrest-long {
   flex: 0 1 auto;
-  min-block-size: 8em;
+  min-block-size: 5em;
   overflow: auto;
 }
 
@@ -586,6 +587,11 @@
 .acks-extras-unrest-long thead {
   position: sticky;
   inset-block-start: 0;
+}
+
+/* A field in a row is no lower than a press needs, at any letter size. */
+.acks-extras-unrest-page.is-setup td > input[type="text"] {
+  min-block-size: 24px;
 }
 
 .acks-extras-unrest-long .is-grip {
@@ -677,7 +683,7 @@
 
 .acks-extras-unrest-spot > text {
   fill: var(--acks-on-burgundy);
-  font-family: "Font Awesome 6 Free", sans-serif;
+  font-family: var(--font-awesome);
   font-weight: 900;
 }
 
@@ -873,6 +879,7 @@
 
 .acks-extras-unrest .acks-extras-unrest-sides .acks-table :is(input[type="text"], select) {
   inline-size: 100%;
+  min-block-size: 24px; /* the least a pointer is owed, whatever the letters */
 }
 
 @container (max-width: 40em) {
@@ -1055,7 +1062,13 @@ button.acks-extras-place-scene:disabled {
   min-width: 0;
 }
 
+.acks-extras-occupants .acks-extras-occupants-opt:has(select) {
+  flex: 1 1 18em;
+  flex-wrap: wrap;
+}
+
 .acks-extras-occupants .acks-extras-occupants-opt select {
+  flex: 1 1 12em;
   min-width: 0;
   max-width: 100%;
 }
@@ -1614,15 +1627,259 @@ button.acks-extras-place-scene:disabled {
   display: none;
 }
 
-.acks-extras-location-sheet .acks-extras-carousing-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18ch, 1fr));
-  gap: var(--acks-sp-4);
-  margin-block: var(--acks-sp-3);
+/* A place's fire: what everyone reads and does, and under a line what a Judge alone does. */
+.acks-extras-fire,
+.acks-extras-fire__side,
+.acks-extras-fire__judge {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-3);
+  min-width: 0;
 }
 
-.acks-extras-location-sheet .acks-extras-pool > :not(summary) {
-  margin-block: var(--acks-sp-3) 0;
+.acks-extras-fire__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px * var(--acks-extras-k)), 1fr));
+  gap: var(--acks-sp-4) var(--acks-sp-5);
+  align-items: start;
+}
+
+.acks-extras-fire .acks-extras-fire__picture {
+  width: 100%;
+  height: calc(250px * var(--acks-extras-k));
+  object-fit: cover;
+}
+
+.acks-ui .acks-extras-fire .acks-extras-fire__columns :is(p, h3),
+.acks-ui .acks-extras-fire > .acks-extras-fire__judge p,
+.acks-ui .acks-extras-fire > :is(p, h3, .acks-callout) {
+  margin: 0;
+}
+
+/* Rows of workers keep their figures beside their names, and alone may scroll. */
+.acks-extras-fire__columns.is-listed {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px * var(--acks-extras-k)), 1fr));
+
+  .acks-extras-bucket__rows {
+    max-height: calc(190px * var(--acks-extras-k));
+    overflow-y: auto;
+  }
+}
+
+.acks-extras-fire__columns.is-paired {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.acks-ui .acks-extras-fire .acks-extras-fire__loud {
+  border: 0;
+  color: var(--acks-ink);
+  font-family: var(--acks-font-body);
+  font-size: var(--acks-fs-h2);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.acks-ui .acks-extras-fire .acks-extras-fire__loud.is-neg {
+  color: var(--acks-extras-harm-ink);
+}
+
+.acks-extras-fire__lead {
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-fire__acts,
+.acks-extras-fire__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2);
+  align-items: center;
+}
+
+.acks-extras-fire__judge {
+  padding-block-start: var(--acks-sp-3);
+  border-block-start: var(--acks-rule-hair) solid var(--acks-spot);
+}
+
+.acks-extras-fire__label {
+  display: flex;
+  gap: var(--acks-sp-3);
+  align-items: center;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+
+.acks-extras-fire__fields {
+  display: grid;
+  gap: var(--acks-sp-2);
+}
+
+.acks-ui .acks-extras-fire .acks-extras-fire__label > .acks-extras-fire__figure {
+  flex: none;
+  width: calc(80px * var(--acks-extras-k));
+}
+
+.acks-extras-fire .acks-extras-fire__picture.is-whole {
+  border: var(--acks-border-hair);
+  background: none;
+}
+
+.acks-extras-fire .acks-extras-fire__picture.is-whole > img {
+  object-fit: contain;
+}
+
+/* The fires gone by have no end, so their table alone may scroll. */
+.acks-extras-fire__past {
+  max-height: calc(150px * var(--acks-extras-k));
+  overflow-y: auto;
+}
+
+.acks-extras-fire__words {
+  flex: 1 1 9em;
+  min-width: 0;
+}
+
+.acks-extras-fire__label:has(> .acks-extras-fire__words) {
+  flex-wrap: wrap;
+}
+
+.acks-extras-returns > .acks-extras-people {
+  height: calc(250px * var(--acks-extras-k));
+}
+
+.acks-ui .acks-extras-ways__end {
+  cursor: pointer;
+}
+
+/* Those who return stand side by side, so all are seen. */
+.acks-extras-returns > .acks-extras-bucket > .acks-extras-bucket__rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(155px * var(--acks-extras-k)), 1fr));
+}
+
+/* A place's menus. The offers alone scroll when they are short of room: the bar that takes the one
+   picked, and in edit mode the drop spot and the sockets, stay in view. */
+:is(.acks-extras.acks-extras-location-sheet section.location-tab, .acks-extras.acks-extras-faction-sheet section.faction-tab).active:has(> .acks-extras-menu) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Only the menus' pages, the fire's and the tracker have an edit mode. */
+:is(.acks-extras-location-sheet, .acks-extras-faction-sheet):not(:has(section.tab.active > :is(.acks-extras-menu, .acks-extras-fire, .acks-extras-tracker))) .acks-extras-window-head__switch {
+  display: none;
+}
+
+.acks-extras-menu,
+.acks-extras-menu__page.active {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--acks-sp-4);
+  min-height: 0;
+}
+
+.acks-extras-menu.is-many > .acks-extras-bucket,
+.acks-extras-menu__page > .acks-extras-bucket {
+  flex: 0 1 auto;
+  min-height: calc(120px * var(--acks-extras-k));
+}
+
+.acks-extras-menu .acks-extras-bucket[data-bucket$="Menu"] > .acks-extras-bucket__rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.acks-extras-menu.is-many .acks-extras-bucket[data-bucket$="Menu"] > .acks-extras-bucket__rows {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px * var(--acks-extras-k)), 1fr));
+  gap: var(--acks-sp-1);
+  border: 0;
+}
+
+.acks-extras-menu [data-kind="offer"].acks-extras-bucket__row {
+  position: relative;
+  flex-wrap: nowrap;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+}
+
+.acks-extras-menu.is-many [data-kind="offer"].acks-extras-bucket__row {
+  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
+}
+
+.acks-extras-menu [data-kind="offer"] .acks-extras-bucket__main {
+  flex: 1 1 0;
+  gap: var(--acks-sp-3);
+  min-width: 0;
+}
+
+.acks-extras-menu [data-kind="offer"] :is(.acks-extras-bucket__name, .acks-extras-bucket__open) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: var(--acks-lh-tight);
+}
+
+.acks-extras-menu.is-many.is-editing .acks-extras-bucket[data-bucket$="Menu"] > .acks-extras-bucket__rows {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px * var(--acks-extras-k)), 1fr));
+}
+
+/* A head shot fills its box. */
+.acks-extras-menu [data-kind="offer"] .acks-extras-bucket__art img { object-fit: cover; }
+
+/* The whole card picks its offer. Its radio is drawn by the card, which wears the keyboard's ring. */
+.acks-extras-menu [data-kind="offer"] .acks-extras-bucket__choose::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.acks-extras-menu [data-kind="offer"] .acks-extras-bucket__radio {
+  position: absolute;
+  opacity: 0;
+}
+
+.acks-extras-menu [data-kind="offer"]:has(:focus-visible) {
+  outline: var(--acks-rule-heavy) solid var(--acks-focus-color);
+  outline-offset: calc(-1 * var(--acks-rule-heavy));
+}
+
+.acks-extras-menu__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--acks-sp-4);
+  padding-block-start: var(--acks-sp-3);
+  border-block-start: var(--acks-rule-hair) solid var(--acks-spot);
+}
+
+.acks-extras-menu__picked {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+
+.acks-extras-menu__picked .is-warn { color: var(--acks-warning-ink); }
+
+.acks-extras-menu__awards td { vertical-align: middle; }
+
+.acks-extras-menu__bar > button { flex: none; width: auto; }
+
+.acks-extras-menu .acks-extras-carousing-links {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px * var(--acks-extras-k)), 1fr));
+  gap: var(--acks-sp-4);
+}
+
+.acks-extras-menu__awards {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .acks-extras-location-sheet .acks-extras-carousing input[type="number"] {
@@ -1632,6 +1889,10 @@ button.acks-extras-place-scene:disabled {
 .acks-extras-location-sheet .acks-extras-carousing :is(.acks-nums, .row-actions) {
   width: 1%;
   white-space: nowrap;
+}
+
+.acks-extras-location-sheet .acks-extras-pool > :not(summary) {
+  margin-block: var(--acks-sp-3) 0;
 }
 
 /* --- The games window: a bill between two fighters, and the day's list under it --- */
@@ -1709,6 +1970,11 @@ button.acks-extras-place-scene:disabled {
   color: var(--acks-ink);
   text-align: center;
   box-shadow: 0 0 1.5em black;
+}
+
+/* Foundry's own look has no paper of its own to hang here, so the bill takes the look's solid ground. */
+[data-acks-look="core"] .acks-extras-games-poster {
+  background-color: var(--acks-extras-under);
 }
 
 .acks-extras-games-poster > * {
@@ -1984,4 +2250,59 @@ button.acks-extras-place-scene:disabled {
   border: 1px solid var(--acks-spot);
   object-fit: cover;
   object-position: 50% 10%;
+}
+
+/* In edit mode an end of a way is a socket on one line, its list beside it: the column's head names it. */
+.acks-extras-fire .acks-extras-ways td > .acks-extras-bucket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.acks-extras-ways .acks-extras-bucket__head {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.acks-extras-ways .acks-extras-bucket__legend {
+  display: none;
+}
+
+.acks-ui .acks-extras-fire :is(.acks-extras-ways, .acks-extras-returns > .acks-extras-bucket) .acks-extras-bucket__row {
+  flex-wrap: nowrap;
+}
+
+.acks-ui .acks-extras-fire :is(.acks-extras-ways, .acks-extras-returns > .acks-extras-bucket) .acks-extras-bucket__main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.acks-extras-fire:has(> .acks-extras-ways) {
+  container: acks-extras-ways / inline-size;
+}
+
+/* Short of width, each way is a stack of its own and every end says which it is. */
+@container acks-extras-ways (inline-size < 34em) {
+  .acks-extras-ways > thead {
+    display: none;
+  }
+
+  .acks-extras-ways tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .acks-extras-ways td:nth-child(3) {
+    grid-row: 2;
+    grid-column: 1 / 3;
+  }
+
+  .acks-extras-fire .acks-extras-ways td > .acks-extras-bucket {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .acks-extras-ways .acks-extras-bucket__legend {
+    display: block;
+  }
 }

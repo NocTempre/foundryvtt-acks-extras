@@ -221,7 +221,7 @@ export function buildServicePanel(actor, { pins = [] } = {}) {
   const loyalty = loyaltyParts(record, mods, adapter.loyaltyBounds(actor.type), retainer.loyalty);
   // A blank figure shows nothing and points at the page that prints it.
   const loyaltyPage = blankLoyaltyCite();
-  const morale = moraleParts(record, adapter.getMorale(actor), employerMoraleBase(employer), adapter.moraleBounds(actor.type));
+  const morale = moraleParts(record, adapter.getMorale(actor), employerMoraleBase(actor), adapter.moraleBounds(actor.type));
   const moraleValue = signed(effectiveMoraleFor(actor));
   /** A score on the small scale beside its figure; none where the system leaves an end open. */
   const scoreScale = (/** @type {string} */ label, /** @type {number} */ on, /** @type {{min?: number|null, max?: number|null}} */ bounds) => {

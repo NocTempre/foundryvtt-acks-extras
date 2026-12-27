@@ -112,7 +112,7 @@ export function lightOffers({ casters, isGM, standingOf, lineOf, castable, forma
  * @returns {ReturnType<typeof lightOffers>}
  */
 export async function lightOffersFor(actors) {
-  const [{ magicStanding, standingLineOf }, { castReading }] = await Promise.all([import("../character-sheet/tabs/magic.mjs"), import("./cast-spell.mjs")]);
+  const [{ magicStanding, standingLineOf }, { castReading }, { formsKnown }] = await Promise.all([import("../character-sheet/tabs/magic.mjs"), import("./cast-spell.mjs"), import("./spell-forms-live.mjs")]);
   return lightOffers({
     casters: actors,
     isGM: game.user?.isGM === true,
@@ -120,6 +120,8 @@ export async function lightOffersFor(actors) {
     lineOf: standingLineOf,
     castable: (actor, spell, { standing, tradition }) => {
       const reading = castReading(actor, spell, { classItem: standing.classItem, pools: standing.pools, tradition: tradition || null });
+      // A caster who knows only the reverse of a light has none to offer.
+      if (formsKnown(spell, reading.found?.tradition)?.includes("normal") === false) return false;
       return reading.offList || canCastNow(reading, actor.system?.spells?.enabled === true);
     },
     format: (key, data) => game.i18n.format(key, data),

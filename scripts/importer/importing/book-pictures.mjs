@@ -4,10 +4,11 @@
  * own copy. Empty where the book is not open or the page gives none, so a tool
  * stands without its picture.
  */
+import { pressCrop } from "../region-press.mjs";
 import { ctx } from "./state.mjs";
 
 /** @typedef {{page: number, crop?: object | undefined, box?: object | undefined, size?: object | undefined}} StatedPicture */
-/** @typedef {{sessionDocs?: Map<string, {doc?: object}>, uploadBookPicture?: (doc: object, picture: object) => Promise<{path?: string}>}} Session */
+/** @typedef {{sessionDocs?: Map<string, {doc?: object}>, uploadBookPicture?: (doc: object, picture: object) => Promise<{path?: string}>, keepPicture?: (stem: string, make: () => Promise<object>) => Promise<{path?: string}>}} Session */
 
 /**
  * @param {string} bookId
@@ -18,10 +19,12 @@ import { ctx } from "./state.mjs";
 export async function bookPicture(bookId, tool, { page, ...place }) {
   /** @type {unknown} */
   const held = ctx;
-  const { sessionDocs, uploadBookPicture } = /** @type {Session} */ (held ?? {});
+  const { sessionDocs, uploadBookPicture, keepPicture } = /** @type {Session} */ (held ?? {});
   const doc = sessionDocs?.get(bookId)?.doc;
   if (!doc || !uploadBookPicture) return "";
-  const { path } = await uploadBookPicture(doc, { stem: `${bookId}-${tool}-${page}`, page, ...place }).catch(() => ({ path: "" }));
+  const stem = `${bookId}-${tool}-${page}`;
+  const { crop } = place;
+  const { path } = await (crop && keepPicture ? keepPicture(stem, () => pressCrop(doc, page, /** @type {Parameters<typeof pressCrop>[2]} */ (crop))) : uploadBookPicture(doc, { stem, page, ...place })).catch(() => ({ path: "" }));
   return path ?? "";
 }
 

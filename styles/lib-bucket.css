@@ -33,6 +33,11 @@
   gap: var(--acks-sp-4);
 }
 
+.acks-extras-bucket__head > .acks-extras-ctl {
+  min-width: var(--acks-extras-win-press);
+  min-height: var(--acks-extras-win-press);
+}
+
 /* Named with its parent, or the design system's heading margin parts a legend from its own rows. */
 .acks-extras-bucket .acks-extras-bucket__legend {
   margin: 0 auto 0 0;

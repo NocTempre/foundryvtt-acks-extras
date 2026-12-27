@@ -1,0 +1,42 @@
+{{!-- The Figures page of a fight (scripts/formation/fight-forces.mjs `figuresView`): what each platoon and each creature is rated by. A Judge's page. --}}
+<section class="tab acks-extras-fight__page{{#if tabs.figures.active}} active{{/if}}" data-group="primary" data-tab="figures">
+  {{#with figures}}
+  <div class="acks-extras-fight__side">
+    <header class="acks-extras-fight__head"><h3>{{localize "ACKS-FORMATION.fight.expedition"}}</h3><span class="acks-extras-pages" data-cited="{{localize 'ACKS-FORMATION.fight.page.army'}}">{{localize "ACKS-FORMATION.fight.page.army"}}</span></header>
+    <div class="acks-extras-fight__line"><span data-tooltip="ACKS-FORMATION.skirmish.strategicTip">{{localize "ACKS-FORMATION.skirmish.strategic"}}</span>{{> "modules/acks-extras/templates/formation/fight-figure.hbs" strategy.ours editable=@root.editable label=(localize "ACKS-FORMATION.skirmish.strategic")}}<span class="acks-extras-pages" data-cited="{{localize 'ACKS-FORMATION.fight.page.orders'}}">{{localize "ACKS-FORMATION.fight.page.orders"}}</span></div>
+    {{> "modules/acks-extras/templates/formation/fight-rated.hbs" units=ours rates=true}}
+  </div>
+  <div class="acks-extras-fight__side">
+    <header class="acks-extras-fight__head"><h3>{{@root.forces.foesNamed}}</h3><span class="acks-extras-pages" data-cited="{{localize 'ACKS-FORMATION.fight.page.expedition'}}">{{localize "ACKS-FORMATION.fight.page.expedition"}}</span></header>
+    {{#if foes.length}}
+    <div class="acks-extras-fight__rows">
+    <table class="acks-table acks-table--compact">
+      <thead><tr>
+        <th scope="col">{{localize "ACKS-FORMATION.fight.creature"}}</th>
+        <th scope="col">{{localize "ACKS-FORMATION.fight.count"}}</th>
+        <th scope="col" data-tooltip="ACKS-FORMATION.fight.xpEachTip">{{localize "ACKS-FORMATION.fight.xpEach"}}</th>
+        <th scope="col"><span class="acks-sr-only">{{localize "ACKS-FORMATION.fight.takeOff"}}</span></th>
+      </tr></thead>
+      <tbody>
+        {{#each foes}}
+        <tr>
+          <td><div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" held}}</div></td>
+          <td><input type="text" class="acks-input acks-nums" data-fight-field="count" data-row="foes.{{id}}" value="{{count}}" aria-label="{{localize 'ACKS-FORMATION.fight.count'}}"{{#unless @root.editable}} disabled{{/unless}}></td>
+          <td><input type="text" class="acks-input acks-nums" data-fight-field="xp" data-row="foes.{{id}}" value="{{xp}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.fight.xpEach'}}"{{#unless @root.editable}} disabled{{/unless}}></td>
+          <td>{{#if @root.editable}}<span class="acks-extras-ctls">
+            <button type="button" class="acks-extras-ctl{{#if shown}} is-on{{/if}}" data-action="fightShow" data-row="foes.{{id}}" aria-pressed="{{#if shown}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-FORMATION.fight.showTip'}}" data-tooltip=""><i class="fa-solid fa-eye" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="fightDrop" data-row="foes.{{id}}" aria-label="{{localize 'ACKS-FORMATION.fight.takeOff'}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
+          </span>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    </div>
+    {{/if}}
+    <div class="acks-extras-fight__line"><span data-tooltip="ACKS-FORMATION.fight.worthTip">{{localize "ACKS-FORMATION.fight.worth"}}</span>{{> "modules/acks-extras/templates/formation/fight-figure.hbs" worth editable=@root.editable label=(localize "ACKS-FORMATION.fight.worth")}}
+      <label class="acks-extras-fight__tick" data-tooltip="ACKS-FORMATION.fight.lairTip"><input type="checkbox" data-fight-field="lair"{{#if lair}} checked{{/if}}{{#unless @root.editable}} disabled{{/unless}}> {{localize "ACKS-FORMATION.fight.lair"}}</label></div>
+    <div class="acks-extras-fight__line"><span data-tooltip="ACKS-FORMATION.skirmish.strategicTip">{{localize "ACKS-FORMATION.skirmish.strategic"}}</span>{{> "modules/acks-extras/templates/formation/fight-figure.hbs" strategy.theirs editable=@root.editable label=(localize "ACKS-FORMATION.skirmish.strategic")}}</div>
+    {{> "modules/acks-extras/templates/formation/fight-rated.hbs" units=theirs rates=false}}
+  </div>
+  {{/with}}
+</section>

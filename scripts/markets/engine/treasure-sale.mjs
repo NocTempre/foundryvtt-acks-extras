@@ -11,7 +11,7 @@ import { spendGold } from "../../henchmen/acks-adapter.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { automationOn } from "../../lib/automations.mjs";
 import { bindCardButtons } from "../../lib/card-buttons.mjs";
-import { gpText } from "../../lib/figure-text.mjs";
+import { gpLabel } from "../../lib/figure-text.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { renderRollCard } from "../../lib/roll-card.mjs";
 import { fieldHtml, traceLine } from "../../lib/roll-dialog.mjs";
@@ -102,7 +102,7 @@ const asks = ({ rolled, target }) => rolled !== null && target !== null && rolle
 function buttonsOf(asked) {
   if (asked.taken !== null) return [];
   if (asked.rolled === null) return [{ action: ACTIONS.roll, label: loc("roll"), icon: "fa-solid fa-dice", tooltip: loc("boardTip") }];
-  return asks(asked) ? [{ action: ACTIONS.take, label: asked.taxGp === null ? loc("takeSome") : loc("take", { gp: gpText(asked.taxGp) }), icon: "fa-solid fa-coins", tooltip: loc("boardTip") }] : [];
+  return asks(asked) ? [{ action: ACTIONS.take, label: asked.taxGp === null ? loc("takeSome") : loc("take", { gp: gpLabel(asked.taxGp) }), icon: "fa-solid fa-coins", tooltip: loc("boardTip") }] : [];
 }
 
 /**
@@ -116,13 +116,13 @@ function cardOf(asked) {
   return renderRollCard({
     title: loc(found ? "asksTitle" : "title"),
     subtitle: asked.market,
-    note: loc("sale", { name: asked.seller, goods: asked.goods, gp: gpText(valueGp) }),
+    note: loc("sale", { name: asked.seller, goods: asked.goods, gp: gpLabel(valueGp) }),
     sections: rolled === null ? [] : [{ rows: [{ name: loc("official"), total: rolled, target: target ?? 0, targetSuffix: "-", trace, outcome: loc(found ? "asks" : "passes"), emphasis: found ? "failure" : "neutral" }] }],
     empty: loc(target === null ? "noChance" : "waiting"),
     lines: [
-      target === null ? "" : loc("chanceLine", { chance, steps, step, target, gp: gpText(sold) }),
-      taxGp === null ? "" : loc("shareLine", { share: share ?? 0, gp: gpText(taxGp) }),
-      taken === null ? "" : loc("taken", { gp: gpText(taken) }),
+      target === null ? "" : loc("chanceLine", { chance, steps, step, target, gp: gpLabel(sold) }),
+      taxGp === null ? "" : loc("shareLine", { share: share ?? 0, gp: gpLabel(taxGp) }),
+      taken === null ? "" : loc("taken", { gp: gpLabel(taken) }),
       asked.cite,
     ].filter(Boolean),
     buttons: buttonsOf(asked),
@@ -172,7 +172,7 @@ async function pressTake(message, event) {
   if (gp === null || asksBoard(event)) {
     gp = await askBoard({
       title: loc("takeSome"),
-      content: `<p>${loc("worth", { gp: gpText(held.valueGp) })}</p>${fieldHtml({ name: "gp", label: loc("sum"), value: gp ?? "" })}`,
+      content: `<p>${loc("worth", { gp: gpLabel(held.valueGp) })}</p>${fieldHtml({ name: "gp", label: loc("sum"), value: gp ?? "" })}`,
       read: (valueOf) => numOrNull(valueOf("gp")),
       once: { icon: "fa-solid fa-coins", label: loc("takeSome") },
       cancel: true,

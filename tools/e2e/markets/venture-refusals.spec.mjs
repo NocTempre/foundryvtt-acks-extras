@@ -14,7 +14,7 @@ import * as fixtures from "../fixtures.mjs";
 /** @typedef {{ id: string, uuid: string }} Made */
 /** @typedef {{ actor: Made, row: Made | null, uuid: string }} Person */
 /** @typedef {{ uuid: string, name: string, pack: string | null }} Row */
-/** @typedef {{ create: (kind: string, data: object, options?: { parent: string }) => Promise<Made>, track: (uuid: string, kind: string) => unknown }} Ledger */
+/** @typedef {{ create: (kind: string, data: object, options?: object) => Promise<Made>, track: (uuid: string, kind: string) => unknown }} Ledger */
 /** @typedef {{ judge: Page, player: Page, ledger: Ledger }} Seats */
 /** @typedef {{ toBe: (want: unknown) => Promise<void>, toEqual: (want: unknown) => Promise<void>, toHaveLength: (want: number) => Promise<void>, toMatchObject: (want: object) => Promise<void>, toBeGreaterThan: (want: number) => Promise<void>, toBeLessThan: (want: number) => Promise<void> }} Asked */
 /**
@@ -35,7 +35,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, type: string) => Promise<Row[]>} indexRows
  * @property {(why: string) => never} blocked
  */
-const { expect, pickFrom } = fixtures;
+const { expect, pickFrom, shownPage, trading } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, tagOf, label, openSheet, tab, opens, coin, advanceDay, advanceMonths, stored, playerIds, person, wholeOf, indexRows, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -49,23 +49,29 @@ const CLASS = 4;
 const [OBSERVER, OWNER] = [2, 3];
 /** Past any demand a book prints, to either side. */
 const EXTREME = 9;
+/** An impact no cargo earns. */
+const HUGE = 1000;
 
 /** @typedef {{ town: Made, trader: Person, tag: string, seat: string }} Market */
 
-/** @type {(seats: Seats, goods?: object, more?: object) => Promise<Market>} A market the player reads, and the player's trader with coin. */
-async function market({ judge, ledger }, goods = {}, more = {}) {
+/** @type {(seats: Seats, goods?: object, more?: object) => Promise<Market>} A market the player reads, and the player's trader with coin, standing in it on a map. */
+async function market({ judge, ledger }, goods, more = {}) {
   const tag = tagOf();
   const { player: seat } = await playerIds(judge);
   const trader = await person(ledger, `Marcus ${tag}`, { gp: 20_000, owners: { [seat]: OWNER } });
-  const town = await ledger.create("Actor", { name: `Reed harbor ${tag}`, type: LOCATION, ownership: { default: OBSERVER }, system: { market: { marketClassOverride: CLASS, urbanFamilies: 1000, goods, ...more } } });
+  const town = await ledger.create("Actor", { name: `Reed harbor ${tag}`, type: LOCATION, ownership: { default: OBSERVER }, system: { market: { marketClassOverride: CLASS, urbanFamilies: 1000, ...(goods ? { goods } : {}), ...more } } });
+  await trading.mapOf(ledger, [town, trader.actor], 0);
   return { town, trader, tag, seat };
 }
 
 /** @type {(page: Page, at: Market, view?: string) => Promise<Locator>} A seat's Ventures tab of a market, acting as the trader. */
-async function ventures(page, { town, trader }, view = "") {
+async function ventures(page, { town, trader, tag }, view = "") {
   const win = await openSheet(page, town.uuid);
   await tab(win, "ventures");
-  await pickFrom(win.locator('[data-tab="ventures"] [data-trade-trader]'), trader.uuid);
+  // A player with one trader to act as is offered no choice.
+  const actingAs = win.locator('[data-tab="ventures"] [data-trade-trader]');
+  if (await actingAs.count()) await pickFrom(actingAs, trader.uuid);
+  await expect(shownPage(win)).toContainText(label("ACKS-MARKETS.ventures.desk.intro", { name: `Marcus ${tag}` }));
   if (view) await win.locator(`[data-venture-view="${view}"]`).click();
   return win;
 }
@@ -81,10 +87,10 @@ async function begin(win, act, fields) {
   await expect(form).toHaveCount(0);
 }
 
-/** @type {(seats: Seats, at: Market) => Promise<Locator>} Bring the player's trader through the gate with a load declared. */
-async function enter({ judge, player }, at) {
+/** @type {(seats: Seats, at: Market, load?: string) => Promise<Locator>} Bring the player's trader through the gate with a load declared. */
+async function enter({ judge, player }, at, load = "400") {
   const win = await ventures(player, at);
-  await win.locator('[data-entry="otherSt"]').fill("400");
+  await win.locator('[data-entry="otherSt"]').fill(load);
   await win.locator('[data-entry="otherSt"]').press("Tab");
   const press = win.locator('[data-action="ventureEnter"]');
   if (await press.isDisabled()) blocked("needs import: the Mercantile rules of the Revised Rulebook");
@@ -98,17 +104,19 @@ async function enter({ judge, player }, at) {
 test("goods offered only at an extreme of demand are refused a trader at an ordinary one, and the Judge may trade them @corpus", NEW, async ({ judge, player, ledger }) => {
   test.slow();
   const seats = { judge, player, ledger };
-  // The first good the import marks as scarce in this class.
-  let good = "";
-  for (const { uuid } of await indexRows(judge, "acks-extras.merchandise")) {
+  const goods = await indexRows(judge, "acks-extras.merchandise");
+  if (goods.length === 0) blocked("needs import: the merchandise of the Revised Rulebook");
+  // The first good the import marks as scarce, and the largest market it is scarce in (RR p. 374).
+  let [good, scarceClass] = ["", 0];
+  for (const row of goods) {
     /** @type {unknown} */
-    const whole = JSON.parse(await wholeOf(judge, uuid));
+    const whole = JSON.parse(await wholeOf(judge, row.uuid));
     const { key, scarceIn } = /** @type {{ system: { key: string, scarceIn: boolean[] } }} */ (whole).system;
-    if (scarceIn[CLASS - 1]) good ||= key;
+    if (!good && scarceIn.includes(true)) [good, scarceClass] = [key, scarceIn.indexOf(true) + 1];
   }
-  if (!good) blocked("needs import: the merchandise of the Revised Rulebook");
+  expect(good, "a good offered only at an extreme of demand").not.toBe("");
   await advanceMonths(judge, 1);
-  const at = await market(seats);
+  const at = await market(seats, undefined, { marketClassOverride: scarceClass });
   const { uuid } = at.town;
   const win = await enter(seats, at);
 
@@ -120,13 +128,19 @@ test("goods offered only at an extreme of demand are refused a trader at an ordi
     await expect(demand).toHaveValue(String(to));
   };
   await setDemand(-EXTREME);
-  await win.locator('[data-venture-view="goods"]').click();
-  await win.locator('[data-goods-scope="all"]').click();
-  await win.locator(`[data-good-row="${good}"] [data-action="ventureSolicit"]`).click();
+  await desk.locator('[data-venture-view="goods"]').click();
+  await desk.locator('[data-goods-scope="all"]').click();
+  // So small a market opens a sliver of a stone a day: the Judge's board asks it at an impact that opens whole ones.
+  const board = await opens(desk.locator(`[data-good-row="${good}"] [data-action="ventureSolicit"]`), "right");
+  await board.locator('[name="useImpact"]').fill(String(HUGE));
+  await board.locator('[data-action="ok"], button[type="submit"]').last().click();
   await stored(judge, uuid, `${GOODS}.actions.length`).toBe(2);
   await advanceDay(judge);
   await stored(judge, uuid, `${GOODS}.solicitations.0.scarce`).toBe(true);
+  await desk.locator('[data-venture-view="demand"]').click();
   await setDemand(0);
+  await win.locator('[data-venture-view="goods"]').click();
+  await win.locator('[data-goods-scope="all"]').click();
 
   /** Trade the good one way on a seat. */
   const trade = async (/** @type {Locator} */ on, /** @type {string} */ way) => {
@@ -147,6 +161,53 @@ test("goods offered only at an extreme of demand are refused a trader at an ordi
   await desk.locator('[data-venture-view="goods"]').click();
   await trade(desk, "buy");
   await expect.poll(() => coin(judge, at.trader.uuid), "the Judge trades it").toBeLessThan(purse);
+});
+
+test("a good opened by less than a stone a day gathers past the month's end until a stone can be bought @corpus", NEW, async ({ judge, player, ledger }) => {
+  test.slow();
+  const seats = { judge, player, ledger };
+  const SMALLEST = 6;
+  // The good that needs the fewest days, more than one, to open a stone here.
+  let [good, daily] = ["", 0];
+  for (const { uuid } of await indexRows(judge, "acks-extras.merchandise")) {
+    /** @type {unknown} */
+    const whole = JSON.parse(await wholeOf(judge, uuid));
+    const { key, scarceIn, dailyStones, requiresPower } = /** @type {{ system: { requiresPower: string, key: string, scarceIn: boolean[], dailyStones: (number | null)[] } }} */ (whole).system;
+    const here = Number(dailyStones[SMALLEST - 1]);
+    if (!requiresPower && !scarceIn[SMALLEST - 1] && here < 1 && here > daily) [good, daily] = [key, here];
+  }
+  if (!good) blocked("needs import: the merchandise of the Revised Rulebook");
+  await advanceMonths(judge, 1);
+  const at = await market(seats, undefined, { marketClassOverride: SMALLEST });
+  const win = await enter(seats, at, "1");
+  await win.locator('[data-venture-view="goods"]').click();
+  await win.locator('[data-goods-scope="all"]').click();
+  const row = win.locator(`[data-good-row="${good}"]`);
+  const pick = win.locator(`[data-good-pick="${good}"]`);
+  const solicit = async (/** @type {number} */ days) => {
+    await row.locator('[data-action="ventureSolicit"]').click();
+    await advanceDay(judge);
+    await expect(row).toContainText(label("ACKS-MARKETS.ventures.desk.stone", { n: Math.round(daily * days * 100) / 100 }));
+  };
+  await solicit(1);
+  await expect(row).toContainText(label("ACKS-MARKETS.goods.gathering"));
+  await expect(pick).toHaveCount(0);
+
+  await advanceMonths(judge, 1);
+  await stored(judge, at.town.uuid, `${GOODS}.ventures.length`).toBe(2);
+  await expect(row).toContainText(label("ACKS-MARKETS.goods.gathering"));
+  const needed = Math.ceil(1 / daily);
+  for (let days = 2; days <= needed; days += 1) await solicit(days);
+
+  // The one good open to trade is picked with no press.
+  await expect(row).toContainText(label("ACKS-MARKETS.goods.picked"));
+  const picked = win.locator(`[data-good="${good}"]`).first();
+  await picked.locator('[data-offer-way][value="buy"]').click();
+  await expect(picked.locator('[data-offer="stones"]')).toHaveAttribute("max", "1");
+  await picked.locator('[data-action="ventureTrade"]').click();
+  await stored(judge, at.trader.uuid, "items.length").toBeGreaterThan(0);
+  await expect(pick).toHaveCount(0);
+  await expect(row).toContainText(label("ACKS-MARKETS.ventures.desk.stone", { n: Math.round((daily * needed - 1) * 100) / 100 }));
 });
 
 test("two days posted for one trader follow one another, and the second moves up as the first is withdrawn @corpus", NEW, async ({ judge, player, ledger }) => {
@@ -172,7 +233,7 @@ test("two days posted for one trader follow one another, and the second moves up
   expect(second.resolveTime, "one day after the other").toBe(first.resolveTime + 86_400);
 
   // Withdrawn from "Needs you now", past its own question.
-  const withdraw = win.locator(`[data-action="ventureCancel"][data-action-id="${first.id}"]`);
+  const withdraw = player.locator(`[data-action="ventureCancel"][data-action-id="${first.id}"]`);
   await win.locator("tr").filter({ has: withdraw }).locator("[data-ask]").click();
   await withdraw.click();
   await expect.poll(async () => (await queue()).map(({ status }) => status)).toEqual(["cancelled", "pending"]);

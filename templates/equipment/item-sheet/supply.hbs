@@ -1,0 +1,74 @@
+{{!-- Supply: what the item feeds, how many charges it has left, and what weather it keeps off. --}}
+<div class="acks-extras-frame__stack">
+  {{#if details.provision}}
+  <div class="acks-extras-item-sheet__rule">
+    <span class="acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.provision.title'}}</span>
+  </div>
+  <div class="acks-extras-item-sheet__fields">
+    <label class="acks-extras-item-sheet__field is-md" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.provision.providesHint'}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.provision.provides.label'}}</span>
+      <select class="acks-input acks-input--line" name="{{provisionPath}}.kind" {{disabled (not editing)}}>
+        {{#each details.provision.options}}
+        <option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </label>
+    <label class="acks-extras-item-sheet__field is-sm" data-tooltip-text="{{details.provision.tip}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.provision.perUnit'}}</span>
+      <input class="acks-input acks-input--line acks-nums" type="number" name="{{provisionPath}}.perUnit" value="{{details.provision.perUnit}}" placeholder="{{details.provision.placeholder}}" min="0" step="any" {{disabled (not editing)}}>
+    </label>
+    {{#if details.provision.showEaten}}
+    <label class="acks-extras-item-sheet__field is-sm" data-tooltip-text="{{details.provision.eatenTip}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.provision.eaten'}}</span>
+      <input class="acks-input acks-input--line acks-nums" type="number" name="{{usesPath}}" value="{{details.provision.eaten}}" min="0" step="any" {{disabled (not editing)}}>
+    </label>
+    <label class="acks-extras-item-sheet__field is-md" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.provision.freshHint'}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.provision.fresh'}}</span>
+      <select class="acks-input acks-input--line" name="{{provisionPath}}.fresh" {{disabled (not editing)}}>
+        {{#each details.provision.fresh}}
+        <option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </label>
+    {{/if}}
+    {{#if details.provision.showLeft}}
+    <label class="acks-extras-item-sheet__field is-sm" data-tooltip-text="{{details.provision.leftTip}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.provision.left'}}</span>
+      <input class="acks-input acks-input--line acks-nums" type="number" name="{{provisionPath}}.left" value="{{details.provision.left}}" placeholder="{{details.provision.leftPlaceholder}}" min="0" step="0.1" {{disabled (not editing)}}>
+    </label>
+    {{/if}}
+  </div>
+  <div class="acks-row"><span class="acks-extras-item-sheet__rule-note">{{details.provision.readsAs}}</span></div>
+  {{/if}}
+  {{#if details.charges}}
+  <div class="acks-extras-item-sheet__rule" data-tooltip-text="{{details.charges.tip}}">
+    <span class="acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.charges.title'}}</span>
+  </div>
+  <div class="acks-extras-item-sheet__fields">
+    <label class="acks-extras-item-sheet__field is-sm" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.charges.leftHint'}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.charges.left'}}</span>
+      <input class="acks-input acks-input--line acks-nums" type="number" name="system.charges.value" value="{{details.charges.left}}" min="0" step="1" {{disabled (not editing)}}>
+    </label>
+    <label class="acks-extras-item-sheet__field is-sm" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.charges.ofHint'}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.charges.of'}}</span>
+      <input class="acks-input acks-input--line acks-nums" type="number" name="system.charges.max" value="{{details.charges.of}}" min="0" step="1" {{disabled (not editing)}}>
+    </label>
+  </div>
+  {{/if}}
+  {{#if details.weather}}
+  <div class="acks-extras-item-sheet__rule">
+    <span class="acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.weather.title'}}</span>
+  </div>
+  <div class="acks-extras-item-sheet__fields">
+    <label class="acks-extras-item-sheet__field is-whole" data-tooltip-text="{{details.weather.tip}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.weather.label'}}</span>
+      <select class="acks-input acks-input--line" name="{{shelterPath}}" aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.weather.label'}}" {{disabled (not editing)}}>
+        {{#each details.weather.options}}
+        <option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </label>
+  </div>
+  <div class="acks-row"><span class="acks-extras-item-sheet__rule-note">{{details.weather.readsAs}}</span></div>
+  {{/if}}
+</div>

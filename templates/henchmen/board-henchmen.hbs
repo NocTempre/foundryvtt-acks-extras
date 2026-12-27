@@ -4,7 +4,7 @@
   {{> "modules/acks-extras/templates/henchmen/board-row.hbs" everyone}}
   {{> "modules/acks-extras/templates/henchmen/board-rule.hbs" title=(localize "ACKS-HENCHMEN.board.oneClass") cite=(localize "ACKS-HENCHMEN.board.cite.class") press=press fee=""}}
   {{#if none}}<p class="hint">{{localize "ACKS-HENCHMEN.board.nothing"}}</p>{{/if}}
-  <div class="acks-extras-hire__columns">
-    {{#each columns}}<div>{{#each this}}{{> "modules/acks-extras/templates/henchmen/board-row.hbs" this}}{{/each}}</div>{{/each}}
+  <div class="acks-extras-hire__columns is-kinds">
+    {{#each columns}}<ul>{{#each this}}<li>{{> "modules/acks-extras/templates/henchmen/board-row.hbs" this}}</li>{{/each}}</ul>{{/each}}
   </div>
 </section>

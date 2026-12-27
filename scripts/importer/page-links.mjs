@@ -35,7 +35,7 @@ const GROUP = "fieldset, details, article, section, table, .acks-extras-frame__g
 
 /** The row of a framed sheet's portrait and rails, which stands over the tabs: its line stands under the description, on that tab. */
 const ART_ROW = ".acks-extras-frame__art-row";
-const ART_WORDS = ".acks-extras-frame__prose-body";
+const ART_WORDS = ":is(.acks-extras-frame__prose-body, .acks-extras-item-sheet__prose-body)";
 
 /** @type {WeakMap<Element, {refs: PageRef[], tip: string}>} the pages of a figure of that row, for a description drawn after it */
 const artPages = new WeakMap();
@@ -79,10 +79,11 @@ function linkOf({ book, page, label }) {
  * @returns {Element | null} the element a figure's line of pages goes at the end of
  */
 function groupOf(from) {
+  const row = from.closest(ART_ROW);
+  if (row) return row.closest(".window-content")?.querySelector(ART_WORDS) ?? null;
   const group = from.closest(GROUP);
   // A table takes no line inside it, so its own group does.
-  if (group?.matches("table")) return group.parentElement && groupOf(group.parentElement);
-  return group?.matches(ART_ROW) ? (group.closest(".window-content")?.querySelector(ART_WORDS) ?? null) : group;
+  return group?.matches("table") ? group.parentElement && groupOf(group.parentElement) : group;
 }
 
 /**

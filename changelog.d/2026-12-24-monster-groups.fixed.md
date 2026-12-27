@@ -1,1 +1,0 @@
-- **A creature takes the defenses its group's page prints.** The five named lycanthropes' beast sheets carry the general one's immunities and resistances, and the giant worms their page names cannot be blinded (Actors sidebar tab → the monster's sheet → **Defenses** tab). Import them again, or repair them.

@@ -260,6 +260,8 @@ export function associateLabels(root, { seed } = {}) {
     ?? foundry.utils.randomID();
   /** @type {Pass} */
   const pass = { root, prefix, minted: new Set() };
+  // Core's button that opens a text for writing is an icon alone.
+  for (const pen of controlsIn(root, "prose-mirror > button.toggle:not([aria-label])")) pen.setAttribute("aria-label", game.i18n.localize("ACKS-LIB.windowHead.edit"));
   const controls = controlsIn(root, LABELABLE);
   remintDuplicates(controls, pass);
   let bound = bindLabels(pass);

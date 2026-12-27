@@ -12,6 +12,7 @@
  * documents an import creates. See docs/importer/DECISIONS.md, "A book is in
  * the library as one Adventure".
  */
+import { FLAG_COVER } from "../battlemap/constants.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { hash36 } from "./printed-name.mjs";
 import { withoutRun, folderStamp } from "../lib/source-stamp.mjs";
@@ -20,6 +21,7 @@ import { FACTION_TYPE } from "../factions/constants.mjs";
 import { DOMAIN_TYPE } from "../domains/constants.mjs";
 import { controlledRegions } from "./faction-binding.mjs";
 import { claimIds } from "./place-pair.mjs";
+import { worldCopySource } from "./scene-binding.mjs";
 
 /** The document type the shelf holds. */
 export const ADVENTURE_TYPE = "Adventure";
@@ -265,12 +267,30 @@ const placeOfRegion = (region) => {
   return cookbook?.place ?? (cookbook?.indoors ? "indoors" : null);
 };
 
+/** @typedef {{_id?: string, levels?: Iterable<string>, flags?: Record<string, Record<string, string> | undefined>}} CoverTile */
+
+/**
+ * Give a map's covers the ids they hold in the world, each twinned by what it
+ * covers and the level it stands on, or ids of their own.
+ * @param {unknown} scene its data, changed in place
+ * @param {unknown} held the cover tiles of the held map
+ * @param {string} seed
+ */
+function nameCovers(scene, held, seed) {
+  const { tiles = [] } = /** @type {{tiles?: CoverTile[]}} */ (scene);
+  const keyOf = (/** @type {CoverTile} */ tile) => `${tile.flags?.[MODULE_ID]?.[FLAG_COVER] ?? ""}|${[...(tile.levels ?? [])].join(",")}`;
+  for (const tile of tiles) {
+    const key = keyOf(tile);
+    tile._id = /** @type {CoverTile[]} */ (held).find((t) => keyOf(t) === key)?._id ?? stableDocId(`${seed}|tile|${key}`);
+  }
+}
+
 /**
  * A map rebuilt from its extraction, given the ids the world's own copy of it
  * carries: the scene's, each region's (matched by the quarter it is drawn
  * for, or as the roof), each behaviour's (by type, inside its region), each token's (by the
  * actor it stands for), each wall's (by its coordinates and door type) and each
- * light's (by the kind and index its flag carries).
+ * light's (by the kind and index its flag carries) and each cover's.
  * What the world copy lacks is read from `prior`, the same map as the book's
  * stored Adventure last carried it, so a map deleted from the world and built
  * again keeps every id; what neither holds takes an id derived from the seed,
@@ -331,6 +351,7 @@ export function withWorldIds(scene, held, seed, prior = null) {
     if (twin) takenLights.add(twin._id);
     light._id = twin?._id ?? stableDocId(`${seed}|light|${light.flags?.[MODULE_ID]?.cookbook?.n}`);
   }
+  nameCovers(out, heldAll("tiles"), seed);
   return out;
 }
 
@@ -600,6 +621,33 @@ export function linkFields(scene, actors, book) {
     actor.system = { ...actor.system, controls: controlledRegions(elsewhere, flag.controls, regionOf, () => true) ?? elsewhere };
   }
   return out;
+}
+
+/** @typedef {{_id: string, folder?: string|null, system?: Record<string, unknown>, _stats?: {compendiumSource?: string|null, modifiedTime?: number|null}}} CarriedActor */
+
+/** The links a map gives an actor (`linkFields`), which its library document need not hold. */
+const MAP_LINKS = new Set(["sceneUuid", "regionUuid", "controls"]);
+
+/**
+ * An Adventure's actors as the library holds them now. A place two books print is one library document, and the book
+ * imported later adds to it; the earlier book's Adventure still carries it as it was. One the library wrote after
+ * `since` is taken from the library, under the id, the folder and the map links it is carried with.
+ * @param {CarriedActor[]} actors the carried sources; not changed
+ * @param {number} since when the Adventure was written, in milliseconds
+ * @param {(actor: CarriedActor) => {uuid: string, _stats?: {modifiedTime?: number|null}, toObject: () => object} | null} shelfOf
+ *   the library's document of a carried actor
+ * @returns {CarriedActor[]}
+ */
+export function currentActors(actors, since, shelfOf) {
+  /** @type {Map<string, string>} where the library's uuid of a carried actor points in the world */
+  const inside = new Map(actors.flatMap(({ _id, _stats }) => (_stats?.compendiumSource ? [[_stats.compendiumSource, `Actor.${_id}`]] : [])));
+  return actors.map((actor) => {
+    const doc = shelfOf(actor);
+    if (!doc || (doc._stats?.modifiedTime ?? 0) <= since) return actor;
+    const now = /** @type {(type: string, data: unknown, map: Map<string, string>) => CarriedActor} */ (adventureRefs)("Actor", worldCopySource(doc.toObject(), new Map(), { sourceUuid: doc.uuid }), inside);
+    const links = Object.entries(actor.system ?? {}).filter(([key]) => MAP_LINKS.has(key));
+    return { ...now, _id: actor._id, folder: actor.folder ?? null, system: { ...now.system, ...Object.fromEntries(links) } };
+  });
 }
 
 /**

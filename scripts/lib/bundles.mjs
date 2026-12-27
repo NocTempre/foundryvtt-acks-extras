@@ -10,9 +10,11 @@
 import { ACTOR_TYPE, ITEM_TYPE } from "./vocab.mjs";
 import { ANIMAL_TYPE, FLAG_TEMPLATE_PART, LANG_PREFIX } from "./constants.mjs";
 import { LIB_ID, isDescriptor } from "./storage-logic.mjs";
-import { coinContainerOf, handOver, landGoods } from "./storage.mjs";
+import { coinContainerOf, handOver, landGoods, retrieve } from "./storage.mjs";
+import { isPlace } from "./place.mjs";
 import { inGoodsTurn } from "./goods-turn.mjs";
-import { byCookbookIdAsync, libraryRows } from "./library.mjs";
+import { isGoods, isNaturalAttack } from "./item-model.mjs";
+import { byCookbookIdAsync, cookbookId, libraryDocsWhere, libraryRows } from "./library.mjs";
 import { wordingParts } from "./name-match.mjs";
 import { stripForCopy } from "./doc-copy.mjs";
 import { variationDataOf, withVariations } from "../equipment/variation-items.mjs";
@@ -127,6 +129,17 @@ export async function describedGoods(doc) {
 }
 
 /**
+ * `describedGoods` of several documents, the bases their descriptions name read together first.
+ * @param {Item.Stored[]} docs
+ * @returns {Promise<({data: ItemData, variations: ItemData[]} | null)[]>}
+ */
+export async function allDescribedGoods(docs) {
+  const bases = new Set(docs.map((doc) => describedPart(doc)?.base ?? "").filter((base) => base && !base.startsWith(BY_UUID)));
+  if (bases.size) await libraryDocsWhere("Item", (row) => bases.has(cookbookId(row)));
+  return Promise.all(docs.map((doc) => describedGoods(doc)));
+}
+
+/**
  * The delivery options of goods that may carry ids (`withVariations`).
  * @param {object[]} goods
  * @returns {{keepId?: boolean}}
@@ -176,6 +189,16 @@ export async function dropBundle(actor, bundle) {
 }
 
 /**
+ * Move one row off the actor that has it, whole: a sheet that lists goods hands
+ * it over, and a place gives it back, through the Judge's seat where this one
+ * may not write the place (`retrieve`).
+ * @param {Actor} source
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} item
+ */
+const moveRow = (source, actor, item) => (isPlace(source) && !listsGoods(source) ? retrieve : handOver)(source, actor, [{ id: item.id }]);
+
+/**
  * Where coin dropped on `actor`'s sheet from somewhere else goes, for every
  * sheet that carries goods. Off another actor it is handed over: it leaves the
  * giver and joins the receiver's row of its kind. With no actor behind it — a
@@ -188,8 +211,24 @@ export async function dropBundle(actor, bundle) {
  */
 export async function landCoin(actor, item) {
   const source = item.parent;
-  if (source?.documentName === "Actor") await handOver(source, actor, [{ id: item.id }]);
+  if (source?.documentName === "Actor") await moveRow(source, actor, item);
   else if (actor.isOwner) await deliverDrop(actor, item);
+}
+
+/**
+ * Gear dropped on `actor`'s sheet off another actor's, a place's included,
+ * is moved, never copied: a creature's natural attack is no gear, an actor in a
+ * compendium keeps its own, and the receiver's sheet must list goods (`listsGoods`).
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} item
+ * @returns {Promise<{landed: Item.Stored | null} | null>} the row it became, null where the move was refused; null alone where the drop is not such gear and the sheet's own arrival answers it
+ */
+export async function takeGear(actor, item) {
+  const source = item.parent;
+  if (source?.documentName !== "Actor" || source.uuid === actor.uuid || source.pack) return null;
+  if (!isGoods(item) || isNaturalAttack(item) || !(listsGoods(source) || isPlace(source)) || !listsGoods(actor)) return null;
+  const { landed = [] } = await moveRow(source, actor, item);
+  return { landed: landed.find((row) => row.name === item.name && row.type === item.type) ?? null };
 }
 
 /**

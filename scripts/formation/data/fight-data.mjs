@@ -7,6 +7,7 @@
  */
 import { bool, int, num, str } from "../../lib/fields.mjs";
 import { PREPARED } from "../fight-logic.mjs";
+import { FORMATIONS, SIZES } from "../skirmish-logic.mjs";
 
 /** What the players' card tells: nothing at all, how hard it was and who fell, or all of it. */
 export const SHOWS = Object.freeze(/** @type {const} */ (["nothing", "difficulty", "all"]));
@@ -19,6 +20,10 @@ export const HAPPENED = Object.freeze(/** @type {const} */ (["wounded", "worn", 
 
 const count = () => num({ integer: true, min: 0 });
 const whole = () => num({ integer: true });
+/** The scales a hand may choose; blank is the one the numbers pick. */
+const SCALES = Object.freeze(["", "combat", "skirmish", "battle"]);
+/** The figures of a platoon's attack a hand may put over the worked ones. */
+const STRIKE = Object.freeze({ front: count, second: count, on: whole, bonus: whole, cleaves: count, disorder: count, morale: count });
 /** The figures a hand may put over the worked one, by what they may hold. */
 const HAND = Object.freeze({ strength: count, level: count, xpTotal: count, base: count, challenge: whole, army: whole, weary: whole, later: whole, split: whole, roles: whole, prepared: whole, modifier: whole });
 
@@ -30,6 +35,15 @@ export default class FightData extends foundry.abstract.TypeDataModel {
     const uuids = () => new ArrayField(str());
     const pick = (/** @type {readonly string[]} */ choices) => new StringField({ required: true, initial: choices[0] ?? "", choices: [...choices] });
     const tally = () => int(0, { min: 0 });
+    const hands = (/** @type {Readonly<Record<string, typeof count>>} */ made) => new SchemaField(Object.fromEntries(Object.entries(made).map(([key, make]) => [key, make()])));
+    /** A platoon: what it is rated by, how it stands, who is with it, and how the skirmish finds it. */
+    const platoons = () => new ArrayField(new SchemaField({
+      id: str(), name: str(), uuid: str(), groupUuid: str(), stackKey: str(), br: num({ min: 0 }), level: count(), men: count(), whole: count(), save: whole(),
+      foeId: str(), size: pick(SIZES), formation: pick(FORMATIONS), speed: count(), lieutenant: str(), heroes: uuids(),
+      standard: str(), states: uuids(), ordered: bool(), strike: hands(STRIKE),
+    }));
+    /** A side of a skirmish: who commands it, what a hand put over their figures, and what they have spent this round. */
+    const side = () => new SchemaField({ commander: str(), points: count(), reach: count(), strategic: whole(), spent: tally(), against: str() });
     return {
       banner: str(),
       /** The place it was had at, and the encounter card it was opened from. */
@@ -40,8 +54,10 @@ export default class FightData extends foundry.abstract.TypeDataModel {
       heroes: uuids(),
       out: uuids(),
       rear: uuids(),
-      units: new ArrayField(new SchemaField({ id: str(), name: str(), uuid: str(), groupUuid: str(), stackKey: str(), br: num({ min: 0 }), level: count(), men: count(), whole: count(), save: whole() })),
-      foes: new ArrayField(new SchemaField({ id: str(), uuid: str(), name: str(), count: int(1, { min: 0 }), xp: count(), shown: bool() })),
+      units: platoons(),
+      /** The other side's platoons, each of a row of `foes`. */
+      bands: platoons(),
+      foes: new ArrayField(new SchemaField({ id: str(), uuid: str(), stackKey: str(), name: str(), count: int(1, { min: 0 }), xp: count(), shown: bool() })),
       lair: bool(),
       weary: tally(),
       /** Fights had earlier the same day; blank counts those this world holds. */
@@ -54,7 +70,8 @@ export default class FightData extends foundry.abstract.TypeDataModel {
       reasonSteps: int(0),
       reasonAdd: int(0),
       dice: str(),
-      hand: new SchemaField(Object.fromEntries(Object.entries(HAND).map(([key, make]) => [key, make()]))),
+      hand: hands(HAND),
+      skirmish: new SchemaField({ scale: new StringField({ required: true, blank: true, initial: "", choices: [...SCALES] }), sceneId: str(), combatId: str(), ours: side(), theirs: side() }),
       shows: pick(SHOWS),
       state: pick(STATES),
       /** When the dice fell, by which a later fight counts those before it. */
@@ -91,5 +108,18 @@ export default class FightData extends foundry.abstract.TypeDataModel {
       }),
       notes: new foundry.data.fields.HTMLField({ required: false, blank: true, initial: "" }),
     };
+  }
+
+  /**
+   * A fight that names no picture takes the crossed swords, whoever makes it.
+   * @override
+   * @param {never} data
+   * @param {never} options
+   * @param {never} user
+   */
+  async _preCreate(data, options, user) {
+    const allowed = await super._preCreate(data, options, user);
+    if (allowed !== false && !(/** @type {{img?: string}} */ (data)).img) this.parent.updateSource({ img: "icons/svg/combat.svg" });
+    return allowed;
   }
 }

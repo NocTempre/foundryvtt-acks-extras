@@ -3,14 +3,50 @@
   "shape": "table",
   "note": "A first-edition spell name -> the ACKS II spell row that replaces it (2026-10-17, An ACKS I adventure binds to ACKS II, replacements included). Keyed by the printKey of the printed name, so no name ships; `books` names the books the pair was reviewed for. Authored, never guessed at import.",
   "table": {
+    "146zeh4": {
+      "ref": "def.spell.curseOfTheSwine",
+      "books": [
+        "ax2"
+      ]
+    },
+    "17i6vim": {
+      "ref": "def.spell.deflectOrdinaryWeapons",
+      "books": [
+        "ax2"
+      ]
+    },
     "1cutnf7": {
       "ref": "def.spell.createChasm",
       "books": [
         "ax2"
       ]
     },
+    "1f5ifvd": {
+      "ref": "def.spell.discernInvisible",
+      "books": [
+        "ax2"
+      ]
+    },
+    "1h99ihu": {
+      "ref": "def.spell.flight",
+      "books": [
+        "ax2"
+      ]
+    },
+    "1narzkc": {
+      "ref": "def.spell.revealRitualMagic",
+      "books": [
+        "ax2"
+      ]
+    },
     "1orliwj": {
       "ref": "def.spell.summonShadow",
+      "books": [
+        "ax2"
+      ]
+    },
+    "1ttfl7g": {
+      "ref": "def.spell.spiderClimbing",
       "books": [
         "ax2"
       ]
@@ -27,8 +63,32 @@
         "ax2"
       ]
     },
+    "1y4bdzx": {
+      "ref": "def.spell.coneOfFrost",
+      "books": [
+        "ax2"
+      ]
+    },
     "1z2tqd": {
       "ref": "def.spell.spiderClimbing",
+      "books": [
+        "ax2"
+      ]
+    },
+    "jkev1u": {
+      "ref": "def.spell.sphereOfInvulnerabilityGreater",
+      "books": [
+        "ax2"
+      ]
+    },
+    "m13zz": {
+      "ref": "def.spell.growth",
+      "books": [
+        "ax2"
+      ]
+    },
+    "nv1f6d": {
+      "ref": "def.spell.sphereOfInvulnerabilityLesser",
       "books": [
         "ax2"
       ]

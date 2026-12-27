@@ -16,13 +16,16 @@ import { MODULE_ID, LANG_PREFIX } from "../../scripts/importer/constants.mjs";
 import { REGISTRY } from "../../scripts/importer/books.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { keySpacesOf, isKeyedPlace, keyedParentId, adventurePlaceId } from "../../scripts/importer/poi-binding.mjs";
-import { libraryPackLabel } from "../../scripts/lib/library.mjs";
+import { isWorldCopy, libraryPackLabel } from "../../scripts/lib/library.mjs";
 import { seedPictureRead, pictureReadFor, readBoxReads } from "../../scripts/importer/picture-text.mjs";
 import { data, lineOf, initCookbook } from "../../scripts/importer/importing/state.mjs";
+import { BOOKS as POI_BOOKS } from "../../scripts/importer/transforms/poi-records.mjs";
 import { KEYED_BOOKS } from "../../scripts/importer/transforms/region-places.mjs";
 import { Coll } from "./coll-mock.mjs";
-import { id16, MockPack } from "./world-mock.mjs";
+import { gameOver, MockFolder, MockPack, noticesTo } from "./world-mock.mjs";
+import { MockActor } from "./actor-mock.mjs";
 KEYED_BOOKS.zz = true;
+POI_BOOKS.zz = true;
 import { journalBound, cookbookImportPoiPlaces } from "../../scripts/importer/importing/adventure-places.mjs";
 import { rosterLinkRows } from "../../scripts/importer/importing/roster-links.mjs";
 import { importingSource } from "./importing-source.mjs";
@@ -259,45 +262,6 @@ await t("the label names the page and the key exists", () => {
 
 /* ---------------------------------- an invented scenario, imported end to end */
 
-const setPath = (obj, dotted, value) => {
-  const keys = dotted.split(".");
-  let at = obj;
-  for (const k of keys.slice(0, -1)) at = at[k] ??= {};
-  at[keys.at(-1)] = value;
-};
-
-class MockActor {
-  static documentName = "Actor";
-  static async create(source, { pack } = {}) {
-    const actor = new MockActor({ ...source, _id: source._id ?? id16("ac") }, pack ?? null);
-    if (pack) game.packs.get(pack).docs.set(actor.id, actor);
-    else game.actors.set(actor.id, actor);
-    return actor;
-  }
-
-  constructor(source, pack) {
-    Object.assign(this, structuredClone(source));
-    this.id = source._id;
-    this.pack = pack;
-    this.uuid = pack ? `Compendium.${pack}.Actor.${this.id}` : `Actor.${this.id}`;
-    this.system ??= {};
-  }
-
-  getFlag(scope, key) {
-    return this.flags?.[scope]?.[key];
-  }
-
-  async update(patch) {
-    for (const [k, v] of Object.entries(patch)) setPath(this, k, v);
-    return this;
-  }
-
-  toObject() {
-    const { pack: _p, uuid: _u, id: _i, ...rest } = this;
-    return structuredClone({ ...rest, _id: this.id });
-  }
-}
-
 const col = (x0, x1, y0, y1) => ({ x0, x1, y0, y1 });
 const line = (text, x0, y0, x1, y1) => ({ bbox: { x0, y0, x1, y1 }, words: text.split(" ") });
 const PICTURE = { size: { w: 400, h: 400 }, read: [{ box: col(0, 400, 0, 400), psm: 3 }], corrections: [{ box: 0, find: "teh", to: "the", hits: 1, pile: "a" }] };
@@ -324,39 +288,26 @@ const BOOK = {
   entries: {
     // The areas are listed ahead of their space: a place asks for the one it sits in first.
     "zz.scenario1-2": place("Scenario 1 2", { space: "zz.scenario1", roster: ["zz.scenario1-npc2"] }, read({ number: "2" }, 100)),
-    "zz.scenario1-1": place("Scenario 1 1", { space: "zz.scenario1", roster: ["zz.scenario1-npc1", "zz.scenario1-npc2"] }, read({ number: "1" }, 50)),
+    "zz.scenario1-1": place("Scenario 1 1", { space: "zz.scenario1", roster: ["zz.scenario1-npc1", "zz.scenario1-npc2", "zz.toadMire"] }, read({ number: "1" }, 50)),
     "zz.scenario1": place("Scenario 1", {}, read({ hash: printKey("Reed Hollow") }, 0)),
     "zz.scenario1-npc1": { kind: "kind.npc", name: "Scenario 1 NPC 1", cite: "ZZ p.1", pages: [7], meta: { group: "Scenario 1" }, fields: {} },
     "zz.scenario1-npc2": { kind: "kind.npc", name: "Scenario 1 NPC 2", cite: "ZZ p.1", pages: [7], meta: { group: "Scenario 1" }, fields: {} },
+    "zz.toadMire": { kind: "kind.monster", name: "Mire Toad", cite: "ZZ p.1", pages: [7], fields: {} },
   },
+  families: { "zz.familyToad": { name: "Toads", cite: "ZZ p.1", pages: [7], members: [{ id: "zz.toadMire", variant: "Mire" }, { id: "zz.toadBog", variant: "Bog" }] } },
 };
 
 const notices = [];
 const PACK = "world.zz-actors";
 const pack = new MockPack(PACK, "Actor", libraryPackLabel("Actor", lineOf("zz")));
-globalThis.ui = { notifications: { info: (m) => void notices.push(["info", m]), warn: (m) => void notices.push(["warn", m]), error: (m) => void notices.push(["error", m]) } };
-globalThis.game = {
-  user: { isGM: true },
-  i18n: { localize: (k) => k, format: (k, d) => `${k}|${JSON.stringify(d)}` },
-  settings: { get: () => undefined },
-  actors: new Coll(),
-  items: new Coll(),
-  journal: new Coll(),
-  tables: new Coll(),
-  scenes: new Coll(),
-  folders: new Coll(),
-  packs: new Coll([[PACK, pack]]),
-};
+globalThis.ui = noticesTo(notices);
+globalThis.game = gameOver(new Coll([[PACK, pack]]));
 globalThis.Actor = MockActor;
-globalThis.Folder = {
-  async create(source, { pack: into } = {}) {
-    const folder = { ...source, id: id16("fo"), folder: source.folder ? { id: source.folder } : null };
-    (into ? game.packs.get(into).folders : game.folders).set(folder.id, folder);
-    return folder;
-  },
-};
-globalThis.fromUuid = async () => null;
-globalThis.foundry = { utils: {} };
+/** @type {{Item: unknown}} */ (/** @type {unknown} */ (globalThis)).Item = { documentName: "Item", create: (/** @type {object} */ made) => Promise.resolve({ ...made, id: "madeItem", uuid: "Item.madeItem", toObject: () => made }) };
+globalThis.Folder = MockFolder;
+globalThis.fromUuid = async (uuid) => pack.docs.find((a) => a.uuid === uuid) ?? null;
+globalThis.Hooks = { callAll: () => true };
+globalThis.foundry = { utils: {}, data: { operators: { ForcedReplacement: { create: (/** @type {unknown} */ value) => value } } } };
 
 const doc = {};
 seedPictureRead(doc, 7, PICTURE, READS);
@@ -374,6 +325,13 @@ const folderPath = (actor) => {
 };
 const warden = await MockActor.create({
   name: "Warden", type: "monster", flags: { [MODULE_ID]: { cookbook: { id: "zz.scenario1-npc1", book: "zz", kind: "kind.npc" } } },
+}, { pack: PACK });
+
+/** The family's template as the library holds it, a creature to each variant. */
+const toad = (key, name) => ({ key, label: key, nameLabel: name, merge: { hp: { value: 4, max: 4 } }, items: [{ name: "Bite", type: "weapon" }], flags: { [MODULE_ID]: { cookbook: { id: `zz.toad${key}`, cite: "ZZ p.1" }, extras: { types: ["animal"] } } } });
+await MockActor.create({
+  name: "Toads", type: `${MODULE_ID}.template`, flags: { [MODULE_ID]: { cookbook: { id: "zz.familyToad" } } },
+  system: { axes: [{ key: "variant", options: [toad("Mire", "Mire Toad"), toad("Bog", "Bog Toad")] }], cells: [], output: { nameFormat: "{variant}" } },
 }, { pack: PACK });
 
 const first = await cookbookImportPoiPlaces({ books: ["zz"] });
@@ -409,15 +367,23 @@ await t("a scenario's places file under its group, beside the book's places", ()
 });
 
 await t("a roster link the library answers is one hidden row with no count and no notes; one it does not waits", () => {
-  assert.deepEqual(held("zz.scenario1-1").system.roster, [
-    { uuid: warden.uuid, name: "Warden", img: "", kind: held("zz.scenario1-1").system.roster[0]?.kind, quantity: 1, ownerUuid: "", notes: "", hp: [], formula: "", lair: false, hidden: true },
+  assert.deepEqual(held("zz.scenario1-1").system.roster.slice(0, 1), [
+    { uuid: warden.uuid, name: "Warden", img: "", kind: held("zz.scenario1-1").system.roster[0]?.kind, quantity: 1, ownerUuid: "", notes: "", hp: [], formula: "", lair: null, hidden: true },
   ]);
   assert.deepEqual(held("zz.scenario1-2").system.roster ?? [], []);
   assert.deepEqual(held("zz.scenario1").system.roster ?? [], []);
-  assert.equal(first.rostered, 1);
+  assert.equal(first.rostered, 2);
   assert.equal(first.rosterWaiting, 2);
   const said = notices.findLast(([level]) => level === "info")[1];
   assert.match(said, new RegExp(`${LANG_PREFIX}\\.ui\\.poiRosterWaiting\\|\\{"n":2\\}`));
+});
+
+await t("a family member a place names is made from the family's template, once, as the library's own; one no place names is not", () => {
+  const made = held("zz.toadMire");
+  assert.deepEqual([made?.name, made?.type, made?.system.hp.value, made?.items.length], ["Mire Toad", "monster", 4, 1]);
+  assert.equal(isWorldCopy(made), false);
+  assert.equal(held("zz.scenario1-1").system.roster[1]?.uuid, made.uuid);
+  assert.equal(held("zz.toadBog"), undefined);
 });
 
 await t("a second run finds every place held and makes nothing", async () => {
@@ -427,6 +393,20 @@ await t("a second run finds every place held and makes nothing", async () => {
   assert.equal(again.already, 3);
   assert.equal(again.rosterWaiting, 0);
   assert.equal(pack.docs.size, before);
+});
+
+await t("a point of interest holds the creature its text states and the trap its row states", async () => {
+  const text = "A damp cave under the hill.";
+  const span = (/** @type {string} */ word) => [text.indexOf(word), text.indexOf(word) + word.length];
+  Object.assign(BOOK.entries, { "zz.poi1": {
+    ...place("POI 1", { group: "Quarter — Points of Interest" }, read({ hash: printKey("Reed Hollow") }, 0)),
+    occupantsInText: [{ ref: "zz.scenario1-npc1", note: span("damp cave") }],
+    things: [{ kind: "trap", name: span("damp cave"), trap: { text: [0, text.length] } }],
+  } });
+  await cookbookImportPoiPlaces({ books: ["zz"], ids: ["zz.poi1"] });
+  const poi = /** @type {{system: {roster: {uuid: string, quantity: number}[]}, flags: Record<string, {things: object[]}>}} */ (/** @type {unknown} */ (held("zz.poi1")));
+  assert.deepEqual(poi.system.roster.map(({ uuid, quantity }) => [uuid, quantity]), [[warden.uuid, 1]]);
+  assert.deepEqual(poi.flags[MODULE_ID].things.length, 1);
 });
 
 await t("roster links add no actor twice, whether a stat line or an earlier link gave it", async () => {

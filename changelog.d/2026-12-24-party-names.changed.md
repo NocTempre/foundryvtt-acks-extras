@@ -1,1 +1,0 @@
-- **Clearer names for those not walking with the party.** On the party sheet → Order tab, Detach is now Send ahead, Leave behind is Leave the fallen, and Leave out is Sit out, with Bring back to return them.

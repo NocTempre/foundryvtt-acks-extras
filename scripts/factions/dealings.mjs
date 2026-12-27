@@ -133,11 +133,12 @@ async function readyAfter(wait, unit) {
 const audienceOf = (/** @type {{hidden: boolean}} */ { hidden }) => (hidden ? { whisper: gmIds() } : {});
 
 /**
+ * Post a card, which says its line also where nothing was paid and nothing waits.
  * @param {Actor.Stored} actor
  * @param {{title: string, subtitle?: string, flavor?: string, lines?: string[]}} card
  * @param {{hidden: boolean}} about
  */
-const tell = (actor, card, about) => ChatMessage.create(/** @type {ChatMessage.CreateData} */ ({ speaker: ChatMessage.getSpeaker({ actor }), content: renderRollCard(card), ...audienceOf(about) }));
+const tell = (actor, card, about) => ChatMessage.create(/** @type {ChatMessage.CreateData} */ ({ speaker: ChatMessage.getSpeaker({ actor }), content: renderRollCard({ ...card, bare: true }), ...audienceOf(about) }));
 
 /**
  * Put someone on the members with the title a newcomer takes, and off the applicants.

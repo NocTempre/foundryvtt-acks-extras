@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { queue as t, runQueued } from "./suite.mjs";
-import { Coll } from "./foundry-mock.mjs";
+import { Coll, hookBus, setProperty } from "./foundry-mock.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -16,9 +16,8 @@ import { Coll } from "./foundry-mock.mjs";
 let nextId = 0;
 const uid = (p) => `${p}${(++nextId).toString().padStart(4, "0")}`;
 
-const handlers = {};
-globalThis.Hooks = { on: (name, fn) => (handlers[name] ??= []).push(fn), once() {}, call: () => true, callAll() {} };
-const fire = (name, ...args) => (handlers[name] ?? []).forEach((fn) => fn(...args));
+const { Hooks, fire } = hookBus();
+globalThis.Hooks = { ...Hooks, call: () => true, callAll() {} };
 
 /** What the picker was asked and what it answers: `{content, preselected}`, `choice`. */
 const picker = { asked: [], choice: null };
@@ -62,14 +61,9 @@ globalThis.fromUuidSync = (uuid) => world.get(uuid) ?? null;
 const GROUP = "acks-extras.group";
 const FACTION = "acks-extras.faction";
 
-const setPath = (obj, path, value) => {
-  const keys = path.split(".");
-  const last = keys.pop();
-  keys.reduce((o, k) => (o[k] ??= {}), obj)[last] = value;
-};
 const expand = (changes) => {
   const out = {};
-  for (const [path, value] of Object.entries(changes)) setPath(out, path, value);
+  for (const [path, value] of Object.entries(changes)) setProperty(out, path, value);
   return out;
 };
 
@@ -88,7 +82,7 @@ function makeActor(type, name, system, { isOwner = true } = {}) {
     sheet: { render() { doc.opened++; } },
     async update(changes) {
       if (this.refuse) throw new Error("refused");
-      for (const [path, value] of Object.entries(changes)) setPath(this, path, structuredClone(value));
+      for (const [path, value] of Object.entries(changes)) setProperty(this, path, structuredClone(value));
       fire("updateActor", this, expand(changes));
     },
   };
@@ -210,7 +204,7 @@ function fakeDialog(factionValue) {
     replaceChildren: (...kids) => options.splice(0, options.length, ...kids),
   };
   const form = { elements: { namedItem: (n) => ({ faction, under })[n] } };
-  return { dialog: { element: { querySelector: () => form } }, faction, options, change: () => listeners.filter(([t]) => t === "change").forEach(([, fn]) => fn()) };
+  return { dialog: { element: { querySelector: () => form, addEventListener: () => null } }, faction, options, change: () => listeners.filter(([t]) => t === "change").forEach(([, fn]) => fn()) };
 }
 
 t("the picker offers Under: the top, then the chosen faction's rows indented, refilled when the faction changes", async () => {

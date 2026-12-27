@@ -1,5 +1,5 @@
 <div class="faction-sheet-body">
-  {{> "modules/acks-extras/templates/lib/window-head.hbs" pictureBelow=true}}
+  {{> "modules/acks-extras/templates/lib/window-head.hbs" pictureBelow=true switch=editing}}
 
   {{> "templates/generic/tab-navigation.hbs"}}
 
@@ -77,7 +77,7 @@
             {{#if leading.hidden}}{{> "modules/acks-extras/templates/factions/judge-only.hbs"}}{{/if}}
             </div>
           </div>
-          {{#each people}}
+          {{#each titled}}
           <div class="faction-person{{#if this.missing}} is-missing{{/if}}" data-uuid="{{this.uuid}}">
             {{#if this.img}}<img src="{{this.img}}" alt="">{{else}}<i class="fas fa-user" inert></i>{{/if}}
             <div>
@@ -88,7 +88,7 @@
           </div>
           {{/each}}
         </div>
-        {{#if editable}}{{#unless people.length}}<p class="acks-extras-faction-hint">{{localize "ACKS-FACTIONS.front.peopleHint"}}</p>{{/unless}}{{/if}}
+        {{#if editable}}{{#unless titled.length}}<p class="acks-extras-faction-hint">{{localize "ACKS-FACTIONS.front.peopleHint"}}</p>{{/unless}}{{/if}}
       </details>
 
       <details class="section" open>
@@ -161,7 +161,7 @@
       <ul class="faction-controls">
         {{#each controls}}
         <li data-uuid="{{this.uuid}}" class="{{#if this.missing}}is-missing{{/if}}">
-          <i class="fas fa-city"></i> {{this.label}}
+          <i class="fas fa-location-dot"></i> {{this.label}}
           {{#if @root.editable}}<a class="acks-extras-ctl" data-action="removeControl" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.releaseHint'}}"><i class="fas fa-xmark"></i></a>{{/if}}
         </li>
         {{/each}}
@@ -171,11 +171,12 @@
       <div class="faction-control-pick">
         <label>
           {{localize "ACKS-FACTIONS.sheet.controlPick"}}
-          <select data-pick="controlPick">
+          <select data-pick="controlPick" data-socket-pick>
+            <option value=""></option>
             {{#each districtOptions}}<option value="{{uuid}}">{{label}}</option>{{/each}}
           </select>
         </label>
-        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addControl" {{#unless districtOptions.length}}disabled{{/unless}}>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addControl" data-needs-pick="controlPick" disabled>
           <i class="fas fa-plus"></i> {{localize "ACKS-FACTIONS.sheet.control"}}
         </button>
       </div>
@@ -346,6 +347,7 @@
       <summary>{{localize "ACKS-FACTIONS.sheet.relations"}} ({{relations.length}})</summary>
       <p class="acks-extras-faction-hint">{{localize "ACKS-FACTIONS.sheet.relationsHint"}}{{#if editable}} {{localize "ACKS-FACTIONS.sheet.relationsDrop"}}{{/if}}</p>
       {{#if relations.length}}
+      <div class="acks-extras-page__list">
       <table class="acks-table acks-extras-faction-table">
         <tbody>
           {{#each relations}}
@@ -380,6 +382,7 @@
           {{/each}}
         </tbody>
       </table>
+      </div>
       {{else}}
       <p class="acks-empty">{{localize "ACKS-FACTIONS.sheet.relationsEmpty"}}</p>
       {{/if}}
@@ -387,11 +390,12 @@
       <div class="faction-control-pick">
         <label>
           {{localize "ACKS-FACTIONS.sheet.relationPick"}}
-          <select data-pick="relationPick">
+          <select data-pick="relationPick" data-socket-pick>
+            <option value=""></option>
             {{#each relationOptions}}<option value="{{uuid}}">{{label}}</option>{{/each}}
           </select>
         </label>
-        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addRelation" {{#unless relationOptions.length}}disabled{{/unless}}>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addRelation" data-needs-pick="relationPick" disabled>
           <i class="fas fa-plus"></i> {{localize "ACKS-FACTIONS.sheet.relationAdd"}}
         </button>
       </div>
@@ -401,10 +405,12 @@
       {{/if}}
     </details>
 
+    <div class="faction-column">
     <details class="section" open>
       <summary>{{localize "ACKS-FACTIONS.sheet.regardedBy"}} ({{regardedBy.length}})</summary>
       <p class="acks-extras-faction-hint">{{localize "ACKS-FACTIONS.sheet.regardedByHint"}}</p>
       {{#if regardedBy.length}}
+      <div class="acks-extras-page__list">
       <table class="acks-table acks-extras-faction-table">
         <tbody>
           {{#each regardedBy}}
@@ -416,6 +422,7 @@
           {{/each}}
         </tbody>
       </table>
+      </div>
       {{else}}
       <p class="acks-empty">{{localize "ACKS-FACTIONS.sheet.regardedByEmpty"}}</p>
       {{/if}}
@@ -425,6 +432,7 @@
       <summary>{{localize "ACKS-FACTIONS.sheet.towardParty"}} ({{totals.length}})</summary>
       <p class="acks-extras-faction-hint">{{localize "ACKS-FACTIONS.sheet.towardPartyHint"}}</p>
       {{#if totals.length}}
+      <div class="acks-extras-page__list">
       <table class="acks-table acks-extras-faction-table">
         <tbody>
           {{#each totals}}
@@ -436,10 +444,12 @@
           {{/each}}
         </tbody>
       </table>
+      </div>
       {{else}}
       <p class="acks-empty">{{localize "ACKS-FACTIONS.sheet.ledgerEmpty"}}</p>
       {{/if}}
     </details>
+    </div>
   </section>
 
   {{!-- --------------------------- Standing --------------------------- --}}
@@ -447,14 +457,14 @@
     {{#if totals.length}}
     <div class="faction-totals">
       {{#each totals}}
-      <span class="acks-tag {{this.valueClass}}">{{#if this.hidden}}<i class="fas fa-eye-slash" inert></i> {{/if}}{{this.label}} <strong data-tooltip="ACKS-FACTIONS.tip.standingTotal">{{this.signed}}</strong></span>
+      <span class="acks-tag {{this.valueClass}}">{{this.label}} <strong data-tooltip="ACKS-FACTIONS.tip.standingTotal">{{this.signed}}</strong></span>
       {{/each}}
     </div>
     {{/if}}
     <details class="section" open>
-      <summary>{{localize "ACKS-FACTIONS.sheet.ledger"}} ({{standing.length}})</summary>
+      <summary>{{localize "ACKS-FACTIONS.sheet.ledger"}} ({{openStanding.length}})</summary>
       <p class="acks-extras-faction-hint">{{localize "ACKS-FACTIONS.sheet.ledgerHint"}}</p>
-      {{#if standing.length}}
+      {{#if openStanding.length}}
       <table class="acks-table acks-extras-faction-table">
         <thead>
           <tr>
@@ -467,15 +477,15 @@
           </tr>
         </thead>
         <tbody>
-          {{#each standing}}
-          <tr data-index="{{this.index}}" class="{{#if this.wanted}}is-wanted{{/if}}{{#if this.hidden}} is-hidden{{/if}}">
+          {{#each openStanding}}
+          <tr data-index="{{this.index}}" class="{{#if this.wanted}}is-wanted{{/if}}">
             <td>{{this.subjectLabel}} <span class="acks-extras-faction-hint">({{this.scopeLabel}})</span></td>
             <td class="{{this.valueClass}}" data-tooltip="ACKS-FACTIONS.tip.standingEntry">{{this.signed}}</td>
             <td>{{this.sourceLabel}}</td>
             <td>{{this.reason}}</td>
             <td>{{this.day}}</td>
             <td class="row-actions">
-              {{#if @root.isGM}}<a class="acks-extras-ctl" data-action="toggleStandingHidden" data-tooltip="{{#if this.hidden}}ACKS-FACTIONS.standing.show{{else}}ACKS-FACTIONS.standing.hide{{/if}}"><i class="fas fa-{{#if this.hidden}}eye-slash{{else}}eye{{/if}}"></i></a>{{/if}}
+              {{#if @root.isGM}}<a class="acks-extras-ctl" data-action="toggleStandingHidden" data-tooltip="ACKS-FACTIONS.standing.hide"><i class="fas fa-eye"></i></a>{{/if}}
               {{#if @root.canCurate}}<a class="acks-extras-ctl" data-action="editStanding" data-tooltip="ACKS-FACTIONS.standing.edit"><i class="fas fa-pen"></i></a>
               <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeStanding" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.removeStandingHint'}}"><i class="fas fa-trash"></i></a>{{/if}}
             </td>
@@ -492,44 +502,17 @@
       </button>
       {{/if}}
     </details>
-    {{#if isGM}}
-    <details class="section"{{#if deeds.length}} open{{/if}}>
-      <summary>{{localize "ACKS-FACTIONS.deeds.title"}} ({{deeds.length}})</summary>
-      <p class="acks-extras-faction-hint">{{localize "ACKS-FACTIONS.deeds.hint"}}</p>
-      {{#if deeds.length}}
-      <table class="acks-table acks-extras-faction-table acks-extras-faction-deeds">
-        <thead>
-          <tr>
-            <th>{{localize "ACKS-FACTIONS.standing.value"}}</th>
-            <th>{{localize "ACKS-FACTIONS.deeds.deed"}}</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {{#each deeds}}
-          <tr data-index="{{this.index}}">
-            <td><input type="number" class="acks-input" step="1" data-deed-field="value" value="{{this.value}}" aria-label="{{localize 'ACKS-FACTIONS.standing.value'}}"></td>
-            <td><input type="text" class="acks-input" data-deed-field="text" value="{{this.text}}" aria-label="{{localize 'ACKS-FACTIONS.deeds.deed'}}" data-tooltip-text="{{this.text}}"></td>
-            <td class="row-actions">
-              <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="recordDeed">{{localize "ACKS-FACTIONS.deeds.record"}}</button>
-              <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeDeed" data-tooltip="ACKS-FACTIONS.deeds.remove"><i class="fas fa-trash"></i></a>
-            </td>
-          </tr>
-          {{/each}}
-        </tbody>
-      </table>
-      {{else}}
-      <p class="acks-empty">{{localize "ACKS-FACTIONS.deeds.empty"}}</p>
-      {{/if}}
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addDeed">
-        <i class="fas fa-plus"></i> {{localize "ACKS-FACTIONS.deeds.add"}}
-      </button>
-    </details>
-    {{/if}}
   </section>
 
   {{!-- -------------------------- Dealings --------------------------- --}}
   {{> "modules/acks-extras/templates/factions/dealings-tab.hbs"}}
+
+  {{#if tracker}}{{> "modules/acks-extras/templates/factions/tracker-tab.hbs" tracker}}{{/if}}
+
+  {{!-- ---------------- The seat's menus, and its fire ----------------- --}}
+  {{#if tabs.carousing}}<section class="tab faction-tab {{tabs.carousing.cssClass}}" data-group="primary" data-tab="carousing">{{> "modules/acks-extras/templates/location/carousing.hbs" house.carousing}}</section>{{/if}}
+  {{#if tabs.lodging}}<section class="tab faction-tab {{tabs.lodging.cssClass}}" data-group="primary" data-tab="lodging">{{> "modules/acks-extras/templates/location/carousing.hbs" house.lodging}}</section>{{/if}}
+  {{#if house}}{{> "modules/acks-extras/templates/location/fire-pages.hbs" house.fire pane="faction-tab"}}{{/if}}
 
   {{!-- ------------------------- Schemes ------------------------------ --}}
   {{#if tabs.hijinks}}{{> "modules/acks-extras/templates/factions/hijinks-tab.hbs"}}{{/if}}

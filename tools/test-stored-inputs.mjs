@@ -7,7 +7,7 @@
  * submits the stored figure is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
-import { passed, test as ok } from "./suite.mjs";
+import { holding, passed, test as ok } from "./suite.mjs";
 
 const getProperty = (obj, path) => path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
 const hooks = {};
@@ -97,14 +97,11 @@ ok("an actor with no effect in force is left alone", () => {
 });
 
 ok("another system's sheet is left alone", () => {
-  game.system.id = "dnd5e";
-  try {
+  holding(game.system, { id: "dnd5e" }, () => {
     const avoid = input("system.surprise.avoidsurprise", -1);
     render(coreSheet, root([avoid]));
     assert.equal(avoid.value, "-1");
-  } finally {
-    game.system.id = "acks";
-  }
+  });
 });
 
 console.log(`\n${passed} passed`);

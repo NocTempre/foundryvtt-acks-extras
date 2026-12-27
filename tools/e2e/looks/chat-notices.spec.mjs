@@ -9,8 +9,7 @@ import * as fixtures from "../fixtures.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
-/** @typedef {{ id: string, uuid: string, name: string }} Made */
-/** @typedef {{ create: (kind: string, data: object, options?: { parent: string }) => Promise<Made>, track: (uuid: string, kind: string) => unknown }} Ledger */
+/** @typedef {import("../play.mjs").Ledger} Ledger */
 /** @typedef {{ judge: Page, player: Page, ledger: Ledger }} Seats */
 /** @typedef {{ toBe: (want: unknown) => Promise<void>, toEqual: (want: unknown) => Promise<void>, toMatchObject: (want: unknown) => Promise<void> }} Asked */
 /**
@@ -31,6 +30,8 @@ const { live, tagOf, label, openSheet, opens, card, blocked, advanceDay, viewSce
 
 live(import.meta.url);
 
+/** A character no player owns earns no experience. */
+const OWNER = 3;
 const NEW = { annotation: { type: "replaces", description: "none: new surface" } };
 
 /**
@@ -54,7 +55,7 @@ async function notice(page, ledger, kind, text) {
 test("a level gained is told in the shared card", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
   const cls = await ledger.create("Item", { name: `Reed Warden ${tag}`, ...looks.WARDEN });
-  const hero = await ledger.create("Actor", { name: `Wren ${tag}`, type: "character" });
+  const hero = await ledger.create("Actor", { name: `Wren ${tag}`, type: "character", ownership: { default: OWNER } });
   const sheet = await openSheet(judge, hero.uuid);
   await looks.readyToRise(sheet, cls.uuid);
   const wizard = await opens(sheet.locator('[data-action="levelUp"]'));

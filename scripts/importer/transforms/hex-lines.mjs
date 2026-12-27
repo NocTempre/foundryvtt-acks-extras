@@ -46,10 +46,19 @@ const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(isNum);
 const isObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const isLine = (v) => Array.isArray(v) && v.length >= 2 && v.every(isPoint);
 
+/** The kind of a trade route's row: a hint read against `tradeWord`, with the pairs of markets it joins. */
+export const TRADE_ROUTE_KIND = "kind.tradeRoute";
+
+/** @type {(item: unknown, at: string) => string[]} what is wrong with the way a river is said to run on its line */
+const flowProblems = (item, at) => {
+  const { flow } = /** @type {{flow?: unknown}} */ (item);
+  return flow === undefined || flow === "along" || flow === "against" ? [] : [`${at}.flow must be along or against`];
+};
+
 /** The keys an item of each kind may carry. */
 const ITEM_KEYS = Object.freeze({
   road: Object.freeze(["serves", "kind", "reads", "ref", "lines", "keyFrom", "note"]),
-  river: Object.freeze(["serves", "kind", "reads", "ref", "line", "keyFrom", "navigable", "note"]),
+  river: Object.freeze(["serves", "kind", "reads", "ref", "line", "keyFrom", "navigable", "flow", "note"]),
   coast: Object.freeze(["serves", "kind", "reads", "ref", "line", "keyFrom", "navigable", "note"]),
 });
 
@@ -59,7 +68,7 @@ const ITEM_KEYS = Object.freeze({
  * given), a picture served by at most one road item (a network is one item); a
  * `kind` of `ROUTE_KINDS` with the `reads` that kind has, and a page `ref`. A road
  * item has `lines`, at least one line of at least two `[x, y]` points; a river or coast item
- * has one `line` of at least two, and may say `navigable`, true or false. Each has a `keyFrom` of hint row ids, each,
+ * has one `line` of at least two, and may say `navigable`, true or false; a river may say `flow`, which way it runs on its line ("along" or "against"). Each has a `keyFrom` of hint row ids, each,
  * where `known` is given, one it answers to; only a river may omit `keyFrom`
  * altogether (an unkeyed river), and a `keyFrom` that is present must still be
  * a valid list.
@@ -96,6 +105,7 @@ export function routesProblems(routes, decode = null, known = null) {
     } else if (kind === "river" || kind === "coast") {
       if (!isLine(item.line)) out.push(`${at}.line must list at least two [x, y] points`);
       if (item.navigable !== undefined && typeof item.navigable !== "boolean") out.push(`${at}.navigable must be true or false`);
+      out.push(...flowProblems(item, at));
     }
     if (!kind) return;
     if (kind === "river" && item.keyFrom === undefined) return;

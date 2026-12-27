@@ -22,9 +22,9 @@
  * it is read as a world-clock record.
  *
  * `delayedDamageStep` and `delayedDamageDue` are the pure steps.
- * `liftDelayedDamage` is the combat reader, run on `TURN_BEGAN_HOOK` and
- * `TURN_ENDED_HOOK`, which fire once per real turn and not for a re-sort or a
- * step back; `liftWorldDelayedDamage` is the world reader, run when the clock
+ * `liftDelayedDamage` is the combat reader, run on `TURN_BEGAN_HOOK`,
+ * `TURN_ENDED_HOOK` and `ROUND_ENDED_HOOK`, which fire once per real turn or
+ * round and not for a re-sort or a step back; `liftWorldDelayedDamage` is the world reader, run when the clock
  * moves forward; `convertDelayedDamage` moves a deleted fight's records onto the
  * world clock. A due record is deleted FIRST (a client whose delete fails
  * applies nothing, so the damage lands once), then the damage is written through
@@ -35,7 +35,7 @@
  * length, read at the moment of conversion (`time-unit.mjs` `roundSeconds`).
  */
 import { automated, automationOn } from "./automations.mjs";
-import { MODULE_ID, LANG_PREFIX, FLAG_DELAYED_DAMAGE, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX, FLAG_DELAYED_DAMAGE, ROUND_ENDED_HOOK, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "./constants.mjs";
 import { readTurnLife, turnLifeStep } from "./turn-life.mjs";
 import { roundSeconds } from "./time-unit.mjs";
 import { isPrimaryGM, makeLoc, numOrNull, unset } from "./util.mjs";
@@ -135,7 +135,7 @@ const onWorldClock = (record) => record !== null && "dueAt" in record;
  * by a turn.
  *
  * @param {unknown} raw  the stored flag
- * @param {{kind: "began"|"ended", combatId: string, combatantId: string}} event
+ * @param {{kind: "began"|"ended"|"roundEnded", combatId: string, combatantId: string}} event
  * @param {{gone?: boolean, down?: boolean}} [bearer]
  * @returns {{act: "none", seen: number, record: null}|{act: "none"|"count"|"apply"|"drop", seen: number, record: CombatRecord}}
  */
@@ -267,8 +267,8 @@ const bearerOf = (combat, record) => (record && !onWorldClock(record) ? combat?.
  * `deps.post({...})` the card), so this is testable without Foundry.
  *
  * @param {CombatLike|null|undefined} combat
- * @param {string} combatantId  the combatant whose turn began or ended
- * @param {"began"|"ended"} kind
+ * @param {string} combatantId  the combatant whose turn began or ended, blank as a round ends
+ * @param {"began"|"ended"|"roundEnded"} kind
  * @param {DelayedDeps} deps
  * @returns {Promise<Landed[]>} what landed
  */
@@ -452,7 +452,7 @@ function recordHolders() {
 let installed = false;
 const clockLane = serialLane();
 
-/** Run `work` after the one before it, so two clock steps in quick succession never lift one record twice. A failure is logged, never thrown. */
+/** Run `work` after the one before it, so two turns or clock steps in quick succession never touch one record twice. A failure is logged, never thrown. */
 const queued = (/** @type {() => Promise<unknown>} */ work) => clockLane(work).catch((/** @type {unknown} */ error) => {
   console.error(`${MODULE_ID} | delayed damage could not be run`, error);
 });
@@ -465,12 +465,17 @@ const queued = (/** @type {() => Promise<unknown>} */ work) => clockLane(work).c
 export function installDelayedDamage() {
   if (installed) return;
   installed = true;
-  /** @type {(kind: "began"|"ended") => (combat: CombatLike, combatantId: string) => void} */
+  /** @type {(kind: "began"|"ended"|"roundEnded") => (combat: CombatLike, combatantId: string) => void} */
   const on = (kind) => (combat, combatantId) => {
-    if (isPrimaryGM()) void liftDelayedDamage(combat, combatantId, kind, foundryDeps());
+    // A round's end and the next turn's beginning come as one: the second finds the record the first took already gone.
+    if (isPrimaryGM()) void queued(() => liftDelayedDamage(combat, combatantId, kind, foundryDeps()));
   };
   Hooks.on(TURN_BEGAN_HOOK, automated("automateDelayedDamage", on("began")));
   Hooks.on(TURN_ENDED_HOOK, automated("automateDelayedDamage", on("ended")));
+  const roundOver = on("roundEnded");
+  Hooks.on(ROUND_ENDED_HOOK, automated("automateDelayedDamage", (/** @type {CombatLike} */ combat) => {
+    roundOver(combat, "");
+  }));
   Hooks.on("deleteCombat", (combat) => {
     if (!isPrimaryGM()) return;
     void queued(async () => {

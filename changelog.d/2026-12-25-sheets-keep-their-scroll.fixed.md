@@ -1,1 +1,0 @@
-- The class sheet and the card of a follower keep their place in the page when they redraw.

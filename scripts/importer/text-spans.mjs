@@ -1446,7 +1446,7 @@ export function diceExpression(text, from, to) {
 export function countRoll(text, from, to) {
   const part = /** @type {string|null} */ (sliceOf(text, from, to));
   if (part === null || isWordChar(text[from - 1] ?? "") || isWordChar(text[to] ?? "")) return null;
-  const roll = part.toLowerCase().replaceAll(/[x×]/gu, "*").replaceAll(/[ ,]/gu, "");
+  const roll = part.toLowerCase().replaceAll(/[x×]/gu, "*").replaceAll("−", "-").replaceAll(/[ ,]/gu, "");
   const terms = roll.split(/[*+-]/u);
   const dice = terms.filter((term) => diceExpression(term, 0, term.length) !== null);
   return dice.length > 0 && terms.every((term) => dice.includes(term) || wholeCount(term, 0, term.length) !== null) ? roll : null;
@@ -1981,6 +1981,29 @@ export function probeOf(id, entry, fields, keys) {
   return { schema: "acks-cookbook/2", entries: { [id]: { kind, name, pages, fields: Object.fromEntries(held) } } };
 }
 
+/** @typedef {(text: string, span: CharSpan) => number|string|null} FigureRead */
+/** @type {FigureRead} */
+const plainFigure = (text, span) => wholeFigure(text, span[0], span[1]);
+
+/**
+ * How each figure of an arm or a charged thing is read at its span, beside its base damage: the two-handed die, the
+ * bonus to attack and damage or to AC, the bonus to attacks alone, the AC it gives, its range in feet and its charges.
+ * @type {Readonly<Record<string, FigureRead>>}
+ */
+const ARM_FIGURES = Object.freeze({
+  alternate: (text, span) => diceExpression(text, span[0], span[1]),
+  plus: plainFigure, hit: plainFigure, ac: plainFigure, range: plainFigure,
+  charges: (text, span) => amountOf(text, span),
+});
+
+/**
+ * The arm figures a record states, each as read; null where its span holds none.
+ * @param {Record<string, unknown>} stated
+ * @param {string} text
+ * @returns {[string, number|string|null][]}
+ */
+const armFigures = (stated, text) => Object.entries(ARM_FIGURES).flatMap(([key, read]) => (stated[key] === undefined ? [] : [[key, read(text, /** @type {CharSpan} */ (stated[key]))]]));
+
 /**
  * What is wrong with an equipment entry's `statedFigures` against its
  * description's text, as messages naming the figure, never a word: `cost` a
@@ -1988,6 +2011,7 @@ export function probeOf(id, entry, fields, keys) {
  * read through `WEIGHT_UNITS`, `damage` a span over a dice expression, and a
  * vessel's `holds` and `daily` `{at, unit}` records read through `LIQUID_UNITS`
  * (in one unit, `daily` left out where the page states none) with `perDay` a span over a whole count.
+ * An item's `alternate` is a second dice span, its `plus`, `hit`, `ac` and `range` spans over whole figures, and its `charges` a span over a count.
  * Empty for a sound record.
  * @param {object} stated the entry's `statedFigures`
  * @param {string} text `descriptionText` of the executed description
@@ -2000,6 +2024,7 @@ export function statedFiguresProblems(stated, text, price = text) {
   if (stated.cost !== undefined && priceOfRecord(price, stated.cost) === null) out.push("cost holds no figure straight before its coin");
   if (stated.weight !== undefined && unitAmount(text, stated.weight, WEIGHT_UNITS) === null) out.push("weight holds no amount before its unit word");
   if (stated.damage !== undefined && !(Array.isArray(stated.damage) && diceExpression(text, stated.damage[0], stated.damage[1]) !== null)) out.push("damage holds no dice expression");
+  out.push(...armFigures(stated, text).filter(([, figure]) => figure === null).map(([key]) => `${key} holds no figure`));
   if (stated.holds !== undefined || stated.daily !== undefined || stated.perDay !== undefined) {
     if (stated.holds === undefined || (stated.daily === undefined && stated.perDay !== undefined)) out.push("a vessel states what it holds, and a day's need before a count of the day");
     else if (vesselOf(text, stated) === null) out.push("a vessel's figures hold no amount before a unit word of one unit, or no whole count of a day");
@@ -2027,6 +2052,7 @@ export function readStatedFigures(stated, text, price = text) {
   if (weight !== null) out.weight6 = weight.n * weight.unit;
   const damage = Array.isArray(stated.damage) ? diceExpression(text, stated.damage[0], stated.damage[1]) : null;
   if (damage !== null) out.damage = damage;
+  for (const [key, figure] of armFigures(stated, text)) if (figure !== null) out[key] = figure;
   const vessel = stated.holds === undefined ? null : vesselOf(text, stated);
   if (vessel !== null) out.vessel = vessel;
   return out;

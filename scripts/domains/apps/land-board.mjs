@@ -17,7 +17,7 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { renderRollCard } from "../../lib/roll-card.mjs";
 import { askBoard, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
-import { docOf, elementOf, escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
+import { elementOf, escape as esc, makeLoc, numOrNull, wholeDoc } from "../../lib/util.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 
 /** @typedef {import("../month.mjs").DomainActor} DomainActor */
@@ -128,11 +128,11 @@ export function installLand() {
     bindCardButtons(root, {
       [`[data-action="${MUSTER}"]`]: async (button) => {
         const { domain: uuid = "", from = "", gp = "" } = button.dataset;
-        const domain = /** @type {DomainActor | null} */ (docOf(uuid));
+        const domain = /** @type {DomainActor | null} */ (wholeDoc(uuid));
         if (domain) await askMuster(domain, { gp: numOrNull(gp), from });
       },
       [`[data-action="${RAISE}"]`]: async (button) => {
-        const domain = /** @type {DomainActor | null} */ (docOf(button.dataset["domain"] ?? ""));
+        const domain = /** @type {DomainActor | null} */ (wholeDoc(button.dataset["domain"] ?? ""));
         const { to = "" } = button.dataset;
         if (!domain || !CLASSIFICATIONS.includes(to)) return false;
         await domain.update(/** @type {never} */ ({ "system.classification": to }));

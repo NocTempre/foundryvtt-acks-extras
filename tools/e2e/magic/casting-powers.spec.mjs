@@ -336,7 +336,7 @@ test("Skirmishing keeps the Armor Class through a charge, a run and a retreat wh
       await shut(sheet);
     }
 
-    await give(ledger, skirmisher, { name: `Heavy coat ${tag}`, type: "armor", system: { type: "heavy", equipped: true, aac: { value: 5 } } });
+    await give(ledger, skirmisher, { name: `Heavy coat ${tag}`, type: "armor", system: { type: "heavy", equipped: true, ac: { value: 5 } } });
     const sheet = await openSheet(judge, skirmisher.uuid);
     const armoured = await armour(sheet);
     await marked(judge, skirmisher.uuid, "charging", true);

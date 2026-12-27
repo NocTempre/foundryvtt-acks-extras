@@ -7,6 +7,9 @@
  * book's folder or `table-extractions.mjs`.
  */
 
+/** The art extraction (`book-art.mjs`): the drawings of its formations. */
+export { BOOK_ART as bookArt } from "./book-art.mjs";
+
 /** The article is one column wide, and its first line stands higher than a book's. */
 const PROSE = Object.freeze({ shape: "proseValues", locateBare: true, optional: true, colSplit: 612, yMin: 30 });
 

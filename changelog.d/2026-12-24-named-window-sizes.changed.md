@@ -1,1 +1,0 @@
-- Every window and question of the module opens at one of six widths from one list, instead of a width of its own.

@@ -1,30 +1,27 @@
-/* global foundry, game, fromUuid, fromUuidSync, ui */
+/* global foundry, game, fromUuid, fromUuidSync */
 /**
  * The effect-row editor — one window per row of an `effectsField()` list,
  * and the sheet actions that add, open, delete and reorder rows.
  *
- * The sheet shows one line per row and this window edits one row. The window
- * is handed a STORE — `{key, label, domain, read(), write(rows)}` — and every
+ * The window is handed a STORE — `{key, label, domain, read(), write(rows)}` — and every
  * write goes through `store.write`, so the spell primitive, an ability's
- * extras and a carried item's rows (`GEAR_DOMAIN`) share one editor. The `domain` decides which kinds and subjects the
- * pickers offer (`effectTypesFor`, `effectSubjectsFor`); a stored row keeps
- * its type whatever the picker shows.
+ * extras and a carried item's rows (`GEAR_DOMAIN`) share one editor. The `domain` decides which
+ * kinds and subjects the pickers offer (`effectTypesFor`, `effectSubjectsFor`); a stored row keeps its type.
  *
+ * The pages (`effect-row-pages.mjs`) share one form, so a change on one submits what the others hold.
  * Edits apply as they are made. A row is addressed by index, so the sheet closes
  * every editor on the store when it deletes or reorders a row. The one exception
  * is a figure on the invocation scale: a spell's kind switch (a button group)
  * offers "By invocation level", and the rungs of the ladder it holds are edited
  * inline and kept as a draft until "Save row" under the last of them, which writes
- * every changed ladder of the row at once. A figure that is no ladder, and every
- * other field, keeps applying on change. A user the store does not let
- * write sees the rungs read-only, with no Save row (`rung-view.mjs`).
+ * every changed ladder of the row at once. A user the store does not let write
+ * sees the rungs read-only, with no Save row (`rung-view.mjs`).
  *
  * A modifier or ward row edits its scope: the kinds it applies against, an
  * alignment (a fixed one or the source's) with its mode, and the enemy test. Each
  * branch of its `anyOf` edits the same clauses, and is text to a user who cannot
- * write the store. A modifier row also edits a
- * light level, which becomes its `light` gate; a row that already carries a
- * gate of another kind shows the select disabled and keeps that gate.
+ * write the store. A modifier row also edits a light level, which becomes its `light`
+ * gate; a row that already carries another kind's shows the select disabled and keeps it.
  *
  * A summon row's creature field takes a dropped Actor, from the sidebar or a
  * compendium, as its uuid, and says under it which creature the ref names.
@@ -91,11 +88,13 @@ import { LIGHT_LEVELS } from "../light.mjs";
 import { ATTACK_KINDS } from "../conditions.mjs";
 import { ENDS_ON_CAUSES } from "../ends-on.mjs";
 import { RungDrafts, isInvocationLadder, stepRungs, withKindChoice } from "../rung-ladder.mjs";
+import { rowPages } from "../effect-row-pages.mjs";
 import { RUNG_ACTIONS, actionsContext, kindAllowed, kindContext, TABLE_KIND, ladderContext, wireRungs } from "../rung-view.mjs";
 import { kindKeys } from "../actor-read.mjs";
 import { SIDE_OPTIONS, USE_OPTIONS, kindOptions, mergeReachEdit, reachControls, useKindFor, useOptionOf } from "../reach-edit.mjs";
 import { notifyGuidance } from "../notify.mjs";
-import { isRecord } from "../sheet-rows.mjs";
+import { keyboardTabs } from "../tab-keys.mjs";
+import { isRecord, samePicks, sayingOfRow } from "../sheet-rows.mjs";
 import { readerChoices } from "../ability-readers.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -352,12 +351,9 @@ function citeOfStore(store) {
   return typeof cite === "string" ? cite.trim() : "";
 }
 
-/** The scope fields a modifier or a ward row edits, in the order they are shown. */
-/**
- * The clauses a branch of an `anyOf` carries.
- * @type {("vsKinds" | "vsAlignment" | "vsAlignmentOf" | "vsAlignmentMode" | "vsEnemy")[]}
- */
+/** @type {("vsKinds" | "vsAlignment" | "vsAlignmentOf" | "vsAlignmentMode" | "vsEnemy")[]} The clauses a branch of an `anyOf` carries. */
 const BRANCH_FIELDS = ["vsKinds", "vsAlignment", "vsAlignmentOf", "vsAlignmentMode", "vsEnemy"];
+/** The scope fields a modifier or a ward row edits, in the order they are shown. */
 const SCOPE_FIELDS = [...BRANCH_FIELDS, "anyOf"];
 
 /** The radius fields of a light row, widest light level first; each is a member of the row's `lightBands`. */
@@ -442,6 +438,8 @@ const TAIL_FIELDS = ["condition", "note"];
  */
 const SET_FIELDS = new Set(["damage", "effects", "conditions", "attackKinds", "endsOn", "untimed"]);
 const LIST_FIELDS = new Set(["refs", "vsKinds", "stacksWith", "notStacksWith", "ifHas", "schools", "elements", "saveCategories", "timesVs.kinds"]);
+/** @type {Readonly<Record<string, string>>} What a list field's input is called where it cannot bear the field's own name: an input named `elements` hides its form's `elements`, which `FormDataExtended` reads. */
+const INPUT_NAMES = Object.freeze({ elements: "elements.typed" });
 /**
  * A level table's accessible name for one control of rung `i`.
  * @type {(what: string, i: number) => string}
@@ -551,7 +549,7 @@ async function writeBranches(editor, form, index) {
   const branches = [...(next.anyOf ?? [])];
   if (index === undefined) branches.push({ vsAlignmentMode: ROW_DEFAULTS.vsAlignmentMode });
   else branches.splice(Number(index), 1);
-  rows[win.index] = { ...next, anyOf: branches };
+  rows[win.index] = { ...next, ...(current.origin ? { origin: "" } : {}), anyOf: branches };
   await win.store.write(rows);
   win.render();
 }
@@ -604,15 +602,17 @@ export function withRowDefaults(row, domain) {
 /**
  * The row an edit makes: the window's fields laid over the stored row, so a
  * field the window does not show keeps what the row holds, and an `anyOf`
- * gains or loses no branch by it. Any edit makes the row
+ * gains or loses no branch by it. An edit makes the row
  * the Judge's, since a repair replaces the importer's rows (`origin:
- * "register"`) and keeps the others.
+ * "register"`) and keeps the others; a form that says what the row says is no
+ * edit, and gives the stored row back.
  * @param {object} current the stored row
  * @param {object} form the fields the window holds, as `FormDataExtended` reads them
  */
 export function mergeRowEdit(current, form) {
   const next = { ...current, ...form };
-  if (current.origin) next.origin = "";
+  // A list box reads its picks in its own order: the same picks keep the row's.
+  for (const field of Object.keys(form)) if (samePicks(current[field], form[field])) next[field] = current[field];
   if (current.anyOf === undefined) delete next.anyOf;
   else next.anyOf = withBranches(current.anyOf, form.anyOf);
   // A row found by its key never loses it, and a row that names none gains no blank one; an unset mark is null, not a "no".
@@ -648,6 +648,8 @@ export function mergeRowEdit(current, form) {
   const { status, occasion, ambush, ...fragment } = form.gate && typeof form.gate === "object" ? form.gate : {};
   // An unticked box on a gate that says nothing about shields goes on saying nothing.
   if (fragment.noShield === false && typeof current.gate?.noShield !== "boolean") delete fragment.noShield;
+  if (current.gate === undefined) delete next.gate;
+  else next.gate = current.gate;
   if (form.gate && typeof form.gate === "object" && (current.gate?.kind || fragment.armourMax || fragment.noShield)) next.gate = { ...current.gate, ...fragment, kind: current.gate?.kind || GATE_KIND };
   if (form.gate && typeof form.gate === "object" && "light" in fragment) {
     const gate = lightGateOf(current.gate, fragment.light);
@@ -664,6 +666,8 @@ export function mergeRowEdit(current, form) {
     if (gate) next.gate = gate;
     else delete next.gate;
   }
+  if (sayingOfRow(next) === sayingOfRow(current)) return { ...current };
+  if (current.origin) next.origin = "";
   return next;
 }
 
@@ -839,7 +843,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-effect-editor", "acks-extras-win--prompt"],
+    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-effect-editor", "acks-extras-win--board"],
     position: { height: "auto" },
     window: { icon: "fa-solid fa-gears", contentClasses: ["standard-form"], resizable: true },
     form: { handler: EffectRowEditor.#onChange, submitOnChange: true, closeOnSubmit: false },
@@ -847,8 +851,12 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   };
 
   static PARTS = {
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
     form: { template: `modules/${MODULE_ID}/templates/lib/effect-row-editor.hbs`, templates: [RUNG_LADDER, FIGURE_KIND, RUNG_ACTIONS_PARTIAL], scrollable: [""] },
   };
+
+  static TABS = { primary: { tabs: [{ id: "row" }, { id: "effects" }, { id: "amount" }, { id: "time" }, { id: "save" }, { id: "limits" }, { id: "notes" }], initial: "row", labelPrefix: `${EDITOR_PREFIX}.page` } };
+  tabGroups = { primary: "row" };
 
   /**
    * The rungs of this row's ladders as drafts, keyed by field (`value`, `max`).
@@ -950,6 +958,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
         if (field.isInvocation) field.ladder = ladderContext(this.rungs, name, { group: "row", keys: ladders, cite, idBase: this.id });
       } else if (spec.kind === "list") {
         field.value = [...(value ?? [])].join(", ");
+        field.input = INPUT_NAMES[name];
       } else {
         field.value = value ?? "";
         if (spec.kind === "number") {
@@ -993,7 +1002,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     // One bar under the last ladder saves them all: a rung is a draft until then, while every other field is written as it changes.
     const last = fields.findLast((field) => field.ladder);
     if (last && this.rungs.editable()) last.ladderActions = actionsContext(this.rungs, { group: "row", keys: ladders, idBase: this.id, saveLabel: "saveRow" });
-    context.fields = fields;
+    Object.assign(context, { fields }, rowPages(fields, context.tabs ?? {}, this.tabGroups));
     return context;
   }
 
@@ -1094,7 +1103,8 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
-    wireRungs({ element, rungs: this.rungs });
+    keyboardTabs(element);
+    wireRungs(this, element);
     bindSpellSocket(element, this.store, (change) => this.#apply(change));
     for (const group of element.querySelectorAll("[data-acks-extras-ref-drop]")) {
       group.addEventListener("dragover", (event) => event.preventDefault());
@@ -1268,7 +1278,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     }
     for (const name of LIST_FIELDS) {
-      const typed = foundry.utils.getProperty(data, name);
+      const typed = foundry.utils.getProperty(data, INPUT_NAMES[name] ?? name);
       if (typeof typed === "string") foundry.utils.setProperty(data, name, typed.split(",").map((s) => s.trim()).filter(Boolean));
     }
     splitBranchKinds(data.anyOf);

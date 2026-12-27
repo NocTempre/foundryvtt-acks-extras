@@ -12,8 +12,9 @@ import { fileURLToPath } from "node:url";
 import { expect, test as base } from "@playwright/test";
 import { runtimeTree } from "../walk-results.mjs";
 import { blocked, E2E, machine, ROOT } from "./env.mjs";
-import { langFile } from "./helpers.mjs";
+import { langFile, quiet } from "./helpers.mjs";
 import { fixtureLedger } from "./ledger.mjs";
+import { hearing } from "./import-faults.mjs";
 import { openSeat } from "./seat.mjs";
 import { fightsFirst } from "./fights-first.mjs";
 import { floated } from "./shot.mjs";
@@ -24,10 +25,19 @@ export * from "./clients.mjs";
 export * from "./places.mjs";
 export * as play from "./play.mjs";
 export * as casts from "./casts.mjs";
+export * as covers from "./covers.mjs";
+export * as trading from "./trading.mjs";
+export * as wilds from "./wilds.mjs";
+export * as skirmishes from "./skirmishes.mjs";
 export * as looks from "./looks/kit.mjs";
+export * as screen from "./screen.mjs";
 export { walkGuide } from "./guide.mjs";
 export { bookGaps, playAdventure } from "./adventure.mjs";
-export { buildByHand, countEffort, effortOf, systemOf } from "./by-hand.mjs";
+export { playLeg, walkRoad } from "./journey.mjs";
+export * as classes from "./class-by-hand.mjs";
+export { bring, buildByHand, contentsOf, countEffort, effortOf, rightsByHand, storedOf, systemOf, withoutMetadata } from "./by-hand.mjs";
+export * as ring from "./by-hand-school.mjs";
+export * as yard from "./school-kit.mjs";
 export { expect };
 
 /** Logged errors and warnings that are not a failure, by their exact text. */
@@ -49,15 +59,26 @@ const reset = (page) => page.evaluate(async () => {
   globalThis.__acksSeen = new Set(game.messages.keys());
 });
 
-/** What is wrong with a page as a test leaves it: a raw lang key in a window or in a card of the test's, a dialog left open. */
-const faults = (page) => page.evaluate((roots) => {
+/** How long a dialog that is closing may take to be gone. */
+const CLOSING_MS = 2000;
+
+/** What is wrong with a page as a test leaves it: a raw lang key in a window or in a card of the test's, a dialog left open. One already closing is given the time to go; one that nobody closed is not waited for. */
+const faults = (page) => page.evaluate(async (/** @type {{ roots: string[], wait: number }} */ { roots, wait }) => {
+  const { CLOSING } = foundry.applications.api.ApplicationV2.RENDER_STATES;
+  const leaving = (el) => foundry.applications.instances.get(el.id)?.state === CLOSING;
+  const until = performance.now() + wait;
+  while (performance.now() < until && [...document.querySelectorAll("dialog[open]")].some(leaving)) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+  }
   const key = new RegExp(`(?<![\\w-])(?:${roots.join("|")})\\.[\\w.-]+`, "gu");
   const windows = [...foundry.applications.instances.values()].filter((app) => app.hasFrame).map((app) => app.element);
   const cards = [...document.querySelectorAll("#chat [data-message-id]")].filter((el) => !globalThis.__acksSeen?.has(el.dataset.messageId));
   const raw = new Set([...windows, ...cards].flatMap((el) => el?.innerText.match(key) ?? []));
   const dialogs = document.querySelectorAll("dialog[open]").length;
   return [...[...raw].map((k) => `raw key ${k}`), ...(dialogs ? [`${dialogs} dialog(s) left open`] : [])];
-}, [...new Set(Object.keys(langFile()).map((k) => k.split(".", 1)[0]).filter((k) => /^[A-Z]+-[A-Z]+$/u.test(k)))]);
+}, { roots: [...new Set(Object.keys(langFile()).map((k) => k.split(".", 1)[0]).filter((k) => /^[A-Z]+-[A-Z]+$/u.test(k)))], wait: CLOSING_MS });
 
 /**
  * The tables of the test's own cards that a chat message cannot show whole: one that runs past the message, and each word broken inside itself.
@@ -149,28 +170,6 @@ class Seats {
   }
 }
 
-/**
- * Wait until no actor, item or effect has been written and no token has moved or changed its look for a second, for ten seconds at most: a sheet's change goes on writing after what a test
- * reads has landed (a load, a coin's fold, a month's stock), and a write to a document the sweep has deleted, or a frame of a deleted token's animation, is an error in the test after.
- * @param {import("@playwright/test").Page} page
- */
-const quiet = (page) => page.evaluate(() => new Promise((done) => {
-  const hooks = ["Actor", "Item", "ActiveEffect"].flatMap((name) => ["create", "update", "delete"].map((act) => `${act}${name}`));
-  let last = Date.now();
-  const began = last;
-  const heard = hooks.map((name) => [name, Hooks.on(name, () => {
-    last = Date.now();
-  })]);
-  const timer = setInterval(() => {
-    const { canvas } = /** @type {{ canvas: { tokens?: { placeables: { animationContexts: Map<string, unknown> }[] } | null } }} */ (/** @type {unknown} */ (globalThis));
-    if (canvas.tokens?.placeables.some((token) => token.animationContexts.size > 0)) last = Date.now();
-    if (Date.now() - last < 1000 && Date.now() - began < 10_000) return;
-    clearInterval(timer);
-    for (const [name, id] of heard) Hooks.off(name, id);
-    done(null);
-  }, 100);
-}));
-
 const seat = (name) => [async ({ seats }, use) => use(await seats.page(name)), { timeout: SEAT_MS }];
 
 export const test = /** @type {import("@playwright/test").TestType<import("./guide.mjs").Seats, object>} */ (/** @type {unknown} */ (base.extend({
@@ -180,11 +179,12 @@ export const test = /** @type {import("@playwright/test").TestType<import("./gui
     await seats.closeAll();
   }, { scope: "worker" }],
 
-  /** Every test: the pages reset before it, and each page open at its end free of logged errors, warnings and faults. */
+  /** Every test: the pages reset before it, and each page open at its end free of logged errors, warnings and faults, and of what `import-faults.mjs` hears where the test ran an import. */
   clean: [async ({ seats }, use, testInfo) => {
     for (const { page } of seats.open.values()) await reset(page);
     // Where each seat's console ring stood as the test began; a seat the test opens reads from its first entry.
     const began = new Map([...seats.open].map(([name, seat]) => [name, seat.console.mark()]));
+    const heard = hearing(seats, testInfo);
     await use();
     const wrong = [];
     for (const { name, page, errors, console: ring } of /** @type {{ name: string, page: import("@playwright/test").Page, errors: string[], console: Awaited<ReturnType<typeof openSeat>>["console"] }[]} */ ([...seats.open.values()])) {
@@ -193,6 +193,7 @@ export const test = /** @type {import("@playwright/test").TestType<import("./gui
       const warned = ring.since(began.get(name) ?? 0).filter((e) => e.type === "warning" && !ALLOWED.has(e.text)).map((e) => e.text);
       wrong.push(...[...logged.map((text) => `error: ${text}`), ...warned.map((text) => `warning: ${text}`), ...await faults(page), ...await cramped(page)].map((text) => `${name}: ${text}`));
     }
+    wrong.push(...await heard());
     // A test that ends other than expected, runs as a draft or leaves something wrong carries each seat's console since it began.
     const dump = testInfo.status !== testInfo.expectedStatus || process.env.E2E_DRAFT || wrong.length > 0;
     const dumps = dump ? [...seats.open].map(([name, seat]) => [name, seat.console, seat.console.since(began.get(name) ?? 0)]).filter(([, , entries]) => entries.length) : [];

@@ -6,8 +6,10 @@
  *
  * Usage: node tools/test-magic.mjs
  */
+import { isDeepStrictEqual } from "node:util";
 import assert from "node:assert/strict";
-import { passed, tally, test as t, testAsync as ta } from "./suite.mjs";
+import { holding, passed, putBack, tally, test as t, testAsync as ta, until } from "./suite.mjs";
+import { plainFields } from "./foundry-mock.mjs";
 import { readFileSync } from "node:fs";
 import * as V from "../scripts/lib/vocab.mjs";
 import { MAGIC_VOCAB, REGISTER_KEY, SPELL_LIKE_FREQ, printedFrequencyText, vocabChoices, vocabLabel } from "../scripts/lib/magic-vocab.mjs";
@@ -86,18 +88,14 @@ t("vocabLabel is the client's string, and the key under Node", () => {
   assert.equal(vocabLabel("spellType", null), "");
   assert.equal(vocabLabel("spellType", "unknownKey"), "unknownKey");
   assert.equal(vocabLabel("noSuchFamily", "x"), "x");
-  const saved = globalThis.game;
-  globalThis.game = {
+  holding(globalThis, { game: {
     i18n: { localize: (k) => `L:${k}` },
-  };
-  try {
+  } }, () => {
     assert.equal(vocabLabel("spellType", "blast"), "L:ACKS-LIB.enum.spellType.blast");
     const choices = vocabChoices("saveEffect");
     assert.deepEqual(Object.keys(choices), Object.keys(MAGIC_VOCAB.saveEffect));
     assert.deepEqual(vocabChoices("noSuchFamily"), {});
-  } finally {
-    globalThis.game = saved;
-  }
+  });
 });
 
 // From here a list reads its English words, as it does in a client.
@@ -241,6 +239,7 @@ t("a duration line reads into its shape and writes back as one line", () => {
     ["perpetual", { ...blank, shape: "perpetual" }, "perpetual"],
     ["indefinite", { ...blank, shape: "indefinite" }, "indefinite"],
     ["special", { ...blank, shape: "special" }, "special"],
+    ["until dispelled", { ...blank, shape: "indefinite", note: "until dispelled" }, "indefinite until dispelled"],
     ["7 rounds", { ...blank, shape: "fixed", value: 7, unit: "rounds" }, "7 rounds"],
     ["1 turn", { ...blank, shape: "fixed", value: 1, unit: "turns" }, "1 turn"],
     ["2 turns (2 hours)", { ...blank, shape: "fixed", value: 2, unit: "turns", note: "(2 hours)" }, "2 turns (2 hours)"],
@@ -315,7 +314,7 @@ t("a spell's subjects are relative to the cast; an ability's picker never sees t
 t("effect rows read as one line each, spell kinds and shared kinds alike", () => {
   const line = (e) => describeSpellEffect(e).text;
   assert.equal(line({ type: "damage", appliesTo: "area", roll: "1d6", damage: ["fire"] }), "Everything in the area: 1d6 fire");
-  assert.equal(line({ type: "heal", appliesTo: "recipient", healKind: "hitPoints", roll: "2d6" }), "The recipient: Hit points: 2d6");
+  assert.equal(line({ type: "heal", appliesTo: "recipient", healKind: "hitPoints", roll: "2d6" }), "The recipient: heals hit points: 2d6");
   assert.equal(line({ type: "summon", summonFormat: "calling", amount: 2, ref: "a beast", value: { kind: "flat", flat: 3 }, control: "obedient" }), "Calling 2× a beast 3 HD Obedient");
   assert.equal(line({ type: "modifier", appliesTo: "target", target: "ac", value: { kind: "flat", flat: -2 }, condition: "while held" }), "The target: Armor Class -2 (while held)");
   assert.equal(line({ type: "modifier", target: "ac", value: { kind: "perLevel", base: 1, per: 1 } }), "Armor Class 1/level");
@@ -577,12 +576,11 @@ t("the time unit answers a positive number from its own constants, and a world's
   const HOUR = timeUnit.SECONDS_PER_HOUR;
   const DAY = timeUnit.HOURS_PER_DAY;
   /** @type {unknown} */
-  const before = globalThis.game;
   /** @type {(values: Record<string, unknown>) => void} Mocks the world's settings: `values` holds each registered key's value. */
   const world = (values) => {
     globalThis.game = { settings: { settings: new Map(Object.keys(values).map((k) => [`acks-extras.${k}`, {}])), get: (/** @type {string} */ _scope, /** @type {string} */ key) => values[key] } };
   };
-  try {
+  holding(globalThis, { game: globalThis.game }, () => {
     world({ roundsPerTurn: 20, turnsPerHour: 12 });
     assert.deepEqual(readers(), [20, 12, 12 * DAY, HOUR / 12, HOUR / 12 / 20], "both settings move every reader");
     assert.deepEqual(castDuration({ shape: "fixed", value: 2, unit: "turns" }), { value: 2 * (HOUR / 12), units: "seconds" }, "a duration in turns counts the world's turn");
@@ -598,10 +596,7 @@ t("the time unit answers a positive number from its own constants, and a world's
     assert.deepEqual(readers(), bare, "a key the module has not registered answers the constants");
     globalThis.game = {};
     assert.deepEqual(readers(), bare, "a game with no settings answers the constants");
-  } finally {
-    if (before === undefined) delete globalThis.game;
-    else globalThis.game = before;
-  }
+  });
   assert.deepEqual(readers(), bare, "with the world's settings gone the constants answer again");
 });
 
@@ -761,17 +756,13 @@ t("an effect no cast made reads as null", () => {
 
 t("a cast id comes from foundry's randomID when present and from an injected or local source otherwise", () => {
   assert.equal(newCastId({ randomID: (len) => "z".repeat(len) }), "z".repeat(16));
-  const saved = globalThis.foundry;
-  try {
-    globalThis.foundry = { utils: { randomID: () => "from-foundry" } };
+  holding(globalThis, { foundry: { utils: { randomID: () => "from-foundry" } } }, () => {
     assert.equal(newCastId(), "from-foundry");
     globalThis.foundry = undefined;
     const a = newCastId();
     assert.match(a, /^[a-z0-9]{16}$/);
     assert.notEqual(a, newCastId());
-  } finally {
-    globalThis.foundry = saved;
-  }
+  });
 });
 
 /* ------------------------------------------------------------------ */
@@ -1003,8 +994,7 @@ await ta("a spell with no rows of its own reads its library twin's, in the polic
 await ta("registerCastSummon registers the policy only, once, replaces rather than doubles, and takes it back", async () => {
   let off = registerCastSummon();
   const policies = [];
-  const offTest = registerSummonPolicy((req) => (policies.push(req), null));
-  try {
+  until(registerSummonPolicy((req) => (policies.push(req), null)), () => {
     const { spell } = castSpell({ rows: [summonRow({ ref: "def.invented.glimmerkin", amount: 1 })] });
     const summoner = { type: "character", items: new Map([["sp1", spell]]), testUserPermission: () => true, uuid: "Actor.caster1" };
     spell.parent = summoner;
@@ -1020,17 +1010,14 @@ await ta("registerCastSummon registers the policy only, once, replaces rather th
     off();
     off();
     assert.equal(verdict(creature({ flags: {}, uuid: "x", name: "Other" }), 1, GM_SEAT).ok, true, "removed, the policy no longer refuses");
-  } finally {
-    offTest();
-  }
+  });
   registerCastSummon()();
 });
 
 await ta("a row naming a creature grants nothing: a named creature the asking seat cannot observe is unreadable, by uuid and by name, and a Judge is never refused", async () => {
   const logicModule = await import("../scripts/lib/summons-logic.mjs");
   assert.equal("registerSummonNaming" in logicModule, false, "no naming registry is left to grant an exemption");
-  const off = registerCastSummon();
-  try {
+  until(registerCastSummon(), () => {
     const rows = [summonRow({ ref: "Compendium.invented.Actor.abc", amount: 2 }), summonRow({ ref: "glimmerkin", amount: 2 })];
     const { spell } = castSpell({ rows });
     const summoner = { type: "character", items: new Map([["sp1", spell]]), testUserPermission: () => true, uuid: "Actor.caster1" };
@@ -1043,9 +1030,7 @@ await ta("a row naming a creature grants nothing: a named creature the asking se
     assert.equal(ask(shelf(false), GM_SEAT).ok, true, "a Judge is never refused");
     assert.equal(ask(shelf(false, { uuid: "x", name: "Other", flags: {} }), GM_SEAT).reason, "notNamed", "the rows' own policy still holds a Judge to the names");
     assert.equal(ask(null).reason, "badSource", "an unresolved creature is no creature");
-  } finally {
-    off();
-  }
+  });
 });
 
 /* ------------------------------------------------------------------ */
@@ -1140,9 +1125,7 @@ await ta("a sweep announces only the ended, open caster records, and one that th
   ];
   const posted = [];
   const errors = [];
-  const quiet = console.error;
-  console.error = (...args) => errors.push(args);
-  try {
+  await holding(console, { error: (...args) => errors.push(args) }, async () => {
     const out = await sweepEndedCasts(actors, {
       worldTime: 1200,
       secondsOf,
@@ -1154,18 +1137,21 @@ await ta("a sweep announces only the ended, open caster records, and one that th
       post: async ({ record }) => posted.push(record.castId),
     });
     assert.equal(out.length, 2, "a and e; b has time left, c was stamped, d threw");
-  } finally {
-    console.error = quiet;
-  }
+  });
   assert.deepEqual(posted, ["cast7", "cast9"]);
   assert.equal(errors.length, 1, "the throw is logged");
 });
-await ta("the ended card's flag carries the outcome the control ended in, and a card with no outcome carries none", async () => {
+/** The globals the ended card reads, for `putBack`, and every message posted from here on. */
+function chatKept() {
   const prior = { game: globalThis.game, ChatMessage: globalThis.ChatMessage, fromUuidSync: globalThis.fromUuidSync };
   const made = [];
+  globalThis.ChatMessage = { getSpeaker: () => ({}), create: async (data) => (made.push(data), data) };
+  return { made, prior };
+}
+await ta("the ended card's flag carries the outcome the control ended in, and a card with no outcome carries none", async () => {
+  const { made, prior } = chatKept();
   globalThis.game = { i18n: { format: (key) => key, localize: (key) => key }, users: [{ id: "gm1", isGM: true }, { id: "p1", isGM: false }] };
   globalThis.game.users.get = (id) => globalThis.game.users.find((u) => u.id === id);
-  globalThis.ChatMessage = { getSpeaker: () => ({}), create: async (data) => (made.push(data), data) };
   globalThis.fromUuidSync = () => null;
   try {
     const effect = { name: "Invented", parent: { uuid: "Actor.c1", name: "Invented Caster", ownership: { default: 0, p1: 3 }, testUserPermission: (user) => user.id === "p1" } };
@@ -1181,18 +1167,13 @@ await ta("the ended card's flag carries the outcome the control ended in, and a 
     assert.equal("outcome" in made[2].flags["acks-extras"].castEnded, false, "a card with no outcome carries none");
     assert.deepEqual([...made[0].whisper].sort(), ["gm1", "p1"], "the card still goes to the GMs and the caster's owners");
   } finally {
-    for (const [key, value] of Object.entries(prior)) {
-      if (value === undefined) delete globalThis[key];
-      else globalThis[key] = value;
-    }
+    putBack(prior);
   }
 });
 await ta("the ended card names who left the party and who stays on the roster, each on a line of its own, from what the control answered", async () => {
-  const prior = { game: globalThis.game, ChatMessage: globalThis.ChatMessage, fromUuidSync: globalThis.fromUuidSync };
-  const made = [];
+  const { made, prior } = chatKept();
   globalThis.game = { i18n: { format: (key, data) => `${key}|${data?.names ?? ""}`, localize: (key) => key }, users: [{ id: "gm1", isGM: true }] };
   globalThis.game.users.get = (id) => globalThis.game.users.find((u) => u.id === id);
-  globalThis.ChatMessage = { getSpeaker: () => ({}), create: async (data) => (made.push(data), data) };
   globalThis.fromUuidSync = () => null;
   try {
     const effect = { name: "Invented", parent: { uuid: "Actor.c1", name: "Invented Caster", ownership: {} } };
@@ -1206,20 +1187,15 @@ await ta("the ended card names who left the party and who stays on the roster, e
     await announceEndedCast(doc, { worldTime: 5, stamp: async () => {}, standing: () => ({ tokens: [{}], held: [{}] }), post: async (o) => posts.push(o), control: async () => ({ ok: true, outcome: "hostile", left: [{ name: "Invented Wolf" }], kept: [] }) });
     assert.deepEqual([posts[0].left, posts[0].kept], [[{ name: "Invented Wolf" }], []], "what the control answered is handed to the card");
   } finally {
-    for (const [key, value] of Object.entries(prior)) {
-      if (value === undefined) delete globalThis[key];
-      else globalThis[key] = value;
-    }
+    putBack(prior);
   }
 });
 await ta("the ended card's flag keeps what a redraw reads (the names, the count, who left), its content is a function of that flag, and the select is drawn for a seat that owns every creature the cast has standing now", async () => {
-  const prior = { game: globalThis.game, ChatMessage: globalThis.ChatMessage, fromUuidSync: globalThis.fromUuidSync };
-  const made = [];
+  const { made, prior } = chatKept();
   const stamped = (name, uuid, isOwner) => ({ name, uuid, texture: { src: "" }, actor: { isOwner, getFlag: (scope, key) => (scope !== "acks-extras" ? undefined : key === "summonedBy" ? "Actor.c1" : key === "summon" ? { castId: "cast7" } : undefined) } });
   let standing = [stamped("Invented Wolf", "Scene.s1.Token.t1", true)];
   globalThis.game = { i18n: { format: (key, data) => `${key}|${JSON.stringify(data ?? {})}`, localize: (key) => key }, users: [{ id: "gm1", isGM: true }], user: { id: "p1", isGM: false }, scenes: { * [Symbol.iterator]() { yield { tokens: standing }; } } };
   globalThis.game.users.get = (id) => globalThis.game.users.find((u) => u.id === id);
-  globalThis.ChatMessage = { getSpeaker: () => ({}), create: async (data) => (made.push(data), data) };
   globalThis.fromUuidSync = (uuid) => (uuid === "Actor.c1" ? { uuid: "Actor.c1", isOwner: true } : (standing.find((t) => t.uuid === uuid) ?? null));
   try {
     const effect = { name: "Invented", parent: { uuid: "Actor.c1", name: "Invented Caster", ownership: {} } };
@@ -1260,14 +1236,10 @@ await ta("the ended card's flag keeps what a redraw reads (the names, the count,
     bindEndedCard({ id: "m7", flags: { "acks-extras": { castEnded: oldFlag } }, getFlag: () => oldFlag }, html);
     assert.equal(root.children.length, 0, "a card posted before the flag kept its names cannot be redrawn, so it draws none");
   } finally {
-    for (const [key, value] of Object.entries(prior)) {
-      if (value === undefined) delete globalThis[key];
-      else globalThis[key] = value;
-    }
+    putBack(prior);
   }
 });
 t("the ended card's Dismiss is drawn for an owner of the caster, for a GM seat alone once the creatures turned hostile, and for nobody else", () => {
-  const prior = { game: globalThis.game, fromUuidSync: globalThis.fromUuidSync };
   const seat = ({ isGM = false, owner = false, outcome } = {}) => {
     globalThis.game = { user: { isGM } };
     globalThis.fromUuidSync = (uuid) => (uuid === "Actor.c1" ? { isOwner: owner } : null);
@@ -1276,19 +1248,14 @@ t("the ended card's Dismiss is drawn for an owner of the caster, for a GM seat a
     bindEndedCard({ getFlag: (scope, key) => (scope === "acks-extras" && key === "castEnded" ? flag : undefined) }, { querySelectorAll: (sel) => (sel === "[data-acks-extras-cast-dismiss]" ? [button] : []) });
     return !button.removed && button.listeners === 1;
   };
-  try {
+  holding(globalThis, { game: globalThis.game, fromUuidSync: globalThis.fromUuidSync }, () => {
     assert.equal(seat({ owner: true, outcome: "stays" }), true, "an owner of the caster keeps it with no GM seat");
     assert.equal(seat({ owner: true }), true, "a card made with no outcome draws it for an owner");
     assert.equal(seat({ owner: true, outcome: "hostile" }), false, "an owner loses it where the creatures turned hostile");
     assert.equal(seat({ isGM: true, owner: true, outcome: "hostile" }), true, "a GM seat keeps it there");
     assert.equal(seat({ owner: false, outcome: "stays" }), false, "a seat that owns nothing is shown none");
     assert.equal(seat({ isGM: false, owner: false }), false);
-  } finally {
-    for (const [key, value] of Object.entries(prior)) {
-      if (value === undefined) delete globalThis[key];
-      else globalThis[key] = value;
-    }
-  }
+  });
 });
 t("the cast-end card's strings exist, and the record's stamp is read back", () => {
   for (const key of ["ACKS-MAGIC.castEnded.text", "ACKS-MAGIC.castEnded.dismiss"]) assert.equal(typeof lang[key], "string", key);
@@ -1323,33 +1290,13 @@ t("areaExtent converts the spell's unit to feet through the shared unit table", 
 
 // The spell primitive's schema needs the data-field classes at import; these record what each was built from.
 const schemaProbe = await (async () => {
-  const prior = globalThis.foundry;
-  class Field {
-    constructor(a, b) {
-      this.a = a;
-      this.b = b;
-    }
-  }
-  class Schema extends Field {
-    get fields() {
-      return this.a;
-    }
-  }
-  class List extends Field {
-    get element() {
-      return this.a;
-    }
-  }
-  globalThis.foundry = {
+  return holding(globalThis, { foundry: {
     abstract: { DataModel: class {} },
-    data: { fields: { SchemaField: Schema, ArrayField: List, StringField: Field, NumberField: Field, BooleanField: Field, SetField: Field, HTMLField: Field } },
-  };
-  try {
+    data: { fields: plainFields },
+  } }, async () => {
     const { default: SpellExtras } = await import("../scripts/magic/spell-extras.mjs");
     return SpellExtras.defineSchema();
-  } finally {
-    globalThis.foundry = prior;
-  }
+  });
 })();
 
 t("the area measures are a closed set, and the spell schema carries the new area fields", () => {
@@ -1474,6 +1421,22 @@ t("a normalized effect row keeps a nested scope: the schema holds exactly the br
     assert.equal(mergeRowEdit(row, { extraordinary: true }).extraordinary, true, "a real boolean passes");
   });
 
+  t("a form sent back as the row stands is no edit: the row keeps its mark, its list's order and its gate", () => {
+    const row = { type: "damage", key: "scorch", origin: "register", amount: 2, damage: ["fire", "cold"], extraordinary: null, gate: { kind: "", noShield: null, loadMax: null } };
+    const asItStands = { type: "damage", key: "scorch", amount: "2", damage: ["cold", "fire"], extraordinary: "", note: "", gate: { armourMax: "", noShield: false } };
+    assert.deepEqual(mergeRowEdit(row, asItStands), row);
+    const { origin, damage, gate, note } = mergeRowEdit(row, { ...asItStands, note: "mine" });
+    assert.deepEqual({ origin, damage, gate, note }, { origin: "", damage: row.damage, gate: row.gate, note: "mine" }, "an edit changes what it names and the mark");
+    assert.equal(mergeRowEdit(row, { ...asItStands, extraordinary: "false" }).origin, "", "a no is an edit");
+    // As a world stores a modifier's gate: every field of it, each mark that is off written down.
+    const stored = { type: "modifier", key: "steady", origin: "register", gate: { kind: "", light: "", noShield: null, status: "", ambush: false, occasion: false } };
+    const untouched = { type: "modifier", key: "steady", gate: { light: "", status: "", occasion: false, ambush: false } };
+    assert.deepEqual(mergeRowEdit(stored, untouched), stored, "a mark that is off, sent back off, is no edit");
+    assert.equal(mergeRowEdit(stored, { ...untouched, gate: { ...untouched.gate, ambush: true } }).origin, "", "a mark set is an edit");
+    const poisoned = { ...stored, gate: { ...stored.gate, kind: "status", status: "poisoned" } };
+    assert.deepEqual(mergeRowEdit(poisoned, { ...untouched, gate: { ...untouched.gate, status: "poisoned" } }), poisoned, "nor on a gate that names a status");
+  });
+
   t("a row's key is typed and never emptied, and an edit still hands a register row to the Judge", () => {
     const row = { type: "damage", key: "scorch", origin: "register", pick: "a" };
     const next = mergeRowEdit(row, { key: "other", pick: "b", reversed: true, saveEffect: "half" });
@@ -1557,10 +1520,7 @@ t("a normalized effect row keeps a nested scope: the schema holds exactly the br
 
   // A window's context is read after an await, so the test is awaited and the globals it set are still its own.
   await ta("the window offers an untimed pick from the row's own conditions, locks a status under another gate, and names the page on a blank located figure", async () => {
-    const prior = { foundry: globalThis.foundry, game: globalThis.game };
-    globalThis.foundry = { applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class {} } }, utils: { randomID: () => "x", getProperty: (o, path) => path.split(".").reduce((v, k) => v?.[k], o) } };
-    globalThis.game = { i18n: { format: (key, data) => key + (data?.cite ? ` ${data.cite}` : ""), localize: (key) => key } };
-    try {
+    await holding(globalThis, { foundry: { applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class {} } }, utils: { randomID: () => "x", getProperty: (o, path) => path.split(".").reduce((v, k) => v?.[k], o) } }, game: { i18n: { format: (key, data) => key + (data?.cite ? ` ${data.cite}` : ""), localize: (key) => key } } }, async () => {
       const open = async (row, store = {}) => {
         const editor = new EffectRowEditor({ store: { key: "k", label: "L", domain: "spell", read: () => [row], write: async () => {}, ...store }, index: 0 });
         return (await editor._prepareContext({})).fields;
@@ -1583,17 +1543,11 @@ t("a normalized effect row keeps a nested scope: the schema holds exactly the br
       assert.ok(!bare.find((f) => f.name === "exemptSizeOver").tip.includes("tip.cite"), "a store that names no page adds none");
       const own = (await open({ type: "spellcastingMod" })).find((f) => f.name === "target");
       assert.deepEqual(own.list.map((o) => o.key), ["casterLevel", "save", "damage", "ceremony"], "a spellcasting row's target offers its figures");
-    } finally {
-      globalThis.foundry = prior.foundry;
-      globalThis.game = prior.game;
-    }
+    });
   });
 
   await ta("a light row's radius carries the hint, and the store's page alone while it is blank", async () => {
-    const prior = { foundry: globalThis.foundry, game: globalThis.game };
-    globalThis.foundry = { applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class {} } }, utils: { randomID: () => "x", getProperty: (o, path) => path.split(".").reduce((v, k) => v?.[k], o) } };
-    globalThis.game = { i18n: { format: (key, data) => key + (data?.cite ? ` ${data.cite}` : ""), localize: (key) => key } };
-    try {
+    await holding(globalThis, { foundry: { applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class {} } }, utils: { randomID: () => "x", getProperty: (o, path) => path.split(".").reduce((v, k) => v?.[k], o) } }, game: { i18n: { format: (key, data) => key + (data?.cite ? ` ${data.cite}` : ""), localize: (key) => key } } }, async () => {
       const open = async (row, store = {}) => {
         const editor = new EffectRowEditor({ store: { key: "k", label: "L", domain: "spell", read: () => [row], write: async () => {}, ...store }, index: 0 });
         return (await editor._prepareContext({})).fields;
@@ -1608,10 +1562,7 @@ t("a normalized effect row keeps a nested scope: the schema holds exactly the br
       assert.equal(radius(bare, "bright").tip, hint, "a blank radius with no page carries the hint");
       assert.equal(radius(bare, "dim").value, "", "a blank radius shows no figure");
       assert.deepEqual(["daylight", "bright", "dim"].map((band) => radius(cited, band).min), ["0", "0", "0"], "the box refuses a negative");
-    } finally {
-      globalThis.foundry = prior.foundry;
-      globalThis.game = prior.game;
-    }
+    });
   });
 
   t("an ability's row is offered none of a cast's fields", () => {
@@ -1724,17 +1675,7 @@ t("a normalized effect row keeps a nested scope: the schema holds exactly the br
     const writes = [];
     return { key: "fake", label: "Fake", domain, read: () => structuredClone(rows), write: async (next, options) => (writes.push({ next, options }), next), writes };
   };
-  const drive = async (fn, { confirm = true } = {}) => {
-    const prior = { foundry: globalThis.foundry, game: globalThis.game };
-    globalThis.foundry = { utils: { randomID: (length) => "r".repeat(length), escapeHTML: (text) => text }, applications: { instances: new Map(), api: { DialogV2: { confirm: async () => confirm } } } };
-    globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
-    try {
-      return await fn();
-    } finally {
-      globalThis.foundry = prior.foundry;
-      globalThis.game = prior.game;
-    }
-  };
+  const drive = (fn, { confirm = true } = {}) => holding(globalThis, { foundry: { utils: { randomID: (length) => "r".repeat(length), escapeHTML: (text) => text }, applications: { instances: new Map(), api: { DialogV2: { confirm: async () => confirm } } } }, game: { i18n: { format: (key) => key, localize: (key) => key } } }, () => fn());
   const at = (index) => ({ dataset: { index: String(index) } });
 
   await ta("a row a Judge adds to a spell is keyed with an underscore and a random id, which no register key matches", async () => {
@@ -1784,12 +1725,9 @@ t("a delete retires a register row's key and nothing else", () => {
 
 {
   // The sheet module reads Foundry globals at import and at its context; this fake supplies what they touch.
-  const prior = { foundry: globalThis.foundry, game: globalThis.game };
   const { default: SpellExtras } = await import("../scripts/magic/spell-extras.mjs");
   const fromSource = Object.getOwnPropertyDescriptor(SpellExtras, "fromSource");
   const getProperty = (o, path) => path.split(".").reduce((v, k) => v?.[k], o);
-  globalThis.foundry = { applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class {} } }, utils: { deepClone: (o) => structuredClone(o), getProperty, randomID: () => "x" } };
-  globalThis.game = { i18n: { format: (key, data) => key + (data?.cite ? ` ${data.cite}` : ""), localize: (key) => key } };
   SpellExtras.fromSource = (data) => ({ toObject: () => data });
   const sheet = await import("../scripts/magic/spell-sheet.mjs");
   const spell = (flag) => ({ uuid: "Item.invented", name: "Invented Spell", flags: { "acks-extras": { spell: flag } } });
@@ -1800,15 +1738,36 @@ t("a delete retires a register row's key and nothing else", () => {
     return view._prepareContext({});
   };
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-  const overview = read("templates/magic/tab-overview.hbs");
+  const overview = ["overview", "kind", "range", "duration", "target", "filters", "save"].map((page) => read(`templates/magic/spell-${page}.hbs`)).join("");
   const durationPartial = read("templates/magic/duration-fields.hbs");
-  try {
+  await holding(globalThis, {
+    foundry: { applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class {} } }, utils: { deepClone: (o) => structuredClone(o), getProperty, randomID: () => "x" } },
+    game: { i18n: { format: (key, data) => key + (data?.cite ? ` ${data.cite}` : ""), localize: (key) => key } },
+  }, () => until(() => {
+    if (fromSource) Object.defineProperty(SpellExtras, "fromSource", fromSource);
+    else delete SpellExtras.fromSource;
+  }, async () => {
     t("the editor's words are the library's own: no key of the old magic editor root remains, and the editor reads one root", () => {
       assert.deepEqual(Object.keys(lang).filter((key) => key.startsWith(["ACKS-MAGIC", "editor", ""].join("."))), []);
       assert.ok(!read("scripts/lib/apps/effect-row-editor.mjs").includes("ACKS-MAGIC"), "the library names no feature's lang root");
       for (const key of ["field.ownSave", "field.gate.status", "attackKind.melee", "endsOn.damage", "bucket.save", "tip.ownSave", "tip.cite", "statusTip", "statusLocked"]) {
         assert.ok(lang[`ACKS-LIB.effectEditor.${key}`], `ACKS-LIB.effectEditor.${key}`);
       }
+    });
+
+    await ta("a built spell is behind its build by what it holds, never by the order its fields were stored in", async () => {
+      const { behindOf } = await import("../scripts/magic/spell-build.mjs");
+      const { WRITTEN, applyBuild, composeSpell } = await import("../scripts/magic/spell-pieces.mjs");
+      const row = (/** @type {string} */ key, /** @type {string} */ part, /** @type {string} */ piece, more = {}) => ({ key, part, piece, label: key, figure: 1, times: part !== "effect", to: "", numbers: "", kind: "", ...more });
+      const build = { school: "blast", bonus: null, rows: [row("hurt", "effect", "damageLevel", { numbers: "1d6", kind: "fire" }), row("two", "target", "creatures", { numbers: "2" }), row("span", "duration", "rounds", { numbers: "2" }), row("far", "range", "feet", { numbers: "60" }), row("half", "save", "saveHalf")] };
+      const bare = { type: "blast", build };
+      const { change } = applyBuild(bare, composeSpell(build), { parts: WRITTEN, school: "blast", ownSave: true });
+      const held = { ...bare, ...change };
+      const turned = Object.fromEntries(["range", "duration"].map((part) => [part, Object.fromEntries(Object.entries(new Map(Object.entries(change)).get(part) ?? {}).toReversed())]));
+      const lines = (/** @type {Parameters<typeof behindOf>[1]} */ of) => behindOf(/** @type {Item.Stored} */ (/** @type {unknown} */ ({ ...spell(of), system: {} })), of, /** @type {Parameters<typeof behindOf>[2]} */ ({ level: null }));
+      foundry.utils.equals = isDeepStrictEqual;
+      assert.deepEqual(lines({ ...held, ...turned }), []);
+      assert.deepEqual(lines({ ...held, range: { ...held.range, value: 30 } }), ["ACKS-MAGIC.build.notWritten"]);
     });
 
     t("the spell store names the spell's page, read when asked, so a blank located figure carries it", () => {
@@ -1881,18 +1840,13 @@ t("a delete retires a register row's key and nothing else", () => {
       assert.equal((await contextOf({})).durations.reversed.show.dice, false, "a spell with no reversed duration shows none of its controls");
       const uses = [...overview.matchAll(/duration-fields\.hbs" durations\.(\w+)/g)].map((m) => m[1]);
       assert.deepEqual(uses, ["main", "reversed"], "one partial serves both");
-      assert.match(overview, /\{\{#if extras\.reversible\}\}\s*<fieldset>\s*<legend>\{\{localize "ACKS-MAGIC\.overview\.reversedDuration"\}\}<\/legend>\s*\{\{> "[^"]*duration-fields\.hbs" durations\.reversed\}\}/, "the reversed block sits inside the reversible gate");
+      assert.match(overview, /\{\{#if extras\.reversible\}\}\s*<fieldset>\s*<legend>\{\{localize "ACKS-MAGIC\.overview\.reversedDuration"\}\}<\/legend>\s*<div class="acks-extras-fields">\s*\{\{> "[^"]*duration-fields\.hbs" durations\.reversed\}\}/, "the reversed block sits inside the reversible gate");
       assert.ok(lang["ACKS-MAGIC.overview.reversedDuration"]);
       for (const name of ["shape", "concentration", "value", "unit", "maxPerLevel", "dice", "plus.value", "plus.unit", "note"]) assert.ok(durationPartial.includes(`name="{{name}}.${name}"`), `the partial submits ${name}`);
       assert.ok(!/\bid=/.test(durationPartial) && !/\bid="(?!\{\{@root\.partId\}\})/.test(overview), "no literal id");
       assert.ok(!overview.includes("{{x}}.duration"), "the main duration's inputs moved into the partial whole");
     });
-  } finally {
-    globalThis.foundry = prior.foundry;
-    globalThis.game = prior.game;
-    if (fromSource) Object.defineProperty(SpellExtras, "fromSource", fromSource);
-    else delete SpellExtras.fromSource;
-  }
+  }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -1938,9 +1892,9 @@ t("a cast is sensed as far back as the hours given, newest first, unless hidden 
     assert.deepEqual([whole.points, whole.level, whole.missing], [15, 3, []]);
   });
 
-  t("a factor may work on one effect of two, and a modifier whose effect is gone works on all", () => {
+  t("a factor may work on one effect of two, and a modifier whose effect is gone on none", () => {
     assert.equal(price([row("effect", 8), row("effect", 6), row("range", 0.5, { to: "effect8" })]).points, 10);
-    assert.equal(price([row("effect", 8), row("effect", 6), row("range", 0.5, { to: "gone" })]).points, 7);
+    assert.equal(price([row("effect", 8), row("effect", 6), row("range", 0.5, { to: "gone" })]).points, 14);
   });
 
   t("half goes to the even whole, and a float's own error is no half", () => {
@@ -2154,7 +2108,7 @@ t("a cast is sensed as far back as the hours given, newest first, unless hidden 
     const touch = does("range", "touch", "0");
     const resisted = does("save", "saveResists");
     const kind = (/** @type {string} */ of) => does("target", "onlyAgainst", "", { kind: of });
-    assert.deepEqual([said(form, one, touch, resisted), said(form, one, touch, does("save", "saveBoon"), does("target", "sizeHuge")), said(form, one, does("range", "self"), does("target", "sizeAny")), said(form, one, does("save", "saveNoneAny"))], [["transform:target:negates:man:"], ["transform:recipient:none:huge:"], ["transform:self:none::"], ["transform:target:none:man:"]]);
+    assert.deepEqual([said(form, one, touch, resisted), said(form, one, touch, does("save", "saveBoon"), does("target", "sizeHuge")), said(form, one, does("range", "self"), does("target", "sizeAny")), said(form, one, does("save", "saveNoneAny"))], [["transform:target:negates:man:will", "transform:recipient:none:man:will"], ["transform:recipient:none:huge:"], ["transform:self:none::"], ["transform:target:none:man:"]]);
     const other = composeSpell(cast(form, one, touch, resisted));
     assert.deepEqual([other.target?.["model"], other.target?.["filters"], other.range?.["shape"], other.save?.category], ["creature", ["living"], "touch", "spell"]);
     assert.deepEqual(composeSpell(cast(form, one, does("target", "undeadToo"))).target?.["filters"], []);
@@ -2241,6 +2195,15 @@ t("a cast is sensed as far back as the hours given, newest first, unless hidden 
     const { groups } = spellStanding({ casting, pools, spells: [{ ...spellRead(item({ bookOnly: ["arcane"] })), name: "Pale Lantern", ref: {} }] });
     assert.deepEqual(groups.map((group) => group.levels.map((level) => level.repertoire.used)), [[0, 0], [0, 1]]);
   });
+  t("a spell known in both forms takes two places of a list that chooses, and one known in either form takes one (RR p. 183)", () => {
+    const pools = casting.map(({ key }) => ({ key, slots: [{ n: 1, max: 1, used: 0 }, { n: 2, max: 1, used: 0 }] }));
+    const used = (/** @type {Record<string, string>} */ forms, reversible = true) => {
+      const spell = item({ known: { forms } });
+      Object.assign(spell.flags["acks-extras"].spell, { reversible });
+      return spellStanding({ casting, pools, spells: [{ ...spellRead(spell), name: "Pale Lantern", ref: {} }] }).groups.map(({ levels }) => levels.map(({ repertoire }) => repertoire.used));
+    };
+    assert.deepEqual([used({}), used({ arcane: "reversed" }), used({ arcane: "both" }), used({ arcane: "both" }, false)], [[[1, 0], [0, 1]], [[1, 0], [0, 1]], [[2, 0], [0, 1]], [[1, 0], [0, 1]]]);
+  });
   t("a list paid for in points takes its level's cost, warns when it is too much, and counts its repertoire by its slot rows", () => {
     const pools = [{ key: "arcane", kind: "points", pool: { max: 5, used: 3 }, grid: [{ n: 1, max: 2 }], costs: { 1: 2, 2: 3 } }];
     const of = (/** @type {number} */ spellLevel) => castCapacity({ pools, tradition: "arcane", spellLevel });
@@ -2267,7 +2230,7 @@ t("a cast is sensed as far back as the hours given, newest first, unless hidden 
   });
   t("a studied list throws as the forgetful do and a prayed one as the disfavored, whichever magic it is (RR p. 181)", () => {
     const by = (/** @type {string} */ key, /** @type {string} */ repertoire, kind = "vancian") => failKindOf({ ...list(key, repertoire), kind }, key);
-    assert.deepEqual([by("divine", "studious"), by("divine", "order"), by("arcane", "studious"), by("divine", ""), by("gnosis", "studious", "gnosis")], ["arcane", "divine", "arcane", "divine", "gnosis"]);
+    assert.deepEqual([by("divine", "studious"), by("divine", "order"), by("arcane", "studious"), by("divine", ""), by("gnosis", "studious", "gnosis"), by("arcane", "inherited")], ["arcane", "divine", "arcane", "divine", "gnosis", null]);
   });
   t("more missed days than the imported figures allow leave the study unmet until it is done, and with none imported nothing does (RR p. 181)", () => {
     const once = studyMarked({ allowed: 2, within: 5 }, "missed", 9);

@@ -21,37 +21,17 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
-import { CountedApplication } from "./app-mock.mjs";
-import { castDeps, sevens } from "./foundry-mock.mjs";
+import { castContext, castDialogWorld, openWindow } from "./cast-dialog-mock.mjs";
+import { castDeps } from "./foundry-mock.mjs";
 
 const hooks = new Map();
 let hookId = 0;
 const notices = [];
-globalThis.Hooks = {
-  on: (name, fn) => (hooks.set(++hookId, { name, fn }), hookId),
-  off: (name, id) => void hooks.delete(id),
-  once() {},
-  callAll() {},
-};
 const fire = (name, ...args) => [...hooks.values()].filter((h) => h.name === name).forEach((h) => h.fn(...args));
-globalThis.ui = { notifications: { warn: (m) => notices.push(m), info() {} } };
-globalThis.foundry = {
-  utils: { escapeHTML: (s) => String(s) },
-  applications: {
-    api: {
-      HandlebarsApplicationMixin: (Base) => class extends Base {},
-      ApplicationV2: CountedApplication,
-    },
-    ux: { DragDrop: { implementation: class { bind() {} } }, TextEditor: { implementation: { getDragEventData: (e) => e.data } } },
-  },
-};
-globalThis.game = {
-  i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key },
-  settings: { get: () => "public" },
-  user: { id: "u1", isGM: false, targets: new Set() },
-};
-globalThis.CONFIG = { ChatMessage: { modes: {} }, statusEffects: [{ id: "afraid", img: "afraid.svg" }] };
-globalThis.Roll = sevens("3 + 4");
+castDialogWorld({
+  notices, statusEffects: [{ id: "afraid", img: "afraid.svg" }], result: "3 + 4",
+  hooks: { on: (name, fn) => (hooks.set(++hookId, { name, fn }), hookId), off: (name, id) => void hooks.delete(id) },
+});
 
 const model = await import("../scripts/magic/apps/cast-dialog-model.mjs");
 const { dialogContext, initialState, answerOf, resolveDrop, resolveActor, addTarget, untarget, effectRow } = model;
@@ -126,21 +106,7 @@ const RUNE_B = { key: "runeB", type: "modifier", target: "damage", appliesTo: "r
 const blade = (id, name, equipped = false) => ({ id, name, type: "weapon", flags: {}, system: { equipped } });
 const holderOf = (uuid, weapons, pick) => ({ uuid, weapons: weapons.map((w) => ({ id: w.id, name: w.name, magic: false })), pick });
 
-const baseCtx = (over = {}) => ({
-  modes: ["normal"],
-  groups: { normal: [] },
-  rows: [DMG],
-  level: { value: 3, source: "class" },
-  targets: [],
-  holders: [],
-  gaps: {},
-  verdicts: { normal: [] },
-  caster: { name: "Testcaster", img: "c.png" },
-  spell: { name: "Testspell" },
-  cite: "p. 9",
-  isGM: false,
-  ...over,
-});
+const baseCtx = (over) => castContext({ rows: [DMG], spell: { name: "Testspell" }, ...over });
 
 t("a declaring's note is in the pinned footer and names the fight and the round; the body holds no declaring line, and a cast that is not declared has no note", () => {
   const declare = baseCtx({ moment: "declare", fight: { state: "scene", scene: "Testyard", round: 2 } });
@@ -323,6 +289,22 @@ t("the bucket's count and rows carry their provenance: n of the cap with the pag
   assert.equal(dialogContext(baseCtx(), {}).bucket.empty, true);
 });
 
+t("a Judge lets a refused target in for this cast alone, and no other seat does", () => {
+  const why = { key: "size", parts: [{ key: "size", value: "huge" }] };
+  const ctx = baseCtx({ isGM: true, targets: [{ uuid: "A", name: "Out" }, { uuid: "B", name: "Partly" }], gatesAt: () => ({ A: { affected: false, why }, B: { affected: true, some: why } }) });
+  const player = { ...ctx, isGM: false };
+  const drawn = (/** @type {object} */ from, /** @type {string[]} */ allowed) => {
+    const { bucket } = /** @type {{bucket: {rows: Array<{off: boolean, allows: boolean, line: string, chips: Array<{gold?: boolean}>}>}}} */ (dialogContext(from, { ...initialState(from), allowed }));
+    assert.ok(bucket.rows.every((r) => r.line.includes("gate.size")), "the reason is on the line either way");
+    return bucket.rows.map((r) => [r.off, r.allows, r.chips.map((c) => c.gold === true)]);
+  };
+  assert.deepEqual(drawn(ctx, []), [[true, true, []], [false, true, [false]]]);
+  assert.deepEqual(drawn(ctx, ["A", "B"]), [[false, true, [true]], [false, true, [true]]]);
+  assert.deepEqual(drawn(player, ["A", "B"]), [[true, false, []], [false, false, [false]]]);
+  const answered = (/** @type {object} */ from) => /** @type {{allowed: string[]}} */ (/** @type {unknown} */ (answerOf(from, { ...initialState(from), allowed: ["A", "gone"] }))).allowed;
+  assert.deepEqual([answered(ctx), answered(player)], [["A"], []]);
+});
+
 /* ------------------------------------------------------------------ */
 /*  The window                                                         */
 /* ------------------------------------------------------------------ */
@@ -334,7 +316,6 @@ const liveCtx = (box, over = {}) => {
 };
 
 await ta("a declaration reopened at the turn starts the window on the declared answer, copied, and the bucket re-read keeps it", async () => {
-  CastDialog.instances.length = 0;
   hooks.clear();
   const initial = { mode: "normal", picks: {}, pickKind: "", items: { A: "w2" }, allocation: { bolt: { A: "2", B: "1" } }, casterLevel: "5", situational: 2, saveMod: true, visibility: "blind", targets: ["A", "B"] };
   const start = initialState(baseCtx({ initial }), { visibility: "public" });
@@ -343,9 +324,7 @@ await ta("a declaration reopened at the turn starts the window on the declared a
   assert.notEqual(start.allocation.bolt, initial.allocation.bolt);
   assert.equal(initialState(baseCtx(), { visibility: "gm" }).visibility, "gm", "no declaration: the fresh answer");
   const box = { uuids: ["A"], reads: 0 };
-  const asked = CastDialog.wait(liveCtx(box, { initial }));
-  await settle(5);
-  const [dialog] = CastDialog.instances;
+  const { asked, dialog } = await openWindow(CastDialog, liveCtx(box, { initial }), 5);
   assert.deepEqual([dialog.last.saves.situational, dialog.last.saves.toggle.checked, dialog.last.footer.visibility.find((v) => v.selected).key], [2, false, "blind"], "the figure and the visibility come back (the toggle waits on an imported figure)");
   assert.equal(dialog.last.bucket.rows[0].pills.find((p) => p.on).id, "w2", "the declared weapon is the one picked");
   box.uuids = ["A", "C"];
@@ -357,12 +336,9 @@ await ta("a declaration reopened at the turn starts the window on the declared a
 });
 
 await ta("the window answers null on close, hooks the seat's own target changes while open, and unhooks on close", async () => {
-  CastDialog.instances.length = 0;
   hooks.clear();
   const box = { uuids: ["A"], reads: 0 };
-  const asked = CastDialog.wait(liveCtx(box));
-  await settle(5);
-  const [dialog] = CastDialog.instances;
+  const { asked, dialog } = await openWindow(CastDialog, liveCtx(box), 5);
   assert.equal(dialog.rendered, 1);
   assert.deepEqual([...hooks.values()].map((h) => h.name), ["targetToken"]);
   fire("targetToken", { id: "other" }, {}, true);
@@ -384,12 +360,9 @@ await ta("the window answers null on close, hooks the seat's own target changes 
 });
 
 await ta("a blocked Player's Cast answers nothing, and Cancel then answers null", async () => {
-  CastDialog.instances.length = 0;
   const box = { uuids: ["A"], reads: 0 };
   const { actions } = CastDialog.DEFAULT_OPTIONS;
-  const stopped = CastDialog.wait(liveCtx(box, { verdictsAt: () => [{ key: "noSlot", severity: "block" }] }));
-  await settle(5);
-  const [blocked] = CastDialog.instances;
+  const { asked: stopped, dialog: blocked } = await openWindow(CastDialog, liveCtx(box, { verdictsAt: () => [{ key: "noSlot", severity: "block" }] }), 5);
   actions.cast.call(blocked, {}, {});
   assert.equal(blocked.closed, false, "a Player with a blocking verdict cannot cast");
   actions.cancel.call(blocked, {}, {});
@@ -397,29 +370,20 @@ await ta("a blocked Player's Cast answers nothing, and Cancel then answers null"
 });
 
 await ta("pressing Cast now answers the state with castNow set and closes the window; a blocked footer answers nothing; Cast answers no castNow", async () => {
-  CastDialog.instances.length = 0;
   const box = { uuids: ["A"], reads: 0 };
   const fight = { state: "scene", scene: "Testyard", round: 2 };
-  const asked = CastDialog.wait(liveCtx(box, { isGM: true, moment: "declare", fight }));
-  await settle(5);
-  const [dialog] = CastDialog.instances;
+  const { asked, dialog } = await openWindow(CastDialog, liveCtx(box, { isGM: true, moment: "declare", fight }), 5);
   const { actions } = CastDialog.DEFAULT_OPTIONS;
   actions.castNow.call(dialog, {}, {});
   const answer = await asked;
   assert.equal(answer.castNow, true);
   assert.equal(dialog.closed, true);
 
-  CastDialog.instances.length = 0;
-  const declared = CastDialog.wait(liveCtx(box, { isGM: true, moment: "declare", fight }));
-  await settle(5);
-  const [second] = CastDialog.instances;
+  const { asked: declared, dialog: second } = await openWindow(CastDialog, liveCtx(box, { isGM: true, moment: "declare", fight }), 5);
   actions.cast.call(second, {}, {});
   assert.equal((await declared).castNow, undefined, "Declare is not a Cast now");
 
-  CastDialog.instances.length = 0;
-  const stopped = CastDialog.wait(liveCtx(box, { isGM: true, moment: "declare", fight, verdictsAt: () => [{ key: "summonRefused", severity: "block", notice: "x" }] }));
-  await settle(5);
-  const [third] = CastDialog.instances;
+  const { asked: stopped, dialog: third } = await openWindow(CastDialog, liveCtx(box, { isGM: true, moment: "declare", fight, verdictsAt: () => [{ key: "summonRefused", severity: "block", notice: "x" }] }), 5);
   actions.castNow.call(third, {}, {});
   assert.equal(third.closed, false, "a block holds Cast now as it holds Declare");
   actions.cancel.call(third, {}, {});
@@ -427,15 +391,12 @@ await ta("pressing Cast now answers the state with castNow set and closes the wi
 });
 
 await ta("the Summon band's controls are read from the page: a new creature drops the typed count, the same creature keeps it, the footer judges the pick before Cast, and the answer carries it", async () => {
-  CastDialog.instances.length = 0;
   hooks.clear();
   const seen = [];
   const creatures = [{ value: "uA", name: "Alpha", amount: 2, source: null, opens: true }, { value: "uB", name: "Beta", amount: 3, source: null, opens: true }];
   const summon = { creatures, shelves: [], at: (pick) => ({ count: pick.count, ceiling: 4, calling: false, refused: null, range: 20 }) };
   const ctx = baseCtx({ summon, verdictsAt: (...args) => (seen.push(args), args[6]?.count > args[6]?.ceiling ? [{ key: "summonCount", severity: "block", max: 4, over: args[6].count - 4 }] : []) });
-  const asked = CastDialog.wait(ctx);
-  await settle(5);
-  const [dialog] = CastDialog.instances;
+  const { asked, dialog } = await openWindow(CastDialog, ctx, 5);
   const fieldsOf = (values) => (selector) => values[/name="(\w+)"/.exec(selector)?.[1]] ?? null;
   dialog.element.querySelector = fieldsOf({ summonRef: { value: "uB" }, summonCount: { value: "9" } });
   const { actions } = CastDialog.DEFAULT_OPTIONS;
@@ -444,10 +405,7 @@ await ta("the Summon band's controls are read from the page: a new creature drop
   assert.deepEqual(seen.at(-1)[6], { count: 3, ceiling: 4, calling: false, refused: null, range: 20 }, "the footer was judged on the pick the page holds");
   assert.deepEqual((await asked).summon, { ref: "uB", count: 3 });
   // The same creature: the typed count is kept, and a count over the ceiling blocks Cast with the verdict in the footer.
-  CastDialog.instances.length = 0;
-  const again = CastDialog.wait(ctx);
-  await settle(5);
-  const [second] = CastDialog.instances;
+  const { asked: again, dialog: second } = await openWindow(CastDialog, ctx, 5);
   second.element.querySelector = fieldsOf({ summonRef: { value: "uA" }, summonCount: { value: "9" } });
   actions.cast.call(second, {}, {});
   assert.equal(second.closed, false, "a Player over the ceiling cannot cast");
@@ -512,6 +470,22 @@ await ta("a pickKind cast narrows its rows to the kind the dialog answered, and 
   const r = runDeps(box, () => ({ mode: "normal", picks: {}, pickKind: "spirit", items: {}, allocation: {} }));
   await castSpellRun(spellOf([RUNE_A, RUNE_B]), () => {}, r.deps);
   assert.deepEqual(r.calls.posts[0].pickKind, { key: "spirit", defaulted: false });
+});
+
+await ta("a cast opens on the form its caster knows, and one they don't know warns a player without a stop and is told on the card", async () => {
+  /** @type {(mode: string, forms: string[] | null) => Promise<unknown[]>} */
+  const run = async (mode, forms) => {
+    let opens = "";
+    const r = /** @type {{calls: {posts: {lines: string[]}[]}, deps: {read: () => Promise<object>}}} */ (/** @type {unknown} */ (runDeps({ tokens: [tokenOf("Ant", 1)] }, (/** @type {{modes: [string]}} */ { modes }) => {
+      [opens] = modes;
+      return { mode, picks: {}, items: {}, allocation: {}, saveMod: false };
+    })));
+    const read = async () => ({ ...await r.deps.read(), forms });
+    const spell = /** @type {never} */ (spellOf([SMASH, { ...SMASH, key: "turned", reversed: true }]));
+    const { ok } = /** @type {{ok: boolean}} */ (await castSpellRun(spell, async () => undefined, { ...r.deps, read }));
+    return [ok, opens, r.calls.posts[0]?.lines.filter((line) => line.includes(".form."))];
+  };
+  assert.deepEqual([await run("normal", ["reversed"]), await run("reversed", ["reversed"]), await run("reversed", null)], [[true, "reversed", [`ACKS-MAGIC.cast.form.normal|${JSON.stringify({ name: "Caster", spell: "Testsmash" })}`]], [true, "reversed", []], [true, "normal", []]]);
 });
 
 console.log(`\n${n} cast dialog tests passed`);

@@ -16,23 +16,12 @@ import {
   LINKED_ROLES, RECIPE_TEXT, addPart, editorRows, handCount, linkChanges, mountBeastLink, parseCount, readCopyAt,
   recipeAt, recipeTarget, recipeUpdate, resetAll, resetPart, samePart, savePart, sentenceMarks, shapePart, storedParagraphs, validatePart,
 } from "../scripts/monsters/recipe-editor-logic.mjs";
-import { CELLS, COMBAT, ECOLOGY, invented } from "./importer/recipe-mock.mjs";
+import { CELLS, COMBAT, ECOLOGY, invented, storedPart as part } from "./importer/recipe-mock.mjs";
 import { bookText } from "../scripts/importer/prose.mjs";
 import { REGISTER_ORIGIN } from "../scripts/lib/magic-vocab.mjs";
 import { queue as t, runQueued } from "./suite.mjs";
 
 Object.assign(globalThis, { game: { i18n: { localize: listWord } } });
-
-/** A part in the stored shape, as the import writes it. */
-const part = (key, role, over = {}) => ({
-  key, origin: REGISTER_ORIGIN, label: over.label ?? key, role,
-  source: { uuid: "", templateCell: "", stat: "", name: "", ...over.source },
-  count: { dice: "", literal: null, ratioOf: "", percent: null, round: "", perUnit: "", forEvery: null, ...over.count },
-  chance: over.chance ?? null,
-  when: { state: "", place: "", units: [], ...over.when },
-  branch: { group: "", band: "" },
-  moraleWhileAlive: over.moraleWhileAlive ?? null, fixedHp: over.fixedHp ?? null, cite: over.cite ?? "XX p. 1", basis: over.basis ?? "page",
-});
 
 const IMPORT = [
   part("size-wilderness-lair", "unit", { label: "hold", source: { name: "band" }, count: { dice: "1d10" }, when: { state: "lair", place: "wilderness", units: ["hold"] } }),

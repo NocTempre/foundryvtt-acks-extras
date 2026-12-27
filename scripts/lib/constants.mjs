@@ -5,6 +5,9 @@ export const MODULE_ID = "acks-extras";
 /** The picture the importer gives an item it mints with no picture of its own; a surface that draws an item reads it as "no picture". */
 export const MINTED_ITEM_IMG = "icons/containers/bags/sack-leather-tan.webp";
 
+/** The picture an abstract actor is made with when its maker names none, by type: core's own. A window reads it as "no picture". */
+export const MADE_WITH_IMG = Object.freeze({ [`${MODULE_ID}.faction`]: "icons/svg/hanging-sign.svg", [`${MODULE_ID}.location`]: "icons/svg/house.svg" });
+
 /** Core's item bag icon, by path: the picture a row that draws an item shows where the item has none of its own (or wears the minted one). */
 export const ITEM_BAG_IMG = "icons/svg/item-bag.svg";
 
@@ -194,6 +197,12 @@ export const TURN_BEGAN_HOOK = `${NAMESPACE}.turnBegan`;
  * lifted when it fires.
  */
 export const TURN_ENDED_HOOK = `${NAMESPACE}.turnEnded`;
+
+/**
+ * Fired with `(combat, {round})` on the primary GM's client when a fight's round
+ * `round` is over: after the last turn's end, before the next round's first turn.
+ */
+export const ROUND_ENDED_HOOK = `${NAMESPACE}.roundEnded`;
 
 /**
  * Fired with `{summonerUuid, sceneId, tokenIds}` once a summoning's tokens are

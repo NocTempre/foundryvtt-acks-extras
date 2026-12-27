@@ -1,0 +1,16 @@
+{
+  "_id": "acksFldUpkeep000",
+  "_key": "!folders!acksFldUpkeep000",
+  "name": "Settings and Upkeep",
+  "type": "Macro",
+  "sorting": "a",
+  "folder": "acks420ff1a0388a",
+  "color": null,
+  "sort": 900,
+  "flags": {},
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  }
+}

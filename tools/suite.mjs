@@ -121,13 +121,36 @@ export function sameAs(got, want, label) {
 }
 
 /**
+ * Checks that a promise is refused, for the reason given.
+ * @param {() => Promise<unknown>} run
+ * @param {RegExp | ((error: Error & {kind?: string, status?: number}) => boolean)} [why]
+ */
+export async function refuses(run, why) {
+  await (why ? assert.rejects(run, why) : assert.rejects(run));
+  passed++;
+}
+
+/**
+ * Checks that a call throws, for the reason given.
+ * @param {() => unknown} run
+ * @param {RegExp} why
+ */
+export function throwsAs(run, why) {
+  assert.throws(run, why);
+  passed++;
+}
+
+/**
  * `holds` for a suite that lists every fault before it ends.
  * @param {string} label
  * @param {unknown} value
  * @param {unknown} [detail]
  */
 export function softHolds(label, value, detail = "") {
-  if (value) return;
+  if (value) {
+    passed++;
+    return;
+  }
   console.error(`FAIL ${label}${detail ? ` — ${told(detail)}` : ""}`);
   failed++;
 }
@@ -140,7 +163,10 @@ export function softHolds(label, value, detail = "") {
  */
 export function softSame(label, got, want) {
   const [g, w] = [JSON.stringify(got), JSON.stringify(want)];
-  if (g === w) return;
+  if (g === w) {
+    passed++;
+    return;
+  }
   console.error(`FAIL ${label}\n  got:  ${g}\n  want: ${w}`);
   failed++;
 }
@@ -222,3 +248,62 @@ export const collecting = (results) => (name, body) => {
   results.push(problems.length === 0);
   console.log(problems.length ? `FAIL ${name}\n  ${problems.join("\n  ")}` : `ok   ${name}`);
 };
+
+/**
+ * Runs `run` and then `after`, once a promise it answers has ended, whether or not it threw.
+ * @param {() => unknown} after
+ * @param {() => unknown} run
+ * @returns {unknown} what `run` answers
+ */
+export function until(after, run) {
+  let waits = false;
+  try {
+    const answer = run();
+    waits = answer instanceof Promise;
+    return answer instanceof Promise ? answer.finally(after) : answer;
+  } finally {
+    if (!waits) after();
+  }
+}
+
+/**
+ * Runs `run` while `target` holds `values`, then gives back what stood there: a key that was not there goes again.
+ * @param {unknown} target
+ * @param {Record<string, unknown>} values
+ * @param {() => unknown} run
+ * @returns {unknown} what `run` answers
+ */
+export function holding(target, values, run) {
+  const holder = /** @type {object} */ (target);
+  const held = Object.keys(values).map((key) => ({ key, was: Object.getOwnPropertyDescriptor(holder, key) }));
+  Object.assign(holder, values);
+  return until(() => {
+    for (const { key, was } of held) {
+      if (was) Object.defineProperty(holder, key, was);
+      else Reflect.deleteProperty(holder, key);
+    }
+  }, run);
+}
+
+/**
+ * Puts the globals of `prior` back, one that was not there gone again.
+ * @param {Record<string, unknown>} prior
+ */
+export function putBack(prior) {
+  for (const [key, value] of Object.entries(prior)) {
+    if (value === undefined) Reflect.deleteProperty(globalThis, key);
+    else Reflect.set(globalThis, key, value);
+  }
+}
+
+/**
+ * Runs `run` and keeps the warnings it writes to the console.
+ * @template T
+ * @param {() => T | Promise<T>} run
+ */
+export async function warnedOf(run) {
+  /** @type {unknown[][]} */
+  const warned = [];
+  const value = /** @type {T} */ (await holding(console, { warn: (/** @type {unknown[]} */ ...args) => warned.push(args) }, run));
+  return { value, warned };
+}

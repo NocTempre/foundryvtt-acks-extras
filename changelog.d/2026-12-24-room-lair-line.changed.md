@@ -1,1 +1,0 @@
-- A lair's roll now writes a hidden line on its place (Actors tab → the place → Contents tab → Who is here) instead of making an encounter group. The Lair section is gone, and a group an earlier roll made stays as it was.

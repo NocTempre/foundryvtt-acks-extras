@@ -1,15 +1,13 @@
 /** The register rules between an adventure's rows, fed invented rows. No PDFs, no Foundry. */
-import assert from "node:assert";
 import {
   KEY_NUMBER, bareKey, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, replacementProblems, rowMetaProblems, sceneLinkProblems,
   scenePartProblems, siteProblems, spaceKeyed, spaceProblems,
 } from "./register-rules.mjs";
 import { staleProblems } from "./cookbook-inputs.mjs";
+import { holds as check, passed as pass, same } from "../suite.mjs";
 
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
-const none = (label, problems) => { assert.deepEqual(problems, [], `${label}: ${problems.join(" / ")}`); pass++; };
-const flags = (label, problems, re) => { assert.ok(problems.some((p) => re.test(p)), `${label}: got ${JSON.stringify(problems)}`); pass++; };
+const none = (label, problems) => { same(`${label}: ${problems.join(" / ")}`, problems, []); };
+const flags = (label, problems, re) => { check(label, problems.some((p) => re.test(p)), problems); };
 /** @type {(...rows: import("./register-rules.mjs").Row[]) => Map<string, import("./register-rules.mjs").Row>} */
 const rowsOf = (...rows) => new Map(rows.map((r) => [r.id, r]));
 const loc = (id, extra = {}) => ({ id, book: id.split(".", 1)[0], kind: "kind.location", name: "x", anchor: { hash: "abc" }, ...extra });
@@ -114,6 +112,7 @@ flags("a pair with a missing row", pairProblems(rowsOf(earlier({ sameAs: "ax3.si
 flags("a pair with a row of another kind", pairProblems(rowsOf({ ...later, kind: "kind.npc" }, earlier({ sameAs: "ax3.site27", unique: [] }))), /another kind/);
 flags("a pair with a place of another role", pairProblems(rowsOf({ ...later, meta: { role: "gate" } }, earlier({ sameAs: "ax3.site27", unique: [] }))), /another role/);
 flags("a pair onto a market's site", pairProblems(rowsOf({ ...later, meta: { market: "mkt20" } }, earlier({ sameAs: "ax3.site27", unique: [] }))), /builds no place to pair/);
+none("a pair onto a later book's market", pairProblems(rowsOf({ id: "ax3.mkt9", book: "ax3", kind: "kind.marketRecord", meta: { market: "mkt9" } }, earlier({ sameAs: "ax3.mkt9", unique: [1] }))));
 flags("a pair onto an adventure's site", pairProblems(rowsOf({ ...later, meta: { place: "adventure" } }, earlier({ sameAs: "ax3.site27", unique: [] }))), /builds no place to pair/);
 flags("a pair from a market's site", pairProblems(rowsOf(later, earlier({ sameAs: "ax3.site27", unique: [], market: "mkt1" }))), /builds no place to pair/);
 flags("a pair from a person", pairProblems(rowsOf(later, { ...earlier({ sameAs: "ax3.site27", unique: [] }), kind: "kind.npc" })), /location row only/);

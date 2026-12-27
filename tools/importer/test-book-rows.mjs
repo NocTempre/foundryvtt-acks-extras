@@ -9,22 +9,12 @@
  * figure in it by value. It also checks that every lang key the tab names
  * exists. Every book and file name in it is invented.
  */
-import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { BookHandle } from "../../scripts/importer/book-handle.mjs";
 import { ParsedBooks, PARSE_STAMP } from "../../scripts/importer/parsed-book.mjs";
 import { foldSummaryHtml, readerOf, shelfRowHtml, shelfRowView } from "../../scripts/importer/book-rows.mjs";
 import { tally, textState } from "../../scripts/importer/book-text.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
-const same = (label, a, b) => {
-  assert.deepStrictEqual(a, b, label);
-  pass++;
-};
+import { holds as ok, passed as pass, refuses, same } from "../suite.mjs";
 
 /** A string stub: the key, and the data it was given as `key{a=1|b=2}`. */
 const L = (key, data) => (data ? `${key}{${Object.entries(data).map(([k, v]) => `${k}=${v}`).join("|")}}` : key);
@@ -231,8 +221,7 @@ const html = (view) => shelfRowHtml(view, { esc, L });
     parsed,
     fetchImpl: async () => ({ ok: true, status: 200, headers: { get: (k) => (k === "content-length" ? "5000" : null) } }),
   });
-  await assert.rejects(() => handle.getPage(1));
-  pass++;
+  await refuses(() => handle.getPage(1));
   const v = row({ status: textState({ parsed, bookId: "one", refusal: handle.refusal }) });
   ok("a HEAD that answers another size draws Refused with both sizes", v.state === "refused" && v.chip.tip.includes("length=5,000") && v.chip.tip.includes("bytes=4,096"), v.chip.tip);
 }

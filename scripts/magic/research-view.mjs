@@ -25,6 +25,7 @@ import { fillsRepertoire, isStudy, STUDY, treatisePast } from "./research-study.
  *   placesOf?: (project: Project) => Places | null,
  *   castsTo?: (project: Project) => number | null,
  *   prays?: (project: Project) => boolean,
+ *   born?: (project: Project) => boolean,
  *   alignmentOf?: (uuid: string) => string,
  *   replaceable?: (project: Project) => unknown[],
  *   orderBars?: (project: Project) => string,
@@ -73,8 +74,10 @@ const STUDIOUS_KINDS = Object.freeze(["spell", "copy", "practice"]);
 function standingOf(project, reads, loc) {
   const { kind, researcher, assistants, credited } = project;
   const owed = materialOwed(project);
+  const studious = STUDIOUS_KINDS.includes(kind) || assistants.length > 0;
   return [
-    [(STUDIOUS_KINDS.includes(kind) || assistants.length > 0) && reads.prays?.(project) === true, "prayerful", { cite: loc("cite.prayerful") }],
+    [studious && reads.born?.(project) === true, "born", { cite: loc("cite.born") }],
+    [studious && reads.prays?.(project) === true, "prayerful", { cite: loc("cite.prayerful") }],
     [kind === "necromancy" && !["", "chaotic"].includes(reads.alignmentOf?.(researcher) ?? ""), "notChaotic", { cite: loc("cite.necromancy") }],
     [owed > 0 && credited.length > 0, "materialUnpaid", { gp: gpText(owed) }],
   ];

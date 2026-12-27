@@ -19,7 +19,7 @@ const SPEAKS_ALONE = Object.freeze(["modifier", "conditionGrant", "conditionRemo
 /** How each form of summoning says who comes. */
 const SUMMONED = Object.freeze({ calling: "mech.calls", conjuration: "mech.conjures" });
 
-/** @typedef {NonNullable<Parameters<typeof valueText>[0]> & {every?: number | null}} Figure */
+/** @typedef {Exclude<Parameters<typeof valueText>[0], number | null | undefined> & {every?: number | null}} Figure */
 /** @typedef {{type: string, note?: string, condition?: string, restriction?: string, mode?: string, roll?: string, value?: unknown, max?: unknown, hdCap?: unknown, maxHd?: boolean, amount?: number | null, control?: string, summonFormat?: string, ref?: string, recur?: string, recurSave?: string, saveEffect?: string, attackKinds?: Iterable<string>, vsKinds?: Iterable<string>}} HeadedRow the fields of an effect row its heading reads */
 /** @typedef {(key: string, data?: object) => string} Say the sheet's lang reader, `ACKS-MAGIC.<key>` */
 /** @typedef {{say: Say, nameOf?: ((ref: string) => string | null) | undefined, scopeText?: ((row: object) => string) | undefined}} Lookups `nameOf` a summon row's creature, `scopeText` whom a row's effect is held to */

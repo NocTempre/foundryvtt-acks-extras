@@ -305,8 +305,8 @@ export function henchmanMonthlyWage(hd) {
  *
  * `auto` pre-fills a field from the actor/target. Sources resolved in
  * actor-data.mjs: "cha", "targetWill", "alignment", "levelGap", "age",
- * "socialRank", "targetMorale", "prof:<name>", "bribeFee". `alignment` and
- * `levelGap` answer a direction (1, -1 or 0): a `select` maps it to a rung
+ * "socialRank", "targetMorale", "lair", "prof:<name>", "bribeFee". `alignment`,
+ * `lair` and `levelGap` answer a direction (1, -1 or 0): a `select` maps it to a rung
  * through `autoRung`, a `signed` row to a figure through `autoFigures`, and
  * `autoThreshold` names the table key holding the gap a level difference
  * must meet. All `label`/`group`/option `label` values are localization keys.
@@ -348,6 +348,9 @@ const BRIBE_TABLE = Object.freeze({ table: "bribeTiers", cite: "RR 287" });
 
 /** `autoRung` / `autoFigures` direction keys: the character ahead, the target ahead. */
 const DIRECTION = { ahead: "1", behind: "-1" };
+
+/** What the lair row is on either tone: filled by whose lair it is (`lib/in-lair.mjs`), and by neither where both are at home. */
+const LAIR_ROW = { auto: "lair", autoRung: { [DIRECTION.ahead]: "lairChar", [DIRECTION.behind]: "lairTarget" }, rungs: LAIR_RUNGS };
 
 /**
  * Where each tone page's printed figures are read from: the `influence`
@@ -393,7 +396,7 @@ export const INFLUENCE_MODIFIERS = Object.freeze({
             { rung: "alignMismatch", figure: "alignMismatch", label: "ACKS-INFLUENCE.opt.alignMismatch" },
           ],
         },
-        { key: "lair", type: "select", label: "ACKS-INFLUENCE.mod.diplomacy.lair", rungs: LAIR_RUNGS },
+        { key: "lair", type: "select", label: "ACKS-INFLUENCE.mod.diplomacy.lair", ...LAIR_ROW },
       ],
     },
     {
@@ -443,7 +446,7 @@ export const INFLUENCE_MODIFIERS = Object.freeze({
             { rung: "outnumberTarget3", figure: "outnumberTarget3", label: "ACKS-INFLUENCE.opt.outTgt", n: 3 },
           ],
         },
-        { key: "lair", type: "select", label: "ACKS-INFLUENCE.mod.intimidation.lair", rungs: LAIR_RUNGS },
+        { key: "lair", type: "select", label: "ACKS-INFLUENCE.mod.intimidation.lair", ...LAIR_ROW },
       ],
     },
     {
@@ -626,6 +629,8 @@ export const EXTERNAL_MODES = Object.freeze({
   hiring: {
     label: "ACKS-INFLUENCE.mode.hiring.title",
     secret: false,
+    // The opener applies one answer, so its page closes on it.
+    oneAnswer: true,
     // RR 162's hiring offer IS a reaction roll, so reaction-family effects apply.
     family: ROLL_FAMILY.REACTION,
     // Structure only: the result edges and both penalties are the page's, and

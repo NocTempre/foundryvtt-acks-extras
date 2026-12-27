@@ -12,7 +12,7 @@
  * Usage: node tools/test-item-use.mjs
  */
 import assert from "node:assert/strict";
-import { passed, testAsync as t } from "./suite.mjs";
+import { holding, passed, testAsync as t, until } from "./suite.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 globalThis.foundry = { utils: { randomID: () => "rid" }, data: {} };
@@ -64,22 +64,17 @@ const claimed = [];
 /** Stand the globals in, install on a fresh class, run `fn(FakeItem)`, and put everything back. */
 const run = async (fn) => {
   const FakeItem = makeItemClass();
-  const prior = { CONFIG: globalThis.CONFIG, libWrapper: globalThis.libWrapper };
-  globalThis.CONFIG = { Item: { documentClass: FakeItem } };
-  globalThis.libWrapper = libWrapper;
   console.error = (...args) => logged.push(args.map(String).join(" "));
-  try {
-    spellSeam.installSpellUsePatch();
-    seam.installItemUsePatch();
-    await fn(FakeItem);
-  } finally {
+  await holding(globalThis, { CONFIG: { Item: { documentClass: FakeItem } }, libWrapper }, () => until(() => {
     console.error = priorError;
     for (const key of claimed.splice(0)) seam.removeItemUseClaimant(key);
     seam.removeItemUseClaimant("itemRun");
     spellSeam.removeSpellUseClaimant("probe");
-    globalThis.CONFIG = prior.CONFIG;
-    globalThis.libWrapper = prior.libWrapper;
-  }
+  }, async () => {
+    spellSeam.installSpellUsePatch();
+    seam.installItemUsePatch();
+    await fn(FakeItem);
+  }));
 };
 const claimant = (key, spec) => {
   claimed.push(key);
@@ -177,20 +172,15 @@ await t("a second install on one class adds no second layer, and a claimant need
 
 await t("without libWrapper the method is wrapped directly", async () => {
   const FakeItem = makeItemClass();
-  const prior = { CONFIG: globalThis.CONFIG, libWrapper: globalThis.libWrapper };
-  globalThis.CONFIG = { Item: { documentClass: FakeItem } };
-  delete globalThis.libWrapper;
-  try {
+  await holding(globalThis, { CONFIG: { Item: { documentClass: FakeItem } }, libWrapper: undefined }, () => until(() => {
+    for (const key of claimed.splice(0)) seam.removeItemUseClaimant(key);
+  }, async () => {
     seam.installItemUsePatch();
     const ran = [];
     claimant("x", { run: async () => ran.push(1) });
     await new FakeItem().use({});
     assert.deepEqual(ran, [1]);
-  } finally {
-    for (const key of claimed.splice(0)) seam.removeItemUseClaimant(key);
-    globalThis.CONFIG = prior.CONFIG;
-    globalThis.libWrapper = prior.libWrapper;
-  }
+  }));
 });
 
 /* --- the carrier's claim --- */
@@ -261,21 +251,12 @@ await t("a claimant's system call that is not awaited is still waited for, and a
     assert.deepEqual(item.spellRuns, [{ n: 1 }], "the use finishes before the seam returns");
   });
   const warned = [];
-  const priorWarn = console.warn;
-  const prior = { CONFIG: globalThis.CONFIG, libWrapper: globalThis.libWrapper };
   class NoUse {}
-  globalThis.CONFIG = { Item: { documentClass: NoUse } };
-  delete globalThis.libWrapper;
-  console.warn = (...args) => warned.push(args.map(String).join(" "));
-  try {
+  holding(globalThis, { CONFIG: { Item: { documentClass: NoUse } }, libWrapper: undefined }, () => holding(console, { warn: (...args) => warned.push(args.map(String).join(" ")) }, () => {
     seam.installItemUsePatch();
     assert.equal(typeof NoUse.prototype.use, "undefined", "nothing is invented to wrap");
     assert.equal(warned.length, 1);
-  } finally {
-    console.warn = priorWarn;
-    globalThis.CONFIG = prior.CONFIG;
-    globalThis.libWrapper = prior.libWrapper;
-  }
+  }));
 });
 
 await t("the carrier's claimant is the one named itemRun and runs the use through its kind's runner", async () => {
@@ -286,17 +267,14 @@ await t("the carrier's claimant is the one named itemRun and runs the use throug
     const flagged = new FakeItem("item", activation("once"));
     flagged.uuid = "I.1";
     flagged.actor = { testUserPermission: () => true, getActiveTokens: () => [{ uuid: "T.1" }] };
-    const priorLookup = globalThis.fromUuidSync;
-    globalThis.fromUuidSync = () => flagged;
-    try {
+    await holding(globalThis, { fromUuidSync: () => flagged }, () => until(() => {
+      itemRun.registerActivationRunner("once", null);
+    }, async () => {
       await flagged.use({});
       assert.deepEqual(ran, ["I.1"], "the runner of the item's kind");
       assert.equal(flagged.systemRuns.length, 0);
       assert.equal(seam.removeItemUseClaimant("itemRun"), true, "registered under its own key");
-    } finally {
-      globalThis.fromUuidSync = priorLookup;
-      itemRun.registerActivationRunner("once", null);
-    }
+    }));
   });
 });
 

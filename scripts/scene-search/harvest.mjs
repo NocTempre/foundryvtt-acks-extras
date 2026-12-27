@@ -12,6 +12,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { abilitiesNamed } from "../lib/capabilities.mjs";
+import { venomOn } from "../equipment/item-sheet/poison-fields.mjs";
 import { creatureOf } from "../monsters/body-facts.mjs";
 import { componentBar } from "../lib/body-worth.mjs";
 import { HARVEST_DOC, bodyTables, harvestFigures } from "../lib/harvest.mjs";
@@ -33,7 +34,7 @@ import { plateNamesOf, readWorld, writeEntryState, writeSession } from "./sessio
 /** @typedef {import("./constants.mjs").SceneParty} SceneParty */
 /** @typedef {import("./constants.mjs").Answer} Answer */
 /** @typedef {import("./harvest-logic.mjs").Part} Part */
-/** @typedef {{id: string, name: string, flags?: Record<string, {spoil?: boolean, poison?: unknown, bodyPart?: import("../lib/body-worth.mjs").BodyPart}|undefined>, system?: {cost?: number, weight6?: number}}} BodyItem */
+/** @typedef {{id: string, name: string, type?: string, flags?: Record<string, {spoil?: boolean, poison?: unknown, bodyPart?: import("../lib/body-worth.mjs").BodyPart}|undefined>, system?: {cost?: number, weight6?: number}}} BodyItem */
 /** @typedef {{uuid: string, isToken: boolean, flags?: Record<string, {extras?: {types?: string[]}}|undefined>, items: {contents: BodyItem[]}}} BodyActor */
 /** @typedef {{id: string|null, name: string, items: {contents: Array<{name: string}>}}} Harvester  A member of the party. */
 /** @typedef {(pile: unknown, only: {cardIds: string[]}) => Promise<number>} TakeOff */
@@ -204,11 +205,12 @@ async function bankTaken({ formation, world, entry, actor, partId, truths, owner
 /** The key a body's drawn venom is marked taken under, beside its parts' item ids. */
 const VENOM_PART = "venom";
 
-/** The attack of a body that carries its venom, while no one has drawn it. */
+/** A body and the venom it carries, while no one has drawn it. */
 export function venomOf(/** @type {SceneEntry} */ entry) {
   const actor = /** @type {BodyActor|null} */ (entry.source === "body" ? bodyActorOf(entry.ref, fromUuidSync) : null);
-  const attack = editsOf(entry)[VENOM_PART]?.done === true ? undefined : actor?.items.contents.find((item) => item.flags?.[MODULE_ID]?.poison !== undefined);
-  return actor && attack ? { actor, attack } : null;
+  if (!actor || editsOf(entry)[VENOM_PART]?.done === true) return null;
+  const poison = actor.items.contents.map((item) => venomOn(item)).find(Boolean);
+  return poison ? { actor, poison } : null;
 }
 
 /**

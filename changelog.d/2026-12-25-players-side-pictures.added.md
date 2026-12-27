@@ -1,1 +1,0 @@
-- The players' side of the Judge's screen offers the general pictures of your imported books beside the cover and a file of your own (Judge's window → bottom edge → Raise the screen → What the players see).

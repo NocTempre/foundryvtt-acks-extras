@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * A carried item's effect rows on its item sheet: one group at the end of the
- * Details tab listing `itemRun.rows`, with Add row, and Edit and Delete on a
+ * Powers page listing `itemRun.rows`, with Add row, and Edit and Delete on a
  * row. The list and its row editor are the ability sheet's Mechanics-tab list
  * put into a sheet this module does not own, the way the monster annotations
  * put a group into a monster's item sheet (`monsters/item-annotations.mjs`).

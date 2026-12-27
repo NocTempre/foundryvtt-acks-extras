@@ -22,7 +22,8 @@ import { giftedOf, readCreationTables } from "./research-aftermath.mjs";
 import { readResearchTables } from "./research-tables.mjs";
 import { daysText, linksFor } from "./research-lists.mjs";
 import { readResearchFigures } from "./research-figures.mjs";
-import { aidsOf, intBonusOf, levelOf, scribeRanksOf } from "./research-people.mjs";
+import { aidsOf, intBonusOf, itemKindOf, levelOf, scribeRanksOf } from "./research-people.mjs";
+import { barOfProject } from "./studied-list.mjs";
 import { isStudy } from "./research-study.mjs";
 import { automationOn } from "../lib/automations.mjs";
 import { commandOps, magicSets } from "./rules.mjs";
@@ -108,6 +109,7 @@ export const liveDeps = () => ({
   groundOf,
   aidsOf,
   scribeRanksOf,
+  barOf: (/** @type {Parameters<typeof barOfProject>[0] & {subject: {uuid: string}}} */ project) => barOfProject(project, itemKindOf(project.subject.uuid)),
   readerOf,
   worksCosts: () => automationOn("automateResearchCosts"),
   giftedOf,

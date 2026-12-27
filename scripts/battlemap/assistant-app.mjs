@@ -18,7 +18,7 @@ import { FAIR_PX, boxSpan, feetPerSquare, hexSizeFromBox, pixelsPerUnit, roundSu
 import { bakeCorrectedBackground, solveGridCalibration, solveHexCalibration, solveScaleOnly, writeSetup } from "./apply.mjs";
 import { expeditionScaleOf, planSetup, resolveCellWorth } from "./setup-plan.mjs";
 import { sceneCountry, sceneSetup, systemCalledFor, writeSceneSetup, writeSceneSystem } from "./scene-setup.mjs";
-import { sceneHasDistrict } from "../formation/district-find.mjs";
+import { sceneHasDistrict, sceneHasMarket } from "../formation/district-find.mjs";
 import { autoScaleEnabled, rescaleSceneTokens, applyFootprintToSelected, resetSelectedFootprints, unsizedTokenReport } from "./token-scale.mjs";
 import { backgroundTexture } from "./scene-image.mjs";
 import { sizeChips } from "./footprint.mjs";
@@ -28,6 +28,7 @@ import { sizeCite } from "../monsters/sizes.mjs";
 import { climateLabelFor, layerLabelFor, paintableValues } from "./terrain-paint.mjs";
 import { DISTANCE_UNITS, isExpeditionScale, sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { CLIMATES } from "../formation/weather.mjs";
+import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
@@ -143,15 +144,28 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
   };
 
   /**
-   * Two parts, because a part must render exactly ONE root element and the
-   * pinned footer has to be a SIBLING of the scrolling body — the app element
-   * is the flex column that holds one down while the other scrolls. The body's
-   * root IS the scroller, so its retention names the root (`""`): a selector
-   * would search only its descendants and never fire.
+   * A part must render exactly ONE root element, so the tab strip, the pages
+   * and the pinned footer are siblings in the app's flex column. The list of
+   * samples is what scrolls.
    */
   static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/battlemap/assistant-body.hbs`, scrollable: [""] },
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
+    body: { template: `modules/${MODULE_ID}/templates/battlemap/assistant-body.hbs`, scrollable: [".acks-extras-page__list"] },
     foot: { template: `modules/${MODULE_ID}/templates/battlemap/assistant-foot.hbs` },
+  };
+
+  /** @override */
+  static TABS = {
+    primary: {
+      tabs: [
+        { id: "grid", icon: "fa-solid fa-border-all" },
+        { id: "scale", icon: "fa-solid fa-ruler" },
+        { id: "scene", icon: "fa-solid fa-map" },
+        { id: "tokens", icon: "fa-solid fa-chess-pawn" },
+      ],
+      initial: "grid",
+      labelPrefix: `${LANG_PREFIX}.tab`,
+    },
   };
 
   /**
@@ -215,6 +229,9 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
 
   /** Unsubscribes this window from the session; held while it is open. */
   #unsubscribe = null;
+
+  /** The mode armed at the last draw, or "". */
+  #armed = "";
 
   /**
    * The scene default country just chosen and not yet written back: the
@@ -396,6 +413,10 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
     // armed while the window draws is drawn after. Held only while the window is
     // open: a listener over a closed one would re-open it on a toolbar press.
     this.#unsubscribe ??= session.subscribe(() => this.render());
+    // What is armed, and the way to stop it, stand on Grid.
+    const armed = String(this.captureMode ?? "");
+    if (armed && armed !== this.#armed) this.tabGroups["primary"] = "grid";
+    this.#armed = armed;
     const base = await super._prepareContext(options);
     const fit = this.fit;
     this.overlay.redraw(fit);
@@ -442,6 +463,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
 
     return {
       ...base,
+      tabs: this._prepareTabs("primary"),
       scene,
       // What this scene is being set up AS. Everything below reads differently
       // under each answer, so it leads the panel.
@@ -488,6 +510,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
       // A hex row carries One hex where the Judge can still say it: on a box
       // the fit left out as not one hex, on one already ticked, and on every
       // box while the fit finds none.
+      hasRows: this.samples.squares.length > 0 || this.samples.corners.length > 0 || Boolean(this.samples.scale),
       boxRows: this.samples.squares.map((r, i) => ({
         index: i,
         number: i + 1,
@@ -704,16 +727,18 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
 
   /** The planner's answer over this render's samples, fit, scene and solve. */
   #plan({ fit, scene, hasBackground, solved }) {
-    const grid = scene?.grid;
+    const grid = /** @type {Partial<Record<"type" | "size" | "distance", number>> & {units?: string} | undefined} */ (scene?.grid);
     const record = sceneSetup(scene);
     const solution = solved?.ok ? solved.solution : null;
     // The row is the system a party takes where none is declared: the select
     // writes the declaration as it changes, so Apply leaves it as it is and
-    // only the scale and the districts can move what the scene calls for.
+    // only the scale and the grid can move what the scene calls for.
     const sceneScale = { distance: grid?.distance, units: grid?.units };
     const districts = sceneHasDistrict(scene);
     const expeditionScale = expeditionScaleOf({ distance: solution?.distance, units: session.units, scene: sceneScale });
-    const called = (expedition) => systemCalledFor({ declared: record.mapSystem, expedition, districts }).system;
+    const market = sceneHasMarket(scene);
+    const declared = record.mapSystem;
+    const called = (/** @type {boolean} */ expedition, /** @type {boolean} */ squares) => systemCalledFor({ declared, expedition, districts, market, squares }).system;
     return planSetup({
       family: this.family,
       samples: {
@@ -738,7 +763,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
       },
       solution,
       expeditionScale,
-      travelSystem: { before: called(expeditionScaleOf({ scene: sceneScale })), after: called(expeditionScale) },
+      travelSystem: { before: called(expeditionScaleOf({ scene: sceneScale }), grid?.type === GRID_TYPE.SQUARE), after: called(expeditionScale, this.family === "square") },
     });
   }
 
@@ -1095,6 +1120,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
 
   async _onRender(context, options) {
     await super._onRender(context, options);
+    keyboardTabs(this.element);
     // The frame keeps the title it was built with, so a scene change that
     // re-renders the window rewrites the heading itself.
     const heading = this.window?.title;
@@ -1105,6 +1131,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
     const closed = super._onClose(options);
     this.#unsubscribe?.();
     this.#unsubscribe = null;
+    this.#armed = "";
     // Nothing is disarmed here — closing the panel is not a statement about
     // the canvas; leaving the Battlemap control group is what disarms.
     return closed;

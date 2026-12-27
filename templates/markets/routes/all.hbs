@@ -14,7 +14,10 @@
     <ul class="acks-extras-routes__rows">
       {{#each steadies}}
       <li class="is-steady{{#if on}} acks-extras-pick is-on{{/if}}">{{> "modules/acks-extras/templates/markets/routes/mark.hbs" key="trader"}}<button type="button" class="acks-extras-bucket__open" data-action="pickRoute" data-key="{{key}}">{{name}}</button><span class="is-quiet">{{names}}</span><span class="acks-extras-routes__people">{{#each people}}<button type="button" data-action="pickRoute" data-key="{{key}}" aria-label="{{name}}" data-tooltip=""><img src="{{img}}" alt=""></button>{{/each}}</span></li>
-      {{else}}<li class="is-none">{{localize "ACKS-MARKETS.routes.noSteady"}}</li>
+      {{else}}{{#unless stranded}}<li class="is-none">{{localize "ACKS-MARKETS.routes.noSteady"}}</li>{{/unless}}
+      {{/each}}
+      {{#each stranded}}
+      <li class="is-steady{{#if on}} acks-extras-pick is-on{{/if}}">{{> "modules/acks-extras/templates/markets/routes/mark.hbs" key="trader"}}<button type="button" class="acks-extras-bucket__open" data-action="pickRoute" data-key="{{key}}">{{name}}</button><span class="acks-extras-frame__chip is-warn">{{localize "ACKS-MARKETS.routes.state.gone"}}</span><span class="acks-extras-routes__people"><img src="{{img}}" alt="{{who}}" data-tooltip-text="{{who}}"></span></li>
       {{/each}}
     </ul>
   </div>

@@ -294,7 +294,7 @@ function saidBy(reading, said, may) {
 }
 
 /**
- * Write a power's records on one ally.
+ * Write a power's records on one ally. The bonuses an earlier use of the power left are replaced, never added to.
  * @param {{holder: Actor.Implementation, item: Power, bonuses: Bonus[], graded: boolean, dice: string, life: {activationId: string, dueAt: number | null}}} use
  * @param {Actor.Implementation} ally
  * @returns {Promise<Omit<Written, "uuid">>}
@@ -302,7 +302,10 @@ function saidBy(reading, said, may) {
 async function writeAlly({ holder, item, bonuses, graded, dice, life }, ally) {
   const formula = graded ? diceFor(holder, ally, dice) : "";
   const temporary = formula ? await temporaryRecord(item, ally, formula, life) : null;
-  const records = [bonusRecord(item, bonuses, life), temporary?.record ?? null].filter((record) => record !== null);
+  const bonus = bonusRecord(item, bonuses, life);
+  const earlier = bonus ? recordsFrom(ally, item.uuid).filter(({ statuses }) => !statuses.has(STATUS_TEMPORARY)).map(({ id }) => id ?? "") : [];
+  if (earlier.length > 0) await deleteRecords(ally, earlier, managedDelete());
+  const records = [bonus, temporary?.record ?? null].filter((record) => record !== null);
   if (records.length > 0) await ally.createEmbeddedDocuments("ActiveEffect", /** @type {ActiveEffect.CreateData[]} */ (/** @type {unknown} */ (records)));
   return { points: temporary?.points ?? null, formula };
 }

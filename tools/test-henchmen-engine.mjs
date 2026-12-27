@@ -9,7 +9,8 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { passed, testAsync as test } from "./suite.mjs";
+import { stage } from "./foundry-mock.mjs";
+import { holding, passed, testAsync as test } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Stand-in world                              */
@@ -18,19 +19,7 @@ import { passed, testAsync as test } from "./suite.mjs";
 const MODULE = "acks-extras";
 const hooks = new Map();
 const announced = [];
-globalThis.Hooks = {
-  on: (name, fn) => hooks.set(name, fn),
-  once() {},
-  call() {},
-  callAll: (name, data) => announced.push([name, data?.employer?.id ?? null]),
-};
-globalThis.foundry = {
-  abstract: { DataModel: class {} },
-  data: { fields: {} },
-  applications: { api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (Base) => class extends Base {} } },
-  utils: {},
-};
-globalThis.ui = { notifications: { warn() {}, info() {}, error() {} } };
+stage({ Hooks: { on: (name, fn) => hooks.set(name, fn), callAll: (name, data) => announced.push([name, data?.employer?.id ?? null]) } });
 globalThis.libWrapper = undefined;
 
 /** A world collection: a Map of documents with Foundry's `contents`. */
@@ -44,14 +33,12 @@ class World extends Map {
   }
 }
 const actors = new World();
-globalThis.game = {
+stage({ game: {
   actors,
   user: { isGM: true, id: "gm" },
   users: { activeGM: { id: "gm", isGM: true, isSelf: true }, find: () => null },
-  i18n: { localize: (k) => k, format: (k) => k, has: () => true },
-  settings: { get: () => undefined },
-  time: { worldTime: 0 },
-};
+  i18n: { has: () => true },
+} });
 
 /** A document over a plain source: flags, system, and updates that write back. */
 function makeActor({ id, type = "character", system = {}, flags = {} }) {
@@ -138,6 +125,8 @@ await test("a button the template writes is the button the listener binds and ro
 
 const adapter = await import("../scripts/henchmen/acks-adapter.mjs");
 const { effectiveMoraleFor, effectiveLoyaltyFor } = await import("../scripts/henchmen/engine/events.mjs");
+const { moraleParts } = await import("../scripts/henchmen/rules/service.mjs");
+const { capabilityOf } = await import("../scripts/henchmen/rules/troop-capability.mjs");
 
 console.log("henchmen: score bounds come from the actor type's data model");
 await test("each type answers its own range; a side the field does not bound stays open", () => {
@@ -149,13 +138,9 @@ await test("each type answers its own range; a side the field does not bound sta
   assert.deepEqual(adapter.loyaltyBounds("unknownType"), { min: null, max: null }, "a type with no model bounds nothing");
 });
 await test("without a CONFIG the bounds are open and nothing throws", () => {
-  const saved = globalThis.CONFIG;
-  delete globalThis.CONFIG;
-  try {
+  holding(globalThis, { CONFIG: undefined }, () => {
     assert.deepEqual(adapter.moraleBounds("monster"), { min: null, max: null });
-  } finally {
-    globalThis.CONFIG = saved;
-  }
+  });
 });
 await test("a monster hireling's morale is held to the monster's range, a character's to the character's", () => {
   const record = { morale: { permanents: [] } };
@@ -169,6 +154,15 @@ await test("a hireling's morale is the sheet's field plus the record's permanent
   const sheet = (id, base) => makeActor({ id, type: "character", system: { details: { morale: 2 } }, flags: { [MODULE]: { record: { morale: { base, permanents: [{ delta: -1, compensated: false }] } } } } });
   assert.equal(effectiveMoraleFor(sheet("sheetN", null)), 1, "the sheet's own field, less the permanent");
   assert.equal(effectiveMoraleFor(sheet("sheet0", 0)), 1, "a base an older record stored is unread");
+});
+await test("a power that names the base morale raises a lower one to it, lowers none, and the permanents still count", () => {
+  const record = { morale: { permanents: [{ delta: -1, compensated: false }] } };
+  assert.deepEqual([[-1, 4], [6, 4], [-1, 0]].map(([sheet, set]) => moraleParts(record, sheet, set).total), [3, 5, -2]);
+});
+await test("a leader's morale figure counts what stands while he leads and only lists the rest", () => {
+  const row = (/** @type {boolean} */ situational) => ({ label: "a power", value: 1, situational });
+  const led = capabilityOf({ kind: "character", level: 5, chaMod: 2, modifiers: [row(false), row(true)] });
+  assert.deepEqual([led.command?.moraleBonus, led.command?.parts.length], [3, 3]);
 });
 await test("effective loyalty is held to the actor type's range", () => {
   const person = makeActor({ id: "hand2", type: "character", flags: { [MODULE]: { record: { loyalty: { start: 9, permanents: [] } } } } });
@@ -260,9 +254,7 @@ await test("a change with no start and no score is recorded and leaves the field
   assert.equal(record().loyalty.start, null, "the ledger never invents a start");
 });
 await test("the actor-update watcher adopts a score typed by hand, and leaves the module's own writes alone", async () => {
-  const prior = globalThis.foundry.utils.getProperty;
-  globalThis.foundry.utils.getProperty = (obj, path) => path.split(".").reduce((o, k) => o?.[k], obj);
-  try {
+  await holding(globalThis.foundry.utils, { getProperty: (obj, path) => path.split(".").reduce((o, k) => o?.[k], obj) }, async () => {
     events.registerEventEngine();
     const watcher = hooks.get("updateActor");
     const typed = serving({ id: "w1", record: { loyalty: { start: null, permanents: [] } }, sheet: 2, cha: 1 });
@@ -275,18 +267,12 @@ await test("the actor-update watcher adopts a score typed by hand, and leaves th
     watcher(typed.hand, { system: { retainer: { loyalty: null } } }, {}, "gm");
     await new Promise((r) => setTimeout(r, 10));
     assert.equal(typed.record().loyalty.start, 1, "emptying the field adopts nothing and clears nothing");
-  } finally {
-    globalThis.foundry.utils.getProperty = prior;
-  }
+  });
 });
 await test("a loyalty roll for a hireling with no score is refused with a warning naming the field, and no page opens", () => {
   const warned = [];
-  const saved = globalThis.ui;
-  globalThis.ui = { notifications: { warn: (m) => warned.push(m), info() {}, error() {} } };
   const opened = [];
-  const ns = globalThis.acksExtras;
-  globalThis.acksExtras = { henchmen: { integrations: { influence: { openLoyaltyViaInfluence: (o) => opened.push(o) } } } };
-  try {
+  holding(globalThis, { ui: { notifications: { warn: (m) => warned.push(m), info() {}, error() {} } }, acksExtras: { henchmen: { integrations: { influence: { openLoyaltyViaInfluence: (o) => opened.push(o) } } } } }, () => {
     const { hand } = serving({ id: "r1", record: { loyalty: { start: null, permanents: [] } }, sheet: null });
     assert.equal(events.openLoyaltyRoll(hand), undefined);
     assert.deepEqual(warned, ["ACKS-LIB.loyaltyRoll.blank"]);
@@ -295,10 +281,7 @@ await test("a loyalty roll for a hireling with no score is refused with a warnin
     events.openLoyaltyRoll(scored);
     assert.equal(warned.length, 1, "a hireling with a score is not refused");
     assert.equal(opened[0].effectiveLoyalty, 2, "and the page is handed the score");
-  } finally {
-    globalThis.ui = saved;
-    globalThis.acksExtras = ns;
-  }
+  });
 });
 
 /* -------------------------------------------- */
@@ -306,21 +289,9 @@ await test("a loyalty roll for a hireling with no score is refused with a warnin
 /* -------------------------------------------- */
 
 /** Runs `fn` on a seat with `isGM`, collecting the notices it raised, and puts the world back. */
-async function onSeat({ isGM }, fn) {
-  const saved = { user: game.user, ui: globalThis.ui, randomID: foundry.utils.randomID, fromUuid: globalThis.fromUuid };
+function onSeat({ isGM }, fn) {
   const notices = [];
-  game.user = { isGM, id: isGM ? "gm" : "player", name: isGM ? "gm" : "player" };
-  globalThis.ui = { notifications: { warn: (m) => notices.push(m), info: (m) => notices.push(m), error: (m) => notices.push(m) } };
-  foundry.utils.randomID = () => "event";
-  globalThis.fromUuid = async (uuid) => actors.get(uuid.replace("Actor.", "")) ?? null;
-  try {
-    return await fn(notices);
-  } finally {
-    game.user = saved.user;
-    globalThis.ui = saved.ui;
-    foundry.utils.randomID = saved.randomID;
-    globalThis.fromUuid = saved.fromUuid;
-  }
+  return holding(globalThis, { ui: { notifications: { warn: (m) => notices.push(m), info: (m) => notices.push(m), error: (m) => notices.push(m) } }, fromUuid: async (uuid) => actors.get(uuid.replace("Actor.", "")) ?? null }, () => holding(game, { user: { isGM, id: isGM ? "gm" : "player", name: isGM ? "gm" : "player" } }, () => holding(foundry.utils, { randomID: () => "event" }, () => fn(notices))));
 }
 
 /** Presses the event-card button for `action` as the listener routes it. */

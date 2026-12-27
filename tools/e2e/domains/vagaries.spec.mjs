@@ -32,7 +32,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, scope: string, key: string, value: unknown) => Promise<unknown>} putSetting
  * @property {(page: Page, uuid: string, at: string) => { toBe: (want: unknown) => Promise<void>, toBeGreaterThan: (than: number) => Promise<void> }} stored
  */
-const { expect, pickFrom } = fixtures;
+const { expect, pickFrom, play } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<{ judge: Page, ledger: Ledger }, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, blocked, label, coreLabel, openSheet, opens, shut, tab, sidebarTab, viewScene, card, cardsHolding, advanceMonths, putSetting, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -49,12 +49,13 @@ const rollOnce = (/** @type {Locator} */ board) => board.getByRole("button", { n
  * @param {Page} judge
  * @param {Locator} press
  * @param {string} title
+ * @param {string} source what the table is imported from
  */
-async function throwEach(judge, press, title) {
+async function throwEach(judge, press, title, source = "the vagaries of the Judges Journal") {
   const first = await opens(press, "right");
   const ids = await entriesOn(first, "entry");
   await shut(first);
-  if (ids.length === 0) blocked("needs import: the vagaries of the Judges Journal");
+  if (ids.length === 0) blocked(`needs import: ${source}`);
   for (const id of ids) {
     const before = await cardsHolding(judge);
     const board = await opens(press, "right");
@@ -110,7 +111,7 @@ test("a vagary of peace is owed as a month is run only while its switch is on, a
     await putSetting(judge, "acks-extras", "peaceVagaries", was);
   }
   await tab(sheet, "events");
-  expect(await throwEach(judge, sheet.locator('[data-action="domainPeace"]'), V("title.peace"))).toBeGreaterThan(1);
+  expect(await throwEach(judge, sheet.locator('[data-action="domainPeace"]'), V("title.peace"), "the Vagaries of Peace article")).toBeGreaterThan(1);
   const win = await opens(sheet.locator('[data-action="realmForces"]').first());
   await expect(win.locator("[data-vagary]").first()).toBeVisible();
 });
@@ -146,12 +147,20 @@ test("a foray's vagaries are posted with it, and the fight on screen throws each
   const heron = await ledger.create("Actor", { name: "Heron", type: "character", system: { hp: { value: 200, max: 200 } } });
   const scene = await ledger.create("Scene", { name: "Reedmoor field", width: 1000, height: 1000 });
   const combat = await ledger.create("Combat", { scene: scene.id, active: true });
-  const token = await ledger.create("Token", { name: "Heron", actorId: heron.id, actorLink: true, x: 300, y: 300 }, { parent: scene.uuid });
-  await ledger.create("Combatant", { tokenId: token.id, sceneId: scene.id, actorId: heron.id }, { parent: combat.uuid });
+  // The system throws surprise for both sides, so each has somebody on it.
+  const eel = await ledger.create("Actor", { name: "Marsh eel", type: "monster", system: { hp: { value: 200, max: 200 } } });
+  for (const [actor, disposition, x] of /** @type {const} */ ([[heron, play.FRIENDLY, 300], [eel, play.HOSTILE, 700]])) {
+    const token = await ledger.create("Token", { name: actor.name, actorId: actor.id, actorLink: true, disposition, x, y: 300 }, { parent: scene.uuid });
+    await ledger.create("Combatant", { tokenId: token.id, sceneId: scene.id, actorId: actor.id }, { parent: combat.uuid });
+  }
   await viewScene(judge, scene.id);
   /** @type {(key: string) => Promise<void>} Press the tracker's button of this core wording. */
   const press = async (key) => (await sidebarTab(judge, "combat")).getByRole("button", { name: await coreLabel(judge, key), exact: true }).click();
   await press("COMBAT.Begin");
+  // The system asks how the sides meet, then whether everybody has declared, before the first round.
+  await judge.locator('[data-action="rollSurprise"][data-adventurer-status="fore"][data-monster-status="fore"]').click();
+  await judge.locator('button[data-action="yes"]').click();
+  await stored(judge, combat.uuid, "round").toBe(1);
   const sheet = await openSheet(judge, uuid);
   await tab(sheet, "battles");
   const heroic = sheet.locator('[data-action="battleForay"]');
@@ -165,8 +174,10 @@ test("a foray's vagaries are posted with it, and the fight on screen throws each
     await board.locator('[name="vagary"]').selectOption(id);
     await board.locator('[name="vagaries"]').fill("1");
     const before = await cardsHolding(judge);
+    const titled = await cardsHolding(judge, V("title.battle"));
     await rollOnce(board);
-    // The vagary's card and the foray's own.
+    // The vagary's card and the foray's own; what the vagary before it throws into the round can post later than its press.
+    await expect.poll(() => cardsHolding(judge, V("title.battle")), { message: id }).toBe(titled + 1);
     await expect.poll(() => cardsHolding(judge), { message: id }).toBeGreaterThanOrEqual(before + 2);
     const posted = await card(judge, V("title.battle"));
     const follow = posted.getByRole("button", { name: V("press.follow") });

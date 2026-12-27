@@ -38,7 +38,7 @@ import { isEquippable, isCurrency, isLocked, joinInTurn } from "../lib/item-mode
 import { promptDivide, promptUse } from "../lib/stack-prompt.mjs";
 import { blindTo, fillOf } from "../lib/stack-fill.mjs";
 import { consolidate, planConsolidate } from "./consolidate.mjs";
-import { dropBundle, landCoin } from "../lib/bundles.mjs";
+import { dropBundle, landCoin, takeGear } from "../lib/bundles.mjs";
 import { actorInFight } from "../lib/actor-read.mjs";
 import { setPinnedPlace, pinnedPlaces } from "../location/reach.mjs";
 import { setDown } from "../location/ground.mjs";
@@ -500,7 +500,7 @@ async function moveOwn(actor, own, zone) {
  * taken off or out. A stack dropped on another row of the same thing joins
  * it (`joinInTurn`). A bundle arrives as the goods it lists (`dropBundle`),
  * never as a bundle this sheet cannot show. Coin is never copied: off
- * another actor it is handed over, and from nobody it lands on the row of
+ * another actor it is handed over, as gear is (`takeGear`), and from nobody it lands on the row of
  * its own kind (`landCoin`). A weapon a creature is given arrives marked a
  * wielded weapon, as its Add button marks one. Anything else is the ordinary arrival.
  * @param {GearSheet} sheet
@@ -530,6 +530,11 @@ export async function dropOnGearTab(sheet, event, item) {
   if (isCurrency(item)) {
     await landCoin(actor, item);
     return { result: null };
+  }
+  const taken = await takeGear(actor, item);
+  if (taken) {
+    if (taken.landed && isCreature(actor) && item.type === ITEM_TYPE.weapon) await taken.landed.setFlag(MODULE_ID, "naturalWeapon", WIELDED_WEAPON);
+    return { result: taken.landed };
   }
   if (isCreature(actor) && item.type === ITEM_TYPE.weapon) {
     const data = item.toObject();

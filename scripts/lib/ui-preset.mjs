@@ -4,9 +4,8 @@
  * The UI preset: whose defaults a world opens on — Foundry's, the system's,
  * or this module's — chosen once by the Judge and holding for every seat.
  *
- * A preset is two things. The world's default LOOK: `lib/module.mjs` reads
- * `effectiveLook` wherever it reads the client's `look` setting, and a
- * client whose `look` says `world` draws what the preset says. And the world's
+ * A preset is two things. The world's default LOOK, for as long as no style was
+ * picked in the Style window (style.mjs). And the world's
  * default SHEET for every Actor and Item type, resolved by the ladder in
  * ui-preset-logic.mjs and written into
  * `CONFIG.<Document>.sheetClasses[type][id].default` — the flag
@@ -122,15 +121,6 @@ export function uiPreset() {
 }
 
 /**
- * The look this client draws: its own `look` setting, or the preset's when that says `world`.
- * @returns {string}
- */
-export function effectiveLook() {
-  const own = settingStore().get(MODULE_ID, "look");
-  return typeof own === "string" && own !== "world" ? own : presetLook(uiPreset());
-}
-
-/**
  * The ladder's view of one sub-type's registered sheets.
  * @param {Record<string, SheetEntry>} entries
  * @param {SheetClasses} all
@@ -221,9 +211,9 @@ export async function applyUiPreset(preset) {
 
 /**
  * Register the two world settings.
- * @param {{onLookChange?: () => void}} [hooks] `onLookChange` re-dresses this client when the preset moves.
+ * @param {{onLookChange?: () => void, onPreset?: (preset: string) => Promise<void>}} [hooks] `onLookChange` re-dresses this client when the preset moves, and `onPreset` is the primary GM's alone, for what else the world keeps by it.
  */
-export function registerUiPresetSettings({ onLookChange } = {}) {
+export function registerUiPresetSettings({ onLookChange, onPreset } = {}) {
   settingStore().register(MODULE_ID, PRESET_SETTING, {
     name: `${LANG_PREFIX}.settings.uiPreset.name`,
     hint: `${LANG_PREFIX}.settings.uiPreset.hint`,
@@ -243,6 +233,9 @@ export function registerUiPresetSettings({ onLookChange } = {}) {
       // Fires on every client; the primary GM is the one seat that writes the
       // core setting, so it drops the ladder pins and re-runs the ladder.
       if (!isPrimaryGM()) return;
+      onPreset?.(preset).catch((/** @type {unknown} */ error) => {
+        console.error(`${MODULE_ID} | the style in use could not follow the default look`, error);
+      });
       dropLadderPins()
         .then((dropped) => dropped && refreshSheetDefaults(preset))
         .catch((/** @type {unknown} */ error) => { console.error(`${MODULE_ID} | dropping the default-sheet pins failed`, error); });

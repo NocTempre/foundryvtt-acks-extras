@@ -87,7 +87,8 @@ function carriedTo(rows, { row, far, end }, reach) {
 
 /**
  * Drop each stub: a short wall that hangs off a joint and stops, as a tick drawn against a wall leaves.
- * One that runs at some other wall stays, to be carried to it.
+ * One that runs at some other wall stays, to be carried to it, but for one at a door's jamb that would
+ * be carried to the other jamb: it would shut the door.
  * @template {WallRow} T
  * @param {T[]} rows
  * @param {number} cell
@@ -100,7 +101,9 @@ function dropStubs(rows, cell) {
     const { row, far, end } = loose;
     if (row.door || row.move !== undefined || apart(far, end) > STUB * cell) continue;
     const joined = rows.filter((other) => other !== row && !gone.has(other) && apart(nearestOn(far, other), far) < 1);
-    if (joined.length > 1 && !carriedTo(rows, loose, TIGHT_REACH * cell)) gone.add(row);
+    const to = carriedTo(rows, loose, TIGHT_REACH * cell);
+    const shuts = to && joined.some((other) => other.door && endsOf(other).some((jamb) => apart(jamb, far) >= 1 && apart(jamb, to.at) <= apart(far, end) + 1));
+    if (joined.length > 1 && (!to || shuts)) gone.add(row);
   }
   return rows.filter((row) => !gone.has(row));
 }
@@ -143,7 +146,21 @@ export function tightWalls(rows, cell) {
     walls = walls.filter(({ c: [x0, y0, x1, y1] }) => x0 !== x1 || y0 !== y1);
     if (!closed) break;
   }
-  return walls;
+  return clearDoors(walls);
+}
+
+/**
+ * Drop each wall that stands under a door, jamb to jamb: a wall cut where the door ends leaves one, and
+ * the door would open onto it.
+ * @template {WallRow} T
+ * @param {T[]} rows
+ * @returns {T[]}
+ */
+function clearDoors(rows) {
+  /** @type {(row: WallRow) => string} */
+  const run = (row) => `${endsOf(row).map(keyOf).sort((a, b) => a.localeCompare(b)).join()}|${row.levels?.join() ?? ""}`;
+  const doors = new Set(rows.filter((row) => row.door).map(run));
+  return rows.filter((row) => row.door || !doors.has(run(row)));
 }
 
 /**

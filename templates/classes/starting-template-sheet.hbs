@@ -27,14 +27,15 @@
     </div>
     {{#if load.bar}}<div class="acks-extras-frame__bar is-thin"><i style="width: {{load.bar.pct}}%"></i>{{#each load.bar.ticks}}<u style="left: {{this}}%"></u>{{/each}}</div>{{/if}}
   </div>
-  <div class="acks-extras-frame__cols is-3">
+  <div class="acks-extras-frame__cols is-3 is-lists">
     <div class="acks-extras-frame__col">
       <div class="acks-extras-frame__rule acks-extras-classes-kitrule">
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-CLASSES.template.worn"}}</span>
         <span class="acks-extras-frame__rule-note">{{localize "ACKS-CLASSES.template.wornNote"}}</span>
       </div>
+      <ul class="acks-extras-frame__list" aria-label="{{localize 'ACKS-CLASSES.template.worn'}}">
       {{#each kit.places as |place|}}
-      <div class="acks-extras-frame__slot{{#if place.empty}} is-empty{{/if}}" data-drop="slot:{{place.key}}">
+      <li class="acks-extras-frame__slot{{#if place.empty}} is-empty{{/if}}" data-drop="slot:{{place.key}}">
         {{#if place.span}}
         <span class="acks-extras-frame__where is-span" data-tooltip="{{place.label}}">{{#each place.span}}<span class="acks-extras-frame__where-hand"><i class="{{icon}}" inert></i><span class="acks-extras-frame__where-label">{{label}}</span></span>{{/each}}</span>
         {{else}}
@@ -43,24 +44,35 @@
         <div class="acks-extras-frame__slot-body">
           {{#each place.rows}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{else}}<span class="acks-extras-frame__drop" data-tooltip-text="{{place.label}}: {{place.hint}}">{{place.hint}}</span>{{/each}}
         </div>
-      </div>
+      </li>
       {{/each}}
+      </ul>
     </div>
     <div class="acks-extras-frame__col" data-drop="loose">
       {{> acksExtrasKitRule kind="gear" editable=editable title=(localize "ACKS-CLASSES.template.carried") note=(localize "ACKS-CLASSES.template.carriedNote") pick=(localize "ACKS-CLASSES.template.pickGear")}}
+      <ul class="acks-extras-frame__list" aria-label="{{localize 'ACKS-CLASSES.template.carried'}}">
+      <li>
       <div class="acks-extras-frame__subhead"><span>{{localize "ACKS-CLASSES.template.gear"}}</span></div>
       {{#each kit.gear}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{else}}<div class="acks-extras-frame__hint">{{localize "ACKS-CLASSES.template.nothing"}}</div>{{/each}}
+      </li>
+      <li>
       <div class="acks-extras-frame__subhead"><span>{{localize "ACKS-CLASSES.template.coin"}}</span></div>
       {{#each kit.coin}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{else}}<div class="acks-extras-frame__hint">{{localize "ACKS-CLASSES.template.nothing"}}</div>{{/each}}
+      </li>
+      </ul>
     </div>
     <div class="acks-extras-frame__col">
-      <div class="acks-extras-frame__group">
+      <div class="acks-extras-frame__group is-list">
         {{> acksExtrasKitRule kind="ability" editable=editable title=(localize "ACKS-CLASSES.template.proficiencies") pick=(localize "ACKS-CLASSES.template.pickAbility") offer=(localize "ACKS-CLASSES.template.newAbilityOffer")}}
+        <ul class="acks-extras-frame__list" aria-label="{{localize 'ACKS-CLASSES.template.proficiencies'}}"><li>
         {{#each kit.abilities}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{else}}<div class="acks-extras-frame__hint">{{localize "ACKS-CLASSES.template.nothing"}}</div>{{/each}}
+        </li></ul>
       </div>
-      <div class="acks-extras-frame__group">
+      <div class="acks-extras-frame__group is-list">
         {{> acksExtrasKitRule kind="spell" editable=editable title=(localize "ACKS-CLASSES.template.spells") pick=(localize "ACKS-CLASSES.template.pickSpell") offer=(localize "ACKS-CLASSES.template.newSpellOffer")}}
+        <ul class="acks-extras-frame__list" aria-label="{{localize 'ACKS-CLASSES.template.spells'}}"><li>
         {{#each kit.spells}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{else}}<div class="acks-extras-frame__hint">{{localize "ACKS-CLASSES.template.nothing"}}</div>{{/each}}
+        </li></ul>
       </div>
     </div>
   </div>

@@ -39,6 +39,7 @@ import {
   parseAnchor,
   placeRefusal,
   planCreature,
+  stackTerms,
   rosterAfter,
   rowKind,
   rowView,
@@ -366,7 +367,7 @@ async function placeOnce(place, { scene, picks, anchor, hidden = true, side = SI
           group = made = await createEncounterGroup({ name: place.name, img: place.img ?? "", flags: { [MODULE_ID]: { [OCCUPANTS_FLAG]: place.uuid } } });
           if (!group) return { ok: false, reason: "failed" };
         }
-        const key = await addStack(group, actor, { count: plan.stack, fixedHp: plan.fixedHp });
+        const key = await addStack(group, actor, stackTerms(row, plan));
         if (!key) {
           skipped.push({ pick, reason: "failed" });
           continue;

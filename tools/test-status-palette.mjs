@@ -25,7 +25,7 @@ import {
 import { CONDITION_IDS, CONDITIONS, conditionSet } from "../scripts/lib/conditions.mjs";
 import { LANG_PREFIX } from "../scripts/lib/constants.mjs";
 import { BROUGHT, IMPLYING_IDS, actorOf, conditionChanges, coreConditions, effectOf, implyingEffect } from "./core-conditions-fixture.mjs";
-import { passed, test as ok } from "./suite.mjs";
+import { holding, passed, test as ok } from "./suite.mjs";
 
 const known = (id, extra = {}) => ({ id, source: "condition", name: id, img: `${id}.svg`, defaultOn: true, keep: true, ...extra });
 const KNOWN = [
@@ -238,18 +238,14 @@ ok("the palette's groups: States hold the module's own marks, Conditions hold th
 });
 
 ok("with no system loaded a catalogue id is still known and registered, under the module's own key and with no image", () => {
-  const was = CONFIG.ACKS;
-  delete CONFIG.ACKS;
-  try {
+  holding(CONFIG, { ACKS: undefined }, () => {
     const all = new Map(fx.knownStatuses().map((s) => [s.id, s]));
     const id = "hungry";
     assert.deepEqual([all.get(id).name, all.get(id).img, all.get(id).source], [`${LANG_PREFIX}.condition.${id}`, undefined, "condition"]);
     assert.deepEqual([all.get("casting").img, all.get("casting").source], [CONDITIONS.casting.img, "state"]);
     assert.equal(all.get("readied").source, "condition", "with no tracker list the tracker's marks are filed with the conditions");
     assert.equal(all.get("hungry").data, undefined);
-  } finally {
-    CONFIG.ACKS = was;
-  }
+  });
 });
 
 /** The static `_id` each state that brings a condition carries. Effects are stored under them, so they never change. */
@@ -351,8 +347,7 @@ ok("a state whose closure takes away acting, and one that brings only conditions
 
 ok("the changes follow the system's list at registration: with the brought condition's changes gone, the state keeps its id and statuses and merges no change", () => {
   const was = CONFIG.ACKS.conditions;
-  CONFIG.ACKS.conditions = was.map((entry) => (entry.id === "hungry" ? { id: entry.id, name: entry.name, img: entry.img } : entry));
-  try {
+  holding(CONFIG.ACKS, { conditions: was.map((entry) => (entry.id === "hungry" ? { id: entry.id, name: entry.name, img: entry.img } : entry)) }, () => {
     assert.equal(fx.knownStatuses().filter((entry) => entry.data?._id).length, IMPLYING_CATALOGUE.length);
     const now = (id) => fx.knownStatuses().find((entry) => entry.id === id).data;
     for (const id of ["starving", "underfed"]) {
@@ -360,9 +355,7 @@ ok("the changes follow the system's list at registration: with the brought condi
       assert.deepEqual([now(id)._id, now(id).statuses, now(id).system?.changes], [PINNED_IDS[id], ["hungry"], own], `${id}: its own changes, no Hungry change`);
     }
     assert.deepEqual(now("charging").system.changes, mergedChanges("charging"));
-  } finally {
-    CONFIG.ACKS.conditions = was;
-  }
+  });
   assert.equal(fx.knownStatuses().filter((entry) => entry.data?._id).length, IMPLYING_CATALOGUE.length);
 });
 
@@ -381,15 +374,11 @@ ok("Foundry's shouldApplyChange is wrapped once: its refusal stands, a repeat of
   assert.equal(ask(hand, acOf(hand), "final", "initial"), false, "Foundry's refusal stands, though the change would count");
   // A throw in this module's part: the logged error, and Foundry's answer.
   const errors = [];
-  const logged = console.error;
-  console.error = (...args) => errors.push(args);
-  try {
+  holding(console, { error: (...args) => errors.push(args) }, () => {
     const broken = { system: { changes: [] }, get statuses() { throw new Error("test failure"); } };
     assert.equal(ask(broken, { key: "system.ac.mod" }), true);
     assert.equal(ask(broken, { key: "system.ac.mod" }, "final", "initial"), false, "a refusal is returned before the part runs");
-  } finally {
-    console.error = logged;
-  }
+  });
   assert.equal(errors.length, 1);
 });
 

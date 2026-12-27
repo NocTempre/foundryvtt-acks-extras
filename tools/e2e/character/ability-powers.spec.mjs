@@ -35,10 +35,12 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, text?: string) => Promise<number>} cardsHolding
  * @property {(page: Page) => Promise<void>} advanceDay
  * @property {(page: Page, sceneId: string) => Promise<void>} viewScene
+ * @property {(sheet: Locator, classUuid: string) => Promise<void>} chooseClass
+ * @property {(value: unknown, least: number) => number | undefined} levelReaching
  */
-const { expect } = fixtures;
+const { expect, reach } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, label, indexRows, wholeOf, openSheet, opens, tab, shut, shownPage, stored, removeDoc, tagOf, blocked, drawnOut, card, cardsHolding, advanceDay, viewScene } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, label, indexRows, wholeOf, openSheet, opens, tab, shut, shownPage, stored, removeDoc, tagOf, blocked, drawnOut, card, cardsHolding, advanceDay, viewScene, chooseClass, levelReaching } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -50,7 +52,7 @@ const parsePower = JSON.parse;
 /** @type {(text: string) => {effects: unknown[]}} */
 const parseHeld = JSON.parse;
 
-/** @typedef {{type: string, target?: string, value?: {flat?: number | null}}} Row an effect row */
+/** @typedef {{type: string, target?: string, appliesTo?: string, value?: {flat?: number | null}}} Row an effect row */
 /** @typedef {{name: string, flags: {"acks-extras": {extras: {effects: Row[]}}}}} Power an imported ability's data */
 
 const OBSERVER = 2;
@@ -77,6 +79,13 @@ function figureOf(data, target) {
   const flat = data.flags["acks-extras"].extras.effects.find((row) => row.target === target)?.value?.flat;
   if (typeof flat !== "number") return blocked(`needs import: the figure of ${data.name} on ${target}`);
   return flat;
+}
+
+/** @type {(data: Power, uses: number) => number} The first level at which the imported power for allies may be used this many times; the test is blocked where the import read no count. */
+function levelWith(data, uses) {
+  const count = data.flags["acks-extras"].extras.effects.find((row) => row.type === "capability" && row.appliesTo === "ally")?.value;
+  if (!count) return blocked(`needs import: how often ${data.name} may be used`);
+  return levelReaching(count, uses) ?? blocked(`needs import: a level at which ${data.name} may be used ${uses} times`);
 }
 
 /** @type {(ledger: Ledger, name: string, system?: object, extra?: object) => Promise<Doc>} */
@@ -119,23 +128,25 @@ test("Instinctive Dodge raises the armor class of an unladen character and does 
   }
 });
 
-test("Utter Domination raises a henchman's morale by the power's figure @corpus", { annotation: { type: "replaces", description: "hand check: custom powers: Utter Domination" } }, async ({ judge, ledger }) => {
+test("Utter Domination sets a henchman's base morale to the power's figure and leaves a mercenary's alone @corpus", { annotation: { type: "replaces", description: "hand check: custom powers: Utter Domination" } }, async ({ judge, ledger }) => {
   const tag = tagOf();
   const power = await imported(judge, "def.power.utterDomination");
-  const bonus = figureOf(power, "moraleBase");
+  const base = figureOf(power, "moraleBase");
   const employer = await character(ledger, `Dominator ${tag}`);
-  const hand = await character(ledger, `Dominated ${tag}`, { retainer: { enabled: true, managerid: employer.id, category: "henchman" } });
-  const morale = async () => {
+  /** A hireling of the employer who starts below the power's figure. */
+  const hired = (/** @type {string} */ category) => character(ledger, `Dominated ${category} ${tag}`, { details: { morale: -1 }, retainer: { enabled: true, managerid: employer.id, category } });
+  const [henchman, mercenary] = [await hired("henchman"), await hired("mercenary")];
+  const morale = async (/** @type {Doc} */ hand) => {
     const sheet = await openSheet(judge, hand.uuid);
     await tab(sheet, "service");
     await drawnOut(sheet);
-    const value = Number(await sheet.locator('[data-roll="morale"]').locator(PART.rowValue).innerText());
+    const value = Number((await shownPage(sheet).locator('[data-roll="morale"]').locator(PART.rowValue).innerText()).replace("\u{2212}", "-"));
     await shut(sheet);
     return value;
   };
-  const before = await morale();
+  expect([await morale(henchman), await morale(mercenary)]).toEqual([-1, -1]);
   await give(ledger, employer, power);
-  expect(await morale()).toBe(before + bonus);
+  expect([await morale(henchman), await morale(mercenary)]).toEqual([base, -1]);
 });
 
 test("Dagger Nails is a note: the drawback is listed and no figure moves @corpus", { annotation: { type: "replaces", description: "hand check: custom powers: Dagger Nails" } }, async ({ judge, ledger }) => {
@@ -151,11 +162,15 @@ test("Dagger Nails is a note: the drawback is listed and no figure moves @corpus
 
 test("Elven Bloodline and Longeval add their hit points once, and removing the ability takes them back @corpus", { annotation: { type: "replaces", description: "hand check: Elven Bloodline and Longeval hit points once" } }, async ({ judge, ledger }) => {
   const tag = tagOf();
+  const cls = await ledger.create("Item", { name: `Hardy class ${tag}`, type: "acks-extras.class", system: { hitDie: "1d6", levels: [{ level: 1, xp: 0, title: "", hd: "1d6" }] } });
   for (const id of ["def.prof.elvenBloodline", "def.power.longeval"]) {
     const data = await imported(judge, id);
-    const bonus = figureOf(data, "hp");
-    const hero = await character(ledger, `Hardy ${tag} ${data.name}`, { hp: { value: 4, max: 4 } });
+    const bonus = figureOf(data, "firstHitDie");
+    const hero = await character(ledger, `Hardy ${tag} ${data.name}`);
     const sheet = await openSheet(judge, hero.uuid);
+    // The bonus is on the 1st level's Hit Die, which taking the class rolls.
+    await chooseClass(sheet, cls.uuid);
+    await stored(judge, hero.uuid, "flags.acks-extras.classes.hpRolls").toMatchObject([{ level: 1, kind: "roll" }]);
     const before = await maxHp(sheet);
     const held = await give(ledger, hero, data);
     await expect.poll(() => maxHp(sheet), { message: data.name }).toBe(before + bonus);
@@ -215,15 +230,15 @@ test("an effect row keeps its value, its wait and its unit, and \"Only on an amb
   const row = "flags.acks-extras.extras.effects.0";
   /** @type {(name: string, value: string) => Promise<void>} */
   const set = async (name, value) => {
-    await editor.locator(`input[name="${name}"]`).fill(value);
+    await (await reach(editor, `input[name="${name}"]`)).fill(value);
     await editor.locator(`input[name="${name}"]`).blur();
   };
-  await editor.locator('select[name="type"]').selectOption("spellLike");
-  await editor.locator('select[name="frequency"]').selectOption({ index: 1 });
+  await (await reach(editor, 'select[name="type"]')).selectOption("spellLike");
+  await (await reach(editor, 'select[name="frequency"]')).selectOption({ index: 1 });
   const frequency = await editor.locator('select[name="frequency"]').inputValue();
   await set("value.flat", "3");
   await set("wait", "2");
-  await editor.locator('select[name="waitUnit"]').selectOption({ index: 1 });
+  await (await reach(editor, 'select[name="waitUnit"]')).selectOption({ index: 1 });
   const unit = await editor.locator('select[name="waitUnit"]').inputValue();
   await stored(judge, item.uuid, row).toMatchObject({ type: "spellLike", frequency, wait: 2, waitUnit: unit, value: { flat: 3 } });
   await shut(editor);
@@ -232,12 +247,15 @@ test("an effect row keeps its value, its wait and its unit, and \"Only on an amb
   await expect(again.locator('input[name="wait"]')).toHaveValue("2");
   await expect(again.locator('select[name="waitUnit"]')).toHaveValue(unit);
 
-  await again.locator('select[name="type"]').selectOption("modifier");
-  const ambush = again.locator('input[name="gate.ambush"]');
+  await (await reach(again, 'select[name="type"]')).selectOption("modifier");
+  const ambush = await reach(again, 'input[name="gate.ambush"]');
   await ambush.check();
   await stored(judge, item.uuid, `${row}.gate.kind`).toBe("ambush");
   await ambush.uncheck();
-  await again.locator('select[name="gate.status"]').selectOption({ index: 1 });
+  // The condition is typed, with a list of those there are beside it.
+  const condition = await reach(again, 'input[name="gate.status"]');
+  await condition.fill(await again.locator(`datalist[id="${await condition.getAttribute("list")}"] option`).first().getAttribute("value") ?? "");
+  await condition.blur();
   await expect(again.locator('input[name="gate.ambush"]')).toBeDisabled();
 });
 
@@ -245,8 +263,9 @@ test("an ally button gives the bonus to a friend in reach, a second use does not
   const tag = tagOf();
   for (const id of ["def.power.inspireCourage", "def.power.inspireHope"]) {
     const data = await imported(judge, id);
-    const hero = await character(ledger, `Speaker ${tag} ${data.name}`, { details: { level: 2 } });
-    const ally = await character(ledger, `Listener ${tag} ${data.name}`, { hp: { value: 4, max: 4 } });
+    // The power is used twice, so its holder is at a level that has two uses.
+    const hero = await character(ledger, `Speaker ${tag} ${data.name}`, { details: { level: levelWith(data, 2) }, hp: { value: 20, max: 20 } });
+    const ally = await character(ledger, `Listener ${tag} ${data.name}`, { hp: { value: 20, max: 20 } });
     const held = await give(ledger, hero, data);
     const scene = await ledger.create("Scene", { name: `Rally ${tag} ${data.name}`, width: 2000, height: 2000 });
     for (const [at, actor] of [hero, ally].entries()) await ledger.create("Token", { actorId: actor.id, x: 300 + 100 * at, y: 300, actorLink: true, disposition: 1 }, { parent: scene.uuid });

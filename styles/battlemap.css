@@ -11,10 +11,17 @@
    sizes. */
 
 .acks-extras-battlemap .acks-extras-battlemap-body {
-  flex: 1 1 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   min-height: 0;
-  overflow-y: auto;
-  padding: var(--acks-sp-4);
+  padding: 0 var(--acks-sp-4);
+}
+
+/* The page spaces what stands on it. */
+.acks-extras-battlemap .acks-extras-page > :is(p, label, div:not(.acks-extras-page__list)) {
+  flex: 0 0 auto;
+  margin-block: 0;
 }
 
 .acks-extras-battlemap-body,
@@ -486,17 +493,19 @@
   display: grid;
 
   /* minmax(0, …): a bare 1fr track never shrinks below its longest nowrap
-     label, so a long kind pushes the second column past the window's edge,
+     label, so a long kind pushes the last column past the window's edge,
      where the scroll contract clips it instead of scrolling. */
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
   gap: var(--acks-sp-2);
 }
 
 .acks-extras-terrain-swatch {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--acks-sp-3);
   width: 100%;
+  height: 100%;
   padding: var(--acks-sp-2) var(--acks-sp-3);
   text-align: left;
 }
@@ -539,7 +548,12 @@
    modes are registered. The chosen one takes the reversed band, as an active
    chip does. */
 .acks-extras-terrain-layers,
-.acks-extras-terrain-sizes,
+.acks-extras-terrain-sizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  gap: var(--acks-sp-2);
+}
+
 .acks-extras-map-modes-pills {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -604,11 +618,6 @@
   letter-spacing: var(--acks-caps-tracking, 0.1em);
   text-transform: var(--acks-caps);
   color: var(--acks-spot);
-}
-
-/* A group's name over its swatches, for a layer that registers groups. */
-.acks-extras-terrain-group {
-  margin-top: var(--acks-sp-2);
 }
 
 /* The Map modes window: the mode pills, the mode's legend as a border swatch
@@ -707,8 +716,8 @@
   text-align: end;
 }
 
-/* The navigation card's system icon: a bare glyph in the card's own colour
-   and type, since the card is core's and its size answers to core's knob;
+/* The navigation card's system icon: a glyph in the card's own type, on
+   the colour of its setting, since the card is core's and its size answers to core's knob;
    core's button chrome is taken off. A map that declares nothing is drawn
    faint, so the declared ones read at a glance. */
 .acks-extras-scene-system {
@@ -727,9 +736,18 @@
   cursor: var(--cursor-pointer);
 }
 
+.acks-extras-scene-system[data-setting] {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: var(--acks-extras-setting);
+  color: color(from var(--acks-extras-setting) srgb-linear clamp(0.0024, var(--acks-extras-lit), 1) clamp(0.0012, var(--acks-extras-lit), 1) clamp(0.0006, var(--acks-extras-lit), 1));
+}
+
 .acks-extras-scene-system:hover,
 .acks-extras-scene-system:focus-visible {
-  background: none;
   box-shadow: none;
   text-shadow: 0 0 4px currentcolor;
 }

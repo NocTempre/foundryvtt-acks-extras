@@ -97,6 +97,8 @@ export async function swappedTable(key) {
 class Swap {
   /** @type {Map<string, string>} */
   #picked = new Map();
+  /** How many readers hold this press's tables: its board while it draws, and the press itself. */
+  #held = 0;
 
   /** The uuid a codec key's table is read from by this press, "" for the imported one. */
   picked(/** @type {string} */ key) {
@@ -118,13 +120,16 @@ class Swap {
 
   /** Read by this press's tables on this client from now. */
   async begin() {
+    this.#held += 1;
     const moved = [...this.#picked.keys()].filter((key) => this.pending(key));
     for (const key of moved) trials.set(key, { swap: this, uuid: this.picked(key) });
     await reread(moved, false);
   }
 
-  /** Read again as the world does. */
+  /** Read again as the world does, once nothing else of this press reads by it: a board still drawing leaves the press its tables. */
   async end() {
+    this.#held = Math.max(0, this.#held - 1);
+    if (this.#held > 0) return;
     const mine = [...trials].filter(([, { swap }]) => swap === this).map(([key]) => key);
     for (const key of mine) trials.delete(key);
     await reread(mine, false);

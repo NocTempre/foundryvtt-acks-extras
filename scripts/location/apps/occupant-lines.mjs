@@ -11,11 +11,11 @@ import { askBoard, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
 import { countCard, countDice, rollCount } from "../../lib/occupant-count.mjs";
 import { defaultRollContext } from "../../lib/group-encounter.mjs";
 import { fieldHtml } from "../../lib/roll-dialog.mjs";
-import { isLairRow } from "../../lib/lair-logic.mjs";
-import { lairPending, rollLair } from "../../lib/lair.mjs";
+import { rowInLair, setInLair } from "../../lib/in-lair.mjs";
+import { lairPending, releaseLairGroup, rollLair } from "../../lib/lair.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { OCCUPANT_KIND } from "../../lib/place-logic.mjs";
-import { addOccupant, removeOccupant } from "../../lib/place.mjs";
+import { addOccupant, removeOccupant, standsAgain } from "../../lib/place.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { writeOnChange } from "../../lib/press-safe-change.mjs";
 import { docOf, escape as esc, makeLoc } from "../../lib/util.mjs";
@@ -77,7 +77,7 @@ export function occupantLines(place, rows, placed) {
       kindLabel: game.i18n.localize(`${LANG_PREFIX}.occupant.kind.${row.kind}`),
       missing: !docOf(row.uuid),
       creature,
-      isLair: isLairRow(place, row),
+      isLair: rowInLair(place, row),
       showCount: row.kind === OCCUPANT_KIND.GROUP || row.quantity !== 1,
       hpText: creature ? hpWords(row.hp) : "",
     };
@@ -192,14 +192,20 @@ async function onToggleHidden(_event, target) {
 }
 
 /**
- * Mark a line's creatures as in their lair, or not.
+ * Mark who a line names as in their lair, or not; a group's stacks take the mark too.
  * @this {PlaceSheet}
  * @param {Event} _event
  * @param {HTMLElement} target
  */
 async function onToggleLair(_event, target) {
   const line = this.isEditable ? lineOf(this, target) : null;
-  if (line) await writeLine(this, line, { lair: !line.row.lair });
+  if (!line) return;
+  const lair = target.getAttribute("aria-pressed") !== "true";
+  await writeLine(this, line, { lair });
+  await releaseLairGroup(stored(this.actor), line.row.uuid);
+  // A kind of creature's row speaks for its own bodies alone; anyone else's mark is theirs.
+  const doc = docOf(line.row.uuid);
+  if (doc && !(/** @type {{pack?: unknown}} */ (doc).pack) && !standsAgain(doc)) await setInLair(doc, lair);
 }
 
 /**
@@ -245,7 +251,7 @@ async function onRoll(event, target) {
   if (!line) return;
   const { row } = line;
   const actor = /** @type {import("../../lib/library.mjs").LibraryDoc | null} */ (await fromUuid(row.uuid).catch(() => null));
-  const dice = countDice(actor, { formula: row.formula, context: defaultRollContext(), state: row.lair ? "lair" : "wandering" });
+  const dice = countDice(actor, { formula: row.formula, context: defaultRollContext(), state: rowInLair(this.actor, row) ? "lair" : "wandering" });
   let { formula, source } = dice;
   if (asksBoard(event) || !formula) {
     const own = (/** @type {string} */ typed) => (typed === dice.formula ? row.formula : typed);

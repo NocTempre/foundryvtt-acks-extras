@@ -49,8 +49,7 @@ async function nodesOf(pool) {
  * @returns {Promise<PoolRow[]>}
  */
 async function rowsOf(bookId, lines, nodes) {
-  /** @type {(book: string, place: string, occ: object, node: object, run: object) => Promise<Linked|null>} */
-  const make = statLineCreature;
+  const make = /** @type {(book: string, place: string, occ: object, node: object, run: object) => Promise<Linked|null>} */ (/** @type {unknown} */ (statLineCreature));
   const run = { tally: { creatures: 0 }, created: { creatures: [] } };
   /** @type {PoolRow[]} */
   const rows = [];

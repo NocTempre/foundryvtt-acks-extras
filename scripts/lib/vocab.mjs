@@ -27,6 +27,7 @@ import { worded, wordOf } from "./words.mjs";
 import { SPELL_TYPES } from "./magic-vocab.mjs";
 
 // The magic families live in their own Foundry-free file, re-exported here.
+export * from "./looks.mjs";
 export * from "./magic-vocab.mjs";
 
 /** @typedef {string | number | null | undefined} NameInput A printed name as a caller may hold it. */
@@ -1182,14 +1183,17 @@ export const RESOURCE_KINDS = worded("ACKS-LIB.enum.resourceKind.", {
 
 /**
  * How an effect combines with what it targets: added to it, replacing it,
- * setting it, or (on a throw) making it automatic, a success with no roll.
- * `auto` reads as the `auto` rung outcome (`RUNG_OUTCOMES`) of the throw it
- * names, and a throw part that carries it has no figure.
+ * setting it, multiplying it, or (on a throw) making it automatic, a success
+ * with no roll. `multiply` is read by the feature that takes the target, and no
+ * sum of figures adds it. `auto` reads as the `auto` rung outcome
+ * (`RUNG_OUTCOMES`) of the throw it names, and a throw part that carries it has
+ * no figure.
  */
 export const EFFECT_MODES = worded("ACKS-LIB.enum.effectMode.", {
   add: {},
   replace: {},
   set: {},
+  multiply: {},
   auto: {},
 });
 

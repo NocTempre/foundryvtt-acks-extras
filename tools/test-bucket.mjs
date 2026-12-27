@@ -12,21 +12,16 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { Semaphore } from "./semaphore-mock.mjs";
+import { stage } from "./foundry-mock.mjs";
 import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
 
-globalThis.foundry = {
-  utils: {
-    Semaphore,
-    setProperty(obj, path, value) {
-      const keys = path.split(".");
-      const last = keys.pop();
-      let at = obj;
-      for (const k of keys) at = at[k] ??= {};
-      at[last] = value;
-    },
-  },
-};
+stage({ foundry: { utils: { setProperty(obj, path, value) {
+  const keys = path.split(".");
+  const last = keys.pop();
+  let at = obj;
+  for (const k of keys) at = at[k] ??= {};
+  at[last] = value;
+} } } });
 
 const bucket = await import("../scripts/lib/bucket.mjs");
 const value = await import("../scripts/lib/bucket-value.mjs");

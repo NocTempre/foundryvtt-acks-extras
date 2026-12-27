@@ -1,15 +1,17 @@
-<div class="acks-extras-markets-dialog-body">
+<div class="acks-extras-markets-dialog-body acks-extras-page active">
   <p class="hint">{{localize "ACKS-MARKETS.catalog.hint"}}</p>
 
-  <fieldset>
+  <fieldset class="acks-extras-markets-sources">
     <legend>{{localize "ACKS-MARKETS.catalog.legend"}}</legend>
+    <ul class="acks-extras-page__list">
     {{#each rows}}
-    <label class="checkbox">
+    <li><label class="checkbox">
       <input type="checkbox" name="rows.{{index}}" data-source="{{key}}" {{#if included}}checked{{/if}}>
       {{label}}{{#if origin}} <span class="hint">{{origin}}</span>{{/if}}
       <span class="hint acks-nums" data-tooltip="{{localize 'ACKS-MARKETS.catalog.countTip'}}">{{localize "ACKS-MARKETS.catalog.count" n=count}}</span>
-    </label>
+    </label></li>
     {{/each}}
+    </ul>
   </fieldset>
 
   <footer class="form-footer">

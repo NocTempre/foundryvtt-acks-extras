@@ -398,13 +398,17 @@ function takingPart(formation) {
 export async function resolvePlanTurn(formation, { resting = false, edits = null } = {}) {
   if (!game.user.isGM || !formation) return null;
   const fid = formation.id;
+  /** @type {Record<string, {resolvedTurn?: number | null} | undefined>} */
+  const inHand = readPlan(formation);
+  // Whoever has something in hand keeps the party where it stands.
+  const still = takingPart(formation).some((/** @type {string} */ id) => inHand[id] && inHand[id].resolvedTurn == null);
   const round = await resolvePlanRound(formation, { edits });
   const outcome = await runPlanTurn({
     plan: readPlan(formation),
     memberIds: takingPart(formation),
     endures: (id) => hasEndurance(memberActorById(formation, id)),
     forcedRest: resting,
-    spendTurn: ({ resting: rests }) => advanceTurns(formation, 1, rests ? { resting: true } : { reason: "plan" }),
+    spendTurn: ({ resting: rests }) => advanceTurns(formation, 1, rests ? { resting: true } : { reason: "plan", still }),
     turnOf: () => (getFormation(fid) ?? formation).clock.turnsTotal,
     writePlan: (plan) => writePlan(getFormation(fid) ?? formation, plan),
     actorOf: (id) => (memberOf(getFormation(fid) ?? formation, id) ? memberActorById(getFormation(fid) ?? formation, id) : null),

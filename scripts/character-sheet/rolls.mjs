@@ -322,9 +322,9 @@ function adventuringSource(actor, found) {
 }
 
 /**
- * Make one roll by id. Returns false when the id names nothing rollable.
+ * Make one roll by id; `asFilled` throws an attack with the worked-out values and no window. Returns false when the id names nothing rollable.
  */
-export async function rollById(actor, id, { event } = {}) {
+export async function rollById(actor, id, /** @type {{event?: unknown, asFilled?: boolean}} */ { event, asFilled = false } = {}) {
   const [kind, a] = String(id).split(":", 2);
   // What follows an item id is the item's own roll key, and a weapon's is the
   // item sheet's row id, which carries a colon of its own (`atk:missile`): it
@@ -382,7 +382,7 @@ export async function rollById(actor, id, { event } = {}) {
       await actor.rollLoyalty({ event, press: true });
       return true;
     case "unarmed":
-      await rollUnarmed(actor, { event });
+      await rollUnarmed(actor, { event, asFilled });
       return true;
     case "nat": {
       // The id names the power and the row; a row since rewritten names nothing.
@@ -393,7 +393,7 @@ export async function rollById(actor, id, { event } = {}) {
     }
     case "atk":
       // Core's own attack boxes: the character's throw with no weapon named.
-      await actor.makeAttackThrow({ attackType: a, ...boardOptions(event) });
+      await actor.makeAttackThrow({ attackType: a, ...boardOptions(event, asFilled) });
       return true;
     case "init":
       return pressInitiative(actor, "1d6 + @initiative.value", event);
@@ -402,7 +402,7 @@ export async function rollById(actor, id, { event } = {}) {
     case "wpn": {
       const item = actor.items.get(a);
       if (!item) return false;
-      return itemRollById(item, rest, { event });
+      return itemRollById(item, rest, { event, asFilled });
     }
     case "abl": {
       const item = actor.items.get(a);

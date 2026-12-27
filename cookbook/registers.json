@@ -2107,6 +2107,14 @@
         ]
       }
     },
+    "currentWord": {
+      "gentle": "gentle",
+      "moderate": "moderate",
+      "placid": "placid",
+      "rapid": "rapid",
+      "slow": "slow",
+      "swift": "swift"
+    },
     "damageColor": {
       "#ff2e17": "extraordinary",
       "#2c2e35": "mundane"
@@ -7193,14 +7201,50 @@
       }
     },
     "spellReplacement": {
+      "146zeh4": {
+        "ref": "def.spell.curseOfTheSwine",
+        "books": [
+          "ax2"
+        ]
+      },
+      "17i6vim": {
+        "ref": "def.spell.deflectOrdinaryWeapons",
+        "books": [
+          "ax2"
+        ]
+      },
       "1cutnf7": {
         "ref": "def.spell.createChasm",
         "books": [
           "ax2"
         ]
       },
+      "1f5ifvd": {
+        "ref": "def.spell.discernInvisible",
+        "books": [
+          "ax2"
+        ]
+      },
+      "1h99ihu": {
+        "ref": "def.spell.flight",
+        "books": [
+          "ax2"
+        ]
+      },
+      "1narzkc": {
+        "ref": "def.spell.revealRitualMagic",
+        "books": [
+          "ax2"
+        ]
+      },
       "1orliwj": {
         "ref": "def.spell.summonShadow",
+        "books": [
+          "ax2"
+        ]
+      },
+      "1ttfl7g": {
+        "ref": "def.spell.spiderClimbing",
         "books": [
           "ax2"
         ]
@@ -7217,8 +7261,32 @@
           "ax2"
         ]
       },
+      "1y4bdzx": {
+        "ref": "def.spell.coneOfFrost",
+        "books": [
+          "ax2"
+        ]
+      },
       "1z2tqd": {
         "ref": "def.spell.spiderClimbing",
+        "books": [
+          "ax2"
+        ]
+      },
+      "jkev1u": {
+        "ref": "def.spell.sphereOfInvulnerabilityGreater",
+        "books": [
+          "ax2"
+        ]
+      },
+      "m13zz": {
+        "ref": "def.spell.growth",
+        "books": [
+          "ax2"
+        ]
+      },
+      "nv1f6d": {
+        "ref": "def.spell.sphereOfInvulnerabilityLesser",
         "books": [
           "ax2"
         ]
@@ -7284,6 +7352,21 @@
       "marsh": "swamp",
       "marshes": "swamp",
       "barrens (rocky/sandy)": "barrensRocky"
+    },
+    "tradeWord": {
+      "barge": "water",
+      "barges": "water",
+      "boat": "water",
+      "boats": "water",
+      "caravan": "road",
+      "caravans": "road",
+      "river": "water",
+      "road": "road",
+      "sea": "water",
+      "ship": "water",
+      "ships": "water",
+      "trade route": "road",
+      "trade routes": "road"
     }
   },
   "nodes": {

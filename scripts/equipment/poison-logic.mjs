@@ -15,7 +15,7 @@ import { isRecord } from "../lib/sheet-rows.mjs";
 
 /** @typedef {{time: string, unit: string}} Span A length: a count or dice, and its unit; `instant` has no count. */
 /** @typedef {{kind: string, amount: string, unit: string, after: Span|null}} PoisonEffect `kind` is `damage` or a condition; `amount` its dice or its length; `after` its own onset where it keeps one apart from the poison's. */
-/** @typedef {{saveMod: number|null, injury: Span|null, ingestion: Span|null, effects: PoisonEffect[], forage: number|null, source: string, cite: string, appliedAt: number|null, save: string, type: string, pass: string, sized: boolean, from: number|null, when: string, within: number|null, rest: Span|null, deepens: boolean, spares: number|null, smaller: boolean, blunt: boolean, flings: boolean, follows: string}} Poison `save` is the throw it calls for, `type` what its damage is, `pass` what a passed save leaves of the damage (`PASSES`), `sized` that the save counts the two sizes, `from` the lowest natural roll that brings it on, `when` what brings a strike on besides a hit or a use, `within` the feet it reaches, `rest` how long a passed save holds, `deepens` that it frightens a creature already afraid, `spares` the share of its bearer's Hit Dice from which a creature is safe, `smaller` that only a creature smaller than its bearer is asked, `blunt` that no blow known to be other than bludgeoning brings it on, `flings` that a failed save throws the creature back as far as the blow dealt, `follows` the attack whose hits set it off. */
+/** @typedef {{saveMod: number|null, injury: Span|null, ingestion: Span|null, effects: PoisonEffect[], forage: number|null, source: string, cite: string, appliedAt: number|null, save: string, type: string, pass: string, sized: boolean, from: number|null, when: string, within: number|null, rest: Span|null, deepens: boolean, spares: number|null, smaller: boolean, blunt: boolean, flings: boolean, follows: string, venom: boolean}} Poison `save` is the throw it calls for, `type` what its damage is, `pass` what a passed save leaves of the damage (`PASSES`), `sized` that the save counts the two sizes, `from` the lowest natural roll that brings it on, `when` what brings a strike on besides a hit or a use, `within` the feet it reaches, `rest` how long a passed save holds, `deepens` that it frightens a creature already afraid, `spares` the share of its bearer's Hit Dice from which a creature is safe, `smaller` that only a creature smaller than its bearer is asked, `blunt` that no blow known to be other than bludgeoning brings it on, `flings` that a failed save throws the creature back as far as the blow dealt, `follows` the attack whose hits set it off, `venom` that it is a venom though no blow brings it on. */
 /** @typedef {{secondSave?: unknown, secondShare?: unknown, thirdSave?: unknown}} AgingFigures The imported row a coat weakens by (JJ p. 93). */
 
 /** The ways a poison gets in. */
@@ -106,6 +106,7 @@ export function readPoison(raw) {
     blunt: isTicked(raw["blunt"]),
     flings: isTicked(raw["flings"]),
     follows: text(raw["follows"]).toLowerCase(),
+    venom: isTicked(raw["venom"]),
   };
 }
 
@@ -118,6 +119,20 @@ export function readPoison(raw) {
  */
 export function readStrike(raw) {
   return isRecord(raw) ? readPoison({ ...raw, save: raw["save"] ?? "", type: raw["type"] ?? "", injury: readSpan(raw["injury"]) ?? { unit: "instant" }, ingestion: null, forage: null, appliedAt: null }) : null;
+}
+
+/**
+ * What a creature's special attack leaves as a dose, or null where it is no venom: one is marked a venom, or
+ * is a blow whose damage is poisonous or whose save is a poison's.
+ * @param {Poison|null} strike
+ * @param {boolean} isBlow whether an attack carries it
+ * @returns {Partial<Poison>|null}
+ */
+export function venomIn(strike, isBlow) {
+  if (!strike) return null;
+  const { saveMod, injury, effects, cite, pass, save, type } = strike;
+  if (!strike.venom && !(isBlow && !strike.when && (type === VENOM.type || save === VENOM.save))) return null;
+  return { saveMod, injury, effects, cite, pass, save: save || VENOM.save, type: type || VENOM.type };
 }
 
 /**

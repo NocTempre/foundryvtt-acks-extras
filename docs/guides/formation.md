@@ -78,16 +78,15 @@ same cells in every mode:
   astray (your seat).
 - **The sheet tools**: picture, ownership, **Tweaks** (the
   wandering-monster table where no zone names one), the **Key** to every
-  glyph (**People → About**, under the party's description) and the chevron that
+  glyph (**People → Key**) and the chevron that
   folds the tabs away.
 
 Groups down the side hold the tabs. **Expedition** has the one named by the
 mode (**Dungeon**, **Wilderness**, **City** or **Sea**, that mode's actions at its head),
-**Sightings** (what the road and city turned up, and a journey's log) and, while
-a camp stands, **Camp**. **Surroundings** has the country, its points, waters and
-wind, foraging and the sky.
+and, while a camp stands, **Camp**. **Surroundings** has the country, its points, waters and
+wind, foraging, the sky and **Sightings** (what the road and city turned up, and a journey's log).
 **People** has the marching order (**Order**, **Train** or **Company**),
-**Skills**, **Standing** and **About**, **Gear** the party's kit and, on your seat alone,
+**Skills**, **Standing**, **About** and **Key**, **Gear** the lights, the spells (**Kit**) and the **Maps** and, on your seat alone,
 **Judge** your own pages. The chevron folds them away, leaving the frame, remembered per party. Each tab scrolls on
 its own and keeps its place, and the window follows the type size setting.
 
@@ -156,7 +155,7 @@ square.
 
    *A party's marching column behind its token.*
 
-Two controls beside the frontage set this per party:
+Two controls at the head of **People → About** set this per party:
 
 - **On the map**: *Marching order* (the column above), or *Fixed size*, where
   the party token keeps whatever size you give it and no column is drawn. A
@@ -171,7 +170,7 @@ everyone stands at the party token.
 ### Set how the column shows
 
 1. Open the **People → Order** tab. Type `2` under **Frontage**.
-2. Type `#336699` under **Column tint**.
+2. Open the **People → About** tab. Type `#336699` under **Column tint**.
 3. Pick **Fixed size** under **On the map**.
 
 ### The party token and a fight
@@ -474,7 +473,7 @@ at a time, and an emptied stack stays on the sheet at zero. Water leaves the
 vessels: each keeps what is left in it, an emptied vessel stays in the pack, and
 the days of water on the Stores tab are what the vessels hold now. What is
 left in a vessel can be typed on the item (the **Left, days** field under
-**Provision** on its **Details** tab). A barrel with nothing packed in it is a vessel. Water found by foraging is a stack
+**Provision** on its **Details → Supply** tab). A barrel with nothing packed in it is a vessel. Water found by foraging is a stack
 counted in the days found, no vessel: drinking lowers its quantity as eating
 lowers found food, and Vessels and Refill leave it alone. With **Water at hand**, or
 following a river, End day has everyone drink there and fills the vessels. The **Supplies** press
@@ -486,11 +485,11 @@ A member short of a day who carries food or water that has no size has that
 ladder left as it was, not advanced: **The weather's toll** card names them, the
 items and the page that prints the size. End day counts the item once its **Days
 per unit** is set (the member's sheet → **Inventory** tab → the item's sheet,
-armed with the pencil → **Details** tab → **Provision**).
+armed with the pencil → **Details → Supply** tab → **Provision**).
 
 An item counts as food or water by what it is: an imported ration or vessel, a
-name that reads as one (a ration, a waterskin) on a good of type item, or the
-**Provides** control on its **Details** tab, which works on any good and also
+name that reads as one (a ration, a waterskin, an empty barrel) on a good of type item, or the
+**Provides** control on its **Supply** tab, which works on any good and also
 says the opposite for an item that only looks like one. A vessel may hold only
 part of a person's day, so the days of water are the sum of what the vessels
 hold, not a count of vessels. The **Food** and **Water** figures on the Stores
@@ -502,7 +501,7 @@ none, nothing between; of water, a share under a half is still drunk and counts 
 **Vessels** lists every water vessel a member carries, with what is left of it
 (or *empty*, or the page that prints its size where it has none). **Refill**,
 beside the caption, fills every sized vessel carried by a member you own; a
-Judge owns every member. It says so when no water is marked near, and fills them still. What is left is also set on the item's **Details** tab.
+Judge owns every member. It says so when no water is marked near, and fills them still. What is left is also set on the item's **Supply** tab.
 
 **Going without** lists every member with a hunger rung and a thirst rung. The
 seat that owns a member gets a menu for each rung and can set it by hand; any
@@ -516,16 +515,16 @@ that lowers the score on the sheet until it is given back. When none is left, a 
 tells the Judge, and nothing else happens to the member. Two boxes in the automations
 form (**Settings tab → Game Settings → ACKS II — Extras**) turn off the marks and the drinking.
 
-**The night** is one row a head, on the **Camp** tab, which stands from Make
-camp until Break camp, and on the **Night** tab in its place while no camp
-stands. A marching day is not automatically a day spent unprotected, so the
-module does not assume one: each head's row holds the **Hours in the open** and
-the marks **At the fire**, **Wet**, **Sleeps in armour**, **Without sleep** and
-**Steals while foraging**. The module reads each member's kit for shelter. In
+**The night** is one row a head, on the **Night** tab, of a journey and of any
+camp. The **Camp** tab, which stands from Make camp until Break camp, holds the
+stores and who sleeps. A marching day is not automatically a day spent unprotected, so the
+module does not assume one: each head's row holds the **Hours** in the open and
+the marks **Fire**, **Wet**, **Armour**, **Sleepless** and
+**Steals** (while foraging). The module reads each member's kit for shelter. In
 mild weather the hours field is greyed, because there is nothing to count. A
 seat changes the rows it owns; the Judge changes all. **Water at hand**, on the
 Day or the Camp tab, is the party's word that water needs no throw; following a river
-says so by itself. **Sleeps in armour** has each such sleeper throw, and the
+says so by itself. **Armour** has each such sleeper throw, and the
 night's rest card says who slept badly and how many rounds each needs to don
 their kit.
 On a rest day (**Camp**) with a member who holds Healing, each row also holds
@@ -1450,7 +1449,9 @@ distance was rolled. The die, the target and the distance on a card say in a
 tooltip where they came from. The creatures drawn are counted on a card of
 yours, and in **Sightings**: **Keep it here** adds them to who is here in the
 party's place, **Put on the map** sets hidden tokens beside the party, and a
-right click changes the count first. At the party's base, both use the base. A **Wandering monster throw frequency (turns)** of
+right click changes the count first, or says it is in its lair. A creature met
+in a dungeon or on a journey has its lair chance thrown for it, unless the Region
+it stands in answers ([location](location.md#a-place-that-is-a-lair)). At the party's base, both use the base. A **Wandering monster throw frequency (turns)** of
 0 stops the automatic throw altogether; **Require rests in the delve** (above)
 is the separate switch for the rest.
 
@@ -1783,10 +1784,11 @@ Matrix when combat starts.
 
 **The party walks a dungeon map and no turns pass.** No turn card, the delve
 clock still: the party is still on a **Journey**, which counts miles and hours,
-and a dungeon's corridors are not many of either. A map that declares nothing
-leaves the party in whatever mode it arrived in, so a party that came off the
-wilderness map stays on its journey. The mode selector beside the party's name
-shows which mode the party is in. **Delve** picked there, **Party system here**
+and a dungeon's corridors are not many of either. A map in squares makes a delve
+of itself, but one with no squares that declares nothing leaves the party in
+whatever mode it arrived in, so a party that came off the wilderness map stays on
+its journey there. The mode selector at the head of the first
+**Expedition** tab shows which mode the party is in. **Delve** picked there, **Party system here**
 on the Battlemap scene control's **Map setup panel**, or the icon on the map's
 card in the scene navigation bar each makes it a dungeon (a party standing on
 the map switches at once; see [What kind of map is
@@ -1797,5 +1799,18 @@ on the party sheet rolls each member's own saves.
 
 ## Macros
 
-The *ACKS Extras* macro compendium carries one formation macro, **Party Sheet**,
-which opens the exploration party sheet (above).
+The *ACKS Extras Macros* compendium carries these in its *Adventures and Fights*
+folder:
+
+- **Party Sheet** opens the exploration party sheet (above).
+- **Wilderness Fight or Skirmish (GM)** opens a fight in the wilds with nobody
+  in it yet, for you to fill. **Fight as a skirmish**, in its window, plays it
+  out on a map. Pressed again before you fill it, the macro opens the same one.
+- **Bring the Party Here (GM)** stands the party's token in the middle of what you
+  are looking at, on the scene in view, and takes it off the scene it left. It
+  acts for the party whose token you have selected, else for the only one that is
+  elsewhere, else it asks which. A party already here is shown to you. Members out
+  on their own stay where they are, and a notice names them.
+- **Search Here (GM)** opens the search of the place the party stands in ([Search
+  a scene](scene-search.md#open-a-scene)).
+- **Selected Door (GM)** opens the window of the door selected on the Walls layer.

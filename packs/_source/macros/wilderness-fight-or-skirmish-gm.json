@@ -1,0 +1,18 @@
+{
+  "_id": "acksOpenFight000",
+  "_key": "!macros!acksOpenFight000",
+  "name": "Wilderness Fight or Skirmish (GM)",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/combat.svg",
+  "command": "// Open a new fight in the wilds. Fight as a skirmish, in its window, plays it out on a map.\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | only the Judge opens this window.\", { console: false });\nconst at = globalThis.acksExtras?.formation?.fights;\nif (typeof at?.open !== \"function\") return ui.notifications.warn(\"ACKS Extras | Wilderness Fight or Skirmish needs a newer build of this module.\", { console: false });\nawait at.open();",
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  },
+  "folder": "acksFldFights000"
+}

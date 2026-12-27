@@ -1,4 +1,5 @@
 /* What a board needs of the window Foundry would draw round the parts: the frame's flow and nothing of its look. */
+:root { --font-awesome: "Font Awesome 6 Free"; }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
 .application { display: flex; flex-direction: column; }

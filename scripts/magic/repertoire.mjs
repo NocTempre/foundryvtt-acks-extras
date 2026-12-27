@@ -25,7 +25,7 @@ import { libraryHeld, openPacks } from "../lib/library.mjs";
 import { classByPrintedName } from "../classes/registry.mjs";
 import { choosableSpells } from "../classes/grants.mjs";
 import { drawEach, drawsByList, SLOT_LEVELS, slotLists, slotsOfClass } from "./slot-lists.mjs";
-import { foldKey, extrasUnder } from "./spell-logic.mjs";
+import { foldKey, extrasUnder, spellTraditions } from "./spell-logic.mjs";
 import { levelUnder, scanMonsterSpells, titleIndex } from "./spell-names.mjs";
 import { libraryTwin } from "./summon-spell.mjs";
 import { casterLevel } from "./cast-level.mjs";
@@ -103,11 +103,16 @@ const levelOfFor = (cls) => {
   return (doc) => levelUnder(extrasUnder(cls?.system?.casting, doc.flags?.[MODULE_ID]?.[FLAG_SPELL], cookbookId(doc)), doc.system?.lvl, keys);
 };
 
+/** @type {(spell: {system?: {class?: unknown}, flags?: Record<string, Record<string, object>>}) => string[]} The lists a spell names. */
+const listsNamed = ({ system, flags }) => spellTraditions(flags?.[MODULE_ID]?.[FLAG_SPELL], system?.class).map(String);
+const listedFirst = (/** @type {Parameters<typeof listsNamed>[0][]} */ spells) => spells.toSorted((a, b) => Number(listsNamed(b).length > 0) - Number(listsNamed(a).length > 0));
+
 /**
  * As many distinct spells of each level as `slots` says, drawn at random
  * from `candidates`; a level with fewer candidates than slots yields what
- * there is. `levelOf` reads a candidate's level; `random` is `Math.random`
- * unless a test supplies its own.
+ * there is, and one that names no list comes after all that do. `levelOf`
+ * reads a candidate's level; `random` is `Math.random` unless a test supplies
+ * its own.
  */
 export function drawRepertoire(candidates, slots, { levelOf, random = Math.random } = {}) {
   const out = [];
@@ -117,7 +122,7 @@ export function drawRepertoire(candidates, slots, { levelOf, random = Math.rando
       const j = Math.floor(random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    out.push(...pool.slice(0, Math.max(0, Math.trunc(count) || 0)));
+    out.push(...listedFirst(pool).slice(0, Math.max(0, Math.trunc(count) || 0)));
   }
   return out;
 }
@@ -173,8 +178,31 @@ export function spellsByName() {
   };
 }
 
+/** @typedef {{name: string, system?: {lvl?: unknown, class?: unknown}, flags?: Record<string, Record<string, object>>}} Leveled a spell's data and its level */
+
 /**
- * A repaired creature's `items` with the spells drawn for it at import in place of those drawn just now: a spell its page does not name (`scanMonsterSpells`) was drawn, and it is drawn once.
+ * The spells of a fresh draw that fill what an earlier draw leaves short of it, each time one of the level that lacks most and of the list held least at that level.
+ * @param {Leveled[]} fresh
+ * @param {Leveled[]} kept
+ * @returns {Leveled[]}
+ */
+function toppedUp(fresh, kept) {
+  const names = new Set(kept.map(({ name }) => name));
+  const left = fresh.filter(({ name }) => !names.has(name));
+  const levelOf = (/** @type {Leveled} */ { system }) => Number(system?.lvl);
+  const held = [...kept];
+  const beside = (/** @type {Leveled} */ spell) => held.filter((other) => levelOf(other) === levelOf(spell));
+  const lacking = (/** @type {Leveled} */ spell) => fresh.filter((other) => levelOf(other) === levelOf(spell)).length - beside(spell).length;
+  const listHolds = (/** @type {Leveled} */ spell) => Math.min(...listsNamed(spell).map((list) => beside(spell).filter((other) => listsNamed(other).includes(list)).length));
+  while (held.length < fresh.length && left.length > 0) {
+    left.sort((a, b) => lacking(b) - lacking(a) || Math.sign(listHolds(a) - listHolds(b)) || 0);
+    held.push(...left.splice(0, 1));
+  }
+  return held.slice(kept.length);
+}
+
+/**
+ * A repaired creature's `items` with the spells drawn for it at import in place of those drawn just now: a spell its page does not name (`scanMonsterSpells`) was drawn, and it is drawn once. An earlier draw that holds fewer than its slots now ask for is filled up from the new one.
  * @param {unknown} items a fresh build's
  * @param {unknown} held the items the creature carries
  * @param {unknown} text the page's description, whole or in paragraphs
@@ -194,7 +222,8 @@ export function keepDrawn(items, held, text) {
   if (!built.some(drawn)) return built;
   /** @type {object[]} */
   const kept = [.../** @type {Iterable<Kept>} */ (held)].filter((item) => item.flags?.[MODULE_ID]?.minted && drawn(item)).map((item) => spell(item.name)).filter(Boolean).map(spellPayload);
-  return kept.length ? [...built.filter((item) => !drawn(item)), ...kept] : built;
+  if (!kept.length) return built;
+  return [...built.filter((item) => !drawn(item)), ...kept, ...toppedUp(/** @type {Leveled[]} */ (built.filter(drawn)), /** @type {Leveled[]} */ (kept))];
 }
 
 /**

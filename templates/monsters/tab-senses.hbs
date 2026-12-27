@@ -1,0 +1,56 @@
+{{!-- How it sees and moves. Every field submits on change. --}}
+<div class="acks-extras-frame__stack">
+  <div class="acks-extras-frame__group">
+    <div class="acks-extras-monster__facts">
+      <div class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.vision"}}</span>
+        <multi-select aria-label="{{localize 'ACKS-MONSTERS.field.vision'}}" class="acks-extras-monster__picks" name="{{x}}.vision">
+          {{#each choices.vision as |label key|}}
+          <option value="{{key}}" {{#if (acksExtrasHas @root.selected.vision key)}}selected{{/if}}>{{localize label}}</option>
+          {{/each}}
+        </multi-select>
+      </div>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.lightlessRange"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{x}}.lightlessRange" value="{{extras.lightlessRange}}">
+      </label>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.movement.short"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.movement.base" value="{{system.movement.base}}">
+      </label>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.movement.details"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="system.movement.value" value="{{system.movement.value}}">
+      </label>
+      {{#if editable}}<div>
+        <button type="button" class="acks-extras-frame__chip" data-action="addRow" data-path="otherSenses" data-tooltip="{{localize 'ACKS-MONSTERS.action.addSense'}}"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-MONSTERS.field.otherSenses"}}</button>
+        <button type="button" class="acks-extras-frame__chip" data-action="addRow" data-path="speeds" data-tooltip="{{localize 'ACKS-MONSTERS.action.addSpeed'}}"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-MONSTERS.action.addSpeed"}}</button>
+      </div>{{/if}}
+    </div>
+    {{#each extras.otherSenses as |row i|}}
+    <div class="acks-extras-frame__row is-bare acks-extras-monster__editrow">
+      <select class="acks-input acks-extras-frame__fact-input" name="{{@root.x}}.otherSenses.{{i}}.type" aria-label="{{localize 'ACKS-MONSTERS.field.otherSenses'}}">{{selectOptions @root.choices.sense selected=row.type localize=true}}</select>
+      <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{@root.x}}.otherSenses.{{i}}.range" value="{{row.range}}" data-tooltip="{{localize 'ACKS-MONSTERS.field.range'}}" aria-label="{{localize 'ACKS-MONSTERS.field.range'}}">
+      <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="{{@root.x}}.otherSenses.{{i}}.note" value="{{row.note}}" placeholder="{{localize 'ACKS-MONSTERS.field.note'}}" aria-label="{{localize 'ACKS-MONSTERS.field.note'}}">
+      {{#if @root.editable}}
+      <button type="button" class="acks-extras-frame__fact-icon acks-extras-monster__factroll" data-action="removeRow" data-path="otherSenses" data-index="{{i}}" data-tooltip="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i><span class="acks-sr-only">{{localize "ACKS.Delete"}}</span></button>
+      {{/if}}
+    </div>
+    {{/each}}
+    {{#each extras.speeds as |row i|}}
+    <div class="acks-extras-frame__row is-bare acks-extras-monster__editrow">
+      <select class="acks-input acks-extras-frame__fact-input" name="{{@root.x}}.speeds.{{i}}.type" aria-label="{{localize 'ACKS-MONSTERS.section.movement'}}">{{selectOptions @root.choices.movement selected=row.type localize=true}}</select>
+      <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{@root.x}}.speeds.{{i}}.combat" value="{{row.combat}}" data-tooltip="{{localize 'ACKS-MONSTERS.field.combatSpeed'}}" aria-label="{{localize 'ACKS-MONSTERS.field.combatSpeed'}}">
+      <span class="acks-extras-frame__fact-of">/</span>
+      <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{@root.x}}.speeds.{{i}}.run" value="{{row.run}}" data-tooltip="{{localize 'ACKS-MONSTERS.field.runSpeed'}}" aria-label="{{localize 'ACKS-MONSTERS.field.runSpeed'}}">
+      <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{@root.x}}.speeds.{{i}}.expedition" value="{{row.expedition}}" data-tooltip="{{localize 'ACKS-MONSTERS.field.expeditionSpeed'}}" aria-label="{{localize 'ACKS-MONSTERS.field.expeditionSpeed'}}">
+      <label class="acks-extras-monster__cb"><input type="checkbox" name="{{@root.x}}.speeds.{{i}}.hover" {{#if row.hover}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.hover"}}</label>
+      {{#if @root.editable}}
+      <button type="button" class="acks-extras-frame__fact-icon acks-extras-monster__factroll" data-action="removeRow" data-path="speeds" data-index="{{i}}" data-tooltip="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i><span class="acks-sr-only">{{localize "ACKS.Delete"}}</span></button>
+      {{/if}}
+    </div>
+    {{else}}
+    <div class="acks-extras-frame__hint">{{localize "ACKS-MONSTERS.statblock.row.noSpeeds"}}</div>
+    {{/each}}
+  </div>
+</div>

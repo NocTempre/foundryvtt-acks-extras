@@ -15,7 +15,7 @@ import { SECONDS_PER_HOUR } from "../lib/time-unit.mjs";
 import { getFormation, getPartyToken } from "./formation-model.mjs";
 import { isParty } from "./party-record.mjs";
 import { SLUDGE_FIGURES, breathSpan } from "./sludge-logic.mjs";
-import { SLUDGE_PREFIX, sludgeCite, sludgeFigures, sludgeUnder } from "./sludge-place.mjs";
+import { SLUDGE_PREFIX, sludgeCite, sludgeFigures, sludgeLoaded, sludgeUnder } from "./sludge-place.mjs";
 import { breathers, clearHead, cure, onSludgeCalls, owe, owedIn, passTurn, settleSickness, sicken, sludgeEffect, sludgeState, throwSaves, toggleCloth } from "./sludge.mjs";
 
 /** @typedef {import("./sludge-logic.mjs").SludgeSave} SludgeSave */
@@ -69,7 +69,7 @@ function sickRow(actor) {
 class SludgeWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-sludge", "acks-extras-win--board"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-sludge", "acks-extras-win--board", "acks-extras-least--page"],
     window: { icon: "fa-solid fa-droplet", title: `${SLUDGE_PREFIX}.title`, resizable: true },
     actions: {
       sludgeSave: /** @type {RollPress} */ (rollAction(SludgeWindow.#save)),
@@ -130,7 +130,7 @@ class SludgeWindow extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {RenderOptions} options
    */
   async _prepareContext(options) {
-    const context = await super._prepareContext(options);
+    const [context] = await Promise.all([super._prepareContext(options), sludgeLoaded()]);
     const place = this.#place;
     const figures = sludgeFigures(place);
     const people = breathers(this.#formation);

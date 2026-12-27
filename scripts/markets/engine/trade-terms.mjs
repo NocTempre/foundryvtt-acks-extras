@@ -62,6 +62,12 @@ export function unreadFor(location, actor, good) {
   return steady.steps === null ? "routePriceProse" : "";
 }
 
+/** @type {(ways: {buy: boolean, sell: boolean} | null) => string} The one way a scarce good trades, "" for neither. */
+function wayOf(ways) {
+  if (ways?.buy) return "buy";
+  return ways?.sell ? "sell" : "";
+}
+
 /**
  * What a day of soliciting opens for this trader at the best standing they may
  * trade at: the venture's own or their network's (RR p. 371), lifted by their
@@ -70,7 +76,7 @@ export function unreadFor(location, actor, good) {
  * @param {Place} location
  * @param {Holder} actor
  * @param {{good: Good, venture: Venture, known: boolean, use?: {cls: number | null, imp: number | null}}} o `use` a class or impact typed over the worked one
- * @returns {{gained: number, scarce: boolean, used: string, lines: string, at: Standing}} `lines` is the card's, one for each thing that counted
+ * @returns {{gained: number, scarce: boolean, way: string, used: string, lines: string, at: Standing}} `lines` is the card's, one for each thing that counted; `way` the one way a scarce good opened
  */
 export function solicitDay(location, actor, { good, venture, known, use = { cls: null, imp: null } }) {
   const trueClass = location.system.marketClass;
@@ -97,7 +103,7 @@ export function solicitDay(location, actor, { good, venture, known, use = { cls:
     charter && times !== 1 ? loc("ventures.charter.volume", { name: foundry.utils.escapeHTML(charter.name), n: times }) : "",
     use.cls === null && use.imp === null ? "" : loc("board.byHand", at),
   ];
-  return { gained: opened(at), scarce: scarce(at), used: pick.used, at, lines: lines.filter(Boolean).map((line) => `<br>${line}`).join("") };
+  return { gained: opened(at), scarce: scarce(at), way: scarce(at) ? wayOf(ways) : "", used: pick.used, at, lines: lines.filter(Boolean).map((line) => `<br>${line}`).join("") };
 }
 
 /**
@@ -106,13 +112,15 @@ export function solicitDay(location, actor, { good, venture, known, use = { cls:
  * @param {Place} location
  * @param {Good} good
  * @param {string} direction
+ * @param {string} [gathered] the way the stones open were solicited, where one is known
  * @returns {"" | "scarceBuy" | "scarceSell"} the refusal's code
  */
-export function scarceRefusal(location, good, direction) {
+export function scarceRefusal(location, good, direction, gathered = "") {
   const edge = scarceDemand();
   const ways = edge ? scarceWays(demandAt(location, good), edge) : { buy: false, sell: false };
-  if (direction === "buy") return ways.buy ? "" : "scarceBuy";
-  return ways.sell ? "" : "scarceSell";
+  const open = !gathered || gathered === direction;
+  if (direction === "buy") return ways.buy && open ? "" : "scarceBuy";
+  return ways.sell && open ? "" : "scarceSell";
 }
 
 /**

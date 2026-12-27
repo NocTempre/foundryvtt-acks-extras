@@ -295,14 +295,16 @@ export function registerSceneLinkSync() {
   // A deleted scene leaves mirrors dangling; the place itself is kept.
   Hooks.on("deleteScene", async (scene, _options, userId) => {
     if (userId !== game.userId || !game.user.isGM) return;
-    for (const actor of game.actors.filter((a) => a.type === LOCATION_TYPE && a.system.sceneUuid === scene.uuid)) {
-      await actor.update({ "system.sceneUuid": "" }).catch(() => null);
-    }
-    // Its regions went with it, and every mirror pointing into it with them.
+    // Its regions went with it, and every mirror pointing into it with them. One write, so that none of it is still to come when a place is deleted next.
     const inside = `${scene.uuid}.Region.`;
-    for (const actor of game.actors.filter((a) => a.type === LOCATION_TYPE && String(a.system.regionUuid ?? "").startsWith(inside))) {
-      await actor.update({ "system.regionUuid": "" }).catch(() => null);
-    }
+    const updates = game.actors.filter((a) => a.type === LOCATION_TYPE).flatMap((a) => {
+      const change = {
+        ...(a.system.sceneUuid === scene.uuid ? { "system.sceneUuid": "" } : {}),
+        ...(String(a.system.regionUuid ?? "").startsWith(inside) ? { "system.regionUuid": "" } : {}),
+      };
+      return Object.keys(change).length > 0 ? [{ _id: String(a.id), ...change }] : [];
+    });
+    if (updates.length > 0) await Actor.updateDocuments(updates).catch(() => null);
   });
 
   // The region's link, kept true the same way; the place survives its region.

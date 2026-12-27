@@ -123,8 +123,9 @@ export function heldItemInfo(doc) {
  * the one of that name they hold) goes through the ordinary cast with nothing spent (`castFromProject`). Runs on the
  * requester's own client, since the cast opens a dialog there; a cancel answers `{ok: false, reason: "cancelled"}`.
  * @param {{researcher: string, subject: {uuid: string, name: string}}} project
+ * @param {Event} [event]  the press, whose right click opens the whole cast window
  */
-export async function takeEffectNow(project) {
+export async function takeEffectNow(project, event) {
   const actor = resolve(project.researcher);
   let spell = await resolveAsync(project.subject.uuid);
   if (spell?.parent !== actor) {
@@ -133,7 +134,7 @@ export async function takeEffectNow(project) {
   }
   if (!spell || spell.parent !== actor) return { ok: false, reason: "spellGone" };
   const { castFromProject } = await import("./cast-spell.mjs");
-  return castFromProject(spell);
+  return castFromProject(spell, undefined, event);
 }
 
 /**

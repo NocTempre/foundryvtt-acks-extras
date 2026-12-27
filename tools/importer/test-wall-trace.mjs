@@ -12,6 +12,7 @@
  * walks through, and walls that land in the scene a frame away from the
  * picture under them.
  */
+import { behindWays, drawnThin, stillShut, strayWalls } from "./wall-key-lib.mjs";
 import { createHash } from "node:crypto";
 import {
   CORRECTION_CEILING, CORRECTION_SHARE, TRACE_PITCH, WALL_MODES, WALL_TRACE_VERSION, correctionBudget, correctionCap, traceStoreys, traceWalls, wallLattice,
@@ -216,6 +217,19 @@ check("grid: an edge asserted a door is one, on the edge", fixed.walls.filter((s
 const opened = traceWalls(plan, extractionOf({ ...fine, corrections: [{ edge: [2, 2, "n"], is: "open" }, { cell: [8, 4], is: "open" }] }), scale);
 ok("grid: an edge asserted open loses its wall", Math.abs(wallLength(opened.walls) - (boundaryEdges(floorMap) - 1) * CELL) < 1e-6);
 check("grid: a door asserted open is gone", opened.digest.doors, 0);
+
+{
+  // A page of bare paper: a hair line at y 20, dashes at y 40, shaded floor from y 60 down, and nothing at y 10.
+  const [width, height] = [100, 100];
+  const gray = Uint8Array.from({ length: width * height }, (_, n) => {
+    const [x, y] = [n % width, Math.floor(n / width)];
+    if (y >= 60) return 200;
+    return y === 20 || (y === 40 && x % 6 < 3) ? 60 : 255;
+  });
+  const thin = drawnThin({ image: { gray, width, height }, crop: { x: 0, y: 0 }, scale: 1 });
+  const stray = (y) => strayWalls([{ c: [10, y, 90, y] }], 20, () => false, thin).length;
+  check("a hair line, a row of dashes and the end of the shading each draw a wall, bare paper and bare floor none", [20, 40, 60, 10, 80].map(stray), [0, 0, 0, 1, 1]);
+}
 
 {
   // A line is laid last: a door line replaces the traced door within half a
@@ -487,6 +501,15 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   check("hatch: contour reads hatching parted by paper as floor", traceWalls(hatched, extractionOf(rec), scale).walls.length, 0);
   const out = traceWalls(hatched, extractionOf({ ...rec, mode: "hatch" }), scale);
   check("hatch: the closed rock rings the rooms and their corridor as one floor", out.digest.loops, 1);
+  const [gone] = /** @type {{c: [number, number, number, number]}[]} */ (out.walls);
+  const middle = [(gone.c[0] + gone.c[2]) / 2, (gone.c[1] + gone.c[3]) / 2];
+  const parted = traceWalls(hatched, extractionOf({ ...rec, mode: "hatch", corrections: [{ at: middle, drop: "wall" }] }), scale);
+  const passing = [out, parted].map(({ walls }) => walls.filter(({ c: [x0, y0, x1, y1] }) => {
+    const long = Math.hypot(x1 - x0, y1 - y0);
+    const along = ((middle[0] - x0) * (x1 - x0) + (middle[1] - y0) * (y1 - y0)) / long;
+    return along > 0 && along < long && Math.abs((middle[0] - x0) * (y1 - y0) - (middle[1] - y0) * (x1 - x0)) / long < 0.3 * CELL;
+  }).length);
+  check("hatch: a wall dropped by its point is gone", passing, [1, 0]);
   // How far a point lies outside every room along either axis, in cells. A
   // room's edge cuts the hatching anywhere, so the paper channel beside it
   // and a block's sliver stay floor, as on a page; the outline lies within
@@ -623,6 +646,7 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   // A gap cut through the bottom wall at column 7, row by row from the inner
   // face to the outer: as wide at both faces it is a doorway, wider at the
   // outer face it is a window.
+  /** @type {(c: ReturnType<typeof canvas>, inner: number, outer: number) => Parameters<typeof traceWalls>[0]} */
   const cutGap = (c, inner, outer) => {
     for (let y = Math.floor(10 * P - t / 2) - 1; y <= Math.ceil(10 * P + t / 2) + 1; y++) {
       const f = Math.max(0, Math.min(1, (y - (10 * P - t / 2)) / t));
@@ -635,6 +659,10 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   const windowed = traceWalls(cutGap(drawHouse(), 16, 32), extractionOf(rec), scale);
   const sees = windowed.walls.filter((s) => s.invisible);
   check("stroke: a gap that splays is one window", [windowed.digest.windows, crosses(sees, gapAt), crosses(windowed.walls.filter((s) => !s.invisible), gapAt)], [1, true, false]);
+  const below = traceWalls(cutGap(drawHouse(), 16, 32), { ...extractionOf(rec), travel: "delve" }, scale);
+  check("stroke: underground such a gap is wall, which light does not pass", [below.digest.windows, below.walls.some((s) => s.invisible), crosses(below.walls, gapAt)], [0, false, true]);
+  const indoors = traceWalls(cutGap(drawHouse(), 16, 32), { ...extractionOf(rec), travel: "delve", windows: true }, scale);
+  check("stroke: a building that is delved keeps its window", [indoors.digest.windows, indoors.walls.some((s) => s.invisible)], [1, true]);
   const doorway2 = traceWalls(cutGap(drawHouse(), 16, 16), extractionOf(rec), scale);
   check("stroke: a gap as wide at both faces is a doorway, open", [doorway2.digest.windows, crosses(doorway2.walls, gapAt)], [0, false]);
   check("stroke: a gap that widens by less than the splay is a doorway", traceWalls(cutGap(drawHouse(), 16, 18), extractionOf(rec), scale).digest.windows, 0);
@@ -981,6 +1009,27 @@ ok("a render of the wrong size is not traced", threw.includes("stated size"));
   const loose = [row(0, 0, 100, 0), row(100, 0, 100, 100), row(100, 100, 0, 100), row(0, 100, 0, 12), row(50, 0, 50, 20), row(100, 0, 130, 0)];
   const shut = tightWalls(loose, 70);
   check("a wall that stops short is carried to its corner, and a stub on a wall goes", [wallGaps(loose, 70).length > 0, wallGaps(shut, 70), shut.some(({ c }) => c[1] === 20 || c[3] === 20)], [true, [], false]);
+  /** @type {(...c: number[]) => {c: number[], door: number}} */
+  const hung = (...c) => ({ c, door: 1 });
+  const crossed = [row(0, 0, 40, 0), hung(40, 0, 60, 0), row(40, 0, 60, 0), row(60, 0, 100, 0), row(40, 0, 45, 14), row(0, 0, 0, 100), row(100, 0, 100, 100), row(0, 100, 100, 100)];
+  check("no wall stands under a door or runs from jamb to jamb", tightWalls(crossed, 70).filter(({ c, door: hinged }) => !hinged && c.every((v, n) => (n % 2 ? v < 100 : v >= 40 && v <= 60))), []);
+
+  // Two rooms and the ground behind a way out, every door open.
+  const frame = { x: -20, y: -20, w: 240, h: 140 };
+  const twoRooms = [row(0, 0, 200, 0), row(200, 0, 200, 100), row(200, 100, 0, 100), row(0, 100, 0, 0), row(100, 0, 100, 40), hung(100, 40, 100, 60), row(100, 60, 100, 100)];
+  /** @type {(x0: number, x1: number) => [number, number][][]} */
+  const ring = (x0, x1) => [[[x0, 0], [x1, 0], [x1, 100], [x0, 100]]];
+  const places = [{ id: "west", rings: ring(0, 100) }, { id: "east", rings: ring(100, 200) }];
+  const wayIn = [{ x0: 10, y0: 40, x1: 30, y1: 60 }];
+  /** @type {(rows: typeof twoRooms) => object} */
+  const open = (rows) => {
+    const { barred, stray, cut } = stillShut(rows, { crop: frame, cell: 20, places, past: () => false, ways: wayIn, outdoors: false });
+    return [barred.length, stray.length, cut];
+  };
+  check("open, a door leads through, one with a wall behind it does not, and one in the rock is named", [open(twoRooms), open([...twoRooms, row(104, 0, 104, 100)]), open([...twoRooms, hung(-15, 40, -15, 60)])], [[0, 0, []], [1, 0, ["east"]], [0, 1, []]]);
+  const west = places.slice(0, 1);
+  const behind = [{ x0: 150, y0: 40, x1: 170, y1: 60 }];
+  check("the ground behind a way out is known by its box and by no place's floor", [behindWays(twoRooms, frame, 20, west, behind)([200, 0, 200, 100]), behindWays(twoRooms, frame, 20, places, behind)([200, 0, 200, 100])], [true, false]);
 }
 
 if (failed) {

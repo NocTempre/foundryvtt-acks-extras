@@ -14,7 +14,7 @@
  * Run: node tools/test-sockets-as-user.mjs
  */
 import assert from "node:assert/strict";
-import { passed, testAsync as test } from "./suite.mjs";
+import { holding, passed, testAsync as test } from "./suite.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, off() {} };
 const asked = [];
@@ -36,15 +36,11 @@ sockets.registerHandler("ask", (payload) => (ran.push(payload), "local answer"))
 sockets.registerHandler("boom", () => {
   throw new Error("handler threw");
 });
-const quiet = async (fn) => {
-  const keep = console.error;
+const quiet = (fn) => {
   const logged = [];
-  console.error = (...a) => logged.push(a);
-  try {
+  return holding(console, { error: (...a) => logged.push(a) }, async () => {
     return [await fn(), logged];
-  } finally {
-    console.error = keep;
-  }
+  });
 };
 
 await test("the user's own id runs the handler here, with the payload as given", async () => {

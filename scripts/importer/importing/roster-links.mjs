@@ -4,7 +4,7 @@
  */
 import { occupantRow } from "../../lib/place.mjs";
 import { variantByStamp } from "../../lib/template-variants.mjs";
-import { importedActor } from "./target.mjs";
+import { creatureHeld } from "./target.mjs";
 
 /**
  * A hidden roster row for each id in `entry.meta.roster` the library holds
@@ -24,7 +24,7 @@ export async function rosterLinkRows(entry, rows, tally) {
   const seen = new Set(rows.map((row) => row.uuid));
   const out = [];
   for (const id of entry?.meta?.roster ?? []) {
-    const actor = (await importedActor(id, { copies: false })) ?? (await variantByStamp(id));
+    const actor = (await creatureHeld(id)) ?? (await variantByStamp(id));
     if (!actor) {
       tally.rosterWaiting = (tally.rosterWaiting ?? 0) + 1;
       continue;

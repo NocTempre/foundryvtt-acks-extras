@@ -57,7 +57,7 @@ test("Look for hirelings, let time pass", { annotation: { type: "replaces", desc
   await stored(judge, town, "system.market.postings.0.employerUuid").toBe(marcus);
   // Pressed again, the lit button stops the search when its paid week ends.
   const any = judge.getByRole("button", { name: `${label("ACKS-HENCHMEN.board.everyKind")}: ${label("ACKS-HENCHMEN.board.any")}`, exact: true });
-  await judge.getByRole("tab", { name: label("ACKS-HENCHMEN.board.tab.henchmen"), exact: true }).last().click();
+  await judge.locator('[id^="acks-extras-board-"]').getByRole("button", { name: label("ACKS-HENCHMEN.board.tab.henchmen"), exact: true }).click();
   await any.click();
   await stored(judge, town, "system.market.postings.0.ending").toBe(true);
   await any.click();

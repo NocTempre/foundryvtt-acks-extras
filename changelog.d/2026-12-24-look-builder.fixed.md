@@ -1,1 +1,0 @@
-- A class sheet's Builder tab gives each category value its own line, so the a/b box stands beside the fighting value it belongs to.

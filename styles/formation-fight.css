@@ -13,6 +13,7 @@
 }
 
 .acks-extras-fight__page[data-tab="forces"].active { grid-template-rows: minmax(0, 1fr); }
+.acks-extras-fight__page[data-tab="forces"].active:has(.acks-extras-fight__with) { grid-template-columns: minmax(min(56%, 500px * var(--acks-extras-k)), 1fr) minmax(0, 1fr); }
 .acks-extras-fight__page[data-tab="after"].active { grid-template-rows: auto minmax(0, 1fr); }
 .acks-extras-fight__wide { grid-column: 1 / -1; margin: 0; }
 
@@ -24,24 +25,22 @@
   min-height: 0;
 }
 
-.acks-extras-fight__who { flex-shrink: 2; }
+.acks-extras-fight__part { display: contents; }
 
-.acks-extras-fight__side > * { flex: none; margin: 0; }
+.acks-extras-fight__side > *,
+.acks-extras-fight__part > * { flex: none; margin: 0; }
 
-.acks-extras-fight__side > :is(.acks-extras-fight__rows, .acks-extras-fight__who, .acks-extras-fight__still) {
+.acks-extras-fight__side :is(.acks-extras-fight__rows, .acks-extras-fight__who, .acks-extras-fight__still) {
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
 }
 
-.acks-extras-fight__side > .acks-extras-fight__who {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--acks-sp-3);
-}
+.acks-extras-fight__commander > .acks-extras-pick-socket { flex: 1 1 calc(170px * var(--acks-extras-k)); min-inline-size: 0; }
 
-.acks-extras-fight__who > :is(:first-child, :nth-child(2):last-child) { grid-column: 1 / -1; }
+.acks-extras-fight__with .acks-extras-bucket { display: flex; flex-wrap: wrap; gap: var(--acks-sp-1); }
+.acks-extras-fight__with .acks-extras-bucket > .acks-extras-bucket__rows { display: contents; }
+.acks-extras-fight__with :is(.acks-extras-bucket__row, .acks-extras-bucket__drop) { flex: 0 1 auto; min-inline-size: 0; }
 
 /* Each one listed and the place to drop the next stand side by side. */
 .acks-extras-fight__list .acks-extras-bucket {
@@ -50,8 +49,7 @@
   gap: var(--acks-sp-2);
 }
 
-.acks-extras-fight__list .acks-extras-bucket__head { align-self: center; }
-.acks-extras-fight__list + .acks-extras-fight__list .acks-extras-bucket__head { grid-column: 1 / -1; }
+.acks-extras-fight__list .acks-extras-bucket__head { grid-column: 1 / -1; }
 .acks-extras-fight__list .acks-extras-bucket > .acks-extras-bucket__rows { display: contents; }
 
 .acks-extras-fight__list .acks-extras-bucket__rows > .acks-extras-bucket__row {
@@ -92,7 +90,7 @@
 .acks-extras-fight .acks-extras-fight__page :is(input[type="text"], select).acks-input {
   block-size: calc(24px * var(--acks-extras-k));
   min-block-size: 0;
-  padding-block: 0;
+  padding: 0 var(--acks-sp-2);
 }
 
 .acks-extras-fight .acks-extras-fight__page input[type="text"].acks-input { inline-size: 6ch; text-align: end; }
@@ -111,6 +109,7 @@
 
 .acks-extras-fight__ledger td:last-child { white-space: nowrap; }
 .acks-extras-fight__sum > * { font-weight: 600; }
+.acks-extras-fight__list:not(.acks-extras-fight__who) .acks-extras-bucket { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px * var(--acks-extras-k)), 1fr)); }
 .acks-extras-fight__list .acks-extras-bucket__main * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acks-extras-fight tr.is-idle > * { color: var(--acks-ink-soft); }
 
@@ -152,3 +151,73 @@
 .acks-extras-fight .form-footer { justify-content: flex-end; }
 .acks-extras-fight .form-footer > button { flex: none; }
 .acks-extras-fight .form-footer .acks-extras-fight__shows { margin-inline-end: auto; align-items: center; }
+
+/* The platoons of a side: who leads one stands beside it, and its formation under its name. */
+.acks-extras-fight__scale { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--acks-sp-2) var(--acks-sp-4); }
+.acks-extras-fight__scale > .hint { grid-column: 1 / -1; margin: 0; }
+.acks-extras-fight__formations { display: flex; justify-content: center; gap: var(--acks-sp-4); }
+.acks-extras-fight__formations > img { flex: 0 1 auto; min-inline-size: 0; max-block-size: calc(260px * var(--acks-extras-k)); border: 0; object-fit: contain; }
+
+.acks-extras-fight__rows .acks-extras-bucket__name { overflow-wrap: normal; word-break: normal; }
+.acks-extras-fight__told { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--acks-sp-2) var(--acks-sp-3); }
+
+/* A platoon's row stays low: its name over its formation, and a socket's cross beside its name. */
+.acks-extras-fight__side .acks-extras-pick-socket .acks-extras-bucket__row { flex-wrap: nowrap; gap: var(--acks-sp-2); }
+.acks-extras-fight__side .acks-extras-pick-socket .acks-extras-bucket__main { gap: var(--acks-sp-2); min-inline-size: 0; }
+.acks-extras-fight__side .acks-extras-fight__rows td { padding: var(--acks-sp-1) var(--acks-sp-2); }
+.acks-extras-fight__side .acks-extras-fight__rows td .acks-extras-pick-socket { min-inline-size: 0; }
+
+.acks-extras-fight .acks-extras-fight__named .acks-extras-pick-socket .acks-extras-bucket__rows,
+.acks-extras-fight .acks-extras-fight__named .acks-extras-pick-socket .acks-extras-bucket__row {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.acks-extras-fight__named > .acks-extras-frame__chip { margin-inline-start: var(--acks-sp-8); }
+
+
+/* --- A commander's orders ------------------------------------------------- */
+
+.acks-extras-orders {
+  display: grid;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-3) var(--acks-sp-4);
+}
+
+.acks-extras-orders__top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--acks-sp-2) var(--acks-sp-3); }
+.acks-extras-orders__points { display: inline-flex; gap: var(--acks-sp-1); color: var(--acks-spot); }
+.acks-extras-orders__left { flex: 1 0 auto; }
+.acks-extras-orders__foe { display: flex; flex: 1 1 calc(300px * var(--acks-extras-k)); align-items: center; gap: var(--acks-sp-3); min-inline-size: 0; }
+.acks-extras-orders__against { flex: 1; min-inline-size: 0; }
+.acks-extras-orders__platoons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(230px * var(--acks-extras-k))), 1fr)); gap: var(--acks-sp-2); max-block-size: calc(300px * var(--acks-extras-k)); overflow-y: auto; }
+
+.acks-extras-orders .acks-extras-orders__platoon {
+  display: grid;
+  grid-template-columns: calc(36px * var(--acks-extras-k)) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--acks-sp-3);
+  block-size: auto;
+  padding: var(--acks-sp-2) var(--acks-sp-3);
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+}
+
+.acks-extras-orders .acks-extras-orders__platoon.is-on :is(strong, span, small) { color: var(--acks-ink); }
+.acks-extras-orders__platoon > img { inline-size: 100%; aspect-ratio: 1; border: 0; object-fit: cover; }
+.acks-extras-orders__name { display: flex; flex-wrap: wrap; column-gap: var(--acks-sp-3); min-inline-size: 0; }
+.acks-extras-orders__name > small { flex: 1 1 100%; }
+.acks-extras-orders__cost { display: grid; justify-items: center; }
+.acks-extras-orders__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--acks-sp-3); }
+.acks-extras-orders__acts > .acks-btn { margin-inline-start: auto; }
+.acks-extras-orders__ask { display: flex; align-items: center; gap: var(--acks-sp-3); }
+.acks-extras-orders__set { display: flex; flex-wrap: wrap; gap: var(--acks-sp-2); }
+
+/* Its platoons under a commander's turn, in the combat tracker. */
+.acks-extras-skirmish-turn { padding: 0 var(--acks-sp-3) var(--acks-sp-3); }
+.acks-extras-skirmish-turn > ul { margin: 0 0 var(--acks-sp-2); padding: 0; list-style: none; }
+
+/* A party's name runs over two lines before it is cut. */
+.acks-extras-fight__list:not(.acks-extras-fight__who) .acks-extras-bucket__main * { white-space: normal; }

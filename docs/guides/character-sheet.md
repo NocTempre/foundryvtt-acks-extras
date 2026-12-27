@@ -23,8 +23,8 @@ click opens its figures first
 ([Proficiencies and powers](abilities.md#roll-a-throw)). Two differ: a click on
 an attack opens the attack window, and one on Morale its page. In a fight the
 Combat Tracker rolls initiative, and its row there takes a typed result. The
-figure a surprise or initiative row adds is set on the Stats tab under **Roll
-modifiers** while [Edit](#stats) is on, or by an Active Effect.
+figure a surprise or initiative row adds is set on the **Rolls → Throws** tab under **Roll
+modifiers**, which [Edit](#stats) brings, or by an Active Effect.
 
 **Listen and Search always roll blind** (RR 265), from this sheet, the
 system's and the Follower Card alike. A player's card goes to the Judge with
@@ -212,22 +212,23 @@ weigh beneath. Your purse counts toward your load to the coin: its sheet states
 how many of that coin make a stone, and the Judge can set a rate of the coin's
 own there. Part of a purse, or of any stack that is not worn, divides off into a
 pile of its own. A pile dropped on another row of the same thing joins it again;
-coin dropped on another character or a hireling's card is handed over, never
-copied, and joins the purse it lands in. With ten gold of your own:
+coin and gear dropped on the sheet of another character, creature or hireling
+are handed over whole, never copied, and join the pile they match there. You
+must own both sheets. With ten gold of your own:
 
 1. Open the **Gear → Equipment** tab. Press **Divide the stack** on **Gold**.
 2. Type `4` under **How many to take off, of 10**. Press **Divide the stack**.
 
    ![](../releases/v10.0.0/character-sheet-coin.png)
 
-   *A purse on the Equipment tab, a pile of gold divided off with the scissors.*
+   *A purse, a pile of gold divided off with the scissors.*
 
 ### Where coin is paid from, and where it lands
 
 Coin is kept in stores: what you carry loose, each container you carry, and
 each place keeping coin for you — a vault, a bank, a market's strongroom.
-Under the coin rows, **Purse** states what is on hand and what is kept
-elsewhere, and offers two choices once there is more than one store.
+**Gear → Purse** states what is on hand and what is kept elsewhere, and
+offers two choices once there is more than one store.
 
 - **Pay from** is the store a payment draws on first. What that store cannot
   cover is drawn from the rest in their usual order: coin carried loose, then
@@ -247,12 +248,11 @@ The same choices sit under the Money header of the system's own sheet, on a
 hireling's card and on a hired unit's sheet. Where one store holds the same coin
 in more than one row, they can be folded into one. With the two piles above:
 
-1. Press **Gather coin**.
+1. Open the **Gear → Purse** tab. Press **Gather coin**.
 
    ![](../releases/v10.1.0/character-sheet-coin.png)
 
-   *The Purse rule, stating what is on hand, over the coin gathered into one
-   row.*
+   *The Purse tab, stating what is on hand.*
 
 A payment, a deposit or a withdrawal that touches a place your seat cannot
 write to — a bank the Judge runs, an abbey you left your gold at — is carried
@@ -261,9 +261,9 @@ and says so; nothing is taken.
 
 ## Stats
 
-What is not a throw, and the throw targets that Rolls reads. The targets are
-numbers a roll must meet; the four under **Roll modifiers** are added to a roll.
-Both groups show while Edit is on, since Rolls reads them out.
+What is not a throw. The throw targets that Rolls reads out are set on a tab
+beside it, **Throws**, which shows while Edit is on. The targets are numbers a
+roll must meet; the four under **Roll modifiers** are added to a roll.
 The field holds the stored figure, and the note beside its label gives the total
 Rolls adds. An item or ability changes Avoid Surprise through an Active Effect
 on `system.surprise.avoidsurprise`.
@@ -298,12 +298,12 @@ the source. A dot marks a pill moved off what the class prints, and **Reset to
 class** puts that back. A character with no class gets a *Training, by hand*
 effect on the first edit, which applying a class later replaces.
 
-1. Open the **Rolls → Stats** tab. Press **Edit**.
+1. Open the **Rolls → Training** tab. Press **Edit**.
 2. Press **Weapon & Shield**.
 
    ![](../releases/v6.5.0/character-sheet-stats.png)
 
-   *The Stats tab, with the training as it was left.*
+   *The training as it was left.*
 
 ## Class, Magic, Followers, Notes, Effects
 
@@ -470,16 +470,16 @@ hand. More presses on a wound's row:
 
 ## Disguise
 
-A person can wear another name and face. The **Disguise** section is atop the
-character sheet's Notes tab and the monster sheet's Description tab. A
+A person can wear another name and face. The **Disguise** tab is in the
+character sheet's Notes group and the monster sheet's Lore group. A
 **Disguise** chip (a mask) in the Follower Card's title band opens it.
 
-1. Open the **Notes** tab. Tick **A persona**.
+1. Open the **Notes → Disguise** tab. Tick **A persona**.
 2. Type `Old Peg` under **Name**. Press **Put on**. You see **Make the disguise**.
 
    ![](../releases/v11.10.0/character-sheet-notes.png)
 
-   *The Notes tab with a persona put on.*
+   *The Disguise tab with a persona put on.*
 
 3. Press **Take off**. You see **Put on**.
 4. Tick **A real person**.

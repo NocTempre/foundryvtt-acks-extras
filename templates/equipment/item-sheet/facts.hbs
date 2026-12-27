@@ -31,7 +31,7 @@
   </span>
   {{/if}}
   {{#if band.masked}}
-  <span class="acks-tag acks-tag--solid" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.band.maskedHint'}}">{{localize 'ACKS-EQUIPMENT.itemSheet.band.masked'}}</span>
+  <span class="acks-tag" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.band.maskedHint'}}">{{localize 'ACKS-EQUIPMENT.itemSheet.band.masked'}}</span>
   {{/if}}
   {{#if band.maskOffered}}
   {{!-- Judge only: opens the Appearance tab, turning "Can be disguised" on first. Lit while the item is disguised. --}}
@@ -43,7 +43,7 @@
   </button>
   {{/if}}
   {{#if band.curse}}
-  <span class="acks-tag acks-tag--solid" data-tooltip="{{localize (concat 'ACKS-EQUIPMENT.itemSheet.curse.' band.curse.tip)}}">{{localize 'ACKS-EQUIPMENT.itemSheet.band.cursed'}}</span>
+  <span class="acks-tag is-neg" data-tooltip="{{localize (concat 'ACKS-EQUIPMENT.itemSheet.curse.' band.curse.tip)}}">{{localize 'ACKS-EQUIPMENT.itemSheet.band.cursed'}}</span>
   {{/if}}
   {{#if previewAsPlayer}}
   <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="judgeView">{{localize 'ACKS-EQUIPMENT.itemSheet.band.judgeView'}}</button>

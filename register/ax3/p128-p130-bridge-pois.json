@@ -92,7 +92,7 @@
       "group": "Bridge District — Points of Interest",
       "role": "gate"
     },
-    "occupantsInText": [{"ref": "ax3.npc111", "count": [1046, 1048], "note": [1098, 1244]}]
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [1046, 1048], "note": [1098, 1244]}, {"named": [1313, 1330], "index": 0}]
   },
   {
     "id": "ax3.poi35",

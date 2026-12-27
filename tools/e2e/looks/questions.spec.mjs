@@ -27,6 +27,8 @@ const { live, tagOf, openSheet, tab, opens } = /** @type {Helpers} */ (/** @type
 
 live(import.meta.url);
 
+/** A character no player owns earns no experience. */
+const OWNER = 3;
 const NEW = { annotation: { type: "replaces", description: "none: new surface" } };
 
 /** The named widths of a window (`--acks-extras-win-*`), in pixels. */
@@ -76,7 +78,7 @@ test("what a starting template offers is asked in the middle and stands still", 
 test("the level a character gains is asked in the middle and stands still", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
   const cls = await ledger.create("Item", { name: `Reed Warden ${tag}`, ...looks.WARDEN });
-  const hero = await ledger.create("Actor", { name: `Wren ${tag}`, type: "character" });
+  const hero = await ledger.create("Actor", { name: `Wren ${tag}`, type: "character", ownership: { default: OWNER } });
   const sheet = await openSheet(judge, hero.uuid);
   await looks.readyToRise(sheet, cls.uuid);
   await (await asks(sheet.locator('[data-action="levelUp"]'))).locator('[data-action="close"]').first().click();

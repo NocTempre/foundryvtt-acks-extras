@@ -8,7 +8,7 @@
  * and withholds its content from the roller, are the live recipe's to prove.
  */
 import assert from "node:assert/strict";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 
 const GM = { id: "gm1", isGM: true };
 const GM2 = { id: "gm2", isGM: true };
@@ -168,13 +168,9 @@ await ok("the target is the one stored when the throw was asked for", async () =
 await ok("a card that cannot render keeps the body core withholds", async () => {
   reset(PLAYER);
   next.templateFails = true;
-  const logged = console.error;
-  console.error = () => {};
-  try {
+  await holding(console, { error: () => {} }, async () => {
     await new CoreActor().rollAdventuring("listening", SKIP);
-  } finally {
-    console.error = logged;
-  }
+  });
   const msg = seen.created[0];
   assert.equal(msg.blind, true);
   assert.match(msg.content, /<div class="blindable" data-blind="true">/);
@@ -182,13 +178,9 @@ await ok("a card that cannot render keeps the body core withholds", async () => 
 
 await ok("with no dice box the message carries core's dice sound", async () => {
   reset(PLAYER);
-  const box = game.dice3d;
-  game.dice3d = undefined;
-  try {
+  await holding(game, { dice3d: undefined }, async () => {
     await new CoreActor().rollAdventuring("listening", SKIP);
-  } finally {
-    game.dice3d = box;
-  }
+  });
   assert.equal(seen.created[0].sound, "dice.wav");
 });
 

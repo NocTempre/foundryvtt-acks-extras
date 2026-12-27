@@ -55,8 +55,11 @@ import { SecretsMixin, seesSecrets, stripSecrets } from "../../lib/secrets.mjs";
 import { examineItem, examineSnapshot } from "../craft-examine.mjs";
 import { equipmentSets } from "../rules.mjs";
 import { SHAFT_ACTIONS } from "../long-weapon.mjs";
+import { usablePowers } from "../../magic/item-power-use.mjs";
+import { gearConcealed } from "../../lib/gear-concealment.mjs";
 import { mayWriteCeremony, readItemState, resetItemDamage, setItemImplementLevel } from "../../magic/ceremony-state.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { TabGroupsMixin } from "../../lib/tab-groups.mjs";
 import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
 import { RenderMemo } from "../../lib/rules/render-memo.mjs";
 import { isNotInHand, peeking } from "../../lib/tables.mjs";
@@ -69,7 +72,7 @@ const T = `modules/${MODULE_ID}/templates/equipment/item-sheet`;
 export const ITEM_SHEET_TYPES = Object.freeze([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item, ITEM_TYPE.money]);
 /** Every template the body includes as a partial, preloaded at init. */
 export const ITEM_SHEET_TEMPLATES = Object.freeze([
-  "about", "band", "body", "facts", "rails", "rolls", "chart", "durability", "effects", "contents", "formula-pages", "appearance", "details", "poison", "record",
+  "about", "band", "body", "facts", "rails", "rolls", "chart", "durability", "effects", "contents", "formula-pages", "appearance", "details", "options", "poison", "powers", "price", "record", "strike", "supply", "toxin",
 ].map((n) => `${T}/${n}.hbs`));
 
 /**
@@ -111,7 +114,7 @@ function toggleMark({ item }, mark) {
 }
 
 /** The item sheet shared by every kind of gear. */
-export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)))) {
+export default class AcksItemSheet extends TabGroupsMixin(SecretsMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ItemSheetV2))))) {
   static DEFAULT_OPTIONS = {
     // no-scroll: this sheet scrolls at its PART root, not at `.window-content`.
     // The shared contract would move the scroller onto `.window-content`, which
@@ -119,7 +122,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     // `scrollable: [""]` below would stop working. A sheet whose fields submit
     // on change needs the retention more than it needs the shared rule; the
     // scroller lives in styles/equipment-item-sheet.css instead.
-    classes: ["acks-ui", "acks-extras", "acks-extras-item-sheet", "acks-extras-flush", "acks-extras-win--form"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-item-sheet", "acks-extras-flush", "acks-extras-win--board", "acks-extras-win--low"],
     position: { height: "auto" },
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
@@ -188,10 +191,18 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     body: { template: `${T}/body.hbs`, scrollable: [""] },
   };
 
+  static TAB_GROUPS = [
+    { id: "use", icon: "fa-dice-d20", label: "ACKS-LIB.tabGroup.use", tabs: ["rolls", "chart", "contents", "durability"] },
+    { id: "effects", icon: "fa-sparkles", label: "ACKS-LIB.tabGroup.effects", tabs: ["effects", "powers"] },
+    { id: "details", icon: "fa-circle-info", label: "ACKS-LIB.tabGroup.details", tabs: ["details", "price", "about", "supply", "strike", "poison"] },
+    { id: "make", icon: "fa-hammer", label: "ACKS-LIB.tabGroup.make", tabs: ["kind", "handling", "quality", "places", "options"] },
+    { id: "judge", icon: "fa-gavel", label: "ACKS-LIB.tabGroup.judge", tabs: ["appearance"] },
+  ];
+
   tabGroups = { primary: "rolls" };
 
   /** Sheet-local state that survives the re-render every form change causes. */
-  #ui = { previewAsPlayer: false, showDetails: false, editing: false };
+  #ui = { previewAsPlayer: false, showDetails: false, editing: false, placed: false };
 
   /** The model of the last render — what the actions read their ids against. */
   #model = null;
@@ -288,7 +299,16 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
       });
       return { snap, model };
     };
-    const { snap, model } = equipmentSets.gear.settled() ? read() : peeking(read);
+    const settled = equipmentSets.gear.settled();
+    let { snap, model } = settled ? read() : peeking(read);
+    // An item with nothing to roll and a power to use opens on its Powers page.
+    if (settled && !this.#ui.placed) {
+      this.#ui.placed = true;
+      if (model.rolls.empty && !model.simple && this.tabGroups.primary === "rolls" && !gearConcealed(item) && usablePowers(item).length > 0) {
+        this.tabGroups.primary = "powers";
+        ({ snap, model } = read());
+      }
+    }
     this.#model = model;
     if (model.activeTab) this.tabGroups.primary = model.activeTab;
     return {
@@ -446,9 +466,10 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
   }
 
   #mountConstruction() {
-    const mount = this.element.querySelector('[data-mount="construction"]');
-    if (!mount || mount.children.length) return;
-    mount.append(buildConstructionPanel(this.item, { editing: Boolean(this.#model?.editing), redraw: this }));
+    const mounts = [.../** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll('[data-mount="construction"]'))].filter((mount) => !mount.children.length);
+    if (!mounts.length) return;
+    const pages = buildConstructionPanel(this.item, { editing: Boolean(this.#model?.editing), redraw: this });
+    for (const mount of mounts) mount.append(pages[mount.dataset.page ?? ""] ?? "");
   }
 
   #mountMagic() {
@@ -608,12 +629,8 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
 
   static #onGoTab(event, target) {
     const tab = target.dataset.tab;
-    if (this.#model?.simple && tab === "details") {
-      this.#ui.showDetails = true;
-      openOn(this, "details");
-      return this.render();
-    }
-    if (this.element.querySelector(`.tabs [data-group="primary"][data-tab="${tab}"]`)) this.changeTab(tab, "primary");
+    if (this.#model?.simple && tab === "details") AcksItemSheet.#onShowDetails.call(this);
+    else if (this.element.querySelector(`.tabs [data-group="primary"][data-tab="${tab}"]`)) this.changeTab(tab, "primary");
   }
 
   static async #onEquip() {
@@ -648,10 +665,11 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     await this.item.update({ "system.favorite": !this.item.system.favorite });
   }
 
-  /** The pencil: arm or lock the whole sheet. */
+  /** The pencil: arm or lock the whole sheet. A plain item armed is drawn with its pages, since what it edits stands on them. */
   static #onEdit() {
     this.#ui.editing = !this.#ui.editing;
-    this.render();
+    if (this.#ui.editing && this.#model?.simple) AcksItemSheet.#onShowDetails.call(this);
+    else this.render();
   }
 
   /**
@@ -699,11 +717,10 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     if (this.#model?.tabs.some((t) => t.key === "appearance")) this.changeTab("appearance", "primary");
   }
 
+  /** A plain item's Details button: draw its pages, open on Details. */
   static #onShowDetails() {
-    const unfolded = !this.#ui.showDetails;
-    this.#ui.showDetails = unfolded;
-    // An answer given in the unfolded panel can earn the item its tab strip, which then opens on the tab holding that panel.
-    openOn(this, unfolded ? "details" : "rolls");
+    this.#ui.showDetails = true;
+    openOn(this, "details");
     this.render();
   }
 
@@ -766,8 +783,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
   /* -------------------------------------------- */
 
   /**
-   * The one Add effect control, on the Effects tab and in the simple view's
-   * footer: asks what the effect starts as (`EFFECT_STARTS`), creates it, and
+   * The Add effect control, on the Effects tab: asks what the effect starts as (`EFFECT_STARTS`), creates it, and
    * opens it so the Judge fills it in. Closing the choice creates nothing.
    */
   static async #onAddEffect() {

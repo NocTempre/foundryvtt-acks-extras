@@ -1024,3 +1024,19 @@ The owner, asked whether to draw them so (JJ 210): "Yes, the book's colors". The
 **Chosen in the building, and shown in the drawing the owner approved.** The dark edge along each line, since white and grey vanish on snow and rock; a heavier line the wilder the land, so the classes read apart without colour; and a mid grey for borderlands, since a paler one is too near white.
 
 **Cost.** Red also means harm in a window. On the map the legend names it.
+
+## 2026-12-25 — Players see a covered picture, and the Judge the printed one
+
+The owner, on hiding printed secrets on imported maps: "Yes, AX2 first, then the rest". Fills "should be pasting chunks of whole clean tiles".
+
+**Chosen in the building, not by the owner.**
+
+- A cover is core's own tile with the players-only flag. Nothing is painted out of the map's picture, so wall tracing and the Judge still read it.
+- Keys and notes share one tile the size of the picture; each secret has its own, so finding one shows only that one.
+- The register states where each piece goes and where its clean ground is copied from. It holds no picture.
+- A cover once lifted is laid again only when its door is made secret again, never when the door is shut.
+- A cover whose middle lies in a trap's Region goes once the trap is known. The middle is asked so that a secret door in the wall of a trapped room keeps its cover.
+- A cover may copy its piece from another map of the same book, where that one draws the same ground without the marks. AX3's district undergrounds copy from its undercity map (AX3 207).
+- A map without walls gets covers too, and players keep their access to it. No door or trap lifts them there: the Judge hides a place's tile when the party finds the place.
+
+**Cost.** A map already in a world keeps its picture as it is: it gains covers by being deleted and imported again, or by hand.

@@ -5,18 +5,9 @@
       each one with a word and an icon. Every line is printed escaped. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.sightings.active}} active{{/if}}" data-group="primary" data-tab="sightings">
   {{#if formation}}
-  <header class="acks-extras-party-sheet__head">
-    <div class="acks-extras-party-sheet__head-lead">
-      <i class="{{frame.heads.sightings.icon}} acks-extras-party-sheet__head-glyph" inert></i>
-      <div>
-        <h2 class="acks-extras-party-sheet__head-title">{{frame.heads.sightings.title}}</h2>
-        <p class="acks-extras-party-sheet__head-sub">{{frame.heads.sightings.sub}}</p>
-      </div>
-    </div>
-  </header>
-
-  <section class="acks-extras-party-sheet__section" data-section="feed">
-    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.sightingsTab.title"}}</h2>
+  <div class="acks-extras-columns">
+  <section class="acks-extras-party-sheet__section" data-section="feed" aria-label="{{frame.heads.sightings.title}}">
+    <p class="hint">{{frame.heads.sightings.sub}}</p>
     <div class="acks-extras-sightings__bar">
       <div class="acks-extras-sightings__chips" role="group" aria-label="{{localize 'ACKS-FORMATION.sightingsTab.filter'}}">
         {{#each feed.chips}}
@@ -28,7 +19,7 @@
               data-tooltip-text="{{feed.clear.tip}}">{{localize "ACKS-FORMATION.sightingsTab.clearAll"}}</button>
     </div>
     {{#if feed.rows.length}}
-    <ol class="acks-extras-sightings__list">
+    <ol class="acks-extras-sightings__list acks-extras-page__list">
       {{#each feed.rows}}
       <li class="acks-extras-sightings__row{{#if secret}} is-judge{{/if}}" data-sighting-id="{{id}}">
         <div class="acks-extras-sightings__text">
@@ -73,7 +64,7 @@
   {{#if travel.log.length}}
   <section class="acks-extras-party-sheet__section" data-section="log">
     <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.log"}}</h2>
-    <ol class="acks-extras-formation-travel-log">
+    <ol class="acks-extras-formation-travel-log acks-extras-page__list">
       {{#each travel.log}}
       <li>
         <span class="acks-extras-formation-travel-logday">{{localize "ACKS-FORMATION.travel.dayN" n=day}}</span>
@@ -92,5 +83,6 @@
   {{else}}
   <p class="hint">{{localize "ACKS-FORMATION.frame.sightings.offJourney"}}</p>
   {{/if}}
+  </div>
   {{/if}}
 </div>

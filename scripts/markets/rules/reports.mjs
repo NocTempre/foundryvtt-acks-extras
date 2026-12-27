@@ -8,6 +8,7 @@
  * rules testable offline and the values (a modifier is whatever a report
  * carries) out of this file.
  */
+import { newestFirst } from "../../lib/ledger-logic.mjs";
 import { escape, numOrNull } from "../../lib/util.mjs";
 
 /** Every outcome a report can carry. `false` is stored but never shown to a non-GM. */
@@ -152,13 +153,14 @@ export function compareBeliefs(a, b) {
  * @returns {Array<{marketUuid: string, marketName: string, reports: object[]}>} groups sorted by market name
  */
 export function groupByMarket(reports) {
+  /** @type {Map<string, {marketUuid: string, marketName: string, reports: {marketUuid?: string, marketName?: string, time?: number}[]}>} */
   const groups = new Map();
   for (const report of reports ?? []) {
     const key = report.marketUuid ?? "";
     if (!groups.has(key)) groups.set(key, { marketUuid: key, marketName: report.marketName ?? "", reports: [] });
     groups.get(key).reports.push(report);
   }
-  for (const group of groups.values()) group.reports.sort((x, y) => (Number(y.time) || 0) - (Number(x.time) || 0));
+  for (const group of groups.values()) group.reports = newestFirst(group.reports);
   return [...groups.values()].sort((x, y) => x.marketName.localeCompare(y.marketName));
 }
 

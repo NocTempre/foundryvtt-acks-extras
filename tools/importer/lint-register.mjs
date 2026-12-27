@@ -16,7 +16,6 @@ import {
   SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, inputProblems, isLinkRow, isRegionOutput, lightsProblems, extractionContext, extractionProblems, outputProblems, zoneProblems,
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
-import { regionRoute } from "../../scripts/importer/transforms/region-scene.mjs";
 import { lineCreatureOf } from "../../scripts/importer/transforms/place-occupants.mjs";
 import { STAT_SLOTS } from "../../scripts/importer/text-spans.mjs";
 import { staleProblems } from "./cookbook-inputs.mjs";
@@ -24,7 +23,8 @@ import { isRoomRow } from "./reference-lib.mjs";
 import { mapPlaceProblems } from "./register-rules.mjs";
 import { powersProblems } from "./item-powers.mjs";
 import { TERRAIN_KEY_KIND } from "../../scripts/importer/transforms/terrain-keys.mjs";
-import { ROUTE_KEY_KIND } from "../../scripts/importer/transforms/hex-lines.mjs";
+import { ROUTE_KEY_KIND, TRADE_ROUTE_KIND } from "../../scripts/importer/transforms/hex-lines.mjs";
+import { countryProblems } from "../../scripts/importer/transforms/hex-terrain.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { ABILITY_CATEGORIES, ROLL_SECRECY, TRAVEL_MODES, WEAR_SLOTS, capabilityForId, isWearSlot } from "../../scripts/lib/vocab.mjs";
 import { assignmentProblems, dealingProblems, labelProblems, scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
@@ -34,7 +34,7 @@ import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/importing/m
 import { FACTION_INKS, FACTION_KINDS, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import {
   KEY_NUMBER, ORDINAL_KINDS, bareKey, domainProblems, erratumProblems, errataIdsOf, isolationProblems, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionInputProblems, regionMapProblems, regionShares, profListSpanProblems, replacementProblems, rowMetaProblems, settingRowsProblems,
-  routeKeyProblems, sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems, terrainKeyProblems,
+  routeKeyProblems, sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems, terrainKeyProblems, tradeRouteProblems,
 } from "./register-rules.mjs";
 
 /** @typedef {{w?: number, h?: number}} PictureSize a picture extraction's size in samples, as authored */
@@ -109,7 +109,7 @@ const WALL_WORDS = new Set(["scene.walls.mode", "scene.walls.corrections.is", "s
 // A light's kind is this module's vocabulary, its shape held by `lightsProblems`.
 const LIGHT_WORDS = new Set(["scene.lights.light", "scene.lights.tone"]);
 // A route item's kind and reads are this module's vocabulary (`routesProblems` holds the values); its `serves` names a raster key of the same row and its `ref` a page reference.
-const ROUTE_WORDS = new Set(["scene.routes.kind", "scene.routes.reads"]);
+const ROUTE_WORDS = new Set(["scene.routes.kind", "scene.routes.reads", "scene.routes.flow"]);
 const PAGE_REF = /^[A-Z0-9]{1,6} pp?\.\d+(?:-\d+)?$/;
 // A terrain recipe item's `ground` and its points' `terrain` and `mode` are this module's own words (`countryProblems` holds them to the grounds, the encounter terrain keys and the modes); its `serves` names a raster key of the same row and a point's `ref` a page reference.
 const COUNTRY_WORDS = new Set(["scene.country.ground", "scene.country.points.terrain", "scene.country.points.mode"]);
@@ -201,7 +201,7 @@ function statCellsShapeProblems(e, id) {
 }
 
 /** What each figure of an equipment entry's `statedFigures` is: a `span` pair, a coin record (`{gp: span}` or `{sp: span}`), or an `{at, unit}` record of span pairs. */
-const STATED_FIGURE_SHAPES = Object.freeze({ cost: "coin", weight: "unit", damage: "span", holds: "unit", daily: "unit", perDay: "span" });
+const STATED_FIGURE_SHAPES = Object.freeze({ cost: "coin", weight: "unit", damage: "span", holds: "unit", daily: "unit", perDay: "span", alternate: "span", plus: "span", hit: "span", ac: "span", range: "span", charges: "span" });
 
 /**
  * The shape problems of an equipment entry's `statedFigures` (a register row's, or
@@ -794,8 +794,19 @@ function rollGridProblems(g, at, id) {
   });
 }
 
+/**
+ * What is wrong with the travel mode a map adopts, the one it replaces, and its word on its windows.
+ * @param {{travel?: string, travelWas?: string, windows?: unknown}} scene
+ */
+function travelProblems({ travel, travelWas, windows }) {
+  const modes = Object.entries({ travel, travelWas }).filter(([, mode]) => mode !== undefined && !TRAVEL_MODES.includes(mode));
+  const out = modes.map(([key, mode]) => `${key} ${JSON.stringify(mode)} is not a travel mode (${TRAVEL_MODES.join("|")})`);
+  if (windows !== undefined && (windows !== true || travel !== "delve")) out.push("windows is true on a delved plan of a building above ground, or left out");
+  return out;
+}
+
 /** The scene paths whose strings are this module's own vocabulary, never a printed word. */
-const SCENE_VOCAB_PATHS = new Set(["scene.grid.family", "scene.grid.units", "scene.cell.units", "scene.travel", "scene.audience"]);
+const SCENE_VOCAB_PATHS = new Set(["scene.grid.family", "scene.grid.units", "scene.cell.units", "scene.travel", "scene.travelWas", "scene.audience"]);
 /** The scene paths that may hold a raster key of the same row. */
 const SCENE_RASTER_PATHS = new Set(["scene.show", "scene.decode", "scene.routes.serves", "scene.country.serves"]);
 /** The scene paths that may hold a page reference. */
@@ -941,6 +952,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         if (!SLOTTED.has(e.kind)) err(`${id}: meta.slot belongs on an item row only`);
         else if (e.meta.slot !== "none" && !isWearSlot(e.meta.slot)) err(`${id}: meta.slot ${JSON.stringify(e.meta.slot)} is not a wear slot (none|${Object.keys(WEAR_SLOTS).join("|")})`);
       }
+      if (e.meta?.base !== undefined && !(e.kind === "kind.adventureItem" && /^def\.(?:weapon|armor)\.[a-zA-Z0-9]+$/u.test(e.meta.base))) err(`${id}: meta.base is the plain weapon or armor an adventure item is made of`);
       // An ability-bound kind hands `meta.category` to a CONSTRAINED choice
       // field on the ability model. The runtime clamps a value it does not know
       // to the default and warns on every import and update, so the register is
@@ -1008,9 +1020,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
           for (const k of Object.keys(grid && typeof grid === "object" ? grid : {})) if (!GRID_KEYS.has(k)) err(`${id}: scene.grid has an unknown key "${k}"`);
         }
         // The travel mode a map adopts is this module's vocabulary too.
-        if (e.scene?.travel !== undefined && !TRAVEL_MODES.includes(e.scene.travel)) {
-          err(`${id}: scene.travel ${JSON.stringify(e.scene.travel)} is not a travel mode (${TRAVEL_MODES.join("|")})`);
-        }
+        for (const problem of travelProblems(e.scene ?? {})) err(`${id}: scene.${problem}`);
         // A walls block is checked here, before compile, so a row over the
         // corrections cap fails at the lint and not at the compiler, and one
         // over the budget is warned.
@@ -1060,7 +1070,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         // block checked against every scene row once all are read.
         for (const problem of ordinalProblems(e, bookId)) err(problem);
         linkRows.push(e);
-      } else if (e.kind === "kind.terrainKey" || e.kind === ROUTE_KEY_KIND) {
+      } else if (e.kind === "kind.terrainKey" || e.kind === ROUTE_KEY_KIND || e.kind === TRADE_ROUTE_KIND) {
         // A hint is a box over a printing, proved by the compiler: no text
         // anchor, and a label and id built from its ordinal.
         for (const problem of ordinalProblems(e, bookId)) err(problem);
@@ -1300,18 +1310,11 @@ for (const advice of shares.warnings) console.error(`WARN ${advice}`);
 for (const problem of isolationProblems(allRows, REGISTRY)) err(problem);
 for (const problem of terrainKeyProblems(allRows)) err(problem);
 for (const problem of routeKeyProblems(allRows)) err(problem);
-// A region output's recipe reads a hint only through the press, and the press answers only the ids `REGION_ENTRIES` lists (`regionRoute`); an id it leaves out resolves to nothing, and its ring is dropped. So every `keyFrom` id of a ring or a route item must be a listed key.
+for (const problem of tradeRouteProblems(allRows)) err(problem);
+// The compile drops a region map whose terrain recipe is refused, so the refusal is said here, without the book.
 for (const o of allRows.values()) {
   if (o.kind !== "kind.scene" || !isRegionOutput(o.scene)) continue;
-  const items = [
-    ...(Array.isArray(o.scene.country) ? o.scene.country.flatMap((item, i) => (Array.isArray(item?.points) ? item.points : []).map((p, k) => [`country[${i}].points[${k}]`, p])) : []),
-    ...(Array.isArray(o.scene.routes) ? o.scene.routes.map((item, i) => [`routes[${i}]`, item]) : []),
-  ];
-  for (const [where, item] of items) {
-    for (const id of Array.isArray(item?.keyFrom) ? item.keyFrom : []) {
-      if (regionRoute(id) !== "key") err(`${o.id}: ${where}.keyFrom names ${JSON.stringify(id)}, which REGION_ENTRIES does not list as a key (the press would answer it with nothing)`);
-    }
-  }
+  for (const problem of countryProblems(o.scene.country, o.scene.decode)) err(`${o.id}: ${problem}`);
 }
 for (const problem of scenePartProblems(allRows)) err(problem);
 for (const e of linkRows) for (const problem of sceneLinkProblems(e, allRows)) err(problem);
@@ -1411,19 +1414,20 @@ if (fs.existsSync(COOKBOOK)) {
       if (!r.placement || ["x", "y", "w", "h"].some((k) => typeof r.placement[k] !== "number")) err(`${label}: scenes.${id} carries no baked image placement`);
       if (r.note !== undefined) err(`${label}: scenes.${id} ships its authoring note`);
       for (const problem of extractionProblems(r, known)) err(`${label}: scenes.${id} ${problem}`);
+      new Set((r.covers ?? []).map((c) => c.of)).forEach((of) => of && !cb.scenes[of]?.scene?.crop && err(`${label}: scenes.${id} covers copy from "${of}", which is not a map of this book`));
     }
     // A hint is the box that holds its line, the hash and span the compiler
     // proved, and the name key; nothing printed rides along. Hints sit apart
     // from `scenes`, which every reader takes as the book's maps.
     // A road network's or a river's hints sit in `routeKeys`, shaped the same.
-    for (const [section, kind, what] of [["terrainKeys", TERRAIN_KEY_KIND, "terrain key"], ["routeKeys", ROUTE_KEY_KIND, "route key"]]) {
+    for (const [section, kind, what] of [["terrainKeys", TERRAIN_KEY_KIND, "terrain key"], ["routeKeys", ROUTE_KEY_KIND, "route key"], ["tradeRoutes", TRADE_ROUTE_KIND, "trade route"]]) {
       for (const [id, tk] of Object.entries(cb[section] ?? {})) {
         if (cb.entries?.[id] || cb.scenes?.[id]) err(`${label}: ${section}.${id} shares its id with an entry or a scene`);
         if (tk.kind !== kind) err(`${label}: ${section}.${id} has kind "${tk.kind}"`);
         const instr = tk.key?.fields?.text;
         if (!tk.key || typeof tk.key.hash !== "string" || !Array.isArray(tk.key.at)) err(`${label}: ${section}.${id} is a ${what} without its hash and span`);
         if (instr?.op !== "value" || instr.pattern !== "raw") err(`${label}: ${section}.${id}.text must be a raw value instruction`);
-        for (const k of Object.keys(tk.key ?? {})) if (!["hash", "at", "name", "fields"].includes(k)) err(`${label}: ${section}.${id} has an unknown key "${k}"`);
+        for (const k of Object.keys(tk.key ?? {})) if (!["hash", "at", "name", "depth", "current", "fields"].includes(k)) err(`${label}: ${section}.${id} has an unknown key "${k}"`);
       }
     }
     // A picture extraction is read by the `ocr` instructions of its page; a page

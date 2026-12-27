@@ -63,6 +63,7 @@
         <input type="text" inputmode="numeric" class="acks-extras-rewards-figure" data-field="total" value="{{xp.total}}" placeholder="{{xp.worked}}" data-tooltip-text="{{xp.totalTip}}" autocomplete="off"{{#if xp.negative}} aria-invalid="true" aria-describedby="{{@root.partId}}-xp-hint"{{/if}}>
       </label>
     </div>
+    {{#if xp.potsWaiting}}<p class="hint">{{xp.potsWaiting}}</p>{{/if}}
     {{#if xp.negative}}
     <p class="hint" id="{{@root.partId}}-xp-hint" role="alert">{{localize "ACKS-FORMATION.xp.totalNegative"}}</p>
     {{else}}

@@ -8,7 +8,7 @@
  * dice are the tests' own and are swept at their ends. The damage rows are made
  * in the spell sheet's own editor, as `cast-dialog.spec.mjs` makes them.
  */
-import { test, expect, live, label, openSheet, opens, tab, shut, stored, rig, sidebarTab, viewScene, playerIds, tagOf, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, opens, tab, shut, stored, rig, sidebarTab, viewScene, playerIds, tagOf, OWNER, casts, play, reach } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -20,12 +20,12 @@ async function caster(/** @type {import("@playwright/test").Page} */ judge, /** 
   await tab(sheet, "mechanics");
   const editor = await opens(sheet.locator('[data-action="effectAdd"]'));
   if (roll) {
-    await editor.locator('input[name="roll"]').fill(roll);
+    await (await reach(editor, 'input[name="roll"]')).fill(roll);
     await editor.locator('input[name="roll"]').blur();
   }
   // A new row acts on the caster; this one is aimed at what the seat targets, and no save governs it.
-  await editor.locator('select[name="appliesTo"]').selectOption("target");
-  await editor.locator('select[name="saveEffect"]').selectOption("none");
+  await (await reach(editor, 'select[name="appliesTo"]')).selectOption("target");
+  await (await reach(editor, 'select[name="saveEffect"]')).selectOption("none");
   await stored(judge, spell.uuid, "flags.acks-extras.spell.effects").toMatchObject([{ type: "damage", appliesTo: "target", saveEffect: "none", ...(roll ? { roll } : {}) }]);
   await shut(editor);
   await shut(sheet);
@@ -148,13 +148,13 @@ async function rowCaster(/** @type {import("@playwright/test").Page} */ judge, /
   const sheet = await openSheet(judge, spell.uuid);
   await tab(sheet, "mechanics");
   const editor = await opens(sheet.locator('[data-action="effectAdd"]'));
-  await editor.locator('select[name="type"]').selectOption(kind);
-  await editor.locator('select[name="appliesTo"]').selectOption("target");
-  await editor.locator('select[name="saveEffect"]').selectOption("none");
-  if (lasts) await editor.locator('select[name="lasts"]').selectOption(lasts);
-  if (healKind) await editor.locator('select[name="healKind"]').selectOption(healKind);
+  await (await reach(editor, 'select[name="type"]')).selectOption(kind);
+  await (await reach(editor, 'select[name="appliesTo"]')).selectOption("target");
+  await (await reach(editor, 'select[name="saveEffect"]')).selectOption("none");
+  if (lasts) await (await reach(editor, 'select[name="lasts"]')).selectOption(lasts);
+  if (healKind) await (await reach(editor, 'select[name="healKind"]')).selectOption(healKind);
   if (roll) {
-    await editor.locator('input[name="roll"]').fill(roll);
+    await (await reach(editor, 'input[name="roll"]')).fill(roll);
     await editor.locator('input[name="roll"]').blur();
   }
   await stored(judge, spell.uuid, "flags.acks-extras.spell.effects").toMatchObject([{ type: kind, appliesTo: "target", saveEffect: "none", ...(lasts ? { lasts } : {}), ...(healKind ? { healKind } : {}), ...(roll ? { roll } : {}) }]);
@@ -237,4 +237,60 @@ test("temporary hit points take the damage before the real ones, and Undo hands 
   await second.locator('[data-action="magicCastUndo"]').click();
   await stored(judge, bearer.uuid, "system.hp.value").toBe(hp);
   await stored(judge, bearer.uuid, STACKS).toBe(given - hit);
+});
+
+test("a target the spell leaves out is let in by the Judge's right click, in the window and on the card, and never by a Player's", { annotation: { type: "replaces", description: "hand check: spell builder, outside round: a left-out target can't be let in" } }, async ({ judge, player, ledger }) => {
+  const tag = tagOf();
+  const [hurt, allowed, reason] = [4, label("ACKS-MAGIC.cast.dialog.allowed"), label("ACKS-MAGIC.cast.gate.size")];
+  const hero = await play.person(ledger, `Letting caster ${tag}`, { spells: { enabled: true } });
+  const giant = await play.beast(ledger, `Left out ${tag}`, {}, { size: "huge" });
+  const spell = await ledger.create("Item", casts.recorded({ name: `Letting spell ${tag}`, type: "spell", system: { lvl: 1 } }, { spell: { save: { category: "none" }, effects: [{ key: "r1", type: "damage", appliesTo: "target", roll: String(hurt), damage: ["fire"], saveEffect: "none", exemptSizeOver: "man" }] } }), { parent: hero.uuid });
+  const { scene, tokens } = await play.field(judge, ledger, `Letting field ${tag}`, [{ actor: hero, column: 5 }, { actor: giant, column: 7 }]);
+  await play.visit(player, scene.id);
+  const health = (/** @type {number} */ hits) => stored(judge, giant.uuid, "system.hp.value").toBe(30 - hits * hurt);
+  const rowIn = (/** @type {import("@playwright/test").Locator} */ dialog) => dialog.getByRole("listitem").filter({ hasText: giant.name });
+
+  // The Player's window says why the giant is left out, and a right click there changes nothing.
+  await play.target(player, tokens[1].id);
+  const mine = await openCast(player, hero, spell);
+  await expect(rowIn(mine.dialog)).toContainText(reason);
+  await rowIn(mine.dialog).click({ button: "right", position: { x: 60, y: 10 } });
+  await expect(rowIn(mine.dialog)).not.toContainText(allowed);
+  await mine.dialog.locator('[data-action="cast"]').click();
+  await expect(mine.dialog).toHaveCount(0);
+
+  // On the card the press stands greyed: a Player's right click and a Judge's left click leave the giant out.
+  const onPlayer = (await castCard(player, spell.name)).last();
+  const onJudge = (await castCard(judge, spell.name)).last();
+  for (const [card, button] of /** @type {const} */ ([[onPlayer, "right"], [onJudge, "left"]])) {
+    await expect(card).toContainText(reason);
+    const press = card.locator('[data-action="magicCastAllow"]');
+    await expect(press).toHaveAttribute("aria-disabled", "true");
+    // A forced click aims at once, so the hover first waits until the sidebar has slid open.
+    await press.hover();
+    await press.click({ button, force: true });
+  }
+  await expect(onJudge).toContainText(label("ACKS-MAGIC.cast.state.exempt"));
+  await health(0);
+
+  // The Judge's right click lets it in, and both seats read who did.
+  await onJudge.locator('[data-action="magicCastAllow"]').hover();
+  await onJudge.locator('[data-action="magicCastAllow"]').click({ button: "right", force: true });
+  await health(1);
+  for (const card of [onJudge, onPlayer]) await expect(card).toContainText(allowed);
+
+  // In the Judge's own window a right click lets it in, another leaves it out, and the menu key does the same.
+  await play.target(judge, tokens[1].id);
+  const { dialog } = await openCast(judge, hero, spell);
+  const row = rowIn(dialog);
+  await expect(row).toContainText(reason);
+  await row.click({ button: "right", position: { x: 60, y: 10 } });
+  await expect(row).toContainText(allowed);
+  await row.click({ button: "right", position: { x: 60, y: 10 } });
+  await expect(row).not.toContainText(allowed);
+  await row.locator('[data-action="untarget"]').press("ContextMenu");
+  await expect(row).toContainText(allowed);
+  await dialog.locator('[data-action="cast"]').click();
+  await health(2);
+  await expect((await castCard(player, spell.name)).last()).toContainText(allowed);
 });

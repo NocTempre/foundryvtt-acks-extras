@@ -165,7 +165,7 @@ Hooks.once("init", () => {
 
   try {
     foundry.applications.handlebars.loadTemplates([
-      `modules/${MODULE_ID}/templates/magic/tab-overview.hbs`,
+      ...["overview", "kind", "range", "duration", "target", "filters", "save"].map((page) => `modules/${MODULE_ID}/templates/magic/spell-${page}.hbs`),
       `modules/${MODULE_ID}/templates/magic/tab-mechanics.hbs`,
       `modules/${MODULE_ID}/templates/magic/item-powers.hbs`,
       `modules/${MODULE_ID}/templates/magic/icon-choice.hbs`,

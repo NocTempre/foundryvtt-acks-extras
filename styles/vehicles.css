@@ -5,7 +5,12 @@
 
 .acks-extras-vehicle-speeds {
   width: 100%;
+  margin: 0;
   border-collapse: collapse;
+}
+
+.acks-extras-vehicle-speeds :is(th, td) {
+  padding: var(--acks-sp-1) var(--acks-sp-2);
 }
 
 .acks-extras-vehicle-voyage {
@@ -44,7 +49,7 @@
 }
 
 /* A sinking vessel is the one state that must not read as ordinary prose. */
-.acks-extras-vehicle-hull .notification.error {
+.acks-extras-vehicle-hull .acks-callout--danger {
   font-weight: bold;
 }
 
@@ -84,7 +89,7 @@
 }
 
 .acks-extras-vehicle .form-fields > :is(select, input:not([type="checkbox"], [type="radio"])) {
-  flex: 1 1 8em;
+  flex: 1 1 5em;
   min-width: 0;
 }
 

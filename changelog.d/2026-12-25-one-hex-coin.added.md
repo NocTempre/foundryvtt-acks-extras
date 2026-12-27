@@ -1,1 +1,0 @@
-- **Coin moves between a ruler's purse and the treasury** with the two arrows beside **Treasury (gp)** (Actors tab → a domain → the second row of the window).

@@ -15,19 +15,48 @@ import { printedError, rangeOfTradeFor, routeShift } from "./printed.mjs";
  * @typedef {{category: string, modifier: number}} DemandRow
  * @typedef {import("../rules/trade-network.mjs").ShiftRow & {off?: boolean}} ShiftRow `off` rows keep a figure typed for a route that moves nothing now
  * @typedef {{partyId: string, month: number, stones: number}} LoadRow
- * @typedef {{id: string, marketUuid: string, miles: number, water: boolean, typed: boolean, kept: boolean, loads: LoadRow[]}} RouteRow
- * @typedef {{demand?: DemandRow[], demandOverrides?: DemandRow[], demandShifts?: ShiftRow[], tradeRoutes?: RouteRow[]}} Goods
+ * @typedef {import("../rules/route-way.mjs").StretchEdit} StretchEdit
+ * @typedef {{road: string, gp: number | null}} Build the road that could be built along a route: which one, and a price typed over the worked one
+ * @typedef {{id: string, marketUuid: string, miles: number, water: boolean, typed: boolean, kept: boolean, loads: LoadRow[], stretches: StretchEdit[], build: Build}} RouteRow
+ * @typedef {{demand?: DemandRow[], demandOverrides?: DemandRow[], demandShifts?: ShiftRow[], tradeRoutes?: RouteRow[], reach?: {road: number | null, water: number | null}}} Goods
  * @typedef {{uuid: string, name: string, img?: string, system: {marketClass?: number | null, market?: {goods?: Goods} | null}, update: (changes: object) => Promise<unknown>}} Place
  * @typedef {{ok?: true, error?: string}} Answer
  * @typedef {{marketUuid: string, miles: number, water: boolean, typed?: boolean, kept?: boolean}} NewRoute
- * @typedef {{id: string, owner: Place, other: Place | null, miles: number, water: boolean, typed: boolean, kept: boolean, loads: LoadRow[], over: number | null, state: "open" | "far" | "unread" | "noDemand" | "gone"}} Route `over` is the shorter range where the route is longer
+ * @typedef {{id: string, owner: Place, other: Place | null, miles: number, water: boolean, typed: boolean, kept: boolean, loads: LoadRow[], stretches: StretchEdit[], build: Build, over: number | null, state: "open" | "far" | "unread" | "noDemand" | "gone" | "unmeasured"}} Route `miles` is 0 until a map or a hand gives them, `over` is the shorter range where the route is longer
  */
+
+/** @type {Build} */
+export const NO_BUILD = Object.freeze({ road: "", gp: null });
 
 /** @returns {Place[]} every market of the world */
 export const markets = () => /** @type {Place[]} */ (/** @type {unknown} */ ([...game.actors].filter((actor) => "market" in actor.system)));
 
+/** @returns {Place[]} the places a market is open at now */
+export const openMarkets = () => markets().filter(({ system }) => Boolean(system.market));
+
+/**
+ * Write on a market, unless it was deleted or made again under its id meanwhile: that change works the routes out afresh.
+ * @param {Place} place
+ * @param {object} changes
+ */
+export async function writeMarket(place, changes) {
+  const stands = () => markets().includes(place);
+  if (!stands()) return;
+  try {
+    await place.update(changes);
+  } catch (error) {
+    if (stands()) throw error;
+  }
+}
+
 /** @type {(place: Place) => Goods} */
-const goodsAt = (place) => place.system.market?.goods ?? {};
+export const goodsAt = (place) => place.system.market?.goods ?? {};
+
+/** @type {(place: Place) => number} a market's class as it is ranked, the largest first; one with no class stands below every other */
+export const classRank = ({ system }) => system.marketClass ?? Number.MAX_SAFE_INTEGER;
+
+/** @type {(place: Place) => boolean} whether a market has any figure a route could move or move toward */
+export const hasDemand = (place) => [goodsAt(place).demand, goodsAt(place).demandOverrides].some((rows) => rows?.length);
 
 /** The page's figures, once its documents are loaded. */
 const loadShift = async () => {
@@ -36,12 +65,28 @@ const loadShift = async () => {
 };
 
 /**
- * How far a market's trade reaches by one way, or null while its class or the page is unread (JJ p. 203).
+ * How far a market's trade reaches by one way: the Judge's own figure, else its class's, or null while its class or the page is unread (JJ p. 203).
  * @param {Place} place
  * @param {boolean} water
  * @returns {number | null}
  */
-export const reachOf = ({ system }, water) => rangeOfTradeFor(system.marketClass ?? 0)?.[water ? "water" : "road"] ?? null;
+export function reachOf(place, water) {
+  const by = water ? "water" : "road";
+  return goodsAt(place).reach?.[by] ?? rangeOfTradeFor(place.system.marketClass ?? 0)?.[by] ?? null;
+}
+
+/**
+ * Write how far a market trades by one way, null for its class's range again.
+ * @param {Place} place
+ * @param {boolean} water
+ * @param {number | null} miles
+ * @returns {Promise<Answer>}
+ */
+export async function setReach(place, water, miles) {
+  if (!game.user.isGM) return { error: "gmOnly" };
+  await place.update({ [`system.market.goods.reach.${water ? "water" : "road"}`]: miles });
+  return afterDemandWrite();
+}
 
 /**
  * The shorter range of two markets where the way between them is longer, else null.
@@ -62,10 +107,11 @@ export function overRange(ends, { miles, water }) {
  * @returns {Route["state"]}
  */
 function stateOf(owner, other, { miles, water, kept }) {
+  if (miles === 0) return "unmeasured";
   if (!other) return "gone";
   if (!kept && [owner, other].some((place) => reachOf(place, water) === null)) return "unread";
   if (!kept && overRange([owner, other], { miles, water }) !== null) return "far";
-  return [owner, other].every((place) => goodsAt(place).demand?.length) ? "open" : "noDemand";
+  return [owner, other].every(hasDemand) ? "open" : "noDemand";
 }
 
 /**
@@ -75,9 +121,9 @@ function stateOf(owner, other, { miles, water, kept }) {
  */
 export function tradeRoutes(place = null) {
   const all = markets();
-  return all.flatMap((owner) => (goodsAt(owner).tradeRoutes ?? []).map(({ id, marketUuid, miles, water, typed, kept, loads }) => {
+  return all.flatMap((owner) => (goodsAt(owner).tradeRoutes ?? []).map(({ id, marketUuid, miles, water, typed, kept, loads, stretches, build }) => {
     const other = all.find(({ uuid }) => uuid === marketUuid) ?? null;
-    return { id, owner, other, miles, water, typed, kept, loads, over: overRange([owner, other], { miles, water }), state: stateOf(owner, other, { miles, water, kept }) };
+    return { id, owner, other, miles, water, typed, kept, loads, stretches, build, over: overRange([owner, other], { miles, water }), state: stateOf(owner, other, { miles, water, kept }) };
   })).filter(({ owner, other }) => !place || owner.uuid === place.uuid || other?.uuid === place.uuid);
 }
 
@@ -108,7 +154,7 @@ export async function workedShifts(extra = []) {
   const open = tradeRoutes().flatMap(({ id, owner, other, miles, state }) => (state === "open" && other ? [{ id, ends: /** @type {[Place, Place]} */ ([owner, other]), miles }] : []));
   const links = [...open, ...extra].map(({ id, ends: [one, two], miles }) => ({ id, ends: /** @type {[string, string]} */ ([one.uuid, two.uuid]), miles }));
   const typed = new Map(places.flatMap((place) => (goodsAt(place).demandShifts ?? []).map(({ routeId, category, byHand }) => [`${routeId} ${place.uuid} ${category}`, byHand])));
-  return evenedOut(places.map((place) => ({ uuid: place.uuid, marketClass: place.system.marketClass ?? 0, base: byGood(goodsAt(place).demand), pins: byGood(goodsAt(place).demandOverrides) })), links, {
+  return evenedOut(places.map((place) => ({ uuid: place.uuid, marketClass: classRank(place), base: byGood(goodsAt(place).demand), pins: byGood(goodsAt(place).demandOverrides) })), links, {
     goods, shift, hand: (routeId, uuid, good) => typed.get(`${routeId} ${uuid} ${good}`) ?? null,
   });
 }
@@ -129,7 +175,7 @@ export async function evenDemand() {
     const waiting = held.filter(({ routeId, category, byHand }) => byHand !== null && routes.has(routeId) && fresh.every((row) => row.routeId !== routeId || row.category !== category)).map((row) => ({ ...row, off: true }));
     const rows = [...fresh, ...waiting];
     if (JSON.stringify(rows) === JSON.stringify(held)) continue;
-    await place.update({ "system.market.goods.demandShifts": rows, "system.market.goods.demandDerivedTime": now() });
+    await writeMarket(place, { "system.market.goods.demandShifts": rows, "system.market.goods.demandDerivedTime": now() });
   }
   return { ok: true };
 }
@@ -151,7 +197,7 @@ export async function afterDemandWrite() {
  */
 async function writeRoutes(place, change) {
   const rows = /** @type {(RouteRow & {toObject?: () => RouteRow})[]} */ (goodsAt(place).tradeRoutes ?? []);
-  await place.update({ "system.market.goods.tradeRoutes": change(rows.map((row) => row.toObject?.() ?? { ...row })) });
+  await writeMarket(place, { "system.market.goods.tradeRoutes": change(rows.map((row) => row.toObject?.() ?? { ...row })) });
   return afterDemandWrite();
 }
 
@@ -165,7 +211,7 @@ export async function addTradeRoute(place, { marketUuid, miles, water, typed = f
   if (!game.user.isGM) return { error: "gmOnly" };
   if (!marketUuid || marketUuid === place.uuid || Number.isNaN(miles) || miles <= 0) return { error: "routeIncomplete" };
   const id = foundry.utils.randomID();
-  return { ...await writeRoutes(place, (rows) => [...rows, { id, marketUuid, miles, water, typed, kept, loads: [] }]), id };
+  return { ...await writeRoutes(place, (rows) => [...rows, { id, marketUuid, miles, water, typed, kept, loads: [], stretches: [], build: { ...NO_BUILD } }]), id };
 }
 
 /**
@@ -193,7 +239,7 @@ export async function removeTradeRoute(id) {
   for (const place of markets()) {
     const held = plainShifts(goodsAt(place).demandShifts);
     const left = held.filter(({ routeId }) => routeId !== id);
-    if (left.length < held.length) await place.update({ "system.market.goods.demandShifts": left });
+    if (left.length < held.length) await writeMarket(place, { "system.market.goods.demandShifts": left });
   }
   return writeRoutes(route.owner, (rows) => rows.filter((row) => row.id !== id));
 }
@@ -210,6 +256,6 @@ export async function setShift(place, { routeId, category, byHand }) {
   const held = rows.find((row) => row.routeId === routeId && row.category === category);
   if (held) held.byHand = byHand;
   else if (byHand !== null) rows.push({ routeId, category, modifier: 0, byHand, off: false });
-  await place.update({ "system.market.goods.demandShifts": rows });
+  await writeMarket(place, { "system.market.goods.demandShifts": rows });
   return afterDemandWrite();
 }

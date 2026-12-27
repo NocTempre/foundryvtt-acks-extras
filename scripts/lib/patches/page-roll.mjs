@@ -10,7 +10,7 @@ import { MODULE_ID } from "../constants.mjs";
 import * as services from "../services.mjs";
 import { skipDialogFor } from "../roll-dialog.mjs";
 
-/** @typedef {{event?: object | null} & Record<string, unknown>} PageOptions what a sheet's button passes to the roll */
+/** @typedef {{event?: object | null, asFilled?: boolean} & Record<string, unknown>} PageOptions what a sheet's button passes to the roll; `asFilled` asks a page that opens on a click to roll as it opens instead */
 /** @typedef {(options?: PageOptions | null) => unknown} SystemRoll */
 /** @typedef {Actor.Implementation & Partial<Record<string, SystemRoll>>} PageActor */
 /** @typedef {{open: (actor: PageActor, options: PageOptions | null) => unknown}} PageProvider */

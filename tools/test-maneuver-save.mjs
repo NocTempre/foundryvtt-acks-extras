@@ -8,18 +8,14 @@
  * Usage: node tools/test-maneuver-save.mjs
  */
 import assert from "node:assert/strict";
-import { listWord } from "./lang-mock.mjs";
-import { passed, testAsync as t } from "./suite.mjs";
+import { langText, listWord } from "./lang-mock.mjs";
+import { stage } from "./foundry-mock.mjs";
+import { holding, passed, testAsync as t, until } from "./suite.mjs";
 
 const SETTINGS_STATE = { overlayManeuvers: true };
 globalThis.acksExtras ??= {};
-globalThis.Hooks = { once() {}, on() {}, callAll() {} };
-class ForcedDeletion {}
-globalThis.foundry = {
-  utils: { randomID: () => "rid", getProperty: (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o) },
-  data: { operators: { ForcedDeletion } },
-  applications: { api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (B) => class extends B {}, DialogV2: class {} }, handlebars: { loadTemplates() {} }, instances: new Map() },
-};
+stage();
+stage({ foundry: { utils: { randomID: () => "rid" }, applications: { handlebars: { loadTemplates() {} } } } });
 const gameStub = {
   i18n: { format: (key, data) => `${key}${data ? JSON.stringify(data) : ""}`, localize: listWord, has: () => false },
   users: [],
@@ -28,7 +24,6 @@ const gameStub = {
   settings: { get: (_m, key) => (key === "defaultHandBudget" ? 2 : key === "enforceMode" ? "resolve" : SETTINGS_STATE[key]) },
 };
 globalThis.game = gameStub;
-globalThis.ui = { notifications: { warn() {}, error() {}, info() {} } };
 globalThis.CONST = { ACTIVE_EFFECT_CHANGE_TYPES: { custom: 0, multiply: 10, add: 20, subtract: 20, downgrade: 30, upgrade: 40, override: 50 } };
 
 const { useWeaponFixture } = await import("./weapon-fixture.mjs");
@@ -36,7 +31,7 @@ useWeaponFixture();
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { classifyWeapon } = await import("../scripts/equipment/profiles.mjs");
 const { cardSaveOptions } = await import("../scripts/lib/item-run.mjs");
-const { MANEUVERS, maneuverMods } = await import("../scripts/equipment/overlays/maneuvers.mjs");
+const { MANEUVERS, MANEUVER_TABLES, maneuverMods } = await import("../scripts/equipment/overlays/maneuvers.mjs");
 const { maneuverSavePost, maneuverSaveMods, settleManeuver, installManeuverSave, MANEUVER_SAVE_KIND } = await import("../scripts/equipment/maneuver-save.mjs");
 const { maneuverSaveOutcome } = await import("../scripts/equipment/maneuver-leaves.mjs");
 
@@ -284,12 +279,9 @@ await t("no card on a miss, with the overlay off, for no maneuver, for a no-save
   settleManeuver({ actor: me, item: sword, ctx: ctx(null), outcome: hitOutcome() }, { post, seat: () => null });
   settleManeuver({ actor: me, item: sword, ctx: ctx("incapacitate"), outcome: hitOutcome() }, { post, seat: () => null });
   settleManeuver({ actor: me, item: sword, ctx: { ...ctx("knockDown"), target: null }, outcome: { resolution: { isHit: true }, result: {} } }, { post, seat: () => null });
-  SETTINGS_STATE.overlayManeuvers = false;
-  try {
+  holding(SETTINGS_STATE, { overlayManeuvers: false }, () => {
     settleManeuver({ actor: me, item: sword, ctx: ctx("knockDown"), outcome: hitOutcome() }, { post, seat: () => null });
-  } finally {
-    SETTINGS_STATE.overlayManeuvers = true;
-  }
+  });
   await flush();
   assert.equal(calls.length, 0);
 });
@@ -314,17 +306,13 @@ await t("a target with no actor still posts, as the Judge's card", async () => {
 
 await t("a failed read or a failed post is logged and never thrown", async () => {
   const logged = [];
-  const saved = console.error;
-  console.error = (...a) => logged.push(a);
-  try {
+  await holding(console, { error: (...a) => logged.push(a) }, async () => {
     const me = actorOf([sword], { size: "man" });
     const ctx = { maneuver: "knockDown", weapon: sword, target: { ...target, actor: actorOf([], { type: "monster", size: "man", id: "m" }) } };
     assert.doesNotThrow(() => settleManeuver({ actor: me, item: sword, ctx, outcome: hitOutcome() }, { post: async () => { throw new Error("post"); }, seat: () => null }));
     assert.doesNotThrow(() => settleManeuver({ actor: me, item: sword, ctx: { ...ctx, maneuver: "forceBack" }, outcome: hitOutcome() }, { post: async () => {}, seat: () => { throw new Error("read"); } }));
     await flush();
-  } finally {
-    console.error = saved;
-  }
+  });
   assert.equal(logged.length, 2);
 });
 
@@ -341,11 +329,11 @@ await t("a maneuver attack that hits reaches lib's card post by the post-attack 
   assert.equal(listeners[POST_ATTACK_HOOK]?.length, 1, "the equipment listens for the resolved attack");
   const me = actorOf([sword], { size: "man", uuid: "Actor.a1" });
   const foe = actorOf([], { type: "monster", size: "man", uuid: "Actor.m", id: "m" });
-  const savedFrom = globalThis.fromUuidSync;
-  globalThis.fromUuidSync = (uuid) => (uuid === "Actor.a1" ? { ...me, testUserPermission: () => true } : null);
   const results = [];
   setUsePresenter(async (result) => results.push(result));
-  try {
+  await holding(globalThis, { fromUuidSync: (uuid) => (uuid === "Actor.a1" ? { ...me, testUserPermission: () => true } : null) }, () => until(() => {
+    setUsePresenter(null);
+  }, async () => {
     const ctx = { maneuver: "knockDown", weapon: { id: "sw" }, type: "melee", target: { ...target, actor: foe } };
     const [listener] = listeners[POST_ATTACK_HOOK];
     listener(me, ctx, { resolution: { isHit: false }, result: { target, attackType: "melee" } });
@@ -360,10 +348,7 @@ await t("a maneuver attack that hits reaches lib's card post by the post-attack 
     listener(me, { ...ctx, maneuver: null }, { resolution: { isHit: true }, result: { target, attackType: "melee" } });
     await flush();
     assert.equal(results.length, 1, "an ordinary attack asks none");
-  } finally {
-    setUsePresenter(null);
-    globalThis.fromUuidSync = savedFrom;
-  }
+  }));
 });
 
 /* The Save press. */
@@ -427,6 +412,10 @@ await t("a Fate Point throws a d20 again unless it came up a 1, and damage only 
   assert.equal(fatedRoll([throwIt, damage], "damage"), damage);
   assert.equal(fatedRoll([one, damage], "throw"), null);
   assert.equal(fatedRoll([damage], "damage"), null);
+});
+
+await t("a maneuver with an unread table has a page to name for it", () => {
+  assert.deepEqual(Object.values(MANEUVER_TABLES).filter((table) => !langText(`ACKS-EQUIPMENT.itemSheet.rolls.maneuver.page.${table}`)), []);
 });
 
 console.log(`\n${passed} passed`);

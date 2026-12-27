@@ -1,0 +1,69 @@
+{{!-- Throws: the targets and modifiers that Rolls reads out, set here in edit mode. --}}
+{{#with panels.targets as |st|}}
+<div class="acks-extras-frame__stack">
+  <div class="acks-extras-frame__cols is-flow">
+    <div class="acks-extras-frame__col">
+      <div>
+        <div class="acks-extras-frame__rule">
+          <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.stats.throws"}}</span>
+          <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.stats.throwsNote"}}</span>
+        </div>
+        <div class="acks-extras-frame__fact">
+          <i class="fa-solid fa-bullseye-arrow acks-extras-gi--archery-target acks-extras-frame__fact-icon" inert></i>
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.ABShort"}}</span>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.attack.throw" value="{{st.vitals.attackThrow}}">
+        </div>
+        {{#each st.throws.saves}}
+        <div class="acks-extras-frame__fact">
+          <span class="acks-extras-frame__fact-label">{{label}}</span>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="{{path}}" value="{{value}}">
+        </div>
+        {{/each}}
+        {{#each st.throws.adventuring}}
+        <div class="acks-extras-frame__fact">
+          <span class="acks-extras-frame__fact-label">{{label}}</span>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="{{path}}" value="{{value}}">
+        </div>
+        {{/each}}
+        <div class="acks-extras-frame__fact">
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.HealingRate"}}</span>
+          <input class="acks-input acks-extras-frame__fact-input is-wide{{#if st.throws.healing.typed}} is-overridden{{/if}}" type="text" data-heal-rate value="{{st.throws.healing.value}}" data-tooltip-text="{{st.throws.healing.tip}}" aria-label="{{localize "ACKS.HealingRate"}}">
+          {{#if st.throws.healing.typed}}{{#if @root.editable}}
+          <button type="button" class="acks-extras-frame__fact-icon" data-action="resetHealRate" data-tooltip-text="{{st.throws.healing.resetTip}}" aria-label="{{st.throws.healing.resetTip}}"><i class="fa-solid fa-rotate-left" inert></i></button>
+          {{/if}}{{/if}}
+        </div>
+        {{#if st.throws.morale}}
+        <div class="acks-extras-frame__fact">
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.morale"}}</span>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.details.morale" value="{{st.throws.morale.value}}">
+        </div>
+        {{/if}}
+      </div>
+    </div>
+    <div class="acks-extras-frame__col">
+      <div>
+        <div class="acks-extras-frame__rule">
+          <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.stats.modifiers"}}</span>
+          <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.stats.modifiersNote"}}</span>
+        </div>
+        <div class="acks-extras-frame__fact">
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS-CHARACTER.stats.saveMod"}} <span class="acks-extras-frame__fact-note acks-nums" data-tooltip-text="{{st.throws.saveModNow.tip}}">· {{st.throws.saveModNow.value}}</span></span>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.save.mod" value="{{st.throws.saveMod}}">
+        </div>
+        <div class="acks-extras-frame__fact">
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.Initiative"}} <span class="acks-extras-frame__fact-note acks-nums" data-tooltip-text="{{st.throws.initiativeTip}}">· {{st.throws.initiative}}</span></span>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.initiative.mod" value="{{st.throws.initiativeMod}}">
+        </div>
+        <div class="acks-extras-frame__fact">
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.SurpriseOthers"}} <span class="acks-extras-frame__fact-note acks-nums" data-tooltip-text="{{st.throws.surpriseOthersNow.tip}}">· {{st.throws.surpriseOthersNow.value}}</span></span>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.surprise.surpriseothers" value="{{st.throws.surpriseOthers}}">
+        </div>
+        <div class="acks-extras-frame__fact">
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.AvoidSurprise"}} <span class="acks-extras-frame__fact-note acks-nums" data-tooltip-text="{{st.throws.avoidSurpriseNow.tip}}">· {{st.throws.avoidSurpriseNow.value}}</span></span>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.surprise.avoidsurprise" value="{{st.throws.avoidSurprise}}">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{{/with}}

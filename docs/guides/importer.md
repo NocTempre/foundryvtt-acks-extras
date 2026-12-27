@@ -111,6 +111,9 @@ page, under *Your Books*:
   ([The official sheet (PDF)](character-sheet.md#the-official-sheet-pdf)). Its journal
   is created shared with your players, because their exports read it too. A copy
   without the form's fields is refused.
+- *The Shucked Oyster* is sold in two layouts, and is read from the
+  **single-page** one. The copy with two-page spreads is refused, wherever you
+  pick it, and the message says which copy to use.
 - That journal *is* the module's record of the book. Once it is deleted the book
   is no longer read from the server; the **Remove** button in the Books tab does
   the same. Either way the file stays where it was put, and the window tells you
@@ -230,7 +233,9 @@ already holds it. In Manage Imports:
   again with the book connected imports them.
 - An import never rewrites a document the world already holds; a **repair**
   does. A description you edited is put to you before it is written over (*Your
-  edits and the book*, below).
+  edits and the book*, below). Where spells of an older import hold no effects
+  yet, the spells' notice counts them and names the **Rebuild** tab, which fills
+  them in.
 - The descriptor text is read from your PDF as the document is created and saved
   into it, with the book and page as its closing line. Everyone at the table can
   read it from then on, and you can edit it like any other description.
@@ -386,14 +391,14 @@ On a player's seat, with that book imported:
 
 Arbrethil's posts are read from the blog, not from a book. A GM seat fetches
 them into the world, and what the importer reads from them is held there, as a
-book's text is. The Books tab's **Online sources** band, *Class variants by
+book's text is. The Files tab's **Online sources** band, *Class variants by
 Arbrethil*, lists the seven posts with their state. In Manage Imports:
 
-1. Open the **Books** tab. You see **Online sources**.
+1. Open the **Files** tab. You see **Online sources**.
 
    ![](../releases/v2026.11.30.1/importer-online-sources.png)
 
-   *The Books tab's online sources.*
+   *The online sources.*
 
 - A post's **Get** opens its data in your browser. All of it, copied and pasted
   into the band's box, shows the post as **Held**. **Load saved files** takes
@@ -462,37 +467,39 @@ place too, from the same open book.
 
 #### Your edits and the book
 
-Where the repair meets something you changed in what the import wrote (a
-description, a note on a place, a roster, an organisation's figures), it leaves
-your version standing and, once it has run, opens a window titled **Your edits
-and the book**. It lists each edited document in a frame of its own, one row per
-edit: **Yours** above **The book's**. The hover of either value says where it
-came from; a row marked **Unstamped** has no record of what the import wrote, so
-the difference may be the book's own change rather than yours.
+A repair resets the library's copies to the book, name and picture included.
+Where it meets something you changed (a description, a note on a place, a
+roster, an organisation's figures), it opens a window titled **Your edits and
+the book** once its first pass has run. Each edited document stands in a frame of
+its own, one row per edit, to read before it is written: **Yours** above **The
+book's**. The hover of either value says where it came from; a row marked
+**Unstamped** has no record of what the import wrote, so the difference may be
+the book's own change rather than yours.
 
-- **Take the book's** ticks the rows you want replaced, and **Apply these
-  choices** writes them.
-- **Take the book's for every edit** replaces them all.
-- **Keep every edit of mine** replaces none, whatever is ticked. Closing the
-  window does the same.
+**Apply these choices** resets every edit listed. Closing the window resets none
+of them and leaves every actor below as it stands, and the next repair lists
+them again. An edit is kept for good on a copy, a document dragged out of the
+library into the sidebar.
 
-An edit you keep stays listed, and the next repair asks about it again.
+**Actors you changed** are never written over without asking. Each is listed in
+the same window, under **Changed in the library since its import**, with a note
+and three answers:
 
-**Pregenerated characters** are never written over without asking. Each one the
-repair meets is listed in the same window, under **Pregenerated characters**,
-with a note and three answers:
-
-- **Keep it under a new id, and restore the book's under its own**: your
-  character stays, renamed *(kept)* and no longer the book's, and the book's is
-  imported again in its place.
+- **Keep a copy, then reset it**: yours stays, renamed *(kept)* and no longer the
+  book's, and the library's is the book's again.
 - **Leave it as it stands.**
-- **Write the book over it, keeping the edits kept above**: the sheet import
-  runs again onto the character, its items kept.
+- **Reset it.**
 
-The note says which answer is chosen to start with. A character marked **Changed
-since it was imported**, or **No record of what was imported**, starts at the
-first answer; one marked **Matches what was imported** starts at **Leave it as
-it stands**. A character a player owns is not listed.
+The note says why it is listed. A changed actor, or one with no record of what
+was imported, starts at the first answer; a pregenerated character marked
+**Matches what was imported** starts at **Leave it as it stands**. **For every
+actor with no record** answers all of those at once. A character a player owns
+is not listed.
+
+**Copies outside the library** lists each copy in the sidebar whose library
+document the repair changed. **Bring up to the library**, ticked, gives it the
+fields it still holds as the library had them; an unticked copy is left as it
+is.
 
 ### Managing imports
 
@@ -708,6 +715,10 @@ the step.
 
 ### An adventure book, as one Adventure
 
+AX4, AX5, AX6, Lairs & Encounters and the scenarios of the Judges Journal are
+still in progress: they import, but not everything in them yet. The row of such
+a book on the **Books** tab says so.
+
 The last step of **Import everything** keeps each open adventure book in your
 library as one **Adventure**, on the book's Adventure shelf. It carries every
 document the book's import made, every map, and the zones laid over those maps.
@@ -752,6 +763,22 @@ quarters, under the ids it had. In Manage Imports:
 - AX3's underground plans (AX3 pp. 205, 211-219) come out the same way: its
   plans open as scenes of their places, and the underground city map as a scene
   of its own (**Take out** under AX3, after **Import everything**).
+
+#### Open a secret way
+
+A way from one map to another, or from one level to the next, is a Region named
+for the place it stands in, or by a number, and where on the map it lies. One
+the book keeps secret comes out switched off: a token on
+it stays where it is, and the map covers it where the plan would show it. Once
+the party finds it, the Judge switches it on, here for a way named *Old well*.
+Foundry's **Placeables** sidebar tab lists the Regions of the map in view, and
+these Regions are locked, so they open from that list and not from the map:
+
+1. Open the **Placeables** sidebar tab. Right-click **Old well**. Press **Edit**.
+2. Open the **Behaviors** tab. Press **Enable Behavior** on **Old well**.
+
+The way works from then on and its cover is lifted. The same switch turns it off
+again.
 
 ### Repair an adventure book
 
@@ -1016,15 +1043,15 @@ whole and resolve against the character who owns the item.
 present; a duplicate usually means the first copy was renamed or moved out of
 the folder it was created in.
 
-**Will a repair touch my own copy?** No. A document you dragged out of the
-library into the sidebar, or duplicated there, is yours. **Reimport One Shelf**
-and **(Re)import individual entries** leave it as it is and repair the library's
-own document. Only **Remove ALL imports** (or the **Delete Everything Imported
+**Will a repair touch my own copy?** Only if you tick it. A document you dragged
+out of the library into the sidebar, or duplicated there, is yours. A repair
+writes the library's own document and offers yours the change, unticked, in
+**Your edits and the book** (*Repair in place*). Only **Remove ALL imports** (or the **Delete Everything Imported
 (GM)** macro) removes it.
 
-**Reimporting lost my edits.** A repair puts every edit it meets to you in
-**Your edits and the book**, and replaces only those you took the book's value
-for (*Repair in place*).
+**Reimporting lost my edits.** A repair resets the library's documents to the
+book, and lists what it will reset in **Your edits and the book** first
+(*Repair in place*). Keep your own version as a copy in the sidebar.
 
 ## Browsing, auditing and fixing entries
 
@@ -1070,8 +1097,8 @@ entries carrying an authored placement box. No box, no art: quietly, by design.
 ## Macros
 
 Beside the import macros named above, the **ACKS Extras Macros** compendium
-carries two Judge macros for the world's data as a whole (in its *ACKS Extras*
-folder).
+carries two Judge macros for the world's data as a whole (in its *Settings
+and Upkeep* folder).
 
 - **Repair This World (GM)** opens the repair window, which the settings open
   too.

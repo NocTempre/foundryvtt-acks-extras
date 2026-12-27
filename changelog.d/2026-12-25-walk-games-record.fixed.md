@@ -1,1 +1,0 @@
-- The games window, a place's sheet → **Games** tab → its open button, shows a fighter's new record as soon as a contest is decided.

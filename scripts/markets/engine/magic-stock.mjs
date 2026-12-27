@@ -7,6 +7,7 @@
  */
 import { MAGIC_ITEM_ROLL_CONTRACT } from "../../magic-items/constants.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
+import { automationOn } from "../../lib/automations.mjs";
 import * as services from "../../lib/services.mjs";
 import { executeAsGM, registerHandler, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
 import { quantityOf } from "../../lib/storage-logic.mjs";
@@ -14,7 +15,7 @@ import { optTable } from "../../lib/tables.mjs";
 import { actorAt } from "../../lib/util.mjs";
 import { marketSets, refuseAnswer } from "../rules.mjs";
 import { magicBasisOf } from "../rules/goods.mjs";
-import { MAGIC_STOCK_LISTS, monthlyCount } from "../rules/magic-stock.mjs";
+import { MAGIC_STOCK_LISTS, monthlyCount, soldOf, tally } from "../rules/magic-stock.mjs";
 import { serializeMarketWrite } from "./market-writes.mjs";
 import { printedError } from "./printed.mjs";
 import { marketMonthStart, TRADE_TYPES } from "./trade.mjs";
@@ -23,7 +24,8 @@ import { marketMonthStart, TRADE_TYPES } from "./trade.mjs";
  * @typedef {import("../rules/magic-stock.mjs").StockRow} StockRow
  * @typedef {{type: string, itemId: string}} Listed
  * @typedef {{type: string, name: string, qty: number}} Unlisted
- * @typedef {{mode: string, divisor: number | null, month: number | null, listed: Listed[], unlisted: Unlisted[]}} StockState
+ * @typedef {import("../rules/magic-stock.mjs").StockCount} StockCount
+ * @typedef {{mode: string, divisor: number | null, month: number | null, marketClass?: number | null, listed: Listed[], counts?: StockCount[], unlisted: Unlisted[]}} StockState
  * @typedef {{type: string, name: string, system: {quantity?: number}, [key: string]: unknown}} ItemData
  * @typedef {{id: string, toObject: () => ItemData}} HeldItem
  * @typedef {{uuid: string, name: string, isOwner: boolean, items: {get: (id: string) => HeldItem | undefined}, system: {marketClass: number | null, market: {goods: {magicStock: StockState}}}, update: (changes: object) => Promise<unknown>, createEmbeddedDocuments: (kind: string, data: object[]) => Promise<HeldItem[]>, deleteEmbeddedDocuments: (kind: string, ids: string[]) => Promise<unknown>}} Market
@@ -69,11 +71,16 @@ function stocksMagic(location) {
 export const onlyHeldMagic = (location, rows) => (stocksMagic(location) ? rows.filter((row) => row.held === true || !row.magic) : rows);
 
 /**
- * Whether a month's items are still to be rolled.
+ * Whether a month's items are still to be rolled: none are yet, or they were rolled at another market class.
  * @param {unknown} location
  * @returns {boolean}
  */
-export const stockDue = (location) => stocksMagic(location) && /** @type {Market} */ (location).system.market.goods.magicStock.month !== marketMonthStart();
+export function stockDue(location) {
+  if (!stocksMagic(location)) return false;
+  const { marketClass, market } = /** @type {Market} */ (location).system;
+  const { month, marketClass: rolledAt = null } = market.goods.magicStock;
+  return month !== marketMonthStart() || (automationOn("marketsFollowClass") && rolledAt !== null && marketClass !== null && rolledAt !== marketClass);
+}
 
 /**
  * Roll one item on a type's list, with the document it names where that is priced and tradeable.
@@ -93,19 +100,19 @@ async function rollOne(type) {
 }
 
 /**
- * Roll each type's items for the month, less what `standing` counts already there.
+ * Roll each type's items for the month, less what `already` counts of it.
  * @param {StockRow[]} rows
  * @param {StockState} state
- * @param {{marketClass: number, standing: Map<string, number>}} market
+ * @param {{marketClass: number, already: Map<string, number>}} market
  * @returns {Promise<Find[]>}
  */
-async function rollMonth(rows, state, { marketClass, standing }) {
+async function rollMonth(rows, state, { marketClass, already }) {
   /** @type {Find[]} */
   const finds = [];
   for (const row of rows) {
     const { whole, chance } = monthlyCount(row, marketClass, state.divisor);
     const extra = chance > 0 && (await new Roll("1d100").evaluate()).total <= chance ? 1 : 0;
-    for (let left = whole + extra - (standing.get(row.type) ?? 0); left > 0; left -= 1) {
+    for (let left = whole + extra - (already.get(row.type) ?? 0); left > 0; left -= 1) {
       const find = await rollOne(row.type);
       if (find) finds.push(find);
     }
@@ -162,8 +169,22 @@ function unsold(location, state) {
 }
 
 /**
+ * What the month already had of its count when it is rolled again: what it sold by type and, where the shop keeps its shelves, the finds the Judge has by name alone.
+ * @param {StockState} state
+ * @param {number} month
+ * @param {Map<string, number>} standing
+ * @param {boolean} keeps
+ * @returns {{sold: Map<string, number>, named: Unlisted[]}}
+ */
+function thisMonths(state, month, standing, keeps) {
+  if (state.month !== month) return { sold: new Map(), named: [] };
+  return { sold: soldOf(state.counts ?? [], standing), named: keeps ? state.unlisted.map(({ type, name, qty }) => ({ type, name, qty })) : [] };
+}
+
+/**
  * `stockMagic` run inside the market's write chain, where a second request of
- * the same month finds it done. A forced roll takes the unsold rolled items away first.
+ * the same month finds it done. A forced roll takes the unsold rolled items away
+ * first. A roll at a new class counts what the month has sold against the new count.
  * @param {Market} location
  * @param {StockPayload} payload
  * @returns {Promise<StockAnswer>}
@@ -178,13 +199,17 @@ async function writeStock(location, { force = false, requestUserId = null }) {
   if (marketClass === null) return err("noCharacteristics");
   const before = unsold(location, state);
   const keeps = state.mode === "keep" && !force;
-  const finds = await rollMonth(rows, state, { marketClass, standing: keeps ? before.standing : /** @type {Map<string, number>} */ (new Map()) });
+  const month = marketMonthStart();
+  const { sold, named } = thisMonths(state, month, before.standing, keeps);
+  const finds = await rollMonth(rows, state, { marketClass, already: tally(force ? [] : [...sold], keeps ? [...before.standing] : [], named.map(({ type, qty }) => [type, qty])) });
   const { items, unlisted } = shelve(finds);
   if (!keeps && before.listed.length) await location.deleteEmbeddedDocuments("Item", before.listed.map((row) => row.itemId));
   const made = items.length ? await location.createEmbeddedDocuments("Item", items.map((row) => row.data)) : [];
   const fresh = made.map((item, i) => ({ type: items[i]?.type ?? "", itemId: item.id }));
+  const stood = tally(keeps ? [...before.standing] : [], items.map(({ type, data }) => [type, quantityOf(data)?.value ?? 1]));
+  const counts = rows.map(({ type }) => ({ type, stood: stood.get(type) ?? 0, sold: sold.get(type) ?? 0 }));
   await location.update({
-    "system.market.goods.magicStock": { mode: state.mode, divisor: state.divisor, month: marketMonthStart(), listed: [...(keeps ? before.listed : []), ...fresh], unlisted },
+    "system.market.goods.magicStock": { mode: state.mode, divisor: state.divisor, month, marketClass, listed: [...(keeps ? before.listed : []), ...fresh], counts, unlisted: [...named, ...unlisted] },
   });
   return { ok: true, rolled: finds.length };
 }

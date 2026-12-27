@@ -3,18 +3,16 @@
   IS the roll button; the pencil opens the throw's own window, where everything
   about it — including its level table — is edited.
 }}
-<section class="tab acks-abilities-rolls {{tabs.rolls.cssClass}}" data-tab="rolls" data-group="primary">
+<section class="tab acks-extras-page acks-abilities-rolls {{tabs.rolls.cssClass}}" data-tab="rolls" data-group="primary">
 
   {{#if extras.unaudited}}
-    <p class="notification info acks-abilities-notice" data-tooltip="{{localize 'ACKS-ABILITIES.warn.unauditedTip'}}">
-      <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-      {{localize "ACKS-ABILITIES.warn.unaudited"}}
-    </p>
+    <div class="acks-callout acks-abilities-notice" data-tooltip="{{localize 'ACKS-ABILITIES.warn.unauditedTip'}}"><span><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+      {{localize "ACKS-ABILITIES.warn.unaudited"}}</span></div>
   {{/if}}
 
   {{#if rollRows.length}}
     <p class="hint">{{localize "ACKS-ABILITIES.roll.hint"}}</p>
-    <ol class="acks-abilities-roll-list">
+    <ol class="acks-abilities-roll-list acks-extras-page__list">
       {{#each rollRows}}
         <li class="acks-abilities-roll">
           <div class="acks-abilities-roll-head">
@@ -26,15 +24,11 @@
             </button>
             {{#if @root.editable}}
               {{!-- The printed order is the stored order: these move a throw
-                    through it. Ends are omitted rather than disabled. --}}
-              {{#unless @first}}
-              <a class="acks-extras-ctl" data-action="moveRollUp" data-roll-key="{{this.key}}"
-                 data-tooltip="{{localize 'ACKS-ABILITIES.roll.moveUp'}}"><i class="fa-solid fa-arrow-up"></i></a>
-              {{/unless}}
-              {{#unless @last}}
-              <a class="acks-extras-ctl" data-action="moveRollDown" data-roll-key="{{this.key}}"
-                 data-tooltip="{{localize 'ACKS-ABILITIES.roll.moveDown'}}"><i class="fa-solid fa-arrow-down"></i></a>
-              {{/unless}}
+                    through it, and stand grey at its ends. --}}
+              <button type="button" class="acks-extras-ctl" data-action="moveRollUp" data-roll-key="{{this.key}}" {{disabled @first}}
+                      aria-label="{{localize 'ACKS-ABILITIES.roll.moveUp'}}" data-tooltip=""><i class="fa-solid fa-arrow-up" inert></i></button>
+              <button type="button" class="acks-extras-ctl" data-action="moveRollDown" data-roll-key="{{this.key}}" {{disabled @last}}
+                      aria-label="{{localize 'ACKS-ABILITIES.roll.moveDown'}}" data-tooltip=""><i class="fa-solid fa-arrow-down" inert></i></button>
               <a class="acks-extras-ctl" data-action="editRoll" data-roll-key="{{this.key}}"
                  data-tooltip="{{localize 'ACKS-ABILITIES.roll.edit'}}"><i class="fa-solid fa-pen"></i></a>
               <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="deleteRoll" data-roll-key="{{this.key}}"

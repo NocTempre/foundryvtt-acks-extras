@@ -1,0 +1,45 @@
+{{!-- The race the builder starts from, the stronghold it ends at, and what is added by hand. --}}
+<section class="tab acks-extras-page--columns acks-extras-classes-tabpane acks-extras-classes-builder-part {{#if editable}}acks-extras-classes-editable{{/if}} {{tabs.buildRace.cssClass}}" data-group="primary" data-tab="buildRace">
+    {{#if builderState.enabled}}
+    {{> "modules/acks-extras/templates/classes/class-builder-sum.hbs"}}
+    <fieldset>
+      <legend>{{localize "ACKS-CLASSES.builder.race"}}</legend>
+      <div class="acks-extras-page__pairs">
+      <div class="form-group">
+        <label>{{#if raceLook}}<span class="acks-extras-source" data-race-look="{{raceLook.look}}" inert><i class="fa-solid {{raceLook.icon}}"></i></span> {{/if}}{{localize "ACKS-CLASSES.builder.raceDoc"}}</label>
+        <select name="system.race">
+          <option value="" {{#unless system.race}}selected{{/unless}}>—</option>
+          {{#each builderRaces}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{{localize "ACKS-CLASSES.builder.racialValue"}}</label>
+        <input name="system.builder.race.value" type="number" value="{{builderState.race.value}}" min="-1" step="1" aria-describedby="{{@root.partId}}-racial-value-hint">
+      </div>
+      </div>
+      <p class="hint" id="{{@root.partId}}-racial-value-hint">{{localize "ACKS-CLASSES.builder.racialValueHint"}}</p>
+      {{#if raceUnresolved}}<p class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{localize "ACKS-CLASSES.builder.raceUnresolved"}}</p>{{/if}}
+    </fieldset>
+    <fieldset>
+      <legend>{{localize "ACKS-CLASSES.builder.strongholdExperience"}}</legend>
+    <div class="acks-extras-page__pairs">
+    <div class="form-group">
+      <label>{{localize "ACKS-CLASSES.builder.stronghold"}}</label>
+      <select name="system.builder.stronghold">
+        {{#each builderStrongholds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </div>
+    <div class="form-group">
+      <label data-tooltip="{{localize "ACKS-CLASSES.builder.xpAdjustmentHint"}}">{{localize "ACKS-CLASSES.builder.xpAdjustment"}}</label>
+      <input name="system.builder.xpAdjustment" type="number" value="{{builderState.xpAdjustment}}" step="1">
+    </div>
+    </div>
+    <div class="form-group stacked">
+      <label>{{localize "ACKS-CLASSES.sheet.note"}}</label>
+      {{!-- A one-line field would join the lines an import writes, and save them joined at the next edit. --}}
+      <textarea name="system.builder.notes" rows="3">{{builderState.notes}}</textarea>
+    </div>
+      <p class="hint">{{localize "ACKS-CLASSES.builder.strongholdHint"}}</p>
+    </fieldset>
+    {{/if}}
+</section>

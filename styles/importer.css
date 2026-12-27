@@ -148,7 +148,7 @@
   content: var(--acks-extras-errata-icon) / "";
   margin-inline-end: var(--acks-sp-3);
   color: var(--acks-extras-errata-ink);
-  font-family: "Font Awesome 6 Free", sans-serif;
+  font-family: var(--font-awesome);
   font-weight: 900;
 }
 
@@ -726,12 +726,48 @@
 }
 
 .acks-extras-importer-manager .acks-extras-importer-manager-body {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   min-height: 0;
-  overflow: hidden auto;
   padding: var(--acks-sp-2) var(--acks-sp-3) var(--acks-sp-3);
   font-size: var(--acks-fs-body);
   overflow-wrap: anywhere;
+}
+
+/* The books' panel fills its page, so its list is what gives way. */
+.acks-extras-importer-manager .acks-extras-page > .acks-extras-importer-books {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.acks-extras-importer-manager .acks-extras-importer-books > :not(.acks-extras-page__list) {
+  flex: 0 0 auto;
+}
+
+.acks-extras-importer-manager .acks-extras-importer-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Map files beside posts, each with its own list. */
+.acks-extras-importer-manager .acks-extras-importer-pair {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--acks-sp-5);
+  min-height: 0;
+}
+
+.acks-extras-importer-manager .acks-extras-importer-pair .acks-extras-importer-band {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .acks-extras-importer-manager .acks-extras-importer-manager-body button {
@@ -1079,4 +1115,21 @@
   background: var(--acks-warning-tint);
   color: var(--acks-ink);
   font-size: var(--acks-fs-label);
+}
+
+/* A long name takes a second line before it leaves its column. */
+.acks-extras-importer-manager .acks-extras-importer-manager-tools button {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}
+
+/* A state beside a row of buttons wears no line, so that it reads as a word and not as one more press. */
+.acks-extras-importer-manager .acks-tag:is(span) {
+  border-color: transparent;
+}
+
+.acks-extras-importer-manager .acks-tag--ghost {
+  padding-inline: 0;
+  color: var(--acks-ink-soft);
 }

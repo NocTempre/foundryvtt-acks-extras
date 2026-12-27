@@ -15,7 +15,7 @@ import { worldGroups } from "../lib/group-logic.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import * as services from "../lib/services.mjs";
-import { docOf, elementOf } from "../lib/util.mjs";
+import { docOf, elementOf, wholeDoc } from "../lib/util.mjs";
 import { secondsPerWeek } from "../lib/world-time.mjs";
 
 /** @typedef {import("./battle-logic.mjs").Battle} Battle */
@@ -113,7 +113,7 @@ export const owesLosses = (/** @type {Battle} */ { stage }, /** @type {Unit} */ 
  * @param {{note: string, weeks: number | undefined}} told `weeks` is how long the wounded rest
  */
 export async function writeUnit(service, unit, toll, { note, weeks }) {
-  const group = /** @type {Group | null} */ (docOf(unit.groupUuid));
+  const group = /** @type {Group | null} */ (wholeDoc(unit.groupUuid));
   const here = group?.system.stackOf(unit.stackKey)?.size.current ?? 0;
   if (!group || here === 0) return null;
   // What a hand typed as fit after the battle outranks the toll.

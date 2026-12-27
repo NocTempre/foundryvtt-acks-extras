@@ -166,7 +166,8 @@ export const APPLY_KINDS = Object.freeze({
   destroyItem: Object.freeze({ place: () => "rowAndLine", opens: () => true, resisted: (_row, actor) => pickWeapon(actor) !== null, entry: (_row, actor, pick) => ({ item: chosenWeapon(actor, pick) }), lineKey: "line.unheldWeapons" }),
   // The tracked kinds (a card line and the caster's record) write a recipient's record too where a row names a recipient.
   illusion: recordKind(toRecipient),
-  detect: recordKind(toRecipient),
+  // A link made with a mind that may refuse it is saved against; what else is found asks no save.
+  detect: carryingKind(),
   light: recordKind(toRecipient),
   // Ends the spells standing on a target: a row aimed at one that acts at once opens an entry, and a row that lasts is a record like the others.
   dispel: Object.freeze({ ...recordKind(toRecipient), place: (/** @type {{lasts?: string, appliesTo?: string}} */ row) => (endsSpells(row) ? "row" : placeOfRecord(row)), resisted: () => true }),

@@ -125,6 +125,8 @@ Hooks.once("init", () => {
     getExtras: (actor) => MonsterExtras.fromActor(actor),
     /** Roll an organisation into a chart row. */
     rollOrganisation,
+    /** Open the Group generator, on nothing or on what the options name. */
+    openGroupGenerator,
     /** Open the recipe editor onto a monster, a template's variant option or a chart's host. Loaded on first use. */
     openRecipeEditor: async (subject, options) => (await import("./recipe-editor.mjs")).openRecipeEditor(subject, options),
   };

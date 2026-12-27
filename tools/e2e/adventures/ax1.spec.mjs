@@ -9,9 +9,11 @@ live(import.meta.url);
 
 const NEW = { annotation: { type: "replaces", description: "none: new surface" } };
 const HOURS = 3_600_000;
-const ADVENTURE = { book: "ax1", party: ["ax1.pc1", "ax1.pc2", "ax1.pc3", "ax1.pc4", "ax1.pc5", "ax1.pc6", "ax1.pc7", "ax1.pc8"], peaceful: ["ax1.fort"] };
+const ADVENTURE = { book: "ax1", party: ["ax1.pc1", "ax1.pc2", "ax1.pc3", "ax1.pc4", "ax1.pc5", "ax1.pc6", "ax1.pc7", "ax1.pc8"], peaceful: ["ax1.fort"], maps: ["jj.region1Map"] };
 /** Each part stands alone and is played in a sitting. */
 const PARTS = 12;
+/** The short walk: every map, way and place looked at, with no fight, search or throw. */
+const SHORT = 2;
 
 test("AX1 holds what the book prints @corpus @world-wide", NEW, async ({ judge, ledger }) => {
   test.setTimeout(HOURS);
@@ -21,6 +23,13 @@ test("AX1 holds what the book prints @corpus @world-wide", NEW, async ({ judge, 
 for (let part = 1; part <= PARTS; part++) {
   test(`AX1 plays through, part ${part} of ${PARTS}: its maps, ways, places, fights, traps and finds @corpus @world-wide`, NEW, async ({ judge, ledger }) => {
     test.setTimeout(3 * HOURS);
-    expect(await playAdventure({ judge, ledger }, ADVENTURE, { part, of: PARTS }), "what went wrong, place by place").toEqual([]);
+    expect(await playAdventure({ judge, ledger }, ADVENTURE, { part, of: PARTS }), "what went wrong, a line for each cause").toEqual([]);
+  });
+}
+
+for (let part = 1; part <= SHORT; part++) {
+  test(`AX1 is looked through, short walk ${part} of ${SHORT}: its maps, ways and places @corpus @world-wide`, NEW, async ({ judge, ledger }) => {
+    test.setTimeout(3 * HOURS);
+    expect(await playAdventure({ judge, ledger }, ADVENTURE, { part, of: SHORT }, { brief: true }), "what went wrong, a line for each cause").toEqual([]);
   });
 }

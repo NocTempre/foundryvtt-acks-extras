@@ -56,20 +56,66 @@ export function wordOf(text, at, table) {
 }
 
 /**
+ * @typedef {{hash: string, at: [number, number], name?: string, depth?: number[], current?: number[], fields?: object}} Hint
+ * @typedef {{kind: string, name: string, cite: string, pages: number[], key: Hint}} HintRow
+ * @typedef {{terrainKeys?: Record<string, HintRow>, routeKeys?: Record<string, HintRow>, tradeRoutes?: Record<string, HintRow>}} HintBook
+ */
+
+/** The word table each group of a book's hint rows is read with. */
+const GROUPS = /** @type {const} */ ({ terrainKeys: "terrainWord", routeKeys: "routeWord", tradeRoutes: "tradeWord" });
+
+/** @type {(book: unknown, id: string) => {row: HintRow, words: string} | null} a book's hint row, whichever kind it is, and the word table that reads it */
+export function hintIn(book, id) {
+  for (const group of /** @type {(keyof typeof GROUPS)[]} */ (Object.keys(GROUPS))) {
+    const row = /** @type {HintBook | null | undefined} */ (book)?.[group]?.[id];
+    if (row) return { row, words: GROUPS[group] };
+  }
+  return null;
+}
+
+/**
+ * How deep a river is and how it runs, from whichever proved hint says: a printing that says neither takes nothing back.
+ * @param {{text: string, key: Hint, read: string | null}[]} hints
+ * @param {unknown} currents `registers.tables.currentWord`
+ */
+export function waterSaid(hints, currents) {
+  const words = /** @type {Record<string, string>} */ (currents);
+  const said = hints.filter(({ read }) => read).map(({ text, key }) => waterFigures(text, key, words));
+  return { depth: said.find(({ depth }) => depth !== null)?.depth ?? null, current: said.find(({ current }) => current !== null)?.current ?? null };
+}
+
+/**
+ * What a river's hint says of its water beside its name: the depth in feet at
+ * the hint's `depth` span and the current at its `current` span, null for one
+ * it does not carry or the text does not hold.
+ * @param {string} text the printed lines as the executor reads them
+ * @param {{depth?: number[], current?: number[]}} hint
+ * @param {Record<string, string>} currents `registers.tables.currentWord`
+ * @returns {{depth: number | null, current: string | null}}
+ */
+export function waterFigures(text, hint, currents) {
+  const feet = Number(spanText(text, hint.depth ?? []) ?? Number.NaN);
+  return { depth: Number.isInteger(feet) && feet > 0 ? feet : null, current: hint.current ? wordOf(text, /** @type {[number, number]} */ (hint.current), currents) : null };
+}
+
+/**
  * Everything wrong with a hint against the text of its box, as sentences that
  * name a position and never a word; empty when the hint holds. The hash is
  * judged first, and a hint of another printing has no other fault worth
  * saying.
  * @param {string} text what the executor reads from the hint's box
- * @param {{hash: string, at: number[], name?: string}} hint the row's `terrainKey` block
+ * @param {{hash: string, at: number[], name?: string, depth?: number[], current?: number[]}} hint the row's `terrainKey` block
  * @param {Record<string, string>} table `registers.tables.terrainWord`
+ * @param {Record<string, string>} [currents] `registers.tables.currentWord`, for a river's hint
  * @returns {string[]}
  */
-export function hintProblems(text, hint, table) {
+export function hintProblems(text, hint, table, currents = {}) {
   const out = boxSpanProblems(text, hint);
   if (out.length) return out;
   if (wordOf(text, hint.at, table) === null) out.push("the span reads no word of the word table");
   if (hint.name !== undefined && !holdsKey(text, hint.name)) out.push("the box holds no word whose key is the area's name");
+  const water = waterFigures(text, hint, currents);
+  for (const figure of /** @type {const} */ (["depth", "current"])) if (hint[figure] && water[figure] === null) out.push(`the ${figure} span reads no ${figure}`);
   return out;
 }
 

@@ -30,27 +30,24 @@ import {
   mapCreateData, regionSiteClaim, siteBindPatch, forgetImportedIndex, repairHeldMap, holdingLibrary, importedDocs,
 } from "../../scripts/importer/importing.mjs";
 import { withErratumNote } from "../../scripts/importer/market-profile-binding.mjs";
+import { importTradeRoutes } from "../../scripts/importer/importing/trade-routes.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
+import { textHash } from "../../scripts/importer/text-spans.mjs";
 import { mergedTally } from "../../scripts/importer/refresh.mjs";
 import { MAP_BOOKS } from "../../scripts/importer/transforms/region-scene.mjs";
 import { KEYED_BOOKS } from "../../scripts/importer/transforms/region-places.mjs";
 import { Coll } from "./coll-mock.mjs";
-import { getFlag, id16, MockFolder, MockPack, noticesTo } from "./world-mock.mjs";
+import { serving } from "./cookbook-mock.mjs";
+import { bookDoc, bookPage, textRun } from "./page-mock.mjs";
+import { applyPatch } from "./update-mock.mjs";
+import { gameOver, getFlag, id16, MockFolder, MockPack, noticesTo } from "./world-mock.mjs";
+import { MockActor } from "./actor-mock.mjs";
+import { partyFoundry } from "../foundry-mock.mjs";
 import { failed, softHolds as ok, softSame as check } from "../suite.mjs";
 
 const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol;
 
 /* --- Collection-shaped mocks ------------------------------------------------------------- */
-
-const setPath = (obj, path, value) => {
-  const keys = path.split(".");
-  let at = obj;
-  for (const k of keys.slice(0, -1)) at = at[k] ??= {};
-  at[keys.at(-1)] = value;
-};
-const applyPatch = (doc, patch) => {
-  for (const [k, v] of Object.entries(patch)) setPath(doc, k, v);
-};
 
 /* --- a hex lattice that answers the way core's does ------------------------------------- */
 
@@ -224,7 +221,7 @@ class MockScene {
   clone(changes = {}) {
     const data = structuredClone(this.source);
     data._id = this.id;
-    for (const [k, v] of Object.entries(changes)) setPath(data, k, v);
+    applyPatch(data, changes);
     return new this.constructor(data);
   }
 
@@ -251,57 +248,6 @@ class MockScene {
 
   async createThumbnail() {
     return { thumb: null };
-  }
-}
-
-class MockActor {
-  static documentName = "Actor";
-  static created = [];
-  static async create(data, { pack } = {}) {
-    const actor = new MockActor({ ...data, _id: data._id ?? id16("ac") }, pack ?? null);
-    if (pack) game.packs.get(pack).put(actor);
-    else game.actors.set(actor.id, actor);
-    MockActor.created.push(actor);
-    return actor;
-  }
-
-  static async createDocuments(list) {
-    return list.map((data) => {
-      const actor = new MockActor(data, null);
-      game.actors.set(actor.id, actor);
-      return actor;
-    });
-  }
-
-  static async updateDocuments(list) {
-    for (const { _id, ...patch } of list) applyPatch(game.actors.get(_id), patch);
-  }
-
-  constructor(data, pack) {
-    Object.assign(this, structuredClone(data));
-    this.id = data._id;
-    this.pack = pack;
-    this.uuid = pack ? `Compendium.${pack}.Actor.${this.id}` : `Actor.${this.id}`;
-    this.system ??= {};
-  }
-
-  getFlag(scope, key) {
-    return getFlag.call(this, scope, key);
-  }
-
-  async update(patch) {
-    applyPatch(this, patch);
-    return this;
-  }
-
-  toObject() {
-    const { pack: _p, uuid: _u, id: _i, ...rest } = this;
-    return structuredClone({ ...rest, _id: this.id });
-  }
-
-  async getTokenDocument(data) {
-    const actorId = this.id;
-    return { toObject: () => ({ ...data, actorId }) };
   }
 }
 
@@ -345,6 +291,9 @@ const CITY_EXTRACTION = {
 const ZZ_OUTLINE = [180, 160, 260, 160, 260, 240, 180, 240];
 const YY_OUTLINE = [300, 250, 380, 250, 380, 330, 300, 330];
 const XX_OUTLINE = [10, 10, 50, 10, 50, 50];
+
+/** The invented passage that says trade runs between two markets. */
+const ROUTE_LINE = "Carts go to Beta";
 
 const BOOK_FILES = {
   zz: {
@@ -474,6 +423,13 @@ const BOOK_FILES = {
       "ax1.l1": { ...loc("Space"), name: "Own Place" },
       "ax1.l1-1": loc("Space", { space: "ax1.l1" }),
     },
+    // Its number is above any the module ships: a passage is read because the cookbook holds it, on no list of ids.
+    tradeRoutes: {
+      "ax1.tradeRoute99": {
+        kind: "kind.tradeRoute", name: "Route", cite: "E 1", pages: [1], joins: [["mkt1", "mkt2"]],
+        key: { hash: textHash(ROUTE_LINE), at: [0, 5], fields: { text: { op: "value", page: 1, box: { x0: 0, x1: 300, y0: 300, y1: 320 }, pattern: "raw" } } },
+      },
+    },
   },
   ax3: {
     schema: SCHEMA, book: { id: "ax3" },
@@ -494,41 +450,20 @@ const BOOK_FILES = {
   },
 };
 
-/** A one-page PDF of text runs, each `[str, x, top]`. */
-function textPdf(runs) {
-  const H = 792;
-  const items = runs.map(([str, x, top]) => ({ str, transform: [1, 0, 0, 1, x, H - top], width: 12, height: 10, fontName: "F1" }));
-  return {
-    numPages: 1,
-    async getPage() {
-      return {
-        getViewport: () => ({ width: 612, height: H }),
-        getTextContent: async () => ({ items }),
-        getOperatorList: async () => ({ fnArray: [], argsArray: [] }),
-      };
-    },
-  };
-}
+/**
+ * A one-page PDF of text runs, each `[str, x, top]`.
+ * @param {[string, number, number][]} runs
+ */
+const textPdf = (runs) => bookDoc(1, () => bookPage(runs.map(([str, x, top]) => textRun(str, x, top, 12, 10))));
 
-/** A two-page PDF: the map's image placement on page 1, a zone's three figures on page 2. */
+/**
+ * A two-page PDF: the map's image placement on page 1, a zone's three figures on page 2.
+ * @param {[string, number][]} figures
+ */
 function pdf(figures) {
-  const H = 792;
-  const run = (str, x, top) => ({ str, transform: [1, 0, 0, 1, x, H - top], width: 20, height: 10, fontName: "F1" });
-  const pages = {
-    1: { items: [], ops: { fnArray: [OPS.transform, OPS.paintImageXObject], argsArray: [[500, 0, 0, 400, 50, H - 50 - 400], ["img1"]] } },
-    2: { items: figures.map(([s, x]) => run(s, x, 608)), ops: { fnArray: [], argsArray: [] } },
-  };
-  return {
-    numPages: 2,
-    async getPage(n) {
-      const p = pages[n];
-      return {
-        getViewport: () => ({ width: 612, height: H }),
-        getTextContent: async () => ({ items: p.items }),
-        getOperatorList: async () => p.ops,
-      };
-    },
-  };
+  const map = bookPage([], { fnArray: [OPS.transform, OPS.paintImageXObject], argsArray: [[500, 0, 0, 400, 50, 342], ["img1"]] });
+  const zone = bookPage(figures.map(([str, x]) => textRun(str, x, 608, 20, 10)));
+  return bookDoc(2, (n) => (n === 1 ? map : zone));
 }
 
 /* --- the world -------------------------------------------------------------------------- */
@@ -537,25 +472,15 @@ const notices = [];
 const ACTOR_PACK = "world.zz-actors";
 globalThis.ui = noticesTo(notices);
 globalThis.Folder = MockFolder;
+globalThis.Hooks = { on: () => 0, once: () => 0, callAll: () => true };
 /** The shelf a Judge's book (the two market books) files its places on. */
 const JUDGE_ACTOR_PACK = "world.judge-actors";
 const packs = new Coll([
   [ACTOR_PACK, new MockPack(ACTOR_PACK, "Actor", libraryPackLabel("Actor"))],
   [JUDGE_ACTOR_PACK, new MockPack(JUDGE_ACTOR_PACK, "Actor", libraryPackLabel("Actor", "Judge"))],
 ]);
-const folders = new Coll();
-globalThis.game = {
-  user: { isGM: true },
-  i18n: { localize: (k) => k, format: (k, d) => `${k}|${JSON.stringify(d)}` },
-  settings: { get: () => undefined },
-  scenes: new Coll(),
-  actors: Object.assign(new Coll(), { fromCompendium: (source) => source }),
-  tables: new Coll(),
-  items: new Coll(),
-  journal: new Coll(),
-  folders,
-  packs,
-};
+globalThis.game = gameOver(packs);
+Object.assign(game.actors, { fromCompendium: (source) => source });
 globalThis.Scene = MockScene;
 globalThis.Actor = MockActor;
 const resolve = (uuid) => {
@@ -565,16 +490,10 @@ const resolve = (uuid) => {
 globalThis.fromUuidSync = resolve;
 globalThis.fromUuid = async (uuid) => resolve(uuid);
 globalThis.foundry = {
-  utils: { fetchJsonWithTimeout: async (url) => fetched(url) },
+  ...partyFoundry(),
+  utils: { fetchJsonWithTimeout: serving({}, BOOK_FILES, { tables: { countWord: { three: 3, five: 5, seven: 7 }, tradeWord: { carts: "road" } } }) },
   documents: { Level: { metadata: { label: "Level" } } },
 };
-function fetched(url) {
-  const name = String(url).split("/").pop().replace(/\.json$/, "");
-  if (name === "registers") return { tables: { countWord: { three: 3, five: 5, seven: 7 } } };
-  if (name === "index") return { books: Object.keys(BOOK_FILES), content: [] };
-  if (BOOK_FILES[name]) return structuredClone(BOOK_FILES[name]);
-  throw new Error(`404 ${url}`);
-}
 
 const sessions = new Map([
   ["zz", { doc: pdf([["11", 110], ["three", 210], ["five", 310]]) }],
@@ -800,6 +719,8 @@ const extraction = REGION_MAP.scene;
   check("the place's own map takes the place's name and flag, and is no part", [map.name, map.flags[MODULE_ID].location, "scenePart" in map.flags[MODULE_ID]], ["Home", actor.uuid, false]);
   const part = await make({ ...whole, cell: undefined, part: 2 }, new Map([["xx.home", actor]]));
   check("a part is named for its place and its number, and keeps the link", [part.name, part.flags[MODULE_ID].location], ['ACKS-IMPORTER.ui.scenePart|{"place":"Home","n":2}', actor.uuid]);
+  const lettered = await make({ ...whole, cell: undefined, part: 7, letter: 17 }, new Map([["xx.home", actor]]));
+  check("a part the book prints a letter for is named by the letter", lettered.name, 'ACKS-IMPORTER.ui.scenePart|{"place":"Home","n":"Q"}');
   check("and says so in the flag the place's own link code skips it by", part.flags[MODULE_ID].scenePart, 2);
   const orphan = await make({ ...whole, part: 3 }, new Map());
   check("a part whose place is not held takes the row's name and no link", [orphan.name, "location" in orphan.flags[MODULE_ID]], ["Home Map", false]);
@@ -944,6 +865,9 @@ const first = await cookbookImportScenes();
   check("and is not written twice", [await repairHeldMap(level, minted), declared(minted)], [0, "delve"]);
   const judges = heldPlan("settlement");
   check("a declaration that is not the minted one is the Judge's and stays", [await repairHeldMap(level, judges), declared(judges)], [0, "settlement"]);
+  const building = { ...level, travelWas: "settlement", windows: true };
+  const indoors = heldPlan("settlement");
+  check("a building an earlier recipe made a city is brought to its delve", [await repairHeldMap(building, indoors), declared(indoors)], [1, "delve"]);
   const silent = heldPlan("journey");
   check("an extraction declaring no travel leaves the held value", [await repairHeldMap({ grid: level.grid }, silent), declared(silent)], [0, "journey"]);
   const ungridded = new MockScene({ name: "held", flags: { [MODULE_ID]: { battlemap: { calibrated: true, distance: 100, autoScale: false, mapSystem: "settlement" } } } });
@@ -1127,17 +1051,16 @@ const first = await cookbookImportScenes();
   for (const b of books) sessions.delete(b);
 }
 
-// --- a market two books print: every order, one market, the later book's demand --------------
-{
-  const docs = {
-    ax1: textPdf([["Alpha", 110, 88], ["Beta", 210, 88], ["Rock", 10, 110], ["+1", 110, 110], ["+2", 210, 110], ["Bark", 10, 130], ["0", 110, 130], ["-1", 210, 130]]),
-    ax3: textPdf([["+3", 110, 210], ["-2", 210, 210], ["III", 310, 210]]),
-  };
+const flagOf = (d) => d?.flags?.[MODULE_ID]?.cookbook ?? {};
+
+/** The two books of one market, each open alone while its places or markets are imported, and what the shelf then holds: `later` is the later book's id for the market. */
+function marketBooks(later) {
   const shelf = game.packs.get(JUDGE_ACTOR_PACK);
   const docOf = (uuid) => shelf.docs.get(String(uuid ?? "").split(".").pop());
-  const flagOf = (d) => d?.flags?.[MODULE_ID]?.cookbook ?? {};
-  const shelved = (cbId) => shelf.docs.find((d) => flagOf(d).id === cbId);
-  const answering = () => shelf.docs.filter((d) => [flagOf(d).id, ...(flagOf(d).merged ?? [])].some((id) => id === "ax1.mkt1" || id === "ax3.mkt1"));
+  const docs = {
+    ax1: textPdf([["Alpha", 110, 88], ["Beta", 210, 88], ["Rock", 10, 110], ["+1", 110, 110], ["+2", 210, 110], ["Bark", 10, 130], ["0", 110, 130], ["-1", 210, 130], [ROUTE_LINE, 10, 310]]),
+    ax3: textPdf([["+3", 110, 210], ["-2", 210, 210], ["III", 310, 210]]),
+  };
   const shape = (d) => ({
     id: flagOf(d).id, book: flagOf(d).book, merged: flagOf(d).merged ?? [], region: d.system.region, parent: flagOf(docOf(d.system.parentUuid)).id ?? null,
     blocks: [...String(d.system.notes ?? "").matchAll(/data-acks-entry="([^"]+)"/g)].map((m) => m[1]),
@@ -1154,6 +1077,14 @@ const first = await cookbookImportScenes();
     for (const d of shelf.docs.filter((x) => ["ax1", "ax3"].includes(flagOf(x).book))) shelf.docs.delete(d.id);
     forgetImportedIndex();
   };
+  const answering = () => shelf.docs.filter((d) => [flagOf(d).id, ...(flagOf(d).merged ?? [])].some((id) => id === "ax1.mkt1" || id === later));
+  return { shelf, shape, places, markets, wipe, answering };
+}
+
+// --- a market two books print: every order, one market, the later book's demand --------------
+{
+  const { shelf, shape, places, markets, wipe, answering } = marketBooks("ax3.mkt1");
+  const shelved = (cbId) => shelf.docs.find((d) => flagOf(d).id === cbId);
   // The later book's places, then its markets, then the earlier book.
   await places("ax3");
   await markets("ax3");
@@ -1174,6 +1105,11 @@ const first = await cookbookImportScenes();
   const own = shelved("ax1.l1");
   check("once its place is built, the place column lands on it", [landed.updated, landed.waiting, own?.system.market?.goods?.demand], [1, 0, [{ category: "salt", modifier: 2 }, { category: "spices", modifier: -1 }]]);
   check("and no stub stood in for it", shelf.docs.filter((d) => flagOf(d).id === "ax1.l1").length, 1);
+  const none = { made: 0, kept: 0, waiting: 0, unread: 0 };
+  check("the passage is read off the page and its route written", await importTradeRoutes({ quiet: true }), { ...none, made: 1 });
+  check("on the market both books answer for, to the other, by the way the passage says",
+    late[0].system.market.goods.tradeRoutes?.map(({ marketUuid, water }) => [marketUuid, water]), [[own.uuid, false]]);
+  check("read again it is there already", await importTradeRoutes({ quiet: true }), { ...none, kept: 1 });
 
   // The later book's markets alone, then the earlier book, then the later book's places.
   wipe();
@@ -1218,10 +1154,6 @@ const first = await cookbookImportScenes();
 
 // --- a column paired with a later book's site, onto which that book's grid lands the market -----
 {
-  const docs = {
-    ax1: textPdf([["Alpha", 110, 88], ["Beta", 210, 88], ["Rock", 10, 110], ["+1", 110, 110], ["+2", 210, 110], ["Bark", 10, 130], ["0", 110, 130], ["-1", 210, 130]]),
-    ax3: textPdf([["+3", 110, 210], ["-2", 210, 210], ["III", 310, 210]]),
-  };
   const saved = { ax1: BOOK_FILES.ax1, ax3: BOOK_FILES.ax3 };
   const ax1 = structuredClone(saved.ax1);
   ax1.entries["ax1.grid1"].meta = { markets: { mkt1: { sameAs: "ax3.site1" }, mkt2: { place: "ax1.l1" } } };
@@ -1232,26 +1164,7 @@ const first = await cookbookImportScenes();
   BOOK_FILES.ax1 = ax1;
   BOOK_FILES.ax3 = ax3;
   await loadCookbook();
-  const shelf = game.packs.get(JUDGE_ACTOR_PACK);
-  const flagOf = (d) => d?.flags?.[MODULE_ID]?.cookbook ?? {};
-  const docOf = (uuid) => shelf.docs.get(String(uuid ?? "").split(".").pop());
-  const answering = () => shelf.docs.filter((d) => [flagOf(d).id, ...(flagOf(d).merged ?? [])].some((id) => id === "ax1.mkt1" || id === "ax3.site1"));
-  const shape = (d) => ({
-    id: flagOf(d).id, book: flagOf(d).book, merged: flagOf(d).merged ?? [], region: d.system.region, parent: flagOf(docOf(d.system.parentUuid)).id ?? null,
-    blocks: [...String(d.system.notes ?? "").matchAll(/data-acks-entry="([^"]+)"/g)].map((m) => m[1]),
-    marketClass: d.system.market?.marketClassOverride ?? null, demand: d.system.market?.goods?.demand ?? [], from: d.system.market?.goods?.dmProfile?.source?.book ?? null,
-  });
-  const open = (book) => {
-    sessions.delete("ax1");
-    sessions.delete("ax3");
-    sessions.set(book, { doc: docs[book] });
-  };
-  const places = (book) => (open(book), cookbookImportPoiPlaces({ books: [book] }));
-  const markets = (book) => (open(book), cookbookImportMarketProfiles());
-  const wipe = () => {
-    for (const d of shelf.docs.filter((x) => ["ax1", "ax3"].includes(flagOf(x).book))) shelf.docs.delete(d.id);
-    forgetImportedIndex();
-  };
+  const { shape, places, markets, wipe, answering } = marketBooks("ax3.site1");
   wipe();
   // The later book whole, then the earlier book.
   await places("ax3");
@@ -1293,6 +1206,42 @@ const first = await cookbookImportScenes();
   sessions.delete("ax3");
 }
 
+// --- a place of the earlier book that the later one seats its market on: one town, and one route to it -----
+{
+  const { shelf, places, markets, wipe } = marketBooks("ax3.mkt1");
+  const { entries } = BOOK_FILES.ax1;
+  const pair = async (/** @type {object} */ meta, /** @type {object} */ column) => {
+    entries["ax1.l1"].meta = { ...entries["ax1.l1"].meta, sameAs: undefined, unique: undefined, ...meta };
+    entries["ax1.grid1"].meta.markets.mkt1 = column;
+    await loadCookbook();
+  };
+  const run = async (/** @type {string[]} */ ...books) => {
+    for (const b of books) await places(b).then(() => markets(b));
+  };
+  const towns = () => shelf.docs.filter((d) => ["ax1.l1", "ax3.mkt1"].some((id) => [flagOf(d).id, ...(flagOf(d).merged ?? [])].includes(id)));
+  const blocks = (d) => [...d.system.notes.matchAll(/data-acks-entry="([^"]+)"/g)].map((m) => m[1]);
+  for (const order of [["ax1", "ax3"], ["ax3", "ax1"]]) {
+    await pair({ sameAs: "ax3.mkt1", unique: [1] }, {});
+    wipe();
+    await run(...order);
+    check(`${order.join(", then ")}: one town with both books' text`, towns().map((d) => [flagOf(d).id, flagOf(d).merged, blocks(d)]), [["ax3.mkt1", ["ax1.l1"], ["ax3.site1", "ax1.l1"]]]);
+  }
+  // A library that made two places before the rows were paired keeps both, and the route goes to one.
+  await pair({}, {});
+  wipe();
+  await run("ax1", "ax3");
+  await pair({ sameAs: "ax3.mkt1", unique: [1] }, {});
+  await run("ax1", "ax3");
+  check("two places that stand already are left as they are", towns().length, 2);
+  await places("ax1");
+  await importTradeRoutes({ quiet: true });
+  const goals = shelf.docs.filter(() => true).flatMap((d) => (d.system.market?.goods?.tradeRoutes ?? []).map((r) => r.marketUuid));
+  check("and the printed route leads to the later book's alone", goals, [towns().find((d) => flagOf(d).id === "ax3.mkt1").uuid]);
+  wipe();
+  await pair({}, { sameAs: "ax3.mkt1" });
+  sessions.delete("ax1");
+}
+
 // --- a grid's printing errata: each band read under the market whose figures it holds ----------
 {
   // One page before and after its correction. The page prints the second
@@ -1324,7 +1273,6 @@ const first = await cookbookImportScenes();
   const corrected = bookOf(gridOf("mkt1", { errata: { mkt1: "er-1", mkt2: "er-1" } }));
   // An unregistered book files its places on the library shelf.
   const shelf = game.packs.get(ACTOR_PACK);
-  const flagOf = (d) => d?.flags?.[MODULE_ID]?.cookbook ?? {};
   const shelved = (cbId) => shelf.docs.find((d) => flagOf(d).id === cbId);
   const shape = (d) => ({
     blocks: [...String(d?.system.notes ?? "").matchAll(/data-acks-entry="([^"]+)"/g)].map((m) => m[1]),
@@ -1419,7 +1367,6 @@ const first = await cookbookImportScenes();
     },
   });
   const shelf = game.packs.get(ACTOR_PACK);
-  const flagOf = (d) => d?.flags?.[MODULE_ID]?.cookbook ?? {};
   const shelved = (cbId) => shelf.docs.find((d) => flagOf(d).id === cbId);
   const names = () => [shelved("nm.mkt1")?.name, shelved("nm.mkt2")?.name];
   const load = async (heading) => {

@@ -115,7 +115,7 @@
   },
   "templates/equipment/item-sheet/body.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 2
+      "count": 1
     }
   },
   "templates/equipment/item-sheet/chart.hbs": {
@@ -133,7 +133,7 @@
   },
   "templates/equipment/item-sheet/details.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 8
+      "count": 1
     }
   },
   "templates/equipment/item-sheet/durability.hbs": {
@@ -165,14 +165,6 @@
   "templates/equipment/item-sheet/rolls.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 5
-    }
-  },
-  "templates/equipment/variation-item.hbs": {
-    "acks/stacked": {
-      "count": 1
-    },
-    "void-style": {
-      "count": 11
     }
   },
   "templates/equipment/weapon-switch-card.hbs": {
@@ -238,7 +230,7 @@
       "count": 1
     },
     "no-dup-class": {
-      "count": 2
+      "count": 1
     },
     "void-style": {
       "count": 2
@@ -246,9 +238,6 @@
   },
   "templates/formation/formation-tab-order.hbs": {
     "acks/stacked": {
-      "count": 1
-    },
-    "biome/noUndeclaredClasses": {
       "count": 1
     },
     "no-inline-style": {
@@ -337,7 +326,7 @@
       "count": 1
     },
     "biome/noUndeclaredClasses": {
-      "count": 5
+      "count": 3
     }
   },
   "templates/lib/follower-card.hbs": {
@@ -422,7 +411,7 @@
   },
   "templates/lib/repair.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 2
+      "count": 1
     }
   },
   "templates/lib/template-sheet-axes.hbs": {
@@ -446,11 +435,6 @@
       "count": 1
     },
     "wcag/h71": {
-      "count": 1
-    }
-  },
-  "templates/location/carousing.hbs": {
-    "acks/typed-object": {
       "count": 1
     }
   },
@@ -550,14 +534,6 @@
       "count": 2
     }
   },
-  "templates/magic/tab-overview.hbs": {
-    "acks/stacked": {
-      "count": 1
-    },
-    "biome/noUndeclaredClasses": {
-      "count": 2
-    }
-  },
   "templates/markets/demand-generator-catalog.hbs": {
     "acks/stacked": {
       "count": 1
@@ -578,18 +554,8 @@
       "count": 1
     }
   },
-  "templates/markets/trade-header.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 1
-    }
-  },
   "templates/markets/trade-history.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 1
-    }
-  },
-  "templates/markets/trade-tab.hbs": {
-    "acks/stacked": {
       "count": 1
     }
   },
@@ -635,11 +601,6 @@
       "count": 1
     }
   },
-  "templates/monsters/tab-animal.hbs": {
-    "void-style": {
-      "count": 1
-    }
-  },
   "templates/monsters/tab-attacks.hbs": {
     "attr-quotes": {
       "count": 4
@@ -649,21 +610,6 @@
     },
     "void-style": {
       "count": 3
-    }
-  },
-  "templates/monsters/tab-classification.hbs": {
-    "void-style": {
-      "count": 34
-    }
-  },
-  "templates/monsters/tab-defenses.hbs": {
-    "acks/stacked": {
-      "count": 1
-    }
-  },
-  "templates/monsters/tab-henchman.hbs": {
-    "void-style": {
-      "count": 4
     }
   },
   "templates/monsters/tab-spoils.hbs": {
@@ -711,9 +657,6 @@
     },
     "no-inline-style": {
       "count": 7
-    },
-    "unique-landmark": {
-      "count": 2
     }
   },
   "templates/treasure/search-card.hbs": {
@@ -731,13 +674,10 @@
   },
   "templates/vehicles/vehicle-tab-aboard.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 2
+      "count": 1
     }
   },
   "templates/vehicles/vehicle-tab-details.hbs": {
-    "acks/stacked": {
-      "count": 1
-    },
     "biome/noUndeclaredClasses": {
       "count": 3
     }
@@ -756,11 +696,8 @@
     }
   },
   "templates/vehicles/vehicle-tab-travel.hbs": {
-    "acks/stacked": {
-      "count": 1
-    },
     "biome/noUndeclaredClasses": {
-      "count": 2
+      "count": 1
     },
     "no-inline-style": {
       "count": 1

@@ -27,13 +27,14 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator, id: string) => Promise<void>} tab
  * @property {(win: Locator) => Promise<void>} shut
  * @property {(win: Locator) => Locator} shownPage
+ * @property {(field: Locator, want: { index: number }) => Promise<unknown>} pickFrom
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
  * @property {() => string} tagOf
  * @property {(why: string) => never} blocked
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, label, indexRows, wholeOf, openSheet, opens, dialog, sidebarTab, tab, shut, shownPage, stored, tagOf, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, label, indexRows, wholeOf, openSheet, opens, dialog, sidebarTab, tab, shut, shownPage, pickFrom, stored, tagOf, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -57,7 +58,8 @@ async function derived(/** @type {Page} */ judge, /** @type {Ledger} */ ledger, 
   await press.click();
   await dialog(judge, label("ACKS-CLASSES.builder.confirmTitle")).locator('button[data-action="yes"]').click();
   const read = async () => parseClass(await wholeOf(judge, cls.uuid)).system;
-  await expect.poll(async () => Boolean((await read()).hitDie)).toBe(true);
+  // The class has a hit die of its own before Derive writes one; its ladder of levels it has not.
+  await expect.poll(async () => (await read()).levels.length).toBeGreaterThan(2);
   await shut(sheet);
   return read();
 }
@@ -67,7 +69,8 @@ test("a built class has a threshold for each level past 2nd, and a halfling clas
     const races = await indexRows(judge, "acks-extras.race", ["system.key"]);
     if (races.every((row) => row.at["system.key"] !== "halfling")) blocked("needs import: the halfling race");
     const tag = tagOf();
-    const builder = { enabled: true, hdValue: 0, fighting: { value: 1 } };
+    // The whole base budget is spent: a halfling class of fewer points has no greatest level, so no levels.
+    const builder = { enabled: true, hdValue: 0, fighting: { value: 2 }, thievery: { value: 2 } };
     const plain = await derived(judge, ledger, `Plain build ${tag}`, { key: `plain${tag}`, builder });
     const halfling = await derived(judge, ledger, `Small build ${tag}`, { key: `small${tag}`, race: "halfling", builder: { ...builder, race: { value: 0 } } });
 
@@ -89,7 +92,7 @@ test("a place's Someone for hire takes the ranks as a number, and a rank past th
     const asked = dialog(judge, label("ACKS-HENCHMEN.board.someoneForHire"));
     const proficiency = asked.locator('select[name="proficiencyName"]');
     if (await proficiency.locator("option").count() < 2) blocked("needs import: a proficiency to search for");
-    await proficiency.selectOption({ index: 1 });
+    await pickFrom(proficiency, { index: 1 });
     const ranks = asked.locator('[name="ranks"]');
     await expect(ranks).toHaveAttribute("type", "number");
     // Far past any rank a rarity table has a row for.
@@ -127,8 +130,9 @@ test("a master mariner's vessel makes more on a point of sail, as much as a free
 
     const sheet = await openSheet(judge, party.uuid);
     await (await sidebarTab(judge, "actors")).locator(`[data-entry-id="${member.id}"]`).dragTo(sheet);
-    await expect(sheet.getByText(member.name).first()).toBeVisible();
-    await sheet.locator('select[name="travel.mode"]').selectOption("journey");
+    await tab(sheet, "order");
+    await expect(sheet.getByText(member.name).filter({ visible: true }).first()).toBeVisible();
+    await fixtures.travelMode(sheet, "journey");
     await tab(sheet, "wind");
     await sheet.locator(PART.windFrom).selectOption("n");
     await tab(sheet, "course");
@@ -139,7 +143,7 @@ test("a master mariner's vessel makes more on a point of sail, as much as a free
     await shut(sheet);
 
     const hull = await openSheet(judge, vessel.uuid);
-    await tab(hull, "aboard");
+    await tab(hull, "crew");
     const rank = hull.locator('input[name="system.seafaringRank"]');
     const master = await rank.getAttribute("max") ?? blocked("needs import: the master mariner's rank");
     await rank.fill(master);

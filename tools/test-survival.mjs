@@ -32,7 +32,10 @@ const SAMPLE = {
     heat: { sweltering: { waterNeed: 1.25, dehydrationDrain: 2, armourStone: 5 } },
   },
 };
-const load = () => registerTable(SAMPLE, { priority: PRIORITY.WORLD, source: "test" });
+const load = () => {
+  unregisterTable(SURVIVAL_DOC);
+  registerTable(SAMPLE, { priority: PRIORITY.WORLD, source: "test" });
+};
 const run = (days, meal) => {
   let s = freshSurvival();
   for (let i = 0; i < days; i++) s = advanceSurvival(s, meal).state;
@@ -67,7 +70,6 @@ ok("an unimported subsystem starves nobody", () => {
 });
 
 ok("short commons bite first, and going without climbs faster", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   assert.equal(run(1, { food: "half" }).nourishment, "hungry");
   assert.equal(run(3, { food: "none" }).nourishment, "underfed");
@@ -82,7 +84,6 @@ ok("short commons bite first, and going without climbs faster", () => {
 });
 
 ok("thirst has one rung and arrives fast", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   assert.equal(run(1, { water: "none" }).hydration, "watered");
   assert.equal(run(2, { water: "none" }).hydration, "dehydrated");
@@ -93,7 +94,6 @@ ok("thirst has one rung and arrives fast", () => {
 });
 
 ok("a full meal steps a STARVING body down, not clear", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   let s = run(7, { food: "none" });
   assert.equal(s.nourishment, "starving");
@@ -104,7 +104,6 @@ ok("a full meal steps a STARVING body down, not clear", () => {
 });
 
 ok("a full day's water ends dehydration outright", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   let s = run(3, { water: "none" });
   assert.equal(s.hydration, "dehydrated");
@@ -113,7 +112,6 @@ ok("a full day's water ends dehydration outright", () => {
 });
 
 ok("the clocks never walk a body backwards on short commons", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   let s = run(7, { food: "none" });
   assert.equal(s.nourishment, "starving");
@@ -123,7 +121,6 @@ ok("the clocks never walk a body backwards on short commons", () => {
 });
 
 ok("starving costs Constitution each day, and it is owed back", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   const s = run(7, { food: "none" });
   const drained = advanceSurvival(s, { food: "none" });
@@ -136,7 +133,6 @@ ok("starving costs Constitution each day, and it is owed back", () => {
 });
 
 ok("each cause gives back its own at its own ration's rate, whether or not the other still drains", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   const s = run(9, { food: "none" });
   assert.ok(s.conLost > 0);
@@ -161,7 +157,6 @@ ok("the total is a hand's to set, and the parts follow it", () => {
 });
 
 ok("what a rung forbids is reported from both ladders at once", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   assert.deepEqual(forbidden(freshSurvival()), []);
   assert.deepEqual(forbidden({ nourishment: "hungry" }), ["throws"]);
@@ -180,7 +175,6 @@ ok("a junk record normalizes rather than throwing", () => {
 });
 
 ok("advancing reports what changed, so a caller need not diff", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   const first = advanceSurvival(freshSurvival(), { food: "half" });
   assert.equal(first.worsened, true);
@@ -199,7 +193,6 @@ ok("the exposure ladder is structural and carries no hours", () => {
 });
 
 ok("a colder band gives you less time before it bites", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   assert.equal(exposureRung({ band: "frigid", hoursUnprotected: 1 }), "hypothermic");
   assert.equal(exposureRung({ band: "cold", hoursUnprotected: 1 }), "sheltered", "cold is slower");
@@ -209,7 +202,6 @@ ok("a colder band gives you less time before it bites", () => {
 });
 
 ok("getting WET needs no clock at all", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   assert.equal(exposureRung({ band: "cold", wet: true, hoursUnprotected: 0 }), "hypothermic");
   assert.equal(exposureRung({ band: "cold", wet: true, protectedFrom: true }), "hypothermic",
@@ -217,14 +209,12 @@ ok("getting WET needs no clock at all", () => {
 });
 
 ok("protection stops the clock, and immunity skips it entirely", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   assert.equal(exposureRung({ band: "frigid", protectedFrom: true, hoursUnprotected: 99 }), "sheltered");
   assert.equal(exposureRung({ band: "frigid", wet: true, immune: true }), "sheltered");
 });
 
 ok("an hour in the frigid takes hold, drains, and owes a save", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   const step = advanceExposureHour(freshSurvival(), { band: "frigid" });
   assert.equal(step.state.exposure, "hypothermic");
@@ -234,7 +224,6 @@ ok("an hour in the frigid takes hold, drains, and owes a save", () => {
 });
 
 ok("the cold never loosens without a fire", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   let s = advanceExposureHour(freshSurvival(), { band: "frigid" }).state;
   // Putting a coat on does not thaw you.
@@ -247,7 +236,6 @@ ok("the cold never loosens without a fire", () => {
 });
 
 ok("hypothermia forbids and drains alongside the other ladders", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   const cold = { ...freshSurvival(), exposure: "hypothermic" };
   assert.deepEqual(forbidden(cold).sort(), ["forceMarch", "naturalHealing"]);
@@ -256,7 +244,6 @@ ok("hypothermia forbids and drains alongside the other ladders", () => {
 
 /* --- the heat: modifiers, not a condition --------------------------------- */
 ok("heat asks for more water and punishes thirst harder", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   const hot = heatBurden({ band: "sweltering" });
   assert.equal(hot.waterNeed, 1.25);
@@ -267,7 +254,6 @@ ok("heat asks for more water and punishes thirst harder", () => {
 });
 
 ok("heavy armour in the heat owes a saving throw; light armour does not", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   assert.equal(heatBurden({ band: "sweltering", armourStone: 6 }).armourSave, true);
   assert.equal(heatBurden({ band: "sweltering", armourStone: 5 }).armourSave, true, "at the line");
@@ -276,7 +262,6 @@ ok("heavy armour in the heat owes a saving throw; light armour does not", () => 
 });
 
 ok("immunity to fire skips the heat entirely", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   const immune = heatBurden({ band: "sweltering", armourStone: 9, immune: true });
   assert.equal(immune.waterNeed, 1);
@@ -435,7 +420,6 @@ ok("an unimported subsystem neither charges nor claims a missing roll", () => {
 });
 
 ok("a held ladder keeps its runs and rung, charges nothing and recovers nothing, and the other ladder still walks", () => {
-  unregisterTable(SURVIVAL_DOC);
   load();
   assert.ok(!RATION_LEVELS.includes(HELD), "a held day is no dealt level");
   const thin = run(2, { food: "none", water: "none" });

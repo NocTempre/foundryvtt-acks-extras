@@ -88,6 +88,22 @@ export function clearNewOnModuleType(doc) {
 }
 
 /**
+ * A `preUpdateActor` listener: a token of a module sub-type that bears its actor's
+ * picture or name takes the new one with it. Core does this for its own default picture alone.
+ *
+ * @param {Actor} doc
+ * @param {object} changes changed in place
+ */
+export function carryLook(doc, changes) {
+  if (!doc.type.startsWith(`${MODULE_ID}.`)) return;
+  const { getProperty, setProperty } = foundry.utils;
+  for (const [key, at] of /** @type {const} */ ([["img", "prototypeToken.texture.src"], ["name", "prototypeToken.name"]])) {
+    const next = getProperty(changes, key);
+    if (typeof next === "string" && getProperty(changes, at) === undefined && getProperty(doc, at) === doc[key]) setProperty(changes, at, next);
+  }
+}
+
+/**
  * The system's five saving throws, for a sub-type that actually saves.
  *
  * Separate from the stubs above because most module actors (a domain, a party,

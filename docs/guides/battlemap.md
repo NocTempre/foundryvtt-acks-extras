@@ -8,7 +8,9 @@ actually are. GM only.
 
 **Battlemap** in the scene controls, the ruler icon, holds the ways of sampling a
 map, **Clear all samples**, the **Country brush**, the road and water presets,
-**Map setup** and **Map modes**. Entering the group brings the window up, and
+**Map setup** and **Map modes**. The *Maps* folder of the *ACKS Extras Macros*
+compendium opens the same windows: **Battlemap Setup (GM)**, **Map Modes (GM)**
+and **Terrain Palette (GM)**, the Country brush's. Entering the group brings the window up, and
 closing it loses nothing: samples and typed numbers belong to the scene. The
 scene's configuration is a second way in, which views that scene first. With a
 scene of your own in place of Reed fields:
@@ -49,7 +51,7 @@ that knows a real length converts through them, so a party on a map of very
 large hexes is sized as a party rather than as a county. In the Map setup window:
 
 1. Pick **Scale only — no grid** under **What this map's grid is**.
-2. Pick **Miles (mi)** under **Distance units**. Type `3` under **One ruler cell is**. You see **Apply scale to scene**.
+2. Pick **Miles (mi)** under **Distance units**. Open the **Scale** tab. Type `3` under **One ruler cell is**. You see **Apply scale to scene**.
 
 On a grid the same field reads **One drawn square is** or **One drawn hex is**.
 Changing the unit empties it, so a scene never reads a figure in a unit it was
@@ -61,8 +63,8 @@ the likely intended value (4.9 becomes 5).
 On a coarse map, one Foundry square can be smaller than one drawn square, and
 each drawn square then carries a neat block of them. In the Map setup window:
 
-1. Pick **Square grid** under **What this map's grid is**. Type `10` under **One drawn square is**.
-2. Type `5` under **One Foundry square is**. Type `100` under **Square size (canvas px)**.
+1. Open the **Grid** tab. Pick **Square grid** under **What this map's grid is**. Type `10` under **One drawn square is**.
+2. Open the **Scale** tab. Type `5` under **One Foundry square is**. Type `100` under **Square size (canvas px)**.
 3. Tick **Independent X / Y**. Tick **Allow skew**.
 
 Left empty, **One Foundry square is** makes a Foundry square match a drawn one,
@@ -137,15 +139,16 @@ as the scene has it, then as after Apply. The confirmation repeats the rows.
   nothing.
 - Applying turns token sizing on where a cell is under a mile and off where it is
   a mile or more, even if it was on.
-- On a scene whose cell is a mile or more, a party formation that arrives takes
-  the day's march (Journey), with a notice, unless the scene declares a system.
+- On a scene that declares no system, a party formation that arrives takes the
+  one the map calls for, with a notice ([Say how a party travels
+  here](#say-how-a-party-travels-here)).
 
 ## Say how a party travels here
 
-The choices under **Saved as you choose** are written to the scene the moment
+The choices on the window's **Scene** tab are written to the scene the moment
 they are picked; Apply does not write them. In the Map setup window:
 
-1. Pick **Journey** under **Party system here**.
+1. Open the **Scene** tab. Pick **Journey** under **Party system here**.
 2. Pick **Borderlands** under **Territory here**.
 
    ![](../releases/v11.10.0/battlemap-scene-country.png)
@@ -155,8 +158,16 @@ they are picked; Apply does not write them. In the Map setup window:
 
 **Delve** runs a party's turn clock, **Journey** the day's march and **In the
 city** crosses in blocks. A formation arriving takes that system, and follows a
-change while it stands there; *Not declared* imposes nothing. **Ground here** and
-**Territory here** are what a hex nobody painted reads as, and all that a map
+change while it stands there. A map left *Not declared* calls for the first of
+these that fits, and one that fits none leaves the party in the mode it came in:
+
+- **Journey**, where a cell is a mile or more.
+- **In the city**, where the place the map belongs to has a market, or a district
+  is drawn on it.
+- **Delve**, on any other map in squares, a building inside a city included. The
+  city's count of blocks and turns goes on when the party steps out again.
+
+**Ground here** and **Territory here** are what a hex nobody painted reads as, and all that a map
 with no hexes has. **Climate of this map** is shared by every hex.
 
 Each scene's card in the navigation bar carries an icon for the declared system,
@@ -191,11 +202,11 @@ footprints. Apply sets it, and this changes it afterwards.
 
 ## Size the tokens already placed
 
-**Token sizes**, at the foot of the window, sets footprints in feet. A monster is
+The window's **Tokens** tab sets footprints in feet. A monster is
 sized by its size category and anything else is one footprint square. A
 formation's party token is left to the formation rules. In the Map setup window:
 
-1. Press **Rescale tokens on scene**.
+1. Open the **Tokens** tab. Press **Rescale tokens on scene**.
 
 - A chip per size category under **Size categories** stamps that footprint on the
   selected tokens, and **Custom size (feet)** with its tick stamps a figure of

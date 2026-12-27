@@ -117,10 +117,12 @@ export function rowsOf(cells, bouts, list, { listOf, uuidOf }) {
     if (!bout) return [];
     const word = (/** @type {number | undefined} */ at) => (at === undefined ? "" : wordsAt(text, [at]));
     const side = (/** @type {StatedMember[]} */ members = []) => members.map((one) => ({ count: figureOf(word(one.count)) ?? 1, name: one.words ? wordsAt(text, one.words) : "", tableUuid: one.table ? uuidOf(one.table) : "" }));
+    // Blank for the row's own list, as the setup form writes it.
+    const again = bout.on ? listOf(bout.on) : "";
     const [oddsA, oddsB] = word(bout.odds).split(":").map(figureOf);
     return [{
       list, at: rangeOf(section).from, a: side(bout.a), b: side(bout.b), oddsA: oddsA ?? null, oddsB: oddsB ?? null, value: figureOf(word(bout.value)),
-      house: bout.house === true, once: bout.once === true, again: bout.team ? JOINED : Number(Boolean(bout.on)), on: bout.on ? listOf(bout.on) : "", times: figureOf(word(bout.times)) ?? 1,
+      house: bout.house === true, once: bout.once === true, again: bout.team ? JOINED : Number(Boolean(bout.on)), on: again && again !== list ? again : "", times: figureOf(word(bout.times)) ?? 1,
     }];
   });
 }

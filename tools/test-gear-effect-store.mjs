@@ -12,27 +12,22 @@
 import assert from "node:assert/strict";
 import { listWord } from "./lang-mock.mjs";
 import { readFileSync } from "node:fs";
+import { stage } from "./foundry-mock.mjs";
 import { passed, testAsync as t } from "./suite.mjs";
 
 const hooks = {};
 let randomN = 0;
-globalThis.Hooks = { once() {}, callAll() {}, on: (name, fn) => (hooks[name] ??= []).push(fn) };
+stage({ Hooks: { on: (name, fn) => (hooks[name] ??= []).push(fn) } });
 let rendered = [];
 let renderGate = null;
 /** @type {object | null} */
 let parsed = null;
 const TEMPLATE_FILE = new URL("../templates/lib/gear-effect-rows.hbs", import.meta.url);
 const Handlebars = (await import("handlebars")).default;
-globalThis.foundry = {
-  utils: {
-    getProperty: (obj, path) => path.split(".").reduce((o, k) => o?.[k], obj),
-    randomID: () => `rid${++randomN}`,
-    escapeHTML: (text) => String(text),
-    deepClone: (value) => JSON.parse(JSON.stringify(value)),
-    parseHTML: () => parsed,
-  },
+stage({ foundry: {
+  utils: { randomID: () => `rid${++randomN}`, parseHTML: () => parsed },
   applications: {
-    api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class { render() {} async _prepareContext() { return {}; } close() {} static* instances() { for (const app of globalThis.foundry.applications.instances?.values() ?? []) if (app instanceof this) yield app; } } },
+    api: { ApplicationV2: class { render() {} async _prepareContext() { return {}; } close() {} static* instances() { for (const app of globalThis.foundry.applications.instances?.values() ?? []) if (app instanceof this) yield app; } } },
     handlebars: {
       renderTemplate: async (path, model) => {
         rendered.push({ path, model });
@@ -41,9 +36,8 @@ globalThis.foundry = {
       },
     },
   },
-};
-globalThis.game = { i18n: { format: (key) => key, localize: listWord }, users: [], user: { isGM: true } };
-globalThis.ui = { notifications: { warn() {}, error() {} } };
+} });
+stage({ game: { i18n: { localize: listWord }, users: [], user: { isGM: true } } });
 
 const host = await import("../scripts/lib/item-sheet-host.mjs");
 const rows = await import("../scripts/lib/gear-effect-rows.mjs");
@@ -79,9 +73,9 @@ await t("the host finder answers the first Details host, in the monster annotati
   const description = el();
   const content = el();
   const all = {
-    '.acks-extras-item-sheet__panel[data-tab="details"] > .acks-extras-item-sheet__stack': stack,
-    '.acks-extras-item-sheet__panel[data-tab="details"]': panel,
-    ".acks-extras-item-sheet__scroll": scroll,
+    '.acks-extras-item-sheet__panel[data-tab="powers"] > .acks-extras-frame__stack': stack,
+    '.acks-extras-item-sheet__panel[data-tab="powers"]': panel,
+    ".acks-extras-item-sheet__simple-groups": scroll,
     '[data-application-part="details"]': part,
     '[data-application-part="description"]': description,
     ".window-content": content,
@@ -398,7 +392,7 @@ function sheetDom({ hasHost = true, old = null } = {}) {
   const root = {
     nodeType: 1,
     isConnected: true,
-    querySelector: (selector) => (selector === ".acks-extras-gear-rows" ? stale : selector === '[data-application-part="details"]' && hasHost ? hostEl : null),
+    querySelector: (selector) => (selector === `.${sheet.GEAR_ROWS_CLASS}` ? stale : selector === '[data-application-part="details"]' && hasHost ? hostEl : null),
   };
   return { root, appended, controls, group, removed };
 }
@@ -457,6 +451,13 @@ await t("a seat that cannot edit an item with no rows draws nothing, and one wit
   await settle();
   assert.equal(full.appended.length, 1);
   assert.equal(rendered.at(-1).model.editable, false);
+});
+
+await t("the effect rows and a magic item's powers never take each other for their own old copy", () => {
+  const root = (file) => /<section class="(?<worn>[^"]+)"/u.exec(readFileSync(new URL(`../templates/${file}.hbs`, import.meta.url), "utf8")).groups.worn.split(" ");
+  assert.ok(root("lib/gear-effect-rows").includes(sheet.GEAR_ROWS_CLASS));
+  assert.ok(!root("magic/item-powers").includes(sheet.GEAR_ROWS_CLASS));
+  assert.ok(!root("lib/gear-effect-rows").includes("acks-extras-item-powers"));
 });
 
 await t("only an item of type item is touched", async () => {

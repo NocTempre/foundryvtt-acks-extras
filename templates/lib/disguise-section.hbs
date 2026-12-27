@@ -1,5 +1,5 @@
-{{!-- A person's disguise, atop the character sheet's Notes tab and the monster
-      sheet's Description tab. Context: `@root.disguise` (`actor-disguise-sheet.mjs`
+{{!-- A person's disguise, a tab of the character sheet and of the monster
+      sheet. Context: `@root.disguise` (`actor-disguise-sheet.mjs`
       `disguiseSection`), null for a seat that may not update the actor.
       The fields carry no `name`, so the sheet's form never submits them. --}}
 {{#with @root.disguise as |d|}}
@@ -60,7 +60,7 @@
       <span class="acks-empty-title">{{#if d.ofName}}{{localize 'ACKS-LIB.disguise.dropped' name=d.ofName}}{{else}}{{localize 'ACKS-LIB.disguise.drop'}}{{/if}}</span>
     </div>
     <div class="acks-row">
-      <button type="button" class="acks-btn acks-btn--sm" data-action="disguisePut" data-tooltip="{{localize 'ACKS-LIB.disguise.putOnHint'}}"><i class="fa-solid fa-mask" inert></i>{{localize 'ACKS-LIB.disguise.putOn'}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="disguisePut" data-tooltip="{{localize 'ACKS-LIB.disguise.putOnHint'}}"><i class="fa-solid fa-mask" inert></i>{{localize 'ACKS-LIB.disguise.putOn'}}</button>
     </div>
   </div>
   {{/if}}

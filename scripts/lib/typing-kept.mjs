@@ -7,7 +7,7 @@
  * field's text and caret, and a value committed while the redraw was under
  * way, into every redraw of every window of this module; `header-band.mjs` uses the same steps for the band it moves itself.
  */
-import { identity } from "./press-focus.mjs";
+import { focusIsLost, identity, PRESS_FOCUS_TTL_MS } from "./press-focus.mjs";
 import { writesLanded } from "./record-delete.mjs";
 import { elementOf, isElement } from "./util.mjs";
 import { isModuleWindow } from "./window-resize.mjs";
@@ -20,7 +20,7 @@ const blurHooks = new WeakMap();
 
 /** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement} NamedControl  A field of a window's form. */
 
-/** @typedef {{key: string, index: number, text: boolean, dirty: boolean, value: string, start: number | null, end: number | null, direction: "forward" | "backward" | "none" | null}} HeldField */
+/** @typedef {{key: string, index: number, count: number, text: boolean, dirty: boolean, value: string, start: number | null, end: number | null, direction: "forward" | "backward" | "none" | null, caretless: boolean}} HeldField */
 
 /**
  * Keep a `change` from reaching the form. Removing a focused field with typed
@@ -31,8 +31,8 @@ export const swallow = (ev) => {
   ev.stopPropagation();
 };
 
-/** The fields a redraw carries. A file box takes no value from a script. */
-const FIELDS = "input:not([type=file]), select, textarea, button[name]";
+/** The fields a redraw carries. A file box takes no value from a script; a button takes the focus alone, for the Enter that follows a Tab onto it. */
+const FIELDS = "input:not([type=file]), select, textarea, button";
 
 /**
  * A field of a form.
@@ -88,16 +88,31 @@ export function heldField(parts) {
   const part = parts.find((p) => p.contains(active));
   if (!part) return null;
   const input = isText(active) ? active : null;
+  const same = sharing(part, keyOf(active));
   return {
     key: keyOf(active),
-    index: sharing(part, keyOf(active)).indexOf(active),
+    index: same.indexOf(active),
+    count: same.length,
     text: input !== null,
     dirty: input !== null && input.value !== input.defaultValue && entered.get(input) !== input.value,
     value: active.value,
     start: input ? input.selectionStart : null,
     end: input ? input.selectionEnd : null,
     direction: input ? input.selectionDirection : null,
+    caretless: input?.selectionStart === null,
   };
+}
+
+/**
+ * The held field's successor in a fresh part. A button of a list that has grown or shrunk has none: its place in the list is another row's now.
+ * @param {ParentNode} part
+ * @param {HeldField} held
+ * @returns {NamedControl | undefined}
+ */
+function successorOf(part, held) {
+  const same = sharing(part, held.key);
+  const field = same[held.index];
+  return field?.matches("button") && same.length !== held.count ? undefined : field;
 }
 
 /**
@@ -120,12 +135,15 @@ export function dropHook(keeper) {
  * @param {HeldField} held
  */
 export function restoreField(keeper, part, held) {
-  const field = sharing(part, held.key)[held.index];
+  const field = successorOf(part, held);
   if (!field || field.disabled) return;
   if (held.dirty) field.value = held.value;
   field.focus({ preventScroll: true });
   if (held.text && typeof held.start === "number" && "setSelectionRange" in field) field.setSelectionRange(held.start, held.end, held.direction ?? "none");
+  // A number box tells no caret: an untouched one is picked whole, so new digits replace the old, and typed text set under focus leaves the caret after it.
+  if (held.caretless && !held.dirty && "select" in field) field.select();
   if (!held.dirty) return;
+  if (held.caretless) for (const text of ["", held.value]) field.value = text;
   const hook = new AbortController();
   blurHooks.set(keeper, hook);
   field.addEventListener("change", (ev) => {
@@ -188,6 +206,24 @@ function carry(fresh, commit) {
 }
 
 /**
+ * The link the focus is on, a page of a book or a document.
+ * @param {Element | null} active
+ * @returns {HTMLElement | null}
+ */
+const linkOf = (active) => (isElement(active) && active.matches("a[href]") ? active : null);
+
+/**
+ * The links under `root` to the same place as `link`, in document order.
+ * @param {ParentNode} root
+ * @param {HTMLElement} link
+ * @returns {HTMLElement[]}
+ */
+const linksLike = (root, link) => [...root.querySelectorAll("a[href]")].filter(isElement).filter((each) => identity(each) === identity(link));
+
+/** When the pointer last pressed anywhere: a press on the scene leaves no field holding the focus, and none may take it back. */
+let pointedAt = 0;
+
+/**
  * Keep typing across this window's redraws: the focused field's, and what was
  * committed after the redraw had read the document. The steps are taken on the
  * instance, since each window class is mixed with its own copy of the methods.
@@ -200,6 +236,19 @@ function keepTyping(app, root) {
   /** @type {Commit[]} */
   let commits = [];
   let removing = false;
+  /** @type {{part: string, held: HeldField, at: number} | null} The field a redraw took the focus from, till it stands again or the user goes elsewhere. */
+  let lost = null;
+  const forget = () => {
+    lost = null;
+  };
+  root.addEventListener("focusin", forget, { capture: true });
+  /** @type {(content: HTMLElement) => void} Give the focus back to a field that stands again. */
+  const giveBack = (content) => {
+    if (!lost) return;
+    const part = content.querySelector(`[data-application-part="${lost.part}"]`);
+    if (Date.now() - lost.at > PRESS_FOCUS_TTL_MS || pointedAt > lost.at || !focusIsLost(content.ownerDocument)) forget();
+    else if (part && successorOf(part, lost.held)) restoreField(content, part, lost.held);
+  };
   root.addEventListener("change", (ev) => {
     const commit = removing ? null : commitOf(ev.target);
     if (removing) swallow(ev);
@@ -216,9 +265,19 @@ function keepTyping(app, root) {
     for (const commit of commits) carry(result[commit.part], commit);
     const part = partOf(content.ownerDocument.activeElement);
     const fresh = part && content.contains(part.el) ? result[part.id] : undefined;
-    const held = part && fresh ? heldField([part.el]) : null;
-    if (!held || !fresh || !sharing(fresh, held.key)[held.index]) {
+    const link = fresh ? linkOf(content.ownerDocument.activeElement) : null;
+    if (part && fresh && link) {
+      const index = linksLike(part.el, link).indexOf(link);
       replace.call(this, result, content, options);
+      // The fresh part's page links are drawn by an observer, whose turn comes before this one.
+      queueMicrotask(() => linksLike(fresh, link)[index]?.focus({ preventScroll: true }));
+      return;
+    }
+    const held = part && fresh ? heldField([part.el]) : null;
+    if (!held || !fresh || !part || !successorOf(fresh, held)) {
+      replace.call(this, result, content, options);
+      if (held && part) lost = { part: part.id, held: { ...held, dirty: false }, at: Date.now() };
+      else giveBack(content);
       return;
     }
     dropHook(content);
@@ -229,11 +288,19 @@ function keepTyping(app, root) {
       removing = false;
     }
     restoreField(content, fresh, held);
+    // What draws the window on after this can take the field out once more.
+    lost = { part: part.id, held: { ...held, dirty: false }, at: Date.now() };
+    content.ownerDocument.defaultView?.requestAnimationFrame(() => {
+      giveBack(content);
+    });
   };
 }
 
 /** Keep typing across the redraws of every window of this module. Called once, at `init`. */
 export function installTypingKept() {
+  document.addEventListener("pointerdown", () => {
+    pointedAt = Date.now();
+  }, { capture: true });
   Hooks.on("renderApplicationV2", (app, element, _context, options) => {
     const root = elementOf(element);
     // Core's two methods are protected, and the wrap is this file's to make.

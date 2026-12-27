@@ -10,7 +10,7 @@ const catalog = {
       shape: "ladder",
       each: "$judgeScreenPages",
       columns: ["key:string", "cells:list"],
-      items: { cells: ["text:string", "min:integer", "max:integer", "dice:string", "figure:integer", "either:boolean", "cp:integer"] },
+      items: { cells: ["text:string", "min:integer", "max:integer", "dice:string", "targets:string", "figure:integer", "either:boolean", "cp:integer"] },
     },
   },
 };

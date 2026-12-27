@@ -273,15 +273,15 @@ export function coinContainerOf(holder) {
  * @param {string} [opts.relay] the move a seat may hand to the Judge: "stash" or "retrieve"
  * @param {boolean} [opts.quiet] refuse by result alone; the asking seat says why
  * @param {string|null} [opts.userId] the user the move is made for, where another seat makes it
- * @returns {Promise<{ok: boolean, manifest?: object[], reason?: string}>}
+ * @returns {Promise<{ok: boolean, manifest?: object[], landed?: Item.Stored[], reason?: string}>} `landed`: the target's rows the goods became or joined
  */
 async function transfer(source, target, spec, { hook, stampOwner, preserveOwner = false, relay = null, quiet = false, userId = null } = {}) {
-  if (!source || !target) return { ok: false, reason: "missing" };
-  if (source.uuid === target.uuid) return { ok: false, reason: "same" };
   const refuse = (reason) => {
     if (!quiet) warn(REFUSALS[reason]);
     return { ok: false, reason };
   };
+  if (!source || !target) return refuse("missing");
+  if (source.uuid === target.uuid) return { ok: false, reason: "same" };
 
   // A synthetic actor's uuid dies with its token, so a move that stamps an owner
   // refuses a token's own actor at either end; a move that stamps nothing
@@ -320,8 +320,10 @@ async function transfer(source, target, spec, { hook, stampOwner, preserveOwner 
     // Coin handed to a holder goes where they keep arriving coin; goods kept for
     // an owner at a place are put where the move put them.
     let created = [];
+    /** @type {Item.Stored[]} */
+    let updated;
     try {
-      ({ created } = await landInTurn(target, planned.creates, {
+      ({ created, updated } = await landInTurn(target, planned.creates, {
         byOwner: stampOwner,
         coinInto: stampOwner ? null : coinContainerOf(target),
         keepId: true,
@@ -346,10 +348,10 @@ async function transfer(source, target, spec, { hook, stampOwner, preserveOwner 
       }
       return { result: refuse("source") };
     }
-    return { ownerActor, manifest };
+    return { ownerActor, manifest, landed: [...created, ...updated] };
   });
   if (made.result) return made.result;
-  const { ownerActor, manifest } = made;
+  const { ownerActor, manifest, landed } = made;
 
   const payload = {
     sourceUuid: source.uuid,
@@ -361,7 +363,7 @@ async function transfer(source, target, spec, { hook, stampOwner, preserveOwner 
   };
   // hook-ok: one of STORAGE_HOOKS, passed by the wrappers below
   Hooks.callAll(hook, payload);
-  return { ok: true, manifest };
+  return { ok: true, manifest, landed };
 }
 
 /** Warns the Judge's own seat what the automation would have refused about a deposit out of reach. */
@@ -389,7 +391,7 @@ export async function stash(source, provider, spec, { quiet = false, userId = nu
     if (!quiet) warn("notProvider");
     return { ok: false, reason: "notProvider" };
   }
-  if (!quiet) await warnJudgeReach(source, provider);
+  if (!quiet && source) await warnJudgeReach(source, provider);
   return transfer(source, provider, spec, { hook: STORAGE_HOOKS.STASHED, stampOwner: true, relay: "stash", quiet, userId });
 }
 
@@ -402,6 +404,16 @@ export const retrieve = (provider, target, spec) =>
 /* -------------------------------------------- */
 
 /**
+ * The rows a move made, from the ids that crossed back.
+ * @param {unknown} ids  a list of them, or nothing
+ * @param {unknown} target
+ */
+function landedOf(ids, target) {
+  const { items } = /** @type {Actor.Implementation} */ (target);
+  return /** @type {string[]} */ (ids ?? []).flatMap((id) => items.get(id) ?? []);
+}
+
+/**
  * Hand a deposit or a retrieval to the Judge's seat, where this seat owns the
  * character and may not write the place. A refusal is said here, from the
  * answer; with no Judge connected the transport says so itself.
@@ -410,7 +422,8 @@ export const retrieve = (provider, target, spec) =>
 async function askJudge(kind, source, target, spec) {
   const { executeAsGM } = await transport();
   const answer = (await executeAsGM(MOVE_HANDLER, { kind, sourceUuid: source.uuid, targetUuid: target.uuid, spec })) ?? { ok: false, reason: "noGm" };
-  if (answer.ok || answer.reason === "noGm") return answer;
+  if (answer.ok) return { ...answer, landed: landedOf(answer.landed, target) };
+  if (answer.reason === "noGm") return answer;
   if (answer.reason === "outOfReach") {
     notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.money.reach.${answer.why}`, { who: source.name, place: target.name, scene: answer.scene ?? "" }));
   } else if (answer.reason === "duplicated") notifyGuidance("error", loc("storage.duplicated", { name: target.name }));
@@ -445,7 +458,7 @@ async function standsAtPile(claimant, pile) {
  * place, as the location feature answers it; a retrieval takes only rows
  * `takeableBy` the character, from wherever they stand, except that a
  * character standing at a ground pile takes any row on it.
- * @returns {Promise<{ok: boolean, manifest?: object[], reason?: string, why?: string, scene?: string}>}
+ * @returns {Promise<{ok: boolean, manifest?: object[], landed?: Item.Stored[], reason?: string, why?: string, scene?: string}>}
  */
 async function moveForSeat({ kind, sourceUuid, targetUuid, spec, requestUserId = null } = {}) {
   const source = resolveActorSync(sourceUuid);
@@ -476,7 +489,11 @@ async function moveForSeat({ kind, sourceUuid, targetUuid, spec, requestUserId =
 /** Register the Judge's half of a relayed deposit or retrieval — once, at init. */
 export async function registerStorageRelay() {
   const { registerHandler } = await transport();
-  registerHandler(MOVE_HANDLER, moveForSeat);
+  // Only ids cross to the asking seat, which reads its own documents by them.
+  registerHandler(MOVE_HANDLER, async (/** @type {Parameters<typeof moveForSeat>[0]} */ asked) => {
+    const answer = await moveForSeat(asked);
+    return answer.landed ? { ...answer, landed: answer.landed.map((row) => row.id) } : answer;
+  });
 }
 
 /**
@@ -526,7 +543,7 @@ export async function stockProvider(provider, goods, { ownerUuid, ownerName = ""
  * @returns {Promise<boolean>} whether any coin landed
  */
 export async function depositCoin(provider, { ownerUuid, ownerName = "", coppervalue = 100, quantity = 0, name = null, source = null } = {}) {
-  if (!provider || !(quantity > 0)) return false;
+  if (!(quantity > 0)) return false;
   const credit = source ? { source, count: quantity } : { cv: Number(coppervalue), count: quantity, ...(name ? { name } : {}) };
   const done = await creditCoin(provider, [credit], { ownerUuid, ownerName });
   return done.updates + done.creates > 0;
@@ -685,6 +702,6 @@ const REFUSALS = Object.freeze({
   empty: "nothingToMove",
   create: "moveFailed",
   source: "moveFailed",
-  missing: "moveFailed",
+  missing: "missing",
   notProvider: "notProvider",
 });

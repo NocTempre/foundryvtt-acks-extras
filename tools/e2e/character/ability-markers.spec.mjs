@@ -36,7 +36,7 @@ live(import.meta.url);
 
 const { PART } = fixtures.casts;
 
-/** @type {(text: string) => {flags: {"acks-extras": {extras?: {effects?: {type: string}[]}}}}} */
+/** @type {(text: string) => {flags: {"acks-extras"?: {extras?: {effects?: {type: string}[]}}}}} */
 const parseMarked = JSON.parse;
 
 const CHECK = '[data-check="abilities.readers"]';
@@ -57,13 +57,15 @@ test("an ability typed Riding is listed, Fix selected marks it, renamed it keeps
   const item = await ledger.create("Item", { name: "Riding", type: "ability" });
   const marked = async () => {
     const whole = parseMarked(await wholeOf(judge, item.uuid));
-    return (whole.flags["acks-extras"].extras?.effects ?? []).filter((row) => row.type === "capability");
+    return (whole.flags["acks-extras"]?.extras?.effects ?? []).filter((row) => row.type === "capability");
   };
 
   const { win, check } = await scan(judge);
   const mine = check.locator("tr").filter({ has: judge.locator(`[data-uuid="${item.uuid}"]`) });
   await mine.locator("input[data-pick]").check();
   await win.locator('[data-action="fixSelected"]').click();
+  await judge.getByRole("dialog").filter({ hasText: label("ACKS-LIB.repair.confirm", { count: 1 }) }).locator('[data-action="yes"]').click();
+  await expect(check.getByText(label("ACKS-LIB.repair.report.counts", { fixed: 1, failed: 0 }), { exact: true })).toBeVisible({ timeout: 120_000 });
   await expect.poll(async () => (await marked()).length).toBe(2);
   const rows = await marked();
   await shut(win);

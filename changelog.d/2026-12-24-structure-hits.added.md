@@ -1,1 +1,0 @@
-- An attack on a vehicle's token reads the vehicle's Armor Class, and Apply on the attack card in the chat log takes the structure's share of the damage off its structural hit points, with Undo.

@@ -1,1 +1,0 @@
-- **The order of a ready-made character's effects no longer changes when a book is repaired.** For a world you already have, run **Repair everything** (Settings tab → Game Settings → ACKS II — Extras → Manage imports → **Import** tab) once.

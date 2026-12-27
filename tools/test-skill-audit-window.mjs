@@ -14,34 +14,30 @@
  * Stand-ins for the application base and the hook table; every id is invented.
  */
 import assert from "node:assert/strict";
+import { stage } from "./foundry-mock.mjs";
 import { passed, testAsync as ok } from "./suite.mjs";
 
 /* --- stand-ins -------------------------------------------------------------- */
 const hooks = new Map();
 let hookSerial = 0;
-globalThis.Hooks = {
+stage({ Hooks: {
   on(name, fn) { const id = ++hookSerial; (hooks.get(name) ?? hooks.set(name, new Map()).get(name)).set(id, fn); return id; },
   off(name, id) { hooks.get(name)?.delete(id); },
-  once() {}, call() {}, callAll() {},
-};
+} });
 const fire = (name, ...args) => { for (const fn of [...(hooks.get(name)?.values() ?? [])]) fn(...args); };
 const hooked = () => [...hooks.values()].reduce((n, m) => n + m.size, 0);
 
 const formations = {};
 const settings = { formations };
-globalThis.game = {
+stage({ game: {
   user: { id: "gm1", isGM: true, can: () => true },
-  i18n: { localize: (k) => k, format: (k) => k, has: () => true },
+  i18n: { has: () => true },
   settings: { get: (_scope, key) => settings[key] },
   actors: new Map(),
-  items: [],
-};
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-globalThis.fromUuidSync = () => null;
+} });
 globalThis.document = { documentElement: {} };
 globalThis.getComputedStyle = () => ({ fontSize: "16px" });
 globalThis.CONFIG = {};
-class Stub {}
 
 /** A minimal ApplicationV2: options from the class's defaults, an id, a render count. */
 class AppBase {
@@ -64,16 +60,7 @@ class AppBase {
   render() { this.renders += 1; }
 }
 
-globalThis.foundry = {
-  abstract: { DataModel: class {}, TypeDataModel: class {} },
-  data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
-  utils: {
-    debounce: (fn) => fn,
-    deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))),
-    escapeHTML: (s) => String(s),
-  },
-  applications: { api: { ApplicationV2: AppBase, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub }, handlebars: { renderTemplate: async () => "" } },
-};
+stage({ foundry: { utils: { debounce: (fn) => fn }, applications: { api: { ApplicationV2: AppBase } } } });
 
 const { default: SkillAuditApp, auditWindowId } = await import("../scripts/formation/skill-audit.mjs");
 const { isModuleWindow } = await import("../scripts/lib/window-resize.mjs");

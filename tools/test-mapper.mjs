@@ -14,14 +14,10 @@
  * measurement flag and the strip follow it live is the recipe's.
  */
 import assert from "node:assert/strict";
+import { stage } from "./foundry-mock.mjs";
 import { passed, testAsync as test } from "./suite.mjs";
 
-globalThis.game = {
-  actors: new Map(),
-  scenes: new Map(),
-  settings: { get: () => undefined },
-  i18n: { localize: (k) => k, format: (k) => k, has: () => false },
-};
+stage({ game: { actors: new Map(), scenes: new Map() } });
 
 const { LIT_BY, MAP_BLOCK, formationMapping, mapperLit, measureModeFor } = await import("../scripts/formation/mapper-logic.mjs");
 const { MEASURE_MODES } = await import("../scripts/formation/measure-fuzz.mjs");

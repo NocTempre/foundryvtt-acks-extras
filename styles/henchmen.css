@@ -300,7 +300,8 @@
 }
 
 .acks-extras.acks-extras-location-sheet .acks-extras-sort {
-  width: 100%;
+  display: inline-flex;
+  width: auto;
   height: auto;
   min-height: var(--acks-extras-win-press);
   justify-content: flex-start;
@@ -312,16 +313,6 @@
   text-align: inherit;
   text-transform: inherit;
   color: inherit;
-}
-
-.acks-extras.acks-extras-location-sheet th[aria-sort="ascending"] > .acks-extras-sort::after {
-  content: " ▲";
-  font-size: var(--acks-extras-fs-small);
-}
-
-.acks-extras.acks-extras-location-sheet th[aria-sort="descending"] > .acks-extras-sort::after {
-  content: " ▼";
-  font-size: var(--acks-extras-fs-small);
 }
 
 .acks-extras.acks-extras-location-sheet .special-portrait {
@@ -618,10 +609,8 @@
 }
 
 .acks-extras-service__note {
+  flex: 1 1 0;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Long-running advert: the post "changes color" (RAW designation) — the
@@ -899,6 +888,25 @@
   overflow-y: auto;
 }
 
+/* What is asked of the whole page stands still; its rows, one to every kind there is, scroll. */
+.acks-extras.application .acks-extras-hire__page.active:has(> .acks-extras-hire__columns.is-kinds) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.acks-extras-hire__columns.is-kinds {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+
+  > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
 .acks-extras-hire__offered,
 .acks-extras-location-sheet .tab[data-tab="recruitment"] {
   container-type: inline-size;
@@ -1111,7 +1119,26 @@
 .acks-extras-hire__wanted.active {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--acks-sp-6);
+}
+
+.acks-extras-hire__wanted .acks-extras-hire__rule { flex-wrap: wrap; }
+
+.acks-extras-hire__wanted > .acks-extras-hire__stack { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+
+/* The picture takes the room the terms leave, and none where they leave none. */
+.acks-extras-hire__wanted > .acks-extras-hire__stack:last-child {
+  display: flex;
+  flex-direction: column;
+
+  > .acks-extras-scene-strip {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    object-fit: cover;
+  }
 }
 
 .acks-extras-hire__page > .acks-extras-hire__columns.is-lists { grid-template-rows: minmax(0, 1fr); padding-block-start: var(--acks-sp-3); }

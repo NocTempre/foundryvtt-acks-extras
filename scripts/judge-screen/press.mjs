@@ -4,6 +4,7 @@
  * dice, the bands they are read by, and the line a total lands on. Pure.
  */
 import { isHeading } from "./blocks.mjs";
+import { plain } from "./figures.mjs";
 
 /** @typedef {import("./blocks.mjs").Block} Block */
 /** @typedef {import("./blocks.mjs").Spot} Spot */
@@ -11,7 +12,7 @@ import { isHeading } from "./blocks.mjs";
 /** @typedef {ReadonlyArray<readonly Cell[]>} Lines A block's lines as printed, its headings first. */
 /** @typedef {{at: number, min: number | null, max: number | null}} Band `at` is the line or column the band leads to; an open end is null */
 
-/** Two dice of six, which a table open under 3 and over 11 is thrown on. */
+/** Two dice of six, which a table open under 3 and over 11 is thrown on, and one whose lines run under one. */
 const PAIR_DIE = "2d6";
 const PAIR = Object.freeze({ low: 2, high: 12 });
 
@@ -68,6 +69,7 @@ function dieOf(bands) {
   if (shut.length === 0) return null;
   const top = Math.max(...shut);
   const bottom = Math.min(...shut);
+  if (bottom < 1) return PAIR_DIE;
   if (lows.includes(null) && highs.includes(null)) return bottom >= PAIR.low && top <= PAIR.high ? PAIR_DIE : null;
   if (lows.includes(null) || highs.includes(null)) return `1d${top}`;
   return bottom === 1 ? `1d${top}` : null;
@@ -175,18 +177,52 @@ export function modifierOf(spot, lines) {
   return { figure, either: from?.either === true, name };
 }
 
+/** @typedef {{target: number, die: string} | {targets: number[], die: string} | {dice: string[]}} CellThrow */
+
 /** A die of twenty: what a printed throw is made on where the page names no other. */
 const THROW_DIE = "1d20";
 
 /**
- * What a pressed cell holds to throw: a target with its die, a list of dice, or nothing.
+ * What a cell holds to throw: a target with its die, several to pick from, a list of dice, or nothing.
  * @param {Cell | undefined} cell
- * @returns {{target: number, die: string} | {dice: string[]} | null}
+ * @param {string} [byHead] the die its column names, for a cell that names none
+ * @returns {CellThrow | null}
  */
-export function cellThrow(cell) {
+export function cellThrow(cell, byHead = THROW_DIE) {
   if (!cell) return null;
+  const targets = (cell.targets ?? "").split(",").filter((one) => one.trim()).map(Number).filter(Number.isFinite);
+  if (targets.length > 1) return { targets, die: byHead };
   const target = whole(cell.min);
   const dice = cell.dice ? cell.dice.split(",").map((one) => one.trim()).filter(Boolean) : [];
-  if (target !== null && whole(cell.max) === null) return { target, die: dice[0] ?? THROW_DIE };
+  if (target !== null && whole(cell.max) === null) return { target, die: dice[0] ?? byHead };
   return dice.length > 0 ? { dice } : null;
+}
+
+/**
+ * The cell a press on a line throws: the pressed one, else the line's only one. A
+ * first column names its line and is no throw, a lone dash is none either, and a
+ * column throws for those beside it only where it is the one that throws on most lines.
+ * @param {Spot} spot
+ * @param {Lines} lines
+ * @returns {{at: number, printed: CellThrow} | null}
+ */
+export function pressedThrow({ block, row, col }, lines) {
+  const named = block.xs.length > 2 ? 1 : 0;
+  /**
+   * @param {number} line
+   * @returns {{at: number, printed: CellThrow}[]}
+   */
+  const throwsOn = (line) => (lines[line] ?? []).flatMap((cell, at) => {
+    const die = lines.slice(0, block.head).map((cells) => cells[at]?.dice).find(Boolean) ?? undefined;
+    const printed = at < named ? null : cellThrow(cell, die);
+    return printed ? [{ at, printed }] : [];
+  });
+  const here = throwsOn(row);
+  const own = here.find(({ at }) => at === col);
+  if (own) return own;
+  const [only] = here;
+  if (!only || here.length > 1 || plain(lines[row]?.[col]?.text ?? "") === "-") return null;
+  const body = lines.flatMap((_, line) => (line < block.head ? [] : [throwsOn(line)]));
+  const isAlone = body.flat().every(({ at }) => at === only.at) && body.flat().length * 2 > body.length;
+  return col < named || isAlone ? only : null;
 }

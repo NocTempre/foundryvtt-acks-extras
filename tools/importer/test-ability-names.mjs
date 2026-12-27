@@ -7,17 +7,12 @@
  * disagree. The shipped cookbook's own surfaces are checked by
  * test-cookbook-coherence.
  */
-import assert from "node:assert";
-import { abilitySurfaceIndex, loadCookbook, preferredId, rebracket, refForPrintedName } from "../../scripts/importer/importing.mjs";
+import { abilitySurfaceIndex, loadCookbook, preferredId, rebracket, refForPrintedName, specialtyIn } from "../../scripts/importer/importing.mjs";
 import { abilityDocument, languageGrantPatch } from "../../scripts/importer/transforms/ability-effects.mjs";
 import { unreadAbility } from "../../scripts/importer/ability-press.mjs";
+import { idForName } from "../../scripts/importer/importing/abilities.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const entry = (name, kind, extra = {}) => ({ name, kind, ...extra });
 const ENTRIES = [
@@ -54,9 +49,8 @@ check("equipment stays out of the name index", ref("Lock") === null);
 // disagree about whether a name is the power or the proficiency.
 for (const [key, hit] of byKey) {
   const fromMenu = menu.find((m) => String(m.surface).toLowerCase().replaceAll(/[^a-z0-9]/g, "") === key);
-  assert.equal(fromMenu?.ref, hit.ref, `the two paths disagree about "${key}"`);
+  check(`the two paths agree about "${key}"`, fromMenu?.ref === hit.ref, `${fromMenu?.ref} and ${hit.ref}`);
 }
-pass++;
 
 /* --- an NPC's printed name against the world's holdings -------------------- */
 const none = new Set();
@@ -80,6 +74,14 @@ check("a balanced token is left alone", rebracket("Crafting (tin) 2", knows) ===
 check("a token with no bracket is left alone", rebracket("Crafting 2", knows) === "Crafting 2");
 check("words that name nothing are left alone", rebracket("Unheard Of thing)", knows) === "Unheard Of thing)");
 check("a bracket with no specialty before it is left alone", rebracket("Crafting)", knows) === "Crafting)");
+
+/* --- a gloss bracketed after the specialty -------------------------------- */
+const split = (token, known = knows) => Object.values(specialtyIn(token, known)).join("|");
+check("a gloss after the specialty is dropped", split("Crafting (tin) (twice as fast on a natural 20)") === "Crafting|tin");
+check("one bracket is the specialty, a number after it is not", split("Crafting (tin) 2") === "Crafting|tin");
+check("a token with no bracket has no specialty", split("Siege Engineering 2") === "Siege Engineering|");
+check("a name defined with its own bracket keeps it", split("Wary (Night) (owls)", (name) => name === "Wary (Night)") === "Wary (Night)|owls");
+check("an unknown name still loses its gloss", split("Unheard Of (this) (that)") === "Unheard Of|this");
 
 /* --- a printed name read off the page names the ability ------------------- */
 
@@ -134,6 +136,10 @@ const WITHHELD = [
 ];
 const keyed = abilitySurfaceIndex(WITHHELD);
 check("a withheld name is held by its locator, never by its neutral label", keyed.byPrintKey.get(printKey("Lore of the Drowned Fen"))?.ref === "def.prof.proficiency9" && !keyed.byKey.has("proficiency9"));
+const people = new Map([["alertfen", ["def.prof.alertFen"]], [`#${printKey("Lore of the Drowned Fen")}`, ["def.prof.proficiency9"]]]);
+check("a person's proficiency finds the withheld name by its locator", idForName(people, "Lore of the Drowned Fen", none)?.id === "def.prof.proficiency9" && idForName(people, "Lore of the Drowned Fen 2", none)?.id === "def.prof.proficiency9");
+check("a spelled name still finds its own, and one nothing answers for finds none", idForName(people, "Alert Fen", none)?.id === "def.prof.alertFen" && idForName(people, "Lore of the Dry Fen", none) === null);
+
 /* --- the tongues an ability buys are the page's figure, or nothing --------- */
 
 // Invented figures throughout: what is under test is the carrying, never the count.

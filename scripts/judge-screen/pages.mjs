@@ -3,7 +3,7 @@
  * A page as the drawer reads it: its printed lines and its diagrams, both the
  * Judge's own import.
  */
-import { isRecord } from "../lib/sheet-rows.mjs";
+import { isRecord, rowsOf } from "../lib/sheet-rows.mjs";
 import { ensure, optTable } from "../lib/tables.mjs";
 import { pageOf } from "./blocks.mjs";
 
@@ -19,21 +19,12 @@ export const LINES_DOC = "judgeScreen";
 export const loadLines = (pages) => ensure(LINES_DOC, pages.map((page) => `p${page}`));
 
 /**
- * @param {unknown} table
- * @returns {Record<string, unknown>[]}
- */
-function rowsOf(table) {
-  const rows = isRecord(table) ? table["rows"] : null;
-  return Array.isArray(rows) ? rows.filter(isRecord) : [];
-}
-
-/**
  * The title and the lines of a block whose page is loaded; blank where the page is not imported.
  * @param {import("./blocks.mjs").Block} block
  * @returns {import("./page-view.mjs").BlockLines}
  */
 export function readBlock(block) {
-  const held = new Map(rowsOf(optTable(LINES_DOC, `p${pageOf(block)}`)).map((row) => [row["key"], row["cells"]]));
+  const held = new Map(rowsOf(optTable(LINES_DOC, `p${pageOf(block)}`)).filter(isRecord).map((row) => [row["key"], row["cells"]]));
   /**
    * @param {string} line
    * @returns {Cell[]}

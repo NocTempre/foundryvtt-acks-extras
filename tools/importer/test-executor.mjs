@@ -17,6 +17,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CLAUSE_FIELDS, effectScan, executeEntry, locateCondition, locateDuration, lookup, materializeEffects, materializeRolls } from "../../scripts/importer/executor.mjs";
 import {
@@ -26,6 +27,8 @@ import { axAsideBoxes, compileRollTable, displayHeadByHash, gridBandParas, rollT
 import { pageItems } from "../../scripts/importer/extract.mjs";
 import { openRange } from "../../scripts/importer/importing/adventure-maps.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
+import { cutProblems, withoutCuts } from "../../scripts/importer/text-cuts.mjs";
+import { bookDoc, bookPage, textRun } from "./page-mock.mjs";
 import { passed as n, test as t, testAsync as ta } from "../suite.mjs";
 
 const paras = (...lines) => lines.map((text) => ({ text }));
@@ -648,8 +651,7 @@ await ta("a die bounded on one side only is its number, and its words open no ro
 });
 
 await ta("a roll table's description turns into the next column and ends at the stop given for it", async () => {
-  const H = 792;
-  const draw = (str, x, y, h = 9) => ({ str, transform: [1, 0, 0, 1, x, H - y], width: str.length * 5, height: h, fontName: "F1" });
+  const draw = (str, x, y, h = 9) => textRun(str, x, y, str.length * 5, h);
   const items = [
     draw("QQ TABLE", 30, 300, 14),
     draw("QQ intro opens in the first column and", 30, 320), draw("turns at the foot of it, roll below.", 30, 332),
@@ -658,16 +660,7 @@ await ta("a roll table's description turns into the next column and ends at the 
     draw("1", 32, 650), draw("QQ first row", 60, 650), draw("2", 32, 662), draw("QQ second row", 60, 662),
     draw("QQ stat column", 320, 650),
   ];
-  const doc = {
-    numPages: 1,
-    async getPage() {
-      return {
-        getViewport: () => ({ width: 612, height: H }),
-        getTextContent: async () => ({ items }),
-        getOperatorList: async () => ({ fnArray: [], argsArray: [] }),
-      };
-    },
-  };
+  const doc = bookDoc(1, () => bookPage(items));
   const grid = { page: 1, y0: 640, y1: 700, dieX0: 30, dieX1: 50, cellX0: 56, cellX1: 150, claimDie: true };
   const entry = (descStopY) => ({
     id: "qq.table", kind: "kind.rolltable", book: "qq", name: "QQ TABLE", anchor: { display: "QQ TABLE" }, pages: [1],
@@ -1023,27 +1016,17 @@ t("a gate's load and armour rung are read off the page into the gate, beside the
   assert.deepEqual(materializeEffects([spec], paras("While carrying 7 stones or less, the character gains a +3 bonus to initiative.")), [], "no clause on the page, no row");
   assert.deepEqual(materializeEffects([spec], []), [], "a bookless import carries no rung");
 });
-t("every register gate ships its kind alone and reads its armour rung off the page", () => {
+/** @typedef {{type?: string, mode?: string, gate?: Record<string, string>, from?: {into?: string}[], value?: {kind?: string, flat?: number}}} Spec */
+/** Every effect the register's rows author, with the row it is on. */
+function registerEffects() {
   const root = fileURLToPath(new URL("../../register/", import.meta.url));
-  const gated = [];
-  const walk = (dir) => {
-    for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = `${dir}${dir.endsWith("/") || dir.endsWith("\\") ? "" : "/"}${f.name}`;
-      if (f.isDirectory()) walk(p);
-      else if (f.name.endsWith(".json")) {
-        let rows;
-        try {
-          rows = JSON.parse(fs.readFileSync(p, "utf8"));
-        } catch {
-          continue;
-        }
-        for (const row of Array.isArray(rows) ? rows : []) {
-          for (const spec of row?.effects ?? []) if (spec?.gate) gated.push({ id: row.id, spec });
-        }
-      }
-    }
-  };
-  walk(root);
+  const files = fs.readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".json"));
+  const rows = files.flatMap((f) => /** @type {{id: string, effects?: Spec[]}[]} */ (JSON.parse(fs.readFileSync(path.join(root, f), "utf8"))));
+  return rows.flatMap((row) => (row.effects ?? []).map((spec) => ({ id: row.id, spec })));
+}
+
+t("every register gate ships its kind alone and reads its armour rung off the page", () => {
+  const gated = registerEffects().filter(({ spec }) => spec.gate);
   const lightly = gated.filter((g) => g.spec.gate.kind === "lightlyEquipped");
   assert.equal(lightly.length, 9, "the nine rows that gate on the armour worn and the load carried");
   assert.deepEqual(gated.filter((g) => g.spec.gate.armourMax !== undefined).map((g) => g.id), [], "no register gate states a rung");
@@ -1082,31 +1065,13 @@ t("a per-level rate printed apart from its base is read from its own group, sign
   assert.deepEqual(e.value, { kind: "perLevel", base: 16, per: -3 });
 });
 t("no register extraction ships a number outside its locators", () => {
-  const root = fileURLToPath(new URL("../../register/", import.meta.url));
   const offenders = [];
-  const walk = (dir) => {
-    for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = `${dir}${dir.endsWith("/") || dir.endsWith("\\") ? "" : "/"}${f.name}`;
-      if (f.isDirectory()) walk(p);
-      else if (f.name.endsWith(".json")) {
-        let rows;
-        try {
-          rows = JSON.parse(fs.readFileSync(p, "utf8"));
-        } catch {
-          continue;
-        }
-        for (const row of Array.isArray(rows) ? rows : []) {
-          for (const spec of row?.effects ?? []) {
-            const { from: _f, note: _n, condition: _c, ...shape } = spec ?? {};
-            // A zero a `set` writes cancels a figure; it reads nothing off the page.
-            if (shape.mode === "set" && shape.value?.kind === "flat" && shape.value.flat === 0) delete shape.value;
-            if (spec?.type === "modifier" && /\d/.test(JSON.stringify(shape))) offenders.push(`${row.id}: ${JSON.stringify(shape)}`);
-          }
-        }
-      }
-    }
-  };
-  walk(root);
+  for (const { id, spec } of registerEffects()) {
+    const { from: _f, note: _n, condition: _c, ...shape } = spec;
+    // A zero a `set` writes cancels a figure; it reads nothing off the page.
+    if (shape.mode === "set" && shape.value?.kind === "flat" && shape.value.flat === 0) delete shape.value;
+    if (spec.type === "modifier" && /\d/.test(JSON.stringify(shape))) offenders.push(`${id}: ${JSON.stringify(shape)}`);
+  }
   assert.deepEqual(offenders.filter((o) => /"(gate|value)"/.test(o)), [], "a modifier's gate and value come from the page");
 });
 t("one phrase naming two fields is two modifiers, one per conjunct", () => {
@@ -1496,6 +1461,13 @@ t("with neither alternative held the rename resolves to its status, and a whole 
   const whole = lookup(renaming({ "Glimmer or Hush Ward": { ref: "mm.both" }, "Hush Ward": { ref: "mm.hushWard" } }), "creature", "Old Glimmer", []);
   assert.equal(whole.ref, "mm.both");
   assert.equal(lookup(renaming({ "Lantern Ward": { ref: "mm.lantern" } }), "creature", "Old Lantern", []).ref, "mm.lantern");
+});
+
+t("a passage reads without its cuts, and a cut that drifted off its words is named", () => {
+  const printed = [{ text: "The well is deep (old 12). Mind the rope." }, { text: "Old block" }, { text: "Gold lies here." }];
+  assert.deepEqual(withoutCuts(printed, [[0, 16, 25], [0, 26, 41], [1]]).map((p) => p.text), ["The well is deep.", "Gold lies here."]);
+  assert.deepEqual(cutProblems([[0, 16, 25], [0, 26, 41], [1]], printed), []);
+  assert.equal(cutProblems([[0, 5, 16], [0, 10, 20], [2, 0, 99], [7]], printed).length, 4);
 });
 
 console.log(`\n${n} tests passed`);

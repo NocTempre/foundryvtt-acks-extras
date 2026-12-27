@@ -4,7 +4,8 @@
  * print order. Only runs of the body's own size are read, with the raised
  * endings of ordinals beside them, so a table or a picture among the
  * paragraphs is passed over. A paragraph that runs onto the next page is two
- * entries here; whoever reads them knows how one of theirs opens.
+ * entries here; whoever reads them knows how one of theirs opens. Text set in
+ * columns is read by the boxes it stands in, one after the other.
  */
 
 /** @typedef {Pick<import("./extract.mjs").Item, "str" | "x" | "y" | "w" | "h">} Run */
@@ -56,18 +57,21 @@ function wordsOf({ runs }) {
 /** @type {(text: string) => string} */
 const closed = (text) => text.replaceAll(/\s+/gu, " ").replaceAll(/ (?=[:;,.!)])/gu, "").trim();
 
+/** @typedef {{page: number, xMin: number, xMax: number, yMin: number, yMax: number}} Box a column's text, on the so-manieth page after the first */
+
 /**
  * Every paragraph of the pages, `p1` first.
  * @param {Run[][]} span the located page and those after it
- * @param {{bodyH: number, from?: number}} at `from` is where the text starts on the first page
+ * @param {{bodyH: number, from?: number, boxes?: readonly Box[]}} at `from` is where the text starts on the first page; `boxes` are its columns, in reading order
  * @returns {Record<string, string>}
  */
-export function readParagraphs(span, { bodyH, from = 0 }) {
-  const paragraphs = span.flatMap((items, page) => {
+export function readParagraphs(span, { bodyH, from = 0, boxes }) {
+  const stretches = boxes ? boxes.map(({ page, xMin, xMax, yMin, yMax }) => ({ items: (span[page] ?? []).filter(({ x, y }) => x >= xMin && x < xMax && y <= yMax), top: yMin })) : span.map((items, page) => ({ items, top: page === 0 ? from : 0 }));
+  const paragraphs = stretches.flatMap(({ items, top }) => {
     /** @type {string[][]} */
     const found = [];
     let last = -Infinity;
-    for (const line of linesOf(items, { bodyH, from: page === 0 ? from : 0 })) {
+    for (const line of linesOf(items, { bodyH, from: top })) {
       if (line.y - last > bodyH * BREAK) found.push([]);
       found.at(-1)?.push(wordsOf(line));
       last = line.y;

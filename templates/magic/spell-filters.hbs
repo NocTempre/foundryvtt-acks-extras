@@ -1,0 +1,42 @@
+{{!-- Which creatures the spell can touch. --}}
+<section class="tab acks-magic-page {{tabs.filters.cssClass}}" data-tab="filters" data-group="primary">
+  <fieldset class="acks-magic-filters">
+    <legend data-tooltip="{{localize 'ACKS-MAGIC.overview.filtersHint'}}">{{localize "ACKS-MAGIC.overview.filters"}}</legend>
+    <div class="acks-magic-picks">
+      {{#each filters}}
+        <label class="acks-magic-pick">
+          <input type="checkbox" name="{{@root.x}}.target.filters.{{this.key}}" {{checked this.checked}}>
+          <span>{{this.label}}</span>
+        </label>
+      {{/each}}
+    </div>
+  </fieldset>
+  <div class="acks-extras-fields">
+    <div class="form-group"{{#if figureTips.hdCap}} data-tooltip-text="{{figureTips.hdCap}}"{{/if}}>
+      {{!-- label-ok: the control is inside the level-value partial; associateLabels binds it at runtime --}}
+      <label data-tooltip="{{localize 'ACKS-MAGIC.overview.hdCapHint'}}">{{localize "ACKS-MAGIC.overview.hdCap"}}</label>
+      <div class="form-fields">
+        {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.hdCap}}
+      </div>
+    </div>
+    <div class="form-group"{{#if figureTips.hdBelow}} data-tooltip-text="{{figureTips.hdBelow}}"{{/if}}>
+      {{!-- label-ok: the control is inside the level-value partial; associateLabels binds it at runtime --}}
+      <label data-tooltip="{{localize 'ACKS-MAGIC.overview.hdBelowHint'}}">{{localize "ACKS-MAGIC.overview.hdBelow"}}</label>
+      <div class="form-fields">
+        {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.hdBelow}}
+      </div>
+    </div>
+    <div class="form-group">
+      <label data-tooltip="{{localize 'ACKS-MAGIC.overview.beholdingHint'}}">{{localize "ACKS-MAGIC.overview.beholding"}}</label>
+      <div class="form-fields">
+        <input type="checkbox" name="{{x}}.target.beholding" {{checked extras.target.beholding}}>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-MAGIC.overview.note"}}</label>
+      <div class="form-fields">
+        <input type="text" name="{{x}}.target.note" value="{{extras.target.note}}">
+      </div>
+    </div>
+  </div>
+</section>

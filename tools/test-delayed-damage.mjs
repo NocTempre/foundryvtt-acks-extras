@@ -15,14 +15,17 @@
  * still releases the record its actor holds.
  */
 import assert from "node:assert/strict";
-import { MODULE_ID, FLAG_DELAYED_DAMAGE, FLAG_TURN_LIFE, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "../scripts/lib/constants.mjs";
+import { mock } from "node:test";
+import { setTimeout as pause } from "node:timers/promises";
+import { MODULE_ID, FLAG_DELAYED_DAMAGE, FLAG_TURN_LIFE, ROUND_ENDED_HOOK, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "../scripts/lib/constants.mjs";
 import { turnEdges } from "../scripts/lib/turn-life.mjs";
 import { ROUND_SECONDS } from "./time-unit-fixture.mjs";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { Semaphore } from "./semaphore-mock.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 
 const hooks = {};
 globalThis.Hooks = { on: (name, fn) => { (hooks[name] ??= []).push(fn); }, off() {} };
-globalThis.foundry = { data: { operators: { ForcedDeletion: class {} } } };
+globalThis.foundry = { data: { operators: { ForcedDeletion: class {} } }, utils: { Semaphore } };
 globalThis.game = { i18n: { localize: (k) => k, format: (k) => k }, user: { isGM: true }, users: { activeGM: null } };
 globalThis.ui = { notifications: { warn() {}, info() {} } };
 
@@ -125,13 +128,9 @@ await ok("a formula is rolled when it lands, and a record whose delete fails dea
   const lost = fight({ deleteFails: true });
   lost.effect.flags[MODULE_ID][FLAG_DELAYED_DAMAGE] = record({ seen: 1 });
   const second = hands();
-  const quiet = console.error;
-  console.error = () => {};
-  try {
+  await holding(console, { error: () => {} }, async () => {
     assert.deepEqual(await liftDelayedDamage(lost.combat, "c1", "began", second.deps), []);
-  } finally {
-    console.error = quiet;
-  }
+  });
   assert.deepEqual(second.log.damage, [], "another client holds it");
 });
 
@@ -174,7 +173,7 @@ await ok("the hooks are installed once", async () => {
   const f = fight();
   f.effect.flags[MODULE_ID][FLAG_DELAYED_DAMAGE] = record({ seen: 1 });
   hooks[TURN_BEGAN_HOOK][0](f.combat, "c1");
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await pause(5);
   assert.deepEqual(f.deleted, [], "a client that is not the primary GM acts on nothing");
   const g = fight();
   g.effect.flags[MODULE_ID][FLAG_DELAYED_DAMAGE] = { dueAt: 10, amount: 1, source: "x" };
@@ -182,7 +181,7 @@ await ok("the hooks are installed once", async () => {
   Object.defineProperty(game, "time", { configurable: true, get: () => { clockReads++; return { worldTime: 50 }; } });
   hooks.deleteCombat[0](g.combat);
   hooks.updateWorldTime[0](50, 10);
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await pause(5);
   assert.deepEqual([g.deleted, g.effect.flags[MODULE_ID][FLAG_DELAYED_DAMAGE].dueAt], [[], 10], "nor on the fight's end or the clock");
   assert.equal(clockReads, 0, "the fight's end reads nothing on a client that is not the primary GM");
   delete game.time;
@@ -324,17 +323,30 @@ await ok("the world reader rolls a formula, skips a bearer marked dead, and a fa
   assert.deepEqual([b.log.damage, b.log.posted, dead.deleted], [[], [], ["e1"]]);
   const lost = holder({ raw: world(), deleteFails: true });
   const c = hands();
-  const quiet = console.error;
-  console.error = () => {};
-  try {
+  await holding(console, { error: () => {} }, async () => {
     assert.deepEqual(await liftWorldDelayedDamage([lost.actor], 100, c.deps), []);
-  } finally {
-    console.error = quiet;
-  }
+  });
   assert.deepEqual(c.log.damage, [], "another client holds it");
   const early = holder({ raw: world() });
   const d = hands();
   await liftWorldDelayedDamage([early.actor, null], 99, d.deps);
   assert.deepEqual([d.log.damage, early.deleted], [[], []], "a record not yet due is left");
+});
+
+await ok("a turn that begins while a record is going, as the bearer acts first in the new round, writes nothing to it", async () => {
+  const h = holder({ raw: record({ edge: "round", count: 1, seen: 1 }), dead: true });
+  const { deleteEmbeddedDocuments: gone } = h.actor;
+  const written = mock.fn();
+  Object.assign(h.effect, { setFlag: written });
+  h.actor.deleteEmbeddedDocuments = async (type, ids) => {
+    await pause(5);
+    return gone(type, ids);
+  };
+  await holding(game, { users: { activeGM: { isSelf: true } } }, async () => {
+    const combat = fightEnd(h.actor);
+    for (const [name, ...told] of [[ROUND_ENDED_HOOK, { round: 1 }], [TURN_BEGAN_HOOK, "c1", { round: 2 }]]) for (const heard of /** @type {((...args: unknown[]) => void)[]} */ (hooks[name])) heard(combat, ...told);
+    await pause(20);
+  });
+  assert.deepEqual([h.deleted, written.mock.callCount()], [["e1"], 0]);
 });
 console.log(`\n${passed} delayed-damage checks passed.`);

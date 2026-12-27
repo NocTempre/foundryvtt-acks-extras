@@ -38,6 +38,7 @@ import { elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { notifyFault } from "../lib/notify.mjs";
+import { afterPress } from "../lib/press-safe-change.mjs";
 import { withLegacyRollModes } from "../lib/legacy-roll-modes.mjs";
 
 const PAGE_CLASS = "acks-extras-classes-statgen";
@@ -734,6 +735,7 @@ function inject(app, root, state) {
       });
     };
 
+    const calm = afterPress(root);
     root.addEventListener("change", (event) => {
       const name = event.target?.name ?? "";
       if (name === "acks-class") state.classUuid = event.target.value;
@@ -764,7 +766,9 @@ function inject(app, root, state) {
         unclaim(state, name.split(".", 2)[1]);
         recomputeStats(root);
       }
-      refresh(root, state);
+      calm(() => {
+        refresh(root, state);
+      });
     });
 
     root.addEventListener("click", (event) => {

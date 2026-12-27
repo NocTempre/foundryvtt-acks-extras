@@ -584,6 +584,9 @@ ok("a barrel holds the days its page gives, until something is packed in it or n
   assert.equal(provisionOf(barrel({ holds: { amount: 9, unit: "gallon" } })), null, "with no day's need read it is a barrel and no water");
   const nails = Object.assign(item("Nails", 1), { flags: { "acks-extras": { containedIn: "barrel" } } });
   assert.equal(provisionOf(Object.assign(water, { parent: { items: [water, nails] } })), null, "a barrel of nails holds no water");
+  const cask = (/** @type {string} */ name) => provisionOf(Object.assign(item(name, 1), { id: "barrel" }));
+  assert.deepEqual([cask("Barrel (20 gallon)").kind, cask("Barrel").sized, cask("Barrel of ale"), cask("Barrel stave")], ["water", false, null, null], "one made by hand is told by its whole name");
+  assert.equal(provisionOf(Object.assign(item("Barrel", 1), { id: "barrel", parent: { items: [nails] } })), null);
 });
 
 ok("bought and looted rations keep the size of the one they are copied from", () => {

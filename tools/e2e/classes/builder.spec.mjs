@@ -24,6 +24,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(win: Locator, id: string) => Promise<void>} tab
  * @property {(win: Locator) => Promise<void>} shut
+ * @property {(win: Locator) => Locator} shownPage
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
  * @property {() => string} tagOf
@@ -34,7 +35,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, label, indexRows, openSheet, tab, shut, sidebarTab, stored, tagOf, blocked, dialog, drawnOut, wholeOf } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, label, indexRows, openSheet, tab, shut, shownPage, sidebarTab, stored, tagOf, blocked, dialog, drawnOut, wholeOf } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -76,16 +77,18 @@ test("a drawback dropped on the builder's powers gives a pick back, and a power 
   const cls = await ledger.create("Item", classOf(tag, {}));
   const sheet = await openSheet(judge, cls.uuid);
   await tab(sheet, "buildPowers");
-  const left = sheet.locator('[data-tab="buildPowers"] [data-tooltip="ACKS-CLASSES.tip.powersLeft"]');
-  const before = Number(await left.innerText());
+  const words = `${label("ACKS-CLASSES.builder.powersLeft")}: `;
+  const sum = shownPage(sheet).locator("p").filter({ hasText: words });
+  const left = async () => Number.parseInt((await sum.innerText()).split(words, 2)[1] ?? "", 10);
+  const before = await left();
 
   await bring(judge, drawback, sheet.locator('[data-bucket="builderPowers"]'));
   await stored(judge, cls.uuid, "system.builder.powers").toMatchObject([{ ref: `uuid:${drawback.uuid}`, cost: -1 }]);
-  await expect(left).toHaveText(String(before + 1));
+  await expect.poll(left).toBe(before + 1);
 
   await bring(judge, power, sheet.locator('[data-bucket="builderPowers"]'));
   await stored(judge, cls.uuid, "system.builder.powers.length").toBe(2);
-  await expect(left).toHaveText(String(before));
+  await expect.poll(left).toBe(before);
 });
 
 test("a tick on the class sheet's \"magic items as\" row saves and is still ticked when reopened", { annotation: { type: "replaces", description: "hand check: class builder: magic items as ticks" } }, async ({ judge, ledger }) => {
@@ -94,12 +97,14 @@ test("a tick on the class sheet's \"magic items as\" row saves and is still tick
   /** @type {(sheet: Locator) => Locator} */
   const boxes = (sheet) => sheet.locator('input[name="system.magicItemsAs"]');
   let sheet = await openSheet(judge, cls.uuid);
+  await tab(sheet, "combat");
   const first = boxes(sheet).first();
   const value = await first.getAttribute("value");
   await first.check();
   await stored(judge, cls.uuid, "system.magicItemsAs").toEqual([value]);
   await shut(sheet);
   sheet = await openSheet(judge, cls.uuid);
+  await tab(sheet, "combat");
   await expect(boxes(sheet).first()).toBeChecked();
   await boxes(sheet).first().uncheck();
   await stored(judge, cls.uuid, "system.magicItemsAs").toEqual([]);
@@ -111,7 +116,14 @@ test("a thief skill given a later level starts its ladder there on Derive @corpu
   const thief = rows.find((row) => row.at["system.key"] === "thief") ?? blocked("needs import: the thief class");
   const bindings = /** @type {{ref: string, ladderKey: string}[]} */ (thief.at["system.inventory.skills"] ?? []);
   const ladders = /** @type {{key: string, values: {atLevel: number}[]}[]} */ (thief.at["system.ladders"] ?? []);
-  const bound = bindings.find((row) => row.ref && ladders.some((ladder) => ladder.key === row.ladderKey && ladder.values.length > 3)) ?? blocked("needs import: a thief skill with a ladder");
+  // The thief's own table for the skill, else the ladder the imported skill carries under its own key.
+  const skills = await indexRows(judge, "ability", ["flags.acks-extras.cookbook.id", "flags.acks-extras.extras.rolls"]);
+  const steps = (/** @type {string} */ ref) => {
+    const rolls = /** @type {{target?: {breakpoints?: object[]}}[]} */ (skills.find((row) => row.at["flags.acks-extras.cookbook.id"] === ref)?.at["flags.acks-extras.extras.rolls"] ?? []);
+    return Math.max(0, ...rolls.map(({ target }) => target?.breakpoints?.length ?? 0));
+  };
+  const bound = bindings.map(({ ref, ladderKey }) => (ladders.some((ladder) => ladder.key === ladderKey && ladder.values.length > 3) ? { ref, ladderKey } : { ref, ladderKey: steps(ref) > 3 ? ref.replace("def.skill.", "") : "" }))
+    .find(({ ladderKey }) => ladderKey) ?? blocked("needs import: a thief skill with a ladder");
   const cls = await ledger.create("Item", classOf(tag, { hdValue: 1, fighting: { value: 1 }, thievery: { value: 1, skills: [bound.ref] } }));
   const sheet = await openSheet(judge, cls.uuid);
   await tab(sheet, "buildSkills");
@@ -140,6 +152,7 @@ test("a magic type of one's own fills from the charts, is offered by the class b
   await expect(factor).toHaveValue("");
   await tab(type_, "casting");
   await expect(type_.locator('input[name="system.baseXp"]')).toHaveAttribute("placeholder", /\d/u);
+  await tab(type_, "description");
   await type_.locator('input[name="system.key"]').fill(key);
   await type_.locator('input[name="system.key"]').blur();
   await stored(judge, magic.uuid, "system.key").toBe(key);

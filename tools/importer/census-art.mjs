@@ -38,9 +38,12 @@ import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { openPinned, KIND } from "../../scripts/importer/ocr.mjs";
 import { pageArtPlacements, pageObject } from "../../scripts/importer/extract.mjs";
-import { FILES } from "./reference-lib.mjs";
+import { COMMUNITY_FILES, FILES as LIBRARY_FILES } from "./reference-lib.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+/** Every book a census can read, the community titles among them. */
+const FILES = { ...LIBRARY_FILES, ...COMMUNITY_FILES };
 
 /** The classes that make a candidate. */
 export const CANDIDATE_CLASSES = Object.freeze(["column", "wide", "full-page", "strip"]);

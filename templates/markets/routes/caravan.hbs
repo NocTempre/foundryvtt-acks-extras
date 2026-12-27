@@ -1,0 +1,27 @@
+{{!-- A trip's caravan: the party that goes, what moves in it and how fast (`apps/trip-pages.mjs`). --}}
+<section class="tab acks-extras-routes__page{{#if tab.active}} active{{/if}}" data-group="primary" data-tab="caravan">
+  {{#if open}}
+  {{#if map}}{{> "modules/acks-extras/templates/markets/routes/map.hbs" map}}{{/if}}
+  <div class="acks-extras-routes__side acks-extras-routes__trip">
+    {{> "modules/acks-extras/templates/markets/routes/trip-head.hbs"}}
+    <div class="acks-extras-routes__sockets">{{> "modules/acks-extras/templates/lib/bucket.hbs" socket}}</div>
+    {{#if ready}}
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.trip.inIt"}}</h3><span class="acks-extras-pages" data-cited="{{cite}}">{{cite}}</span></div>
+    <div class="acks-extras-routes__list">
+    <table class="acks-table acks-table--compact">
+      <thead><tr><th scope="col">{{localize "ACKS-MARKETS.trip.mover"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.trip.openHead"}}</th><th scope="col"><span class="acks-sr-only">{{localize "ACKS-MARKETS.trip.out"}}</span></th></tr></thead>
+      <tbody>
+        {{#each rows}}<tr><th scope="row"><span class="acks-extras-routes__trader"><img src="{{img}}" alt=""><span><button type="button" class="acks-extras-bucket__open" data-action="openUuid" data-uuid="{{uuid}}">{{name}}</button><small>{{line}}{{#if slowest}} · <b>{{localize "ACKS-MARKETS.trip.slowest"}}</b>{{/if}}</small></span></span></th><td class="acks-nums">{{> "modules/acks-extras/templates/markets/routes/trip-figure.hbs" figure=pace name="moverPace" key=uuid judge=../judge label=(localize "ACKS-MARKETS.trip.paceOf" name=name)}}</td><td><button type="button" class="acks-extras-ctl" data-action="takeOut" data-uuid="{{uuid}}" aria-label="{{outTip}}" data-tooltip=""{{#unless ../may}} disabled{{/unless}}><i class="fa-solid fa-xmark" inert></i></button></td></tr>
+        {{else}}<tr><td colspan="3">{{localize "ACKS-MARKETS.trip.nobodyIn"}}</td></tr>{{/each}}
+      </tbody>
+      {{#if rows}}<tfoot><tr><th scope="row">{{localize "ACKS-MARKETS.trip.together"}}</th><td class="acks-nums">{{> "modules/acks-extras/templates/markets/routes/trip-figure.hbs" figure=pace name="pace" key="" judge=judge label=(localize "ACKS-MARKETS.trip.caravanPace")}}</td><td></td></tr></tfoot>{{/if}}
+    </table>
+    </div>
+    <div class="acks-extras-routes__drop">{{> "modules/acks-extras/templates/lib/bucket.hbs" drop}}</div>
+    {{#if why}}<div class="acks-extras-routes__line">{{#each why}}<span class="acks-extras-frame__chip is-warn">{{this}}</span>{{/each}}</div>{{/if}}
+    {{#if unread}}<div><span class="acks-extras-frame__chip is-warn">{{localize "ACKS-MARKETS.trip.needsPace"}}</span></div>{{/if}}
+    {{/if}}
+  </div>
+  <footer class="form-footer"><button type="button" class="acks-btn" data-action="ok"{{#unless canSetOut}} aria-disabled="true"{{/unless}}><i class="fa-solid fa-play" inert></i> {{localize "ACKS-MARKETS.trip.setOut"}}</button></footer>
+  {{/if}}
+</section>

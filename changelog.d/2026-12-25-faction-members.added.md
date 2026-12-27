@@ -1,1 +1,0 @@
-- **A faction's members carry a title and a count.** Say what each person is there, and how many a line stands for (Actors tab → a faction → **People → Members**).

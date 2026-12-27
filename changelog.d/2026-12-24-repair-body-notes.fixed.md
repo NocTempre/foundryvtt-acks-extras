@@ -1,1 +1,0 @@
-- **What you write in an imported faction's Judge notes is listed before a repair replaces it** (Actors sidebar tab → the faction's sheet → **Notes** tab → **Judge's notes (private)**). It was replaced without a word.

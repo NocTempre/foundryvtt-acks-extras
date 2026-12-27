@@ -18,7 +18,7 @@ import { gpText } from "../../lib/figure-text.mjs";
 import { inTurn } from "../../lib/record-delete.mjs";
 import { renderRollCard } from "../../lib/roll-card.mjs";
 import { spendableGp } from "../../lib/money.mjs";
-import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
+import { makeLoc, wholeDoc } from "../../lib/util.mjs";
 import { fighterAt, isFallen, markFallen } from "../games/record.mjs";
 import { membersOf, otherSide } from "../games/logic.mjs";
 
@@ -49,7 +49,7 @@ export const allSchools = () => /** @type {SchoolHouse[]} */ (/** @type {unknown
  * @param {string} uuid
  */
 export const schoolAt = (uuid) => {
-  const house = /** @type {SchoolHouse | null} */ (/** @type {unknown} */ (actorOfUuid(uuid)));
+  const house = /** @type {SchoolHouse | null} */ (/** @type {unknown} */ (wholeDoc(uuid)));
   return house && isSchool(house) ? house : null;
 };
 
@@ -58,7 +58,7 @@ export const schoolAt = (uuid) => {
  * @param {string} uuid
  */
 export const placeAt = (uuid) => {
-  const place = /** @type {GamesPlace | null} */ (/** @type {unknown} */ (actorOfUuid(uuid)));
+  const place = /** @type {GamesPlace | null} */ (/** @type {unknown} */ (wholeDoc(uuid)));
   return String(place?.type) === LOCATION_TYPE ? place : null;
 };
 
@@ -157,10 +157,10 @@ export function bodyOf(uuid) {
 }
 
 /**
- * The fighters who are not dead by their own sheets, for whom no upkeep is owed.
+ * The fighters who are neither dead by their own sheets nor deleted from the world, for whom no upkeep is owed.
  * @param {Fighter[]} fighters
  */
-export const living = (fighters) => fighters.filter(({ uuid }) => bodyOf(uuid) !== "dead");
+export const living = (fighters) => fighters.filter(({ uuid }) => bodyOf(uuid) !== "dead" && (!uuid.startsWith("Actor.") || fighterAt(uuid) !== null));
 
 /**
  * One fighter changed among the rest.
@@ -174,12 +174,23 @@ export const withFighter = ({ fighters }, id, patch) => fighters.map((one) => (o
 export const unbooked = () => ({ place: "", bout: "", rent: 0, prize: 0, death: false });
 
 /**
- * Whether a fighter still has the contest it was sent to before it.
+ * Whether this school's own row of a fighter still has the contest it was sent to before it.
  * @param {Fighter} fighter
  */
-export function awaits({ booked }) {
-  const place = /** @type {{system: {games?: {card: Bout[]}}} | null} */ (/** @type {unknown} */ (booked.place ? actorOfUuid(booked.place) : null));
-  return place?.system.games?.card.find(({ id, winner }) => id === booked.bout && !winner) ?? null;
+export function sentOut({ booked }) {
+  const place = /** @type {{system: {games?: {card: Bout[]}}} | null} */ (/** @type {unknown} */ (booked.place ? wholeDoc(booked.place) : null));
+  return place?.system.games?.card.find(({ id, winner }) => id === booked.bout && !winner) ? booked : null;
+}
+
+/**
+ * The contest a fighter has before it, whichever school sent it, or null.
+ * @param {Fighter} fighter
+ */
+export function awaits(fighter) {
+  const own = sentOut(fighter);
+  if (own || !fighter.uuid) return own;
+  const other = allSchools().flatMap(({ system }) => system.school.fighters).find((one) => one.uuid === fighter.uuid && sentOut(one));
+  return other?.booked ?? null;
 }
 
 /**
@@ -231,6 +242,18 @@ export async function settle(house, school, fighter, { fate, rent, prize }) {
 }
 
 /**
+ * Count a contest at every other school that keeps the same fighter, whose year is one wherever they stand.
+ * @param {SchoolHouse} house the school that sent them, which has counted it
+ * @param {string} uuid
+ */
+export async function countElsewhere(house, uuid) {
+  const keeps = (/** @type {Fighter} */ one) => uuid !== "" && one.uuid === uuid;
+  for (const other of allSchools().filter((one) => one.uuid !== house.uuid && one.system.school.fighters.some(keeps))) {
+    await act(other, ({ fighters }) => writeSchool(other, { fighters: fighters.map((one) => (keeps(one) ? { ...one, fights: [...one.fights, nowTime()] } : one)) }));
+  }
+}
+
+/**
  * Settle a decided contest with the school whose fighter was sent to it.
  * @param {string} at the uuid of the place that held it
  * @param {Bout} bout
@@ -239,6 +262,7 @@ export async function settle(house, school, fighter, { fate, rent, prize }) {
 export async function boutOver(at, bout, { prizePaid }) {
   const sent = (/** @type {Fighter} */ { booked }) => booked.place === at && booked.bout === bout.id;
   for (const house of allSchools().filter((one) => storedSchool(one).fighters.some(sent))) {
+    const fought = storedSchool(house).fighters.filter(sent);
     await act(house, async (school) => {
       for (const fighter of school.fighters.filter(sent)) {
         const won = membersOf(bout[/** @type {"a" | "b"} */ (bout.winner)]).includes(fighter.uuid);
@@ -247,10 +271,11 @@ export async function boutOver(at, bout, { prizePaid }) {
         const paid = await settle(house, storedSchool(house), fighter, { fate, rent: fighter.booked.rent, prize: prizePaid ? 0 : fighter.booked.prize });
         await ChatMessage.create(/** @type {ChatMessage.CreateData} */ ({
           speaker: { alias: house.name },
-          content: renderRollCard({ title: house.name, subtitle: bout[/** @type {"a" | "b"} */ (won ? bout.winner : otherSide(bout.winner))].name, flavor: loc(`fate.${fate === "lost" && bout.ends === "crowd" ? "judged" : fate}`), lines: coinLines(school, paid) }),
+          content: renderRollCard({ title: house.name, subtitle: bout[/** @type {"a" | "b"} */ (won ? bout.winner : otherSide(bout.winner))].name, flavor: loc(`fate.${fate === "lost" && bout.ends === "crowd" ? "judged" : fate}`), lines: coinLines(school, paid), bare: true }),
         }));
       }
     });
+    for (const { uuid } of fought) await countElsewhere(house, uuid);
   }
 }
 

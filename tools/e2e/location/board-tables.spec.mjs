@@ -251,8 +251,9 @@ test("a building's, a person's and a show's boards do @corpus", NEW, async ({ ju
     reads: async (copy, read) => {
       met += 1;
       await expect(rows).toHaveCount(met);
+      // The building just met stands on top.
       const walls = sheet.locator('[data-building-field="walls"]');
-      await expect.poll(async () => (await Promise.all((await walls.all()).map((one) => one.inputValue()))).at(-1)?.includes(copy.tag)).toBe(read);
+      await expect.poll(async () => (await Promise.all((await walls.all()).map((one) => one.inputValue()))).at(0)?.includes(copy.tag)).toBe(read);
     },
   });
 
@@ -280,7 +281,7 @@ test("the boards that stock rooms and one room do @corpus", NEW, async ({ judge,
   test.slow();
   const place = await ledger.create("Actor", { name: `Reed cellars ${tagOf()}`, type: PLACE, system: { stocking: { level: 1, rooms: 1, empty: null, trap: null } } });
   const sheet = await openSheet(judge, place.uuid);
-  await tab(sheet, "forays");
+  await tab(sheet, "rooms");
   const rows = sheet.locator("[data-room-id]");
   const kind = (/** @type {Locator} */ row) => row.locator('[data-room-field="kind"]');
   let stocked = 0;
@@ -309,7 +310,7 @@ test("a trial's board does @corpus", NEW, async ({ judge, ledger }) => {
     system: { kind: "syndicate", syndicate: { marketClass: 4, treasuryGp: 1000 }, arrests: ids.map((id) => ({ id, name: `Reed ${id}`, level: 1, crime: "theft", since: 0, days: 0, lawyer: 0, bribe: 0, briber: false, modifier: 0 })) },
   });
   const sheet = await openSheet(judge, faction.uuid);
-  await tab(sheet, "hijinks");
+  await tab(sheet, "trials");
   const at = onCard(judge, label("ACKS-FACTIONS.hijinks.card.trial"));
   await at.count();
   // One caught hand stands one trial.
@@ -347,12 +348,23 @@ test("the wind's board and a day at sea's do @corpus", NEW, async ({ judge, ledg
   await walks(judge, ledger, { key: "voyages.windStrength", how: "last", press: () => press(sheet, "seaWindRoll"), reads: wind.reads });
 
   await tab(sheet, "mode");
-  const board = await opens(press(sheet, "travelEndDay"), "right");
-  await expect(board).toContainText(F("sea.day.boardTitle", { ship: ship.name }));
-  await expect(board.locator("[data-bucket]")).toHaveCount(2);
-  await shut(board);
+  const dayBoard = async (/** @type {number} */ sockets) => {
+    const board = await opens(press(sheet, "travelEndDay"), "right");
+    await expect(board).toContainText(F("sea.day.boardTitle", { ship: ship.name }));
+    await expect(board.locator("[data-bucket]")).toHaveCount(sockets);
+    await shut(board);
+  };
+  // The wind rolled above stands for its own day, whose board holds no table; the next day rolls its own.
+  await dayBoard(0);
+  await press(sheet, "travelEndDay").click();
+  await expect.poll(() => cardsHolding(judge, F("sea.day.title"))).toBeGreaterThan(0);
+  await dayBoard(2);
   // The wind's quarter is read back off the board the next press opens: it is named in the day's card by its heading.
-  const day = onCard(judge, F("sea.day.title"), (copy) => label(`ACKS-FORMATION.sea.from`, { heading: label(`ACKS-FORMATION.where.compass.${wordsOf(copy.own.data, -1)}`) }));
+  // The table's last row is the water's usual wind, a west wind here.
+  const day = onCard(judge, F("sea.day.title"), (copy) => {
+    const quarter = wordsOf(copy.own.data, -1);
+    return F(`sea.from`, { heading: F(`where.compass.${quarter === "usual" ? "w" : quarter}`) });
+  });
   await day.count();
   await walks(judge, ledger, { key: "voyages.windDirection", how: "last", press: () => press(sheet, "travelEndDay"), reads: day.reads });
 });
@@ -361,8 +373,8 @@ test("the sky is rolled on a card for the Judge alone, keeps its dice for the da
   const { player: seat } = await playerIds(judge);
   const one = await ledger.create("Actor", { name: "Moss", type: "character", ownership: { default: 0, [seat]: 3 } });
   const { uuid, sheet } = await partyOf(judge, ledger, `Reed walkers ${tagOf()}`, [one], { ownership: { default: 2 } });
-  await sheet.locator('select[name="travel.mode"]').selectOption("journey");
-  await tab(sheet, "judge");
+  await fixtures.travelMode(sheet, "journey");
+  await tab(sheet, "hand");
   const climate = sheet.locator('select[name="travel.override.climate"]');
   await climate.selectOption({ index: 1 });
   await tab(sheet, "sky");
@@ -398,7 +410,9 @@ test("the sky is rolled on a card for the Judge alone, keeps its dice for the da
   await board.locator("details > summary").click();
   await expect(board.locator("[data-bucket]")).toHaveCount(3);
   await picture(board, "sky-board-tables");
-  await board.locator('input[type="number"]').first().fill("3");
+  // One more than the climate and season give, which differs by the world's date.
+  const figure = board.locator('input[type="number"]').first();
+  await figure.fill(String(Number(await figure.inputValue()) + 1));
   const changed = await newest(() => once(board));
   await expect(changed).toContainText(label("ACKS-LIB.throwDialog.changed", { changes: "" }).trim());
 
@@ -416,7 +430,7 @@ test("the sky is rolled on a card for the Judge alone, keeps its dice for the da
   await expect(player.locator("[data-board-table]")).toHaveCount(0);
 
   const sea = await aboard(judge, ledger);
-  await tab(sea.sheet, "judge");
+  await tab(sea.sheet, "hand");
   await sea.sheet.locator('select[name="travel.override.climate"]').selectOption({ index: 1 });
   await tab(sea.sheet, "sky");
   const atSea = await newest(() => press(sea.sheet, "travelWeatherRoll").click());
@@ -440,8 +454,10 @@ test("an investment month's board does @corpus", NEW, async ({ judge, ledger }) 
   await form.locator('[name="investRisk"]').selectOption({ index: 1 });
   await form.locator('[name="investGp"]').fill("5000");
   await form.locator('footer button[data-action="ok"]').click();
+  await expect(sheet.locator('[data-venture-panel="holdings"]')).toContainText("Reed looms");
+  // A month's fortune is thrown for once a whole month has passed since the coin went in, which the next month's start may not be.
+  await advanceMonths(judge, 2);
   await expect(sheet.locator('[data-holding="fortune"]').first()).toBeVisible();
-  await advanceMonths(judge, 1);
   // Each roll fills the month's form, which is left unwritten.
   const month = judge.getByRole("dialog").filter({ hasText: M("formTitle", { name: "Reed looms" }) });
   await walks(judge, ledger, {
@@ -465,7 +481,7 @@ test("an experiment's board does, an ordinary work's has no socket, and the mish
   const more = ["necromancy", "spell"].flatMap((of) => Array.from({ length: 10 }, (_, n) => `${of}-${n + 1}`));
   const done = new Set();
   const works = [
-    ...more.map((id) => finishedWork({ ...kind, kind: id.replace(/-\d+$/u, ""), id, name: `Reed work ${id}`, more: { creature, experiment } })),
+    ...more.map((id) => finishedWork({ ...kind, kind: id.replace(/-\d+$/u, ""), id, name: `Reed work ${id}`, more: { level: 1, creature, experiment } })),
     ...ids.map((id) => finishedWork({ ...kind, id, name: `Reed bones ${id}`, more: { creature, experiment } })),
     finishedWork({ ...kind, id: "plain", name: "Reed plain bones", more: { creature } }),
   ];
@@ -476,7 +492,7 @@ test("an experiment's board does, an ordinary work's has no socket, and the mish
   const work = (/** @type {string} */ id) => sheet.locator(`[data-project-id="${id}"]`);
   const finish = (/** @type {string} */ id) => press(work(id), "finishResearchProject");
   const show = async (/** @type {string} */ id) => {
-    if (!(await finish(id).isVisible())) await work(id).click();
+    if (!(await finish(id).isVisible())) await sheet.locator(`[data-pick-project="${id}"]`).click();
   };
 
   await show("plain");
@@ -546,9 +562,11 @@ test("a critical hit's failed save reads the copy, the player's press reads the 
     await keep(kept.board);
     // The player's own board changes no table, and its press rolls on the one the Judge saved.
     const theirs = await save(player);
-    await theirs.click({ button: "right" });
-    await expect(player.locator("[data-board-table] [data-bucket]")).toHaveCount(0);
+    const own = await opens(theirs, "right");
+    await expect(own.locator('button[data-action="once"]')).toBeVisible();
+    await expect(own.locator("[data-board-table] [data-bucket]")).toHaveCount(0);
     await player.keyboard.press("Escape");
+    await expect(own).toHaveCount(0);
     const before = await cardsHolding(judge, effect);
     await theirs.click();
     await expect.poll(() => cardsHolding(judge, effect)).toBe(before + 1);

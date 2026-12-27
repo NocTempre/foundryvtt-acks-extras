@@ -243,3 +243,31 @@ export function entryCadence(layers) {
   const inside = composeZones(atOrInside(layers, entry), DELVE_ZONE_DEFAULTS);
   return { entry, only: !inside.sources.encounterEvery };
 }
+
+/**
+ * A point inside a closed ring of `[x, y, …]`: the middle of the widest stretch
+ * the ring covers on a line across it. Null for a ring that encloses nothing.
+ * @param {number[]} ring
+ * @returns {{x: number, y: number} | null}
+ */
+export function insidePoint(ring) {
+  const corners = Array.from({ length: ring.length / 2 }, (_, i) => ({ x: Number(ring[i * 2]), y: Number(ring[i * 2 + 1]) }));
+  const heights = [...new Set(corners.map(({ y }) => y))].toSorted((a, b) => a - b);
+  let best = null;
+  let widest = 0;
+  for (const [n, top] of heights.slice(0, -1).entries()) {
+    const y = (top + Number(heights[n + 1])) / 2;
+    const crossed = corners.flatMap((a, i) => {
+      const b = corners[(i + 1) % corners.length] ?? a;
+      return (a.y > y) === (b.y > y) ? [] : [a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x)];
+    }).toSorted((a, b) => a - b);
+    for (let i = 0; i + 1 < crossed.length; i += 2) {
+      const [from, to] = [Number(crossed[i]), Number(crossed[i + 1])];
+      if (to - from > widest) {
+        widest = to - from;
+        best = { x: (from + to) / 2, y };
+      }
+    }
+  }
+  return best;
+}

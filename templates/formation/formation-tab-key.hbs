@@ -1,0 +1,21 @@
+{{!-- The Key tab: what every glyph of the rails stands for. --}}
+<div class="tab acks-extras-party-sheet__panel{{#if tabs.key.active}} active{{/if}}" data-group="primary" data-tab="key">
+  {{#if formation}}
+  <section class="acks-extras-party-sheet__key" aria-label="{{frame.key.title}}">
+    <header class="acks-extras-party-sheet__key-head">
+      <p>{{frame.key.sub}}</p>
+    </header>
+    {{#each frame.key.groups}}
+    <div class="acks-extras-party-sheet__key-group" data-group-key="{{key}}">
+      <h3>{{title}}</h3>
+      <ul>
+        {{#each rows}}
+        <li><i class="{{icon}}" inert></i><b>{{short}}</b><span>{{label}}</span></li>
+        {{/each}}
+      </ul>
+    </div>
+    {{/each}}
+    <p class="acks-extras-party-sheet__key-foot">{{frame.key.foot}}</p>
+  </section>
+  {{/if}}
+</div>

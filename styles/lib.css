@@ -133,11 +133,13 @@ body.acks-lib-sheet-theme .sheet.journal-entry {
 }
 
 .acks-extras-coin-order .acks-extras-coin-order__gather {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
   gap: var(--acks-sp-2);
   width: auto;
+  max-width: 100%;
+  white-space: normal;
 }
 
 .acks-extras-coin-order__note {
@@ -843,6 +845,12 @@ body .sheet.acks.actor-v2 .encumbrance-label {
   gap: var(--acks-sp-1);
 }
 
+/* A chip in a row wraps before it widens the table past the message. */
+.acks-extras-roll-presses > .acks-extras-frame__chip {
+  margin-block-start: var(--acks-sp-1);
+  white-space: normal;
+}
+
 /* The number columns hold their own line and no more than they need; Name and
    the words share the rest. */
 .acks-extras-roll-card .acks-table td.acks-nums {
@@ -1190,14 +1198,12 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   flex: 0 0 auto;
 }
 
-/* --- The repair window: a scrolling body over a pinned footer ---
-   The body part is the scroller (it keeps its place across the re-render a
-   scan triggers); the footer never shrinks, so the fix button stays in reach. */
+/* --- The repair window: a scrolling list over a pinned footer ---
+   The list of checks is the scroller (it keeps its place across the re-render
+   a scan triggers); the footer never shrinks, so the fix button stays in reach. */
 
-.acks-extras-repair .acks-extras-repair-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden auto;
+.acks-extras-repair .acks-extras-repair-body.active,
+.acks-extras-palette .acks-extras-palette-body.active {
   padding: var(--acks-sp-3);
   font-size: var(--acks-fs-body);
 }
@@ -1292,8 +1298,23 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 .acks-extras-repair .acks-extras-repair-bar {
   display: flex;
-  justify-content: flex-end;
-  margin-bottom: var(--acks-sp-2);
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-repair .acks-extras-repair-bar button {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.acks-extras-repair .acks-extras-repair-intro {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.acks-extras-repair .acks-extras-repair-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .acks-extras-repair .acks-extras-repair-group h2 {
@@ -1569,16 +1590,54 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   margin-block: var(--acks-sp-3);
 }
 
+/* The alternatives a row holds against have no natural end, so their list scrolls alone; a ladder's rungs do the same. */
+.acks-extras-effect-branches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras-effect-branches,
+.acks-extras-rung-grid {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+/* A level value reads as one line: the kind, then its figures. */
+.acks-extras-effect-value .form-fields {
+  flex-wrap: wrap;
+  gap: var(--acks-sp-1);
+}
+
+.acks-extras-effect-value .form-fields > :is(.acks-btn-group, span) {
+  flex: 0 0 auto;
+}
+
+.acks-extras-effect-value .form-fields > :is(input, select) {
+  flex: 1 1 4em;
+  min-width: 3em;
+}
+
+.acks-extras-effect-value .form-fields > select {
+  flex-basis: 6em;
+}
+
 /* A set field: one box per member, wrapping. */
+.acks-extras-effect-editor .acks-extras-effect-set.is-whole {
+  margin: 0;
+  padding-block: var(--acks-sp-1);
+}
+
 .acks-extras-effect-picks {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--acks-sp-1) var(--acks-sp-4);
+  gap: 0 var(--acks-sp-4);
 }
 
 .acks-extras-effect-pick {
   display: inline-flex;
   align-items: center;
+  min-height: 24px;
   gap: var(--acks-sp-1);
   font-size: var(--acks-fs-label);
   white-space: nowrap;
@@ -1674,7 +1733,6 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
    spell sheet draws it under each figure. Core stretches a button, so these
    take their width back. */
 
-.acks-extras-effect-value .acks-btn-group,
 .acks-magic-lv .acks-btn-group {
   flex-wrap: wrap;
 }
@@ -1685,15 +1743,6 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 .acks-extras-rung-actions .acks-btn {
   flex: 0 0 auto;
   width: auto;
-}
-
-.acks-extras-rung-inline,
-.acks-extras-effect-value > .acks-extras-rung-ladder {
-  flex: 1 1 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-3);
-  min-width: 0;
 }
 
 .acks-extras-rung-ladder {
@@ -1762,14 +1811,6 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
    place; the footer never shrinks, so Save stays in reach. Tiles wrap, so a
    narrow window comes down to one column of them before anything clips. */
 
-.acks-extras-palette .acks-extras-palette-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden auto;
-  padding: var(--acks-sp-3);
-  font-size: var(--acks-fs-body);
-}
-
 .acks-extras-palette .acks-extras-palette-footer {
   flex: 0 0 auto;
   display: flex;
@@ -1808,7 +1849,6 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-2);
-  margin-bottom: var(--acks-sp-3);
 }
 
 .acks-extras-palette .acks-extras-palette-filter {
@@ -1825,10 +1865,21 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   font-size: var(--acks-fs-body);
 }
 
-/* The two places a tile can be dropped: on the palette, and off it. */
+/* The two places a tile can be dropped, side by side: on the palette, and off it. */
+.acks-extras-palette .acks-extras-palette-zones {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template: minmax(0, 1fr) / minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--acks-sp-3);
+  min-height: 0;
+}
+
 .acks-extras-palette .acks-extras-palette-on,
 .acks-extras-palette .acks-extras-palette-off {
-  margin-bottom: var(--acks-sp-3);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
   padding: var(--acks-sp-2);
   border: var(--acks-border-soft);
   border-radius: var(--acks-radius);
@@ -1855,8 +1906,15 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 /* The track's floor is the lesser of its own width and the window's, so the
    grid never asks for more than the window has. */
+.acks-extras-palette .acks-extras-palette-groups {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .acks-extras-palette .acks-extras-palette-tiles {
   display: grid;
+  align-content: start;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13em), 1fr));
   gap: var(--acks-sp-1);
   margin: 0;
@@ -2101,8 +2159,10 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 /* A carried item's effect rows at the end of its sheet's Details tab: a head
    with Add row, then one line per row (name, kind tag, reach and save, Edit,
-   Delete). The type rides the sheet's own size knob through the ramp steps. */
-.acks-extras-gear-rows {
+   Delete). The type rides the sheet's own size knob through the ramp steps. A
+   magic item's powers stand the same way. */
+.acks-extras-gear-rows,
+.acks-extras-item-powers {
   display: flex;
   flex-direction: column;
   margin-block-start: var(--acks-sp-4);
@@ -2276,14 +2336,59 @@ body .acks-extras-help > :is(a.button, button) {
   display: none;
 }
 
-.acks-extras-tabs-compact .acks-extras-tab-added {
+:is(.acks-extras-tabs-compact, .acks-extras-tabs-icons) .acks-extras-tab-added {
   display: inline-block;
 }
 
-.acks-extras-tabs-compact .acks-extras-tab-added + .acks-extras-tab-name {
+:is(.acks-extras-tabs-compact, .acks-extras-tabs-icons) .acks-extras-tab-added + .acks-extras-tab-name {
   margin-inline-start: var(--acks-sp-3);
 }
 
-.acks-extras-tabs-compact nav.tabs [data-action="tab"]:not(.active) .acks-extras-tab-name {
+:is(.acks-extras-tabs-compact nav.tabs, nav.acks-extras-tabs-icons) [data-action="tab"]:not(.active) .acks-extras-tab-name {
   display: none;
+}
+
+/* A page of fields, two to a row; a derived line, a socket, a level value and what is marked whole take the row. */
+.acks-extras-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--acks-sp-2) var(--acks-sp-5);
+}
+
+.acks-extras-fields > :is(.is-whole, .acks-magic-derived, .form-group:has(.acks-magic-lv, .acks-extras-pick-socket, select + input)) {
+  grid-column: 1 / -1;
+}
+
+/* One label column, whether a field takes half the row or all of it. */
+.acks-extras-fields > .form-group > label {
+  flex: 0 0 38%;
+}
+
+.acks-extras-fields > .form-group:is(.is-whole, :has(.acks-magic-lv, .acks-extras-pick-socket, select + input)) > label {
+  flex-basis: 18.5%;
+}
+
+.acks-extras-fields .form-fields > input[type="checkbox"] {
+  margin-inline: 0 auto;
+}
+
+.acks-extras-rung-inline {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--acks-sp-2);
+  min-width: 0;
+}
+
+/* The rungs take the row; their presses share the one under it. */
+.acks-extras-rung-inline > .acks-extras-rung-ladder {
+  display: contents;
+}
+
+.acks-extras-rung-inline .acks-extras-rung-grid {
+  flex: 1 1 100%;
+  max-height: 22vh;
 }

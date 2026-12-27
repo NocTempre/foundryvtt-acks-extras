@@ -20,7 +20,7 @@ import { renderRollCard } from "../../lib/roll-card.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { glyphOf, goodSocket } from "../../markets/apps/route-sockets.mjs";
 import { merchandiseCatalog, merchandiseFor } from "../../markets/engine/merchandise.mjs";
-import { markets } from "../../markets/engine/trade-routes.mjs";
+import { openMarkets } from "../../markets/engine/trade-routes.mjs";
 
 /** @typedef {import("../month.mjs").DomainActor} DomainActor */
 /** @typedef {import("../charters.mjs").Granted} Granted */
@@ -65,7 +65,7 @@ function charterRow(domain, { id, label, charter }, editable) {
  */
 export function charterView(domain, editable) {
   const charters = chartersOf(domain).map((granted) => charterRow(domain, granted, editable));
-  const seen = charters.length === 0 ? [] : markets().filter((place) => /** @type {Actor} */ (/** @type {unknown} */ (place)).testUserPermission(/** @type {never} */ (game.user), "LIMITED") && inRealm(domain, place));
+  const seen = charters.length === 0 ? [] : openMarkets().filter((place) => /** @type {Actor} */ (/** @type {unknown} */ (place)).testUserPermission(/** @type {never} */ (game.user), "LIMITED") && inRealm(domain, place));
   const vassals = /** @type {DomainActor[]} */ (/** @type {unknown} */ (seenVassalsOf(domain)));
   return {
     charters, markets: seen.map(({ uuid, name }) => ({ uuid, name })),

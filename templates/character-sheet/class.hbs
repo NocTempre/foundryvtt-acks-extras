@@ -3,12 +3,13 @@
 <div class="acks-extras-frame__stack">
   <div class="acks-extras-frame__row is-head">
     <span class="acks-extras-frame__gear-img is-big">{{#if c.img}}<img src="{{c.img}}" alt="" inert>{{else}}<i class="fa-solid fa-staff acks-extras-gi--spears" inert></i>{{/if}}</span>
+    {{#if c.raceLook}}<span class="acks-extras-source" data-race-look="{{c.raceLook.look}}" inert><i class="fa-solid {{c.raceLook.icon}}"></i></span>{{/if}}
     <span class="acks-extras-frame__row-text">
       {{#if c.bound}}
-      <a class="acks-extras-frame__row-label is-big" data-action="classOpen" data-tooltip="ACKS-CHARACTER.tip.level">{{c.className}} · {{localize "ACKS-CHARACTER.class.level" n=c.level}}{{#if c.title}} · {{c.title}}{{/if}}</a>
+      <a class="acks-extras-frame__row-label is-big" data-action="classOpen" data-tooltip="ACKS-CHARACTER.tip.level">{{c.className}} · {{#if c.raceLook}}{{c.raceLook.name}} · {{/if}}{{localize "ACKS-CHARACTER.class.level" n=c.level}}{{#if c.title}} · {{c.title}}{{/if}}</a>
       <span class="acks-extras-frame__row-line">{{localize "ACKS-CHARACTER.class.boundNote"}}</span>
       {{else}}
-      <span class="acks-extras-frame__row-label is-big" data-tooltip="ACKS-CHARACTER.tip.level">{{#if c.className}}{{c.className}}{{else}}{{localize "ACKS-CHARACTER.class.none"}}{{/if}} · {{localize "ACKS-CHARACTER.class.level" n=c.level}}</span>
+      <span class="acks-extras-frame__row-label is-big" data-tooltip="ACKS-CHARACTER.tip.level">{{#if c.className}}{{c.className}}{{else}}{{localize "ACKS-CHARACTER.class.none"}}{{/if}} · {{#if c.raceLook}}{{c.raceLook.name}} · {{/if}}{{localize "ACKS-CHARACTER.class.level" n=c.level}}</span>
       {{#if (or @root.editing c.unmade)}}<span class="acks-extras-frame__row-line">{{localize "ACKS-CHARACTER.class.unboundNote"}}</span>{{/if}}
       {{/if}}
     </span>
@@ -113,6 +114,8 @@
     {{#if c.canLevelUp}}<button type="button" class="acks-extras-frame__gold-btn" data-action="levelUp"><i class="fa-solid fa-check" inert></i>{{#if c.zero}}{{localize "ACKS-CHARACTER.class.chooseClass"}}{{else}}{{localize "ACKS-CHARACTER.class.levelUp"}}{{/if}}</button>{{/if}}
     <span class="acks-extras-frame__rule-note">{{#if c.zero}}{{localize "ACKS-CHARACTER.class.levelUpZeroNote"}}{{else}}{{localize "ACKS-CHARACTER.class.levelUpNote"}}{{/if}}</span>
   </div>
+  {{else if c.untracked}}
+  <p class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.class.untracked"}}</p>
   {{/if}}
 </div>
 {{/with}}

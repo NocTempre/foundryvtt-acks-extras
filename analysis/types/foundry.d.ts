@@ -52,6 +52,7 @@ declare module "fvtt-types/configuration" {
       acksExtrasGroupRollContext: (answer: { scene: Scene.Stored | null; context: import("../../scripts/lib/group-encounter-logic.mjs").RollContext }) => void;
       /** This module's own, `lib/status-effects.mjs`: a combatant's turn began, or ended, once per real turn. */
       "acksExtras.turnBegan": (combat: Combat.Implementation, combatantId: string, details: { round: number }) => void;
+      "acksExtras.roundEnded": (combat: Combat.Implementation, details: { round: number }) => void;
       "acksExtras.turnEnded": (combat: Combat.Implementation, combatantId: string, details: { round: number; path: TokenDocument.Implementation["movementHistory"] }) => void;
       /** This module's own, `lib/template-generate.mjs`: a template's creature is resolved and not yet written. */
       "acksExtras.templateResolved": (ctx: import("../../scripts/lib/template-generate.mjs").GenerateContext) => void;

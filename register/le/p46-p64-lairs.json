@@ -126,7 +126,7 @@
   },
   {
     "id": "le.lair64",
-    "things": [{ "kind": "floor", "holds": [{ "coin": "ep", "at": [1557, 1562] }, { "coin": "gp", "at": [1566, 1571] }, { "good": [1580, 1604], "at": [1575, 1579], "cost": { "gp": [1606, 1609] } }, { "good": [1625, 1668], "cost": { "gp": [1670, 1675] }, "weight": { "at": [1679, 1685], "unit": [1686, 1688] } }] }, { "kind": "floor", "holds": [{ "good": [1818, 1845], "at": [1814, 1817], "cost": { "gp": [1847, 1848] }, "weight": { "at": [1852, 1855], "unit": [1856, 1858] } }, { "good": [1873, 1905], "at": [1869, 1872], "cost": { "gp": [1907, 1908] }, "weight": { "at": [1912, 1915], "unit": [1916, 1918] } }] }],
+    "things": [{ "kind": "floor", "holds": [{ "coin": "ep", "at": [1557, 1562] }, { "coin": "gp", "at": [1566, 1571] }, { "good": [1580, 1604], "at": [1575, 1579], "cost": { "gp": [1606, 1609] } }, { "good": [1625, 1668], "cost": { "gp": [1670, 1675] }, "weight": { "at": [1679, 1685], "unit": [1686, 1688] } }] }, { "kind": "floor", "holds": [{ "good": [1818, 1845], "at": [1814, 1817], "cost": { "gp": [1847, 1848] }, "weight": { "at": [1852, 1855], "unit": [1856, 1858] } }, { "good": [1873, 1905], "at": [1869, 1872], "cost": { "gp": [1907, 1908] }, "weight": { "at": [1912, 1915], "unit": [1916, 1918] } }] }, {"kind": "trap", "name": [2316, 2322], "trap": {"text": [2324, 2490], "damage": [2369, 2370], "rider": [2387, 2395], "trigger": [2324, 2356]}}, {"kind": "trap", "name": [2474, 2490], "trap": {"text": [2324, 2490], "damage": [2431, 2434], "rider": [2452, 2461], "trigger": [2465, 2490]}}],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 64",
@@ -259,6 +259,7 @@
   },
   {
     "id": "le.lair71",
+    "things": [{"kind": "floor", "holds": [{"good": [178, 190], "at": [172, 177], "cost": {"gp": [722, 727]}}]}],
     "lines": {"1": {"attacks": [{"name": [52, 57], "throw": [63, 64], "dmg": [72, 75]}, {"name": [52, 57], "throw": [63, 64], "dmg": [76, 79]}, {"name": [58, 62], "throw": [63, 64], "dmg": [80, 83]}]}},
     "kind": "kind.location",
     "book": "le",
@@ -373,6 +374,7 @@
   },
   {
     "id": "le.lair77",
+    "things": [{"kind": "floor", "holds": [{"good": [309, 313], "at": [307, 308], "cost": {"gp": [375, 380]}, "weight": {"at": [387, 388], "unit": [389, 391]}}]}],
     "lines": {"0": {"attacks": [{"name": [49, 55], "throw": [56, 57], "dmg": [65, 68]}, {"name": [49, 55], "throw": [56, 57], "dmg": [69, 72]}]}},
     "kind": "kind.location",
     "book": "le",
@@ -408,6 +410,7 @@
   },
   {
     "id": "le.lair79",
+    "things": [{"kind": "trap", "name": [91, 103], "trap": {"text": [691, 766], "damage": [746, 749], "trigger": [706, 738]}}, {"kind": "trap", "name": [974, 989], "trap": {"text": [856, 1073], "damage": [1053, 1056], "rider": [1005, 1043], "trigger": [882, 906]}}],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 79",
@@ -425,6 +428,7 @@
   },
   {
     "id": "le.lair80",
+    "things": [{"kind": "floor", "hidden": true, "holds": [{"good": [234, 249], "at": [232, 233], "cost": {"gp": [822, 827]}}]}],
     "lines": {"1": {"attacks": [{"name": [63, 68], "throw": [74, 75], "dmg": [83, 86]}, {"name": [63, 68], "throw": [74, 75], "dmg": [87, 90]}, {"name": [69, 73], "throw": [74, 75], "dmg": [91, 94]}]}},
     "kind": "kind.location",
     "book": "le",

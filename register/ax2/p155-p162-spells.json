@@ -18,7 +18,101 @@
     "assists": {
       "statBeside": "Range:",
       "paraGap": 15
-    }
+    },
+    "values": [
+      {
+        "target": {
+          "model": "creature"
+        },
+        "save": {
+          "effect": "negates",
+          "kind": "save",
+          "perTarget": true
+        },
+        "onMiss": "blank",
+        "from": [
+          {
+            "into": "save.category",
+            "pattern": "saving\\s*throw\\s*versus\\s*(\\w+)"
+          }
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "key": "sleep",
+        "type": "conditionGrant",
+        "appliesTo": "target",
+        "conditions": [
+          "unconscious"
+        ],
+        "saveEffect": "negates",
+        "lasts": "duration"
+      },
+      {
+        "key": "natural",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(cannot\\s*be\\s*awoken\\s*by\\s*any[^.]*)"
+        }
+      },
+      {
+        "key": "rouse",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(dispel\\s*magic\\s*or\\s*remove\\s*curse[^;]*)"
+        }
+      },
+      {
+        "key": "odds",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(there\\s*is\\s*a\\s*\\d+\\s*%[^.]*\\w)"
+        }
+      },
+      {
+        "key": "waking",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(the\\s*spellcaster\\s*may\\s*dictate\\s*a[^.]*)"
+        }
+      },
+      {
+        "key": "possible",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(The\\s*condition\\s*must\\s*be\\s*spoken[^.]*)"
+        }
+      },
+      {
+        "key": "greater",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(slumber\\s*with\\s*an\\s*awakening\\s*condition[^.]*)"
+        }
+      },
+      {
+        "key": "reveals",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(A\\s*divination\\s*or\\s*fate\\s*spell[^(]*)"
+        }
+      }
+    ]
   },
   {
     "id": "def.spell.ax2Spell16",
@@ -38,7 +132,75 @@
     },
     "assists": {
       "statBeside": "Range:"
-    }
+    },
+    "values": [
+      {
+        "target": {
+          "model": "creature"
+        },
+        "onMiss": "blank",
+        "from": [
+          {
+            "into": "target.count",
+            "as": "perLevel",
+            "pattern": "impaling\\s*up\\s*to\\s*(one)\\s*creature\\s*per\\s*level"
+          }
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "key": "impale",
+        "type": "damage",
+        "appliesTo": "target",
+        "delivery": "missile",
+        "lasts": "instant",
+        "extraordinary": false,
+        "onMiss": "blank",
+        "from": [
+          {
+            "into": "roll",
+            "pattern": "for\\s*(\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?)\\s*points"
+          }
+        ]
+      },
+      {
+        "key": "within",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(target\\s*creatures\\s*must\\s*be\\s*within\\s*an?\\s*\\d+\\S?\\s*diameter[^,]*)"
+        }
+      },
+      {
+        "key": "choose",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(The\\s*caster\\s*may\\s*choose\\s*which[^.]*)"
+        }
+      },
+      {
+        "key": "ground",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(can\\s*only\\s*be\\s*brought\\s*forth\\s*from[^.]*)"
+        }
+      },
+      {
+        "key": "worked",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(does\\s*not\\s*function\\s*on\\s*worked[^.]*)"
+        }
+      }
+    ]
   },
   {
     "id": "def.spell.ax2Spell25",
@@ -59,7 +221,100 @@
     "assists": {
       "statBeside": "Range:",
       "paraGap": 15
-    }
+    },
+    "values": [
+      {
+        "target": {
+          "model": "creature"
+        },
+        "save": {
+          "effect": "negates",
+          "kind": "save",
+          "perTarget": true
+        },
+        "onMiss": "blank",
+        "from": [
+          {
+            "into": "save.category",
+            "pattern": "saving\\s*throw\\s*versus\\s*(\\w+)"
+          },
+          {
+            "into": "target.filters",
+            "pattern": "infect\\s*an?\\s*(\\w+)\\s*creature"
+          }
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "key": "infected",
+        "type": "conditionGrant",
+        "appliesTo": "target",
+        "conditions": [
+          "diseased"
+        ],
+        "saveEffect": "negates",
+        "lasts": "instant"
+      },
+      {
+        "key": "form",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(were\\w+)"
+        },
+        "pick": "form",
+        "each": {
+          "pattern": "\\bwere[a-z]+"
+        }
+      },
+      {
+        "key": "changes",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(will\\s*permanently\\s*transform\\s*into[^.]*)"
+        }
+      },
+      {
+        "key": "dies",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(Demi-humans\\s*and\\s*other\\s*creatures[^.]*)"
+        }
+      },
+      {
+        "key": "cure",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(the\\s*infection\\s*can\\s*be\\s*cured[^.]*)"
+        }
+      },
+      {
+        "key": "gains",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(the\\s*creature\\s*will\\s*gain\\s*the[^.]*)"
+        }
+      },
+      {
+        "key": "keeps",
+        "type": "limitation",
+        "appliesTo": "target",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(the\\s*creature\\s*will\\s*have\\s*the[^.]*)"
+        }
+      }
+    ]
   },
   {
     "id": "def.spell.ax2Spell32",
@@ -79,7 +334,75 @@
     },
     "assists": {
       "statBeside": "Range:"
-    }
+    },
+    "values": [
+      {
+        "target": {
+          "model": "object"
+        }
+      }
+    ],
+    "effects": [
+      {
+        "key": "creature",
+        "type": "summon",
+        "control": "uncontrolled",
+        "controlEnd": "stays",
+        "onMiss": "blank",
+        "from": [
+          {
+            "into": "amount",
+            "articles": true,
+            "pattern": "result\\s*is\\s*(an?)\\s*new"
+          }
+        ]
+      },
+      {
+        "key": "skeleton",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(The\\s*caster\\s*touches\\s*the\\s*skeleton[^.]*?energy)"
+        }
+      },
+      {
+        "key": "same",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(a\\s*new\\s*creature\\s*of\\s*the\\s*same[^.]*)"
+        }
+      },
+      {
+        "key": "soul",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(\\S+\\s*of\\s*the\\s*\\w+\\s*does\\s*not\\s*return\\s*the\\s*mind[^,]*)"
+        }
+      },
+      {
+        "key": "brute",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(\\bif\\b[^,.]*?on\\s*the\\s*skeleton[^.]*)"
+        }
+      },
+      {
+        "key": "never",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(The\\s*spell\\s*has\\s*no\\s*effect\\s*on[^.]*)"
+        }
+      }
+    ]
   },
   {
     "id": "def.spell.ax2Spell42",
@@ -100,6 +423,129 @@
     "assists": {
       "statBeside": "Range:",
       "paraGap": 15
-    }
+    },
+    "values": [
+      {
+        "target": {
+          "model": "special"
+        }
+      }
+    ],
+    "effects": [
+      {
+        "key": "stone",
+        "type": "createObject",
+        "appliesTo": "area",
+        "lasts": "duration"
+      },
+      {
+        "key": "volume",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(manipulate\\s*an\\s*existing\\s*volume\\s*of[^.]*)"
+        }
+      },
+      {
+        "key": "source",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(\\w+\\s*stone\\s*does\\s*not\\s*create\\s*the\\s*stone[^.]*)"
+        }
+      },
+      {
+        "key": "never",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(The\\s*spell\\s*cannot\\s*affect\\s*stone[^.]*)"
+        }
+      },
+      {
+        "key": "thin",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(The\\s*stone\\s*may\\s*not\\s*be\\s*woven[^.]*)"
+        }
+      },
+      {
+        "key": "made",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(The\\s*stone\\s*can\\s*be\\s*woven[^,]*,[^,]*)"
+        }
+      },
+      {
+        "key": "base",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(the\\s*base\\s*of\\s*the\\s*shape\\s*rests[^(]*)"
+        }
+      },
+      {
+        "key": "span",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(if\\s*the\\s*span\\s*is\\s*more\\s*than[^.]*)"
+        }
+      },
+      {
+        "key": "half",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(This\\s*requirement\\s*reduces\\s*the[^.]*)"
+        }
+      },
+      {
+        "key": "crafted",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(If\\s*the\\s*caster\\s*has\\s*appropriate[^;]*)"
+        }
+      },
+      {
+        "key": "otherwise",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(otherwise\\s*the\\s*final\\s*shape\\s*will[^.]*)"
+        }
+      },
+      {
+        "key": "building",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(\\bIf\\b[^.]*?construction\\s*project[^.]*)"
+        }
+      },
+      {
+        "key": "harmed",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(the\\s*stone\\s*is\\s*still\\s*subject[^.]*)"
+        }
+      }
+    ]
   }
 ]

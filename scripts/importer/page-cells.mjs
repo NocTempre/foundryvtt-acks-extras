@@ -8,7 +8,7 @@ import { readCell } from "../judge-screen/figures.mjs";
 
 /** @typedef {{str: string, x: number, y: number, w: number, h: number, up?: boolean}} Run one run of a page's text, `y` its baseline; `up` one printed up the page */
 /** @typedef {{text: string, x: number, y: number, from: number, to: number}} Word a word by its middle, and where it starts and ends */
-/** @typedef {{id: string, box: number[], xs: number[], ys: number[], spans?: number[][], broken?: boolean, mode?: string}} CellBlock */
+/** @typedef {{id: string, box: number[], xs: number[], ys: number[], spans?: number[][], joins?: number[][], opens?: number[][], broken?: boolean, mode?: string}} CellBlock */
 
 /** How far above its baseline a word's middle stands, as a share of its type size. */
 const MIDDLE = 0.35;
@@ -64,12 +64,13 @@ function linesOf(words) {
 }
 
 /**
- * Words as one text. A line stays a line where the page broke it by hand: the next word would have stood on it.
+ * Words as one text. A line stays a line where the page broke it by hand: the next word would have stood on it. The page map says where that is not so.
  * @param {Word[]} words
  * @param {number} wide the room between the cell's edges; endless where every printed line stays one
+ * @param {(line: number) => boolean | null} [opens] does the map say that this printed line starts anew, or goes on? null where it says neither
  * @returns {string}
  */
-function inOrder(words, wide) {
+function inOrder(words, wide, opens = () => null) {
   const lines = linesOf(words);
   return lines.map((line, i) => {
     // A mark set in another face than the word before it is a run of its own.
@@ -77,7 +78,7 @@ function inOrder(words, wide) {
     const [next] = lines[i + 1] ?? [];
     if (!next) return text;
     const used = (line.at(-1)?.to ?? 0) - (line[0]?.from ?? 0);
-    return `${text}${used + SPACE + next.to - next.from <= wide - MARGIN ? "\n" : " "}`;
+    return `${text}${opens(i + 1) ?? used + SPACE + next.to - next.from <= wide - MARGIN ? "\n" : " "}`;
   }).join("");
 }
 
@@ -98,21 +99,27 @@ export function extractPageCells(items, { spots }) {
    * @returns {Word[]}
    */
   const inside = (left, top, right, bottom) => words.filter(({ x, y }) => x >= left && x < right && y >= top && y < bottom);
-  return spots.flatMap(({ id, box, xs, ys, spans = [], broken = false, mode }) => {
+  return spots.flatMap(({ id, box, xs, ys, spans = [], joins = [], opens = [], broken = false, mode }) => {
     const how = { modifiers: mode === "mod", prices: mode === "price" };
     const [left = 0, right = 0] = [xs[0], xs.at(-1)];
     const title = inOrder(inside(Number(box[0]), Number(box[1]), Number(box[0]) + Number(box[2]), Number(ys[0])), Infinity);
+    /** @type {(row: number, col: number) => (line: number) => boolean | null} */
+    const stated = (row, col) => (line) => {
+      const isHere = (/** @type {number[]} */ at) => at[0] === row && at[1] === col && at[2] === line;
+      if (joins.some(isHere)) return false;
+      return opens.some(isHere) ? true : null;
+    };
     const rows = ys.slice(1).map((bottom, row) => {
       const key = `${id}.${row}`;
       const top = Number(ys[row]);
       const merged = spans.filter(([from = 0, , tall = 1]) => row >= from && row < from + tall);
       const line = inside(left, top, right, bottom);
-      if (merged.some(([, , , wide = 1]) => wide >= xs.length - 1)) return { key, cells: [readCell(inOrder(line, right - left), how)] };
+      if (merged.some(([, , , wide = 1]) => wide >= xs.length - 1)) return { key, cells: [readCell(inOrder(line, right - left, stated(row, 0)), how)] };
       return { key, cells: xs.slice(1).map((edge, col) => {
         const [from = row, first = col, tall = 1, wide = 1] = merged.find(([, start = 0, , across = 1]) => col >= start && col < start + across) ?? [];
         if (from !== row || first !== col) return readCell("");
         const until = xs[col + wide] ?? edge;
-        return readCell(inOrder(inside(Number(xs[col]), top, until, Number(ys[row + tall])), broken ? Infinity : until - Number(xs[col])), how);
+        return readCell(inOrder(inside(Number(xs[col]), top, until, Number(ys[row + tall])), broken ? Infinity : until - Number(xs[col]), stated(row, col)), how);
       }) };
     });
     return title ? [{ key: `${id}.title`, cells: [readCell(title)] }, ...rows] : rows;

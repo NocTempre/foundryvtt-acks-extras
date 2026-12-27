@@ -1,7 +1,7 @@
-{{!-- The Base part (`base-view.mjs`): who keeps the party's base, the stores
-      left there and who has gone back for something. A camp or a deployed
-      wagon is the same base; with none, one button sets one up. --}}
-<section class="tab acks-extras-party-sheet__panel{{#if tabs.base.active}} active{{/if}}" data-group="primary" data-tab="base" data-section="base">
+{{!-- The party's base (`base-view.mjs`): who keeps it, the stores left there
+      and who has gone back for something. A camp or a deployed wagon is the
+      same base; with none, one button sets one up. The Base page draws it, and
+      the Order page while a base stands, each in a box of its own. --}}
 {{#if base}}
   <div class="acks-extras-frame__rule">
     <b class="acks-extras-frame__rule-title">{{#if base.name}}{{localize "ACKS-FORMATION.base.titled" name=base.name}}{{else}}{{localize "ACKS-FORMATION.base.title"}}{{/if}}</b>
@@ -10,7 +10,7 @@
   </div>
   {{#if base.stands}}
   {{#if base.missing}}<p class="hint" role="status">{{localize "ACKS-FORMATION.base.missing"}}</p>{{/if}}
-  <div class="acks-extras-columns">
+  <div class="acks-extras-columns acks-extras-page__list">
   {{#each base.keepers}}
   <div class="acks-extras-frame__row">
     <button type="button" class="acks-extras-regard__face" data-action="baseOpen" data-actor-id="{{actorId}}" aria-label="{{localize 'ACKS-INFLUENCE.regard.open' name=name}}"><img src="{{img}}" alt=""></button>
@@ -68,4 +68,3 @@
   </div>
   {{/if}}
 {{/if}}
-</section>

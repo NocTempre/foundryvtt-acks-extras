@@ -18,6 +18,7 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
 import { SCALE_TEMPLATE, scaleOf } from "../../lib/scale.mjs";
 import { sceneOf } from "../../lib/scene-art.mjs";
+import { keyboardTabs } from "../../lib/tab-keys.mjs";
 import { asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
 import { docOf, makeLoc, numOrNull } from "../../lib/util.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -47,6 +48,12 @@ export const ROW_TEMPLATE = `${PARTS_FOLDER}/board-row.hbs`;
 /** The heading over a group of rows. */
 export const RULE_TEMPLATE = `${PARTS_FOLDER}/board-rule.hbs`;
 const ROWS = [ROW_TEMPLATE, RULE_TEMPLATE];
+
+/** What a week's search costs here, or what to import to know it; nothing where the market has no class. */
+const feeLine = (/** @type {BoardView} */ { fee, reach }) => {
+  if (fee) return loc("feeEach", { fee });
+  return reach.marketClass === null ? "" : loc("feeBlank");
+};
 
 /** The window over one board. */
 export class BoardWindow extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
@@ -86,8 +93,8 @@ export class BoardWindow extends RulesMixin(HandlebarsApplicationMixin(Applicati
   #place;
   /** @type {string} */
   #id;
-  /** @type {BoardView} the board as last drawn */
-  #view;
+  /** @type {BoardView | null} the board as last drawn: made by the render, which waits for the tables it reads, and never by the constructor */
+  #drawn = null;
   /** @type {number | null} */
   #clock = null;
 
@@ -99,7 +106,12 @@ export class BoardWindow extends RulesMixin(HandlebarsApplicationMixin(Applicati
     super({ id: `acks-extras-board-${place.uuid}-${id}`.replaceAll(/[^\w-]/gu, "-") });
     this.#place = place;
     this.#id = id;
-    this.#view = new BoardView(place, id);
+  }
+
+  /** @returns {BoardView} the board as last drawn, which every press and read follows */
+  get #view() {
+    if (!this.#drawn) throw new Error("the hiring board is read before its first render");
+    return this.#drawn;
   }
 
   /**
@@ -109,12 +121,12 @@ export class BoardWindow extends RulesMixin(HandlebarsApplicationMixin(Applicati
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const view = new BoardView(this.#place, this.#id);
-    this.#view = view;
+    this.#drawn = view;
     const name = loc("in", { board: boardName(view.board), place: this.#place.name });
     const hirer = /** @type {Actor.Stored | null} */ (/** @type {unknown} */ (docOf(view.board.hirerUuid)));
     return Object.assign(context, {
       tabs: this._prepareTabs("primary"), headed: { name, img: hirer?.img ?? "", icon: "fa-solid fa-clipboard-list" }, may: view.may, judge: view.judge, board: view.board,
-      fee: view.fee ? loc("feeEach", { fee: view.fee }) : "",
+      fee: feeLine(view),
       press: scaleOf({ label: loc("press"), steps: [{ value: "0", label: loc("throwsNow") }, { value: "1", label: loc("waitsMonth") }], on: view.board.waits ? "1" : "0", action: "setWaits", locked: !view.may }),
     });
   }
@@ -134,7 +146,10 @@ export class BoardWindow extends RulesMixin(HandlebarsApplicationMixin(Applicati
       mercenaries: () => ({ page: "mercenaries", ...columns(view.mercenaries()), title: loc("troops"), cite: loc("cite.troops") }),
       specialists: () => ({ page: "specialists", ...columns(view.specialists()), title: loc("tab.specialists"), cite: loc("cite.specialists") }),
     };
-    return Object.assign(context, await pages[partId]?.(), { tab: /** @type {{tabs: Record<string, object>}} */ (/** @type {unknown} */ (context)).tabs[partId] });
+    const page = await pages[partId]?.();
+    // A page with nothing on it says itself what to import.
+    const said = !view.fee && page && "none" in page && page.none ? { fee: "" } : {};
+    return Object.assign(context, page, said, { tab: /** @type {{tabs: Record<string, object>}} */ (/** @type {unknown} */ (context)).tabs[partId] });
   }
 
   /** The windows the place draws again when it changes. */
@@ -306,6 +321,16 @@ export class BoardWindow extends RulesMixin(HandlebarsApplicationMixin(Applicati
    */
   static async #dropProf(_event, target) {
     await this.#set({ profs: this.#view.board.profs.filter((prof) => prof.id !== target.dataset["prof"]) });
+  }
+
+  /**
+   * @override
+   * @param {never} context
+   * @param {never} options
+   */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    keyboardTabs(this.element);
   }
 
   /**

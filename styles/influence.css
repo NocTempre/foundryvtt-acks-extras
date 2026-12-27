@@ -47,6 +47,21 @@
   padding: 0 var(--acks-sp-2);
 }
 
+/* With the room for it, whom it is about and how stand beside the modifiers, and the roll under both. */
+.acks-influence-dialog.application { container: influence / inline-size; }
+
+@container influence (min-width: 46em) {
+  .acks-influence-dialog .influence-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-content: start;
+
+    > * { grid-column: 1; }
+    > :is(.influence-tracker, .influence-footer) { grid-column: 1 / -1; }
+    > .influence-groups { grid-area: 2 / 2 / span 3; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); align-content: start; }
+  }
+}
+
 /* Parties + attitude tracker */
 .acks-influence-dialog .influence-tracker {
   display: flex;
@@ -291,6 +306,10 @@
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-body);
 }
+
+/* The reason is words, and its own prompt has to be read whole. */
+.acks-influence-attitude-sheet .form-group > [name="system.near"] { flex: 0 1 auto; }
+.acks-influence-attitude-sheet .form-group > [name="system.nearWhy"] { flex: 1 1 13em; min-width: 0; }
 
 .acks-influence-attitude-sheet .form-group.stacked {
   flex-direction: column;

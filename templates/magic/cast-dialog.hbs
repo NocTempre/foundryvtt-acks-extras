@@ -11,8 +11,8 @@
 </span>
 {{/inline}}
 <section class="acks-extras-cast-body">
-  {{#if board}}<p class="acks-extras-cast-hint">{{localize "ACKS-MAGIC.cast.dialog.boardHint"}}</p>{{/if}}
-  {{#if asked}}<p class="acks-extras-cast-hint">{{localize "ACKS-MAGIC.cast.dialog.askedHint"}}</p>{{/if}}
+  {{#if board}}<p class="acks-extras-cast-hint">{{#if footer.keep}}{{localize "ACKS-MAGIC.cast.dialog.boardHint"}}{{else}}{{localize "ACKS-MAGIC.cast.dialog.boardHintOnce"}}{{/if}}</p>{{/if}}
+  {{#if asked}}<p class="acks-extras-cast-hint">{{#if project}}{{localize "ACKS-MAGIC.cast.dialog.askedHintProject"}}{{else}}{{localize "ACKS-MAGIC.cast.dialog.askedHint"}}{{/if}}{{#if otherForm}} {{localize "ACKS-MAGIC.cast.dialog.askedHintForm"}}{{/if}}</p>{{/if}}
   <div class="acks-extras-cast-head">
     {{#if header.portrait}}<img class="acks-extras-cast-portrait" src="{{header.portrait}}" alt="" inert>{{/if}}
     <div class="acks-extras-cast-title">
@@ -226,14 +226,14 @@
     {{#if bucket.empty}}<p class="acks-extras-cast-hint">{{localize "ACKS-MAGIC.cast.dialog.noTargets"}}</p>{{/if}}
     <ul class="acks-extras-cast-rows">
       {{#each bucket.rows}}
-      <li class="acks-extras-cast-trow{{#if off}} is-off{{/if}}{{#if far}} is-far{{/if}}" data-uuid="{{uuid}}">
+      <li class="acks-extras-cast-trow{{#if off}} is-off{{/if}}{{#if far}} is-far{{/if}}" data-uuid="{{uuid}}"{{#if allows}} data-allow{{/if}}>
         <div class="acks-extras-cast-trow__main">
           {{#if img}}<img class="acks-extras-frame__gear-img" src="{{img}}" alt="" inert>{{/if}}
           <span class="acks-extras-cast-trow__text">
             <span class="acks-extras-cast-trow__name">{{name}}</span>
             <span class="acks-extras-cast-trow__line acks-nums" data-tooltip-text="{{tip}}">{{line}}</span>
           </span>
-          {{#each chips}}<span class="acks-extras-cast-chip is-warn" data-tooltip-text="{{tip}}"><i class="fa-solid fa-triangle-exclamation" inert></i>{{text}}</span>{{/each}}
+          {{#each chips}}<span class="{{#if gold}}acks-extras-frame__chip is-gold{{else}}acks-extras-cast-chip is-warn{{/if}}" data-tooltip-text="{{tip}}">{{#unless gold}}<i class="fa-solid fa-triangle-exclamation" inert></i>{{/unless}}{{text}}</span>{{/each}}
           <button type="button" class="acks-extras-ctl" data-action="untarget" data-uuid="{{uuid}}" aria-label="{{removeLabel}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
         </div>
         {{#if pills.length}}
@@ -255,6 +255,7 @@
       <span class="acks-extras-cast-drop"><i class="fa-solid fa-bullseye-arrow acks-extras-gi--archery-target" inert></i>{{localize "ACKS-MAGIC.cast.dialog.drop"}}</span>
       <button type="button" class="acks-extras-cast-add" data-action="addMine"><i class="fa-solid fa-user-plus" inert></i>{{localize "ACKS-MAGIC.cast.dialog.addMine"}}</button>
     </div>
+    {{#if bucket.allowNote}}<p class="acks-extras-cast-hint">{{bucket.allowNote}}</p>{{/if}}
     {{#if bucket.rangeNote}}<p class="acks-extras-cast-hint">{{bucket.rangeNote}}</p>{{/if}}
   </section>
   {{/unless}}{{/unless}}

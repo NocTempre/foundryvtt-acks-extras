@@ -40,10 +40,10 @@ const { live, label, indexRows, wholeOf, openSheet, opens, tab, shut, stored, ca
 
 live(import.meta.url);
 
-const { PART, recorded, valuesOf, controlled } = fixtures.casts;
+const { PART, recorded, valuesOf, controlled, castCards } = fixtures.casts;
 const { put, target: aim, worked } = fixtures.play;
 
-/** @typedef {{type: string, key?: string, roll?: string, reversed?: boolean, healKind?: string, lasts?: string, recur?: string, unread?: string[]}} Row an effect row */
+/** @typedef {{type: string, key?: string, roll?: string, reversed?: boolean, healKind?: string, lasts?: string, recur?: string, pick?: string, pickOption?: string, note?: string, unread?: string[]}} Row an effect row */
 /** @typedef {{lists?: unknown[], ritual?: boolean, effects?: Row[]}} SpellFlag */
 /** @typedef {{name: string, _id?: string, system: {lvl?: number}, flags: {"acks-extras": {spell?: SpellFlag}}}} SpellData an imported spell's data */
 /** @typedef {{statuses?: string[], flags?: {"acks-extras"?: {spellEffect?: {spellUuid?: string}, conditionStacks?: number}}}} Effect */
@@ -124,7 +124,7 @@ const member = (/** @type {{actor: Doc, token: Doc}[]} */ made, /** @type {numbe
 /** @type {(ledger: Ledger, actor: Doc, data: object) => Promise<Doc>} */
 const give = (ledger, actor, data) => ledger.create("Item", data, { parent: actor.uuid });
 
-/** @typedef {{level?: number, at?: Doc[], pick?: [string, string], reversed?: boolean, look?: (dialog: Locator) => Promise<void>, press?: "cast" | "cancel"}} How */
+/** @typedef {{level?: number, at?: Doc[], pick?: [string, string], reversed?: boolean, look?: (dialog: Locator) => Promise<void>, press?: "cast" | "cancel", throws?: Doc[]}} How `throws` names each target the cast opens an attack window for, in turn */
 
 /** Answer an open cast window: its form, its level where it asks one, its choice and its targets. */
 async function answer(/** @type {Page} */ judge, /** @type {Locator} */ dialog, /** @type {How} */ { level = 9, at = [], pick, reversed = false, look, press = "cast" }) {
@@ -136,6 +136,12 @@ async function answer(/** @type {Page} */ judge, /** @type {Locator} */ dialog, 
     await typed.press("Tab");
   }
   if (at.length) {
+    // What the test aimed at before stands as a target of this cast too, until it is taken off.
+    const aimed = dialog.locator('[data-action="untarget"]');
+    for (let left = await aimed.count(); left > 0; left--) {
+      await aimed.first().click();
+      await expect(aimed).toHaveCount(left - 1);
+    }
     const actors = await sidebarTab(judge, "actors");
     for (const target of at) await actors.locator(`[data-entry-id="${target.id}"]`).dragTo(dialog.getByText(M("dialog.drop")));
     await expect(dialog.locator('[data-action="untarget"]')).toHaveCount(at.length);
@@ -145,24 +151,29 @@ async function answer(/** @type {Page} */ judge, /** @type {Locator} */ dialog, 
   await expect(dialog).toHaveCount(0);
 }
 
-/** The cards of a spell in the chat: the module's, which hold a table. */
-async function cardsOf(/** @type {Page} */ judge, /** @type {string} */ spell) {
-  await sidebarTab(judge, "chat");
-  return judge.locator("#chat [data-message-id]").filter({ hasText: spell }).filter({ has: judge.locator("table") });
+/** The card a cast has posted since these, held by its own id: what is posted after it never takes its place. */
+async function cardSince(/** @type {Page} */ judge, /** @type {string} */ spell, /** @type {string[]} */ before) {
+  await expect.poll(async () => (await castCards(judge)).length, { message: `the card of ${spell}` }).toBeGreaterThan(before.length);
+  const id = (await castCards(judge)).find((one) => !before.includes(one)) ?? "";
+  const card = (await sidebarTab(judge, "chat")).locator(`[data-message-id="${id}"]`);
+  await expect(card).toContainText(spell);
+  return card;
 }
 
 /** Cast a held spell through its window, opened by a right click on Cast, and answer the last card it posted. */
 async function cast(/** @type {Page} */ judge, /** @type {Doc} */ caster, /** @type {Doc} */ spell, /** @type {How} */ how = {}) {
-  const cards = await cardsOf(judge, spell.name);
-  const before = await cards.count();
+  const before = await castCards(judge);
   const sheet = await openSheet(judge, caster.uuid);
   await tab(sheet, "magic");
   const dialog = await opens(sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`).first(), "right");
   await answer(judge, dialog, how);
+  for (const target of how.throws ?? []) {
+    const asked = judge.locator(PART.attackWindow).filter({ hasText: target.name });
+    await asked.locator('button[type="submit"]').click();
+    await expect(asked).toHaveCount(0);
+  }
   await shut(sheet);
-  await sidebarTab(judge, "chat");
-  if (how.press !== "cancel") await expect.poll(() => cards.count(), { message: `the card of ${spell.name}` }).toBeGreaterThan(before);
-  return cards.last();
+  return how.press === "cancel" ? dialog : cardSince(judge, spell.name, before);
 }
 
 const actorOf = async (/** @type {Page} */ judge, /** @type {Doc} */ actor) => parseActor(await wholeOf(judge, actor.uuid));
@@ -440,7 +451,7 @@ test("Death Ward turns a death spell aside and no other @corpus", { annotation: 
   const card = await cast(judge, killer, await give(ledger, killer, castable(dismember)), { at: [warded, bare] });
   await hpIs(judge, bare).toBeLessThan(500);
   expect(await hpOf(judge, warded)).toBe(500);
-  await expect(rowFor(card, warded)).toContainText(new RegExp(label("ACKS-MAGIC.cast.detail.immune", { names: "", by: "" }).split(":", 1)[0] ?? "immune", "iu"));
+  for (const words of ["gate.immune", "state.exempt"]) await expect(rowFor(card, warded)).toContainText(M(words));
   await cast(judge, killer, await give(ledger, killer, castable(bolt)), { at: [warded] });
   await hpIs(judge, warded).toBeLessThan(500);
 });
@@ -533,6 +544,82 @@ test("Vigor's temporary hit points go with the spell, and Soul Eating slays past
     await spareIs(judge, eater).toBeGreaterThan(0);
   });
 
+test("AX2's sleep holds through harm and time until a dispelling, and its sickness takes the form picked and goes with Cure Disease @corpus",
+  { annotation: { type: "replaces", description: "hand check: AX2 pp. 155 and 157: the sleep nothing natural wakes, and the disease that changes its bearer" } }, async ({ judge, ledger }) => {
+    const tag = tagOf();
+    const [sleep, sickness, dispelling, curing] = [await imported(judge, "ax2Spell15"), await imported(judge, "ax2Spell25"), await imported(judge, "dispelMagic"), await imported(judge, "cureDisease")];
+    const { made } = await party(judge, ledger, tag, { Weaver: 50, Sleeper: 50 });
+    const [weaver, sleeper] = [member(made, 0).actor, member(made, 1).actor];
+    const [lull, infect, lift, cure] = [await give(ledger, weaver, castable(sleep)), await give(ledger, weaver, castable(sickness)), await give(ledger, weaver, castable(dispelling)), await give(ledger, weaver, castable(curing))];
+    const under = async (/** @type {string} */ status) => (await actorOf(judge, sleeper)).effects.some((e) => e.statuses?.includes(status));
+
+    await rig(judge, TOP);
+    await cast(judge, weaver, lull, { at: [sleeper] });
+    expect(await holds(judge, sleeper, lull), "a save turns the sleep aside").toBe(false);
+    await rig(judge, LOW);
+    await cast(judge, weaver, lull, { at: [sleeper] });
+    await expect.poll(() => under("unconscious")).toBe(true);
+    await setHp(judge, sleeper, 40);
+    await advanceDay(judge);
+    expect(await holds(judge, sleeper, lull), "harm and a day leave it").toBe(true);
+
+    const forms = rowsOf(sickness).filter((row) => row.pick);
+    const [first, last] = [forms[0], forms.at(-1)];
+    if (!first?.note || !last?.note) blocked("the forms the page lists");
+    const card = await cast(judge, weaver, infect, { at: [sleeper], pick: ["form", last?.pickOption ?? ""] });
+    await expect.poll(() => under("diseased")).toBe(true);
+    await expect(card).toContainText(last?.note ?? "");
+    await expect(card).not.toContainText(first?.note ?? "");
+
+    await rig(judge, TOP);
+    await cast(judge, weaver, lift, { at: [sleeper] });
+    await bears(judge, sleeper, lull).toBe(false);
+    expect(await under("diseased"), "no dispelling ends a disease").toBe(true);
+    await cast(judge, weaver, cure, { at: [sleeper] });
+    await expect.poll(() => under("diseased")).toBe(false);
+  });
+
+test("AX2's stone fangs throw at each target up to the caster's level, new flesh calls the creature dropped, and shaped stone says its limits @corpus",
+  { annotation: { type: "replaces", description: "hand check: AX2 pp. 155, 158 and 160: an attack throw a target, a creature of the Judge's own, and the stone's volume on the card" } }, async ({ judge, ledger }) => {
+    const tag = tagOf();
+    const [fangs, flesh, stone] = [await imported(judge, "ax2Spell16"), await imported(judge, "ax2Spell32"), await imported(judge, "ax2Spell42")];
+    const { scene, made } = await party(judge, ledger, tag, { Shaper: 50, Near: PLENTY, Far: PLENTY });
+    const [shaper, near, far] = [member(made, 0).actor, member(made, 1).actor, member(made, 2).actor];
+    await rig(judge, TOP);
+    await cast(judge, shaper, await give(ledger, shaper, castable(fangs)), { level: 2, at: [near, far], throws: [near, far] });
+    for (const who of [near, far]) await hpIs(judge, who).toBeLessThan(PLENTY);
+
+    const beast = await ledger.create("Actor", { name: `Test beast ${tag}`, type: "monster" });
+    const held = await give(ledger, shaper, castable(flesh));
+    const tokens = async () => parseScene(await wholeOf(judge, scene.uuid)).tokens.length;
+    const sheet = await openSheet(judge, shaper.uuid);
+    await tab(sheet, "magic");
+    const dialog = await opens(sheet.locator(`[data-item-id="${held.id}"] [data-action="spellCast"]`).first(), "right");
+    await dialog.getByText(M("dialog.summonDrop")).waitFor();
+    await answer(judge, dialog, { look: async (open) => {
+      await expect(open.locator('[data-action="cast"]')).toBeDisabled();
+      const actors = await sidebarTab(judge, "actors");
+      await actors.locator(`[data-entry-id="${beast.id}"]`).dragTo(open.getByText(M("dialog.summonDrop")));
+      await expect(open.getByText(beast.name).first()).toBeVisible();
+    } });
+    await shut(sheet);
+    const board = judge.locator("#board");
+    await expect(async () => {
+      if ((await tokens()) < 4) await board.click({ position: { x: 640, y: 420 }, force: true });
+      await expect.poll(tokens, { timeout: 4000 }).toBe(4);
+    }).toPass({ timeout: 40_000 });
+
+    const shape = await give(ledger, shaper, castable(stone));
+    const again = await openSheet(judge, shaper.uuid);
+    await tab(again, "magic");
+    await answer(judge, await opens(again.locator(`[data-item-id="${shape.id}"] [data-action="spellCast"]`).first(), "right"), {});
+    await shut(again);
+    // Nobody is aimed at, so its card holds no table of targets.
+    await sidebarTab(judge, "chat");
+    const card = judge.locator("#chat [data-message-id]").filter({ hasText: shape.name }).last();
+    for (const { note } of rowsOf(stone)) if (note) await expect(card).toContainText(note);
+  });
+
 test("Earth's Mire harms only in a ceiling, and Phoenix Aura is an aura or one burst @corpus", { annotation: { type: "replaces", description: "hand check: level 6: Earth Mire ground or ceiling; Phoenix Aura aura and explosion are a choice" } }, async ({ judge, ledger }) => {
   const tag = tagOf();
   const [mire, phoenix] = [await imported(judge, "earthsMire"), await imported(judge, "phoenixAura")];
@@ -563,8 +650,25 @@ test("Arcane Shift, Telekinesis and Teleportation throw the save of each target,
       const held = await give(ledger, mover, castable(data));
       for (const die of [LOW, TOP]) {
         await rig(judge, die);
-        const card = await cast(judge, mover, held, { at: [moved, mover] });
+        const card = await cast(judge, mover, held, { at: [moved, mover], pick: ["will", "unwilling"] });
         for (const who of [moved, mover]) await expect(card.locator("tr").filter({ hasText: who.name }).filter({ hasText: saved }), `${data.name} on ${who.name}`).toHaveCount(1);
+      }
+    }
+  });
+
+test("a spell the page lets a willing creature take without a save asks which its target is, and only the unwilling throws @corpus",
+  { annotation: { type: "replaces", description: "hand check: transmogrification: a willing creature takes Gaseous Form, Transform Other and the like with no save, an unwilling one throws" } }, async ({ judge, ledger }) => {
+    const tag = tagOf();
+    const { made } = await party(judge, ledger, tag, { Changer: 50, Changed: 50 });
+    const [changer, changed] = [member(made, 0).actor, member(made, 1).actor];
+    const saved = M("detail.save", { total: "" }).trim();
+    for (const id of ["gaseousForm", "transformOther", "teleportation", "telepathy", "quest"]) {
+      const data = await imported(judge, id);
+      const held = await give(ledger, changer, castable(data));
+      for (const [will, throws] of /** @type {[string, number][]} */ ([["unwilling", 1], ["willing", 0]])) {
+        const row = (await cast(judge, changer, held, { at: [changed], pick: ["will", will] })).locator("tr").filter({ hasText: changed.name });
+        await expect(row, `${data.name}: its target is on the card`).not.toHaveCount(0);
+        await expect(row.filter({ hasText: saved }), `${data.name}, ${will}`).toHaveCount(throws);
       }
     }
   });
@@ -581,23 +685,20 @@ async function rites(/** @type {Page} */ judge, /** @type {Ledger} */ ledger, /*
   return { place, sheet };
 }
 
-/** Take the waiting ritual's effect now, from Choose on the Research tab, through the cast window it opens. */
+/** Take the waiting ritual's effect now, from a right click on Choose on the Research tab, through the whole cast window it opens. */
 async function takeNow(/** @type {Page} */ judge, /** @type {Locator} */ sheet, /** @type {string} */ id, /** @type {Doc} */ spell, /** @type {How} */ how) {
-  const cards = await cardsOf(judge, spell.name);
-  const before = await cards.count();
+  const before = await castCards(judge);
   const waiting = sheet.locator(`${PART.waiting}[data-project-id="${id}"]`);
-  const prompt = await opens(waiting.locator('[data-action="chooseResearchPlacement"]'));
+  const prompt = await opens(waiting.locator('[data-action="chooseResearchPlacement"]'), "right");
   await prompt.locator('input[name="placement"][value="now"]').check();
   const dialog = await opens(prompt.locator('button[data-action="ok"]'));
   await answer(judge, dialog, how);
   if (how.press === "cancel") {
     await expect(waiting).toHaveCount(1);
-    return cards.last();
+    return dialog;
   }
   await expect(waiting).toHaveCount(0);
-  await sidebarTab(judge, "chat");
-  await expect.poll(() => cards.count(), { message: `the card of ${spell.name}` }).toBeGreaterThan(before);
-  return cards.last();
+  return cardSince(judge, spell.name, before);
 }
 
 /** A ritual as its caster holds it: its own level and mark kept. */
@@ -628,6 +729,24 @@ test("a finished ritual project is cast with nothing spent, brings back the dead
     expect(await slots(), "nothing of the caster's is spent").toBe(before);
     await shut(sheet);
   });
+
+test("a plain press takes a finished ritual's effect at once, on the one targeted alone", { annotation: { type: "replaces", description: "none: a plain press on Choose was pressed by no walk" } }, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const { made } = await party(judge, ledger, tag, { Hierophant: 50, Aimed: 50, Bystander: 50 });
+  const [caster, aimed, bystander] = [member(made, 0), member(made, 1), member(made, 2)];
+  const spell = await give(ledger, caster.actor, heldRite(/** @type {SpellData} */ (/** @type {unknown} */ (hurting(`Reed rite ${tag}`, 5)))));
+  const { sheet } = await rites(judge, ledger, tag, caster.actor, [{ id: "ritePlain", spell, done: true }]);
+  await aim(judge, aimed.token.id);
+  const before = await castCards(judge);
+  const waiting = sheet.locator(`${PART.waiting}[data-project-id="ritePlain"]`);
+  const prompt = await opens(waiting.locator('[data-action="chooseResearchPlacement"]'));
+  await prompt.locator('input[name="placement"][value="now"]').check();
+  await prompt.locator('button[data-action="ok"]').click();
+  const card = await cardSince(judge, spell.name, before);
+  await expect(rowFor(card, aimed.actor)).toHaveCount(1);
+  await expect(rowFor(card, bystander.actor)).toHaveCount(0);
+  await expect(waiting, "the effect is taken").toHaveCount(0);
+});
 
 test("Wish and Miracle ask for one use and do that one alone @corpus", { annotation: { type: "replaces", description: "hand check: rituals: Wish and Miracle ask for one use and do only that one" } }, async ({ judge, ledger }) => {
   test.slow();
@@ -678,13 +797,14 @@ test("Flying Fortress flies without harm, and its crash deals the fall with half
 test("a finished ritual that summons offers its creatures or asks for one @corpus",
   { annotation: { type: "replaces", description: "hand check: rituals: the palace ritual and Undead Legion offer their creatures from the Monstrous Manual; Emissary and Spawn of the Deep ask which creature" } }, async ({ judge, ledger }) => {
     const tag = tagOf();
-    const rows = await indexRows(judge, "spell", [COOKBOOK]);
+    const RITUAL = "flags.acks-extras.spell.ritual";
+    const rows = (await indexRows(judge, "spell", [RITUAL])).filter((row) => row.at[RITUAL] === true);
     /** @type {{data: SpellData, named: boolean}[]} */
     const summons = [];
     for (const { uuid } of rows) {
       const data = parseSpell(await wholeOf(judge, uuid));
       const calls = /** @type {{type: string, ref?: string}[]} */ (rowsOf(data)).filter((row) => row.type === "summon");
-      if (data.flags["acks-extras"].spell?.ritual === true && calls.length) summons.push({ data, named: calls.some((row) => row.ref) });
+      if (calls.length) summons.push({ data, named: calls.some((row) => row.ref) });
     }
     if (!summons.length) blocked("needs import: the rituals");
     const { made } = await party(judge, ledger, tag, { Caller: 50 });

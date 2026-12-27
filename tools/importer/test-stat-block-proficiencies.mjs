@@ -13,6 +13,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { bindMonster, loadCookbook } from "../../scripts/importer/importing.mjs";
+import { importUtils, serving } from "./cookbook-mock.mjs";
 import { passed as pass, test as check } from "../suite.mjs";
 
 const MODULE = "acks-extras";
@@ -32,20 +33,7 @@ const CONTENT = {
     entries: { "def.power.inventedKnack": entry("kind.power", "Invented Knack", "classPower") },
   },
 };
-const REGISTERS = { tables: {} };
-
-globalThis.foundry = {
-  utils: {
-    fetchJsonWithTimeout: async (url) => {
-      const name = String(url).split("/").pop().replace(/\.json$/, "");
-      if (name === "registers") return REGISTERS;
-      if (name === "index") return { books: [], content: Object.keys(CONTENT) };
-      if (CONTENT[name]) return structuredClone(CONTENT[name]);
-      throw new Error(`404 ${url}`);
-    },
-    deepClone: (x) => structuredClone(x),
-  },
-};
+globalThis.foundry = { utils: importUtils(serving(CONTENT, {}, { tables: {} })) };
 
 /** An ability item the library holds, as a document answers for it. */
 const heldItem = (id, name, extras) => {
@@ -166,7 +154,7 @@ check("an ability with no stored category reads as unknown, not as a proficiency
 });
 
 check("the sheet's category select offers the blank, so a save cannot stamp the first category", () => {
-  const source = fs.readFileSync(new URL("../../templates/abilities/tab-mechanics.hbs", import.meta.url), "utf8");
+  const source = fs.readFileSync(new URL("../../templates/abilities/tab-classification.hbs", import.meta.url), "utf8");
   const select = /<select name="\{\{x\}\}\.category">([\s\S]*?)<\/select>/.exec(source)?.[1] ?? "";
   assert.match(select, /selectOptions choices\.category[^}]*\bblank=/);
 });

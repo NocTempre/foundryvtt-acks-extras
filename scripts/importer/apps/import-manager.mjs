@@ -1,10 +1,10 @@
 /* global foundry, game, ui */
 /**
- * The import manager: one window for the importer's controls, in five tabs.
+ * The import manager: one window for the importer's controls, in six tabs.
  * Books — every book this build reads, whether it is open on this seat, the
  * server shelf, and the controls that connect them; the first-run walkthrough
- * heads it, the map files band (`raster-panel.mjs`) follows the books, and the
- * web posts the class variants are read from (`posts-panel.mjs`) close it. Import — the chain, in its order, run whole or one step at a time,
+ * heads it. Files — the map files band (`raster-panel.mjs`) beside the web
+ * posts the class variants are read from (`posts-panel.mjs`). Import — the chain, in its order, run whole or one step at a time,
  * and every open book repaired in place at once. Rebuild — a shelf, a book or
  * the rules tables, repaired in place. Adventures — each adventure book open
  * on this seat, and every book whose Adventure is on a shelf this seat opens,
@@ -18,7 +18,7 @@
  * every press hands off to a run that already exists and asks its own
  * questions. One window per seat, however it was opened.
  *
- * Books is the tab a seat that is not a GM sees, and Tools with the audit and
+ * Books and Files are the tabs a seat that is not a GM sees, and Tools with the audit and
  * Refresh alone: connecting a book is a per-seat act and the audit only reads
  * the seat's own open books, while every other control writes the world.
  */
@@ -123,7 +123,7 @@ export function installImportManager(h) {
 export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "acks-extras-import-manager",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-importer-manager", "acks-extras-flush", "acks-extras-win--board", "acks-extras-win--low"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-importer-manager", "acks-extras-flush", "acks-extras-win--board", "acks-extras-win--tall", "acks-extras-least--sheet"],
     window: { title: `${LANG_PREFIX}.manager.title`, icon: "fa-solid fa-sign-hanging", resizable: true },
     actions: {
       importAll: ImportManagerApp.#onImportAll,
@@ -159,20 +159,24 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     },
   };
 
-  // The tab strip and the progress strip are parts of their own, so both stay put while the body scrolls.
+  // The tab strip and the progress strip are parts of their own, so both stay put while a list in the body scrolls.
   static PARTS = {
     tabs: { template: `modules/${MODULE_ID}/templates/importer/import-manager-tabs.hbs` },
     progress: { template: `modules/${MODULE_ID}/templates/importer/import-manager-progress.hbs` },
-    body: { template: `modules/${MODULE_ID}/templates/importer/import-manager.hbs`, scrollable: [""] },
+    body: {
+      template: `modules/${MODULE_ID}/templates/importer/import-manager.hbs`,
+      scrollable: ["[data-books-list]", "[data-raster-lines]", "[data-posts-lines]", ".acks-extras-importer-manager-steps", ".acks-extras-importer-manager-adventures"],
+    },
   };
 
   static TABS = {
     primary: {
       tabs: [
         { id: "books", icon: "fa-solid fa-book" },
+        { id: "files", icon: "fa-solid fa-map" },
         { id: "import", icon: "fa-solid fa-download" },
         { id: "rebuild", icon: "fa-solid fa-rotate" },
-        { id: "adventures", icon: "fa-solid fa-dungeon" },
+        { id: "adventures", icon: "fa-solid fa-book-atlas" },
         { id: "tools", icon: "fa-solid fa-hammer" },
       ],
       initial: "books",
@@ -236,8 +240,8 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       options: (g.options ?? []).map((o) => ({ ...o, selected: o.value === pick })),
     }));
     const adventures = ready && isGM ? (await api.adventureShelf()).map((row) => this.#adventureRow(row)) : [];
-    // A seat that is not a GM sees the Books tab and the Tools tab's read-only controls.
-    const tabs = Object.fromEntries(Object.entries(this._prepareTabs("primary")).filter(([id]) => isGM || id === "books" || id === "tools"));
+    // A seat that is not a GM sees the Books and Files tabs and the Tools tab's read-only controls.
+    const tabs = Object.fromEntries(Object.entries(this._prepareTabs("primary")).filter(([id]) => isGM || id === "books" || id === "files" || id === "tools"));
     this.#panel = ready && host.booksPanel ? await host.booksPanel(this.#booksOpts) : null;
     this.#booksOpts = { firstRun: false, notice: "" };
     // Overhead token art: one Apply per installed package offering it, Restore while any monster carries the mark.
@@ -262,7 +266,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** @override */
   async _preparePartContext(partId, context, options) {
     const part = await super._preparePartContext(partId, context, options);
-    // The map files band and the posts band sit in the Books tab, after the books' own panel: the first draws from the picture-file shelf, the second from the staging store.
+    // The map files band and the posts band sit in the Files tab: the first draws from the picture-file shelf, the second from the staging store.
     // The World calendar band sits in the Tools tab, for a GM seat only.
     if (partId === "body") {
       part.rasters = part.ready ? rastersContext() : null;
@@ -712,9 +716,8 @@ export class ImportManagerMenu extends ImportManagerApp {
 
 /**
  * Open the import manager, on `tab` when given. Any seat may open it; a seat
- * that is not a GM is on the Books tab unless it asks for Tools, the only two
- * it has. A
- * second call raises the open window instead of making another. `firstRun`
+ * that is not a GM is on the Books tab unless it asks for Files or Tools, the
+ * only three it has. A second call raises the open window instead of making another. `firstRun`
  * and `notice` are the Books tab's (`booksPanel`).
  * @param {{tab?: string|null, firstRun?: boolean, notice?: string}} [opts]
  * @returns {ImportManagerApp}
@@ -724,7 +727,7 @@ export function openImportManager({ tab = null, firstRun = false, notice = "" } 
   if (!instance) instance = new ImportManagerApp();
   const app = instance;
   app.queueBooks({ firstRun, notice });
-  const on = game.user?.isGM || tab === "tools" ? tab : "books";
+  const on = game.user?.isGM || tab === "files" || tab === "tools" ? tab : "books";
   Promise.resolve(app.render(true)).then(() => {
     app.bringToFront();
     if (on) app.changeTab(on, "primary");

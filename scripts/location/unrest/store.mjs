@@ -12,7 +12,7 @@ import { FLAG_BATTLEMAP } from "../../battlemap/constants.mjs";
 import { automationOn } from "../../lib/automations.mjs";
 import { keyedLanes } from "../../lib/lanes.mjs";
 import { rowText } from "../../lib/table-walk.mjs";
-import { docOf, makeLoc } from "../../lib/util.mjs";
+import { docOf, makeLoc, wholeDoc } from "../../lib/util.mjs";
 import { secondsPerDay } from "../../lib/world-time.mjs";
 import { sceneOfLocation } from "../scene-link.mjs";
 import { LAIR } from "./fields.mjs";
@@ -86,7 +86,7 @@ export const dayOf = ({ kept: { began } }, time = nowTime()) => (began === null 
  */
 export function whoIn({ who, uuid }) {
   if (who) return who;
-  const place = /** @type {UnrestPlace | null} */ (/** @type {unknown} */ (docOf(uuid)));
+  const place = /** @type {UnrestPlace | null} */ (/** @type {unknown} */ (wholeDoc(uuid)));
   return [...(place?.system.roster ?? [])].map(({ name, quantity }) => `${name.replace(/^(?<head>[^,]+), (?<kind>.+)$/u, "$<kind> $<head>")} (${quantity})`).join(", ");
 }
 
@@ -109,7 +109,7 @@ export function placeKeeping(uuid) {
   if (!uuid || !automationOn("automateKeptEncounters")) return null;
   const table = /** @type {Partial<TableLike> | null} */ (/** @type {unknown} */ (docOf(uuid)));
   const held = /** @type {{place?: string} | undefined} */ (table?.getFlag?.(MODULE_ID, KEPT_FLAG));
-  const place = /** @type {UnrestPlace | null} */ (/** @type {unknown} */ (docOf(held?.place ?? "")));
+  const place = /** @type {UnrestPlace | null} */ (/** @type {unknown} */ (wholeDoc(held?.place ?? "")));
   return place?.system.unrest.kept.uuid === uuid ? place : null;
 }
 
@@ -204,7 +204,7 @@ export async function addRow(table) {
 }
 
 /**
- * Put a group on a place's table: on the row named, else where a newcomer goes.
+ * Put a group on a place's table: on the row named, else where a newcomer goes. A table with no row yet gets its first.
  * @param {UnrestPlace} place
  * @param {Omit<Group, "id" | "since">} group
  * @param {number | null} [from]
@@ -212,6 +212,7 @@ export async function addRow(table) {
  */
 export async function addGroup(place, group, from = null) {
   const table = keptTable(place);
+  if (table && !rowsOf(table).length) await addRow(table);
   const rows = rowsOf(table);
   const row = rows.find((one) => one.from === from) ?? rowForNew(rows);
   if (!table || !row) return null;

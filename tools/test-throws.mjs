@@ -136,18 +136,18 @@ t("a window's right click asks for the override board, and its middle click and 
 const shelf = (/** @type {string} */ documentName, /** @type {string[]} */ bad) => ({ documentName, size: 4, invalidDocumentIds: new Set(bad) });
 const [actors, items] = [shelf("Actor", ["a", "b"]), shelf("Item", [])];
 /** @type {string[]} */
-const copied = [];
+const shown = [];
 Object.assign(globalThis, {
-  window: { open: () => null },
-  ui: { notifications: { info: () => null } },
+  foundry: { applications: { api: { DialogV2: { prompt: (/** @type {{content: string}} */ { content }) => Promise.resolve(shown.push(content) && null) } } } },
+  ui: { notifications: { info: () => null, remove: () => null } },
   game: {
     actors, items, scenes: items, journal: items, messages: items, collections: [actors, items],
-    i18n: { format: (/** @type {string} */ key) => key }, clipboard: { copyPlainText: (/** @type {string} */ text) => Promise.resolve(copied.push(text)) },
+    i18n: { format: (/** @type {string} */ key) => key },
   },
 });
 await reportProblem();
 t("the problem report counts the documents Foundry refused to load", () => {
-  assert.match(copied.join(""), /documentsFoundryRefusedToLoad: 2 Actor$/mu);
+  assert.match(shown.join(""), /documentsFoundryRefusedToLoad: 2 Actor$/mu);
 });
 
 console.log(`test-throws: ${passed} checks passed.`);

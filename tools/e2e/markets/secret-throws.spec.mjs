@@ -8,7 +8,7 @@ import * as fixtures from "../fixtures.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
-/** @typedef {{ id: string, uuid: string }} Made */
+/** @typedef {{ id: string, uuid: string, name: string }} Made */
 /** @typedef {{ create: (kind: string, data: object, options?: { parent: string }) => Promise<Made>, track: (uuid: string, kind: string) => unknown }} Ledger */
 /** @typedef {{ judge: Page, player: Page, ledger: Ledger }} Seats */
 /** @typedef {{ toBe: (want: unknown) => Promise<void>, toEqual: (want: unknown) => Promise<void>, toHaveLength: (want: number) => Promise<void>, toMatchObject: (want: object) => Promise<void>, toBeGreaterThan: (want: number) => Promise<void>, toBeLessThan: (want: number) => Promise<void> }} Asked */
@@ -27,7 +27,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
  * @property {(judge: Page) => Promise<{ player: string, trusted: string }>} playerIds
  */
-const { expect, pickFrom } = fixtures;
+const { blocked, expect, pickFrom, play } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, tagOf, label, openSheet, tab, shut, opens, card, rig, sidebarTab, stored, playerIds } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -61,7 +61,7 @@ test("an official thrown for over a found treasure is the Judge's alone to see",
   const [WORTH, SHARE] = [80, 25];
   const tag = tagOf();
   const ids = await playerIds(judge);
-  const market = await ledger.create("Actor", { name: `Reed market ${tag}`, type: "acks-extras.location", system: { market: { marketLog: [] } }, ownership: { default: 2 } });
+  const market = await ledger.create("Actor", { name: `Reed market ${tag}`, type: "acks-extras.location", system: { market: { marketClassOverride: 1, marketLog: [] } }, ownership: { default: 2 } });
   const seller = await ledger.create("Actor", { name: `Wren ${tag}`, type: "character", ownership: { default: 0, [ids.player]: 3 } });
   const idol = await ledger.create("Item", { name: "Reed idol", type: "item", system: { cost: WORTH } }, { parent: seller.uuid });
   const sheet = await openSheet(judge, market.uuid);
@@ -75,6 +75,7 @@ test("an official thrown for over a found treasure is the Judge's alone to see",
   await tab(sheet, "trade");
   const trader = sheet.locator("select").filter({ has: judge.locator(`option[value="${seller.uuid}"]`) });
   if ((await trader.count()) > 0) await pickFrom(trader.first(), seller.uuid);
+  await tab(sheet, "sales");
   const win = await opens(sheet.locator(`[data-action="openSell"][data-item-id="${idol.id}"]`));
   await win.locator('input[name="found"]').check();
   await win.locator('input[name="route"][value="open"]').check();
@@ -86,6 +87,23 @@ test("an official thrown for over a found treasure is the Judge's alone to see",
   await sidebarTab(player, "chat");
   await expect(posts(player).filter({ hasText: label("ACKS-MARKETS.treasure.asksTitle") }), "no word of the official on the player's seat").toHaveCount(0);
   await expect(posts(player).filter({ hasText: label("ACKS-MARKETS.treasure.official") })).toHaveCount(0);
+});
+
+test("a sale at a market whose class nobody set is refused in words @corpus", NEW, async ({ judge, ledger }) => {
+  if (await play.printed(judge, "availability", "marketRulesProse") === null) blocked("needs import: the market rules of the Revised Rulebook");
+  const tag = tagOf();
+  const market = await ledger.create("Actor", { name: `Reed stalls ${tag}`, type: "acks-extras.location", system: { market: { marketLog: [] } } });
+  const seller = await ledger.create("Actor", { name: `Wren ${tag}`, type: "character" });
+  const idol = await ledger.create("Item", { name: "Reed idol", type: "item", system: { cost: 80 } }, { parent: seller.uuid });
+  const sheet = await openSheet(judge, market.uuid);
+  await tab(sheet, "trade");
+  const trader = sheet.locator("select").filter({ has: judge.locator(`option[value="${seller.uuid}"]`) });
+  if ((await trader.count()) > 0) await pickFrom(trader.first(), seller.uuid);
+  await tab(sheet, "sales");
+  const win = await opens(sheet.locator(`[data-action="openSell"][data-item-id="${idol.id}"]`));
+  await win.locator('footer button[type="submit"]').click();
+  await expect(play.told(judge, label("ACKS-MARKETS.trade.error.noClass", { market: market.name })).last()).toBeVisible();
+  expect(await play.countOf(judge, seller.uuid, "Reed idol"), "the idol is still the seller's").toBe(1);
 });
 
 test("a failed save against the sewers' sickness is the Judge's alone to see", NEW, async ({ judge, player, ledger }) => {

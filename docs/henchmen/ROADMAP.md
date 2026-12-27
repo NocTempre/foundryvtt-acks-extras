@@ -20,11 +20,6 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
 
 - **The `judgeAdj` stepper's bounds want a ruling** on whether they are
   printed before they move (`data/throws-data.mjs`).
-- **Utter Domination's morale base has no located value.** `moraleBase` is
-  read only from an Active Effect; the importer register carries no locator
-  for it, and the page's figure is a floor rather than a bonus, so the shape a
-  typed effect would take (an override, or an upgrade to the figure) wants a
-  ruling before the locator.
 - **A Judge cannot give a non-character employer a henchman limit.** The limit
   is the imported base plus a Charisma modifier, and a monster carries no
   Charisma score, so a monster leading henchmen has none, and the manual

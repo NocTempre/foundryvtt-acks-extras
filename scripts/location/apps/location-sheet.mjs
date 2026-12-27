@@ -59,7 +59,11 @@ import { FORAY_TAB_ACTIONS, bindForayTab, forayClock, forayCount, prepareForayTa
 import { prepareResearchTab, bindResearchTab, RESEARCH_TAB_ACTIONS } from "../../magic/research-tab.mjs";
 import { RESEARCH_PAGES } from "../../magic/research-tab-parts.mjs";
 import { prepareLibraryTab, bindLibraryTab, roomCount, LIBRARY_PAGES, LIBRARY_TAB_ACTIONS } from "../../magic/library-tab.mjs";
-import { CAROUSING_ACTIONS, bindCarousing, carousingView } from "./carousing-tab.mjs";
+import { EditModeMixin } from "../../lib/edit-mode.mjs";
+import { CAROUSING_ACTIONS, MENU_PAGES, bindMenus, menuView } from "./carousing-tab.mjs";
+import { onPickTile } from "../../lib/portrait-board.mjs";
+import { FIRE_ACTIONS, HOUSE_CONTROLS, PLACE_TABS, bindFire, fireClock, fireView, houseTab, houseTabs, loadFire } from "./fire-pages.mjs";
+import { leaderAt } from "./house.mjs";
 import { GAMES_ACTIONS, gamesView } from "./games-window.mjs";
 import { SCHOOLS_HERE_ACTIONS, bindSchoolsHere, schoolsHere } from "./schools-here.mjs";
 import { UNREST_ACTIONS, unrestView } from "./unrest-window.mjs";
@@ -72,6 +76,7 @@ import { WatchMixin } from "../../lib/watch-mixin.mjs";
 import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
 import { KEYING_ACTIONS, KEYING_TEMPLATES, bindKeyingTab, prepareKeyingTab, takeThingDrop } from "../../scene-search/keying.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { openAtTab } from "../../lib/open-at-tab.mjs";
 import { ledgerLink, onOpenLedger } from "../../lib/ledger.mjs";
 import { TabGroupsMixin } from "../../lib/tab-groups.mjs";
 import { abstractHead } from "../../lib/scene-art.mjs";
@@ -86,10 +91,10 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const loc = makeLoc(LANG_PREFIX);
 
 /** The tabs that exist only where there is a market. */
-const MARKET_TABS = ["recruitment", "offered", "special", "henchmen", "mercenaries", "specialists", "trade", "ventures", "buildings", "gmMarket", "gmPeoples", "gmSlander"];
+const MARKET_TABS = ["recruitment", "offered", "special", "henchmen", "mercenaries", "specialists", "trade", "orders", "sales", "spells", "ventures", "town", "buildings", "gmMarket", "gmPeoples", "gmSlander"];
 
-/** Controls a non-owner viewer acts through: the Trade and Ventures tabs', the Research and Libraries tabs' own and the X of a bucket row they draw (each authorizes per researcher and relays to a GM), the carousing presses (each asks a Judge's seat, which checks the carouser), the games window, whose presses do the same, the Storage tab's deposit, pay and take controls (each moves goods or coin through a relay that checks the acting character), and the candidate lists' filters and sorting. */
-const VIEWER_CONTROLS = ':is([data-tab="trade"], [data-tab="ventures"]) :is(button, select, input), [data-research-control], :is([data-tab="research"], [data-tab="library"]) [data-bucket] button, [data-tab="storage"] :is([data-action="depositHere"], [data-action="payHouse"], [data-action="retrieveAll"], [data-action="retrieveRow"], input[data-pick]), [data-candidate-filter], [data-action="influenceHere"], [data-action="carouse"], [data-action="openGames"], [data-action="sortCandidates"]';
+/** Controls a non-owner viewer acts through: the Trade, Orders, Sales, Spells and Ventures tabs', the Research and Libraries tabs' own and the X of a bucket row they draw (each authorizes per researcher and relays to a GM), the menus' and the fire's (`HOUSE_CONTROLS`), the games window, whose presses do the same, the Storage tab's deposit, pay and take controls (each moves goods or coin through a relay that checks the acting character), the candidate lists' filters and sorting, a hiring board's name, and Hire as Group, which a GM's client writes. */
+const VIEWER_CONTROLS = `:is([data-tab="trade"], [data-tab="orders"], [data-tab="sales"], [data-tab="spells"], [data-tab="ventures"]) :is(button, select, input), [data-research-control], :is([data-tab="research"], [data-tab="library"]) [data-bucket] button, [data-tab="storage"] :is([data-action="depositHere"], [data-action="payHouse"], [data-action="retrieveAll"], [data-action="retrieveRow"], input[data-pick]), [data-candidate-filter], [data-action="influenceHere"], [data-action="openGames"], [data-action="sortCandidates"], [data-action="hireGroup"], [data-action="openBoard"], ${HOUSE_CONTROLS}`;
 
 /** Whether a drawn input or select no longer holds the value it was drawn with. */
 function fieldTouched(el) {
@@ -110,7 +115,7 @@ function touchedRows(form, list, rows) {
 }
 
 /** The location sub-type's sheet: identity, nesting, contents, storage and, where there is one, the market. */
-export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ActorSheetV2))))) {
+export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ActorSheetV2)))))) {
   /** The sheet's set (`location/rule-sets.mjs`), prefetched at each render. */
   static RULE_SETS = [locationSets.sheet];
 
@@ -179,6 +184,8 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
       ...TOWN_ACTIONS,
       ...SITE_ACTIONS,
       ...CAROUSING_ACTIONS,
+      ...FIRE_ACTIONS,
+      pickTile: onPickTile,
       ...GAMES_ACTIONS,
       ...SCHOOLS_HERE_ACTIONS,
       ...UNREST_ACTIONS,
@@ -192,22 +199,23 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
   static PARTS = {
     body: {
       template: `modules/${MODULE_ID}/templates/location/location-sheet.hbs`,
-      templates: ["templates/generic/tab-navigation.hbs", `modules/${MODULE_ID}/templates/lib/row-list.hbs`, OCCUPANT_LINES_TEMPLATE, ROW_TEMPLATE, RULE_TEMPLATE, ...HIRE_PAGE_TEMPLATES, ...["pool", "carousing"].map((name) => `modules/${MODULE_ID}/templates/location/${name}.hbs`), ...KEYING_TEMPLATES],
-      scrollable: [".tab.active"],
+      templates: ["templates/generic/tab-navigation.hbs", `modules/${MODULE_ID}/templates/lib/row-list.hbs`, OCCUPANT_LINES_TEMPLATE, ROW_TEMPLATE, RULE_TEMPLATE, ...HIRE_PAGE_TEMPLATES, ...["pool", "carousing", "fire-pages", "secret-pages"].map((name) => `modules/${MODULE_ID}/templates/location/${name}.hbs`), ...KEYING_TEMPLATES],
+      scrollable: [".tab.active", ".acks-extras-page__list"],
     },
   };
 
   /** The tabs' groups down the side (lib/tab-groups.mjs). */
   static TAB_GROUPS = [
     { id: "place", icon: "fa-house", label: "ACKS-LIB.tabGroup.place", tabs: ["contents", "things", "storage", "draws"] },
-    { id: "people", icon: "fa-people-group", label: "ACKS-LIB.tabGroup.people", tabs: ["people", "factions", "carousing", "games"] },
+    { id: "people", icon: "fa-people-group", label: "ACKS-LIB.tabGroup.people", tabs: ["people", "factions", "carousing", "lodging", "fire", "blame", "rebuilding", "games"] },
+    { id: "ways", icon: "fa-stairs", label: "ACKS-LIB.tabGroup.ways", tabs: ["found"] },
     { id: "notes", icon: "fa-note-sticky", label: "ACKS-LIB.tabGroup.notes", tabs: ["notes"] },
     { id: "hire", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.hire", tabs: ["recruitment", "offered", "henchmen", "mercenaries", "specialists", "special"] },
-    { id: "trade", icon: "fa-coins", label: "ACKS-LIB.tabGroup.trade", tabs: ["trade", "ventures"] },
+    { id: "trade", icon: "fa-coins", label: "ACKS-LIB.tabGroup.trade", tabs: ["trade", "orders", "sales", "spells", "ventures"] },
     { id: "work", icon: "fa-trowel-bricks", label: "ACKS-LIB.tabGroup.work", tabs: ["works", "research", "library"] },
-    { id: "market", icon: "fa-store", label: "ACKS-LIB.tabGroup.market", tabs: ["gmMarket", "gmPeoples"] },
+    { id: "market", icon: "fa-store", label: "ACKS-LIB.tabGroup.market", tabs: ["gmMarket", "town", "gmPeoples"] },
     { id: "events", icon: "fa-flag", label: "ACKS-LIB.tabGroup.events", tabs: ["forays", "rooms", "mastery", "buildings", "sieges", "battles"] },
-    { id: "judge", icon: "fa-eye", label: "ACKS-LIB.tabGroup.judge", tabs: ["gmSettings", "gmSlander", "gmView", "gmLedger"] },
+    { id: "judge", icon: "fa-eye", label: "ACKS-LIB.tabGroup.judge", tabs: ["gmSettings", "encounters", "cause", "returns", "ways", "gmSlander", "gmView", "gmLedger"] },
   ];
 
   static TAB_PAGES = true;
@@ -221,6 +229,15 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
         { id: "people", icon: "fas fa-people-group" },
         { id: "factions", icon: "fas fa-flag" },
         { id: "carousing", icon: "fas fa-wine-glass" },
+        { id: "lodging", icon: "fas fa-bed" },
+        { id: "fire", icon: "fas fa-fire" },
+        { id: "blame", icon: "fas fa-comment-slash" },
+        { id: "rebuilding", icon: "fas fa-trowel-bricks" },
+        { id: "cause", icon: "fas fa-fire" },
+        { id: "encounters", icon: "fas fa-table-list" },
+        { id: "returns", icon: "fas fa-moon" },
+        { id: "ways", icon: "fas fa-stairs" },
+        { id: "found", icon: "fas fa-stairs" },
         { id: "games", icon: "fas fa-hand-fist" },
         { id: "notes", icon: "fas fa-note-sticky" },
         { id: "recruitment", icon: "fas fa-clipboard-list" },
@@ -230,6 +247,9 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
         { id: "mercenaries", icon: "fas fa-shield-halved" },
         { id: "specialists", icon: "fas fa-user-gear" },
         { id: "trade", icon: "fas fa-coins" },
+        { id: "orders", icon: "fas fa-receipt" },
+        { id: "sales", icon: "fas fa-hand-holding-dollar" },
+        { id: "spells", icon: "fas fa-wand-magic-sparkles" },
         { id: "ventures", icon: "fas fa-scale-balanced" },
         { id: "storage", icon: "fas fa-boxes-stacked" },
         { id: "works", icon: "fas fa-trowel-bricks" },
@@ -239,11 +259,12 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
         { id: "forays", icon: "fas fa-dungeon" },
         { id: "rooms", icon: "fas fa-door-open" },
         { id: "mastery", icon: "fas fa-hat-wizard" },
-        { id: "buildings", icon: "fas fa-city" },
+        { id: "buildings", icon: "fas fa-house-chimney" },
         { id: "sieges", icon: "fas fa-chess-rook" },
         { id: "battles", icon: "fas fa-flag" },
         { id: "gmSettings", icon: "fas fa-gears" },
         { id: "gmMarket", icon: "fas fa-store" },
+        { id: "town", icon: "fas fa-city" },
         { id: "gmPeoples", icon: "fas fa-people-roof" },
         { id: "gmSlander", icon: "fas fa-comment-slash" },
         { id: "gmView", icon: "fas fa-user-clock" },
@@ -259,6 +280,8 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     research: RESEARCH_PAGES,
     library: LIBRARY_PAGES,
     offered: OFFERED_PAGES,
+    carousingPages: MENU_PAGES,
+    lodgingPages: MENU_PAGES,
   };
 
   /** Localized label for a shared-pool segment key. */
@@ -277,7 +300,7 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     const sys = actor.system;
     const t = now();
 
-    Object.assign(context, abstractHead(actor));
+    Object.assign(context, abstractHead(actor, leaderAt(actor)));
     context.actor = actor;
     context.system = sys;
     context.isGM = game.user.isGM;
@@ -301,8 +324,8 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     if (sys.hasMarket) this.#prepareMarket(context, t);
     if (sys.hasMarket) await prepareTradeTab(this, context);
 
-    const pool = await poolView(actor);
-    Object.assign(context, { carousing: carousingView(actor), games: gamesView(actor), schools: schoolsHere(actor), unrest: unrestView(actor), pool });
+    const [pool] = await Promise.all([poolView(actor), loadFire()]);
+    Object.assign(context, { fire: fireView(this), carousing: menuView(this, "carousing"), lodging: menuView(this, "lodging"), switch: game.user.isGM ? this.editSwitch : null, games: gamesView(actor), schools: schoolsHere(actor), unrest: unrestView(actor), pool });
 
     // Tabs: labels carry live counts. The market tabs exist only where there is
     // a market, Settings only for a seat that can edit the place, and Things,
@@ -315,6 +338,7 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     await prepareForayTab(this, context);
     await prepareSites(this, context);
     this.#forayClock = forayClock(this.actor);
+    this.#fireClock = fireClock(actor);
     if (sys.hasMarket) {
       await prepareTown(this, context);
       await prepareBuildings(this, context);
@@ -326,7 +350,6 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     const tabCounts = {
       contents: context.contentRows.length,
       people: context.occupants.length,
-      carousing: context.carousing?.events.length,
       recruitment: sys.hasMarket ? searchCount(actor) : 0,
       special: (context.directedRows?.length ?? 0) + (context.specialHires?.length ?? 0),
       henchmen: context.henchmenRows?.length ?? 0,
@@ -358,11 +381,11 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
    * would render a nav bar and no body.
    */
   #prepareVisibleTabs(context) {
+    const house = houseTabs(context);
+    this.tabGroups.primary = houseTab(this.tabGroups.primary, house);
     const tabs = this._prepareTabs("primary");
-    if (!context.hasMarket) for (const id of MARKET_TABS) delete tabs[id];
+    for (const id of [...(context.hasMarket ? [] : MARKET_TABS), ...(context.spellDesk ? [] : ["spells"]), ...(game.user.isGM ? [] : ["town", "battles", "sieges"]), ...PLACE_TABS.filter((page) => !house.has(page))]) delete tabs[id];
     if (!context.canSeeStorage) delete tabs.storage;
-    if (!context.pool) delete tabs.draws;
-    if (!context.carousing) delete tabs.carousing;
     if (!context.games && !context.schools) delete tabs.games;
     if (!context.domainHere && !context.groundSocket && !context.factionsHere?.length) delete tabs.factions;
     // Settings and the market's pages write the place, so they follow ownership of it (a locked pack's
@@ -378,13 +401,12 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
       if (roomCount(this.actor) === 0) delete tabs.library;
     }
     if (!game.user.isGM) {
+      delete tabs.draws;
       delete tabs.things;
       delete tabs.forays;
       delete tabs.rooms;
       delete tabs.mastery;
       delete tabs.buildings;
-      delete tabs.battles;
-      delete tabs.sieges;
       delete tabs.gmSlander;
       delete tabs.gmView;
       delete tabs.gmLedger;
@@ -679,11 +701,13 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     // The SPECIAL bucket holds everything a viewer's directed searches reveal:
     // candidates claimed privately, those highlighted for them, and every
     // available candidate their active class/proficiency search matches. A row
-    // lands in the special bucket OR a normal one, never both.
-    const isDirectedRow = (c) => c.isPrivate || c.isHighlighted || matchesMyDirected(c);
+    // lands in the special bucket OR a normal one, never both. Troops are
+    // hired by the head and as a group, so theirs is always the Mercenaries page.
+    const isTroops = (c) => c.kind === "mercenary";
+    const isDirectedRow = (c) => !isTroops(c) && (c.isPrivate || c.isHighlighted || matchesMyDirected(c));
     context.directedRows = rows.filter(isDirectedRow);
     context.henchmenRows = rows.filter((c) => henchKinds.has(c.kind) && !isDirectedRow(c));
-    context.mercenaryRows = rows.filter((c) => c.kind === "mercenary" && !isDirectedRow(c));
+    context.mercenaryRows = rows.filter(isTroops);
     context.specialistRows = rows.filter((c) => c.kind === "specialist" && !isDirectedRow(c));
     context.candidateCount = rows.length - context.directedRows.length;
 
@@ -742,9 +766,12 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
   /** The forays' days as last drawn (`forayClock`). */
   #forayClock = "";
 
+  /** The rebuilding's days as last drawn (`fireClock`). */
+  #fireClock = "";
+
   /** @override */
   _watchList() {
-    return [["updateWorldTime", () => forayClock(this.actor) !== this.#forayClock]];
+    return [["updateWorldTime", () => forayClock(this.actor) !== this.#forayClock || fireClock(this.actor) !== this.#fireClock]];
   }
 
   /** The place the Things tab's rail keys: this sheet's own. */
@@ -752,9 +779,22 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     return this.actor;
   }
 
+  /**
+   * Only the open page of "Offered here" is drawn, so another is drawn as it is opened.
+   * @override
+   * @param {string} tab
+   * @param {string} group
+   * @param {object} [options]
+   */
+  changeTab(tab, group, options) {
+    const before = this.tabGroups[group];
+    super.changeTab(tab, group, options);
+    if (this.rendered && group === "offered" && before !== tab) void this.render({ parts: ["body"] });
+  }
+
   /** @override */
-  _onRender(context, options) {
-    super._onRender(context, options);
+  async _onRender(context, options) {
+    await super._onRender(context, options);
     keyboardTabs(this.element);
   }
 
@@ -768,7 +808,7 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
-    for (const bind of [bindTradeTab, bindResearchTab, bindLibraryTab, bindForayTab, bindBuildings, bindBattles, bindSieges, bindTown, bindSites, bindCarousing, bindPool, bindKeyingTab, bindOccupantLines, bindOffered, bindRaritySocket, bindGroundSocket, bindSlander, bindSchoolsHere]) bind(this);
+    for (const bind of [bindTradeTab, bindResearchTab, bindLibraryTab, bindForayTab, bindBuildings, bindBattles, bindSieges, bindTown, bindSites, bindMenus, bindFire, bindPool, bindKeyingTab, bindOccupantLines, bindOffered, bindRaritySocket, bindGroundSocket, bindSlander, bindSchoolsHere]) bind(this);
 
     // One core filter per candidate tab, scoped to its own tables. It holds the typed text and applies it again after a draw.
     for (const tab of element.querySelectorAll(".tab:has([data-candidate-filter])")) {
@@ -1080,10 +1120,9 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
   static async #onEnterAtGate(_event, target) {
     const uuid = target.dataset.marketUuid;
     const market = uuid ? await fromUuid(uuid).catch(() => null) : null;
-    const sheet = market?.sheet;
+    const sheet = /** @type {import("../../lib/open-at-tab.mjs").TabbedWindow & {isVisible: boolean} | null | undefined} */ (market?.sheet);
     if (!sheet?.isVisible) return;
-    await sheet.render({ force: true });
-    sheet.changeTab("ventures", "primary", { force: true });
+    await openAtTab(sheet, "ventures");
   }
 
   /** Open the Influence window for a character the viewer chooses, with this place's slander held as a row. */

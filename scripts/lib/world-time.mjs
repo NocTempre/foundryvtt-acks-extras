@@ -1099,6 +1099,20 @@ export function untilNextDawn() {
 }
 
 /**
+ * The world time of the first dawn after a moment, or a whole day after it when the clock keeps no calendar.
+ * @param {number} at  a world time, now or before
+ * @returns {number}
+ */
+export function dawnAfter(at) {
+  const reading = clockReading();
+  const next = untilNextDawn();
+  if (!reading || next === null) return at + SECONDS_PER_DAY;
+  const day = reading.hoursPerDay * reading.secondsPerHour;
+  const coming = game.time.worldTime + next;
+  return coming - Math.max(0, Math.ceil((coming - at) / day) - 1) * day;
+}
+
+/**
  * Whether the clock's step of `dt` seconds crossed a dawn, reading the clock
  * after the step, so a step that lands on the dawn crossed it. Pure, as
  * `secondsToNextDawn` is; a day's worth of step or more always crossed one.

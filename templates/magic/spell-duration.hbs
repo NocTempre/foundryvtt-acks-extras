@@ -1,0 +1,18 @@
+{{!-- How long the spell lasts, and its reversed form. --}}
+<section class="tab acks-magic-page {{tabs.duration.cssClass}}" data-tab="duration" data-group="primary">
+  <fieldset>
+    <legend>{{localize "ACKS-MAGIC.overview.duration"}}</legend>
+    <div class="acks-extras-fields">
+      {{> "modules/acks-extras/templates/magic/duration-fields.hbs" durations.main}}
+    </div>
+  </fieldset>
+
+  {{#if extras.reversible}}
+    <fieldset>
+      <legend>{{localize "ACKS-MAGIC.overview.reversedDuration"}}</legend>
+      <div class="acks-extras-fields">
+        {{> "modules/acks-extras/templates/magic/duration-fields.hbs" durations.reversed}}
+      </div>
+    </fieldset>
+  {{/if}}
+</section>

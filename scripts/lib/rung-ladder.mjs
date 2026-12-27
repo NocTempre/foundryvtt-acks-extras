@@ -391,10 +391,10 @@ export class RungDrafts {
   }
 
   /**
-   * Drop the drafts of these figures, so the next read starts again from what is stored.
-   * @param {string[]} keys
+   * Drop the drafts of these figures, so the next read starts again from what is stored; with none named, all of them.
+   * @param {string[]} [keys]
    */
-  discard(keys) {
+  discard(keys = [...this.#entries.keys()]) {
     for (const key of keys) this.#entries.delete(key);
   }
 

@@ -14,12 +14,8 @@
     "meta": {
       "group": "New Monsters"
     },
-    "assists": {
-      "columns": [
-        54,
-        324
-      ]
-    }
+    "assists": {"columns": [54, 324], "flowColumns": {"146": [36, 306]}},
+    "defenseCells": {"immunities": {"effects": [[1004, 1009], [1011, 1016], [1022, 1026]]}}
   },
   {
     "id": "ax2.khepri",
@@ -137,7 +133,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Faewyrd, Lesser",
-    "defenseCells": {"immunities":{"effects":[[3228,3233],[3235,3240]],"mundane":[3118,3123],"silver":[3108,3114]}},
+    "defenseCells": {"immunities": {"damage": [[3262, 3268]], "effects": [[3228, 3233], [3235, 3240], [3246, 3250], [3262, 3268]], "mundane": [3118, 3123], "silver": [3108, 3114]}},
     "anchor": {
       "display": "FAEWYRD"
     },
@@ -148,20 +144,14 @@
     "meta": {
       "group": "New Monsters"
     },
-    "assists": {
-      "columns": [
-        38,
-        308
-      ],
-      "variantCol": "Lesser"
-    }
+    "assists": {"columns": [38, 308], "variantCol": "Lesser", "flowColumns": {"145": [54, 324]}}
   },
   {
     "id": "ax2.faewyrdGreater",
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Faewyrd, Greater",
-    "defenseCells": {"immunities":{"effects":[[3228,3233],[3235,3240]],"mundane":[3118,3123]}},
+    "defenseCells": {"immunities": {"damage": [[3262, 3268]], "effects": [[3228, 3233], [3235, 3240], [3246, 3250], [3262, 3268]], "mundane": [3118, 3123]}},
     "anchor": {
       "display": "FAEWYRD"
     },
@@ -172,13 +162,7 @@
     "meta": {
       "group": "New Monsters"
     },
-    "assists": {
-      "columns": [
-        38,
-        308
-      ],
-      "variantCol": "Greater"
-    }
+    "assists": {"columns": [38, 308], "variantCol": "Greater", "flowColumns": {"145": [54, 324]}}
   },
   {
     "id": "ax2.flailingSpirit",
@@ -309,12 +293,7 @@
     "meta": {
       "group": "New Monsters"
     },
-    "assists": {
-      "columns": [
-        54,
-        324
-      ]
-    }
+    "assists": {"columns": [54, 324], "flowColumns": {"149": [54, 324]}}
   },
   {
     "id": "ax2.mummyBaboon",
@@ -561,7 +540,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Sarcophagal Worm",
-    "defenseCells": {"immunities":{"damage":[[1399,1405]],"effects":[[1372,1377],[1383,1387],[1399,1405]],"mundane":[1477,1482]}},
+    "defenseCells": {"immunities": {"damage": [[1449, 1455]], "effects": [[1415, 1420], [1422, 1427], [1433, 1437], [1449, 1455]], "mundane": [1527, 1532]}},
     "anchor": {
       "display": "SARCOPHAGAL WORM"
     },
@@ -573,12 +552,7 @@
       "group": "New Monsters",
       "revisedBy": "mm.sepulchralWorm"
     },
-    "assists": {
-      "columns": [
-        54,
-        324
-      ]
-    }
+    "assists": {"columns": [54, 324], "flowColumns": {"152": [44, 314]}}
   },
   {
     "id": "ax2.statueAnimatedBronze",

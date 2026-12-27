@@ -32,7 +32,7 @@ Hooks.once("init", () => {
   registerStructureDamage(writeStructureDamage);
   // What this feature will READ from the registry, declared so the import UX
   // can name what a world is missing. The values themselves never ship.
-  expectTables(TRAVEL_DOC, ["terrainMultipliers", "roads", "draftEquivalents"]);
+  expectTables(TRAVEL_DOC, ["terrainMultipliers", "roads", "roadLimits", "draftEquivalents"]);
   expectTables(ENGINE_DOC, ["artilleryRatings", "artilleryNotes", "artilleryScatter", "artilleryAim", "fireSiphon"]);
   expectTables(VOYAGES_DOC, [
     "windStrength",

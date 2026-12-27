@@ -32,6 +32,18 @@ async function front(page) {
   return top ? page.locator(`[id="${top.id}"]`) : page.locator("#sidebar");
 }
 
+/** @type {(page: Page) => Promise<Locator>} The window in front, asked for until it is the same twice: a window opens and closes in its own time, and a board that was just saved is in front until it has gone. */
+async function settled(page) {
+  let last = "";
+  await expect.poll(async () => {
+    const now = await (await front(page)).evaluateAll(([el]) => (el ? `${el.id} ${el.classList.value} ${JSON.stringify(el.getBoundingClientRect())}` : ""));
+    const same = now !== "" && now === last;
+    last = now;
+    return same;
+  }, { intervals: [500] }).toBe(true);
+  return front(page);
+}
+
 /** @type {(where: Locator, text: string) => Locator} The control that shows `text`, or names itself so where it shows a picture alone. */
 const control = (where, text) => where.locator("button, button span, a, summary, [role=tab], [data-action], .context-item, .acks-extras-frame__row-label").and(where.locator('*:not([data-action="openTabGroup"], [data-action="openTabGroup"] *)')).filter({ hasText: exactly(text) })
   .or(where.locator(["aria-label", "data-tooltip", "data-tooltip-text"].map((name) => `[${name}=${JSON.stringify(text)}], [${name}^=${JSON.stringify(`${text} — `)}], [${name}^=${JSON.stringify(`${text} · `)}]`).join(", ")));
@@ -54,6 +66,13 @@ const row = (where, text, holds) => where.locator("*").filter({ hasText: text })
 const tickTo = (on) => async (at) => {
   if ((await at.isChecked()) !== on) await at.click();
 };
+
+/** @type {(page: Page, text: string) => Promise<Locator>} The words `text` in the window in front, which is asked for again until it holds them: a dialog the step before saved is in front until it has closed. */
+async function wordsIn(page, text) {
+  const words = async () => (await front(page)).getByText(text).filter({ visible: true }).first();
+  await expect.poll(async () => (await words()).count(), { message: `nothing in the window in front shows ${text}` }).toBeGreaterThan(0);
+  return words();
+}
 
 /** @type {(at: Locator, onto: Locator) => Promise<void>} Drag with the target already in sight and the source standing still: a list that scrolls or redraws under a held pointer drops the drag. */
 async function dragOnto(at, onto) {
@@ -83,7 +102,7 @@ const tabNamed = (where, name) => where.locator('[data-action="openTabGroup"], [
 /** @type {Record<string, [(where: Locator, act: Act, page: Page) => Locator, (at: Locator, act: Act) => Promise<unknown>]>} For each form of step, what it is done to and the doing. */
 const ACTS = {
   sidebar: [(_where, { what }, page) => page.locator(`#sidebar-tabs [data-tab][aria-label=${JSON.stringify(what)}]`), async (at) => {
-    // Open already, with its list out: a wide window may lie over its button.
+    // Open already, with its list out: a press folds the list away.
     if (!await at.and(at.page().locator("#sidebar:has(#sidebar-content.expanded) .active")).count()) await at.click();
   }],
   // `Gear → Trade` is a group down the side, then its tab on top.
@@ -102,9 +121,10 @@ const ACTS = {
   enter: [(where) => where.locator("input[type=text]"), (at, { what }) => at.fill(what)],
   tick: [(where, { what }) => box(where, what, "input[type=checkbox], input[type=radio]"), tickTo(true)],
   untick: [(where, { what }) => box(where, what, "input[type=checkbox]"), tickTo(false)],
-  drag: [(inside, { what, where }, page) => (where ? page.locator("#sidebar .directory-item").filter({ hasText: exactly(what) }) : inside.getByText(what, { exact: true })), async (at, { on }) => dragOnto(at, on ? (await front(at.page())).getByText(on).filter({ visible: true }).first() : await front(at.page()))],
+  drag: [(inside, { what, where }, page) => (where ? page.locator("#sidebar .directory-item").filter({ hasText: exactly(what) }) : inside.getByText(what, { exact: true })), async (at, { on }) => dragOnto(at, on ? await wordsIn(at.page(), on) : await settled(at.page()))],
   menu: [(inside, { what, where }, page) => (where ? page.locator("#sidebar .directory-item") : inside.locator("*")).filter({ hasText: exactly(what) }).or(control(inside, what)), (at) => at.click({ button: "right" })],
-  see: [(where, { what }) => where.getByText(what), (at) => expect(at).toBeVisible()],
+  // Words typed in a field are seen as any others are.
+  see: [(where, { what }) => where.getByText(what).or(where.locator(`input:not([type=checkbox], [type=radio], [type=hidden])[value=${JSON.stringify(what)}]`)), (at) => expect(at).toBeVisible()],
   // A tooltip opens a moment after the pointer rests, and says why the picture is taken.
   point: [(where, { what }) => control(where, what).or(field(where, what)).or(figure(where, what)), (at) => at.hover().then(() => expect(at.page().locator("#tooltip")).toBeVisible())],
   chat: [(_where, { what }, page) => page.locator("#chat, #chat-notifications").getByText(what), (at) => expect(at).toBeVisible()],
@@ -131,15 +151,7 @@ async function pictured(page, act) {
   }
   if (act?.does === "map") await floated(page);
   if (act?.does === "map") return page.locator("#board");
-  // A window opens and closes in its own time, so the front one is asked for until it is the same twice.
-  let last = "";
-  await expect.poll(async () => {
-    const now = await (await front(page)).evaluate((el) => `${el.id} ${el.classList.value} ${JSON.stringify(el.getBoundingClientRect())}`);
-    const same = now === last;
-    last = now;
-    return same;
-  }, { intervals: [500] }).toBe(true);
-  return front(page);
+  return settled(page);
 }
 
 /** @type {(page: Page, name: string) => Promise<boolean>} Whether a token of this name is seen, the view brought close over it where one is, as a wheel and a drag of the map do. */
@@ -181,7 +193,9 @@ async function doAct(page, act, from) {
   // A large list or a filled window takes its time to draw, and a step after `You see` counts on it.
   await expect.poll(async () => (await here()).count(), { message: "nothing in the window in front is named so", timeout: act.does === "see" ? 60_000 : 15_000 }).toBeGreaterThan(0);
   const inside = await page.locator("dialog[open]").evaluateAll((all) => all.at(-1)?.id ?? "");
-  await go(await here(), act);
+  // A dialog the step before saved may hold the same words until it closes, so what is seen is asked for where it stands then.
+  if (act.does === "see") await expect(async () => go(await settled(page).then(here), act)).toPass({ timeout: 60_000 });
+  else await go(await here(), act);
   if (act.does === "chat" && from) await expect(page.locator(`dialog[open][id="${from}"]`)).toHaveCount(0);
   return inside || from;
 }

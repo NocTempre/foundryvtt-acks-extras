@@ -16,41 +16,30 @@
  * Run: node tools/test-trapbreak-app.mjs
  */
 import assert from "node:assert/strict";
-import { trapDocuments } from "./foundry-mock.mjs";
+import { stage, trapDocuments } from "./foundry-mock.mjs";
 import { mockRegion, rect, standOnRegions } from "./region-fixture.mjs";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 
 /* --- stand-ins -------------------------------------------------------------- */
 class Stub {
   constructor(options = {}) { this.options = options; }
 }
-globalThis.foundry = {
+stage({ foundry: {
   ...trapDocuments,
-  utils: {
-    deepClone: (v) => JSON.parse(JSON.stringify(v)),
-    randomID: () => "id",
-    escapeHTML: (s) => String(s),
-    debounce: (fn) => fn,
-    expandObject: (o) => o,
-  },
-  applications: {
-    api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: { wait: async () => false } },
-    sheets: { ItemSheetV2: class {} },
-    handlebars: {},
-  },
-};
+  utils: { randomID: () => "id", debounce: (fn) => fn, expandObject: (o) => o },
+  applications: { api: { ApplicationV2: Stub, DialogV2: { wait: async () => false } } },
+} });
 const judge = { id: "judge", isGM: true, active: true, hasPermission: () => true };
 const player = { id: "player", name: "Pat", isGM: false, active: true, query: async () => false };
-globalThis.game = {
-  i18n: { localize: (key) => key, format: (key, data = {}) => (Object.keys(data).length ? `${key} ${JSON.stringify(data)}` : key), has: () => true },
+stage({ game: {
+  i18n: { format: (key, data = {}) => (Object.keys(data).length ? `${key} ${JSON.stringify(data)}` : key), has: () => true },
   user: judge,
   users: Object.assign([judge], { get: (id) => ({ judge, player })[id], activeGM: judge }),
   scenes: new Map(),
   settings: { get: (module, key) => (key === "exploding20s" ? false : { F: formation }) },
-};
-globalThis.ui = { notifications: { warn() {}, info() {} } };
+} });
 globalThis.CONFIG = { RegionBehavior: { dataModels: {}, typeIcons: {} } };
-globalThis.Hooks = { on: () => 1, once() {}, off() {}, call() {}, callAll() {} };
+stage({ Hooks: { on: () => 1 } });
 globalThis.Roll = class {
   constructor(formula) { this.formula = formula; }
   async evaluate() { this.total = 20; this.dice = [{ results: [{ result: 15 }] }]; return this; }
@@ -184,16 +173,13 @@ await ok("the reach is blank with the page alone until imported", async () => {
 
 await ok("a trap thing lists by its place's name, a wall by its kind", async () => {
   reset();
-  scene.walls = [{ uuid: "Scene.S1.Wall.w1", id: "w1", parent: scene, c: [50, 50, 50, 60], flags: { "acks-extras": { trap: { trapUuid: "Item.trap", state: "armed", known: false } } } }];
-  try {
+  await holding(scene, { walls: [{ uuid: "Scene.S1.Wall.w1", id: "w1", parent: scene, c: [50, 50, 50, 60], flags: { "acks-extras": { trap: { trapUuid: "Item.trap", state: "armed", known: false } } } }] }, async () => {
     const { ctx } = await ctxOf("Alder");
     assert.equal(ctx.targets.length, 2);
     const wall = ctx.targets.find((t) => t.label.includes("targetWall"));
     assert.ok(wall, JSON.stringify(ctx.targets));
     assert.match(ctx.targets.find((t) => !t.label.includes("targetWall")).label, /targetThing.*Guard room/);
-  } finally {
-    scene.walls = [];
-  }
+  });
 });
 
 console.log(`\n${passed} passed`);

@@ -26,6 +26,7 @@
  * - `stores(ctx, answer)`: whether the answer puts the spell away instead of
  *   casting it. Such a cast asks for no target, creature or door, and ends at `perform`.
  * - `lost(ctx, declaration)` and `revert(ctx, undo)`.
+ * - `ready()`: awaited before the cast reads anything: loads the tables the other members read synchronously.
  * - `buckets(ctx, answer)`: `[{key, policy, initial}]`, the inventory buckets the cast
  *   asks for; the answer carries them as `buckets`. `initial` is the list a bucket
  *   opens holding (`[{uuid, qty?, fit?}]`) until the seat changes it. A `policy`
@@ -56,7 +57,7 @@ import { traditionOfItem } from "./cast-capacity.mjs";
 import { usableSpecs, coerceData } from "../lib/field-spec.mjs";
 
 /** The members a procedure may carry. */
-export const PROCEDURE_MEMBERS = Object.freeze(["fields", "band", "verdicts", "castingTime", "perform", "stores", "lost", "revert", "buckets"]);
+export const PROCEDURE_MEMBERS = Object.freeze(["fields", "band", "verdicts", "castingTime", "perform", "stores", "lost", "revert", "buckets", "ready"]);
 
 /** The answer's reserved key for the inventory buckets; no field spec and no control named `procedure.<key>` may take it. */
 export const BUCKETS_KEY = "buckets";
@@ -115,6 +116,18 @@ export function registerCastProcedure(kind, procedure) {
 
 /** The procedure registered for a kind, or null. */
 export const procedureOfKind = (kind) => registry.get(String(kind ?? "")) ?? null;
+
+/**
+ * Resolves once every procedure a class casts through holds what its synchronous members read.
+ * @param {{system?: {casting?: {kind?: string}[]}} | null | undefined} classItem
+ * @returns {Promise<void>}
+ */
+export async function proceduresReady(classItem) {
+  await Promise.all((classItem?.system?.casting ?? []).flatMap((row) => {
+    const own = /** @type {{ready?: () => Promise<void>} | null} */ (procedureOfKind(row.kind));
+    return own?.ready ? [own.ready()] : [];
+  }));
+}
 
 /**
  * The procedure a cast runs: the one registered for its tradition's kind, or

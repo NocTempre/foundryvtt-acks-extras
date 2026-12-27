@@ -18,11 +18,11 @@ stands on its sheet as the items themselves. A name opens its item, the cross
 takes it off the list, and the list button offers what fits. An item dropped from
 the Items sidebar or a compendium is added. A dashed row is a printed name your
 library does not hold, and an item dropped on it takes its place. A drop a list does not
-take says what it does take. The **Combat** tab, under **Overview**, states the class's combat training.
+take says what it does take. The **Combat** tab, under **Class**, states the class's combat training.
 
 On a class's sheet:
 
-1. Open the **Overview → Combat** tab. Type `all` under **Weapons**. You see **Combat training**.
+1. Open the **Class → Combat** tab. Type `all` under **Weapons**. You see **Combat training**.
 
    ![](../releases/v2026.11.14/classes-sheet.png)
 
@@ -216,7 +216,7 @@ nothing, and a chat card lists the results.
 
 Casters on the system's sheet get a slot strip per tradition under the class
 field: a pip spends, a spent pip refunds, and the bed icon rests, restoring every
-spent slot, point and spell count once a day. A second press the same day is
+spent slot, point and spell count once in any 24 hours (RR 179). A second press within them is
 refused to a Player and passes, with a warning, for a Judge. The icon's tooltip says
 by what and when it last rested, and a class with two traditions shows its arcane
 and divine pools side by side. A journey day closed

@@ -113,7 +113,7 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     // intrinsic width. The frame's root class draws the band in the window
     // header; the card's own class narrows the frame's floor
     // (styles/lib-follower-card.css).
-    classes: ["acks-ui", "acks", "acks-extras", "acks-lib-follower-card-sheet", "acks-extras-scroll", FRAME_CLASS, "acks-extras-win--board"],
+    classes: ["acks-ui", "acks", "acks-extras", "acks-lib-follower-card-sheet", "acks-extras-scroll", FRAME_CLASS, "acks-extras-win--board", "acks-extras-least--page"],
     // Size to content (grow with the card), not a fixed height that leaves an
     // empty window-content bar below a short card. The card part scrolls if it
     // outgrows the viewport.

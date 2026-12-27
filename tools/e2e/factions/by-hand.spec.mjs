@@ -8,11 +8,11 @@ import * as fixtures from "../fixtures.mjs";
 
 /** @typedef {{ id: string, uuid: string, name: string }} Made */
 /** @typedef {{ create: (kind: string, data: object) => Promise<Made>, track: (uuid: string, kind: string) => unknown }} Ledger */
-/** @typedef {{ judge: import("@playwright/test").Page, ledger: Ledger }} Seats */
+/** @typedef {{ judge: import("@playwright/test").Page, player: import("@playwright/test").Page, ledger: Ledger }} Seats */
 
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, buildByHand, countEffort, effortOf, systemOf } = /** @type {{ live: (url: string) => void } & typeof import("../by-hand.mjs")} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, openSheet, tab, shut, shelfOf, dropShelf, onlyListed, importEntry, buildByHand, countEffort, effortOf, systemOf, label, opens, stored, pickFrom } = /** @type {{ live: (url: string) => void } & typeof import("../by-hand.mjs") & typeof import("../helpers.mjs") & typeof import("../places.mjs") & typeof import("../clients.mjs")} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -53,4 +53,70 @@ test("a faction built by hand equals a filled one, and its effort is counted", {
   const effort = await effortOf(judge);
   testInfo.annotations.push({ type: "effort", description: Object.entries(effort).map(([what, n]) => `${what} ${n}`).join(", ") });
   expect(await systemOf(judge, uuid)).toEqual(want);
+});
+
+test("a faction brought in from a compendium opens while its seat still lies there", { annotation: { type: "replaces", description: "opening a faction whose seat is in a compendium" } }, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const [hall, guild] = [`Shelf hall ${tag}`, `Shelf guild ${tag}`];
+  const { pack, uuids: [seat = ""] } = await shelfOf(judge, `Test shelf ${tag}`, [
+    () => ({ name: hall, type: "acks-extras.location" }),
+    ([seatUuid]) => ({ name: guild, type: "acks-extras.faction", system: { kind: "syndicate", seatUuid } }),
+  ]);
+  try {
+    const uuid = await importEntry(judge, pack, guild);
+    ledger.track(uuid, "Actor");
+    expect(await onlyListed(judge, seat), "the seat was not loaded with it").toBe(true);
+    const sheet = await openSheet(judge, uuid);
+    await expect(sheet).toContainText(guild);
+    await tab(sheet, "ground");
+    await expect(sheet.locator('[data-drop-zone="seat"]')).toContainText(hall);
+    // Each page is drawn anew as it is turned to.
+    for (const page of ["members", "relations", "overview"]) await tab(sheet, page);
+    await shut(sheet);
+  } finally {
+    await dropShelf(judge, pack);
+  }
+});
+
+test("a faction whose staff draws no wage keeps its wage button, grey, and a Judge's right click still pays", { annotation: { type: "replaces", description: "paying a faction with no wage on any post" } }, async ({ judge, player, ledger }) => {
+  const { uuid } = await ledger.create("Actor", { name: `Test lamps ${tagOf()}`, type: "acks-extras.faction", ownership: { default: 3 }, system: { kind: "syndicate", syndicate: { treasuryGp: 100 }, posts: [{ id: "testpost00000001", name: "Watch", need: 2, wage: null }] } });
+  const [win, theirs] = await Promise.all([judge, player].map((page) => openSheet(page, uuid)));
+  if (!win || !theirs) throw new Error("no sheet opened");
+  await Promise.all([win, theirs].map((sheet) => tab(sheet, "money")));
+  const pay = win.locator('[data-action="payWages"]');
+  const held = theirs.locator('[data-action="payWages"]');
+  await expect(held).toBeDisabled();
+  await expect(held).toHaveAttribute("data-tooltip-text", label("ACKS-FACTIONS.money.noCost"));
+  await expect(pay).toHaveClass(/is-locked/u);
+  await expect(pay).toHaveAttribute("data-tooltip-text", label("ACKS-FACTIONS.money.noCostJudge"));
+  // A plain press does nothing: the ledger holds the right click's row alone.
+  await pay.click();
+  const bill = await opens(pay, "right");
+  await expect(bill.locator('[name="months"]')).toHaveValue("0");
+  await bill.locator('[name="gp"]').fill("30");
+  await bill.locator('button[data-action="once"]').click();
+  await stored(judge, uuid, "system.syndicate.treasuryGp").toBe(70);
+  await expect(win.locator("[data-money]")).toHaveCount(1);
+  await expect(pay).toHaveClass(/is-locked/u);
+});
+
+test("what a faction is given from a list is chosen first: the list opens empty, and Add waits for it", { annotation: { type: "replaces", description: "adding from a list that opened on its first entry" } }, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const [, second] = [await ledger.create("Actor", { name: `Test first ${tag}`, type: "acks-extras.faction" }), await ledger.create("Actor", { name: `Test second ${tag}`, type: "acks-extras.faction" })];
+  const { uuid } = await ledger.create("Actor", { name: `Test lamps ${tag}`, type: "acks-extras.faction", system: { kind: "syndicate" } });
+  const sheet = await openSheet(judge, uuid);
+  await tab(sheet, "relations");
+  const add = sheet.locator('[data-action="addRelation"]');
+  const list = sheet.locator('[data-pick="relationPick"]');
+  await expect(list).toHaveValue("");
+  await expect(add).toBeDisabled();
+  await expect(add).toHaveAttribute("data-tooltip-text", label("ACKS-LIB.bucket.pickFirst"));
+  await pickFrom(list, second.uuid);
+  await expect(add).toBeEnabled();
+  await add.click();
+  await stored(judge, uuid, "system.relations").toHaveLength(1);
+  await stored(judge, uuid, "system.relations.0.uuid").toBe(second.uuid);
+  // Added, it is empty again.
+  await expect(list).toHaveValue("");
+  await expect(add).toBeDisabled();
 });

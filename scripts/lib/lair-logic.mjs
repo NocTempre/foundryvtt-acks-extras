@@ -70,15 +70,26 @@ export function isLairRow(place, row) {
 }
 
 /**
+ * The mark a row hands to the rows that take its place: true for the lair's residents, else as it is marked, null for unmarked.
+ * @param {unknown} place
+ * @param {unknown} row
+ * @returns {boolean | null}
+ */
+export function lairOfRow(place, row) {
+  const { lair } = /** @type {{lair?: boolean | null}} */ (row);
+  return isLairRow(place, row) || (lair ?? null);
+}
+
+/**
  * What a lair's monster allows on one encounter line: a lair rolls only where
  * its imported in-lair side gives a number of bodies.
- * @param {{type?: string}|null} monster the library actor, or null where it is not imported
+ * @param {{type?: string | null | undefined}|null} monster the library actor itself, whose flags hold its encounter lines, or null where it is not imported
  * @param {"dungeon"|"wilderness"} context
  * @returns {{ok: true, formula: string, noun: string}|{ok: false, reason: string, count?: string, unit?: string}}
  */
 export function planLair(monster, context) {
   if (!monster) return { ok: false, reason: NOT_IMPORTED };
-  if (!isCreatureStack({ template: { type: monster.type } })) return { ok: false, reason: "template" };
+  if (!isCreatureStack({ template: { type: monster.type ?? "" } })) return { ok: false, reason: "template" };
   const plan = planStack({ size: { current: 0 } }, monster, { context, state: "lair" });
   if (plan.kind === ROLL_KIND.roll) return { ok: true, formula: plan.formula, noun: plan.noun };
   return { ok: false, reason: plan.kind === ROLL_KIND.units ? "units" : "none", count: plan.count, unit: plan.unit };

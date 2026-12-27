@@ -11,7 +11,8 @@
  * seats' trackers then agree is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
-import { passed, testAsync as test } from "./suite.mjs";
+import { holding, passed, testAsync as test } from "./suite.mjs";
+import { stage } from "./foundry-mock.mjs";
 import { allowedCleaves, chargeAfterCleave, countNow, felledBy, impactDice, isStraight } from "../scripts/equipment/cleave-logic.mjs";
 
 const GM = { id: "gm", isGM: true };
@@ -61,15 +62,9 @@ class Combat {
 }
 
 const combats = new Map();
-globalThis.Hooks = { on() {}, off() {}, once() {}, call() {}, callAll() {} };
-globalThis.ui = { notifications: { warn: (text) => warnings.push(text), info() {}, error() {} } };
+stage({ ui: { notifications: { warn: (text) => warnings.push(text) } } });
 globalThis.CONFIG = { Combat: { documentClass: Combat }, queries: {} };
-globalThis.game = {
-  user: GM,
-  users: { get: (id) => USERS.find((u) => u.id === id) ?? null, activeGM: GM },
-  combats,
-  i18n: { localize: (key) => key },
-};
+stage({ game: { user: GM, users: { get: (id) => USERS.find((u) => u.id === id) ?? null, activeGM: GM }, combats } });
 
 const { installCombatRoundPatch, roundRefusal, NEXT_ROUND_HANDLER } = await import("../scripts/lib/patches/combat-round.mjs");
 installCombatRoundPatch();
@@ -77,15 +72,10 @@ installCombatRoundPatch();
 // User#query as the server runs it: on the GM's seat, with the sender attested.
 PLAYER.hasPermission = () => true;
 GM.active = true;
-GM.query = async (name, data) => {
+GM.query = (name, data) => {
   const seat = game.user;
   relayed.push({ name, payload: structuredClone(data.payload) });
-  game.user = GM;
-  try {
-    return await CONFIG.queries[name](structuredClone(data), { user: seat });
-  } finally {
-    game.user = seat;
-  }
+  return holding(game, { user: GM }, () => CONFIG.queries[name](structuredClone(data), { user: seat }));
 };
 const QUERY = `acks-extras.${NEXT_ROUND_HANDLER}`;
 
@@ -102,16 +92,11 @@ function fight(id, { owner = PLAYER, round = 1 } = {}) {
 }
 
 /** Run `fn` from the player's seat, then return to the GM's; the record of every earlier call is cleared first. */
-async function asPlayer(fn) {
+function asPlayer(fn) {
   coreRuns.length = 0;
   warnings.length = 0;
   relayed.length = 0;
-  game.user = PLAYER;
-  try {
-    return await fn();
-  } finally {
-    game.user = GM;
-  }
+  return holding(game, { user: PLAYER }, () => fn());
 }
 
 await test("a GM's advance runs core's method on the GM's seat and relays nothing", async () => {
@@ -163,12 +148,9 @@ await test("a player whose combatant is not up is refused, and told why", async 
 
 await test("with no GM connected nothing advances, and the seat is told a GM is needed", async () => {
   const combat = fight("c-alone");
-  game.users.activeGM = null;
-  try {
+  await holding(game.users, { activeGM: null }, async () => {
     await asPlayer(() => combat.nextRound());
-  } finally {
-    game.users.activeGM = GM;
-  }
+  });
   assert.deepEqual([coreRuns, relayed, combat.round], [[], [], 1]);
   assert.deepEqual(warnings, ["ACKS-LIB.socket.noGm"]);
 });
@@ -178,14 +160,10 @@ await test("on the GM's seat an actor-less combatant is stood in for while core 
   const orphan = new Combatant("gone", null);
   combat.turns.splice(1, 0, orphan);
   combat.turn = 3;
-  const warn = console.warn;
-  console.warn = () => {};
-  try {
+  await holding(console, { warn: () => {} }, async () => {
     coreRuns.length = 0;
     await combat.nextRound();
-  } finally {
-    console.warn = warn;
-  }
+  });
   assert.deepEqual([coreRuns.length, combat.round], [1, 2]);
   assert.equal(orphan.actor, null);
   assert.equal(Object.hasOwn(orphan, "actor"), false);

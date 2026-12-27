@@ -11,7 +11,7 @@
  * reading what it is handed.
  */
 import assert from "node:assert/strict";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 
 const MID = "acks-extras";
 const { CLASS_TYPE } = await import("../scripts/classes/constants.mjs");
@@ -52,7 +52,7 @@ const FLAT = classDoc("Latecomer", { slots: [row(4, 1, 0, 0)] });
 const game = { items: [GLIMMERER, POINTS, FLAT, ...SPELLS], packs: [], folders: [{ type: "Actor", name: "Generated", folder: null, id: "FOLDER" }] };
 globalThis.game = game;
 const handlers = new Map();
-globalThis.Hooks = { callAll: (name, ...args) => (handlers.get(name) ?? []).forEach((h) => h(...args)) };
+globalThis.Hooks = { once: () => 0, on: () => 0, callAll: (name, ...args) => (handlers.get(name) ?? []).forEach((h) => h(...args)) };
 const made = [];
 globalThis.Actor = { create: async (data) => (made.push(data), data) };
 
@@ -79,15 +79,7 @@ const casterTemplate = (spellcasting) => ({
 });
 
 /** Generate with every die at one value of `Math.random`, restoring it after. */
-const generateAt = async (template, rand, pins = { variant: "adept", role: "caster" }) => {
-  const real = Math.random;
-  Math.random = () => rand;
-  try {
-    return await generateFromTemplate(template, { pins });
-  } finally {
-    Math.random = real;
-  }
-};
+const generateAt = (template, rand, pins = { variant: "adept", role: "caster" }) => holding(Math, { random: () => rand }, () => generateFromTemplate(template, { pins }));
 
 /** @typedef {{name: string, type: string, system: {lvl: number, class?: string}, flags: Record<string, object>, _id?: string, folder?: string, sort?: number, ownership?: object}} Drawn a spell as a payload embeds it */
 /** @type {(data: {items?: Drawn[]}) => Drawn[]} */
@@ -133,16 +125,12 @@ await ok("a caster of two lists takes both lists' slots, and each list's own spe
   const dual = classDoc("Twofold");
   dual.system.casting = ["arcane", "divine"].map((key, i) => ({ key, label: key, kind: "vancian", slots: [row(1, 1 + i, 0, 0)], spellList: [] }));
   const more = [spellDoc("Test Ward 1", 1, "arcane"), spellDoc("Test Ward 2", 1, "arcane"), spellDoc("Test Ward 3", 1, "arcane"), spellDoc("Test Psalm 1", 1, "divine"), spellDoc("Test Psalm 2", 1, "divine")];
-  const held = game.items;
-  game.items = [...held, dual, ...more];
-  try {
+  holding(game, { items: [...game.items, dual, ...more] }, () => {
     const p = payload({ class: "Twofold", level: 1 });
     assert.equal(fillGeneratedRepertoire(p), 3);
     assert.deepEqual(slotsOfSystem(p.system.spells), { 1: 3 });
     assert.deepEqual(spellsOf(p).map((s) => s.name.split(" ", 2)[1]).sort((a = "", b = "") => a.localeCompare(b)), ["Psalm", "Psalm", "Ward"]);
-  } finally {
-    game.items = held;
-  }
+  });
 });
 
 await ok("what a draw embeds is the spell without the identity that belongs to its source", () => {
@@ -162,12 +150,9 @@ await ok("a slot count with more places than the list holds draws what there is"
   assert.equal(spells.filter((s) => levelOf(s) === 3).length, 1);
   const thin = payload({ class: "Glimmerer", level: 9 });
   const held = globalThis.game.items;
-  globalThis.game.items = held.filter((i) => i.name !== "Test Spell 6" && i.name !== "Test Spell 5");
-  try {
+  holding(globalThis.game, { items: held.filter((i) => i.name !== "Test Spell 6" && i.name !== "Test Spell 5") }, () => {
     fillGeneratedRepertoire(thin);
-  } finally {
-    globalThis.game.items = held;
-  }
+  });
   assert.equal(spellsOf(thin).filter((s) => levelOf(s) === 3).length, 0);
   assert.equal(spellsOf(thin).filter((s) => levelOf(s) === 2).length, 1);
 });
@@ -270,6 +255,40 @@ await ok("a cell that gives a rating and no hit points has them rolled from the 
   const fixed = await generateAt(tpl({ merge: { hp: { hd: "3d8+1", value: 14, max: 14 } } }), 0.999, { variant: "adept" });
   assert.equal(fixed.system.hp.max, 14, "printed hit points are never rolled over");
   assert.ok(fixed.flags[MID].generated.log.every((l) => !(l.axis === "hitPoints")));
+});
+
+await ok("a creature that casts at its own Hit Dice carries both lists' spells of its class, and names class and level", async () => {
+  const { hitDiceCasting, hitDiceSpells } = await import("../scripts/importer/transforms/hit-dice-casters.mjs");
+  const both = classDoc("Twolist");
+  both.system.casting.push({ key: "other", label: "other", kind: "vancian", slots: [row(1, 1, 0, 0)], spellList: [] });
+  both.flags = { [MID]: { cookbook: { id: "def.class.class20" } } };
+  const node = { id: "mm.faravahar", fields: { stats: { hitDice: "3**" } } };
+  assert.deepEqual(hitDiceSpells(node), { items: [], spells: null }, "none while the world lacks the class");
+  game.items.push(both);
+  const { items, spells } = hitDiceSpells(node);
+  assert.deepEqual(items.map(levelOf).toSorted(), [1, 1, 1, 2]);
+  assert.ok(items.some(({ name }) => name === "Test Spell 7"), "the second list's one spell among them");
+  assert.deepEqual([spells.enabled, spells[1].max, spells[2].max], [true, 3, 1]);
+  assert.deepEqual(hitDiceCasting(node), { spellcasting: { class: "Twolist", level: 3 } });
+  assert.equal(hitDiceSpells({ ...node, id: "mm.other" }), null, "any other creature is the prose reader's");
+});
+
+await ok("a spell that names no list is drawn only once the listed ones run out", async () => {
+  const { drawRepertoire } = await import("../scripts/magic/repertoire.mjs");
+  const loose = { ...spellDoc("Loose Spell", 2), flags: {} };
+  const placed = (/** @type {number} */ count) => drawRepertoire([loose, ...SPELLS], { 2: count }, { levelOf, random: () => 0.999 }).indexOf(loose);
+  assert.deepEqual([placed(2), placed(3)], [-1, 2]);
+});
+
+await ok("a repair fills an earlier draw up to the slots, level by level, and leaves a full one as it was", async () => {
+  const { keepDrawn } = await import("../scripts/magic/repertoire.mjs");
+  const carried = (/** @type {number[]} */ ...at) => at.map((i) => ({ ...SPELLS[i].toObject(), flags: { [MID]: { ...SPELLS[i].flags[MID], minted: true } } }));
+  const kept = (/** @type {object[]} */ fresh, /** @type {object[]} */ held) => keepDrawn(fresh, held, "").map(({ name }) => name);
+  const fresh = carried(0, 1, 3, 4);
+  assert.deepEqual(kept(fresh, carried(2, 1)), ["Test Spell 3", "Test Spell 2", "Test Spell 4", "Test Spell 5"], "the level it holds none of is filled first");
+  assert.deepEqual(kept(fresh, carried(2, 1, 3)), ["Test Spell 3", "Test Spell 2", "Test Spell 4", "Test Spell 5"]);
+  assert.deepEqual(kept(fresh, carried(0, 2, 3, 4)), ["Test Spell 1", "Test Spell 3", "Test Spell 4", "Test Spell 5"]);
+  assert.deepEqual(kept(carried(0, 1, 6), carried(2, 1)), ["Test Spell 3", "Test Spell 2", "Test Spell 7"], "a list whose slots were missing gets its own spell");
 });
 
 console.log(`\n${passed} passed`);

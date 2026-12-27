@@ -1,0 +1,18 @@
+{{!-- The Heroes page of a fight (scripts/formation/fight-forces.mjs `forcesView`): the parties that take part, the characters no platoon holds, who stays at the rear and who sits it out. --}}
+<section class="tab acks-extras-fight__page{{#if tabs.heroes.active}} active{{/if}}" data-group="primary" data-tab="heroes">
+  {{#with forces}}
+  <div class="acks-extras-fight__side">
+    <div class="acks-extras-fight__list acks-extras-fight__who">{{> "modules/acks-extras/templates/lib/bucket.hbs" heroes}}</div>
+  </div>
+  <div class="acks-extras-fight__side">
+    <div class="acks-extras-fight__list">{{> "modules/acks-extras/templates/lib/bucket.hbs" parties}}</div>
+    {{#if place}}<div class="acks-extras-fight__list" data-tooltip="ACKS-FORMATION.fight.placeTip">{{> "modules/acks-extras/templates/lib/bucket.hbs" place}}</div>{{/if}}
+    {{#if rear}}<div class="acks-extras-fight__list" data-tooltip="ACKS-FORMATION.fight.rearTip">{{> "modules/acks-extras/templates/lib/bucket.hbs" rear}}<span class="acks-extras-pages" data-cited="{{localize 'ACKS-FORMATION.fight.page.later'}}">{{localize "ACKS-FORMATION.fight.page.later"}}</span></div>{{/if}}
+    {{#if out.length}}
+    <p class="acks-extras-fight__out">{{localize "ACKS-FORMATION.fight.staying"}}
+      {{#each out}}<button type="button" class="acks-extras-frame__chip" data-action="fightReturn" data-uuid="{{uuid}}" data-tooltip="ACKS-FORMATION.fight.returnTip"{{#unless @root.editable}} disabled{{/unless}}>{{name}}</button>{{/each}}
+    </p>
+    {{/if}}
+  </div>
+  {{/with}}
+</section>

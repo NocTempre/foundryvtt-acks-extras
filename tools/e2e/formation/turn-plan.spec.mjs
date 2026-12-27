@@ -376,7 +376,8 @@ test("a fight begun at the party token cancels the open entries on one public ca
 
     // The fight is over for the party, and the party token is back on the map after one line.
     await stored(judge, token.uuid, "hidden").toBe(false);
-    await expect(await lines(judge, label("ACKS-FORMATION.chat.combatReformed", { rounds: 0 }))).toHaveCount(1);
+    const reformed = await lines(judge, label("ACKS-FORMATION.chat.combatReformed", { rounds: 0 }));
+    await expect(reformed.filter({ hasText: party.name })).toHaveCount(1);
     await storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { combat: null } });
   } finally {
     await finish(judge, ledger, world);

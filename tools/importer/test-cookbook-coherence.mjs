@@ -14,7 +14,7 @@ import { RASTERS, REGISTRY, citeFor } from "../../scripts/importer/books.mjs";
 import { materializeEffects } from "../../scripts/importer/executor.mjs";
 import { kindOf } from "../../scripts/influence/racial.mjs";
 import { MONSTER_TYPES } from "../../scripts/monsters/config.mjs";
-import { inCropOf, isLinkRow, isRegionInput, isRegionOutput, isSceneExtraction, isZoneRow, linkBoxOnFirstStorey, outputProblems } from "../../scripts/importer/scene-binding.mjs";
+import { inCropOf, isLinkRow, isRegionInput, isRegionOutput, isSceneExtraction, isZoneRow, linkBoxOnFirstStorey, outputProblems, rangesOfSection } from "../../scripts/importer/scene-binding.mjs";
 import { regionInputProblems } from "./register-rules.mjs";
 import { holds as check, passed as pass } from "../suite.mjs";
 
@@ -251,10 +251,16 @@ for (const e of entries.values()) {
 // appends each block after its row's paragraphs, and one under another row's
 // label would read as that row's text. An empty row is a row, never a detail.
 const BAND = /^r\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/;
+// The books whose lists were each read against their pages and leave no face out.
+const WHOLE_LISTS = new Set(["oys", "jj", "le"]);
 for (const e of entries.values()) {
   if (e.kind !== "kind.rolltable") continue;
-  const paras = e.fields?.rows?.paras ?? [];
+  /** @type {{section?: string, detail?: boolean, empty?: boolean}[]} */
+  const paras = e.fields?.rows?.paras ?? e.fields?.rows?.then?.paras ?? [];
   check(`${e.id}: every row paragraph carries a die-band section`, paras.every((p) => BAND.test(p.section ?? "")));
+  const faces = [...new Set(paras.map((p) => p.section))].flatMap(rangesOfSection).sort((a, b) => a.from - b.from);
+  const broken = faces.filter((f, i) => f.from < 1 || f.to < f.from || (i > 0 && (f.from <= faces[i - 1].to || (WHOLE_LISTS.has(e.book) && f.from !== faces[i - 1].to + 1))));
+  check(`${e.id}: no face is thrown twice or left out${broken.length ? ` — at ${broken[0].from}-${broken[0].to}` : ""}`, faces.length > 0 && broken.length === 0);
   let row = null;
   const stray = [];
   for (const p of paras) {
@@ -263,7 +269,7 @@ for (const e of entries.values()) {
     } else row = p.section;
   }
   check(`${e.id}: every detail paragraph follows its own row${stray.length ? ` — not ${stray.slice(0, 3).join(", ")}` : ""}`, stray.length === 0);
-  check(`${e.id}: empty and detail marks are only ever true`, paras.every((p) => (p.empty ?? true) === true && (p.detail ?? true) === true));
+  check(`${e.id}: empty and detail marks are only ever true`, paras.every((p) => p.empty !== false && p.detail !== false));
 }
 
 /* --- a monster's description never reads the spoils block --- */
@@ -302,6 +308,37 @@ for (const e of pairs) {
   const boxes = e.fields?.description?.paras?.length ?? 0;
   const over = e.meta.unique.filter((n) => n > boxes);
   check(`${e.id}: every meta.unique ordinal is a paragraph its description can write (${boxes} box(es))${over.length ? ` — ${over.join(", ")} cannot` : ""}`, over.length === 0);
+}
+
+/* A picture a book gives a person stands for one it ships, its head on the page the whole is cut from and inside it. */
+/** @typedef {{x0: number, y0: number, x1: number, y1: number}} Crop */
+for (const { portraits = {} } of /** @type {{portraits?: Record<string, {crop?: Crop, box?: {x: number, y: number, w: number, h: number}, head?: Crop}>}[]} */ ([...entries.values()])) {
+  for (const [id, { crop, box = { x: 0, y: 0, w: 0, h: 0 }, head }] of Object.entries(portraits)) {
+    const whole = crop ?? { x0: box.x, y0: box.y, x1: box.x + box.w, y1: box.y + box.h };
+    const within = !head || (head.x0 >= whole.x0 - 1 && head.y0 >= whole.y0 - 1 && head.x1 <= whole.x1 + 1 && head.y1 <= whole.y1 + 1 && head.x0 < head.x1 && head.y0 < head.y1);
+    check(`${id}: is an entry, and its head lies in its picture`, entries.has(id) && within);
+  }
+}
+
+/* Who an offer of a place's menu is about is an entry, named for a row the menu reads. */
+for (const [at, { lodging, fields = {} }] of /** @type {Map<string, {lodging?: {people?: Record<string, string>}, fields?: Record<string, {paras?: {section?: string}[]}>}>} */ (entries)) {
+  const sections = new Set((fields["menu.name"]?.paras ?? []).map(({ section }) => section));
+  for (const [section, id] of Object.entries(lodging?.people ?? {})) check(`${at}: ${section} of its menu is about ${id}`, entries.has(id) && sections.has(section));
+}
+
+/* A row of a table that stands for somebody, or for the table that says who, names an entry. */
+for (const [at, { stands = {}, fields = {} }] of /** @type {Map<string, {stands?: Record<string, string>, fields?: Record<string, {paras?: {section?: string}[]}>}>} */ (entries)) {
+  for (const [from, id] of Object.entries(stands)) check(`${at}: row ${from} stands for ${id}`, entries.has(id) && Boolean(fields["rows"]?.paras?.some(({ section }) => section === `r${from}`)));
+}
+
+const printed = /** @type {Map<string, {fields: {description: {paras: unknown[]}}}>} */ (entries);
+/* Whoever a place's secrets name is an entry, and so is each passage they are worded by; a deed offered with a row of a fire's table names one of the list. */
+for (const [at, { secrets, offers = {}, tracker, fields = {} }] of /** @type {Map<string, {secrets?: import("../../scripts/importer/importing/place-secrets.mjs").SecretsRow, offers?: Record<string, string>, tracker?: import("../../scripts/importer/importing/place-secrets.mjs").TrackerRow, fields?: Record<string, {paras?: {section?: string}[]}>}>} */ (entries)) {
+  const { wake, returns = [], ways = [] } = secrets ?? {};
+  const phrases = [...ways.flatMap(({ from, to, how }) => [from, to, how]), ...(tracker ? [tracker.label] : [])];
+  for (const id of [...(wake ? [wake] : []), ...returns, ...ways.flatMap(({ toPlace }) => toPlace ?? [])]) check(`${at}: its secrets name ${id}`, entries.has(id));
+  for (const { entry, para } of phrases) check(`${at}: paragraph ${para} of ${entry} is printed`, Boolean(printed.get(entry)?.fields.description.paras[para]));
+  for (const [row, when] of Object.entries(offers)) check(`${at}: ${row} is offered ${when}`, /^(?:any|fire|week|(?:cause|blame)\.\d+)$/u.test(when) && Boolean(fields["deeds.value"]?.paras?.some(({ section }) => section === row)));
 }
 
 /* A slayer proficiency's bonus is scoped by `vsKinds` and sized off the page. */

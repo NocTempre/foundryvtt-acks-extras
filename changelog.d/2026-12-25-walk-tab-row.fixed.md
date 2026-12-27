@@ -1,1 +1,0 @@
-- A sheet's row of tabs that would wrap onto a second line drops its icons and stays on one.

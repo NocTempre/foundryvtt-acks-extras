@@ -391,10 +391,10 @@ function refusal(bout, bets, { actor, side, stake, judge }) {
  * Put a fighter on a place's card against somebody named, or drawn from the way to end.
  * @param {GamesPlace} place
  * @param {Actor.Stored} actor
- * @param {{listId: string, foe?: string, volunteer?: boolean, ends?: string, worth?: number | null}} how `volunteer` where the place has to let characters step in
- * @returns {Promise<Answer & {boutId?: string}>}
+ * @param {{listId: string, foe?: string, volunteer?: boolean, ends?: string, worth?: number | null, booking?: (boutId: string) => Promise<unknown>}} how `volunteer` where the place has to let characters step in; `booking` writes what must stand before the contest does, so a reload between the two leaves none that nobody is booked for
+ * @returns {Promise<Answer>}
  */
-export const enterFighter = (place, actor, { listId, foe = "", volunteer = false, ends, worth = null }) => act(place, async (games) => {
+export const enterFighter = (place, actor, { listId, foe = "", volunteer = false, ends, worth = null, booking }) => act(place, async (games) => {
   const list = games.lists.find((one) => one.id === listId);
   if ((volunteer && !games.volunteers) || (listId && !list)) return { ok: false, reason: "closed" };
   if (games.card.some((bout) => !bout.winner && SIDES.some((side) => bout[side].uuid === actor.uuid))) return { ok: false, reason: "entered" };
@@ -402,9 +402,10 @@ export const enterFighter = (place, actor, { listId, foe = "", volunteer = false
   const drawn = list?.fighters && !foe ? await someone({ games, used, join: joined, dice: [] }, list.tableUuid, list.fresh) : null;
   const [a, b] = [{ ...fighter(actor), worth }, drawn ?? { name: foe || loc("toBeNamed"), img: "", uuid: "" }];
   const bout = { ...unfought(ends ?? list?.ends), id: foundry.utils.randomID(), kind: list?.name ?? "", a, b, ...openingOdds(a, b, games), value: null, prize: list?.prize ?? null, fix: 0, winner: "" };
+  await booking?.(bout.id);
   await writeGames(place, { card: [...games.card, bout] });
   await ChatMessage.create(/** @type {ChatMessage.CreateData} */ ({ speaker: ChatMessage.getSpeaker({ actor }), content: renderRollCard({ title: place.name, subtitle: bout.kind, flavor: loc("stepsIn", { name: actor.name, foe: bout.b.name }), bare: true }) }));
-  return { ok: true, boutId: bout.id };
+  return { ok: true };
 });
 
 /**

@@ -177,7 +177,7 @@ function shotRows(ctx, type) {
   const penalty = shotPenalty(kind, rank, figures, isSplashWeapon(ctx.item));
   const spared = rank ? Math.min(figures.coverIgnored ?? 0, coverOn(ctx, type)) : 0;
   return [
-    ...(penalty ? [{ label: loc(`row.${kind}`), value: penalty }] : []),
+    ...(penalty && kind !== "clear" ? [{ label: loc(`row.${kind}`), value: penalty }] : []),
     ...(spared > 0 ? [{ label: loc("row.cover"), value: spared }] : []),
   ];
 }

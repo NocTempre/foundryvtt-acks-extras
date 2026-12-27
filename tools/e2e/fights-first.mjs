@@ -1,8 +1,9 @@
 // @ts-check
 /**
- * The ledger's sweep with its fights taken first and alone. A fight's end lifts
- * its creatures' states, and Foundry floats each one's words over a token that
- * has to be there until they are gone.
+ * The ledger's sweep with its fights taken first and alone, and a wait before
+ * each map goes. A fight's end lifts its creatures' states, and a gear's going
+ * can lift what it gave; Foundry floats each one's words over a token that has
+ * to be there, on its map, until they are gone.
  */
 
 /** @typedef {{ uuid: string, kind: string }} Entry */
@@ -17,13 +18,22 @@
 export function fightsFirst(made, settle) {
   const ledger = /** @type {Ledger} */ (made);
   return async (options = {}) => {
-    await settle();
     const only = options.only ?? ledger.tracked().map((entry) => entry.uuid);
-    const fights = ledger.tracked().filter((entry) => entry.kind === "Combat" && only.includes(entry.uuid)).map((entry) => entry.uuid);
-    if (fights.length === 0) return ledger.sweepTracked({ only });
-    const first = await ledger.sweepTracked({ only: fights });
-    await settle();
-    const rest = await ledger.sweepTracked({ only: only.filter((uuid) => !fights.includes(uuid)) });
-    return { removed: [...first.removed, ...rest.removed], missing: [...first.missing, ...rest.missing], failed: [...first.failed, ...rest.failed] };
+    const others = ledger.tracked().filter((entry) => entry.kind !== "Combat" && only.includes(entry.uuid));
+    // The fights, with any uuid the ledger does not hold, which it refuses; then the rest newest first, as the ledger takes them, begun anew at each map.
+    /** @type {string[][]} */
+    const steps = [only.filter((uuid) => others.every((entry) => entry.uuid !== uuid)), []];
+    for (const { uuid, kind } of others.toReversed()) {
+      if (kind === "Scene") steps.push([]);
+      steps.at(-1)?.push(uuid);
+    }
+    /** @type {Swept} */
+    const all = { removed: [], missing: [], failed: [] };
+    for (const step of steps.filter((uuids) => uuids.length > 0)) {
+      await settle();
+      const swept = await ledger.sweepTracked({ only: step });
+      for (const key of /** @type {const} */ (["removed", "missing", "failed"])) all[key].push(...swept[key]);
+    }
+    return all;
   };
 }

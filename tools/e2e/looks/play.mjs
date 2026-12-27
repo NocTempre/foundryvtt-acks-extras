@@ -1,6 +1,8 @@
 // @ts-check
 /** The windows of play, the map, the Judge's screen, the importer and the module's settings. Every name and figure is the walk's own. */
 import * as helpers from "../helpers.mjs";
+import { drawn } from "../skirmishes.mjs";
+import { planTrip, town } from "../trading.mjs";
 import { call, menuRow, pagesOf, partyOf, sheetOpens, sheetRow, toolRow, windowOf } from "./windows.mjs";
 
 /** @typedef {import("./windows.mjs").WindowRow} WindowRow */
@@ -44,6 +46,16 @@ const screen = (judge, act) => judge.evaluate((what) => {
 export const PLAY = [
   sheetRow("wilderness fight", "FightSheet", "Item", { type: "acks-extras.fight" }),
   {
+    name: "orders", shows: "OrdersBoard",
+    ground: async ({ judge, ledger }) => {
+      const { fight } = await drawn({ judge, ledger });
+      return async () => {
+        await call(judge, "formation/skirmish-orders.mjs", "openOrders", { doc: fight.uuid }, "ours");
+        return windowOf(judge, "OrdersBoard");
+      };
+    },
+  },
+  {
     name: "party", shows: "PartySheet",
     ground: async (ground) => {
       const { party } = await partyOf(ground);
@@ -79,7 +91,24 @@ export const PLAY = [
     after: (judge) => screen(judge, "lower"),
   },
   toolRow("Judge's screen table", "TableWindow", "judge-screen/table-window.mjs", "openTable", "p3b4"),
-  toolRow("trade routes", "RoutesWindow", "markets/apps/routes-window.mjs", "openTradeRoutes", {}),
+  {
+    // A route's pages open once one is picked, and a trip's once it has a caravan.
+    name: "trade routes", shows: "RoutesWindow",
+    ground: async (ground) => {
+      const { judge, ledger, tag } = ground;
+      const route = `looks${tag}`;
+      const harbor = await ledger.create("Actor", town(`Reed harbor ${tag}`, 5));
+      await ledger.create("Actor", town(`Reed ford ${tag}`, 3, {}, { goods: { tradeRoutes: [{ id: route, marketUuid: harbor.uuid, miles: 30, typed: true }] } }));
+      const { party } = await partyOf(ground);
+      const opens = async () => {
+        await call(judge, "markets/apps/routes-window.mjs", "openTradeRoutes", { page: "demand", route });
+        return windowOf(judge, "RoutesWindow");
+      };
+      await opens();
+      await planTrip(judge, party.uuid);
+      return opens;
+    },
+  },
   toolRow("import manager", "ImportManagerApp", "importer/apps/import-manager.mjs", "openImportManager", {}),
   {
     name: "clear unused", shows: "ClearUnusedApp",
@@ -99,4 +128,5 @@ export const PLAY = [
   menuRow("market parties", "PartyConfigApp", "marketPartiesMenu"),
   menuRow("shop sources", "CatalogSourcesApp", "marketCatalogMenu"),
   menuRow("automations", "AutomationsMenu", "automations"),
+  toolRow("style", "StyleApp", "lib/apps/style-app.mjs", "openStyle"),
 ];

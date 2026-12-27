@@ -27,7 +27,7 @@
 
 .acks-lib-follower-card__topline {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.6fr) auto;
   gap: 0 var(--acks-sp-4);
 }
 
@@ -301,6 +301,8 @@
   padding-block: var(--acks-sp-3) var(--acks-sp-1);
   border-block-start: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
+
+.acks-lib-follower-card__build .fc-build-group { flex-wrap: wrap; }
 
 .acks-lib-follower-card__build.is-compact {
   gap: var(--acks-sp-1) var(--acks-sp-4);

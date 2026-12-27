@@ -177,7 +177,7 @@
     "book": "jj",
     "name": "Scenario 3 3",
     "pages": [419],
-    "meta": { "space": "jj.scenario3", "group": "Scenario 3" },
+    "meta": { "space": "jj.scenario3", "group": "Scenario 3", "roster": ["jj.scenario3-npc2"] },
     "ocr": {
       "name": { "op": "heading", "box": { "x0": 466, "x1": 890, "y0": 204, "y1": 233 }, "number": "3" },
       "description": {
@@ -195,7 +195,7 @@
     "book": "jj",
     "name": "Scenario 3 4",
     "pages": [419],
-    "meta": { "space": "jj.scenario3", "group": "Scenario 3" },
+    "meta": { "space": "jj.scenario3", "group": "Scenario 3", "roster": ["jj.scenario3-npc2"] },
     "ocr": {
       "name": { "op": "heading", "box": { "x0": 466, "x1": 890, "y0": 340, "y1": 370 }, "number": "4" },
       "description": {

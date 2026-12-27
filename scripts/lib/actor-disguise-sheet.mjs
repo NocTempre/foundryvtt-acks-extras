@@ -356,8 +356,8 @@ function goToSection(_event, target) {
   showSection(this, target.dataset["tab"]);
 }
 
-/** The tab that holds the section on the full sheet of each actor type that carries one. */
-const SECTION_TAB = Object.freeze({ character: "notes", monster: "description" });
+/** The tab that holds the section, on the character sheet and the monster sheet alike. */
+const SECTION_TAB = "disguise";
 
 /**
  * The Disguise chip on the Follower Card's title band, registered through
@@ -394,7 +394,7 @@ export function installFollowerCardDisguiseChip() {
  * @returns {string | undefined}
  */
 function sectionTabOf(type) {
-  return type === "character" || type === "monster" ? SECTION_TAB[type] : undefined;
+  return type === "character" || type === "monster" ? SECTION_TAB : undefined;
 }
 
 /** The handlers the section's and the chip's `data-action`s name, bound with `this` as the sheet. */

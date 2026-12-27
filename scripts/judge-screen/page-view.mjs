@@ -4,12 +4,12 @@
  * its merged cells and its place on the printed page, from the lines the import
  * read. The template (`templates/judge-screen/pages.hbs`) only writes it out.
  */
-import { blocksOn, byCell, PAGE_SIZE, spotKey, TITLE_ROW } from "./blocks.mjs";
+import { blocksOn, byCell, isPicture, PAGE_SIZE, spotKey, TITLE_ROW } from "./blocks.mjs";
 
 /** @typedef {import("./blocks.mjs").Block} Block */
 /** @typedef {{key: string, text: string, rows: number, cols: number, look: string, isHead: boolean, isHeld: boolean, isChanged: boolean}} CellView */
 /** @typedef {{key: string, cells: CellView[], isBand: boolean, isAgain: boolean, isFirst: boolean, isHeld: boolean}} RowView */
-/** @typedef {{id: string, title: string, note: string, titleKey: string, label: string, place: string, head: RowView[], body: RowView[], widths: number[], art: string | null, look: string, pops: boolean, headTip: string, lineTip: string, isChanged: boolean}} BlockView */
+/** @typedef {{id: string, title: string, note: string, titleKey: string, label: string, place: string, head: RowView[], body: RowView[], widths: number[], art: string | null, isPicture: boolean, look: string, pops: boolean, titleTip: string, headTip: string, lineTip: string, isChanged: boolean}} BlockView */
 /** @typedef {{title: string, lines: import("./press.mjs").Lines}} BlockLines */
 
 /** Where a page's tables start and stop, in points: its printed banner is the panel's own strip here. */
@@ -80,7 +80,7 @@ function rowOf(block, lines, row, { held, changed }) {
 /**
  * One table as it is drawn.
  * @param {Block} block
- * @param {{read: (block: Block) => BlockLines, artOf: (block: Block) => string, label: (block: Block) => string, tip: (block: Block, isHeading: boolean) => string, held: ReadonlySet<string>, changed: ReadonlySet<string>}} from what it is drawn from
+ * @param {{read: (block: Block) => BlockLines, artOf: (block: Block) => string, label: (block: Block) => string, tip: (block: Block, isHeading: boolean, isTitle?: boolean) => string, held: ReadonlySet<string>, changed: ReadonlySet<string>}} from what it is drawn from
  * @returns {BlockView}
  */
 export function blockView(block, { read, artOf, label, tip, held, changed }) {
@@ -99,9 +99,11 @@ export function blockView(block, { read, artOf, label, tip, held, changed }) {
     body: rows.slice(block.head),
     widths: block.xs.slice(1).map((edge, i) => Math.round((1000 * (edge - Number(block.xs[i]))) / wide) / 10),
     art: block.art ? artOf(block) : null,
+    isPicture: isPicture(block),
     look: [byCell(block) ? "is-by-cell" : "is-by-line", block.tiles ? "is-tiles" : "", block.head === 0 && block.xs.length === 2 ? "is-prose" : ""].filter(Boolean).join(" "),
     // A lone printed line has nothing to magnify.
     pops: block.art === true || block.ys.length > 2,
+    titleTip: tip(block, true, true),
     headTip: tip(block, true),
     lineTip: tip(block, false),
     isChanged: changed.has(block.id),

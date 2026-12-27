@@ -22,8 +22,7 @@
  *
  * See docs/battlemap/DECISIONS.md, "Paint is a core grid shape per value."
  */
-import { MODULE_ID, LANG_PREFIX, CONTROL_GROUP, TOOL_OFF, MAP_MODES_ID, PALETTE_ID } from "./constants.mjs";
-import { openBeside } from "../lib/open-window.mjs";
+import { MODULE_ID, LANG_PREFIX, CONTROL_GROUP, TOOL_OFF, PALETTE_ID } from "./constants.mjs";
 import { TERRAIN, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
 import { optTable, peeking } from "../lib/tables.mjs";
 import { ENCOUNTER_TERRAINS } from "../formation/encounter-terrains.mjs";
@@ -1119,8 +1118,9 @@ const { ApplicationV2, HandlebarsApplicationMixin } = globalThis.foundry?.applic
 export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: PALETTE_ID,
-    classes: ["acks-ui", "acks-extras", "acks-extras-terrain-palette", "acks-extras-scroll", "acks-extras-win--slim"],
-    // Two columns of swatches: wide enough that a kind's full name shows.
+    classes: ["acks-ui", "acks-extras", "acks-extras-terrain-palette", "acks-extras-scroll", "acks-extras-win--slim", "acks-extras-least--page"],
+    // Beside the scene controls, so the map stays free to paint on.
+    position: { left: 120, top: 70 },
     window: { title: "ACKS-BATTLEMAP.terrain.palette", icon: "fa-solid fa-paintbrush" },
     actions: {
       pickBrush: TerrainPaletteApp.#pickBrush,
@@ -1180,11 +1180,11 @@ export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2)
   }
 
   _onRender(context, options) {
-    super._onRender?.(context, options);
     // A swatch names and colours a value as its layer does now: a domain renamed redraws it.
     this.#layerHook ??= Hooks.on(PAINT_LAYER_CHANGED_HOOK, () => {
       if (this.rendered) this.render();
     });
+    void super._onRender(context, options);
   }
 
   _onClose(options) {
@@ -1219,7 +1219,7 @@ let palette = null;
 /** Open (or front) the palette, clear of the Map modes window. */
 export function openTerrainPalette() {
   palette ??= new TerrainPaletteApp();
-  void openBeside(palette, MAP_MODES_ID);
+  void palette.render({ force: true });
   return palette;
 }
 

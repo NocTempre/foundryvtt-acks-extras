@@ -184,6 +184,19 @@ export function travelMultiplier({ terrain = "grassland", road = "none", driverP
 }
 
 /**
+ * A vehicle's miles a day on a road, held to the most that kind of road lets a
+ * vehicle make (RR p. 150), from the imported `roadLimits` table. The limit is
+ * on what the road adds: a vehicle faster than it off the road keeps its pace.
+ * @param {string} road a ROAD_KINDS key
+ * @param {{on: number, off: number}} miles what it makes with the road's multiplier and without
+ * @returns {number}
+ */
+export function heldToRoad(road, { on, off }) {
+  const most = Number(optTable(TRAVEL_DOC, "roadLimits")?.[road]);
+  return most > 0 ? Math.max(Math.min(on, off), Math.min(on, most)) : on;
+}
+
+/**
  * Wind: the STRUCTURAL half — which strengths exist, their labels, and the
  * rules keyed to a band's IDENTITY (strong and worse forbid tacking except
  * to a master mariner; a gale may set her adrift; still air turns drizzle

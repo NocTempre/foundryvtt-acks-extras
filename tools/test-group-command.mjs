@@ -9,16 +9,12 @@
  * Run: node tools/test-group-command.mjs
  */
 import assert from "node:assert/strict";
-import { queue as t, runQueued } from "./suite.mjs";
+import { hookBus, stage } from "./foundry-mock.mjs";
+import { holding, queue as t, runQueued } from "./suite.mjs";
 
 /** The callbacks the lib registered on Foundry's hooks, by hook name. */
-const handlers = {};
-globalThis.Hooks = {
-  on: (name, fn) => (handlers[name] ??= []).push(fn),
-  call: () => true,
-  callAll() {},
-};
-const fire = (name, ...args) => (handlers[name] ?? []).forEach((fn) => fn(...args));
+const { Hooks, fire } = hookBus();
+stage({ Hooks: { ...Hooks, call: () => true } });
 /** A field that keeps its options and the fields it nests, so the schema's ranges can be read back. */
 const keeping = class {
   constructor(first, second) {
@@ -26,14 +22,7 @@ const keeping = class {
     this.fields = first;
   }
 };
-globalThis.foundry = {
-  abstract: { TypeDataModel: class { async _preUpdate() {} } },
-  data: { fields: new Proxy({}, { get: () => keeping }) },
-  utils: {
-    deepClone: (v) => structuredClone(v),
-    getProperty: (o, p) => p.split(".").reduce((a, k) => a?.[k], o),
-  },
-};
+stage({ foundry: { abstract: { TypeDataModel: class { async _preUpdate() {} } }, data: { fields: new Proxy({}, { get: () => keeping }) } } });
 
 /** The system's models as `score-bounds` reads them: a schema answering `getField` with invented bounds, per type and path. */
 const SYSTEM_BOUNDS = {
@@ -270,15 +259,11 @@ function nest() {
 }
 
 /** Run the model's `_preUpdate` as core does, with `console.warn` captured. */
-async function preUpdate(group, changes) {
+function preUpdate(group, changes) {
   const warned = [];
-  const was = console.warn;
-  console.warn = (...args) => warned.push(args.join(" "));
-  try {
+  return holding(console, { warn: (...args) => warned.push(args.join(" ")) }, async () => {
     return { result: await group.system._preUpdate(changes, {}, null), warned };
-  } finally {
-    console.warn = was;
-  }
+  });
 }
 
 t("a direct write that would nest a group inside its own descendant is refused", async () => {

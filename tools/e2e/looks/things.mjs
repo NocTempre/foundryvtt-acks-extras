@@ -11,7 +11,7 @@ const own = (name, shows, type) => sheetRow(name, shows, "Item", { type: `acks-e
 
 /** @type {WindowRow[]} */
 export const THINGS = [
-  sheetRow("weapon", "AcksItemSheet", "Item", { type: "weapon", system: { damage: "1d6" } }),
+  sheetRow("weapon", "AcksItemSheet", "Item", { type: "weapon", system: { damage: { base: { formula: "1d6" } } } }),
   sheetRow("armor", "AcksItemSheet", "Item", { type: "armor" }),
   sheetRow("plain item", "AcksItemSheet", "Item", { type: "item" }),
   sheetRow("spell", "AcksSpellSheet", "Item", { type: "spell", system: { lvl: 1 } }),

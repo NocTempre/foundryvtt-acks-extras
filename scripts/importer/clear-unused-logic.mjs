@@ -57,6 +57,48 @@ export function shelfCopyOf(uuid) {
   return m ? { collection: m[1], id: m[2] } : null;
 }
 
+/**
+ * Whether a person brought a document into the world, by a drag or core's Import from a shelf or as a duplicate, though
+ * its book's Adventure carries it: a rebuilt Adventure takes the id of the copy the world holds. An actor its import put
+ * there is marked `worldCopy`; another type stands under the id of its copy on the shelf, which a drag never keeps.
+ * @param {string} type
+ * @param {{id: string, flags?: Record<string, {worldCopy?: boolean}>, _stats?: {duplicateSource?: string|null}}} doc
+ * @param {string[]} sources the uuids of its copies on the shelves
+ * @returns {boolean}
+ */
+export function broughtIn(type, doc, sources) {
+  if (type === "Scene") return false;
+  if (doc._stats?.duplicateSource) return true;
+  if (type === "Actor") return doc.flags?.[MODULE_ID]?.worldCopy !== true;
+  return sources.every((uuid) => shelfCopyOf(uuid)?.id !== doc.id);
+}
+
+/**
+ * The update that points a document's own fields at other uuids: each text that names one, at its path, and each list
+ * that holds one, whole.
+ * @param {Record<string, unknown>} source
+ * @param {Map<string, string>} moves the new uuid by the old
+ * @param {string[]} [skip] top-level fields left out: the embedded lists, whose documents take updates of their own
+ * @returns {Record<string, unknown>}
+ */
+export function movedFields(source, moves, skip = []) {
+  /** @type {Record<string, unknown>} */
+  const patch = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (skip.includes(key) || value === undefined) continue;
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      const inner = movedFields(/** @type {Record<string, unknown>} */ (value), moves);
+      for (const [path, moved] of Object.entries(inner)) patch[`${key}.${path}`] = moved;
+      continue;
+    }
+    const text = JSON.stringify(value);
+    let after = text;
+    for (const [from, to] of moves) after = after.replaceAll(from, to);
+    if (after !== text) patch[key] = JSON.parse(after);
+  }
+  return patch;
+}
+
 /* -------------------------------------------- */
 /*  What a Judge added to a map                 */
 /* -------------------------------------------- */

@@ -18,7 +18,7 @@
  */
 import assert from "node:assert/strict";
 import { patchingLibWrapper } from "./foundry-mock.mjs";
-import { passed, testAsync as test } from "./suite.mjs";
+import { holding, passed, testAsync as test } from "./suite.mjs";
 import { rollsAgain, stillUp } from "../scripts/lib/static-initiative.mjs";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -382,9 +382,7 @@ await test("a second install adds no second layer", async () => {
 });
 
 await test("without libWrapper the method is replaced once, and a second install leaves it as it is", async () => {
-  const saved = globalThis.libWrapper;
-  delete globalThis.libWrapper;
-  try {
+  await holding(globalThis, { libWrapper: undefined }, async () => {
     const Cls = defectiveClass();
     CONFIG.Combat.documentClass = Cls;
     installGroupInitiativePatch();
@@ -396,9 +394,7 @@ await test("without libWrapper the method is replaced once, and a second install
     const combat = new Cls(INITS);
     assert.equal(typeof combat.manageGroup(tok("a1", "a2"))?.then, "function");
     await tick();
-  } finally {
-    globalThis.libWrapper = saved;
-  }
+  });
 });
 
 await test("a combat class with no manageGroup is warned about and left alone", async () => {

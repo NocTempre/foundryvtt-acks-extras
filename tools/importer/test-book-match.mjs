@@ -1,10 +1,7 @@
 /** Matching picked files to books, and telling a book by its fingerprint. No PDFs, no Foundry. */
-import assert from "node:assert";
-import { matchFilesToBooks } from "../../scripts/importer/book-match.mjs";
+import { matchFilesToBooks, saysSpreads, spreadsAmong } from "../../scripts/importer/book-match.mjs";
 import { BOOKS, REGISTRY, identifyBook, keptBook, laterBook } from "../../scripts/importer/books.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass, sameAs } from "../suite.mjs";
 
 const file = (name, size = 0) => ({ name, size });
 const NONE = new Map();
@@ -23,13 +20,12 @@ const stock = [
   file("By This Axe The Cyclopedia of Dwarven Civilization.pdf"),
 ];
 const all = matchFilesToBooks(stock, ["rr", "jj", "bta", "mm"], NONE);
-assert.deepEqual(named(all), {
+sameAs(named(all), {
   rr: "ACKS II Revised Rulebook.pdf",
   jj: "ACKS II Judges Journal.pdf",
   bta: "By This Axe The Cyclopedia of Dwarven Civilization.pdf",
   mm: "ACKS II Monstrous Manual.pdf",
 });
-pass++;
 check("every file placed, none left over", !all.unmatched.length);
 
 // Separators a real download uses, and the reverse pick order, change nothing.
@@ -88,14 +84,13 @@ const axStock = [
   file("AX3_Capital_of_the_Borderlands.pdf"),
 ];
 const ax = matchFilesToBooks(axStock, ["ax1", "ax3", "ax4", "ax5", "ax6"], NONE);
-assert.deepEqual(named(ax), {
+sameAs(named(ax), {
   ax1: "AX1Sinister_Stone_of_Sakkara_(hirez).pdf",
   ax3: "AX3_Capital_of_the_Borderlands.pdf",
   ax4: "AX4_Ruined_City_of_Cyfandir.pdf",
   ax5: "Autarch_EyrireDreadEye_ACKS_March2019_digital.pdf",
   ax6: "AX6_Sepulcher_of_the_Sorceress-Queen.pdf",
 });
-pass++;
 check("every AX download placed, none left over", !ax.unmatched.length);
 check("the printed AX5 title also names the book", BOOKS.ax5.titleRe.test("Eyrie of the Dread Eye"));
 
@@ -200,6 +195,19 @@ check("a count collision with a foreign title names nobody", identifyBook(BOOKS.
   check("a book with no year yields to the one declared first", keptBook("cat", "rr") === (declared.indexOf("cat") < declared.indexOf("rr") ? "cat" : "rr"));
   check("between two undeclared books the held one stays", keptBook("nope", "nada") === "nada");
   check("a declared book outranks an undeclared one either way", keptBook("nope", "rr") === "rr" && keptBook("rr", "nope") === "rr");
+}
+
+// A two-page-spread copy is claimed by no book, and is told from a file that names none.
+{
+  const single = file("The-Shucked-Oyster-Single-Page-Layout.pdf");
+  const spreads = file("The-Shucked-Oyster-Spreads-Layout.pdf");
+  const other = file("Spreads for a picnic.pdf");
+  const { matched, unmatched } = matchFilesToBooks([spreads, other, single], ["rr", "oys"], new Map());
+  check("the single-page copy is matched beside a spreads one", matched.get("oys") === single);
+  sameAs(unmatched, [spreads, other], "the spreads copy is left over");
+  sameAs(spreadsAmong(unmatched, ["rr", "oys"]), [{ bookId: "oys", name: "The-Shucked-Oyster-Spreads-Layout.pdf" }], "it is told apart by its name");
+  sameAs(spreadsAmong(unmatched, ["rr"]), [], "a book no longer waiting has nothing told");
+  sameAs([spreads, spreads, single].map(({ name }) => saysSpreads(name)), [true, true, false], "asked twice, a name answers the same");
 }
 
 console.log(`\ntest-book-match: all ${pass} checks passed`);

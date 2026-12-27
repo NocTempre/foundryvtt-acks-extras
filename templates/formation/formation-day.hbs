@@ -1,11 +1,11 @@
 {{! The Day tab of a journey, the same on land and at sea; the day's kind is a march's, so it is left out at sea. }}
-<section class="tab acks-extras-party-sheet__panel{{#if tabs.day.active}} active{{/if}}" data-group="primary" data-tab="day" data-section="day">
+<section class="tab acks-extras-party-sheet__panel acks-extras-page--columns{{#if tabs.day.active}} active{{/if}}" data-group="primary" data-tab="day" data-section="day">
 {{#if seat.ownsMember}}
   {{! The day board: the kind as three tiles, the boxes beside it (a filled box
       names its activity and offers Take off, an empty one its picker), then the
       day's other declarations, then Confirm — a word to the table, never a lock. }}
   {{#unless travel.sea}}
-  <div class="acks-extras-movement-tiles" role="group" aria-label="{{localize 'ACKS-FORMATION.dayKind.group'}}">
+  <div class="acks-extras-movement-tiles acks-extras-page__wide" role="group" aria-label="{{localize 'ACKS-FORMATION.dayKind.group'}}">
     {{#each travel.dayKinds}}
     <button type="button" class="acks-extras-movement-tile{{#if pressed}} is-on{{/if}}" data-action="dayKind" data-kind="{{key}}"
             aria-pressed="{{#if pressed}}true{{else}}false{{/if}}">
@@ -15,6 +15,7 @@
   </div>
   {{/unless}}
   {{#if travel.slots.length}}
+  <div class="acks-extras-page__wide">
   <h3 class="acks-extras-formation-camp-subtitle">{{localize "ACKS-FORMATION.dayBox.title"}}</h3>
   <div class="acks-extras-day-boxes">
     {{#each travel.slots}}
@@ -40,6 +41,7 @@
       {{/if}}
     </div>
     {{/each}}
+  </div>
   </div>
   {{/if}}
   {{#if travel.slotsNotImported}}

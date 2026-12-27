@@ -173,3 +173,14 @@ export function raceForLetters(letters, races) {
   if (hits.length === 1) return { race: hits[0], problem: "" };
   return { race: null, problem: hits.length ? "ambiguous" : "none" };
 }
+
+/**
+ * Trade-offs in the order the class builder lists them, which is the one its page stores: a tick there writes every ticked box from the top. One the tables do not name goes last.
+ * @param {string[]} keys
+ * @param {{key: string}[]} [rows] the builder's `tradeoffs` table
+ * @returns {string[]}
+ */
+export function inListOrder(keys, rows = []) {
+  const place = new Map(rows.map(({ key }, i) => [key, i]));
+  return keys.toSorted((a, b) => (place.get(a) ?? rows.length) - (place.get(b) ?? rows.length));
+}

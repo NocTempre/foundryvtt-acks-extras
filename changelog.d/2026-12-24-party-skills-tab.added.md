@@ -1,1 +1,0 @@
-- **What everyone rolls is on one tab.** Party sheet → Skills lists every throw with a column for each member, marks the best and rolls from the target itself, for one member or for all. A right click opens the numbers. It replaces the Party checks dialog, and Skill audit opens from its head.

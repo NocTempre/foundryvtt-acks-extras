@@ -50,6 +50,9 @@
     <label class="faction-money__held" data-tooltip="ACKS-FACTIONS.hijinks.tip.treasuryGp">{{localize "ACKS-FACTIONS.hijinks.field.treasuryGp"}}
       <input type="number" data-syndicate="base.treasuryGp" step="any" value="{{money.treasuryGp}}" {{#unless editable}}disabled{{/unless}}></label>
     {{/unless}}
+    {{#if money.paidTo}}
+    <p>{{localize "ACKS-FACTIONS.money.paidTo" when=money.paidTo.when}}{{#if editable}} <button type="button" class="acks-extras-ctl" data-action="editPaidTo" aria-label="{{localize 'ACKS-FACTIONS.money.paidToTitle'}}" data-tooltip=""><i class="fa-solid fa-pen" inert></i></button>{{/if}}</p>
+    {{/if}}
   </div>
   <div class="faction-money">
     <h3>{{localize "ACKS-FACTIONS.money.newest"}}</h3>
@@ -64,12 +67,11 @@
       {{#if money.ledger}}{{> "modules/acks-extras/templates/lib/ledger-link.hbs" money.ledger}}{{/if}}
     </div>
   </div>
-  {{#if money.pay}}
+  {{#if (or money.school editable money.owed money.short)}}
   <div class="faction-money__foot">
     {{#if money.owed}}<span class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{money.owed}}</span>{{/if}}
     {{#if money.short}}<span class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{money.short}}</span>{{/if}}
-    {{#if money.school}}<button type="button" class="acks-btn{{#if money.payLocked}} is-locked{{/if}}" data-action="payMonth" {{#if money.payLocked}}data-tooltip-text="{{money.payLocked.why}}" {{#if money.payLocked.held}}disabled{{/if}}{{else}}data-tooltip="ACKS-LOCATION.school.payTip"{{/if}}><i class="fa-solid fa-coins" inert></i> {{money.pay}}</button>
-    {{else if editable}}<button type="button" class="acks-btn{{#unless money.payIsDue}} acks-btn--secondary{{/unless}}" data-action="payWages" data-tooltip="ACKS-FACTIONS.money.payTip"><i class="fa-solid fa-coins" inert></i> {{money.pay}}</button>{{/if}}
+    {{#if (or money.school editable)}}<button type="button" class="acks-btn{{#unless money.payIsDue}} acks-btn--secondary{{/unless}}{{#if money.payLocked}} is-locked{{/if}}" data-action="{{money.payAction}}" {{#if money.payLocked}}data-tooltip-text="{{money.payLocked.why}}" {{#if money.payLocked.held}}disabled{{/if}}{{else}}data-tooltip="{{money.payTip}}"{{/if}}><i class="fa-solid fa-coins" inert></i> {{money.pay}}</button>{{/if}}
   </div>
   {{/if}}
 </section>

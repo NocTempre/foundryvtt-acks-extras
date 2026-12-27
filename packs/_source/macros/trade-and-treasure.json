@@ -1,0 +1,16 @@
+{
+  "_id": "acksFldTrade0000",
+  "_key": "!folders!acksFldTrade0000",
+  "name": "Trade and Treasure",
+  "type": "Macro",
+  "sorting": "a",
+  "folder": "acks420ff1a0388a",
+  "color": null,
+  "sort": 600,
+  "flags": {},
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  }
+}

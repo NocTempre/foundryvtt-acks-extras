@@ -260,7 +260,7 @@ export async function pageItems(doc, pageNo) {
     .filter((it) => {
       if (stray(/** @type {TextRun} */ (it))) return false;
       // The retailer's order stamp is not on a repeatable baseline, so it is dropped wherever it lands.
-      if (/Order #\d+/.test(it.str)) return false;
+      if (ORDER_STAMP.test(it.str)) return false;
       if (it.transform[5] > zone || typography.footless) return true;
       // No profile (too short a document, or an unrecognised parity): the flat band is the only stop.
       if (!profiled) return it.transform[5] > FOOTER_BAND;
@@ -659,6 +659,17 @@ export async function placedPicture(doc, pageNo, { box, size } = {}) {
 export const cropBox = (crop) => ({ x: crop.x0, y: crop.y0, w: crop.x1 - crop.x0, h: crop.y1 - crop.y0 });
 
 /**
+ * The pixels to a point a book-art crop is drawn at: its short side reaches 512
+ * pixels, its long side stays under 2048, and it is drawn at 2 to 8.
+ * @param {{x0: number, y0: number, x1: number, y1: number}} crop
+ * @returns {number}
+ */
+export function cropScale({ x0, y0, x1, y1 }) {
+  const [short = 1, long = 1] = [x1 - x0, y1 - y0].sort((a, b) => a - b);
+  return Math.max(2, Math.min(8, 512 / short, 2048 / long));
+}
+
+/**
  * Pick the page's illustration: exclude page-background rasters (very wide)
  * and ornament strips (extreme aspect), take the largest remainder above a
  * minimum size. Returns the info entry or null.
@@ -687,7 +698,7 @@ export async function extractPageArtRegion(doc, pageNo, box) {
   canvas.width = vp.width;
   canvas.height = vp.height;
   // Raced against a timeout: a render waiting on an undecodable image degrades to "no art".
-  const task = page.render({ canvasContext: canvas.getContext("2d"), viewport: vp });
+  const task = page.render({ canvasContext: canvas.getContext("2d"), viewport: vp, operationsFilter: await unstamped(page, "display") });
   const done = await Promise.race([
     task.promise.then(() => true),
     new Promise((r) => setTimeout(() => r(false), 20000)),
@@ -713,6 +724,28 @@ export async function extractPageArtRegion(doc, pageNo, box) {
   return blob ? { blob, width: sw, height: sh } : null;
 }
 
+/** The line a retailer stamps on every page: the buyer's name and order number. */
+const ORDER_STAMP = /Order #\d+/;
+
+/** @typedef {{getOperatorList: (o: {intent: string}) => Promise<{fnArray: number[], argsArray: unknown[][]}>}} Drawn */
+
+/**
+ * What to draw of a page so that the buyer's stamp stays out of a picture
+ * players see: a filter over its drawing steps, null where the page bears none.
+ * @param {unknown} page
+ * @param {"print"|"display"} intent the intent the page is then rendered with
+ * @returns {Promise<((step: number) => boolean)|null>}
+ */
+async function unstamped(page, intent) {
+  const { fnArray, argsArray } = await /** @type {Drawn} */ (page).getOperatorList({ intent });
+  const text = /** @type {number} */ (OPS.showText);
+  const stamps = new Set(fnArray.flatMap((fn, i) => {
+    const glyphs = /** @type {{unicode?: string}[]} */ (fn === text && Array.isArray(argsArray[i]?.[0]) ? argsArray[i][0] : []);
+    return ORDER_STAMP.test(glyphs.map((g) => g.unicode ?? "").join("")) ? [i] : [];
+  }));
+  return stamps.size ? (step) => !stamps.has(step) : null;
+}
+
 /**
  * Render a crop of a page as a map picture, turned upright (browser only).
  * `frame` is `sceneFrame(extraction)` and the only authority on size and turn: the
@@ -736,7 +769,7 @@ export async function extractPageMap(doc, pageNo, crop, frame, matrix) {
   // The print intent: a display render is paced by animation frames, which a
   // background tab is never given. The timeout race is longer than the
   // illustration crop's, since a map crop is several times its pixels.
-  const task = page.render({ canvasContext: cut.getContext("2d"), viewport: vp, intent: "print" });
+  const task = page.render({ canvasContext: cut.getContext("2d"), viewport: vp, intent: "print", operationsFilter: await unstamped(page, "print") });
   const done = await Promise.race([
     task.promise.then(() => true),
     new Promise((r) => setTimeout(() => r(false), 90000)),

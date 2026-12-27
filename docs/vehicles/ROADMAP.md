@@ -4,7 +4,6 @@ Re-issued 2026-11-14.
 
 Rulings are [DECISIONS.md](DECISIONS.md).
 
-- **The rest of a voyage** — river current bands and draft gates.
 - **Automatons are not vehicles.** BtA ch. 6 is a crafting economy — the
   machinist's design / build / repair project system, with blueprints, a
   proficiency throw that eases with level, major/minor ability tiers,

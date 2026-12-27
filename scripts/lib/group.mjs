@@ -41,6 +41,7 @@ import {
   splitPlan,
   wouldCycleGroup,
 } from "./group-logic.mjs";
+import { IN_LAIR_FLAG, settleStack, stackLair } from "./in-lair.mjs";
 import { placeBodies } from "./body-placement.mjs";
 import { bodyDown } from "./hp-logic.mjs";
 import { mountedBodies, standMounts, storableDelta, unpairMounts } from "./group-mount.mjs";
@@ -415,7 +416,7 @@ const genOf = (gen) => {
 const fixedHpOf = (n) => (Number.isFinite(Number(n)) && Number(n) >= 1 ? Math.floor(Number(n)) : null);
 
 /** A stack source object seeded from an actor: snapshot + label + type + size. */
-function stackFromSource(source, { count = 0, key, gen = null, fixedHp = null } = {}) {
+function stackFromSource(source, { count = 0, key, gen = null, fixedHp = null, lair = null } = {}) {
   return {
     key: key ?? foundry.utils.randomID(),
     template: {
@@ -428,6 +429,7 @@ function stackFromSource(source, { count = 0, key, gen = null, fixedHp = null } 
     size: { current: Math.max(0, count | 0), initial: Math.max(0, count | 0), formula: sizeFromEcology(source) ?? "" },
     gen: genOf(gen),
     fixedHp: fixedHpOf(fixedHp),
+    lair,
     roster: [],
   };
 }
@@ -444,12 +446,13 @@ function stackFromSource(source, { count = 0, key, gen = null, fixedHp = null } 
  * @param {number} [opts.count] living bodies to start with
  * @param {{part?: string, cite?: string, mount?: object, carry?: object, speakers?: number, rolled?: number, formula?: string, thrown?: number[]}} [opts.gen] the recipe part and its page, and the figures the generator wrote for its bodies: the count it rolled, the expression that count was thrown from and the dice of a later throw
  * @param {number} [opts.fixedHp] the printed hit points every body of this stack takes in place of a roll
+ * @param {boolean | null} [opts.lair] whether these bodies are in their lair; null is as the map says
  * @returns {Promise<string|null>} the new stack's key, or null
  */
-export async function addStack(group, source, { count = 0, gen = null, fixedHp = null } = {}) {
+export async function addStack(group, source, { count = 0, gen = null, fixedHp = null, lair = null } = {}) {
   if (!isGroup(group) || !source) return null;
   const stacks = group.system.toObject().stacks;
-  const stack = stackFromSource(source, { count, gen, fixedHp });
+  const stack = stackFromSource(source, { count, gen, fixedHp, lair });
   stacks.push(stack);
   const update = { "system.stacks": stacks };
   if (stacks.length === 1) Object.assign(update, representativeMirror(source));
@@ -509,9 +512,10 @@ export async function splitStack(group, stackKey, count, shape = null) {
  * @param {number} [stack.count] living bodies
  * @param {{part?: string, cite?: string}} [stack.gen] the recipe part and its page
  * @param {number} [stack.fixedHp] the printed hit points every body of this stack takes in place of a roll, once a creature is given to it
+ * @param {boolean | null} [stack.lair] whether these bodies are in their lair; null is as the map says
  * @returns {Promise<string|null>} the new stack's key, or null
  */
-export async function addLabelledStack(group, { label, count = 0, gen = null, fixedHp = null } = {}) {
+export async function addLabelledStack(group, { label, count = 0, gen = null, fixedHp = null, lair = null } = {}) {
   if (!isGroup(group) || !String(label ?? "").trim()) return null;
   const n = Math.max(0, count | 0);
   const stacks = group.system.toObject().stacks;
@@ -522,6 +526,7 @@ export async function addLabelledStack(group, { label, count = 0, gen = null, fi
     size: { current: n, initial: n, formula: "" },
     gen: genOf(gen),
     fixedHp: fixedHpOf(fixedHp),
+    lair,
     roster: [],
   });
   await group.update({ "system.stacks": stacks });
@@ -1044,9 +1049,10 @@ function giveDelta(delta, extra, items = []) {
  * @param {string} [opts.carrying] a `gen.carry` row key: resting records stamped
  *   with it go before the others, so a press that needs its carrier sends it
  *   (ordinal order within each side)
+ * @param {boolean} [opts.settles] mark an unmarked stack as the ground it is put on says
  * @returns {Promise<TokenDocument[]>}
  */
-export async function deploy(group, scene, { stackKey, count = 1, x = 0, y = 0, stand = {}, place = null, extraDelta = null, carrying = null } = {}) {
+export async function deploy(group, scene, { stackKey, count = 1, x = 0, y = 0, stand = {}, place = null, extraDelta = null, carrying = null, settles = true } = {}) {
   if (!isGroup(group) || !scene) return [];
   const key = stackKey ?? group.system.primaryStack?.key;
   if (!key) return [];
@@ -1107,6 +1113,7 @@ export async function deploy(group, scene, { stackKey, count = 1, x = 0, y = 0, 
     }
   });
   if (created.length) {
+    if (settles) await settleStack(group, String(key), created.at(0));
     await standMounts({ group, stackKey: key, scene, riders: created, resolveBase: resolveBaseActor }).catch((error) => console.warn(`${MODULE_ID} | mounts were not placed`, error));
     Hooks.callAll(GROUP_HOOKS.DEPLOYED, group, created, key);
   }
@@ -1323,6 +1330,8 @@ export async function detach(group, stackKey, memberKey, { folder = null } = {})
   data.name = member.name || memberName(stack, member);
   data.folder = folder ?? null;
   foundry.utils.setProperty(data, "prototypeToken.actorLink", true);
+  // Its stack spoke for the body until now; the actor carries the mark itself.
+  foundry.utils.setProperty(data, `flags.${MODULE_ID}.${IN_LAIR_FLAG}`, stackLair(stack));
 
   const actor = await Actor.implementation.create(data);
   if (!actor) return null;

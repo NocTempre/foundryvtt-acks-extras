@@ -1,9 +1,12 @@
 // @ts-check
 /**
- * A place's Carousing tab on both seats. Its sockets take a table or an organisation by
- * drop, replace, open and empty, from the world and from a compendium. A player carouses:
+ * A place's Carousing and Lodging pages on both seats. In edit mode the sockets take a table or an
+ * organisation by drop, replace, open and empty, from the world and from a compendium, and a person
+ * or an item dropped is an offer. One offer is picked at a time and the bar takes it. A stay is
+ * written into the character's journal with the full portrait and no figure; the menu shows the face
+ * alone. An ordinary inn only takes the money. A player carouses:
  * the coin leaves, the card shows for all, and the Judges alone read the roll, the bonus,
- * the hidden standing and the total, after which the deeds are turned over. A luck token
+ * the hidden standing and the total, and a night turns the deeds over once. A luck token
  * the benefit gave throws once again, falls by one, and is no use on a natural 1. Every
  * document is the test's own.
  */
@@ -23,7 +26,10 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(win: Locator, id: string) => Promise<void>} tab
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
+ * @property {(win: Locator) => Promise<void>} shut
  * @property {(socket: Locator, uuid: string) => Promise<void>} fillSocket
+ * @property {(field: Locator, want: string) => Promise<unknown>} pickFrom
+ * @property {(page: Page, uuid: string, onto: Locator) => Promise<void>} bring
  * @property {(page: Page, text: string) => Promise<Locator>} card
  * @property {(page: Page, next: number[][]) => Promise<void>} faces
  * @property {(page: Page, uuid: string, at: string) => { toBe: (want: unknown) => Promise<void>, toEqual: (want: unknown) => Promise<void>, toHaveLength: (n: number) => Promise<void>, toBeTruthy: () => Promise<void> }} stored
@@ -35,11 +41,14 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, key: string) => Promise<{ uuid: string, name: string } | null>} rulesTable
  * @property {(why: string) => never} blocked
  * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
+ * @property {(page: Page, uuid: string) => Promise<{ uuid: string, pages: { name: string, html: string }[] } | null>} characterPages
  * @property {(page: Page, uuid: string, formula: string, words: string) => Promise<void>} sayRoll
+ * @property {(page: Page, ledger: Ledger, name: string, people: Made[]) => Promise<Made & { sheet: Locator }>} partyOf
+ * @property {(page: Page, uuid: string) => Promise<void>} removeDoc
  */
-const { expect } = fixtures;
+const { expect, play } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, opens, fillSocket, card, faces, stored, person, playerIds, dialog, coin, reactTo, rulesTable, blocked, wholeOf, sayRoll } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, opens, shut, fillSocket, pickFrom, bring, card, faces, stored, person, playerIds, dialog, coin, reactTo, rulesTable, blocked, wholeOf, characterPages, sayRoll, partyOf, removeDoc } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -54,14 +63,26 @@ const C = (key, data) => label(`ACKS-LOCATION.carousing.${key}`, data);
 const tableOf = (/** @type {string} */ name, /** @type {string} */ text, more = {}) => ({ name, formula: "1d6", results: [{ type: "text", description: text, range: [1, 6], ...more }] });
 const EVENT = { id: "reed000000000001", name: "Reed night", cost: 10, bonus: 2 };
 
+/** One offer of the page that is open. */
+const offerOn = (/** @type {Locator} */ sheet, /** @type {string} */ name) => sheet.locator('li[data-kind="offer"]:visible').filter({ hasText: name });
+
+/** Open a menu's page in edit mode, on its Menu or its After the roll page. */
+async function editing(/** @type {Locator} */ sheet, menu = "carousing", page = "offers") {
+  await tab(sheet, menu);
+  const inner = sheet.locator(`[data-group="${menu}Pages"][data-action="tab"][data-tab="${page}"]`);
+  if (!(await inner.count())) await sheet.locator('[data-action="editMode"]').click();
+  await inner.click();
+}
+
 /** Press Carouse for one character, picked where the seat plays more than one. */
 async function carouse(/** @type {Page} */ page, /** @type {Locator} */ sheet, /** @type {Made} */ who, button = /** @type {"left" | "right"} */ ("left")) {
-  await sheet.locator('[data-action="carouse"]').first().click({ button });
+  await offerOn(sheet, EVENT.name).click();
+  await sheet.locator('[data-action="carouse"]:visible').click({ button });
   const asked = dialog(page, C("who"));
   const next = button === "right" ? dialog(page, C("board.cost")) : page.locator("#chat [data-message-id]").filter({ hasText: who.name });
   await expect(asked.or(next.last())).toBeVisible();
   if (!(await asked.count())) return;
-  await asked.locator('select[name="employerId"]').selectOption(who.id);
+  await pickFrom(asked.locator('select[name="employerId"]'), who.id);
   await asked.locator('button[data-action="ok"]').click();
 }
 
@@ -73,29 +94,39 @@ test("the three sockets take their own by drop, replace it, open it and empty, a
   const sheet = await openSheet(judge, place.uuid);
   await tab(sheet, "carousing");
   await expect(sheet).toContainText(C("empty"));
-  await sheet.locator('[data-action="addCarousing"]').click();
+  await editing(sheet);
+  await sheet.locator('[data-bucket="carousingMenu"]').getByRole("button", { name: C("add") }).click();
+  const typed = dialog(judge, C("offerTitle"));
+  await typed.locator('[name="name"]').fill("Moss night");
+  await typed.locator('[name="cost"]').fill("12");
+  await typed.locator('button[data-action="once"]').click();
   await stored(judge, place.uuid, "system.carousing.events").toHaveLength(1);
-  const at = (/** @type {string} */ key) => sheet.locator(`[data-bucket="${key}"]`);
+  await stored(judge, place.uuid, "system.carousing.events.0.cost").toBe(12);
+  const at = (/** @type {string} */ key) => sheet.locator(`[data-bucket="carousing.${key}"]`);
   const link = (/** @type {string} */ key) => stored(judge, place.uuid, `system.carousing.${key}`);
 
   for (const key of ["outcomeUuid", "benefitUuid"]) {
-    await fillSocket(at(key), first.uuid);
+    await bring(judge, first.uuid, at(key));
     await link(key).toBe(first.uuid);
     await fillSocket(at(key), second.uuid);
     await link(key).toBe(second.uuid);
-    await fillSocket(at(key), guild.uuid);
+    await bring(judge, guild.uuid, at(key));
+    await expect(play.told(judge, C("dropTable")).last()).toBeVisible();
     await expect(at(key), "an organisation is no table").toContainText(second.name);
     await link(key).toBe(second.uuid);
   }
   const own = await opens(at("outcomeUuid").locator('[data-action="socketOpen"]'));
   await expect(own).toContainText(second.name);
+  await shut(own);
   await at("outcomeUuid").locator('[data-action="socketClear"]').click();
   await link("outcomeUuid").toBe("");
   await expect(at("outcomeUuid")).toContainText(C("dropTable"));
 
-  await fillSocket(at("factionUuid"), first.uuid);
+  await editing(sheet, "carousing", "after");
+  await bring(judge, first.uuid, at("factionUuid"));
+  await expect(play.told(judge, C("dropFaction")).last()).toBeVisible();
   await link("factionUuid").toBe("");
-  await fillSocket(at("factionUuid"), guild.uuid);
+  await bring(judge, guild.uuid, at("factionUuid"));
   await link("factionUuid").toBe(guild.uuid);
 });
 
@@ -104,10 +135,10 @@ test("the sockets take a table straight from a compendium @corpus", NEW, async (
   if (!book) return blocked("needs import: the dungeon's encounter tables");
   const place = await ledger.create("Actor", { name: `Reed tavern ${tagOf()}`, type: PLACE });
   const sheet = await openSheet(judge, place.uuid);
-  await tab(sheet, "carousing");
-  await fillSocket(sheet.locator('[data-bucket="outcomeUuid"]'), book.uuid);
+  await editing(sheet);
+  await bring(judge, book.uuid, sheet.locator('[data-bucket="carousing.outcomeUuid"]'));
   await stored(judge, place.uuid, "system.carousing.outcomeUuid").toBe(book.uuid);
-  return expect(sheet.locator('[data-bucket="outcomeUuid"]')).toContainText(book.name);
+  return expect(sheet.locator('[data-bucket="carousing.outcomeUuid"]')).toContainText(book.name);
 });
 
 /** A tavern with one event, its tables, the organisation whose hidden deeds join the roll, and a player's character with coin. */
@@ -126,7 +157,7 @@ async function tavern(/** @type {Page} */ judge, /** @type {Ledger} */ ledger, {
     name: `Reed tavern ${tag}`, type: PLACE, ownership: { default: OBSERVER },
     system: { carousing: { events: [EVENT], awards: [{ id: "reedaward0000001", total: 1, xp: 4 }], outcomeUuid: outcome.uuid, benefitUuid: benefit.uuid, factionUuid: guild.uuid, turns } },
   });
-  return { tag, who: who.actor, token, lady, guild, place };
+  return { tag, who: who.actor, outcome, token, lady, guild, place };
 }
 
 test("a player carouses: coin leaves, all read the outcome, the Judges alone read the figures, and the deeds turn over", NEW, async ({ judge, player, ledger }) => {
@@ -135,16 +166,17 @@ test("a player carouses: coin leaves, all read the outcome, the Judges alone rea
   const book = await openSheet(player, at.guild.uuid);
   await tab(book, "standing");
   await expect(book).not.toContainText(secret);
-  await expect(book).not.toContainText(label("ACKS-FACTIONS.deeds.title"));
-  await expect(book.locator('[data-action="recordDeed"]')).toHaveCount(0);
+  await expect(book.locator('[data-action="tab"][data-tab="tracker"], [data-action="trackDeed"]')).toHaveCount(0);
   const judges = await openSheet(judge, at.guild.uuid);
-  await tab(judges, "standing");
+  await tab(judges, "tracker");
+  await judges.locator('[data-action="trackSubject"]').filter({ hasText: at.who.name }).click();
+  await tab(judges, "recorded");
   await expect(judges).toContainText(secret);
 
   const sheet = await openSheet(player, at.place.uuid);
   await tab(sheet, "carousing");
   await expect(sheet.locator("[data-carousing-field]")).toHaveCount(0);
-  await expect(sheet.locator('[data-bucket="factionUuid"]')).toHaveCount(0);
+  await expect(sheet.locator('[data-bucket="carousing.factionUuid"], [data-action="editMode"]')).toHaveCount(0);
   const purse = await coin(judge, at.who.uuid);
   // The roll is made on the Judge's seat: 4 on the die, 2 for the event, 2 of hidden standing.
   await faces(judge, [[4, 6]]);
@@ -159,11 +191,27 @@ test("a player carouses: coin leaves, all read the outcome, the Judges alone rea
   for (const [name, value] of [[C("roll", { formula: "1d6" }), "4"], [C("bonus"), "+2"], [C("hidden", { name: at.guild.name }), "+2"], [C("total"), "8"]]) {
     await expect(told.locator("tr").filter({ hasText: name ?? "" }).last()).toContainText(value ?? "");
   }
-  await expect(told).toContainText(C("turned", { was: "+2", now: "-2" }));
+  await expect(told).toContainText(C("turned", { was: "+2", now: "−2" }));
   await expect(player.locator("#chat [data-message-id]").filter({ hasText: C("judgeTitle") }).filter({ hasText: at.who.name })).toHaveCount(0);
   await stored(judge, at.guild.uuid, "system.standing").toHaveLength(3);
   await stored(judge, at.guild.uuid, "system.standing.2.value").toBe(-4);
   await stored(judge, at.guild.uuid, "system.standing.2.hidden").toBe(true);
+});
+
+test("a party's night turns the deeds over once: the second to carouse rolls on the first's total", NEW, async ({ judge, ledger }) => {
+  const at = await tavern(judge, ledger);
+  const { actor: friend } = await person(ledger, `Fern ${at.tag}`, { gp: 100 });
+  const crew = await partyOf(judge, ledger, `Reed crew ${at.tag}`, [at.who, friend]);
+  const guild = await ledger.create("Actor", { name: `Moss singers ${at.tag}`, type: FACTION, system: { standing: [{ subject: { scope: "party", uuid: crew.uuid, name: crew.name }, value: 2, source: "deed", hidden: true }] } });
+  const place = await ledger.create("Actor", { name: `Moss tavern ${at.tag}`, type: PLACE, system: { carousing: { events: [EVENT], outcomeUuid: at.outcome.uuid, factionUuid: guild.uuid, turns: true } } });
+  const sheet = await openSheet(judge, place.uuid);
+  await tab(sheet, "carousing");
+  for (const who of [at.who, friend]) {
+    await carouse(judge, sheet, who);
+    const told = judge.locator("#chat [data-message-id]").filter({ hasText: C("judgeTitle") }).filter({ hasText: who.name });
+    await expect(told.locator("tr").filter({ hasText: C("hidden", { name: guild.name }) })).toContainText("+2");
+    await stored(judge, guild.uuid, "system.standing").toHaveLength(2);
+  }
 });
 
 test("a right click changes the figures first, and a place that does not turn deeds over leaves them", NEW, async ({ judge, ledger }) => {
@@ -232,4 +280,142 @@ test("a player's reaction roll names no hidden standing, and the Judges are whis
   await expect(told.locator("tr").filter({ hasText: H("row", { name: at.guild.name }) })).toContainText("+2");
   await expect(player.locator("#chat")).not.toContainText(at.guild.name);
   return expect(player.locator("#chat [data-message-id]").filter({ hasText: H("title") }).filter({ hasText: at.lady.name })).toHaveCount(0);
+});
+
+const FACE_SRC = /mystery-man\.svg$/u;
+const [FACE, PORTRAIT] = ["icons/svg/mystery-man.svg", "icons/svg/angel.svg"];
+
+test("an offer is a person or an item dropped on the menu, and the menu shows the face, never the portrait", NEW, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const token = { texture: { src: FACE } };
+  const lady = await ledger.create("Actor", { name: `Moss ${tag}`, type: "character", img: PORTRAIT, prototypeToken: token });
+  const plain = await ledger.create("Actor", { name: `Fern ${tag}`, type: "character", img: PORTRAIT, prototypeToken: { texture: { src: PORTRAIT } } });
+  const bed = await ledger.create("Item", { name: `Straw bed ${tag}`, type: "item", system: { cost: 3 } });
+  const place = await ledger.create("Actor", { name: `Reed inn ${tag}`, type: PLACE });
+  const sheet = await openSheet(judge, place.uuid);
+  await editing(sheet, "lodging");
+  const menu = sheet.locator('[data-bucket="lodgingMenu"]');
+  for (const [at, made] of [bed, lady, plain].entries()) {
+    await bring(judge, made.uuid, menu);
+    await stored(judge, place.uuid, "system.lodging.events").toHaveLength(at + 1);
+  }
+  await stored(judge, place.uuid, "system.lodging.events.0.cost").toBe(3);
+  await stored(judge, place.uuid, "system.lodging.events.1.uuid").toBe(lady.uuid);
+  await expect(menu.locator(`img[src*="${PORTRAIT}"]`), "a portrait stands on no menu").toHaveCount(0);
+  await expect(offerOn(sheet, lady.name).locator("img")).toHaveAttribute("src", FACE_SRC);
+  await expect(await opens(offerOn(sheet, lady.name).locator('[data-action="socketOpen"]'))).toContainText(lady.name);
+  await stored(judge, place.uuid, "system.carousing.events").toHaveLength(0);
+});
+
+test("an ordinary inn takes one offer's price and throws nothing", NEW, async ({ judge, player, ledger }) => {
+  const at = await tavern(judge, ledger);
+  const nights = [{ id: "reed000000000003", name: "Loft", cost: 9 }, { id: "reed000000000002", name: "Straw", cost: 4 }];
+  const inn = await ledger.create("Actor", { name: `Reed inn ${at.tag}`, type: PLACE, ownership: { default: OBSERVER }, system: { lodging: { events: nights } } });
+  const sheet = await openSheet(player, inn.uuid);
+  await tab(sheet, "lodging");
+  await expect(sheet.locator('li[data-kind="offer"]:visible').first(), "the cheapest first").toContainText("Straw");
+  const pay = sheet.locator('[data-action="payOffer"]:visible');
+  await expect(pay).toHaveAttribute("aria-disabled", "true");
+  await offerOn(sheet, "Loft").click();
+  await offerOn(sheet, "Straw").click();
+  await expect(sheet.locator('li[data-kind="offer"]:visible input:checked')).toHaveCount(1);
+  await expect(sheet.locator("[data-offer-name]:visible")).toHaveText("Straw");
+  const purse = await coin(judge, at.who.uuid);
+  await pay.click();
+  const title = label("ACKS-LOCATION.lodging.title", { place: inn.name });
+  await expect(await card(player, title)).toContainText("Straw");
+  await expect.poll(async () => purse - (await coin(judge, at.who.uuid))).toBe(400);
+  await expect(judge.locator("#chat [data-message-id]").filter({ hasText: label("ACKS-LOCATION.lodging.judgeTitle") }).filter({ hasText: at.who.name })).toHaveCount(0);
+});
+
+test("a stay is written into the character's journal, with the portrait and the result and no figure of the roll", NEW, async ({ judge, player, ledger }) => {
+  const at = await tavern(judge, ledger);
+  const lady = await ledger.create("Actor", { name: `Willow ${at.tag}`, type: "character", img: PORTRAIT, prototypeToken: { texture: { src: FACE } } });
+  const told = await ledger.create("RollTable", tableOf(`Reed stays ${at.tag}`, `Slept well ${at.tag}<section class="secret">Robbed ${at.tag}</section>`));
+  const house = await ledger.create("Actor", { name: `Reed house ${at.tag}`, type: PLACE, ownership: { default: OBSERVER }, system: { lodging: { events: [{ ...EVENT, name: "Willow room", uuid: lady.uuid }], outcomeUuid: told.uuid, factionUuid: at.guild.uuid } } });
+  const sheet = await openSheet(player, house.uuid);
+  await tab(sheet, "lodging");
+  await faces(judge, [[4, 6]]);
+  await offerOn(sheet, "Willow room").click();
+  await sheet.locator('[data-action="carouse"]:visible').click();
+  await card(judge, label("ACKS-LOCATION.lodging.judgeTitle"));
+  const read = () => characterPages(player, at.who.uuid);
+  await expect.poll(async () => (await read())?.pages.length).toBe(1);
+  const book = await read();
+  await ledger.track(book?.uuid ?? "", "JournalEntry");
+  const [page = { name: "", html: "" }] = book?.pages ?? [];
+  expect(page.name).toContain("Willow room");
+  for (const words of [PORTRAIT, house.name, `Slept well ${at.tag}`]) expect(page.html).toContain(words);
+  for (const hidden of [`Robbed ${at.tag}`, "+2", at.guild.name, "1d6"]) expect(page.html).not.toContain(hidden);
+});
+
+test("a short purse and a deleted table are refused before anything is paid, thrown or turned over", NEW, async ({ judge, ledger }) => {
+  const at = await tavern(judge, ledger);
+  const sheet = await openSheet(judge, at.place.uuid);
+  await tab(sheet, "carousing");
+  const purse = await coin(judge, at.who.uuid);
+  /** Press for the character and read why nothing happened. */
+  const refused = async (/** @type {string} */ why) => {
+    await offerOn(sheet, EVENT.name).click();
+    await sheet.locator('[data-action="carouse"]:visible').click();
+    const asked = dialog(judge, C("who"));
+    await pickFrom(asked.locator('select[name="employerId"]'), at.who.id);
+    await asked.locator('button[data-action="ok"]').click();
+    await expect(judge.locator("#notifications li").filter({ hasText: C(why) })).toBeVisible();
+  };
+  /** Type the offer's own price on its board in edit mode, and leave edit mode again. */
+  const price = async (/** @type {string} */ typed) => {
+    await editing(sheet);
+    await offerOn(sheet, EVENT.name).locator('[data-action="editOffer"]').click();
+    const board = dialog(judge, C("offerTitle"));
+    await board.locator('[name="cost"]').fill(typed);
+    await board.locator('button[data-action="once"]').click();
+    await expect(board).toHaveCount(0);
+    await sheet.locator('[data-action="editMode"]').click();
+    await expect(sheet.locator('[data-action="editOffer"]')).toHaveCount(0);
+  };
+  await price("5000");
+  await stored(judge, at.place.uuid, "system.carousing.events.0.cost").toBe(5000);
+  await refused("refused.purse");
+  // A price left blank or below nothing costs nothing: no coin is ever made.
+  for (const typed of ["-100", ""]) {
+    await price("30");
+    await stored(judge, at.place.uuid, "system.carousing.events.0.cost").toBe(30);
+    await price(typed);
+    await stored(judge, at.place.uuid, "system.carousing.events.0.cost").toBe(0);
+  }
+  /** @type {unknown} */
+  const whole = JSON.parse(await wholeOf(judge, at.place.uuid));
+  const { system } = /** @type {{ system: { carousing: { outcomeUuid: string } } }} */ (whole);
+  await removeDoc(judge, system.carousing.outcomeUuid);
+  await refused("refused.noTable");
+  expect(await coin(judge, at.who.uuid)).toBe(purse);
+  await stored(judge, at.guild.uuid, "system.standing").toHaveLength(2);
+  await expect(judge.locator("#chat [data-message-id]").filter({ hasText: C("title", { place: at.place.name }) })).toHaveCount(0);
+});
+
+test("a total past either end reads the nearest row, and one party's night leaves the other party's deeds alone", NEW, async ({ judge, ledger }) => {
+  const at = await tavern(judge, ledger);
+  const tag = at.tag;
+  const other = await person(ledger, `Moss walker ${tag}`, { gp: 100 });
+  const [first, second] = [await partyOf(judge, ledger, `Reed band ${tag}`, [at.who]), await partyOf(judge, ledger, `Moss band ${tag}`, [other.actor])];
+  const deed = (/** @type {Made} */ band, /** @type {number} */ value) => ({ subject: { scope: "party", uuid: band.uuid, name: band.name }, value, reason: `Deed ${tag}`, source: "deed", hidden: true });
+  const guild = await ledger.create("Actor", { name: `Far singers ${tag}`, type: FACTION, system: { standing: [deed(first, 40), deed(second, -40)] } });
+  const [lowest, middle, highest] = [`Lowest ${tag}`, `Middle ${tag}`, `Highest ${tag}`];
+  const ends = await ledger.create("RollTable", { name: `Ends ${tag}`, formula: "1d6", results: [[1, lowest], [2, middle], [3, highest]].map(([n, description]) => ({ type: "text", description, range: [n, n] })) });
+  const place = await ledger.create("Actor", { name: `Far tavern ${tag}`, type: PLACE, system: { carousing: { events: [EVENT], awards: [{ id: "reedaward0000001", total: 1, xp: 2 }, { id: "reedaward0000002", total: 3, xp: 6 }], outcomeUuid: ends.uuid, factionUuid: guild.uuid, turns: true } } });
+  const sheet = await openSheet(judge, place.uuid);
+  await tab(sheet, "carousing");
+  const cards = judge.locator("#chat [data-message-id]").filter({ hasText: C("title", { place: place.name }) });
+
+  await carouse(judge, sheet, at.who);
+  await expect(cards.filter({ hasText: highest })).toHaveCount(1);
+  await stored(judge, guild.uuid, "system.standing").toHaveLength(3);
+  await stored(judge, guild.uuid, "system.standing.2.value").toBe(-80);
+  await stored(judge, guild.uuid, "system.standing.2.subject.uuid").toBe(first.uuid);
+  await carouse(judge, sheet, other.actor);
+  await expect(cards.filter({ hasText: lowest })).toHaveCount(1);
+  await stored(judge, guild.uuid, "system.standing").toHaveLength(4);
+  await stored(judge, guild.uuid, "system.standing.3.value").toBe(80);
+  await stored(judge, guild.uuid, "system.standing.3.subject.uuid").toBe(second.uuid);
 });

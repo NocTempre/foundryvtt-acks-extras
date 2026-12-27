@@ -10,11 +10,11 @@
 import { DEFAULT_IMG, MODULE_ID } from "../constants.mjs";
 import { bookText } from "../prose.mjs";
 import { noteBlank } from "../blank-reads.mjs";
-import { writeAsImport } from "../refresh.mjs";
+import { REPAIR, countRepair, repairWrite, unrepaired, writeAsImport } from "../refresh.mjs";
 import { FLAG_TEMPLATE_PART } from "../../lib/constants.mjs";
 import { coversFigure } from "../held-edits.mjs";
 import { descriptionText } from "../text-spans.mjs";
-import { statedThings, thingParams } from "../transforms/place-things.mjs";
+import { statedThings, thingParams, trapLike } from "../transforms/place-things.mjs";
 import { THINGS_FLAG, writeThings } from "../../lib/place-things.mjs";
 import { addThing } from "../../lib/place-things-logic.mjs";
 import { HOLD, withHold } from "../../scene-search/holds-logic.mjs";
@@ -22,10 +22,7 @@ import { COIN_NAME_KEY } from "../../treasure/constants.mjs";
 import { TRAP_ITEM_TYPE } from "../../formation/constants.mjs";
 import { ON_SUCCESS, RESOLUTIONS, emptyTier } from "../../formation/trap-rules.mjs";
 import { data, stampForEntry } from "./state.mjs";
-import { claimImport, createDoc, importedItem, importedKey, isRewriting, keepsJudgeFigure, targetFolder } from "./target.mjs";
-
-/** What an item made for a place is a part of: no shop, deal or typed name reads it as the library's own. */
-const PLACE_GOOD = "placeGood";
+import { PLACE_GOOD, createDoc, importedItem, importedKey, isRewriting, keepsJudgeFigure, placeGoodHeld, rewriteScope, targetFolder } from "./target.mjs";
 
 /** @typedef {import("../transforms/place-things.mjs").ThingRow} ThingRow */
 /** @typedef {import("../transforms/place-things.mjs").ThingRead} ThingRead */
@@ -33,9 +30,10 @@ const PLACE_GOOD = "placeGood";
 /** @typedef {import("../transforms/place-things.mjs").TrapRead} TrapRead */
 /** @typedef {import("../transforms/place-things.mjs").Good} Good */
 /** @typedef {{uuid: string, name: string}} Named  A document a row points at. */
-/** @typedef {{bookId: string, id: string, cite: string, at: {page?: number}, made: Map<string, Promise<Named|null>>}} Place  The place a list is built for, and the items made for it. */
+/** @typedef {{bookId: string, id: string, cite: string, at: {page?: number}, made: Map<string, Promise<Named|null>>, listed: string}} Place  The place a list is built for, the items made for it, and the list it holds, as text. */
 /** @typedef {{cite?: string, things?: ThingRow[]}} PlaceEntry */
 /** @typedef {{page?: number|null, fields: {description?: {text?: string}[]}}} PlaceNode */
+/** @typedef {(id: string) => Promise<PlaceNode|null>} ReadNode  Another entry's executed node, null where its page is not read here. */
 
 /**
  * The place's cookbook row.
@@ -44,7 +42,7 @@ const PLACE_GOOD = "placeGood";
 const entryOf = (bookId, id) => /** @type {Map<string, {entries?: Record<string, PlaceEntry>}>} */ (data.books).get(bookId)?.entries?.[id];
 
 /**
- * An item of the place's own, made once however many rows name it.
+ * An item of the place's own, made once however many rows name it and however often the place is built.
  * @param {Place} place
  * @param {string} group the folder it stands in, beside the book's items
  * @param {unknown} read what the page states of it, which tells one from another
@@ -57,14 +55,24 @@ function ownItem(place, group, read, build) {
   if (held) return held;
   const id = `${place.id}-t${place.made.size}`;
   const make = async () => {
-    const { flags = {}, ...built } = /** @type {{flags?: Record<string, object>}} */ (await build(id));
+    const { flags = {}, ...built } = /** @type {{name: string, flags?: Record<string, object>}} */ (await build(id));
+    const before = /** @type {Named|null} */ (await placeGoodHeld(id, built.name, place.listed));
+    if (before && !isRewriting(place.id)) return before;
     const folder = /** @type {{id: string}|null} */ (await targetFolder("Item", place.bookId, group));
     const cookbook = stampForEntry({}, { id, cite: place.cite, book: place.bookId, kind: "kind.adventureItem" });
-    /** @type {unknown} */
-    const made = await createDoc(Item, { ...built, folder: folder?.id ?? null, flags: { ...flags, [MODULE_ID]: { ...flags[MODULE_ID], cookbook, [FLAG_TEMPLATE_PART]: { kind: PLACE_GOOD, key: id } } } });
-    return /** @type {Named|null} */ (made);
+    const part = { kind: PLACE_GOOD, key: id, name: built.name };
+    const item = { ...built, folder: folder?.id ?? null, flags: { ...flags, [MODULE_ID]: { ...flags[MODULE_ID], cookbook, [FLAG_TEMPLATE_PART]: part } } };
+    if (!before) {
+      /** @type {unknown} */
+      const made = await createDoc(Item, item);
+      return /** @type {Named|null} */ (made);
+    }
+    // The repair of a place writes over the items it made, an edit of the Judge's held as on any item of a book.
+    const { tally } = /** @type {{tally: Parameters<typeof repairWrite>[3]}} */ (/** @type {unknown} */ (rewriteScope));
+    if (unrepaired(tally, before)) countRepair(tally, await repairWrite(before, item, REPAIR.adventureItem, tally), before);
+    return before;
   };
-  const making = /** @type {Promise<Named|null>} */ (claimImport(id, make));
+  const making = make();
   place.made.set(key, making);
   return making;
 }
@@ -150,20 +158,39 @@ async function lockKeys(id, { lock }) {
 }
 
 /**
+ * A trap with the harm of the entry its page points at (`like`), read from that entry's own page.
+ * @param {string} bookId
+ * @param {string} id the place's cookbook id
+ * @param {TrapRead} trap
+ * @param {ReadNode} read
+ * @returns {Promise<TrapRead>}
+ */
+async function borrowedTrap(bookId, id, trap, read) {
+  const { like } = trap;
+  if (!like) return trap;
+  const node = await read(like.of);
+  const other = node ? statedThings(entryOf(bookId, like.of), descriptionText(node.fields.description ?? []), like.of)[like.thing]?.trap : null;
+  if (!other) noteBlank(id, `${like.of} states no trap to take the harm of, left without`);
+  return trapLike(trap, other);
+}
+
+/**
  * The list of things a place's row states, built the way the Judge's own controls build it.
  * @param {string} bookId
  * @param {string} id the place's cookbook id
  * @param {PlaceNode} node the place's executed node
+ * @param {ReadNode} read
+ * @param {unknown} stored the list the place holds
  * @returns {Promise<import("../../lib/place-things-logic.mjs").Thing[]>} empty where the row states none
  */
-async function placeThings(bookId, id, node) {
+async function placeThings(bookId, id, node, read, stored) {
   const entry = entryOf(bookId, id);
   /** @type {Place} */
-  const place = { bookId, id, cite: entry?.cite ?? "", at: node.page ? { page: node.page } : {}, made: new Map() };
+  const place = { bookId, id, cite: entry?.cite ?? "", at: node.page ? { page: node.page } : {}, made: new Map(), listed: JSON.stringify(stored ?? []) };
   /** @type {import("../../lib/place-things-logic.mjs").Thing[]} */
   let list = [];
   for (const thing of statedThings(entry, descriptionText(node.fields.description ?? []), id)) {
-    const trap = thing.trap ? await trapItem(place, thing, thing.trap) : null;
+    const trap = thing.trap ? await trapItem(place, thing, await borrowedTrap(bookId, id, thing.trap, read)) : null;
     let held = { id: "", params: /** @type {Record<string, unknown>} */ (thingParams(thing, await lockKeys(id, thing))) };
     for (const hold of thing.holds) {
       const doc = await heldDoc(place, hold);
@@ -176,6 +203,18 @@ async function placeThings(bookId, id, node) {
   return list;
 }
 
+/**
+ * Place the room a lock's key lies in before the lock is made, whatever order the rows are listed in. That room's own locks name no key of this one.
+ * @param {string} bookId
+ * @param {string} id the locked thing's place
+ * @param {string|undefined} key
+ * @param {object} run the places step's run state (`placeFor`)
+ */
+async function keptKey(bookId, id, key, run) {
+  const at = (key ?? "").replace(/-t\d+$/u, "");
+  if (at && at !== key && at !== id) await /** @type {{placeFor: (bookId: string, id: string) => Promise<unknown>}} */ (run).placeFor(bookId, at);
+}
+
 /** Whether a place's row states things the held place has no list for: a list, an emptied one included, is the Judge's. */
 export const owesThings = (/** @type {unknown} */ place, /** @type {string} */ bookId, /** @type {string} */ id) =>
   Boolean(entryOf(bookId, id)?.things) && /** @type {Actor.Implementation} */ (place).getFlag(MODULE_ID, THINGS_FLAG) === undefined;
@@ -186,7 +225,7 @@ export const owesThings = (/** @type {unknown} */ place, /** @type {string} */ b
  * @param {unknown} made the place, or null where none was made
  * @param {string} bookId
  * @param {string} id the place's cookbook id
- * @param {object} run the places step's run state, whose tally counts `things`
+ * @param {object} run the places step's run state, whose tally counts `things`, with `nodeAt` to read another entry
  * @param {unknown} build the row's build, null where its page put no record
  */
 export async function fillThings(made, bookId, id, run, build) {
@@ -195,9 +234,11 @@ export async function fillThings(made, bookId, id, run, build) {
   const entry = entryOf(bookId, id);
   const stored = place?.getFlag(MODULE_ID, THINGS_FLAG);
   if (!place || !built || !entry?.things || (stored !== undefined && !isRewriting(id))) return;
-  const page = await placeThings(bookId, id, built.node);
+  for (const { lock } of entry.things) await keptKey(bookId, id, lock?.key, run);
+  const { tally, nodeAt } = /** @type {{tally: {things: number}, nodeAt: ReadNode}} */ (run);
+  const page = await placeThings(bookId, id, built.node, nodeAt, stored);
   const read = page.map(({ state: _state, ...thing }) => thing);
   if (stored !== undefined && (coversFigure(stored, read) || keepsJudgeFigure(place, `flags.${MODULE_ID}.${THINGS_FLAG}`, stored, read, entry.cite))) return;
   await writeAsImport(/** @type {Parameters<typeof writeAsImport>[0]} */ (/** @type {unknown} */ (place)), () => writeThings(place, page));
-  /** @type {{tally: {things: number}}} */ (run).tally.things += page.length;
+  tally.things += page.length;
 }

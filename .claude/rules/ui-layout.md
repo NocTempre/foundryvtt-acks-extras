@@ -123,7 +123,7 @@ Read those for the mechanics; they are not restated here.
   root, and a listener guarded by it drops every event. An element is told by
   `nodeType === 1` and a control by `matches`.
 - **A literal capital** — `text-transform: uppercase` in `styles/` or
-  `vendor/acks-design/`. System style sets the `--acks-caps` token to `none` so
+  `vendor/acks-design/`. Foundry default sets the `--acks-caps` token to `none` so
   labels read as written in the body face, and a literal holds capitals in both
   looks. A label reads `var(--acks-caps)`.
 

@@ -2,6 +2,7 @@
       stands over the tabs (`acks/above-tabs`), and no window draws a second head under it (`acks/one-head`).
       `abstract` makes the bar thick, for what is no single body: a party, a place, a faction, a domain. `headScene` lies across it.
       `headed` ({name, img, icon}) heads a window over no document of its own, or one only read; `switch` ({action, on}) is a sheet's edit switch.
+      `headPicture` is the leader's, shown and never written: the window's menu sets a picture in its place.
       `pictureBelow` is for a page that holds the picture's own control: a form takes one `img` field. --}}
 <header class="acks-extras-window-head{{#if abstract}} is-abstract{{/if}}">
   {{#if headScene}}<img class="acks-extras-scene-strip" src="{{headScene}}" alt="">{{/if}}
@@ -9,7 +10,7 @@
   {{#if headed.img}}<img class="acks-extras-window-head__picture" src="{{headed.img}}" alt="">{{else if headed.icon}}<span class="acks-extras-window-head__picture"><i class="{{headed.icon}}" inert></i></span>{{/if}}
   <h2 class="acks-extras-window-head__name">{{headed.name}}</h2>
   {{else}}
-  <img class="acks-extras-window-head__picture" src="{{document.img}}" {{#unless pictureBelow}}data-edit="img" data-action="editImage"{{/unless}} alt="{{document.name}}">
+  <img class="acks-extras-window-head__picture" src="{{#if headPicture}}{{headPicture}}{{else}}{{document.img}}{{/if}}" {{#unless (or pictureBelow headPicture)}}data-edit="img" data-action="editImage"{{/unless}} alt="{{document.name}}">
   <input class="acks-extras-window-head__name" name="name" type="text" value="{{document.name}}" placeholder="{{localize "ACKS-LIB.windowHead.name"}}" aria-label="{{localize "ACKS-LIB.windowHead.name"}}">
   {{/if}}
   {{#if switch}}{{> "modules/acks-extras/templates/lib/edit-switch.hbs" switch}}{{/if}}

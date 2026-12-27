@@ -8,7 +8,7 @@
  * Run: node tools/test-group-lifecycle.mjs
  */
 import assert from "node:assert/strict";
-import { Semaphore } from "./semaphore-mock.mjs";
+import { hookBus, stage } from "./foundry-mock.mjs";
 import { queue as t, runQueued } from "./suite.mjs";
 
 /* -------------------------------------------- */
@@ -19,32 +19,8 @@ const sleep = (ms = 1) => new Promise((r) => setTimeout(r, ms));
 let nextId = 0;
 const uid = (p) => `${p}${(++nextId).toString().padStart(4, "0")}`;
 
-const hooks = new Map();
-globalThis.Hooks = {
-  on(name, fn) {
-    if (!hooks.has(name)) hooks.set(name, []);
-    hooks.get(name).push(fn);
-  },
-  call(name, ...args) {
-    for (const fn of hooks.get(name) ?? []) fn(...args);
-  },
-  callAll(name, ...args) {
-    this.call(name, ...args);
-  },
-};
-globalThis.foundry = {
-  abstract: { TypeDataModel: class {} },
-  data: { fields: new Proxy({}, { get: () => class {} }) },
-  utils: {
-    Semaphore,
-    deepClone: (v) => structuredClone(v),
-    getProperty: (o, p) => p.split(".").reduce((a, k) => a?.[k], o),
-  },
-};
-globalThis.game = {
-  users: { activeGM: { isSelf: true } },
-  i18n: { localize: (k) => k },
-};
+const { Hooks, fire } = hookBus();
+stage({ Hooks, game: { users: { activeGM: { isSelf: true } } } });
 
 const docs = new Map();
 globalThis.fromUuid = async (uuid) => docs.get(uuid) ?? null;
@@ -84,7 +60,7 @@ function body(where, group, stackKey, memberKey, { id = uid("tok"), hp = 4, flag
 function remove(token, options = {}) {
   token.parent.tokens.delete(token.id);
   docs.delete(token.uuid);
-  Hooks.call("deleteToken", token, { action: "delete", documentName: "Token", parent: token.parent, render: true, ...options }, "GM1");
+  fire("deleteToken", token, { action: "delete", documentName: "Token", parent: token.parent, render: true, ...options }, "GM1");
 }
 
 /**

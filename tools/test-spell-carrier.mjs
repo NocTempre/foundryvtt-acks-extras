@@ -11,7 +11,7 @@
  * spell, formula and figure below is invented.
  */
 import assert from "node:assert/strict";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 
 const registered = {};
 const noop = function () {};
@@ -149,12 +149,9 @@ await ok("any other weapon is still every contributor's to answer", () => {
 
 await ok("the formula guard holds for a carrier: a formula that does not parse is answered as none", () => {
   const carrier = spellCarrier(makeActor(), { ...SCORCH, roll: "x y" }, { spell });
-  globalThis.Roll = { validate: () => false };
-  try {
+  holding(globalThis, { Roll: { validate: () => false } }, () => {
     assert.equal(weaponFormula.call(carrier.system, () => "x y"), "");
-  } finally {
-    globalThis.Roll = { validate: () => true };
-  }
+  });
 });
 
 await ok("a carrier's attack: the base is the system's answer for the delivery, only an opted contributor is asked, with the delivery, and ctx.type stays magic", async () => {
@@ -334,13 +331,9 @@ await ok("a carrier attack's card is stripped and marked before it is stored, an
   assert.deepEqual(ordinary.updates, [], "a card whose apply button names no figure or target (this fixture's) is left as it is, whoever the weapon is");
   const failing = message();
   failing.updateSource = () => { throw new Error("refused"); };
-  const quiet = console.error;
-  console.error = noop;
-  try {
+  await holding(console, { error: noop }, async () => {
     await makeAttackThrow.call(actor, async () => { hook(failing); return null; }, { item: carrier });
-  } finally {
-    console.error = quiet;
-  }
+  });
 });
 
 await ok("a carrier attack in flight is released when the attack throws", async () => {

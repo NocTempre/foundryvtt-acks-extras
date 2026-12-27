@@ -32,7 +32,8 @@
  * shift of that field held only across the synchronous read, then put back:
  * the roll sees it and no document ever stores it.
  */
-import { MODULE_ID, LANG_PREFIX, STATES_LOST_HOOK, TURN_BEGAN_HOOK, TURN_ENDED_HOOK, FLAG_TURN_LIFE, FLAG_TURN_MARK } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX, STATES_LOST_HOOK, TURN_BEGAN_HOOK, TURN_ENDED_HOOK, ROUND_ENDED_HOOK, FLAG_TURN_LIFE, FLAG_TURN_MARK } from "./constants.mjs";
+import { wrapDocumentMethod } from "./document-wrap.mjs";
 import { markLifts, readTurnLife, turnLifeStep, turnEdges } from "./turn-life.mjs";
 import { endedBy } from "./ends-on.mjs";
 import { expectTables } from "./tables.mjs";
@@ -715,7 +716,7 @@ function onRollSave(wrapped, save, ...rest) {
   const title = game.i18n.format("ACKS.roll.save", { save: game.i18n.localize(`ACKS.saves.${save}.long`) });
   const roll = () => withNaturalDie(this, { title, proficient: true }, () => wrapped(save, ...rest));
   const rolled = withShift(this.system?.save, "mod", -steps, () => withShift(cell, "value", shift, () => withLegacyRollModes(roll)));
-  if (target != null && lostTo(this.statuses, "save").length) void loseOnFailedSave(this, rolled, target);
+  if (target != null && (lostTo(this.statuses, "save").length || endedBy(this.effects, "save").length)) void loseOnFailedSave(this, rolled, target);
   return rolled;
 }
 
@@ -982,7 +983,7 @@ function tellListeners(call) {
 }
 
 /**
- * Apply a turn event (`began` or `ended`, for `combatantId`) to every record of
+ * Apply a turn event (`began` or `ended` for `combatantId`, or `roundEnded` for nobody) to every record of
  * `combat` carrying a `turnLife` flag, on the actor of any combatant of it: a
  * record whose count is reached is deleted by id, and any other that counted
  * the turn has its `seen` written, once. A fight's records are its own: a
@@ -1049,6 +1050,14 @@ async function endTurn(combat, combatantId, round = combat.round) {
   tellListeners(() => Hooks.callAll(TURN_ENDED_HOOK, combat, combatantId, { round, path }));
 }
 
+/** @type {(combat: Combat.Implementation, ended: string | null, prior: Combat.HistoryData | null, current: Combat.HistoryData) => Promise<void>} The turn the tracker left ends, and its round with it where a later one is up. */
+async function leaveTurn(combat, ended, prior, current) {
+  await endTurn(combat, ended, prior?.round);
+  if (!prior?.round || current.round <= prior.round) return;
+  await liftTurnLife(combat, "", "roundEnded");
+  tellListeners(() => Hooks.callAll(ROUND_ENDED_HOOK, combat, { round: prior.round }));
+}
+
 /**
  * The tracker changed who is current. A round that opened unrolled begins when
  * every combatant has rolled, or when the Judge moves the tracker on without
@@ -1059,6 +1068,7 @@ async function endTurn(combat, combatantId, round = combat.round) {
  * is passed. A round that opens with no combatant current (the system's
  * `nextRound` at round 0) is marked unrolled as well, and the step that then
  * puts a combatant on the tracker begins that turn and ends none.
+ * @type {(combat: Combat.Implementation, prior: Combat.HistoryData | null, current: Combat.HistoryData | null) => Promise<void>}
  */
 async function onTurnChange(combat, prior, current) {
   if (!current) return;
@@ -1070,17 +1080,16 @@ async function onTurnChange(combat, prior, current) {
     // A round opened with no one on the tracker is unrolled all the same: the step that puts a combatant on it begins that turn.
     if (opening) {
       unrolled.set(combat.id, current.round);
-      await endTurn(combat, edges.ended, prior?.round);
+      await leaveTurn(combat, edges.ended, prior, current);
     }
     return;
   }
   if (opening && now.initiative == null) {
     unrolled.set(combat.id, current.round);
-    await endTurn(combat, edges.ended, prior?.round);
+    await leaveTurn(combat, edges.ended, prior, current);
     return;
   }
-  let { ended, began } = edges;
-  let passed = null;
+  let [{ ended, began }, passed] = [edges, /** @type {string | null} */ (null)];
   if (!opening && unrolled.get(combat.id) === current.round) {
     // A step off an empty tracker is forward, whatever number it lands on.
     const advanced = current.turn > prior.turn || !prior.combatantId;
@@ -1091,12 +1100,11 @@ async function onTurnChange(combat, prior, current) {
     ended = null;
   }
   unrolled.delete(combat.id);
-  // Moved on by hand: the turn the tracker left has passed.
-  if (passed) {
+  if (passed) { // Moved on by hand: the turn the tracker left has passed.
     await beginTurn(combat, passed, { before: current.round, round: current.round });
     await endTurn(combat, passed, current.round);
   }
-  await endTurn(combat, ended, prior?.round);
+  await leaveTurn(combat, ended, prior, current);
   await beginTurn(combat, now.id, { counts: began, round: current.round });
 }
 
@@ -1188,12 +1196,21 @@ export async function loseRecords(actor, cause) {
   return ids;
 }
 
+/**
+ * What a failed saving throw costs a creature: its records that end on one, then
+ * the states it loses to one, since a record may carry a state. Run by the client
+ * that made the throw.
+ * @param {Actor} actor
+ */
+export async function loseToSave(actor) {
+  await loseRecords(actor, "save");
+  await loseStates(actor, "save");
+}
+
 /** After a saving throw resolves: one that came up under its number costs what a failed save costs. */
 async function loseOnFailedSave(actor, rolled, target) {
   try {
-    if (readSave(await rolled, target).success !== false) return;
-    await loseRecords(actor, "save");
-    await loseStates(actor, "save");
+    if (readSave(await rolled, target).success === false) await loseToSave(actor);
   } catch (error) {
     console.error(`${MODULE_ID} | could not read a saving throw's result for ${actor?.name}`, error);
   }
@@ -1314,37 +1331,6 @@ function registerLosses() {
 /* -------------------------------------------- */
 /*  Installation                                 */
 /* -------------------------------------------- */
-
-/**
- * Wrap one method of the class `CONFIG[document].documentClass` names, through
- * libWrapper where it is present and by patching the prototype where it is
- * not. A registration that fails costs that one method its conditions and
- * nothing else.
- *
- * @param {"Actor"|"ActiveEffect"} document
- * @param {string} name
- * @param {Function} wrapper  `(wrapped, ...args)`, called with the document as `this`
- * @param {"WRAPPER"|"MIXED"} [type]  libWrapper's wrapper type; "MIXED" lets a wrapper that returns without calling `wrapped` stand
- */
-function wrapDocumentMethod(document, name, wrapper, type = "WRAPPER") {
-  const proto = CONFIG[document]?.documentClass?.prototype;
-  if (typeof proto?.[name] !== "function") {
-    console.warn(`${MODULE_ID} | ${name} not found on the ${document} class; conditions do not reach it.`);
-    return;
-  }
-  try {
-    if (globalThis.libWrapper?.register) {
-      globalThis.libWrapper.register(MODULE_ID, `CONFIG.${document}.documentClass.prototype.${name}`, wrapper, type);
-      return;
-    }
-    const core = proto[name];
-    proto[name] = function (...args) {
-      return wrapper.call(this, (...inner) => core.apply(this, inner), ...args);
-    };
-  } catch (error) {
-    console.error(`${MODULE_ID} | could not wrap ${name}; conditions do not reach it`, error);
-  }
-}
 
 /** Wrap one method of the system's actor class. */
 const wrapActorMethod = (name, wrapper, type) => wrapDocumentMethod("Actor", name, wrapper, type);

@@ -27,7 +27,7 @@ import {
   bookAdventureCookbookId, bookAdventureId, refsOf, adventureRefs, withWorldIds, linkFields,
   seatsLeft, isRoot, isShelvedKind, fillPlan, includedKeys, applyFill, adventureFolderSources, withoutStats,
   sourcesHashOf, WRITE_SLACK_MS, bookAdventureState, journalCookbookId, standInsByClaim, withAdventureLinks,
-  adventureDropRows,
+  adventureDropRows, currentActors,
 } from "../../scripts/importer/adventure-binding.mjs";
 import { linkRegionData, linkQuestion, LINK_ASK } from "../../scripts/importer/scene-binding.mjs";
 import { importingSource } from "./importing-source.mjs";
@@ -379,6 +379,24 @@ const sourceWorld = (drop = []) => ({
   check("seats and holdings off the maps are counted", seatsLeft(left), 2);
 }
 
+// --- a place two books print, one of them imported after this Adventure was written ---------------
+{
+  /** @typedef {import("../../scripts/importer/adventure-binding.mjs").CarriedActor} Carried */
+  /** @type {(tag: string) => string} */
+  const from = (tag) => `${LIB}.${tag.padEnd(16, "l")}`;
+  /** @type {(tag: string, system: Record<string, unknown>) => Carried} */
+  const carried = (tag, system) => ({ _id: tag.padEnd(16, "w"), folder: "folder", system, _stats: { compendiumSource: from(tag) } });
+  const old = [carried("town", { sceneUuid: "Scene.map", roster: [] }), carried("ward", {}), carried("smith", {})];
+  /** @type {(tag: string, modifiedTime: number, system: object) => [string, {uuid: string, _stats: {modifiedTime: number}, toObject: () => object}]} */
+  const shelved = (tag, modifiedTime, system) => [from(tag), { uuid: from(tag), _stats: { modifiedTime }, toObject: () => ({ _id: "shelf", folder: "shelf", system }) }];
+  const roster = ["smith", "guest"].map((tag) => ({ uuid: from(tag) }));
+  const shelf = new Map([shelved("town", 200, { sceneUuid: "", market: "later", roster }), shelved("ward", 50, { market: "earlier" })]);
+  const [town, ...rest] = currentActors(old, 100, ({ _stats }) => shelf.get(_stats?.compendiumSource ?? "") ?? null);
+  check("a place the library wrote since comes as it stands there, under its own id, folder and map, and names the Adventure's people where it carries them",
+    [town?._id, town?.folder, town?.system], [old[0]?._id, "folder", { sceneUuid: "Scene.map", market: "later", roster: [{ uuid: `Actor.${String(old[2]?._id)}` }, { uuid: from("guest") }] }]);
+  check("one the library wrote before, or lacks, stays as carried", rest, old.slice(1));
+}
+
 // --- stand-ins a map is rebuilt over ----------------------------------------------------------
 {
   // yy's place took zz's row over: it answers for zz.p2 as well as its own id.
@@ -657,9 +675,10 @@ const sourceWorld = (drop = []) => ({
   );
   const prepared = [];
   globalThis.Hooks = { on() {} };
+  const proto = { _getSheetClass: () => "old", async prepareImport() { prepared.push("core"); return "core"; } };
   globalThis.CONFIG = {
     Item: { compendiumIndexFields: [] },
-    Adventure: { documentClass: { prototype: { async prepareImport() { prepared.push("core"); return "core"; } } } },
+    Adventure: { documentClass: { prototype: proto } },
   };
   globalThis.game = { packs: Object.values(shelves), items: [], i18n: { format: (key) => key } };
   globalThis.ui = { notifications: { info() {}, warn() {} } };
@@ -668,15 +687,44 @@ const sourceWorld = (drop = []) => ({
   registerBookAdventureHooks();
   const adventure = { name: "invented", flags: { [MODULE_ID]: { cookbook: { kind: ADVENTURE_KINDS[0] } } } };
   ok("the library is cold before the wait", libraryCold(LIBRARY_TYPES));
-  const result = await CONFIG.Adventure.documentClass.prototype.prepareImport.call(adventure);
+  const result = await proto.prepareImport.call(adventure);
   ok("core's own prepare still runs after the wait", result === "core" && prepared.length === 1);
   for (const type of types) {
     ok(`the wait loads the cold ${type} shelf`, shelves[type].size === 1, `held ${shelves[type].size}`);
   }
   ok("no shelf of any of the four types reads cold once the wait is over", !libraryCold(LIBRARY_TYPES));
   Object.values(shelves).forEach((pack) => pack.evict());
-  await CONFIG.Adventure.documentClass.prototype.prepareImport.call({ name: "not a book", flags: {} });
+  await proto.prepareImport.call({ name: "not a book", flags: {} });
   ok("an Adventure that is not a book's waits for nothing", libraryCold(LIBRARY_TYPES));
+  globalThis.foundry = { ...globalThis.foundry, applications: { sheets: { AdventureImporterV2: "new" } } };
+  const windowOf = (/** @type {unknown} */ flags, /** @type {string} */ picked = "") => proto._getSheetClass.call({ flags, getFlag: () => picked });
+  ok("a book's Adventure opens in core's current window, another's and one picked by hand as core has it",
+    [windowOf(adventure.flags), windowOf({}), windowOf(adventure.flags, "picked")].join(" ") === "new old old");
+}
+
+// Maps previewed in a row hold one picture at a time, and none of them through core's preview, which keeps every one.
+{
+  const open = { now: 0, most: 0, all: 0 };
+  globalThis.canvas = null;
+  const still = () => undefined;
+  globalThis.fetch = () => Promise.resolve({ ok: true, blob: () => Promise.resolve({}) });
+  globalThis.createImageBitmap = () => {
+    open.all++;
+    open.most = Math.max(open.most, ++open.now);
+    return Promise.resolve({ width: 10, height: 10, close: () => open.now-- });
+  };
+  const pen = { save: still, restore: still, translate: still, scale: still, rotate: still, drawImage: still };
+  globalThis.document = { createElement: () => ({ getContext: () => pen, toDataURL: () => "data:drawn" }) };
+  const { ensureSceneThumb } = await import("../../scripts/importer/book-adventure.mjs");
+  const tile = (/** @type {string} */ src, hidden = false) => ({ x: 0, y: 0, width: 5, height: 5, rotation: 0, sort: 0, hidden, texture: { src, anchorX: 0, anchorY: 0 } });
+  const maps = ["a", "b", "c"].map((name) => ({
+    name, thumb: /** @type {string | null} */ (null), dimensions: { sceneX: 0, sceneY: 0, sceneWidth: 10, sceneHeight: 40 }, tiles: [tile("cover"), tile("out", true)],
+    levels: [], initialLevel: { id: "one", background: { src: name } }, createThumbnail: () => Promise.reject(new Error("core's preview was asked for")),
+    update(change) { return Promise.resolve(Object.assign(this, change)); },
+  }));
+  for (const map of maps) await ensureSceneThumb(map);
+  ok("every map has a preview", maps.every(({ thumb }) => thumb === "data:drawn"));
+  ok("one picture is held at a time, and none after", JSON.stringify(open) === '{"now":0,"most":1,"all":6}', JSON.stringify(open));
 }
 
 if (failed) {

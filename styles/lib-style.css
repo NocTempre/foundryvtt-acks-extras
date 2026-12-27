@@ -1,0 +1,141 @@
+/* The Style window (scripts/lib/apps/style-app.mjs): its pages of values, and the sample of the real parts on both papers. */
+
+.acks-extras-style .window-content > .tab.active {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--acks-sp-5);
+  align-content: start;
+  align-items: start;
+  min-height: 0;
+  padding: var(--acks-sp-4) var(--acks-extras-win-pad);
+}
+
+.acks-extras-style__name {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--acks-sp-4);
+  align-items: center;
+  margin-block: var(--acks-sp-4) 0;
+}
+
+/* Both headings are as high as the one with a control in it, so the rows under them start level. */
+.acks-extras-style__use .acks-extras-bucket__head {
+  align-items: center;
+  min-height: max(28px, 20px * var(--acks-extras-k));
+}
+
+/* A chip pressed here is the page's main way to act, so it is as high as a small button. */
+.acks-extras-style__use button.acks-extras-bucket__chip {
+  min-height: calc(var(--acks-extras-button-height-small) * var(--acks-extras-k));
+}
+
+.acks-extras-style__sample {
+  display: grid;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-5);
+  border: var(--acks-border-hair);
+  color: var(--acks-ink);
+}
+
+.acks-extras-style__sample > h3 {
+  margin: 0;
+  font-family: var(--acks-font-display);
+  font-size: var(--acks-fs-body);
+}
+
+/* The style in use is the picked one. Only the list of the others scrolls, so the sample stays in view. */
+.acks-extras-style__use [data-bucket] .acks-extras-bucket__row {
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
+}
+
+.acks-extras-style__use .acks-extras-bucket__rows {
+  max-height: calc(266px - 66px * var(--acks-extras-k)); /* less for larger letters, which the sample needs the room for */
+  overflow-y: auto;
+}
+
+/* The sheet's chip stands beside a list's here, so its words sit on their line. */
+.acks-extras-style__sample .acks-extras-frame__chip {
+  line-height: 1.2;
+}
+
+.acks-extras-style__sample > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-3);
+}
+
+:is(.acks-extras-style__page, .acks-extras-style__sample) .acks-table {
+  margin: 0;
+}
+
+.acks-extras-style__page .acks-table tbody :is(th, td) {
+  padding-block: var(--acks-sp-1);
+  text-align: start;
+  vertical-align: middle;
+}
+
+/* What stands on several rows keeps the paper, so the stripes are the rows' own. */
+.acks-extras-style__page .acks-table tbody th[scope="rowgroup"] {
+  border-image: none;
+  background: transparent;
+  vertical-align: top;
+}
+
+/* A part's name keeps to one line, and its meaning, which has several rows, wraps in its place. */
+.acks-extras-style__page .acks-table tbody td {
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.acks-extras-style__value {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-3);
+}
+
+/* Grown letters grow a box less than themselves, so the longest page fits a small screen whole at any size. */
+.acks-extras-style__value :is(input, select) {
+  height: max(24px, 17px * var(--acks-extras-k));
+}
+
+/* A select cuts its letters off at its padding, where an input lets them stand over it: it has none, and a box a line of any face fits. */
+.acks-extras.acks-extras-style .acks-extras-style__value select {
+  height: max(24px, 21px * var(--acks-extras-k));
+  padding-block: 0;
+}
+
+.acks-extras-style__value .acks-extras-ctl {
+  height: max(20px, 16px * var(--acks-extras-k));
+  min-height: 0;
+}
+
+.acks-extras-style__value input[type="color"] {
+  flex: none;
+  width: max(34px, 24px * var(--acks-extras-k));
+  height: max(20px, 16px * var(--acks-extras-k));
+  padding: 0;
+  border: var(--acks-rule-hair) solid var(--acks-ink);
+}
+
+.acks-extras-style__value input[type="number"] {
+  width: calc(64px * var(--acks-extras-k));
+  text-align: end;
+}
+
+/* Named with its window, over the frame's own footer. */
+.acks-extras-style .acks-extras-style__foot {
+  display: flex;
+  gap: var(--acks-sp-4);
+  align-items: center;
+  padding: var(--acks-sp-3) var(--acks-extras-win-pad) var(--acks-sp-4);
+}
+
+.acks-extras-style__foot > span {
+  flex: 1;
+}
+
+.acks-extras-style__foot .acks-btn {
+  flex: none;
+}

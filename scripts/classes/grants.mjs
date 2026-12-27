@@ -58,11 +58,20 @@ export function heldCount(actor, ref, source = refRow(ref)) {
 /** @type {(ref: unknown) => ReturnType<typeof refRow>} */
 const rowOf = (ref) => refRow(/** @type {string} */ (ref));
 
+/**
+ * Whether an item, or the data of one about to be created, counts as a copy of `ref`.
+ * @param {string} ref
+ * @param {{type: string}|null|undefined} source
+ * @returns {(item: object) => boolean}
+ */
+function copyOf(ref, source) {
+  const key = source ? nameKey(source) : null;
+  return (i) => refOf(i) === ref || grantedFrom(i) === ref || (Boolean(source) && i.type === source.type && nameKey(i) === key);
+}
+
 /** The copies `heldCount` counts. */
 export function heldCopies(actor, ref, source = rowOf(ref)) {
-  if (!ref) return [];
-  const key = source ? nameKey(source) : null;
-  return heldWhere(actor, (i) => refOf(i) === ref || grantedFrom(i) === ref || (Boolean(source) && i.type === source.type && nameKey(i) === key));
+  return ref ? heldWhere(actor, copyOf(ref, source)) : [];
 }
 
 export { heldForMore, learnedBy, pickedLists, spellListOptions };
@@ -99,6 +108,8 @@ export function offeredProficiencyType(classItem, level, ref, lists = null) {
   return types.size === 1 ? [...types][0] : null;
 }
 
+/** @typedef {{createEmbeddedDocuments: (type: string, data: object[], operation?: object) => Promise<unknown>}} Holder  The character the copies are made on. */
+
 /**
  * Create the granted ability on the actor from a world item ref, as many copies
  * as bring it to `upTo` and none where the actor already holds that many — a
@@ -111,25 +122,46 @@ export function offeredProficiencyType(classItem, level, ref, lists = null) {
  * create hook opens a dialog for the new ability (`lib/constants.mjs`).
  * `learned` names the lists a spell is learned for; one already held is learned for them too.
  * `under` is the list a spell is held under and its level there.
+ * @param {unknown} actor
+ * @param {string} ref
+ * @param {unknown} grants the list of `{ref, name, missing}` to fill with each grant
  * @param {{upTo?: number, again?: boolean, proficiencyType?: string|null, unattended?: boolean, learned?: import("./learned-lists.mjs").LearnedFor|null, under?: {list: string, level: number|null}|null}} [options]
  */
-export async function grantAbility(actor, ref, grants, { upTo = 1, again = false, proficiencyType = null, unattended = false, learned = null, under = null } = {}) {
+export async function grantAbility(actor, ref, grants, options = {}) {
   if (!ref) return;
   // The definition is read before the count: a copy held by its name alone is
   // only recognised against the source it was copied from.
-  const source = await findByRefAsync(ref);
+  const source = /** @type {Item.Stored|null} */ (await findByRefAsync(ref));
+  const { learned = null, unattended = false } = options;
+  const named = /** @type {Array<{ref: string, name: string, missing?: boolean}>} */ (grants);
   const copies = heldCopies(actor, ref, source);
   const more = copies.length ? heldForMore(copies[0], learned, { held: true }) : null;
   if (more) {
     await copies[0].update({ [`flags.${MODULE_ID}.${FLAG_HELD_FOR}`]: more });
-    grants.push({ ref, name: copies[0].name });
+    named.push({ ref, name: copies[0].name });
     return;
   }
-  const owed = again ? 1 : upTo - copies.length;
-  if (owed <= 0) return;
+  // Every copy owed lands in one call: a ladder listing a later rung's count
+  // before an earlier one's would otherwise land one copy and find the rest held.
+  const made = owedCopies(ref, source, copies.length, named, options);
+  if (made.length) await /** @type {Holder} */ (actor).createEmbeddedDocuments("Item", made, unattendedOperation(unattended));
+}
+
+/**
+ * The data of every copy of `ref` still owed where `held` are held or on their way, each named in `grants`.
+ * @param {string} ref
+ * @param {{name: string, toObject: () => object}|null} source the definition, null where the world lacks it
+ * @param {number} held
+ * @param {Array<{ref: string, name: string, missing?: boolean}>} grants
+ * @param {{upTo?: number, again?: boolean, proficiencyType?: string|null, learned?: import("./learned-lists.mjs").LearnedFor|null, under?: {list: string, level: number|null}|null}} options as `grantAbility`'s
+ * @returns {object[]}
+ */
+function owedCopies(ref, source, held, grants, { upTo = 1, again = false, proficiencyType = null, learned = null, under = null }) {
+  const owed = again ? 1 : upTo - held;
+  if (owed <= 0) return [];
   if (!source) {
     grants.push({ ref, name: ref, missing: true });
-    return;
+    return [];
   }
   const copy = () => {
     const data = /** @type {{_id?: string, type?: string, system?: object, flags?: Record<string, object>}} */ (source.toObject());
@@ -142,10 +174,8 @@ export async function grantAbility(actor, ref, grants, { upTo = 1, again = false
     Object.assign(data.flags[MODULE_ID], heldUnder(data, ref, under));
     return data;
   };
-  // Every copy owed lands in one call: a ladder listing a later rung's count
-  // before an earlier one's would otherwise land one copy and find the rest held.
-  await actor.createEmbeddedDocuments("Item", Array.from({ length: owed }, copy), unattendedOperation(unattended));
   for (let i = 0; i < owed; i++) grants.push({ ref, name: source.name });
+  return Array.from({ length: owed }, copy);
 }
 
 /**
@@ -384,6 +414,9 @@ export function admitsSpell(lanes, doc) {
   });
 }
 
+/** @type {(system: unknown) => {key: string, label?: string, repertoire?: string}[]} Those of a class's spell lists that are learned and sized by Intellect, not given by an order. */
+export const studiedLists = (system) => (/** @type {{casting?: {key: string, label?: string, repertoire?: string}[]} | null} */ (system)?.casting ?? []).filter(({ repertoire }) => repertoire === "studious" || repertoire === "arcaneInt");
+
 /**
  * Load the spell documents of every Item compendium the seat opens, so a
  * synchronous `choosableSpells` sees them. A pack's `contents` is empty until
@@ -533,15 +566,39 @@ export async function grantFixed(actor, rungs, grants, { unattended = false } = 
   /** @type {string[]} */
   const added = [];
   const made = /** @type {{ref: string, name: string, missing?: boolean}[]} */ (grants);
-  for (const { ref, adds = false, copies = 1, key = "", list = "", spellLevel = null } of /** @type {AwardRow[]} */ (rungs)) {
+  // One create for the whole ladder: each create is a trip to the server and a redraw of the sheet.
+  /** @type {object[]} */
+  const coming = [];
+  const owed = /** @type {AwardRow[]} */ (rungs);
+  const sources = new Map(await Promise.all([...new Set(owed.map(({ ref }) => ref))].map(async (ref) => /** @type {[string, Item|null]} */ ([ref, await findByRefAsync(ref)]))));
+  for (const { ref, adds = false, copies = 1, key = "", list = "", spellLevel = null } of owed) {
     const before = made.length;
-    await grantAbility(actor, ref, made, { upTo: copies, under: list ? { list, level: spellLevel } : null, again: adds, unattended });
+    if (!ref) continue;
+    const source = sources.get(ref) ?? null;
+    const held = heldCopies(actor, ref, source).length + coming.filter(copyOf(ref, source)).length;
+    coming.push(...owedCopies(ref, source, held, made, { upTo: copies, under: list ? { list, level: spellLevel } : null, again: adds }));
     if (adds && made.slice(before).every(({ missing }) => !missing)) added.push(key);
   }
+  if (coming.length) await /** @type {Holder} */ (actor).createEmbeddedDocuments("Item", coming, unattendedOperation(unattended));
   if (added.length) {
     const climber = /** @type {Climber} */ (actor);
     await climber.update({ [`flags.${MODULE_ID}.${FLAG_CLASSES}.awardsTaken`]: [...new Set([...rungsTaken(actor), ...added])] });
   }
+}
+
+/**
+ * Part the owed fixed rungs round the picks of the same window: a rung that
+ * `adds` a rank to a picked ability lands after the pick, which is granted up
+ * to one copy and would find the added one held.
+ * @param {unknown} owed the `AwardRow`s of `awardsThrough` or `awardsAt`
+ * @param {unknown} picks the refs picked
+ * @returns {{before: AwardRow[], after: AwardRow[]}}
+ */
+export function roundPicks(owed, picks) {
+  const rungs = /** @type {AwardRow[]} */ (owed);
+  const picked = new Set(/** @type {string[] | undefined} */ (picks));
+  const waits = (/** @type {AwardRow} */ rung) => rung.adds === true && picked.has(rung.ref);
+  return { before: rungs.filter((rung) => !waits(rung)), after: rungs.filter(waits) };
 }
 
 /**

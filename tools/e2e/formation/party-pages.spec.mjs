@@ -6,13 +6,13 @@
  * party and about one of it, and a stored attitude with its favors wherever the
  * module draws it.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, live, play, travelMode } from "../fixtures.mjs";
 
 live(import.meta.url);
 
 const {
   FRIENDLY, OBSERVER, OWNER, PART, beast, blocked, chat, drag, enchanted, faces, field, influence, label, openSheet, opens, party, person, picture,
-  playerIds, posts, put, shut, stored, tab, tagOf, throughBoard, tokensOn, worked,
+  playerIds, posts, put, shut, sidebarTab, stored, tab, tagOf, throughBoard, tokensOn, worked,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: the party's Skills, Order and Standing, attitudes and Influence" } };
 
@@ -25,7 +25,7 @@ const I = (key, data) => label(`ACKS-INFLUENCE.${key}`, data);
 const ATTITUDE = "acks-extras.attitude";
 const [WARY, NEUTRAL, FRIENDLIEST] = [1, 2, 4];
 
-/** @type {(ledger: Ledger, holder: Made, about: Made, attitude: number, more?: object) => Promise<Made>} What one actor thinks of another. */
+/** @type {(ledger: Ledger, holder: Made, about: Made, attitude: number, more?: object) => Promise<Made>} What `about` thinks of `holder`, kept on `holder` as the Influence window keeps it. */
 const thinks = (ledger, holder, about, attitude, more = {}) => ledger.create("Item", { name: `Reed view ${about.name}`, type: ATTITUDE, system: { targetUuid: about.uuid, targetName: about.name, attitude, ...more } }, { parent: holder.uuid });
 /** @type {(judge: Page, ledger: Ledger, tag: string) => Promise<{ mine: Made, theirs: Made, third: Made }>} Three characters: two the player owns nothing or something of, one the Judge's. */
 async function company(judge, ledger, tag) {
@@ -38,6 +38,7 @@ async function company(judge, ledger, tag) {
 test("Skills shows a target for every member, throws on a click and opens its board on a right click; a secret throw has no button for a player", NEW, async ({ judge, player, ledger }) => {
   const tag = tagOf();
   const { mine, theirs, third } = await company(judge, ledger, tag);
+  await ledger.create("Item", { name: "Mapping", type: "ability", system: { roll: "1d20", rollType: "above", rollTarget: 11 } }, { parent: mine.uuid });
   const made = await party(judge, ledger, `Reed skills ${tag}`, [mine, theirs, third]);
   await tab(made.sheet, "skills");
   const row = made.sheet.locator('tr[data-check="listen"]');
@@ -50,8 +51,13 @@ test("Skills shows a target for every member, throws on a click and opens its bo
   await tab(seen, "skills");
   const cells = seen.locator('tr[data-check="listen"]');
   await expect(cells).toContainText(/\d/u);
-  await expect(cells.locator('[data-action="skillAll"], [data-action="skillAsk"]')).toHaveCount(0);
+  await expect(cells.locator('[data-action="skillAsk"]')).toHaveCount(0);
   await expect(cells.locator(`[data-action="skillOne"][data-actor-id="${third.id}"]`)).toHaveCount(0);
+  // Listening is asked of the Judge, who throws it in secret; whether a map is wrong is the Judge's to throw at all.
+  const presses = '[data-action="skillAll"], [data-action="skillOne"], [data-action="skillAsk"]';
+  await expect(made.sheet.locator('tr[data-check="mapping"]').locator(presses).first()).toBeVisible();
+  await expect(seen.locator('tr[data-check="mapping"]')).toContainText("11");
+  await expect(seen.locator('tr[data-check="mapping"]').locator(presses)).toHaveCount(0);
 });
 
 test("Ask posts one card: each player rolls its own row, the Judge the rest, and every seat reads the results", NEW, async ({ judge, player, ledger }) => {
@@ -70,6 +76,8 @@ test("Ask posts one card: each player rolls its own row, the Judge the rest, and
   await expect(theirsSeen.getByRole("button", { name: label("ACKS-FORMATION.askCard.rest") })).toHaveCount(0);
   await faces(player, [[17, 20]]);
   await faces(judge, [[17, 20]]);
+  await sidebarTab(player, "chat");
+  await sidebarTab(judge, "chat");
   await rolls(theirsSeen, mine).click();
   await expect(asked).toContainText("17");
   await expect(rolls(asked, mine)).toHaveCount(0);
@@ -126,16 +134,16 @@ test("Standing lists factions, people, animals and troops, opens each from its p
   const club = await ledger.create("Actor", { name: `Reed club ${tag}`, type: "acks-extras.faction", ownership: { default: OBSERVER }, system: { members: [{ uuid: theirs.uuid, name: theirs.name, kind: "actor", quantity: 1 }] } });
   const faction = await ledger.create("Actor", {
     name: `Reed wardens ${tag}`, type: "acks-extras.faction", ownership: { default: OBSERVER },
-    system: { standing: [row("party", made, 1), row("actor", theirs, -3), row("faction", club, -2), row("party", made, -1, { hidden: true })] },
+    system: { standing: [row("party", made, 1), row("character", theirs, -3), row("faction", club, -2), row("party", made, -1, { hidden: true })] },
   });
   const smith = await person(ledger, `Reed smith ${tag}`, {}, { ownership: { default: OBSERVER } });
-  await thinks(ledger, smith, mine, WARY);
+  await thinks(ledger, mine, smith, WARY);
   const hound = await beast(ledger, `Moss hound ${tag}`, { retainer: { enabled: true, managerid: mine.id, category: "henchman" } }, {});
-  await thinks(ledger, hound, mine, FRIENDLIEST);
+  await thinks(ledger, mine, hound, FRIENDLIEST);
 
   await tab(made.sheet, "standing");
   for (const { name, uuid } of [faction, smith, hound]) {
-    const held = made.sheet.locator('[data-tab="standing"] tr').filter({ hasText: name }).first();
+    const held = made.sheet.locator('section[data-tab="standing"] tr').filter({ hasText: name }).first();
     await expect(held).toBeVisible();
     const face = held.locator(`[data-action="regardOpen"][data-uuid="${uuid}"]`).first();
     const opened = await opens(face);
@@ -144,11 +152,11 @@ test("Standing lists factions, people, animals and troops, opens each from its p
   }
   await picture(info, "party-standing", made.sheet);
   const hidden = I("regard.hiddenTotal", { value: "" }).trim();
-  await expect(made.sheet.locator('[data-tab="standing"]')).toContainText(hidden);
+  await expect(made.sheet.locator('section[data-tab="standing"]')).toContainText(hidden);
   const seen = await openSheet(player, made.uuid);
   await tab(seen, "standing");
-  await expect(seen.locator('[data-tab="standing"]')).toContainText(faction.name);
-  await expect(seen.locator('[data-tab="standing"]')).not.toContainText(hidden);
+  await expect(seen.locator('section[data-tab="standing"]')).toContainText(faction.name);
+  await expect(seen.locator('section[data-tab="standing"]')).not.toContainText(hidden);
 
   const secret = `Reed reason -1 ${tag}`;
   // +1 for the first; +1, -3 for the member itself and -2 for its club for the second.
@@ -172,10 +180,14 @@ test("a Wanted row about one member marks the party hunted in the streets", NEW,
   const made = await party(judge, ledger, `Reed hunted ${tag}`, [plain, wanted]);
   const { scene, tokens: [token] } = await field(judge, ledger, `Reed streets ${tag}`, [{ actor: made, column: 3, row: 5, side: FRIENDLY }]);
   const quarter = await ledger.create("Region", { name: `Reed quarter ${tag}`, shapes: [{ type: "rectangle", x: 800, y: 300, width: 400, height: 400, rotation: 0, hole: false }] }, { parent: scene.uuid });
-  const watch = await ledger.create("Actor", { name: `Reed watch ${tag}`, type: "acks-extras.faction", system: { controls: [quarter.uuid], standing: [{ subject: { scope: "actor", uuid: wanted.uuid, name: wanted.name }, value: -5, reason: "", source: "wanted" }] } });
+  await ledger.create("RegionBehavior", { name: `Reed district ${tag}`, type: "acks-extras.district" }, { parent: quarter.uuid });
+  const watch = await ledger.create("Actor", { name: `Reed watch ${tag}`, type: "acks-extras.faction", system: { controls: [quarter.uuid], standing: [{ subject: { scope: "character", uuid: wanted.uuid, name: wanted.name }, value: -5, reason: "", source: "wanted" }] } });
   const sheet = await openSheet(judge, made.uuid);
-  await sheet.locator('select[name="travel.mode"]').selectOption("settlement");
+  await travelMode(sheet, "settlement");
   await drag(judge, token?.uuid ?? "", { x: 900, y: 500 });
+  // The hunt is asked at the end of a turn in the quarter.
+  await tab(sheet, "mode");
+  await sheet.locator('[data-action="advanceTurn"]:visible').first().click();
   await tab(sheet, "streets");
   await expect(sheet.getByText(label("ACKS-FORMATION.settlement.huntedBy", { name: watch.name }))).toBeVisible();
 });
@@ -183,7 +195,7 @@ test("a Wanted row about one member marks the party hunted in the streets", NEW,
 test("a stored attitude moves on its scale and holds favors that reach the Influence window until repaid, and reads the same wherever it is drawn @corpus", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
   const [hero, smith] = [await person(ledger, `Reed asker ${tag}`), await person(ledger, `Reed asked ${tag}`)];
-  const view = await thinks(ledger, smith, hero, NEUTRAL);
+  const view = await thinks(ledger, hero, smith, NEUTRAL);
   const item = await openSheet(judge, view.uuid);
   const steps = item.locator('input[name="system.attitude"]');
   await expect(steps).toHaveCount(5);
@@ -197,7 +209,7 @@ test("a stored attitude moves on its scale and holds favors that reach the Influ
   await expect(row.locator(PART.step)).toHaveCount(1);
   await row.locator('[data-action="regardToggle"]').click();
   const add = await opens(row.locator('[data-action="favorAdd"]'));
-  await add.locator('select[name="owes"]').selectOption("holder");
+  await add.locator('select[name="owes"]').selectOption("target");
   await add.locator('input[name="count"]').fill("2");
   await add.locator('button[type="submit"], [data-action="ok"], [data-action="once"]').first().click();
   await expect.poll(() => worked(judge, view.uuid, "system.favors.0.count")).toBe(2);
@@ -218,7 +230,7 @@ test("a stored attitude moves on its scale and holds favors that reach the Influ
 test("an influence that bewitches keeps the lasting attitude and marks the other as held while the character is near @corpus", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
   const [hero, smith] = [await person(ledger, `Reed charmer ${tag}`), await person(ledger, `Reed charmed ${tag}`)];
-  const view = await thinks(ledger, smith, hero, WARY);
+  const view = await thinks(ledger, hero, smith, WARY);
   const win = await influence(judge, hero, smith);
   const aura = win.locator('[name="mod.mysticAura"]');
   await expect(aura).toBeAttached();

@@ -29,6 +29,8 @@ import { assembleReadTables, applyReadTables } from "../../scripts/importer/tabl
 import { LANGUAGES_DOC_ID } from "../../scripts/importer/language-binding.mjs";
 import { GM_STEPS } from "../../scripts/importer/getting-started.mjs";
 import { Coll } from "./coll-mock.mjs";
+import { applyUpdate } from "./update-mock.mjs";
+import { gameOver, getFlag } from "./world-mock.mjs";
 import { holds as check, passed as pass } from "../suite.mjs";
 
 /* --- the world: every write is counted ------------------------------------------------ */
@@ -53,9 +55,7 @@ class MockItem {
       id: `it${writes.create}`.padEnd(16, "0"),
       documentName: "Item",
       collection: game.items,
-      getFlag(scope, key) {
-        return this.flags?.[scope]?.[key];
-      },
+      getFlag,
       async update(changes) {
         writes.update++;
         mergeSystem(this, changes);
@@ -71,16 +71,7 @@ class MockItem {
 }
 const notices = [];
 globalThis.ui = { notifications: { info: (m) => notices.push(m), warn: (m) => notices.push(m), error: (m) => notices.push(m) } };
-globalThis.game = {
-  user: { isGM: true },
-  i18n: { localize: (k) => k, format: (k, d) => `${k}|${JSON.stringify(d)}` },
-  settings: { get: () => undefined },
-  items: new Coll(),
-  actors: new Coll(),
-  folders: new Coll(),
-  collections: new Map([["Item", new Coll()]]),
-  packs: new Coll(),
-};
+globalThis.game = gameOver(new Coll());
 globalThis.CONFIG = { Item: { dataModels: {} } };
 globalThis.Item = MockItem;
 globalThis.Folder = { async create(data) { return { ...data, id: "fo".padEnd(16, "0") }; } };
@@ -146,7 +137,7 @@ check("a stronghold asks for the category its cell names", JSON.stringify(parts.
 check("the budget keeps its figures and takes the new one", parts.budget.basePoints === 7 && parts.budget.itemsFrom === 3);
 
 clearWorld();
-registerTable({ id: BUILDER_DOC_ID, tables: { ...structuredClone(RAW), halflingRaw: { 0: { label: "small folk 0", cost: 2 } }, halflingPowers: { powers: [{ label: "No Such Power" }] }, halflingLimits: { dex: 5, dieSmaller: 2, noPoints: "Arcane" }, people1Limits: { every: 4, standsFor: "Divine" } } }, { priority: PRIORITY.WORLD });
+registerTable({ id: BUILDER_DOC_ID, tables: { ...structuredClone(RAW), catgirlRungs: { cost0: 3, cost1: 5 }, catgirlRungsLast: { cost4: 9, die4: 1 }, halflingRaw: { 0: { label: "small folk 0", cost: 2 } }, halflingPowers: { powers: [{ label: "No Such Power" }] }, halflingLimits: { dex: 5, dieSmaller: 2, noPoints: "Arcane" }, people1Limits: { every: 4, standsFor: "Divine" } } }, { priority: PRIORITY.WORLD });
 await applyBuilderImport();
 await applyExtraRaces();
 /** @typedef {{system: import("../../scripts/classes/builder-powers.mjs").RaceSystem & {minimumAttributes?: {min: number}[]}}} RaceItem */
@@ -159,6 +150,8 @@ const raceItems = racesIn(game);
 const [small, folk] = ["halfling", "people1"].map((key) => raceItems.find(({ system }) => system.key === key)?.system);
 check("a people's page sets its floor, die and limits", small?.hitDieSteps === -2 && small.minimumAttributes?.[0]?.min === 5 && small.categoryLimits?.[0]?.category === "arcane");
 check("a power no entry answers to is named in the rung's note", JSON.stringify(small?.values?.[0]) === '{"value":0,"label":"small folk 0","xpCost":2,"maxLevel":null,"powers":[],"note":"No Such Power"}');
+const stated = raceItems.find(({ system }) => system.key === "catgirl")?.system.values ?? [];
+check("a ladder stated in paragraphs reads a rung to each, with its cost, its power and the die it moves", JSON.stringify(stated.map(({ value, xpCost, hitDieSteps, powers }) => [value, xpCost, hitDieSteps ?? 0, powers])) === '[[0,3,0,["def.power.catgirl0"]],[1,5,0,["def.power.catgirl1"]],[4,9,1,["def.power.catgirl4"]]]');
 check("a race the first writer made takes its limits", folk?.minimumAttributes?.length === 6 && folk.stacksWith === "divine");
 
 /* --- the goal: class pricing's input exists after the read phase alone ------------------ */
@@ -208,16 +201,6 @@ const HD = "system.builder.hdValue";
 const THIEVERY = "system.builder.thievery.value";
 const RACE = "system.race";
 const BUILD_TEXT = "testclass hd 3 fighting 2 thievery 1 arcane 2 folk 1 yields a 500 xp cost";
-const isPlain = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
-/** A document update as Foundry applies it: dotted keys expand, objects merge, arrays replace. */
-const mergeAt = (obj, path, value) => {
-  const keys = path.split(".");
-  let cur = obj;
-  for (const k of keys.slice(0, -1)) cur = cur[k] ??= {};
-  const last = keys.at(-1);
-  if (isPlain(value) && isPlain(cur[last])) for (const [k, v] of Object.entries(value)) mergeAt(cur[last], k, v);
-  else cur[last] = structuredClone(value);
-};
 /** An imported class holding no build yet; its `update` fills the schema's row defaults as the model does. */
 const heldClass = () => {
   const doc = {
@@ -234,16 +217,14 @@ const heldClass = () => {
       builder: { enabled: false, hdValue: 0, fighting: { value: 0, sub: "", damageBonus: "" }, thievery: { value: 0, skills: [] }, magic: [], race: { value: -1 }, notes: "" },
     },
     updates: [],
-    getFlag(scope, key) {
-      return this.flags?.[scope]?.[key];
-    },
+    getFlag,
     toObject() {
       return structuredClone({ _id: this.id, name: this.name, type: this.type, system: this.system, flags: this.flags });
     },
     async update(change) {
       this.updates.push(structuredClone(change));
       writes.update++;
-      for (const [k, v] of Object.entries(change)) mergeAt(this, k, v);
+      applyUpdate(this, change);
       for (const row of this.system.builder.magic) {
         row.label ??= "";
         row.delayed ??= false;

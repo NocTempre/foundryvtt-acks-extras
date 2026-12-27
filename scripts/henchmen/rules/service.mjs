@@ -92,16 +92,16 @@ export function loyaltyParts(record, mods = {}, bounds, sheet = null) {
 
 /**
  * The pieces of an effective morale: the base (the sheet's own morale field,
- * handed in as `sheet`), the permanents still counting, and the employer's
- * `moraleBase` powers handed in as `powers`. `total` clamps base and
- * permanents, then clamps again with the powers added, as `effectiveMoraleFor`
- * does; both clamps hold to `bounds`, the hireling's morale field's range.
+ * handed in as `sheet`), the permanents still counting, and what the employer's
+ * `moraleBase` power raises the base by. The power names the base itself (JJ
+ * 328), handed in as `set`, and never lowers a higher one; 0 is no power.
+ * `total` is held to `bounds`, the hireling's morale field's range.
  */
-export function moraleParts(record, sheet = 0, powers = 0, bounds) {
+export function moraleParts(record, sheet = 0, set = 0, bounds) {
   const base = num(sheet);
   const permanents = sumPermanents(record?.morale?.permanents ?? []);
-  const bonus = num(powers);
-  return { base, permanents, powers: bonus, total: clampScore(clampScore(base + permanents, bounds) + bonus, bounds) };
+  const powers = num(set) ? Math.max(0, num(set) - base) : 0;
+  return { base, permanents, powers, total: clampScore(base + powers + permanents, bounds) };
 }
 
 /**

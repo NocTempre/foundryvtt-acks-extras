@@ -57,6 +57,8 @@
   width: 3.5em;
 }
 
+[data-acks-look="core"] .acks-extras-classes-table--tight input[type="number"] { width: 5em; }
+
 /* An XP threshold runs to six digits. */
 .acks-extras-classes-table input.acks-extras-classes-num-wide {
   width: 7em;
@@ -65,16 +67,10 @@
 /* A row for each type of spell, all of them in view. */
 .acks-ui .acks-extras-classes-table--tight td { padding-block: var(--acks-sp-1); vertical-align: middle; }
 
-/* A ladder's rungs are a table under the ladder's own header row, indented
-   so the rungs read as belonging to it. */
-.acks-extras-classes-table--rungs {
-  width: auto;
-  margin-left: var(--acks-sp-5);
-}
-
-.acks-extras-classes-table--rungs input[type="text"] {
-  width: 12em;
-}
+/* A ladder's rungs are a table under the ladder's own header row; its text takes what the rest leaves. */
+.acks-extras-classes-table--rungs { width: 100%; }
+.acks-extras-classes-table--rungs input[type="text"] { width: 100%; }
+.acks-extras-classes-table--rungs select { min-width: 9em; }
 
 /* Rows of mixed controls. Sizes are in em so the type knob reaches the boxes
    as well as the glyphs inside them — a rem reads the browser root, which the
@@ -155,7 +151,8 @@
 .acks-extras-classes-grid--pathopt { grid-template-columns: minmax(0, 1fr) 10em minmax(0, 1.4fr) 1.6em; }
 .acks-extras-classes-grid--training { grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.5fr); }
 .acks-extras-classes-grid--tradition { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 1.6em; }
-.acks-extras-classes-grid--magicval { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 4em 6em 1.6em; }
+.acks-extras-classes-grid--magicval { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 4em 7em 1.6em; }
+.acks-extras-classes-grid--magicval > label { padding-inline-start: var(--acks-sp-3); }
 .acks-extras-classes-grid--trade { grid-template-columns: minmax(0, 1fr) 1.6em; }
 .acks-extras-classes-grid--trade > label { grid-area: 2 / 1; }
 
@@ -260,6 +257,7 @@ a.acks-extras-classes-refname {
 }
 
 .acks-extras-classes-rowfields > :has(> input[type="text"]) { flex: 1 1 12em; }
+.acks-extras-classes-rowfields > .is-last { margin-inline-start: auto; }
 
 /* A spell's award holds a field more than an ability's: once a ladder holds one, every note takes a line of its own, so its rows stand alike. */
 .acks-extras-classes-tabpane:has([name$=".spellLevel"]) .is-wide > :has(> input[type="text"]) { flex-basis: 100%; }
@@ -709,11 +707,11 @@ a.acks-extras-classes-refname {
 }
 
 /* The column is narrow and a menu's own words say what it does, so a row's name stands above its controls. */
-.acks-extras-classes-adjust .form-group {
+:is(.acks-extras-classes-adjust, .acks-extras-classes-assign) .form-group {
   flex-wrap: wrap;
 }
 
-.acks-extras-classes-adjust .form-group > :is(label, .form-fields) {
+:is(.acks-extras-classes-adjust, .acks-extras-classes-assign) .form-group > :is(label, .form-fields) {
   flex: 0 0 100%;
 }
 
@@ -902,6 +900,9 @@ a.acks-extras-classes-refname {
   padding-top: var(--acks-sp-3);
 }
 
+/* The table of a page is its one list, and scrolls by itself. */
+.acks-extras-classes-tabpane.active:has(> .acks-extras-page__list) { min-height: 0; overflow: hidden; }
+
 /* A row of checkboxes reads as a row, not as a stack of one-word paragraphs. */
 .acks-extras-classes-checks {
   display: flex;
@@ -909,6 +910,9 @@ a.acks-extras-classes-refname {
   gap: var(--acks-sp-2) var(--acks-sp-5);
   align-items: center;
 }
+
+/* Each box stands a full press from the next. */
+.acks-extras-classes-checks > label { min-height: var(--acks-extras-button-height-small); }
 
 /* What the builder cannot reconcile. Marked in the danger ink, because these
    are the lines that say the build does not add up. */
@@ -929,7 +933,7 @@ a.acks-extras-classes-refname {
 /* One letter — the a/b of a fighting value — so the field is one letter wide. */
 .acks-extras-classes-subinput {
   flex: none;
-  width: 2.5rem;
+  width: 3.5rem;
   text-align: center;
 }
 
@@ -975,7 +979,7 @@ a.acks-extras-classes-refname {
 .acks-extras-classes-assigncols {
   display: flex;
   align-items: flex-start;
-  gap: var(--acks-sp-3);
+  gap: var(--acks-sp-5);
 }
 
 .acks-extras-classes-assigncols > .acks-extras-classes-col {
@@ -990,6 +994,11 @@ a.acks-extras-classes-refname {
 .acks-extras-classes-assign .acks-extras-classes-chargen,
 .acks-extras-classes-assign .acks-extras-classes-picks {
   margin-top: 0;
+}
+
+/* The tick stands off the class it widens the list of, so neither is pressed for the other. */
+.acks-extras-classes-assign .acks-extras-classes-chargen label.checkbox {
+  margin-top: var(--acks-sp-4);
 }
 
 /* A rung whose held options are grouped above the rest. The group heading is
@@ -1099,6 +1108,22 @@ a.acks-extras-classes-refname {
   gap: var(--acks-sp-4);
 }
 
+/* The death on the left, the fund and the will beside it, and what is recorded in a column of its own. */
+.acks-extras-legacy .acks-extras-columns.acks-extras-columns {
+  row-gap: 0;
+  grid-template: repeat(3, auto) 1fr / minmax(0, 11fr) minmax(0, 11fr) minmax(0, 9fr);
+}
+
+.acks-extras-legacy .acks-extras-columns.acks-extras-columns:not(:has([name="gp"])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.acks-extras-legacy [data-application-part="record"] { display: contents; }
+.acks-extras-legacy [data-application-part="record"] > :first-child { grid-area: 1 / 3 / span 4; }
+.acks-extras-legacy [data-application-part="record"] > :last-child { grid-area: 2 / 1; }
+.acks-extras-legacy fieldset { margin-block: 0; }
+.acks-extras-legacy [data-application-part="fund"] { grid-area: 1 / 2; }
+.acks-extras-legacy [data-application-part="will"] { grid-area: 2 / 2 / span 2; }
+.acks-extras-legacy [data-application-part="start"] { grid-area: 3 / 1; }
+.acks-extras-legacy [data-application-part="estate"] { grid-area: 4 / 2; }
+
 .acks-extras-legacy__totals {
   display: flex;
   flex-wrap: wrap;
@@ -1167,7 +1192,8 @@ a.acks-extras-classes-refname {
 }
 
 @container acks-extras-spells (inline-size < 38em) {
-  .acks-extras-bucket__row.is-spell:has([data-action="spellSignature"]) .acks-extras-bucket__text { flex-flow: column nowrap; }
+  .acks-extras-bucket__row.is-spell:has([data-action="spellSignature"]) .acks-extras-bucket__text,
+  .acks-extras-magic__level:has([data-form-known]) .acks-extras-bucket__row.is-spell .acks-extras-bucket__text { flex-flow: column nowrap; }
 }
 
 .acks-extras-known__choice {
@@ -1268,14 +1294,21 @@ a.acks-extras-classes-refname {
 
 .acks-extras-classes-tplfoot > .acks-extras-bucket__drop { flex: 1; }
 
-.acks-extras-classes-kitbox { container: acks-extras-classes-kit / inline-size; }
+.acks-extras-classes-kitbox {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  container: acks-extras-classes-kit / inline-size;
+}
 .acks-extras-classes-tplfit { container: acks-extras-classes-tpl / inline-size; }
 
 .acks-extras-classes-kit {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   gap: var(--acks-sp-4);
-  align-content: start;
+  min-width: 0;
+  min-height: 0;
 }
 
 .acks-extras-classes-kittags {
@@ -1337,4 +1370,21 @@ a.acks-extras-classes-refname {
 @container acks-extras-classes-tpl (max-width: 44em) {
   .acks-extras-classes-tpltable .is-prof { display: none; }
   .acks-extras-classes-tpltable tbody tr { height: auto; }
+}
+
+/* Where one label of a pair takes two lines, the boxes still stand on one. */
+.acks-extras-classes-sheet .acks-extras-page__pairs { align-items: end; }
+
+/* A box of several lines takes the width under its label. */
+.acks-extras-classes-sheet .form-group.stacked:has(> textarea) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* A field's words beside the badge of what they name. */
+.acks-extras-classes-sheet .form-group > label:has(> .acks-extras-source) {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
 }

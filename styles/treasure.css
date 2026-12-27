@@ -1,8 +1,7 @@
 /* Treasure: the pot's window, the doorway card and the closing record.
    Colour, type and line work read the ACKS design tokens bare. Type is a
    ramp step or an em off a parent that rides one, never a px or a rem.
-   The window scrolls at its part root (`scrollable: [""]`), the grid and the
-   panels reflow, and nothing here sets a width a narrow window cannot shrink. */
+   The cards scroll by themselves, the panels reflow, and nothing here sets a width a narrow window cannot shrink. */
 
 /* The four value bands, light to dark: the lowest worth is the lightest. Each is
    a theme token's hue at a fixed lightness, so the ladder and the white icon
@@ -58,11 +57,10 @@
   --band-lit: color-mix(in srgb, var(--band) 62%, white);
 }
 
-/* The part root: the one scroller, shrinking inside the frame. */
+/* The part root, shrinking inside the frame. */
 .acks-extras-treasure .acks-extras-treasure__root {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden auto;
   display: flex;
   flex-direction: column;
   container-type: inline-size;
@@ -117,6 +115,9 @@
   gap: var(--acks-sp-2);
 }
 
+/* The swatch is the mark. */
+.acks-extras-treasure .acks-extras-treasure__legend-item::before { display: none; }
+
 .acks-extras-treasure .acks-extras-treasure__swatch {
   display: inline-block;
   flex: none;
@@ -126,18 +127,26 @@
   border: var(--acks-rule-hair) solid var(--acks-ink);
 }
 
-/* --- Layout: the source panel, the pot, the toggles; both panels drop below the pot when narrow --- */
-.acks-extras-treasure .acks-extras-treasure__layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "main";
-  align-items: stretch;
+/* --- Layout: the bar, the cards, and beside an open pot the party --- */
+.acks-extras-treasure .acks-extras-treasure__pot {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden auto;
 }
 
-.acks-extras-treasure .acks-extras-treasure__layout.is-staging {
-  grid-template-columns: minmax(14em, 17em) minmax(0, 1fr) minmax(12em, 14em);
-  grid-template-areas: "side main toggles";
+/* Core hides the page that is not turned to. */
+.acks-extras-treasure .acks-extras-treasure__pot.tab:not(.active) { display: none; }
+
+.acks-extras-treasure .acks-extras-treasure__pot.tab.active { gap: 0; }
+
+.acks-extras-treasure .acks-extras-treasure__layout {
+  display: grid;
+  grid-template: "main" minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .acks-extras-treasure .acks-extras-treasure__layout.is-open {
@@ -146,18 +155,10 @@
 }
 
 @container (max-width: 46em) {
-  .acks-extras-treasure .acks-extras-treasure__layout.is-staging {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "main" "side" "toggles";
-  }
-
   .acks-extras-treasure .acks-extras-treasure__layout.is-open {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "main" "party";
+    grid-template: "main" "party" / minmax(0, 1fr);
   }
 
-  .acks-extras-treasure .acks-extras-treasure__side,
-  .acks-extras-treasure .acks-extras-treasure__toggles,
   .acks-extras-treasure .acks-extras-treasure__party {
     border-inline: 0;
     border-block-start: var(--acks-rule) solid var(--acks-spot);
@@ -283,32 +284,48 @@
   cursor: grab;
 }
 
+/* The Deal page: the hoards and the act, the choices, the toggles, side by side. */
+.acks-extras-treasure .acks-extras-treasure__deal.active {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));
+  align-content: start;
+  gap: var(--acks-sp-5) var(--acks-sp-7);
+  padding: var(--acks-sp-5) var(--acks-sp-6);
+}
+
 .acks-extras-treasure .acks-extras-treasure__side {
-  grid-area: side;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--acks-sp-6);
-  padding: var(--acks-sp-6);
-  border-inline-end: var(--acks-rule) solid var(--acks-spot);
+  gap: var(--acks-sp-5);
 }
 
 .acks-extras-treasure .acks-extras-treasure__main {
   grid-area: main;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
+/* What the Judge does with the pot, under it. */
+.acks-extras-treasure .acks-extras-treasure__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-4) var(--acks-sp-6);
+  border-top: var(--acks-rule) solid var(--acks-spot);
+}
+
+.acks-extras-treasure .acks-extras-treasure__acts > [data-action="openTable"] { margin-inline-start: auto; }
+
 /* The deal toggles: buttons that hold a state, the pressed one filled. */
 .acks-extras-treasure .acks-extras-treasure__toggles {
-  grid-area: toggles;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-3);
-  padding: var(--acks-sp-6);
-  border-inline-start: var(--acks-rule) solid var(--acks-spot);
 }
 
 .acks-extras-treasure .acks-extras-treasure__toggle {
@@ -570,7 +587,7 @@
   margin: 0;
   padding: var(--acks-sp-6);
   background: var(--acks-tint);
-  min-height: 8em;
+  flex-grow: 1;
 }
 
 .acks-extras-treasure .acks-extras-treasure__empty {
@@ -1032,16 +1049,16 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
   gap: var(--acks-sp-6);
-  padding: var(--acks-sp-6);
+  padding: var(--acks-sp-4) var(--acks-sp-6);
   border-top: var(--acks-rule) solid var(--acks-spot);
 }
 
 .acks-extras-treasure .acks-extras-treasure__bucket {
   display: flex;
   flex-direction: column;
-  gap: var(--acks-sp-4);
-  min-height: 9em;
-  padding: var(--acks-sp-5);
+  gap: var(--acks-sp-3);
+  min-height: 5em;
+  padding: var(--acks-sp-4) var(--acks-sp-5);
   border: var(--acks-rule-hair) dashed var(--acks-spot);
 }
 

@@ -14,7 +14,7 @@ import { monthsToDays, secondsPerDay, secondsPerWeek } from "../../lib/world-tim
 import { RARITY_TIERS } from "../config.mjs";
 import { boardAt, boardName, mayUse, playerOf, reachOf, searchesOf } from "../engine/boards.mjs";
 import { artOfKind, familyOf, isFamily } from "../kind-art.mjs";
-import { henchmanLevels, offerableClasses, searchFeeFormula } from "../rules/availability.mjs";
+import { henchmanLevels, offerableClasses, shownSearchFee } from "../rules/availability.mjs";
 import { printedRanks, refusalOf } from "../rules/board-reach.mjs";
 import { classOffer, localOffers, offerOf } from "../rules/offers.mjs";
 import { awaitsThrow, beganAt, boardOf, countHere, paidUntil, payerOf, searchKey } from "../rules/searches.mjs";
@@ -63,7 +63,7 @@ export class BoardView {
     /** @type {Map<string, Posting>} */
     this.mine = new Map(searchesOf(place, id).map((one) => [searchKey(one.spec), one]));
     this.time = now();
-    this.fee = searchFeeFormula(this.reach.marketClass) ?? "";
+    this.fee = shownSearchFee(this.reach.marketClass);
   }
 
   /** The board that pays for a search this one shares, null where none does. */
@@ -254,7 +254,7 @@ export class BoardView {
 export const paidGp = (/** @type {{feesPaid: {gp: number}[]}} */ { feesPaid }) => feesPaid.reduce((sum, { gp }) => sum + gp, 0);
 
 /** A level as a button says it. */
-export const ordinal = (/** @type {number} */ level) => (level === 0 ? "0" : loc(`ordinal.${new Intl.PluralRules("en", { type: "ordinal" }).select(level)}`, { n: String(level) }));
+export const ordinal = (/** @type {number} */ level) => (level === 0 ? "0" : loc(`ordinal.${/** @type {"one" | "two" | "few" | "other"} */ (new Intl.PluralRules("en", { type: "ordinal" }).select(level))}`, { n: String(level) }));
 
 /**
  * The class documents, the world's own first, by name.

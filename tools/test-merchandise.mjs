@@ -10,7 +10,8 @@
  * Run: npm test
  */
 import fs from "node:fs";
-import { holds as check, passed as pass } from "./suite.mjs";
+import { ForcedReplacement, readableFields } from "./foundry-mock.mjs";
+import { holding, holds as check, passed as pass } from "./suite.mjs";
 
 const {
   MERCHANDISE_KEYS,
@@ -247,27 +248,7 @@ check("a race named twice keeps the last row", racialFromRows([{ race: "elf", va
 /* ------------------------- data model schema ------------------------- */
 
 {
-  class Field {
-    constructor(options = {}) {
-      this.options = options;
-    }
-  }
-  class SchemaField extends Field {
-    constructor(fields, options) {
-      super(options);
-      this.fields = fields;
-    }
-  }
-  class ArrayField extends Field {
-    constructor(element, options) {
-      super(options);
-      this.element = element;
-    }
-  }
-  globalThis.foundry = {
-    abstract: { TypeDataModel: class {} },
-    data: { fields: { StringField: Field, NumberField: Field, BooleanField: Field, HTMLField: Field, ObjectField: Field, SchemaField, ArrayField } },
-  };
+  globalThis.foundry = { abstract: { TypeDataModel: class {} }, data: { fields: readableFields() } };
   const { default: MerchandiseData } = await import("../scripts/markets/data/merchandise-data.mjs");
   const schema = MerchandiseData.defineSchema();
   const wanted = ["key", "tier", "container", "pricePerStoneGp", "priceStepGp", "dailyStones", "environment", "racial", "random", "tariffExempt", "seasonalPrice", "lootKinds", "itemCategories", "aliases", "description", "source"];
@@ -288,15 +269,6 @@ check("a race named twice keeps the last row", racialFromRows([{ race: "elf", va
   // and to process a submit on a fake sheet. The base sheet's own
   // `_processFormData` expands the form; this one hands back what it is given.
   class ForcedDeletion {}
-  class ForcedReplacement {
-    constructor(value) {
-      this.value = value;
-    }
-
-    static create(value) {
-      return new ForcedReplacement(value);
-    }
-  }
   class ItemSheetV2 {
     _processFormData(event, form, formData) {
       return structuredClone(formData);
@@ -471,14 +443,7 @@ check("an unknown key answers null", merchandiseFor("nothing") === null);
   game.packs = new FakeCollection([crowded, broken]);
   queries.length = 0;
   const warned = [];
-  const realWarn = console.warn;
-  console.warn = (...args) => warned.push(args);
-  let count;
-  try {
-    count = await primeMerchandiseCatalog();
-  } finally {
-    console.warn = realWarn;
-  }
+  const count = await holding(console, { warn: (...args) => warned.push(args) }, primeMerchandiseCatalog);
   check("five goods in one pack are one id query of the five, ids in index order", JSON.stringify(queries[0]) === JSON.stringify(["world.crowded", { _id__in: ["m0", "m1", "m2", "m3", "m4"] }]));
   check("a pack whose load rejects is asked once and the others still answer", queries.length === 2 && queries[1][0] === "world.broken" && count === 5);
   check("the rejected pack is warned about once, by its collection", warned.length === 1 && String(warned[0][0]).includes("world.broken"));

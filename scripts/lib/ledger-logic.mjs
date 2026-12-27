@@ -12,6 +12,14 @@ const PAGE_ROWS = 500;
  */
 
 /**
+ * Rows kept oldest first, the newest first; of one moment, the row written last leads.
+ * @template {{time?: number | undefined}} R
+ * @param {R[]} rows
+ * @returns {R[]}
+ */
+export const newestFirst = (rows) => rows.toReversed().sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0));
+
+/**
  * Rows laid into pages, each by the month it falls in.
  * @param {LedgerRow[]} rows
  * @param {LedgerPage[]} pages what the journal holds, oldest first

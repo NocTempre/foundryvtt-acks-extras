@@ -20,7 +20,7 @@ export const BOOKS = Object.freeze({ rr: true, bta: true, ax2: true, ax5: true, 
  * @param {{records: object[], reason: string|null, misses: number}} press `pressEntry`'s result
  * @param {string} id the entry's cookbook id
  */
-export const nodeOf = (press, id) => withListedSpell(id, cookbookEntry(id), nodeOfPress(press, id));
+export const nodeOf = (press, id) => withListedSpell(id, /** @type {{entry?: object}|null} */ (cookbookEntry(id))?.entry, nodeOfPress(press, id));
 
 /** Whether the entry `id` belongs to a book listed in `BOOKS`. */
 export const serves = (id) => BOOKS[bookOf(cookbookEntry(id))] === true;

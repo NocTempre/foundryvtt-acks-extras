@@ -1,1 +1,0 @@
-- The parts of an invocation throw in the cast window (character sheet → Magic tab → an invocation, right click) no longer have bullets drawn over their figures.

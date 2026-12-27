@@ -1,0 +1,26 @@
+{{!-- A trip's log: what each day made and met, and what is settled at its end (`apps/trip-pages.mjs`). --}}
+<section class="tab acks-extras-routes__page{{#if tab.active}} active{{/if}}" data-group="primary" data-tab="log">
+  {{#if open}}
+  {{#if map}}{{> "modules/acks-extras/templates/markets/routes/map.hbs" map}}{{/if}}
+  <div class="acks-extras-routes__side acks-extras-routes__trip">
+    {{> "modules/acks-extras/templates/markets/routes/trip-head.hbs"}}
+    <div class="acks-extras-routes__list">
+    <table class="acks-table acks-table--compact acks-extras-routes__log">
+      <thead><tr><th scope="col">{{localize "ACKS-MARKETS.trip.dayHead"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.trip.milesHead"}}</th><th scope="col">{{localize "ACKS-MARKETS.trip.happened"}}</th></tr></thead>
+      <tbody>{{#each days}}<tr><th scope="row">{{label}}</th><td class="acks-nums"><input type="number" min="0" step="any" value="{{miles}}" data-figure="dayMiles" data-key="{{at}}" aria-label="{{localize 'ACKS-MARKETS.trip.milesOf' day=label}}"{{#unless ../judge}} disabled{{/unless}}></td><td><span>{{met}}</span><input type="text" value="{{note}}" data-figure="dayNote" data-key="{{at}}" placeholder="{{localize 'ACKS-MARKETS.trip.note'}}" aria-label="{{localize 'ACKS-MARKETS.trip.noteOf' day=label}}"{{#unless ../judge}} disabled{{/unless}}></td></tr>
+      {{else}}<tr><td colspan="3">{{localize "ACKS-MARKETS.trip.noDays"}}</td></tr>{{/each}}</tbody>
+    </table>
+    </div>
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.trip.toSettle"}}</h3><span class="acks-extras-pages" data-cited="{{cite}}">{{cite}}</span></div>
+    <table class="acks-table acks-table--compact">
+      <tbody>
+        {{#each due}}<tr><th scope="row">{{localize "ACKS-MARKETS.trip.freightRest"}}</th><td class="acks-nums">{{> "modules/acks-extras/templates/markets/routes/trip-figure.hbs" figure=this name="rest" key=id judge=../judge label=(localize "ACKS-MARKETS.trip.freightRest")}}</td></tr>
+        {{else}}<tr><th scope="row">{{localize "ACKS-MARKETS.trip.freightRest"}}</th><td class="acks-nums">{{localize "ACKS-MARKETS.trip.nothingDue"}}</td></tr>{{/each}}
+        <tr><th scope="row"><button type="button" class="acks-extras-bucket__open" data-action="openGate" data-uuid="{{market}}" data-tooltip="ACKS-MARKETS.trip.tollTip">{{toll.label}}</button></th><td class="acks-nums">{{toll.value}}</td></tr>
+        <tr><th scope="row">{{localize "ACKS-MARKETS.trip.foodLeft"}}</th><td class="acks-nums">{{food}}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <footer class="form-footer"><button type="button" class="acks-btn" data-action="settleTrip"{{#if cannot}} aria-disabled="true"{{/if}}><i class="fa-solid fa-box-open" inert></i> {{localize (ifThen settled "ACKS-MARKETS.trip.settled" "ACKS-MARKETS.trip.settle")}}</button></footer>
+  {{/if}}
+</section>

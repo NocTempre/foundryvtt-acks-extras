@@ -11,7 +11,7 @@
  *
  * Hooks the generic `renderApplicationV2` (it fires for the system's item
  * sheet too) and keys off `app.document`. The group goes INSIDE the sheet's
- * scrolling body, last in its Details tab, so it scrolls with the tab and
+ * scrolling body, last on its Powers page, so it scrolls with the page and
  * shows on no other: a block appended to `.window-content` sits outside every
  * part's scroller, keeps its full height, and takes it from the body.
  */

@@ -8,10 +8,9 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { droppedErrors, recordedErrors } from "./error-recorder.mjs";
-import { notifyFault } from "./notify.mjs";
 import { errorLines, renderReport } from "./report-logic.mjs";
 import { expectedTables, missingCoverage, peeking } from "./tables.mjs";
-import { makeLoc } from "./util.mjs";
+import { escape as esc, makeLoc } from "./util.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -144,17 +143,76 @@ async function buildReport() {
 }
 
 /**
- * Copy the report and open the page it is filed from. The copy goes first,
- * since a browser writes to the clipboard only from the tab in front, and the
- * address carries nothing: a report leaves the client by its reader's paste.
+ * Copy a text on the press being handled. A browser lets a page copy only for a
+ * few seconds after a press, and core's own copy drops a refusal in silence, so
+ * the copy event is what tells that it went through where the browser offers no
+ * clipboard to a page, as on a server without https.
+ * @param {string} text
+ * @returns {Promise<boolean>} whether the browser took it
+ */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch { /* Refused, or a page without https, which has no clipboard: core's older way is tried below. */ }
+  /** @type {Event[]} */
+  const copied = [];
+  const note = (/** @type {Event} */ event) => {
+    copied.push(event);
+  };
+  document.addEventListener("copy", note, { once: true });
+  await game.clipboard.copyPlainText(text);
+  document.removeEventListener("copy", note);
+  return copied.length > 0;
+}
+
+/**
+ * Show the report, and copy it on the window's own press. After a refused copy
+ * the window stands again with the text marked, to copy by keyboard, and its
+ * button opens the page alone.
+ * @param {string} text
+ * @param {{refused?: boolean}} [state]
+ * @returns {Promise<void>}
+ */
+async function showReport(text, { refused = false } = {}) {
+  const lead = refused
+    ? `<div class="acks-callout acks-callout--warning" role="alert"><span><span class="acks-callout-label">${esc(loc("report.refused"))}</span> ${esc(loc("report.copyFailed"))}</span></div>`
+    : `<p>${esc(loc("report.lead"))}</p>`;
+  /** @type {Promise<unknown>} */
+  let closed = Promise.resolve();
+  const copied = /** @type {boolean | null} */ (/** @type {unknown} */ (await foundry.applications.api.DialogV2.prompt({
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-win--form"],
+    window: { title: loc("help.bug.label"), icon: "fa-solid fa-bug" },
+    content: `${lead}<textarea name="report" rows="9" readonly aria-label="${esc(loc("report.text"))}">${esc(text)}</textarea>`,
+    render: (/** @type {Event} */ _event, /** @type {foundry.applications.api.DialogV2} */ dialog) => {
+      closed = new Promise((resolve) => {
+        dialog.addEventListener("close", resolve, { once: true });
+      });
+      if (refused) dialog.element.querySelector("textarea")?.select();
+    },
+    ok: refused
+      ? { label: loc("report.page"), icon: "fa-solid fa-up-right-from-square", callback: () => true }
+      : { label: loc("report.copy"), icon: "fa-solid fa-copy", callback: () => copyText(text) },
+  })));
+  if (copied === null) return;
+  // The answer comes while the window is still closing: the page waits, so that it never opens over a window half gone.
+  await closed;
+  if (!copied) {
+    await showReport(text, { refused: true });
+    return;
+  }
+  if (!refused) ui.notifications.info(loc("report.copied"));
+  window.open(REPORT_PAGE, "_blank", "noopener");
+}
+
+/**
+ * Gather the report and show it. Gathering may outlast the seconds a press lets
+ * a page copy, so the copy waits for a press in the window that shows it. The
+ * page's address carries nothing: a report leaves the client by its reader's paste.
  */
 export async function reportProblem() {
-  try {
-    await game.clipboard.copyPlainText(await buildReport());
-    ui.notifications.info(loc("report.copied"));
-  } catch (error) {
-    console.error(`${MODULE_ID} | copying the report failed`, error);
-    notifyFault("error", loc("report.copyFailed"));
-  }
-  window.open(REPORT_PAGE, "_blank", "noopener");
+  const wait = ui.notifications.info(loc("report.gathering"));
+  const text = await buildReport();
+  ui.notifications.remove(wait);
+  await showReport(text);
 }

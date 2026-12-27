@@ -6,7 +6,7 @@
       {{#if plan.rest.rests}}{{localize "ACKS-FORMATION.plan.restsThisTurn"}}{{else}}{{localize "ACKS-FORMATION.plan.restNeeds" names=plan.rest.missing}}{{/if}}
     </p>
     {{/if}}
-    <ul class="acks-extras-turn-plan-rows">
+    <ul class="acks-extras-turn-plan-rows acks-extras-page__list">
       {{#each plan.rows}}
       <li class="acks-extras-turn-plan-row" data-plan-actor="{{this.actorId}}">
         <span class="acks-extras-turn-plan-name">{{this.name}}</span>
@@ -51,10 +51,7 @@
     <p class="hint">{{localize "ACKS-FORMATION.plan.hint"}}</p>
     {{#if seat.ownsMember}}
     <div class="acks-extras-regard__foot">
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="searchHere"
-              data-tooltip="{{localize 'ACKS-FORMATION.plan.searchHereTip'}}">
-        {{localize "ACKS-FORMATION.plan.searchHere"}}
-      </button>
+      {{> "modules/acks-extras/templates/formation/formation-search-press.hbs"}}
       {{> "modules/acks-extras/templates/formation/formation-clock-presses.hbs"}}
     </div>
     {{/if}}

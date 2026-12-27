@@ -141,8 +141,8 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
   }
 
   /** @override */
-  _onRender(context, options) {
-    super._onRender?.(context, options);
+  async _onRender(context, options) {
+    await super._onRender(context, options);
     if (!this.#scrollPane) return;
     this.#scrollPane = false;
     this.element.querySelector(".acks-extras-recipe-sentence.is-selected")?.scrollIntoView?.({ block: "nearest" });

@@ -8,13 +8,16 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { passed as n, testAsync as ta } from "./suite.mjs";
+import { holding, passed as n, testAsync as ta } from "./suite.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
 globalThis.Roll = class {};
 
 const { castGateClaims, castGateRun, castGateClaimant, registerCastGate, CAST_GATE_KEY } = await import("../scripts/magic/cast-gate.mjs");
+const { castCardContent } = await import("../scripts/magic/cast-card.mjs");
+const { CONDITIONS } = await import("../scripts/lib/conditions.mjs");
+const { figureKey } = await import("../scripts/lib/condition-figure-keys.mjs");
 const { CAST_SPELL_KEY } = await import("../scripts/magic/cast-spell.mjs");
 const { listTraditions } = await import("../scripts/magic/cast-capacity.mjs");
 
@@ -140,6 +143,51 @@ await ta("a spell on two lists reads the first where the cast names none, and th
   assert.deepEqual(full.result, { ok: false, reason: "noSlot" }, "the named list's slots decide, not the first's");
   const stray = await run(spell, { tradition: "delta" }, { pools });
   assert.deepEqual(stray.calls.pools, [["alpha", "s2", 1]], "a list the spell is not on is ignored");
+});
+
+/**
+ * A cast from one of two lists of one repertoire, the first list's day missed, its throw showing `face`; answers the cards and the pool writes.
+ * @param {string} repertoire
+ * @param {string} tradition
+ * @param {number} face
+ * @param {{spent?: boolean}} [more]
+ * @returns {Promise<{cards: {castFail: {failed: boolean}}[], pools: unknown[]}>}
+ */
+async function afterMissing(repertoire, tradition, face, more = {}) {
+  const casting = ["alpha", "beta"].map((key) => ({ key, label: key, kind: "vancian", repertoire }));
+  const klass = { type: "acks-extras.class", documentName: "Item", system: { casting } };
+  const condition = repertoire === "studious" ? "forgetful" : "disfavored";
+  const { die = "", edge = "" } = /** @type {{die?: string, edge?: string}} */ (CONDITIONS[condition]?.castFail ?? {});
+  const spell = owned([[tradition, 2]]);
+  Object.assign(/** @type {object} */ (spell.parent), {
+    uuid: "Actor.c1",
+    name: "Testcaster",
+    statuses: new Set([condition]),
+    flags: { "acks-extras": { dailyStudy: { alpha: { imposed: true } } } },
+    getFlag: () => ({ uuid: "Item.k1" }),
+    effects: [{ changes: [{ key: figureKey(condition, die), value: 30 }, { key: figureKey(condition, edge), value: 7 }] }],
+  });
+  /** @type {{castFail: {failed: boolean}}[]} */
+  const cards = [];
+  const made = runDeps({ pools: poolsOf(["alpha", 2, 2, 0], ["beta", 2, 2, 0]), klass, ...more });
+  const throws = {
+    rollDie: () => Promise.resolve({ total: face }),
+    post: (/** @type {{castFail: {failed: boolean}}} */ card) => Promise.resolve(cards.push(card)),
+  };
+  await holding(globalThis, { fromUuidSync: () => klass }, () => castGateClaimant(Object.assign(made.deps, throws)).cast(spell, { tradition }, made.spend));
+  return { cards, pools: made.calls.pools };
+}
+
+await ta("of two lists a spell with no rows makes the failure throw of the list whose day was missed, its slot spent, and none of the other's (RR p. 181)", async () => {
+  for (const repertoire of ["studious", "prayerful"]) {
+    const failed = await afterMissing(repertoire, "alpha", 7);
+    assert.deepEqual(failed.cards.map((card) => card.castFail.failed), [true], repertoire);
+    assert.deepEqual(failed.pools, [["alpha", "s2", 1]], "the slot stays spent");
+    assert.match(castCardContent(failed.cards[0], (/** @type {string} */ key) => key), /failThrow\.failed/u);
+    assert.deepEqual((await afterMissing(repertoire, "alpha", 8)).cards.map((card) => card.castFail.failed), [false], repertoire);
+    assert.deepEqual((await afterMissing(repertoire, "beta", 7)).cards, [], `${repertoire}, the list whose days were kept`);
+    assert.deepEqual((await afterMissing(repertoire, "alpha", 7, { spent: false })).cards, [], "a cast the system did not run throws nothing");
+  }
 });
 
 await ta("with no slot maximum known nothing blocks and no pool is raised", async () => {

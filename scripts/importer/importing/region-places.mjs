@@ -262,7 +262,9 @@ async function countedRows(bookId, row, node, entries, run) {
   /** @type {{uuid: string}[]} */
   const rows = [];
   for (const { of, index, name, quantity, formula, note } of textOccupants(stated, descriptionText(fields.description ?? [])).occupants) {
-    const { node: printing } = /** @type {{node?: {fields?: import("../transforms/place-rooms.mjs").EntryFields}}} */ ((of && !name ? await pressedRow(bookId, of, entries[of]) : null) ?? {});
+    // A row that names a person, or prints its own name, has no other entry's stat line to read.
+    if (!of || name) continue;
+    const { node: printing } = /** @type {{node?: {fields?: import("../transforms/place-rooms.mjs").EntryFields}}} */ ((await pressedRow(bookId, of, entries[of])) ?? {});
     const occupants = roomOccupants(of, { occupants: [{ index }] }, printing?.fields ?? {}).map((occupant) => ({ ...occupant, quantity, formula, note }));
     if (printing) rows.push(...(await run.roomRows(bookId, of, occupants, printing)));
   }
@@ -270,14 +272,15 @@ async function countedRows(bookId, row, node, entries, run) {
 }
 
 /**
- * The roster a keyed row's place is made with. A room holds the occupants its row states (`transforms/place-rooms.mjs`),
+ * The roster a keyed row's place is made with, once the family members the book names stand in the library. A room holds the occupants its row states (`transforms/place-rooms.mjs`),
  * the creatures shared between the rooms of one entry, and that entry then keeps none; then come those `meta.roster` names.
  * @param {string} bookId
  * @param {string} id
  * @param {unknown} node the row's own build
- * @param {{occupantRows: (bookId: string, id: string, node: unknown) => Promise<object[]>, roomRows: (bookId: string, id: string, occupants: object[], node: unknown) => Promise<{uuid: string}[]>, linkRows: (row: import("../transforms/place-rooms.mjs").RoomRow, rows: {uuid: string}[]) => Promise<object[]>}} run
+ * @param {{occupantRows: (bookId: string, id: string, node: unknown) => Promise<object[]>, roomRows: (bookId: string, id: string, occupants: object[], node: unknown) => Promise<{uuid: string}[]>, linkRows: (row: import("../transforms/place-rooms.mjs").RoomRow, rows: {uuid: string}[]) => Promise<object[]>, membersOf: (bookId: string) => Promise<void>}} run
  */
 async function rosterRows(bookId, id, node, run) {
+  await run.membersOf(bookId);
   const entries = /** @type {{books: Map<string, {entries: Record<string, import("../transforms/place-rooms.mjs").RoomRow>}>}} */ (/** @type {unknown} */ (data)).books.get(bookId)?.entries ?? {};
   const row = entries[id] ?? {};
   // A room whose row counts its creatures in the text reads them there itself, as any place does.
@@ -307,6 +310,27 @@ async function pressedRow(bookId, id, e) {
   }
   return { ...built, node: placeNode(records, String(id)) };
 }
+
+/**
+ * How a place reads another entry of its book: that entry's node, null where its page is not read here.
+ * @type {(bookId: string) => (id: string) => Promise<{fields: object}|null>}
+ */
+const nodeReader = (bookId) => async (id) => {
+  const entries = /** @type {{books: Map<string, {entries: Record<string, object>}>}} */ (/** @type {unknown} */ (data)).books.get(bookId)?.entries;
+  return /** @type {{node?: {fields: object}}|null} */ (await pressedRow(bookId, id, entries?.[id]))?.node ?? null;
+};
+
+/**
+ * Fill a place's list of things from its row (`fillThings`), another entry's page read where a thing names one.
+ * @type {(row: {place: unknown, bookId: string, id: string, run: object, built: unknown}) => Promise<void>}
+ */
+export const holdThings = ({ place, bookId, id, run, built }) => fillThings(place, bookId, id, { ...run, nodeAt: nodeReader(bookId) }, built);
+
+/**
+ * The creatures a point of interest's or a region site's row counts in its text, none where it counts none.
+ * @type {(row: {bookId: string, id: string, e: {occupantsInText?: object[]}, node: unknown, run: Parameters<typeof rosterRows>[3]}) => Promise<object[]>}
+ */
+export const countedRoster = async ({ bookId, id, e, node, run }) => (e.occupantsInText ? rosterRows(bookId, id, node, run) : []);
 
 /**
  * One place a region map draws and no gazetteer describes (`isMapPlace`): a
@@ -347,6 +371,25 @@ async function writeMapPlace({ bookId, id, e }, tally, run) {
 }
 
 /**
+ * Whether a joined place takes this row's roster: only a bind fills one, and only an empty one.
+ * @type {(paired: {takesOver: boolean, place: {system?: {roster?: object[]}}}) => boolean}
+ */
+const fillsRoster = ({ takesOver, place }) => !takesOver && !place.system?.roster?.length;
+
+/**
+ * Give a place two books share what this row states and the place has none of, as a repair writes the row's block onto it.
+ * @template {Actor.Implementation & {system: {roster?: object[]}}} P
+ * @param {{place: P, bookId: string, id: string, built: {node: unknown}, run: Parameters<typeof rosterRows>[3]}} row
+ * @returns {Promise<P>} the place
+ */
+async function stockShared({ place, bookId, id, built, run }) {
+  const roster = place.system.roster?.length ? [] : await rosterRows(bookId, id, built.node, run);
+  if (roster.length) await place.update({ "system.roster": roster });
+  if (owesThings(place, bookId, id)) await holdThings({ place, bookId, id, run, built });
+  return place;
+}
+
+/**
  * One region row, as `cookbookImportPoiPlaces` takes a quarter's: the
  * region's place (`regionPlaceData`, once per book) is claimed on the first
  * need of this book's rows. Its overview is that place's notes; a site is a
@@ -357,6 +400,9 @@ async function writeMapPlace({ bookId, id, e }, tally, run) {
  * for the map stands on it. Presence and held notes are asked of the library's
  * own document before the row is pressed. Counts into `tally`; a place it makes
  * is listed in `run.created`.
+ * @param {{bookId: string, id: string, e: {cite?: string, name: string, meta?: {role?: string}, occupantsInText?: object[]}, region: string}} row
+ * @param {Record<string, number>} tally
+ * @param {Parameters<typeof rosterRows>[3] & {pairs: Parameters<typeof pairRow>[0], created: {places: string[]}}} run
  */
 export async function writeRegionPlace({ bookId, id, e, region }, tally, run) {
   if (region === "pin") return writeMapPlace({ bookId, id, e }, tally, run);
@@ -390,6 +436,7 @@ export async function writeRegionPlace({ bookId, id, e, region }, tally, run) {
     const siteName = built.name;
     await writeRowBlock(block, pairRow(run.pairs, { id, name: region === "overview" ? "" : siteName, notes: built.notes, cite: e.cite ?? "" }, block));
     await nameBoundMarket(block, regionSiteClaim(bookId, e, id, cb.entries), e, siteName, run.pairs);
+    await stockShared({ place: block, bookId, id, built, run });
     return;
   }
 
@@ -410,6 +457,7 @@ export async function writeRegionPlace({ bookId, id, e, region }, tally, run) {
       await held.update({ "system.role": role });
       tally.stamped++;
     }
+    if (owesThings(held, bookId, id)) await holdThings({ place: held, bookId, id, run, built: await read() });
     return void tally.already++;
   }
   // A place another printing took over still answers for the claim: this row's
@@ -444,12 +492,15 @@ export async function writeRegionPlace({ bookId, id, e, region }, tally, run) {
     const paired = await pairedPlace(run.pairs, id);
     if (paired) {
       const parentUuid = await parentFor(await pairWritesParent(paired, claim.claimId));
-      await joinPaired(paired, { id, book: bookId, name, notes, parentUuid, region: label, role });
+      const roster = fillsRoster(paired) ? await countedRoster({ bookId, id, e, node: built.node, run }) : [];
+      await holdThings({ place: await joinPaired(paired, { id, book: bookId, name, notes, parentUuid, region: label, role, roster }), bookId, id, run, built });
       return void tally.paired++;
     }
     const parentUuid = await parentFor(true);
+    const roster = await countedRoster({ bookId, id, e, node: built.node, run });
     const made = await claimActorImport(id, async () =>
-      createDoc(Actor, poiLocationData({ name, entryId: id, notes, book: bookId, bookLabel: label, parentUuid, folderId: await folder(), role })));
+      createDoc(Actor, poiLocationData({ name, entryId: id, notes, book: bookId, bookLabel: label, parentUuid, folderId: await folder(), role, roster })));
+    await holdThings({ place: made, bookId, id, run, built });
     if (made && !isRewriting(id)) {
       tally.made++;
       run.created.places.push(made.uuid);
@@ -499,10 +550,10 @@ async function nameBoundMarket(place, claim, entry, name, pairs) {
 
 /**
  * A keyed place's text, as the Judge's own notes where players open the place to carouse.
- * @param {{carousing?: object}} entry
+ * @param {{carousing?: object, lodging?: object}} entry
  * @param {string} notes
  */
-const asNotes = ({ carousing }, notes) => (carousing ? { gmNotes: notes } : { notes });
+const asNotes = ({ carousing, lodging }, notes) => (carousing ?? lodging ? { gmNotes: notes } : { notes });
 
 /**
  * One keyed place, a key space or a keyed area of an adventure, as a place
@@ -543,7 +594,7 @@ export async function writeKeyedRegionPlace(bookId, id, run) {
     const was = held.system?.parentUuid;
     if (parent && was && was !== parent.uuid && !(await fromUuid(was).catch(() => null))) patch["system.parentUuid"] = parent.uuid;
     if (Object.keys(patch).length) await held.update(patch);
-    if (owesThings(held, bookId, id)) await fillThings(held, bookId, id, run, await pressedRow(bookId, id, e));
+    if (owesThings(held, bookId, id)) await holdThings({ place: held, bookId, id, run, built: await pressedRow(bookId, id, e) });
     tally.already++;
     return held;
   }
@@ -553,24 +604,22 @@ export async function writeKeyedRegionPlace(bookId, id, run) {
     return null;
   }
   const { name, notes } = /** @type {{name: string, notes: string}} */ (built);
-  if (block) return writeRowBlock(block, pairRow(run.pairs, { id, name, notes, cite: e.cite ?? "" }, block));
+  if (block) return stockShared({ place: await writeRowBlock(block, pairRow(run.pairs, { id, name, notes, cite: e.cite ?? "" }, block)), bookId, id, built, run });
   const paired = await pairedPlace(run.pairs, id);
   if (paired) {
-    // Only a bind fills a roster, and only an empty one.
-    const fills = !paired.takesOver && !paired.place.system?.roster?.length;
-    const roster = fills ? await rosterRows(bookId, id, built.node, run) : [];
+    const roster = fillsRoster(paired) ? await rosterRows(bookId, id, built.node, run) : [];
     tally.paired++;
     const joined = await joinPaired(paired, { id, book: bookId, name, notes, parentUuid: parent?.uuid ?? "", region: label, roster });
-    await fillThings(joined, bookId, id, run, built);
+    await holdThings({ place: joined, bookId, id, run, built });
     return joined;
   }
   const roster = await rosterRows(bookId, id, built.node, run);
   const place = await claimActorImport(id, async () =>
     createDoc(Actor, poiLocationData({
-      name, entryId: id, ...asNotes(/** @type {{carousing?: object}} */ (e), notes), book: bookId, bookLabel: label, parentUuid: parent?.uuid ?? "", folderId: await folder(), roster,
+      name, entryId: id, ...asNotes(/** @type {{carousing?: object, lodging?: object}} */ (e), notes), book: bookId, bookLabel: label, parentUuid: parent?.uuid ?? "", folderId: await folder(), roster,
       lairOf: e.meta?.of ?? "",
     })));
-  await fillThings(place, bookId, id, run, built);
+  await holdThings({ place, bookId, id, run, built });
   if (place && !isRewriting(id)) {
     tally.made++;
     run.created.places.push(place.uuid);
@@ -638,7 +687,7 @@ export function marketTakes(place, profile, source, { corrected = false, repair,
  * where neither is held. Nothing is joined or bound here; the row's own step
  * does that when it runs.
  */
-async function columnPlace(pairs, placeId) {
+export async function columnPlace(pairs, placeId) {
   return (await importedActor(placeId, { copies: false })) ?? (await pairedPlace(pairs, placeId))?.place ?? null;
 }
 

@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { passed, testAsync as test } from "./suite.mjs";
+import { holding, passed, testAsync as test } from "./suite.mjs";
 
 const target = process.env.TURN_ACTIVITIES_MODULE
   ? pathToFileURL(path.resolve(process.env.TURN_ACTIVITIES_MODULE)).href
@@ -30,15 +30,11 @@ async function withRegistry(defs, body) {
 }
 
 const calls = [];
-const quiet = async (fn) => {
-  const original = console.error;
+const quiet = (fn) => {
   const logged = [];
-  console.error = (...args) => logged.push(args);
-  try {
+  return holding(console, { error: (...args) => logged.push(args) }, async () => {
     return [await fn(), logged];
-  } finally {
-    console.error = original;
-  }
+  });
 };
 
 /** A minimal activity: one option, a stated length, a resolve that logs. */

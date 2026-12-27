@@ -19,11 +19,12 @@ import { slug } from "./vocab.mjs";
 /**
  * What a right click adds to `makeAttackThrow`'s options: the press, and no window of the system's after the board.
  * @param {unknown} event
+ * @param {boolean} [asFilled] a plain press throws with the worked-out values, with no window either
  * @returns {{skipDialog: boolean, acksLib: {board?: unknown}}}
  */
-export function boardOptions(event) {
+export function boardOptions(event, asFilled = false) {
   const asks = asksBoard(event);
-  return { skipDialog: asks || skipDialogFor(event), acksLib: asks ? { board: event } : {} };
+  return { skipDialog: asks || skipDialogFor(event, asFilled), acksLib: asks ? { board: event } : {} };
 }
 
 /**

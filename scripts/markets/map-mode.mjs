@@ -9,6 +9,7 @@ import { mapView, refreshMapView, registerMapMode } from "../battlemap/map-modes
 import { paintedMode } from "../battlemap/painted-mode.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { segmentDistance } from "../lib/wall-geometry.mjs";
 import { legendOf } from "./apps/route-pane.mjs";
 import { routeRanges } from "./apps/routes-view.mjs";
 import { openTradeRoutes } from "./apps/routes-window.mjs";
@@ -23,6 +24,8 @@ import { marketSets } from "./rules.mjs";
 const ROUTES_PREFIX = `${LANG}.routes`;
 const loc = makeLoc(ROUTES_PREFIX);
 const MODE = "tradeRoutes";
+/** What a line's range is read off. */
+const rangeOfTrade = /** @type {import("../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["rangeOfTrade"]);
 
 /** The design system's ink, paper, burgundy and careful orange, as the canvas takes a color. */
 const COLOR = Object.freeze({ ink: 0x23_1F_20, paper: 0xFF_FF_FF, picked: 0x62_07_30, far: 0xA3_4A_00 });
@@ -60,6 +63,14 @@ function words(text, { x, y, size, color }) {
   return label;
 }
 
+/** @type {(points: Point[], reach: number) => {contains: (x: number, y: number) => boolean}} where a press is on a line: PIXI hears one on a filled shape alone, and a line has no fill */
+const alongLine = (points, reach) => ({
+  contains: (x, y) => points.some((to, at) => {
+    const from = points[at - 1];
+    return from !== undefined && segmentDistance([x, y, x, y], [from.x, from.y, to.x, to.y]) <= reach;
+  }),
+});
+
 /**
  * One line, which a press picks.
  * @param {Line} line
@@ -78,6 +89,7 @@ function drawLine(line, size) {
     const r = size * SIZE.badge;
     g.lineStyle(size * SIZE.edge / 2, COLOR.paper).beginFill(COLOR.far).drawPolygon([x, y - r, x + r, y + r * SIZE.foot, x - r, y + r * SIZE.foot]).endFill();
   }
+  g.hitArea = alongLine(line.points, size * SIZE.badge);
   g.eventMode = "static";
   g.cursor = "pointer";
   g.on("pointerdown", (event) => {
@@ -146,7 +158,7 @@ function pageOf(key) {
 /** Register the mode, and draw it again when what it shows changes. */
 export function installRoutesMode() {
   registerMapMode(paintedMode({
-    key: MODE, label: `${ROUTES_PREFIX}.title`, paint, panel,
+    key: MODE, label: `${ROUTES_PREFIX}.title`, rules: rangeOfTrade, paint, panel,
     act: (/** @type {string} */ act) => (act === "new" ? openTradeRoutes({ page: act }) : openTradeRoutes({ page: pageOf(picked), route: picked })),
   }));
   const later = foundry.utils.debounce(() => {
@@ -159,7 +171,7 @@ export function installRoutesMode() {
   }
   // A market's range is read off an imported page, which may land after the first draw.
   Hooks.once("ready", () => {
-    /** @type {import("../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["rangeOfTrade"]).load().then(() => {
+    rangeOfTrade.load().then(() => {
       if (mapView().mode === MODE) refreshMapView();
     }).catch(console.error);
   });

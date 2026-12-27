@@ -1,1 +1,0 @@
-- **Ask the players for a throw on one card.** Party sheet → Skills → Ask, beside an open ability, posts a card where each player rolls their own row and the Judge can roll the rest.

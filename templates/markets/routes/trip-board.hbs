@@ -1,0 +1,6 @@
+{{!-- The fields of the board that walks a caravan's day, or that moves it by hand (`apps/trip-acts.mjs`). --}}
+<div class="standard-form">
+  <div class="form-group"><label>{{localize (ifThen day "ACKS-MARKETS.trip.milesToday" "ACKS-MARKETS.trip.milesAlong")}}</label><div class="form-fields"><input type="number" name="miles" min="0" step="any" value="{{miles}}"></div><p class="hint">{{hint}}</p></div>
+  {{#if day}}<div class="form-group"><label>{{localize "ACKS-MARKETS.trip.withThrows"}}</label><div class="form-fields"><input type="checkbox" name="throws"{{#if throws}} checked{{/if}}></div></div>
+  <div class="form-group"><label>{{localize "ACKS-MARKETS.trip.moveClock"}}</label><div class="form-fields"><input type="checkbox" name="clock"{{#if clock}} checked{{/if}}></div><p class="hint">{{localize "ACKS-MARKETS.trip.moveClockHint"}}</p></div>{{/if}}
+</div>

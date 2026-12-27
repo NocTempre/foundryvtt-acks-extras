@@ -34,13 +34,17 @@ const template = fs.readFileSync("templates/location/location-sheet.hbs", "utf8"
 /*  The tab decision, cut out of the source      */
 /* -------------------------------------------- */
 
-const ALL_TABS = ["contents", "notes", "recruitment", "offered", "special", "henchmen", "mercenaries", "specialists", "trade", "ventures", "storage", "research", "library", "things", "gmSettings", "gmMarket", "gmPeoples", "gmSlander", "gmView", "gmLedger"];
+const ALL_TABS = ["contents", "draws", "notes", "recruitment", "offered", "special", "henchmen", "mercenaries", "specialists", "trade", "ventures", "storage", "research", "library", "things", "gmSettings", "gmMarket", "gmPeoples", "gmSlander", "gmView", "gmLedger"];
 const OWNER_PAGES = ["offered", "gmSettings", "gmMarket", "gmPeoples"];
 const MARKET_TABS = JSON.parse((/const MARKET_TABS = (\[[^\]]*\]);/.exec(source))[1]);
 const head = source.indexOf("#prepareVisibleTabs(context) {");
 assert.ok(head > 0, "the tab decision was found");
 const body = source.slice(head + "#prepareVisibleTabs(context) {".length, source.indexOf("\n  }\n", head));
-const decide = new Function("game", "MARKET_TABS", "roomCount", `return function (context) {${body}\n}`);
+// None of these seats is asked about the pages of a place's menus and fire.
+const HOUSE = "const [houseTabs, houseTab, PLACE_TABS] = [() => new Set(), (open) => open, []];";
+/** Text cut out of the source, run over what it reads. */
+const cut = (/** @type {string[]} */ ...text) => /** @type {(...given: unknown[]) => unknown} */ (new Function(...text));
+const decide = /** @type {(...given: unknown[]) => (this: object, context: object) => Record<string, {id: string, active: boolean, cssClass: string}>} */ (cut("game", "MARKET_TABS", "roomCount", `${HOUSE}\nreturn function (context) {${body}\n}`));
 
 /** A seat's tab ids for a place: `level` is the seat's permission level on it, `isGM` its role. */
 function tabsFor({ isGM = false, level = "NONE", hasMarket = true, rooms = 0 } = {}) {
@@ -59,7 +63,7 @@ function tabsFor({ isGM = false, level = "NONE", hasMarket = true, rooms = 0 } =
   return Object.keys(decide({ user }, MARKET_TABS, () => rooms).call(sheet, context));
 }
 
-const JUDGE_TABS = new Set(["things", "gmSlander", "gmView", "gmLedger"]);
+const JUDGE_TABS = new Set(["draws", "things", "gmSlander", "gmView", "gmLedger"]);
 const playerTabs = ALL_TABS.filter((id) => !["storage", "library", ...OWNER_PAGES].includes(id) && !JUDGE_TABS.has(id));
 
 ok("a Judge's seat has every tab, in the sheet's order", () => {
@@ -108,6 +112,25 @@ ok("no role test deletes the Storage or Settings tab beside the ownership one", 
   assert.equal(body.match(/delete tabs\.gmSettings/g).length, 1, "no role test deletes it as well");
 });
 
+ok("another page of Offered here is drawn as it is opened, once, and no other tab draws the sheet again", () => {
+  /** @typedef {{changeTab: (tab: string, group: string) => void}} Paged */
+  const press = /\n {2}changeTab\(tab, group, options\) \{[\s\S]*?\n {2}\}\n/u.exec(source)?.[0] ?? "";
+  /** @type {unknown[]} */
+  const drawn = [];
+  const Sheet = /** @type {new () => Paged} */ (cut("Base", `return class extends Base {${press}};`)(class {
+    /** @type {Record<string, string>} */
+    tabGroups = { primary: "offered", offered: "levels" };
+    rendered = true;
+    changeTab(/** @type {string} */ tab, /** @type {string} */ group) { this.tabGroups[group] = tab; }
+    render(/** @type {{parts: string[]}} */ options) { drawn.push([this.tabGroups["offered"], options.parts]); }
+  }));
+  const sheet = new Sheet();
+  sheet.changeTab("trades", "offered");
+  sheet.changeTab("trades", "offered");
+  sheet.changeTab("storage", "primary");
+  assert.deepEqual(drawn, [["trades", ["body"]]]);
+});
+
 /* -------------------------------------------- */
 /*  The Storage body per seat                    */
 /* -------------------------------------------- */
@@ -135,7 +158,9 @@ const judge = (over = {}) => sheet({ isGM: true, editable: true, hasMarket: true
 ok("an observer's render has the Storage body and no Judge body", () => {
   const sections = sectionsOf(observer());
   assert.ok(sections.includes("storage"));
-  for (const id of JUDGE_TABS) assert.ok(!sections.includes(id), id);
+  const taken = [.../if \(!game\.user\.isGM\) \{[^}]*\}/.exec(body)[0].matchAll(/(?<=delete tabs\.)\w+/g)].flat();
+  assert.ok(taken.includes("draws"));
+  for (const id of new Set([...JUDGE_TABS, ...taken])) assert.ok(!sections.includes(id), id);
 });
 
 ok("a seat without the tab draws no Storage body", () => {
@@ -147,7 +172,7 @@ ok("an observer's Storage has no Open manager, no house lock and no Hold goods",
   assert.doesNotMatch(html, /data-action="openManager"/);
   assert.doesNotMatch(html, /data-action="houseRetrievable"/);
   assert.match(html, /data-action="depositHere"/, "the deposit follows canDeposit");
-  assert.doesNotMatch(observer({ holdsGoods: false }), /data-action="holdGoods"/, "storage off offers no switch to a non-Judge");
+  assert.doesNotMatch(observer({ holdsGoods: false }), /data-action="holdGoods"|storage\.storageOff/, "storage off offers no switch to a non-Judge, nor denies the goods listed under it");
 });
 
 ok("Take shows on the rows the context lets through and on no other", () => {
@@ -419,9 +444,10 @@ ok("the Judge's tab bodies keep their order: Things, Storage, Settings and the m
 /*  A pile takes no deposit                      */
 /* -------------------------------------------- */
 
-ok("the Storage controls an observer may press stay live on a sheet it cannot edit", () => {
-  const selector = (/const VIEWER_CONTROLS = '([^']*)'/.exec(source))[1];
-  for (const action of ["depositHere", "retrieveAll", "retrieveRow"]) assert.ok(selector.includes(`[data-action="${action}"]`), action);
+ok("the Storage and hiring controls an observer may press stay live on a sheet it cannot edit", () => {
+  const [, house] = fs.readFileSync("scripts/location/apps/fire-pages.mjs", "utf8").split("HOUSE_CONTROLS = ", 2)[1].split("'", 2);
+  const selector = (/const VIEWER_CONTROLS = `([^`]*)`/.exec(source))[1].replace(/\$\{HOUSE_CONTROLS\}/u, () => house);
+  for (const action of ["depositHere", "retrieveAll", "retrieveRow", "hireGroup", "openBoard"]) assert.ok(selector.includes(`[data-action="${action}"]`), action);
   assert.ok(selector.includes('[data-tab="storage"]') && selector.includes("input[data-pick]"));
   for (const kept of ['[data-tab="trade"]', "[data-research-control]", "[data-candidate-filter]"]) assert.ok(selector.includes(kept), kept);
   assert.ok(!selector.includes('"openManager"') && !selector.includes('"holdGoods"') && !selector.includes('"houseRetrievable"'), "no Judge control is re-enabled");

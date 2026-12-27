@@ -63,18 +63,21 @@ const NOTICED = `${JSON.stringify({ title: "An invented label", footer: `Invente
 const NOTICED_SOURCE = `// Invented Press. ${NOTICE}\nexport const x = 1;\n`;
 const NOTICED_TEMPLATE = `<p>Invented Press. ${NOTICE}</p>\n`;
 
+/** @typedef {{ name: string, files: Record<string, string>, warnings: RegExp[], errors?: RegExp[], flagged?: string[], paths?: string[], from?: string, native?: boolean, staged?: Record<string, string>, head?: Record<string, string>, command?: boolean }} Case */
+/** Files the scan refuses with these errors and no warning; `more` is what else the case states. */
+const refused = (/** @type {string} */ name, /** @type {Case["files"]} */ files, /** @type {RegExp[]} */ errors, /** @type {Partial<Case>} */ more = {}) => ({ name, files, warnings: [], errors, ...more });
+/** Files the scan says nothing about. */
+const clean = (/** @type {string} */ name, /** @type {Case["files"]} */ files, /** @type {Partial<Case>} */ more = {}) => refused(name, files, [], more);
+
+/** @type {Case[]} */
 const CASES = [
-  {
-    name: "a backtick in a comment or a regex opens no literal",
-    files: {
-      "scripts/module.mjs": `// A lone \` in a comment opens nothing, and the one in the regex below
+  clean("a backtick in a comment or a regex opens no literal", {
+    "scripts/module.mjs": `// A lone \` in a comment opens nothing, and the one in the regex below
 // closes nothing: pairing quote marks would read 3,000 characters between.
 ${FILLER}const TICKS = /[\`'"]/g;
 export const tidy = (s) => s.replace(TICKS, "");
 `,
-    },
-    warnings: [],
-  },
+  }),
   {
     name: "a long string, template, or template with holes warns at its own line",
     files: {
@@ -122,85 +125,45 @@ export const A = "${PROSE}";
       /^scripts\/broken\.mjs: line 2: a 1692-char string literal/,
     ],
   },
-  {
-    name: "a copyright notice in source still fails, in a comment as anywhere",
-    files: { "tools/helper.mjs": `// ${NOTICE}\nexport const x = 1;\n` },
-    warnings: [],
-    errors: [/^tools\/helper\.mjs — publisher attribution in source/],
-  },
-  {
-    name: "a banned directory, and a file whose text is read, are known in any letter case",
-    files: {
-      "_Proposals/x.json": "{}\n",
-      "sub/_Manifest/x.json": "{}\n",
-      "sub/_Ledger.JSON": "{}\n",
-      "ACKS-Rules/notes.md": "x\n",
-      "RuleData/table.json": "{}\n",
-      "Packs/_Source/items/x.json": NOTICED,
-      "Cookbook/x.JSON": NOTICED,
-      "Register/rr/x.json": NOTICED,
-      "Lang/EN.JSON": NOTICED,
-      "Templates/Sheet.HBS": NOTICED_TEMPLATE,
-      "Scripts/Helper.MJS": NOTICED_SOURCE,
-      "Tools/Helper.MJS": NOTICED_SOURCE,
-      // The scanner's own file, which names the notice in order to look for it.
-      "Tools/IP-Scan.MJS": NOTICED_SOURCE,
-    },
-    warnings: [],
-    errors: [
-      /^_Proposals\/x\.json — extraction-pipeline state/,
-      /^sub\/_Manifest\/x\.json — extraction-pipeline state/,
-      /^sub\/_Ledger\.JSON — extraction-pipeline state/,
-      /^ACKS-Rules\/notes\.md — extraction-pipeline state/,
-      /^RuleData\/table\.json — extraction-pipeline state/,
-      /^Packs\/_Source\/items\/x\.json: footer contains a copyright notice/,
-      /^Cookbook\/x\.JSON: footer contains a copyright notice/,
-      /^Register\/rr\/x\.json: footer contains a copyright notice/,
-      /^Lang\/EN\.JSON: footer contains a copyright notice/,
-      /^Templates\/Sheet\.HBS — copyright notice in a shipped template/,
-      /^Scripts\/Helper\.MJS — publisher attribution in source/,
-      /^Tools\/Helper\.MJS — publisher attribution in source/,
-    ],
-  },
-  {
-    name: "a data file that does not parse is read as text for a notice",
-    files: {
-      "lang/half.json": `{ "title": "half-written", "footer": "Invented Press. ${NOTICE}"\n`,
-      "lang/half-clean.json": '{ "title": "half-written, ',
-    },
-    warnings: [],
-    errors: [/^lang\/half\.json — copyright notice in a data file that does not parse/],
-  },
-  {
-    name: "`flagged` names each path an error was raised for, as it was given, and no other",
-    files: { "docs/note.txt": "clean\n" },
-    // Judged by name alone, so neither banned file has to exist, and one could not on Windows.
-    paths: ["ruledata/a: b — c.json", "docs/note.txt", "sub/RULES.md"],
-    warnings: [],
-    errors: [/^ruledata\/a: b — c\.json — extraction-pipeline state/, /^sub\/RULES\.md — LOCAL-ONLY rules extract/],
-    flagged: ["ruledata/a: b — c.json", "sub/RULES.md"],
-  },
-  {
-    name: "asked about the index, it judges what is staged for a path, whatever the work tree holds",
-    from: "index",
-    // Paths are given with this machine's separator, as a caller that built them here would.
-    native: true,
-    staged: { "lang/staged.json": NOTICED, "lang/on-disk.json": CLEAN, "scripts/gone.mjs": NOTICED_SOURCE, "templates/gone.hbs": NOTICED_TEMPLATE },
-    files: { "lang/staged.json": CLEAN, "lang/on-disk.json": NOTICED },
-    warnings: [],
-    errors: [/^lang[/\\]staged\.json: footer contains a copyright notice/, /^scripts[/\\]gone\.mjs — publisher attribution in source/, /^templates[/\\]gone\.hbs — copyright notice in a shipped template/],
-    flagged: ["lang/staged.json", "scripts/gone.mjs", "templates/gone.hbs"],
-  },
-  {
-    name: "asked about a tree, it judges what that tree holds, and a path the tree lacks has no text",
-    from: "HEAD",
-    head: { "lang/in-head.json": NOTICED, "lang/staged.json": CLEAN },
-    staged: { "lang/in-head.json": CLEAN, "lang/staged.json": NOTICED, "lang/new.json": NOTICED },
-    files: {},
-    warnings: [],
-    errors: [/^lang\/in-head\.json: footer contains a copyright notice/],
-    flagged: ["lang/in-head.json"],
-  },
+  refused("a copyright notice in source still fails, in a comment as anywhere", { "tools/helper.mjs": `// ${NOTICE}\nexport const x = 1;\n` }, [/^tools\/helper\.mjs — publisher attribution in source/]),
+  refused("a banned directory, and a file whose text is read, are known in any letter case", {
+    "_Proposals/x.json": "{}\n",
+    "sub/_Manifest/x.json": "{}\n",
+    "sub/_Ledger.JSON": "{}\n",
+    "ACKS-Rules/notes.md": "x\n",
+    "RuleData/table.json": "{}\n",
+    "Packs/_Source/items/x.json": NOTICED,
+    "Cookbook/x.JSON": NOTICED,
+    "Register/rr/x.json": NOTICED,
+    "Lang/EN.JSON": NOTICED,
+    "Templates/Sheet.HBS": NOTICED_TEMPLATE,
+    "Scripts/Helper.MJS": NOTICED_SOURCE,
+    "Tools/Helper.MJS": NOTICED_SOURCE,
+    // The scanner's own file, which names the notice in order to look for it.
+    "Tools/IP-Scan.MJS": NOTICED_SOURCE,
+  }, [
+    /^_Proposals\/x\.json — extraction-pipeline state/,
+    /^sub\/_Manifest\/x\.json — extraction-pipeline state/,
+    /^sub\/_Ledger\.JSON — extraction-pipeline state/,
+    /^ACKS-Rules\/notes\.md — extraction-pipeline state/,
+    /^RuleData\/table\.json — extraction-pipeline state/,
+    /^Packs\/_Source\/items\/x\.json: footer contains a copyright notice/,
+    /^Cookbook\/x\.JSON: footer contains a copyright notice/,
+    /^Register\/rr\/x\.json: footer contains a copyright notice/,
+    /^Lang\/EN\.JSON: footer contains a copyright notice/,
+    /^Templates\/Sheet\.HBS — copyright notice in a shipped template/,
+    /^Scripts\/Helper\.MJS — publisher attribution in source/,
+    /^Tools\/Helper\.MJS — publisher attribution in source/,
+  ]),
+  refused("a data file that does not parse is read as text for a notice", {
+    "lang/half.json": `{ "title": "half-written", "footer": "Invented Press. ${NOTICE}"\n`,
+    "lang/half-clean.json": '{ "title": "half-written, ',
+  }, [/^lang\/half\.json — copyright notice in a data file that does not parse/]),
+  // Judged by name alone, so neither banned file has to exist, and one could not on Windows.
+  refused("`flagged` names each path an error was raised for, as it was given, and no other", { "docs/note.txt": "clean\n" }, [/^ruledata\/a: b — c\.json — extraction-pipeline state/, /^sub\/RULES\.md — LOCAL-ONLY rules extract/], { paths: ["ruledata/a: b — c.json", "docs/note.txt", "sub/RULES.md"], flagged: ["ruledata/a: b — c.json", "sub/RULES.md"] }),
+  // Paths are given with this machine's separator, as a caller that built them here would.
+  refused("asked about the index, it judges what is staged for a path, whatever the work tree holds", { "lang/staged.json": CLEAN, "lang/on-disk.json": NOTICED }, [/^lang[/\\]staged\.json: footer contains a copyright notice/, /^scripts[/\\]gone\.mjs — publisher attribution in source/, /^templates[/\\]gone\.hbs — copyright notice in a shipped template/], { from: "index", native: true, staged: { "lang/staged.json": NOTICED, "lang/on-disk.json": CLEAN, "scripts/gone.mjs": NOTICED_SOURCE, "templates/gone.hbs": NOTICED_TEMPLATE }, flagged: ["lang/staged.json", "scripts/gone.mjs", "templates/gone.hbs"] }),
+  refused("asked about a tree, it judges what that tree holds, and a path the tree lacks has no text", {}, [/^lang\/in-head\.json: footer contains a copyright notice/], { from: "HEAD", head: { "lang/in-head.json": NOTICED, "lang/staged.json": CLEAN }, staged: { "lang/in-head.json": CLEAN, "lang/staged.json": NOTICED, "lang/new.json": NOTICED }, flagged: ["lang/in-head.json"] }),
   {
     name: "each blob is read as its own bytes, an empty one, one with no line end and one over a megabyte among them",
     from: "index",
@@ -225,14 +188,8 @@ export const A = "${PROSE}";
     errors: [/^lang\/6-last\.json: footer contains a copyright notice/],
     flagged: ["lang/6-last.json"],
   },
-  {
-    name: "started as a command through a linked directory, the scanner scans as it does started at the directory",
-    files: { "ruledata/x.json": "{}\n", "docs/note.txt": "clean\n" },
-    command: true,
-    // Nothing here is asked of `scanPaths`.
-    paths: [],
-    warnings: [],
-  },
+  // Nothing here is asked of `scanPaths`.
+  clean("started as a command through a linked directory, the scanner scans as it does started at the directory", { "ruledata/x.json": "{}\n", "docs/note.txt": "clean\n" }, { command: true, paths: [] }),
 ];
 
 const tmp = scratchDir("acks-ip-scan-");

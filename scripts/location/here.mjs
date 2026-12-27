@@ -63,11 +63,11 @@ function sameFloor(a, b, scene) {
  *
  * A named place is matched by its BASE actor id (`token.actorId`), never
  * through `token.actor`, whose uuid on an unlinked token is never the world
- * actor's. A GM-hidden token is skipped.
+ * actor's. A GM-hidden token is skipped unless `unseen` asks for those too.
  */
-function* placeTokensOn(scene, place = null) {
+function* placeTokensOn(scene, place = null, unseen = false) {
   for (const token of scene?.tokens ?? []) {
-    if (token.hidden) continue;
+    if (token.hidden && !unseen) continue;
     if (place ? token.actorId !== place.id : !standsAsPlace(token.actor)) continue;
     yield token;
   }
@@ -81,10 +81,11 @@ function* placeTokensOn(scene, place = null) {
  *
  * @param {Actor} place the location actor
  * @param {{scene: object, point: {x: number, y: number}, elevation: number}} spot
+ * @param {boolean} [unseen] count a GM-hidden token too
  */
-export function placeReachesSpot(place, spot) {
+export function placeReachesSpot(place, spot, unseen = false) {
   if (!place || !spot?.scene) return false;
-  for (const token of placeTokensOn(spot.scene, place)) {
+  for (const token of placeTokensOn(spot.scene, place, unseen)) {
     if (!sameFloor(token.elevation, spot.elevation, spot.scene)) continue;
     if (footprintReaches(token, spot.point, spot.scene)) return true;
   }
@@ -99,9 +100,9 @@ export function placesOnScene(scene) {
   return [...placeTokensOn(scene)];
 }
 
-/** Does this place have a visible token anywhere on this scene? */
-export function placeStandsOn(scene, place) {
-  for (const _token of placeTokensOn(scene, place)) return true;
+/** Does this place have a visible token anywhere on this scene, or a hidden one where `unseen` counts those? */
+export function placeStandsOn(scene, place, unseen = false) {
+  for (const _token of placeTokensOn(scene, place, unseen)) return true;
   return false;
 }
 

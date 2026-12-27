@@ -3,7 +3,8 @@
  * The sheet of a steady trade route (RR p. 41): a socket for the market at
  * each end, one for the good dealt in there, and what the route adds, blank
  * for the book's. A player's lists offer the markets their character has been
- * in; the Judge's offer every market.
+ * in; the Judge's offer every market, and only the Judge
+ * types what it adds.
  */
 import { MODULE_ID, LANG, ROUTE_TYPE } from "../constants.mjs";
 import { BUCKET_TEMPLATE } from "../../lib/bucket.mjs";
@@ -27,7 +28,7 @@ const ENDS = Object.freeze([0, 1]);
 /** The window. */
 export default class RouteSheet extends SheetBase {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-route-sheet", "acks-extras-win--prompt"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-route-sheet", "acks-extras-win--prompt", "acks-extras-least--page"],
     position: { height: "auto" },
     tag: "form",
     window: { resizable: true },
@@ -45,7 +46,7 @@ export default class RouteSheet extends SheetBase {
     await /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["catalogue"]).load();
     const { markets, goods } = this.#held;
     Object.assign(context, {
-      item: this.item, editable: this.isEditable, system: this.item.system,
+      item: this.item, figures: this.isEditable && game.user.isGM, system: this.item.system,
       sockets: ENDS.flatMap((at) => [
         marketView({ key: `market-${at}`, legend: loc(`market${at + 1}`), uuid: markets[at] ?? "", editable: this.isEditable }),
         goodView({ key: `good-${at}`, legend: loc("goodHere"), good: goods[at] ?? "", editable: this.isEditable }),

@@ -5,6 +5,7 @@
  * Run: node tools/test-market-class-unknown.mjs
  */
 import assert from "node:assert";
+import { holding } from "./suite.mjs";
 
 class Field {
   constructor(options = {}) {
@@ -25,8 +26,7 @@ const { rangeOfTradeFor } = await import("../scripts/markets/engine/printed.mjs"
 
 /** The registry seam: tables by `doc.table`, bracket lookup by a row's own edges. */
 const withTables = (tables, fn) => {
-  const saved = globalThis.acksExtras;
-  globalThis.acksExtras = {
+  return holding(globalThis, { acksExtras: {
     lib: {
       tables: {
         hasDoc: (doc) => Object.keys(tables).some((k) => k.startsWith(`${doc}.`)),
@@ -38,12 +38,9 @@ const withTables = (tables, fn) => {
         bracketRow: (rows, value) => rows.find((r) => value >= (r.min ?? -Infinity) && value <= (r.max ?? Infinity)) ?? null,
       },
     },
-  };
-  try {
+  } }, () => {
     return fn();
-  } finally {
-    globalThis.acksExtras = saved;
-  }
+  });
 };
 
 // Invented figures: the bracket bottoms at 40 families, classes are 2 and 5.

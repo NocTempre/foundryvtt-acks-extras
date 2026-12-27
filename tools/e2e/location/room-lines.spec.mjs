@@ -98,7 +98,7 @@ test("one creature dropped twice holds two lines of its own, and taking one off 
 test("the die writes the count with a card for the Judge alone, its right click rolls other dice once or keeps them, and a lair uses the in-lair number", NEW, async ({ judge, player, ledger }) => {
   const tag = tagOf();
   const beast = await hound(ledger, `Reed hound ${tag}`);
-  const place = await ledger.create("Actor", { name: `Reed kennel ${tag}`, type: PLACE, ownership: { default: OBSERVER }, system: { roster: [{ uuid: beast.uuid, quantity: 1 }] } });
+  const place = await ledger.create("Actor", { name: `Reed kennel ${tag}`, type: PLACE, ownership: { default: OBSERVER }, system: { roster: [{ uuid: beast.uuid, name: beast.name, quantity: 1 }] } });
   const sheet = await people(judge, place);
   const line = lines(sheet).first();
   const die = line.locator('[data-action="rollOccupant"]');
@@ -144,7 +144,7 @@ test("a player who owns the place edits its lines and is offered no hide button,
   const tag = tagOf();
   const { player: seat } = await playerIds(judge);
   const beast = await hound(ledger, `Reed hound ${tag}`);
-  const roster = [{ uuid: beast.uuid, quantity: 2 }];
+  const roster = [{ uuid: beast.uuid, name: beast.name, quantity: 2 }];
   const owned = await ledger.create("Actor", { name: `Moss house ${tag}`, type: PLACE, ownership: { default: 0, [seat]: OWNER }, system: { roster } });
   const seen = await ledger.create("Actor", { name: `Sedge house ${tag}`, type: PLACE, ownership: { default: OBSERVER }, system: { roster } });
   const mine = lines(await people(player, owned)).first();
@@ -164,7 +164,7 @@ test("two lines of one creature go on the map, each with its own number, and com
   const tag = tagOf();
   const beast = await hound(ledger, `Reed hound ${tag}`);
   const scene = await ledger.create("Scene", { name: `Reed yard ${tag}`, width: 1500, height: 1500 });
-  const place = await ledger.create("Actor", { name: `Reed kennel ${tag}`, type: PLACE, system: { roster: [{ uuid: beast.uuid, quantity: 2 }, { uuid: beast.uuid, quantity: 1 }] } });
+  const place = await ledger.create("Actor", { name: `Reed kennel ${tag}`, type: PLACE, system: { roster: [2, 1].map((quantity) => ({ uuid: beast.uuid, name: beast.name, quantity })) } });
   await viewScene(judge, scene.id);
   const sheet = await people(judge, place);
   const win = await opens(sheet.locator('[data-action="openOccupants"]'));
@@ -178,8 +178,15 @@ test("two lines of one creature go on the map, each with its own number, and com
   await expect.poll(async () => (await tokensOn(judge, scene.uuid)).length).toBe(3);
   await sheet.locator('[data-action="recallOccupants"]').click();
   await expect.poll(async () => (await tokensOn(judge, scene.uuid)).length).toBe(0);
-  await stored(judge, place.uuid, `${ROSTER}.0.quantity`).toBe(2);
-  await stored(judge, place.uuid, `${ROSTER}.1.quantity`).toBe(1);
+  // Lines put on a map become one group's stacks, and that group's own line stands where theirs were.
+  const group = (await actorsNamed(judge, place.name)).find((uuid) => uuid !== place.uuid) ?? "";
+  await ledger.track(group, "Actor");
+  await stored(judge, place.uuid, ROSTER).toHaveLength(1);
+  await stored(judge, place.uuid, `${ROSTER}.0.uuid`).toBe(group);
+  await stored(judge, place.uuid, `${ROSTER}.0.quantity`).toBe(3);
+  await stored(judge, group, "system.stacks").toHaveLength(2);
+  await stored(judge, group, "system.stacks.0.size.current").toBe(2);
+  await stored(judge, group, "system.stacks.1.size.current").toBe(1);
 });
 
 test("a lair not yet rolled says so, writes one hidden line on its die or when the party comes to its map, and rolls again only once that line is off", NEW, async ({ judge, player, ledger }) => {
@@ -226,7 +233,7 @@ test("a lair an earlier release rolled, its group on the roster, counts as rolle
   const of = `reed.hound-${tag}`;
   await hound(ledger, `Reed hound ${tag}`, { cookbook: { id: of } });
   const group = await ledger.create("Actor", { name: `Reed pack ${tag}`, type: "acks-extras.group" });
-  const den = await ledger.create("Actor", { name: `Reed den ${tag}`, type: PLACE, flags: lairOfMonster(of, group.uuid), system: { roster: [{ uuid: group.uuid, kind: "group", quantity: 1 }] } });
+  const den = await ledger.create("Actor", { name: `Reed den ${tag}`, type: PLACE, flags: lairOfMonster(of, group.uuid), system: { roster: [{ uuid: group.uuid, name: group.name, kind: "group", quantity: 1 }] } });
   const sheet = await people(judge, den);
   await expect(lines(sheet)).toHaveCount(1);
   await expect(lines(sheet)).toContainText(group.name);

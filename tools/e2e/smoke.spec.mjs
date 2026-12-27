@@ -10,7 +10,7 @@
  * checks every test makes (fixtures.mjs) fail it on a thrown or logged error,
  * a raw lang key in a window and a dialog left open.
  */
-import { coreLabel, corner, dialog, expect, framedOrLoose, label, live, openSheet, opens, probeError, opensReportPage, putSetting, resizes, secondWindow, settingsMenus, sheetTypes, shut, sidebarTab, storedSetting, test } from "./fixtures.mjs";
+import { coreLabel, corner, dialog, expect, framedOrLoose, label, live, openSheet, opens, probeError, opensReportPage, putSetting, resizes, secondWindow, settingsMenus, sheetTypes, shut, sidebarTab, storedSetting, test, timed } from "./fixtures.mjs";
 
 live(import.meta.url);
 
@@ -88,9 +88,13 @@ test("the player's seat finds the guide and the problem report under Help and Do
   await expect(guide).toHaveCount(1);
   await expect(guide).toHaveAttribute("target", "_blank");
   const version = await probeError(player);
-  await opensReportPage(player, () => docs.getByRole("button", { name: label("ACKS-LIB.help.bug.label") }).click());
+  const win = await timed("press to the report's window", () => opens(docs.getByRole("button", { name: label("ACKS-LIB.help.bug.label") })));
+  const report = await win.getByRole("textbox", { name: label("ACKS-LIB.report.text") }).inputValue();
+  await timed("press to the report's page", () => opensReportPage(player, () => win.getByRole("button", { name: label("ACKS-LIB.report.copy") }).click()));
   const search = (await sidebarTab(player, "actors")).locator("input[type=search]");
   await search.press("ControlOrMeta+v");
+  // A one-line field takes each line end of a pasted text as a space: all of the report the window shows is there.
+  await expect(search).toHaveValue(report.replaceAll("\n", " "));
   await expect(search).toHaveValue(new RegExp(RegExp.escape(`acks-extras ${version}`), "u"));
   await expect(search).toHaveValue(/smoke probe at <address> in <world>/u);
   await expect(search).not.toHaveValue(/could not be read/u);
@@ -101,6 +105,7 @@ test("the player's load after a system update shows the welcome and writes no wo
   // The state a world is in after a system update that no Judge has loaded yet: an older welcome version stored.
   const was = await putSetting(judge, "acks", "welcomeMessageVersion", "0.0.1");
   try {
+    /** @type {{ win: import("@playwright/test").Page, errors: string[] }} */
     const { win, errors } = await secondWindow(player);
     const welcome = dialog(win, await coreLabel(win, "ACKS.Welcome.Title"));
     await expect(welcome).toBeVisible();

@@ -2,14 +2,16 @@
  * Clear Unused, the Foundry half: reads which importer-made documents of the
  * world a book's stored Adventure can bring back, which of them anything still
  * uses, and removes the rest (`clear-unused-logic.mjs` decides). It never
- * touches a shelf, an Adventure, a template part or a rules table.
+ * touches an Adventure, a class's part or a rules table, and of the shelves
+ * only the spare copies of items made for places (`clear-copies.mjs`) and the
+ * spare sheets of a place's creatures (`clear-sheets.mjs`).
  *
  * A document may go only if the importer made it (it carries a cookbook stamp,
  * no template-part mark), a stored Adventure carries it under its exact id, and
  * the Adventure can put it back: a Scene must be named by the Adventure's map
  * rows, and any other document must have a copy on a library shelf, the one its
  * Adventure copy records as its `compendiumSource`. A document that fails one of
- * these is listed as staying.
+ * these, or that a person brought into the world (`broughtIn`), is listed as staying.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { LOCATION_TYPE } from "../../location/constants.mjs";
@@ -22,7 +24,8 @@ import { ADVENTURE_TYPE, BOOK_ADVENTURE_KIND } from "../adventure-binding.mjs";
 import { bookIsJudges } from "../books.mjs";
 import { bookOf, bookOfCookbookId, cookbookEntry } from "./state.mjs";
 import { isOrganisationRow, organisationPlan, writtenRows } from "../faction-binding.mjs";
-import { clearPlan, addedToScene, differsFromBook, namedIn, shelfCopyOf } from "../clear-unused-logic.mjs";
+import { shelfSpares } from "./clear-sheets.mjs";
+import { broughtIn, clearPlan, addedToScene, differsFromBook, namedIn, shelfCopyOf } from "../clear-unused-logic.mjs";
 
 /** The document types a clear reaches, with the Adventure field that carries each. */
 const TYPES = Object.freeze([
@@ -283,6 +286,7 @@ export async function clearUnused({ dryRun = true, keep = [], only = null } = {}
       listed.add(doc);
       const key = `${type}.${doc.id}`;
       const row = { key, type, name: doc.name, book, refs: () => namedIn(JSON.stringify(doc)) };
+      /** @type {{book: string, doc: {_stats?: {compendiumSource?: string}}}[] | undefined} */
       const stored = shelf.carried.get(key);
       if (!stored) {
         held.push({ ...row, reasons: [{ code: shelf.copies.has(`${type}|${doc.type ?? ""}|${cookbookId(doc)}`) ? "secondCopy" : "notInAdventure" }] });
@@ -293,16 +297,27 @@ export async function clearUnused({ dryRun = true, keep = [], only = null } = {}
         held.push({ ...row, reasons: [{ code: "noShelfCopy" }] });
         continue;
       }
+      if (broughtIn(type, doc, stored.map((s) => s.doc._stats?.compendiumSource ?? ""))) {
+        held.push({ ...row, reasons: [{ code: "broughtIn" }] });
+        continue;
+      }
       row.book = stored[0].book || book;
       row.reasons = type === "Scene" ? await sceneUse(doc, facts, stored[0]) : documentUse(doc, type, facts, stored);
       candidates.push(row);
     }
   }
-  const plan = clearPlan({
+  const spares = await shelfSpares(keep, only);
+  const planned = clearPlan({
     candidates, held, keep, only,
     fixed: fixedRows((doc) => listed.has(doc)),
     folders: importerFolders(shelf.folders),
   });
+  const plan = {
+    ...planned,
+    remove: [...planned.remove, ...spares.going],
+    keep: [...planned.keep, ...spares.staying],
+    stayed: planned.stayed.filter((uuid) => spares.going.every((row) => row.uuid !== uuid)),
+  };
   if (dryRun) return plan;
   if (!isActiveGMSeat()) return { ...plan, removed: [], refused: [], reason: "notActiveGM" };
 
@@ -312,8 +327,11 @@ export async function clearUnused({ dryRun = true, keep = [], only = null } = {}
   await deleteRows("Scene", scenes, removed, refused);
   await mirrorsSettled(scenes.map((r) => r.uuid));
   for (const type of ["Actor", "Item", "JournalEntry", "RollTable"]) {
-    await deleteRows(type, plan.remove.filter((r) => r.type === type), removed, refused);
+    await deleteRows(type, planned.remove.filter((r) => r.type === type), removed, refused);
   }
+  const cleared = await spares.clear();
+  removed.push(...cleared.removed);
+  refused.push(...cleared.refused);
   // A folder is deleted only if it still holds nothing at this moment.
   for (const f of plan.folders) {
     const folder = game.folders.get(f.uuid.split(".").pop());

@@ -1,1 +1,0 @@
-- **A faction's Senate and Hijinks pages are split into tabs** (Actors tab → a faction → **Schemes**): the treasury and tribute are on **Syndicate**, trials, petitions and senators each have their own.

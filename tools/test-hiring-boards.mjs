@@ -9,14 +9,14 @@
 import assert from "node:assert";
 import { CALENDAR, DAY, MONTH_DAYS } from "./time-unit-fixture.mjs";
 import { echoWords, marketFoundry, statedTables } from "./foundry-mock.mjs";
-import { testAsync } from "./suite.mjs";
+import { holding, testAsync } from "./suite.mjs";
 
 /** @typedef {import("../scripts/henchmen/engine/boards.mjs").Answer} Answer */
 /** @typedef {import("../scripts/henchmen/engine/boards.mjs").Place} Place */
 /** @typedef {import("../scripts/henchmen/engine/boards.mjs").Posting} Posting */
 /** @typedef {import("../scripts/henchmen/rules/searches.mjs").Spec} Spec */
 /** @typedef {import("../scripts/henchmen/rules/offers.mjs").Offer} Offer */
-/** @typedef {{id?: string, name?: string, segment: string, status: string, level?: number, quantity: number, wageGp?: number, foundBy?: string, privateToUuid: string, networkFor?: string}} Head */
+/** @typedef {{id?: string, name?: string, segment: string, status: string, level?: number, quantity: number, wageGp?: number, foundBy?: string, privateToUuid: string, networkFor?: string, refusals?: object[], availableFromTime?: number}} Head */
 /** @typedef {{marketRolls: {segment: string, total: number}[], directedRolls: {time: number, total: number}[], candidates: Head[], postings: Posting[], offers: Offer[], blockedClasses: string[], hiddenClasses: string[], rarityOverrides: {classKey: string, rarity: string}[]}} Lists */
 /** @typedef {Omit<Place, "system"> & {system: Lists}} Town */
 /** @typedef {{id: string, isGM: boolean, name: string, character?: Person | undefined}} Seat */
@@ -112,7 +112,7 @@ Object.assign(globalThis, {
   acksExtras: { lib: { tables: statedTables(TABLES), money: { transferCoin } } },
 });
 
-const { processLocation, marketView } = await import("../scripts/henchmen/engine/recruitment.mjs");
+const { followMarketClass, processLocation, marketView } = await import("../scripts/henchmen/engine/recruitment.mjs");
 const { runRelayed } = await import("../scripts/lib/sockets.mjs");
 const boards = await import("../scripts/henchmen/engine/boards.mjs");
 const { countHere, searchKey } = await import("../scripts/henchmen/rules/searches.mjs");
@@ -449,6 +449,50 @@ await testAsync("the town's figure and one hirer's", async () => {
   });
   const theirs = marketView(/** @type {never} */ (town.system.postings));
   assert.strictEqual(foundRows().some((c) => theirs.shown(/** @type {never} */ (c))), false, "and nobody else does");
+});
+
+await testAsync("a new class rolls the month's people again, around whoever was hired", async () => {
+  const [plain] = TABLES["availability.mercenaryAvailability"].rows;
+  await holding(plain ?? {}, { byMarketClass: ["-", "20", "12", "-", "4", "-"] }, async () => {
+    fresh({ monthAnchorTime: 0, marketRolls: [], candidates: [] });
+    const { system } = town;
+    /** @type {(marketClass: number) => Promise<void>} */
+    const becomes = (marketClass) => followMarketClass(/** @type {never} */ (Object.assign(town, { system: Object.assign(system, { marketClass }) })));
+    const pool = () => system.candidates.filter((c) => c.segment === "mercenary:plain");
+    /** @type {(status: string) => number} */
+    const heads = (status) => pool().filter((c) => c.status === status).reduce((sum, c) => sum + c.quantity, 0);
+    const counted = () => [heads("hired"), heads("available"), heads("pending")];
+    const start = MONTH_DAYS * DAY;
+    await at(start);
+    assert.deepStrictEqual(counted(), [0, 6, 6], "twelve, half of them in the first week");
+    const [here1] = pool();
+    system.candidates.push({ ...here1, id: "taken", segment: "mercenary:plain", privateToUuid: "", status: "hired", quantity: 5, availableFromTime: start });
+    Object.assign(here1 ?? {}, { quantity: 1 });
+    await becomes(2);
+    assert.deepStrictEqual(counted(), [5, 5, 10], "of twenty, five are hired already");
+    await becomes(2);
+    assert.deepStrictEqual(counted(), [5, 5, 10], "the same class rolls nothing");
+    clock.worldTime = start + WEEK;
+    await becomes(3);
+    assert.deepStrictEqual(counted(), [5, 3, 3], "a week on, the first week's people have gone and do not come again");
+    await becomes(5);
+    assert.deepStrictEqual(counted(), [5, 0, 0], "a small market has no more than were hired");
+    system.candidates.push({ id: "no", segment: "mercenary:plain", privateToUuid: "", status: "available", quantity: 2, refusals: [{}] });
+    await becomes(2);
+    assert.deepStrictEqual(counted(), [5, 7, 5], "two who refused somebody stay, and count among the first week's people");
+    assert.strictEqual(system.candidates.some((c) => c.id === "no"), true);
+    system.candidates.push({ id: "later", segment: "mercenary:plain", privateToUuid: "", status: "hired", quantity: 3, availableFromTime: start + WEEK });
+    await becomes(3);
+    assert.deepStrictEqual(counted(), [8, 2, 2], "of twelve, whoever was hired in the second week comes off that week, not off one gone by");
+    switches.set("marketsFollowClass", false);
+    await becomes(2);
+    assert.deepStrictEqual(counted(), [8, 2, 2], "switched off, the month stays as it was rolled");
+    await processLocation(/** @type {never} */ (town), clock.worldTime, { byHand: true });
+    assert.deepStrictEqual(counted(), [8, 4, 5], "until the Judge asks");
+    await becomes(3);
+    await at(2 * start);
+    assert.deepStrictEqual(counted(), [0, 6, 6], "a new month owes nothing to the last");
+  });
 });
 
 console.log("test-hiring-boards: OK");

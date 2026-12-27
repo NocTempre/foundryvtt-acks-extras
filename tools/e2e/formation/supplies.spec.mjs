@@ -6,12 +6,12 @@
  * of rations split, handed over and joined; a barrel; the weight of what is
  * foraged; and the two switches that leave it all to the table.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, live, play, travelMode } from "../fixtures.mjs";
 
 live(import.meta.url);
 
 const {
-  OWNER, PART, blocked, chat, countOf, drunkTo, faces, holder, itemsOf, label, openSheet, packed, party, person, posts, postsNothing, provision, statuses, stored,
+  OWNER, PART, blocked, chat, countOf, drunkTo, faces, holder, itemsOf, label, openSheet, packed, party, person, posts, postsNothing, provision, dragApart, statuses, stored,
   tab, tagOf, told, withSettings, worked,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: hunger, water and stacks of supplies" } };
@@ -42,7 +42,7 @@ async function company(judge, ledger, tag, mode) {
   /** @type {[Made, Made]} */
   const people = [await person(ledger, `Reed walker ${tag}`, { scores: { con: { value: 12 } } }), await person(ledger, `Reed porter ${tag}`, { scores: { con: { value: 12 } } })];
   const made = await party(judge, ledger, `Reed column ${tag}`, people);
-  await made.sheet.locator('select[name="travel.mode"]').selectOption(mode);
+  await travelMode(made.sheet, mode);
   return { made, people };
 }
 /** @type {(sheet: Locator) => Promise<void>} */
@@ -59,6 +59,8 @@ test("days unfed mark the token and cost Constitution, a typed 0 takes both off,
     const before = Number(await conOf(judge, walker));
     await endDay(made.sheet);
     await endDay(made.sheet);
+    // Pressed one on the other, both days are closed: the third has begun.
+    await expect(made.sheet).toContainText(label("ACKS-FORMATION.travel.dayN", { n: 3 }));
     await expect.poll(async () => (await statuses(judge, walker.uuid)).length).toBeGreaterThan(0);
     await tab(made.sheet, "stores");
     const lost = made.sheet.locator(`[data-con-lost-for="${walker.id}"]`);
@@ -153,11 +155,14 @@ test("a skin half drunk and rations half eaten are split, handed over and joined
       const other = await openSheet(judge, taker.uuid);
       await tab(other, "equipment");
       const parts = sheet.locator("[data-item-id]").filter({ hasText: name });
-      await parts.last().dragTo(other);
+      await dragApart(sheet, other);
+      const carried = (/** @type {Locator} */ win) => win.locator('[data-drop="loose"]');
+      const intoIt = { targetPosition: { x: 20, y: 8 } };
+      await parts.last().dragTo(carried(other), intoIt);
       await expect.poll(() => countOf(judge, taker.uuid, name)).toBeGreaterThan(0);
       await expect.poll(() => daysOf(judge, uuids, kind)).toBe(total);
 
-      await other.locator("[data-item-id]").filter({ hasText: name }).last().dragTo(sheet);
+      await other.locator("[data-item-id]").filter({ hasText: name }).last().dragTo(carried(sheet), intoIt);
       await expect.poll(() => countOf(judge, giver.uuid, name)).toBe(3);
       const join = sheet.locator('[data-action="consolidateStack"]').first();
       if (await join.count()) await join.click();
@@ -183,6 +188,16 @@ test("a barrel stands with the vessels until something is packed in it @corpus",
 test("every find of a day's foraging has a weight @corpus", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
   const { made, people } = await company(judge, ledger, tag, "journey");
+  // Work the country rolls what the day's hours were given to, so they are given first.
+  await tab(made.sheet, "day");
+  await made.sheet.locator('[data-action="dayKind"][data-kind="camp"]').click();
+  const hours = made.sheet.locator('[name^="travel.day.slot."]');
+  if (!(await hours.count())) blocked("needs import: the Revised Rulebook's rules tables (the hours a day leaves for foraging)");
+  const boxes = made.sheet.locator(PART.hourBox);
+  for (const work of ["forage", "hunt"].slice(0, await hours.count())) {
+    await hours.first().selectOption(work);
+    await expect(boxes.locator("strong").filter({ hasText: label(`ACKS-FORMATION.travel.activity.${work}`) }).first()).toBeVisible();
+  }
   await tab(made.sheet, "forage");
   const kinds = made.sheet.locator('[data-tab="forage"] [data-action="forageDay"]');
   await expect(kinds.first()).toBeVisible();

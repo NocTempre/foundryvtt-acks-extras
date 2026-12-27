@@ -81,7 +81,7 @@ for (const mode of ["journey", "settlement"]) {
     const party = await ledger.create("Actor", { name: `Reed party ${tag}`, type: PARTY });
     await ledger.create("Token", { name: party.name, actorId: party.id, x: 600, y: 600 }, { parent: scene.uuid });
     const sheet = await openSheet(judge, party.uuid);
-    if (mode === "journey") await sheet.locator('select[name="travel.mode"]').selectOption("journey");
+    if (mode === "journey") await fixtures.travelMode(sheet, "journey");
     /** The board says where its table comes from, and its socket names it. */
     const reads = async (/** @type {string} */ from, /** @type {Made | null} */ table) => {
       const board = await opens(encounter(sheet), "right");
@@ -204,7 +204,7 @@ test("a river through desert is offered beside the jungle's, and meets what the 
   const party = await ledger.create("Actor", { name: `Reed party ${tag}`, type: PARTY });
   await ledger.create("Token", { name: party.name, actorId: party.id, x: 600, y: 600 }, { parent: scene.uuid });
   const sheet = await openSheet(judge, party.uuid);
-  await sheet.locator('select[name="travel.mode"]').selectOption("journey");
+  await fixtures.travelMode(sheet, "journey");
   const picks = sheet.locator('select[name="travel.encounterTerrain"] option');
   for (const terrain of ["riverDesert", "riverDesertJungle"]) await expect(picks.filter({ hasText: label(`ACKS-FORMATION.travel.enc.terrain.${terrain}`) }).first()).toBeAttached();
   return undefined;

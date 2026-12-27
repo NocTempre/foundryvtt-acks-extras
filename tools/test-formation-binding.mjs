@@ -14,7 +14,6 @@
  * a partial read assembling only what it read, and a reader with nothing
  * imported saying so rather than guessing.
  */
-import { Semaphore } from "./semaphore-mock.mjs";
 import { extractTable } from "../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 import { extractionCite } from "../scripts/importer/produces.mjs";
@@ -38,6 +37,7 @@ import { PACE_SPEEDS } from "../scripts/formation/climb-pace.mjs";
 import { navigationCompetence } from "../scripts/formation/travel.mjs";
 import { TRAVEL_DOC } from "../scripts/vehicles/vehicle-speed.mjs";
 import { judgeEdit } from "./judge-edit-mock.mjs";
+import { stage } from "./foundry-mock.mjs";
 import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 const applyFormationImport = () => applyAssembled(FORMATION_DOC_ID, assembleFormationTables, PRODUCES);
@@ -743,22 +743,11 @@ eq("the travel extraction's window carries both figures to the row", travel.navi
 eq("and assembles nothing else from that window alone", Object.keys(travel), ["navigationBonus"]);
 
 /* --- harness: just enough Foundry for the readers and the turn engine ------ */
-class Stub {}
-globalThis.foundry = {
-  data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
-  utils: {
-    Semaphore,
-    escapeHTML: (s) => String(s),
-    deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))),
-  },
-  applications: { api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub } },
-};
+stage();
 const settings = new Map();
 const chat = [];
 const gm = { id: "gm1", isGM: true, active: true };
-globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
 globalThis.ChatMessage = { create: async (data) => (chat.push(data), data) };
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
 globalThis.game = {
   user: gm,
   users: { filter: (fn) => [gm].filter(fn) },

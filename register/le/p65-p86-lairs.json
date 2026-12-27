@@ -94,6 +94,7 @@
   },
   {
     "id": "le.lair90",
+    "things": [{"kind": "floor", "hidden": true, "holds": [{"good": [276, 286], "at": [269, 275], "cost": {"gp": [498, 501]}}]}],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 90",
@@ -111,6 +112,7 @@
   },
   {
     "id": "le.lair91",
+    "things": [{"kind": "floor", "hidden": true, "holds": [{"good": [363, 373], "at": [359, 362], "cost": {"gp": [635, 637]}}]}],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 91",
@@ -128,6 +130,7 @@
   },
   {
     "id": "le.lair92",
+    "things": [{"kind": "floor", "hidden": true, "holds": [{"good": [473, 487], "at": [467, 472], "cost": {"gp": [746, 748]}}]}],
     "lines": {"0": {"attacks": [{"name": [52, 56], "throw": [85, 86], "dmg": [94, 97]}, {"name": [60, 66], "throw": [85, 86], "dmg": [94, 97]}, {"name": [67, 71], "throw": [85, 86], "dmg": [98, 101]}, {"name": [75, 84], "throw": [85, 86], "dmg": [98, 101]}]}},
     "kind": "kind.location",
     "book": "le",
@@ -146,6 +149,7 @@
   },
   {
     "id": "le.lair93",
+    "things": [{"kind": "floor", "hidden": true, "holds": [{"good": [638, 650], "at": [634, 637], "cost": {"gp": [732, 734]}}]}],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 93",

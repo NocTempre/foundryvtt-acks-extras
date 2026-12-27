@@ -1,0 +1,34 @@
+{{!-- The figures of one side's platoons (scripts/formation/fight-forces.mjs `figuresView`): what the one roll rates each by, and how large and how fast its bodies are. --}}
+<div class="acks-extras-fight__part">
+{{#if units.length}}
+<div class="acks-extras-fight__rows">
+<table class="acks-table acks-table--compact">
+  <thead><tr>
+    <th scope="col">{{localize "ACKS-FORMATION.fight.platoon"}}</th>
+    {{#if rates}}
+    <th scope="col" data-tooltip="ACKS-FORMATION.fight.unitTip.br">{{localize "ACKS-FORMATION.fight.unit.br"}}</th>
+    <th scope="col" data-tooltip="ACKS-FORMATION.fight.unitTip.level">{{localize "ACKS-FORMATION.fight.unit.level"}}</th>
+    <th scope="col" data-tooltip="ACKS-FORMATION.fight.unitTip.save">{{localize "ACKS-FORMATION.fight.unit.save"}}</th>
+    {{/if}}
+    <th scope="col" data-tooltip="ACKS-FORMATION.skirmish.sizeTip">{{localize "ACKS-FORMATION.skirmish.sizeHead"}}</th>
+    <th scope="col" data-tooltip="ACKS-FORMATION.skirmish.speedTip">{{localize "ACKS-FORMATION.skirmish.speed"}}</th>
+  </tr></thead>
+  <tbody>
+    {{#each units}}
+    <tr{{#if idle}} class="is-idle" data-tooltip="ACKS-FORMATION.fight.idleTip"{{/if}}>
+      <td><div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" held}}</div></td>
+      {{#if ../rates}}
+      <td><input type="text" class="acks-input acks-nums" data-fight-field="br" data-row="{{row}}" value="{{br}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.fight.unit.br'}}"{{#unless @root.editable}} disabled{{/unless}}></td>
+      <td><input type="text" class="acks-input acks-nums" data-fight-field="level" data-row="{{row}}" value="{{level}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.fight.unit.level'}}"{{#unless @root.editable}} disabled{{/unless}}></td>
+      <td><input type="text" class="acks-input acks-nums" data-fight-field="save" data-row="{{row}}" value="{{save}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.fight.unit.save'}}"{{#unless @root.editable}} disabled{{/unless}}></td>
+      {{/if}}
+      <td><button type="button" class="acks-extras-frame__chip" data-action="fightFormation" data-row="{{id}}" data-tooltip="ACKS-FORMATION.skirmish.formationTip"{{#unless @root.editable}} disabled{{/unless}}>{{size}}</button></td>
+      <td><input type="text" class="acks-input acks-nums" data-fight-field="speed" data-row="{{row}}" value="{{speed.shown}}" data-worked="{{speed.worked}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.skirmish.speed'}}"{{#unless @root.editable}} disabled{{/unless}}></td>
+    </tr>
+    {{/each}}
+  </tbody>
+</table>
+</div>
+{{else}}<p class="hint">{{localize "ACKS-FORMATION.skirmish.noPlatoons"}}</p>
+{{/if}}
+</div>

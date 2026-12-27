@@ -18,8 +18,6 @@ import { BookHandle } from "../../scripts/importer/book-handle.mjs";
 import { ParsedBooks } from "../../scripts/importer/parsed-book.mjs";
 import { repairTally, repairCounts } from "../../scripts/importer/refresh.mjs";
 import {
-  initCookbook,
-  loadCookbook,
   cookbookImportAdventureItems,
   cookbookReimportBook,
   cookbookReimportEntries,
@@ -28,14 +26,14 @@ import {
 } from "../../scripts/importer/importing.mjs";
 import { BOOKS } from "../../scripts/importer/books.mjs";
 import { applyUpdate } from "./update-mock.mjs";
-import { gameOver, getFlag, id16, itemClass, itemShelf, MockFolder, noticesTo } from "./world-mock.mjs";
+import { importUtils, openCookbook, serving } from "./cookbook-mock.mjs";
+import { bookDoc, bookPage, textRun } from "./page-mock.mjs";
+import { endWorld, getFlag, id16, itemWorld } from "./world-mock.mjs";
 import { holds as ok, passed as pass } from "../suite.mjs";
 
 /* --- the world -------------------------------------------------------------------------- */
 
 const deletes = [];
-
-const { packs } = itemShelf();
 const DATA_KEYS = ["name", "type", "img", "folder", "system", "flags"];
 const own = {
   toObject() {
@@ -49,28 +47,8 @@ const own = {
   },
 };
 
-const notices = [];
-globalThis.ui = noticesTo(notices);
-globalThis.game = gameOver(packs);
-const MockItem = itemClass(packs, own, (ids) => deletes.push(...ids));
-globalThis.Folder = MockFolder;
-globalThis.Item = MockItem;
-let confirms = 0;
-const answer = true;
-const asked = [];
-const chooserShown = [];
-globalThis.foundry = {
-  utils: {
-    fetchJsonWithTimeout: async (url) => fetched(url),
-    getDocumentClass: () => MockItem,
-    escapeHTML: (x) => x,
-    deepClone: (x) => structuredClone(x),
-    mergeObject: (a, b) => ({ ...structuredClone(a), ...structuredClone(b) }),
-    setProperty: (obj, path, value) => applyUpdate(obj, { [path]: value }),
-  },
-  // The repair's choice dialog (`wait`) is closed unanswered, which keeps every edit.
-  applications: { api: { DialogV2: { confirm: async (opts) => (confirms++, asked.push(opts), answer), wait: async (opts) => (chooserShown.push(opts), null) } } },
-};
+const { notices, Item: MockItem } = itemWorld({ own, onDelete: (ids) => deletes.push(...ids) });
+const confirmed = [];
 
 /* --- the book --------------------------------------------------------------------------- */
 
@@ -80,17 +58,12 @@ const ID1 = `${BOOK}.item1`;
 const ID2 = `${BOOK}.item2`;
 const itemEntry = (n) => ({ kind: "kind.adventureItem", name: `Item ${n}`, cite: `ZZ ${n}`, pages: [n], fields: {} });
 const BOOK_FILE = { schema: SCHEMA, book: { id: BOOK, label: "ZZ" }, entries: { [ID1]: itemEntry(1), [ID2]: itemEntry(2) }, scenes: {} };
-function fetched(url) {
-  const name = String(url).split("/").pop().replace(/\.json$/, "");
-  if (name === "registers") return {};
-  if (name === "index") return { books: [BOOK], content: [] };
-  if (name === BOOK) return structuredClone(BOOK_FILE);
-  throw new Error(`404 ${url}`);
-}
-
-const sessions = new Map();
-initCookbook({ sessionDocs: sessions });
-ok("the invented book loads", await loadCookbook());
+globalThis.foundry = {
+  utils: importUtils(serving({}, { [BOOK]: BOOK_FILE }), MockItem),
+  // The repair's choice dialog (`wait`) is closed unanswered, which keeps every edit.
+  applications: { api: { DialogV2: { confirm: async (opts) => Boolean(confirmed.push(opts)), wait: async () => null } } },
+};
+const sessions = await openCookbook("the invented book loads");
 
 /* --- the book was imported while its file was there --------------------------------------- */
 const mine = (doc) => doc.flags?.[MODULE_ID] ?? {};
@@ -145,8 +118,8 @@ const before = JSON.stringify(one.toObject());
 
 const book = await cookbookReimportBook(BOOK);
 ok("the book repair over a gone file runs no step", !book?.refill && !book?.mode, JSON.stringify(book));
-ok("it says the book is not connected", /reimportNotConnected/.test(notices.at(-1)?.[1] ?? ""), notices.at(-1)?.[1]);
-ok("it never asked to rebuild", confirms === 0);
+ok("it says the book is not connected", notices.at(-1)?.[1].includes("reimportNotConnected"), notices.at(-1)?.[1]);
+ok("it never asked to rebuild", confirmed.length === 0);
 ok("it called no delete and wrote nothing", deletes.length === 0 && JSON.stringify(one.toObject()) === before, JSON.stringify(deletes));
 ok("the handle is still unverified", handle.verified === false);
 
@@ -154,7 +127,7 @@ const held = seedActor();
 const warnedBefore = notices.length;
 await pickAndRebuild();
 ok("the picker's rebuild over a gone file calls no delete and keeps the held document", deletes.length === 0 && game.actors.has(held.id), JSON.stringify(deletes));
-ok("it says the entry was left", notices.slice(warnedBefore).some(([, m]) => /reimportLeft/.test(m)), JSON.stringify(notices.slice(warnedBefore)));
+ok("it says the entry was left", notices.slice(warnedBefore).some(([, m]) => m.includes("reimportLeft")), JSON.stringify(notices.slice(warnedBefore)));
 ok("and the handle is still unverified", handle.verified === false);
 
 forgetImportedIndex();
@@ -179,7 +152,7 @@ ok("and the handle is verified by that read", handle.verified === true);
 forgetImportedIndex();
 const leftBefore = notices.length;
 await pickAndRebuild();
-ok("control: with the file back the picker leaves no entry", notices.slice(leftBefore).every(([, m]) => !/reimportLeft/.test(m)), JSON.stringify(notices.slice(leftBefore)));
+ok("control: with the file back the picker leaves no entry", notices.slice(leftBefore).every(([, m]) => !m.includes("reimportLeft")), JSON.stringify(notices.slice(leftBefore)));
 forgetImportedIndex();
 const made = await cookbookImportAdventureItems({ books: [BOOK] });
 ok("and the item the world lacked is imported", made.made === 1 && Boolean(await importedItemFor(ID2)), JSON.stringify(made));
@@ -190,15 +163,7 @@ await handle.destroy();
 // ahead of the confirm opens and fingerprints the file and writes nothing: no upload, no pointer.
 {
   /** A document whose pages parse: one text run each, no images. */
-  const parsable = () => ({
-    numPages: 4,
-    getPage: async () => ({
-      getViewport: () => ({ width: 612, height: 792 }),
-      getTextContent: async () => ({ items: [{ str: "x", transform: [1, 0, 0, 1, 72, 700], width: 5, height: 9, fontName: "g_f1" }] }),
-      getOperatorList: async () => ({ fnArray: [], argsArray: [] }),
-    }),
-    destroy: async () => {},
-  });
+  const parsable = () => bookDoc(4, () => bookPage([textRun("x", 72, 92, 5, 9)]));
   const counts = { uploads: 0, pointerWrites: 0 };
   const shelf = { src: "books/zz.pdf", pointer: null };
   const parsed = new ParsedBooks({
@@ -235,10 +200,6 @@ await handle.destroy();
   await counted.destroy();
 }
 
-delete globalThis.foundry;
-delete globalThis.Folder;
-delete globalThis.Item;
-delete globalThis.ui;
-delete globalThis.game;
+endWorld();
 delete BOOKS[BOOK];
 console.log(`test-gone-file-repair: ${pass} checks passed.`);

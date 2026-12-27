@@ -9,18 +9,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Handlebars from "handlebars";
+import { stage } from "./foundry-mock.mjs";
 import { passed, testRound } from "./suite.mjs";
 
 const prompts = [];
 let promptAnswer = "melee";
-globalThis.game = { items: [], i18n: { localize: (k) => k, format: (k) => k } };
-globalThis.ui = { notifications: { info() {}, warn() {} } };
-globalThis.foundry = {
-  utils: {
-    getProperty: (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o),
-    escapeHTML: (s) => String(s),
-  },
-  data: { operators: { ForcedReplacement: { create: (v) => v }, ForcedDeletion: class {} } },
+stage({ foundry: {
+  data: { operators: { ForcedReplacement: { create: (v) => v } } },
   applications: {
     api: {
       DialogV2: {
@@ -34,7 +29,7 @@ globalThis.foundry = {
       },
     },
   },
-};
+} });
 
 const { applyClass, readyToApply, electDamageBonus } = await import("../scripts/classes/apply.mjs");
 const { MODULE_ID, CLASS_TYPE, FLAG_CLASSES } = await import("../scripts/classes/constants.mjs");
@@ -203,9 +198,9 @@ await test("the import passes unattended to importSheet and the hand import neve
   assert.match(apply, /createEmbeddedDocuments\("Item", copies, unattendedOperation\(unattended\)\)/);
   const grants = readFileSync(new URL("../scripts/classes/grants.mjs", import.meta.url), "utf8");
   assert.match(grants, /createEmbeddedDocuments\("Item", [^\n]*unattendedOperation\(unattended\)\)/);
-  assert.match(grants, /grantAbility\(actor, ref, [^\n]*again: adds, unattended \}\)/v);
+  assert.match(grants, /createEmbeddedDocuments\("Item", coming, unattendedOperation\(unattended\)\)/v);
   const classApply = readFileSync(new URL("../scripts/classes/apply.mjs", import.meta.url), "utf8");
-  assert.equal(classApply.match(/grant(?:Ability|Fixed)\(actor, [^\n]*unattended \}\)/gv)?.length, 3, "applyClass (fixed and picked) and grantFixedAwards pass unattended to each grant");
+  assert.equal(classApply.match(/grant(?:Ability|Fixed)\(actor, [^\n]*unattended \}\)/gv)?.length, 4, "applyClass (fixed before and after the picks, and picked) and grantFixedAwards pass unattended to each grant");
   assert.match(classApply, /grantAdventuring\(actor, grants, \{ unattended \}\)/);
 });
 

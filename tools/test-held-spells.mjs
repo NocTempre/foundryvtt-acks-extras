@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { partyFoundry } from "./foundry-mock.mjs";
-import { langText } from "./lang-mock.mjs";
+import { fileWords } from "./lang-mock.mjs";
 import { testAsync as t } from "./suite.mjs";
 
 const nothing = () => null;
@@ -24,14 +24,9 @@ world["CONFIG"] = { Actor: { dataModels: {}, documentClass: { prototype: {} } },
 world["CONST"] = { GRID_TYPES: {}, DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, OWNER: 3 } };
 world["canvas"] = { scene: null, tokens: { controlled: [] } };
 world["ui"] = { notifications: { info: nothing, warn: nothing, error: nothing } };
-/** The real words, so a key that does not exist fails here. */
-const words = (/** @type {string} */ key, /** @type {Record<string, unknown>} */ data = {}) => {
-  const text = langText(key);
-  return typeof text === "string" ? text.replaceAll(/\{(?<name>\w+)\}/gu, (_all, /** @type {string} */ name) => String(data[name])) : key;
-};
 world["game"] = {
   settings: { get: () => ({}) },
-  i18n: { localize: words, format: words, has: () => true },
+  i18n: fileWords,
   user: { id: "gm", isGM: true },
   users: [],
   actors: { get: (/** @type {string} */ id) => actors.get(id) ?? null, [Symbol.iterator]: () => /** @type {Iterator<object>} */ (actors.values()) },
@@ -40,6 +35,7 @@ world["game"] = {
 };
 
 const { heldSpellsOf } = await import("../scripts/magic/held-view.mjs");
+const { conditionLabel } = await import("../scripts/lib/conditions.mjs");
 const { heldRecordData } = await import("../scripts/magic/cast-held.mjs");
 const { heldView, holdersOf } = await import("../scripts/formation/held-spells.mjs");
 const { heldSlots } = await import("../scripts/formation/held-glyph.mjs");
@@ -65,10 +61,14 @@ await t("a cast's record names its spell, and always shows its icon on the caste
   assert.deepEqual(heldSpellsOf({ effects: [{ ...data, disabled: true }] }), []);
 });
 
-await t("a condition set by hand is a hold with no spell named, and nothing held is nothing", () => {
+await t("a condition set by hand is a hold, named by the effect that sets it if by anything, and nothing held is nothing", () => {
   assert.equal(heldSpellsOf({ statuses: new Set(["concentrating"]) }).length, 1);
   assert.equal(heldSpellsOf({ statuses: new Set(["concentrating-and-stationary", "concentrating"]) })[0]?.stationary, true);
   assert.deepEqual(heldSpellsOf(null), []);
+  const named = { name: "Moss veil", img: "veil.webp", statuses: ["concentrating-and-stationary"] };
+  assert.deepEqual(heldSpellsOf({ effects: [named, { ...named, disabled: true }], statuses: new Set(named.statuses) }), [{ name: "Moss veil", img: "veil.webp", stationary: true }], "an effect a hand named names the spell");
+  assert.deepEqual(heldSpellsOf({ effects: [record("mobile"), named] }).map(({ name }) => name), ["Quill Bolt", "Moss veil"]);
+  assert.equal(heldSpellsOf({ effects: [{ name: conditionLabel("concentrating"), img: "eye.svg", statuses: ["concentrating"] }], statuses: new Set(["concentrating"]) })[0]?.img, null, "the bare condition names none");
 });
 
 await t("a held spell does not slow a party that explores, and warns of nothing", () => {

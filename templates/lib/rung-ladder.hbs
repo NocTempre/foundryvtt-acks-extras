@@ -29,7 +29,8 @@
     </div>
   {{/if}}
   {{#if editable}}
-    <div class="acks-extras-rung-bar">
+    {{!-- A disabled button shows no tooltip, so the bar carries it. --}}
+    <div class="acks-extras-rung-bar" data-tooltip="ACKS-LIB.rungEditor.restoreHint">
       <button type="button" class="acks-btn acks-btn--secondary" data-action="rungAdd" data-rung-key="{{key}}">
         <i class="fa-solid fa-plus" aria-hidden="true"></i>
         {{localize "ACKS-LIB.rungEditor.add"}}
@@ -39,6 +40,5 @@
         {{localize "ACKS-LIB.rungEditor.restore"}}
       </button>
     </div>
-    <p class="hint">{{localize "ACKS-LIB.rungEditor.restoreHint"}}</p>
   {{/if}}
 </div>

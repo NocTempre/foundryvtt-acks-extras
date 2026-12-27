@@ -25,6 +25,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
  * @property {(win: Locator) => Promise<void>} shut
  * @property {(socket: Locator, uuid: string) => Promise<void>} fillSocket
+ * @property {(field: Locator, want: string) => Promise<unknown>} pickFrom
  * @property {(page: Page, text: string) => Promise<Locator>} card
  * @property {(page: Page, text: string) => Locator} dialog
  * @property {(page: Page, uuid: string, at: string) => { toBe: (want: unknown) => Promise<void>, toEqual: (want: unknown) => Promise<void>, toHaveLength: (n: number) => Promise<void>, toBeTruthy: () => Promise<void> }} stored
@@ -40,7 +41,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, blocked, tagOf, label, openSheet, tab, opens, shut, fillSocket, card, dialog, stored, sidebarTab, playerIds, rulesTable, openFollowers, openSacrificeOf, rowInset, picture, actorIds, offers } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, blocked, tagOf, label, openSheet, tab, opens, shut, fillSocket, pickFrom, card, dialog, stored, sidebarTab, playerIds, rulesTable, openFollowers, openSacrificeOf, rowInset, picture, actorIds, offers } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -130,7 +131,7 @@ test("the Group generator's leaders and village sockets change what it will make
   /** @type {Set<string>} */
   const changed = new Set();
   for (const family of families) {
-    await source.selectOption(family);
+    await pickFrom(source, family);
     for (const [key, role] of [["leaderSource", "leaders"], ["villageSource", "village"]]) {
       const socket = at(win, key ?? "");
       if (!(await socket.count()) || changed.has(key ?? "")) continue;

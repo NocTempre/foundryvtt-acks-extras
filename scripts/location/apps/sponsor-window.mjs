@@ -74,7 +74,7 @@ class SponsorWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-sponsor", "acks-extras-win--board"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-sponsor", "acks-extras-win--board", "acks-extras-least--page"],
     window: { icon: "fa-solid fa-crown", resizable: true, contentClasses: ["standard-form"] },
     form: { handler: SponsorWindow.#onSubmit, submitOnChange: true, closeOnSubmit: false },
     actions: {
@@ -133,7 +133,7 @@ class SponsorWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       least: least === null ? "" : loc("least", { gp: gpText(least), families }),
       belowLeast: least !== null && plan.budget !== null && plan.budget < least,
       kinds: KINDS.map((kind) => ({ kind, label: loc(`kind.${kind}`), share: plan.shares[kind], spent: gpText(priced.spentOn(kind)), part: known > 0 ? `${Math.round((priced.spentOn(kind) * WHOLE) / known)}%` : "" })),
-      endsChoices: Object.fromEntries(ENDS.filter(Boolean).map((one) => [one, game.i18n.localize(`${LANG_PREFIX}.games.endsIs.${one}`)])),
+      endsChoices: Object.fromEntries(ENDS.filter((one) => one !== "").map((one) => [one, game.i18n.localize(`${LANG_PREFIX}.games.endsIs.${one}`)])),
       matches: matches.map(matchView),
       schools: schoolsFor(this.#place).length,
       days: days > 1 ? loc("daysLine", { n: days }) : "",

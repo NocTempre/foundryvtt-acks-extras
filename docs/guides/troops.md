@@ -52,7 +52,7 @@ equips them.
 These steps start on the sheet of the place where the armies meet.
 
 1. Open the **Events → Battles** tab. Press **Add a battle**.
-2. Press **Bring troops** on **Army A**. Tick **Conscripts of Barony of Reed**. Press **Add**. You see **Fighting**.
+2. Press **Bring troops** on **Army A**. Tick **Conscripts of Barony of Reed**. Press **Add**. You see **Units 1**.
 3. Press **Add troops** on **Army B**. Pick **light infantry** under **Troops**. Type `2` under **Units**. Type `120` under **Troops in each**. Press **Add**.
 
 - A company is split into units no larger than the book allows (RR 435), sizes

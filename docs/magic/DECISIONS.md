@@ -2895,7 +2895,7 @@ Of several effects with ranges of their own the first gives the spell its range 
 **Movement, the same day.** What follows is the session's (JJ 354-355). A creature is willing unless the build lets in the unwilling, who save against Spells
 (RR 197-256); the caster says at the cast which the targets are. What helps or moves a creature is a record on it for its time, and its words go on the card, as in
 the library's own spells. A teleport, or a push that is over at once, writes nothing: its entry says whether the save avoided it, and the table moves the token. The
-library's Telekinesis, Arcane Shift and Teleportation ask that save now too. Climbing gives the proficiency and the sure throw of RR 251. The five effects only a
+library's Telekinesis, Arcane Shift and Teleportation ask that save now too, and with the nine others whose page spares or lets off a willing creature (RR 195-255) they ask which the target is. Climbing gives the proficiency and the sure throw of RR 251. The five effects only a
 creature can have take nothing off for sparing objects, which is a reading of the page's footnote; a target moved by the caster's will needs a row for its weight.
 
 **Protection, the same day.** What follows is the session's (JJ 356-357). A guard is laid on with no save; only a ward, a dispelling or a sundered item
@@ -2922,7 +2922,7 @@ bars a daily limit on a calling and prints one with it, so that row is named too
 choice the first holds. A conjuration's least range and time are figures of the page, so no build is measured against them.
 **Transmogrification and wall, the same day.** What follows is the session's (JJ 360-363). A change of form is a record on the creature, and what the form brings is
 told, as in the library's own spells (RR 226, 257). A target larger than the build allows is refused at the cast; nothing holds a weapon's size. A save that avoids the change,
-or a row that allows none, lets in the unwilling; the save is against Spells, or Paralysis where it petrifies. A weapon's bonus is laid on its bearer for the weapon named at the cast, and may hold against one kind of foe (RR 198); of several weapons, it is on each bearer.
+or a row that allows none, lets in the unwilling: the cast asks which the target is, and a willing one is not saved for; the save is against Spells, or Paralysis where it petrifies. A weapon's bonus is laid on its bearer for the weapon named at the cast, and may hold against one kind of foe (RR 198); of several weapons, it is on each bearer.
 A wall is a record on its ground and its words; its harm is met by who passes, so its save is thrown then. Raised over creatures, it deals its damage and knocks down at the cast.
 Its save is against Paralysis for faltering or being forced back, Death for poison or slaying, else Blast (RR 206, 212, 259). An eldritch source row beside another source is named.
 
@@ -2936,6 +2936,8 @@ is picked, holds effect rows of its own in the shape Mechanics edits. A spell ho
 and the tab marks a figure that differs. A piece of another type of spell is taken and named, not refused.
 A modifier works on every effect unless it is dropped on one (JJ 341), whatever the order; a second range, duration, shape or save on one effect is marked, and one
 dropped on another takes its place.
+A modifier whose effect is taken off is marked and not counted (changed the same day: an outside round found that it slid onto the effects left and changed their price).
+What names one effect wins over what is for all of them.
 **Rejected.** The charts read by the tab in drop-down lists, and a socket for each chart: a Judge now edits the piece itself.
 **Cost.** A chart corrected after the import does not reach pieces already made.
 
@@ -2968,8 +2970,43 @@ it is a notice and a line on the card, and never stops a cast. A caster level a 
 would wait on them. A second table of what each caster may wear.
 **Cost.** The powers' rows are filled at import, so a world imports its classes again to have them.
 
+## 2026-12-25 — A spell with a printed build takes its effects from it
+
+The owner: "if the formula was provided, use it", and "don't worry about reverse engineering where it was not". What follows is the session's.
+**Decided.** A build is read from the Judge's own copy (JJ 342-363) by where it stands on the page and by its form: a name and a level, then clauses that each
+close with a figure in brackets. A clause names the one row of the world's own chart that has its figure and agrees with its words. The module knows only the
+names its charts go by: a type's, which opens a build, and a part's, which refuses a row of another part. A build is read whole or not at all: a clause two rows could answer leaves the spell as its own page has it, and so
+do rows that do not come to the printed total. The one exception is a factor of one that shares no word with a row, which prices nothing and stands as the page words it. The import names each build it could not read.
+A build's row stands in for the row of the spell's page that does the same work, under that row's key and an origin of its own (`printed`), so a repair, a
+deletion and a press know it. Where the cast works better from the page's own row, that row stands (`OWN_WORDS`). What no build says stays the page's: a note, a choice, the end of a control, a reverse and its save, the spell's level and
+type. A spell already in the world takes its build at the end of the import, but for the parts a hand changed.
+**Rejected.** The builds stated by chart and row in the module: the choice of rows is the book's. The likeliest row where two could answer. The build as a picture beside the page's own effects: two truths on one sheet. A build worked back for a spell the book prints none for.
+
 ## 2026-12-25 — A save stops a penalty
 
 - A modifier row laid on a target is resisted by the spell's save like any other row; one that holds despite it states a save of `none`. A row on a recipient or the caster is taken willingly, a ward's save is its attacker's, and a row that names nobody is resisted only by a save of its own.
 - A save that halves leaves a penalty to the Judge: the books halve damage, not modifiers, and the module makes up no figure.
 - What a save kept off can be applied from the card by the caster's owner or the Judge, all of the cast's modifiers at once, as they are taken off.
+
+## 2026-12-25 — Each form of a reversible spell is a spell of the repertoire
+
+What follows is the session's (RR 179, 182-183, 390; JJ 377-378, 383).
+**Decided.** A list that chooses its repertoire, a studied or an inherited one, knows a reversible spell in its normal form, its reversed one or both; both take two
+places. A prayed list knows both and keeps no mark. The mark is the spell's own, by list, beside how it is known (`flags.acks-extras.known.forms`), and is set in the same window.
+A spell with no mark is known in its normal form, so no character's count moves by itself. A form held as a spell of its own is known too, and a form held twice counts once. The row says the form beside range and duration, since a label is never cut and the mark is. A cast in the other form warns every seat, on
+the window and on the card, and stops nobody. A second practice of a spell in the repertoire gives the other form. One formula in the book serves both, since the pages part the forms for the repertoire only.
+The bed gives castings back once in a day's length. A night stays held to its calendar day: it is stamped as the day is closed, at no fixed hour. Research warns a caster born with their spells as it warns one who prays.
+**Rejected.** The reverse as a second item: it doubles the text and its effects. Marking every held spell as known in both forms: it would fill repertoires past their places.
+**Cost.** A character who used both forms gets a warning on the reversed one until the mark is set.
+
+## 2026-12-25 — Who may research a new spell
+
+What follows is the session's (RR 390, JJ 383).
+**Decided.** A project for a new spell is refused to a player whose character studies no list the spell is on, and a scroll to one born with every list they cast from; a Judge is warned
+and goes on. Learning a ritual is open to every caster.
+
+## 2026-12-25 — The Judge lets in a target the spell leaves out
+
+The owner: "locked answer is greyed out on toggle, not different design", "and gm right click can override". What follows is the session's.
+**Decided.** The right click holds for one cast and is never saved with the spell. It lifts what refuses the target, not a save it lacks or a condition it is immune to in part. The relay believes it only on a Judge's card, since a Player can edit their own; on a Player's card the Judge's client does the whole of it. A thrown row gives the target what no other was dealt.
+**Rejected.** A tick box beside each target: a second control for what a right click means elsewhere.

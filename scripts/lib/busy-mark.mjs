@@ -43,6 +43,8 @@ export const BUSY_ICON = "fa-solid fa-spinner fa-spin";
  * @property {boolean} shown
  * @property {ReturnType<typeof setTimeout> | null} timer
  * @property {ReturnType<typeof setTimeout> | null} limit
+ * @property {boolean} board  Whether the press asked for the override board, which a second such press does not ask for again.
+ * @property {(() => unknown) | null} next  What runs once the wait ends: a press for the board that came while it stood.
  */
 
 /**
@@ -93,14 +95,14 @@ function showMark(flight) {
  * under the key stands: the press is a second one and is ignored.
  * @param {string} key  what the press acts on (an item's uuid); a falsy key is never busy
  * @param {HTMLElement|null} control  the pressed control; null marks nothing but the wait still stands
- * @param {{delay?: number, limit?: number}} [times]  `BUSY_DELAY_MS` and `BUSY_LIMIT_MS` by default
+ * @param {{delay?: number, limit?: number, board?: boolean}} [times]  `BUSY_DELAY_MS` and `BUSY_LIMIT_MS` by default; `board` where the press asks for the override board
  * @returns {boolean} whether the press may go on
  */
-export function beginBusy(key, control, { delay = BUSY_DELAY_MS, limit = BUSY_LIMIT_MS } = {}) {
+export function beginBusy(key, control, { delay = BUSY_DELAY_MS, limit = BUSY_LIMIT_MS, board = false } = {}) {
   if (!key) return true;
   if (flights.has(key)) return false;
   /** @type {Flight} */
-  const flight = { control, icon: null, was: null, kept: null, minWidth: "", minHeight: "", label: null, shown: false, timer: null, limit: null };
+  const flight = { control, icon: null, was: null, kept: null, minWidth: "", minHeight: "", label: null, shown: false, timer: null, limit: null, board, next: null };
   flight.timer = setTimeout(() => {
     showMark(flight);
   }, delay);
@@ -137,22 +139,45 @@ export function endBusy(key) {
     control.removeAttribute("aria-busy");
     control.removeAttribute("aria-disabled");
   }
+  flight.next?.();
   return true;
 }
 
 /**
- * Press an item's use from a control, with the busy mark. A second press while
- * the item's first stands is ignored and answers null. Otherwise the wait is
+ * A press on an item whose first press still stands. One for the board waits for it and then opens, the last asked alone;
+ * any other is ignored. The mark moves to the pressed control where a render replaced the one it stood on.
+ * @param {string} key
+ * @param {HTMLElement | null} control
+ * @param {(() => unknown) | null} next  what a press for the board runs, null for any other press
+ */
+function pressAgain(key, control, next) {
+  const flight = flights.get(key);
+  if (!flight) return;
+  if (next && !flight.board) flight.next = next;
+  if (!control || flight.control?.isConnected) return;
+  if (flight.timer !== null) clearTimeout(flight.timer);
+  Object.assign(flight, { control, icon: null, was: null, kept: null });
+  showMark(flight);
+}
+
+/**
+ * Press an item's use from a control, with the busy mark. A second click while
+ * the item's first press stands is ignored and answers null; a press for the
+ * board (`board`) then opens it once the first ends. Otherwise the wait is
  * registered, `item.use(options)` runs, and a use that throws or rejects ends
  * the wait before the failure reaches the caller; the cast's own end and its
  * window end it otherwise (`patches/spell-use.mjs`, the cast dialog).
  * @param {{ uuid: string, use: (options: object) => unknown }} item  an item with `uuid` and `use`
  * @param {HTMLElement|null} control  the pressed control
  * @param {object} [options]  passed to `item.use`
- * @returns {Promise<unknown>|null} the use's promise, or null where the press was ignored
+ * @param {{ board?: boolean }} [press]  whether the press asks for the override board (`asksBoard`)
+ * @returns {Promise<unknown>|null} the use's promise, or null where the press was ignored or waits
  */
-export function useWithBusy(item, control, options = {}) {
-  if (!beginBusy(item.uuid, control)) return null;
+export function useWithBusy(item, control, options = {}, { board = false } = {}) {
+  if (!beginBusy(item.uuid, control, { board })) {
+    pressAgain(item.uuid, control, board ? () => useWithBusy(item, control, options, { board }) : null);
+    return null;
+  }
   try {
     return Promise.resolve(item.use(options)).catch((/** @type {unknown} */ error) => {
       endBusy(item.uuid);

@@ -12,7 +12,7 @@
  * record of the cast, which `cast-spell.mjs` writes for it; a bearer row on a
  * recipient record of the cast the bearer holds, which `cast-apply.mjs` writes
  * as a status-free anchor (`anchorsNeeded`) where the cast leaves the bearer none
- * of its own. A row `recurSave: row` or `recurSave: fail` stands on a record carrying its
+ * of its own; the caster's own rows are anchored by the cast (`cast-rows.mjs` `selfAnchors`). A row `recurSave: row` or `recurSave: fail` stands on a record carrying its
  * own row key, and for `fail` one that writes no status (`anchorKeys`), since what a
  * failed press writes carries the key too and must not outlast the cast's anchor.
  *
@@ -27,12 +27,13 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "../lib/constants.mjs";
-import { isRecurring, recurringRows, rowsOf, rowsForMode, castAt, saveFractionOf, saveGoverns, resistedDamage } from "./cast-rows.mjs";
+import { isRecurring, OWN_RECORD_SAVES, recurringRows, rowsOf, rowsForMode, castAt, saveFractionOf, saveGoverns, resistedDamage } from "./cast-rows.mjs";
 import { rangeVerdicts, targetRangeFeet } from "./cast-range.mjs";
 import { spellEffectOf } from "./spell-effect.mjs";
 import { newTargetKey, cardOf, cardLoc, castCardContent, postCastCard, updateEntry, addTargets, registerCastCardHooks, CARD_ACTIONS } from "./cast-card.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { throwsSet } from "../lib/throws.mjs";
+import { asksBoard } from "../lib/throw-dialog.mjs";
 import { spellOfUuid } from "./item-spell.mjs";
 
 /** The message flag a recurring prompt carries beside its card model: `{cardId, castId, round, combatId, moment, bearer}`. */
@@ -56,9 +57,6 @@ const idOf = (targetKey, rowKey) => `${targetKey}_${rowKey}`;
  * @param {Array<{row: object, key: string}>} keyed
  */
 export const promptRows = (keyed) => (keyed ?? []).filter(({ row }) => row.type === "damage" || row.type === "heal" || (row.type === "conditionGrant" && Boolean(row.recurSave)));
-
-/** The `recurSave` values whose row stands on a record carrying its own row key. */
-const OWN_RECORD_SAVES = Object.freeze(["row", "fail"]);
 
 /**
  * The row keys a bearer's recipient records of a cast give the recurring rows to
@@ -201,6 +199,9 @@ export function samePrompt(a, b) {
   return Boolean(a && b) && ["castId", "moment", "round", "combatId", "bearer"].every((k) => (a[k] ?? "") === (b[k] ?? ""));
 }
 
+/** What a target let in by a Judge carries: the reason the spell leaves it out. */
+const letInOf = (/** @type {object|null|undefined} */ allowed) => (allowed ? { allowed } : {});
+
 /**
  * The card model a prompt is posted as: the original cast's own figures (spell,
  * caster, mode, picks, level, save), one row per prompt row with nothing rolled,
@@ -264,7 +265,8 @@ export function promptModel({ source, due, rows, round, combatId, bearer = "", r
   for (const bearerOf of due.bearers) {
     const tKey = newTargetKey(randomID);
     keyOf.set(bearerOf.uuid, tKey);
-    model.targets[tKey] = { uuid: bearerOf.uuid, name: bearerOf.name ?? "", resist: null };
+    // A bearer a Judge let in at the cast stays let in for its turns.
+    model.targets[tKey] = { uuid: bearerOf.uuid, name: bearerOf.name ?? "", resist: null, ...letInOf(bearerOf.allowed) };
   }
   for (const [rowKey, held] of Object.entries(due.rowBearers)) {
     for (const b of held) model.entries[idOf(keyOf.get(b.uuid), rowKey)] = { state: "pending" };
@@ -416,6 +418,7 @@ async function castOf(castId) {
   if (rows.every(({ row }) => !isRecurring(row))) return null;
   const { actorsHolding } = await import("../lib/record-holders.mjs");
   const failKeys = new Set(rows.filter(({ row }) => row.recurSave === "fail").map(({ key }) => key));
+  const letIn = new Map(Object.values(card.targets ?? {}).filter((t) => t.allowed).map((t) => [fromUuidSync(t.uuid)?.actor?.uuid ?? t.uuid, t.allowed]));
   const bearers = [];
   const bearsOne = (effect) => {
     const record = spellEffectOf(effect);
@@ -427,7 +430,7 @@ async function castOf(castId) {
       return r?.castId === castId && r.role === "recipient" ? [{ rowKey: r.rowKey, written: Boolean(e.statuses?.size) }] : [];
     });
     const records = anchorKeys(held, failKeys);
-    if (records.length) bearers.push({ uuid: actor.uuid, name: actor.name, records });
+    if (records.length) bearers.push({ uuid: actor.uuid, name: actor.name, records, allowed: letIn.get(actor.uuid) ?? null });
   }
   return { castId, casterUuid: caster.uuid, rows, casterRecord: recordsOf(caster, castId).some((r) => r.role === "caster" && !r.pending), bearers, message, card, caster };
 }
@@ -527,7 +530,9 @@ async function relayRecur(kind, payload = {}) {
   const pickedDoc = picked ? fromUuidSync(payload.targetUuid) : null;
   if (picked && !pickedDoc?.actor) return { ok: false, reason: "badTarget" };
   const targetKey = picked ? newTargetKey() : payload.targetKey;
-  const target = picked ? { uuid: pickedDoc.uuid, name: pickedDoc.name ?? pickedDoc.actor.name ?? "", resist: null } : stored.targets?.[targetKey];
+  // A Judge's right click takes a creature the spell leaves out; the payload of any other seat lets none in.
+  const letIn = picked && payload.allow === true && !payload.requestUserId ? await refusalAt(source, rowKey, pickedDoc.actor) : null;
+  const target = picked ? { uuid: pickedDoc.uuid, name: pickedDoc.name ?? pickedDoc.actor.name ?? "", resist: null, ...letInOf(letIn) } : stored.targets?.[targetKey];
   if (!target) return { ok: false, reason: "badTarget" };
   const asked = { ...target, resist: payload.resist ?? null };
   const virtual = { ...stored, targets: { ...stored.targets, [targetKey]: asked }, entries: { ...stored.entries, ...(picked ? { [idOf(targetKey, rowKey)]: { state: "pending" } } : {}) } };
@@ -570,6 +575,16 @@ async function pressed(message, rowKey) {
   return { card, spell, caster, keyed, kept, lookups };
 }
 
+/** Why a cast's row leaves an actor out, null where it does not. */
+async function refusalAt(/** @type {object} */ card, /** @type {string} */ rowKey, /** @type {Actor} */ actor) {
+  const { castGateExtrasOf } = await import("./cast-spell.mjs");
+  const { targetGate } = await import("./cast-gates.mjs");
+  const { spell, keyed, lookups } = await pressed({ flags: { [MODULE_ID]: { castCard: card } } }, rowKey);
+  if (!spell || !keyed) return null;
+  await (await import("../lib/actor-read.mjs")).racesReady();
+  return targetGate({ actor, extras: castGateExtrasOf(spell, lookups, castAt(card)), row: keyed.row, level: card.casterLevel?.value ?? null, allowed: true }).allowed ?? null;
+}
+
 /** Send a press to the GM's client and tell the seat if it came back refused. */
 async function send(handler, payload) {
   const { executeAsGM } = await import("../lib/sockets.mjs");
@@ -598,7 +613,8 @@ export async function pressRecurSave(message, { target, row }) {
   const { ownSaveRows } = await import("./cast-mods.mjs");
   const { actorToken } = await import("../lib/patches/attack-throw.mjs");
   const level = card.casterLevel?.value ?? null;
-  const gate = targetGate({ actor, extras: castGateExtrasOf(spell, lookups, castAt(card)), row: keyed.row, level });
+  const allowed = Boolean(card.targets[target].allowed);
+  const gate = targetGate({ actor, extras: castGateExtrasOf(spell, lookups, castAt(card)), row: keyed.row, level, allowed });
   if (!gate.affected) return void notify("warn", "exempt", { name: doc.name ?? actor.name });
   const casterToken = card.casterTokenUuid ? fromUuidSync(card.casterTokenUuid) : actorToken(caster);
   // A row no save governs (`saveEffect: none`) rolls no save and sends none: the relay holds it to the stored resist, which is blank too.
@@ -612,7 +628,7 @@ export async function pressRecurSave(message, { target, row }) {
         parts: castSaveParts(castAbilitiesOf(caster, spell, lookups, card.mode)),
         // The spell's own save rows join this throw as they joined the cast's, for this bearer.
         ownRows: ownSaveRows(kept, { level, label: card.spellName, cite: card.cite }),
-        gate: targetGate({ actor, extras: castGateExtrasOf(spell, lookups, castAt(card)), level }),
+        gate: targetGate({ actor, extras: castGateExtrasOf(spell, lookups, castAt(card)), level, allowed }),
       });
   if (!made.resist && saveGoverns(keyed.row, card.save)) return void notify("warn", "noTargets");
   const entry = { rowKey: row };
@@ -628,7 +644,7 @@ export async function pressRecurSave(message, { target, row }) {
  * (`cast-range.mjs`): a Player is blocked and a Judge warned; the relay does not
  * measure again.
  */
-export async function pressRecurRoll(message, { target, row }) {
+export async function pressRecurRoll(message, { target, row, event }) {
   const { card, spell, caster, keyed, lookups } = await pressed(message, row);
   if (!keyed || !caster) return void notify("warn", "noTargets");
   const payload = { messageId: message.id, entries: [{ rowKey: row }] };
@@ -647,6 +663,7 @@ export async function pressRecurRoll(message, { target, row }) {
       notify("warn", "verdict.outOfRange", { names });
     }
     payload.targetUuid = token.uuid;
+    if (game.user.isGM && asksBoard(event)) payload.allow = true;
   } else payload.targetKey = target;
   if (keyed.row.type === "damage" || keyed.row.type === "heal") {
     const { rollRow } = await import("./cast-spell.mjs");

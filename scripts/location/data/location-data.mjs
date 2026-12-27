@@ -37,6 +37,8 @@ import { goodsSchema } from "../../markets/data/goods-schema.mjs";
 import { PLACE_ROLES, FLAG_MARKET_CLASS, MODULE_ID } from "../constants.mjs";
 import { gamesField } from "../games/fields.mjs";
 import { placeSchoolField } from "../school/fields.mjs";
+import { fireField } from "../fire/fields.mjs";
+import { citesField, returnsField, waysField } from "../secret-fields.mjs";
 import { unrestField } from "../unrest/fields.mjs";
 import { movedClass } from "../class-shifts.mjs";
 import { peeking } from "../../lib/tables.mjs";
@@ -342,6 +344,9 @@ function marketSchema() {
         monthStartTime: int(),
         total: int(0),
         detail: str(),
+        // The class and the time it was rolled at: another class rolls it again.
+        marketClass: num({ integer: true }),
+        rolledTime: num(),
       }),
     ),
     // One employer's roll of a segment at the class their network reads the
@@ -356,6 +361,7 @@ function marketSchema() {
         marketClass: int(0),
         total: int(0),
         detail: str(),
+        rolledTime: num(),
       }),
     ),
     postings: new fields.ArrayField(postingField()),
@@ -460,6 +466,21 @@ function shownNotes(place, options) {
   return enrichFor(doc, doc.system.notes, { ...options, relativeTo: doc });
 }
 
+/** One menu of a place: its offers, the tables they are read on, and the faction whose hidden standing counts. */
+const menuField = () => new fields.SchemaField({
+  // `uuid` is the person or item an offer is about.
+  events: new fields.ArrayField(new fields.SchemaField({ id: str(), name: str(), cost: num({ min: 0 }), bonus: int(0), uuid: str() })),
+  // What each total of the roll does beside its words: the experience gained, a fire, a change of the hidden standing.
+  awards: new fields.ArrayField(new fields.SchemaField({ id: str(), total: int(0), xp: num({ min: 0 }), burns: new fields.BooleanField({ initial: false }), standing: int(0) })),
+  outcomeUuid: str(),
+  benefitUuid: str(),
+  factionUuid: str(),
+  // Whether taking an offer turns that faction's hidden deeds over afterwards.
+  turns: new fields.BooleanField({ initial: false }),
+  // The place a total that burns sets on fire, blank for this one.
+  burnsUuid: str(),
+});
+
 /**
  * The `acks-extras.location` actor sub-type. Identity, nesting, contents and
  * stack count on every place; a nullable `market` subtree only where there is
@@ -541,17 +562,15 @@ export class LocationData extends foundry.abstract.TypeDataModel {
       works: new fields.ArrayField(workField()),
       // The sieges it stands (formation's `siege.mjs`).
       sieges: new fields.ArrayField(siegeField()),
-      // The carousing it offers (`carousing.mjs`): its events, the tables they are read on, and the faction whose hidden standing counts.
-      carousing: new fields.SchemaField({
-        events: new fields.ArrayField(new fields.SchemaField({ id: str(), name: str(), cost: num({ min: 0 }), bonus: int(0) })),
-        // The experience the carouser gains at each total of the roll.
-        awards: new fields.ArrayField(new fields.SchemaField({ id: str(), total: int(0), xp: num({ min: 0 }) })),
-        outcomeUuid: str(),
-        benefitUuid: str(),
-        factionUuid: str(),
-        // Whether a carouse here turns that faction's hidden deeds over afterwards.
-        turns: new fields.BooleanField({ initial: false }),
-      }),
+      // Its two menus (`carousing.mjs`): the nights it sells, and the beds.
+      carousing: menuField(),
+      lodging: menuField(),
+      // Its fires, and what its town reads while it is down (`fire/`).
+      fire: fireField(),
+      // Who of it wakes again after a death, the hidden ways out of it (`returns.mjs`, `ways.mjs`), and the book pages these and its fires are played by.
+      returns: returnsField(),
+      ways: waysField(),
+      cites: citesField(),
 
       // The contests it holds and the bets on them (`games/`).
       games: gamesField(),

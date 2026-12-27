@@ -53,6 +53,7 @@ import { EARNINGS_DOC_ID, assembleEarnings, PRODUCES as EARNINGS_PRODUCES } from
 import { HERBS_DOC_ID, assembleHerbs, PRODUCES as HERBS_PRODUCES } from "./transforms/herbs.mjs";
 import { RATION_DOC_ID, assembleRation, PRODUCES as RATION_PRODUCES } from "./transforms/ration.mjs";
 import { MARCH_DOC_ID, assembleMarch, PRODUCES as MARCH_PRODUCES } from "./transforms/march.mjs";
+import { RIVER_DOC_ID, assembleRiver, PRODUCES as RIVER_PRODUCES } from "./transforms/river-depth.mjs";
 import { EARSHOT_DOC_ID, assembleEarshot, PRODUCES as EARSHOT_PRODUCES } from "./transforms/earshot.mjs";
 import { GEAR_AIDS_DOC_ID, assembleGearAids, PRODUCES as GEAR_AIDS_PRODUCES } from "./transforms/gear-aids.mjs";
 import { LIVING_STANDARDS_DOC_ID, assembleLivingStandards, PRODUCES as LIVING_STANDARDS_PRODUCES } from "./transforms/living-standards.mjs";
@@ -203,6 +204,7 @@ const ASSEMBLED = Object.freeze([
   { ...assembling(GEAR_AIDS_DOC_ID, assembleGearAids, GEAR_AIDS_PRODUCES), label: "gear aid", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(LIVING_STANDARDS_DOC_ID, assembleLivingStandards, LIVING_STANDARDS_PRODUCES), label: "living standard", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(VOYAGES_DOC_ID, assembleVoyageTables, VOYAGES_PRODUCES), label: "voyage", shown: (r) => r.assembled },
+  { ...assembling(RIVER_DOC_ID, assembleRiver, RIVER_PRODUCES), label: "river", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(TREASURE_DOC_ID, assembleTreasureTables, TREASURE_PRODUCES, TREASURE_SUB_PRODUCES), label: "treasure", shown: (r) => r.assembled },
   // A book list that was read and could not place is named: the Journal's list still stands in its place.
   { id: MAGIC_ITEM_DOC_ID, label: "magic-item", apply: () => applyMagicItemImport({ keys: keysByBook() }), shown: (r) => (r.unplaced?.length ? { assembled: r.assembled, unplaced: r.unplaced } : r.assembled) },

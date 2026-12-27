@@ -5,7 +5,7 @@
  * here is this file's own invention.
  */
 import { stateRow } from "./importer/draft-hoard-spans.mjs";
-import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
+import { holding, holdsThat as ok, passed as checks, sameAs as eq, until } from "./suite.mjs";
 
 const usersNow = [{ id: "j1", isGM: true }, { id: "p1", isGM: false }, { id: "p2", isGM: false }];
 const gone = [];
@@ -361,22 +361,21 @@ const staged = (deal = {}) => L.normalizePot({ phase: PHASE.staging, deal });
   ok(bands[0] < bands[1], "the bands are set at the deal, ranked over every lot");
   {
     const impl = globalThis.foundry.documents.Cards.implementation;
-    const create = impl.create;
-    impl.create = async (data) => {
-      const made = await create(data);
-      const add = made.createEmbeddedDocuments;
-      made.createEmbeddedDocuments = async function (kind, list) {
-        return (await add.call(this, kind, list)).reverse();
-      };
-      return made;
-    };
-    try {
+    const { create } = impl;
+    await holding(impl, {
+      create: async (data) => {
+        const made = await create(data);
+        const add = made.createEmbeddedDocuments;
+        made.createEmbeddedDocuments = async function (kind, list) {
+          return (await add.call(this, kind, list)).reverse();
+        };
+        return made;
+      },
+    }, async () => {
       const rev = await dealSceneHaul({ sources, confirmLair: async () => true });
       const rp = piles.at(-1);
       eq(rev.lots.map((l) => cardsOf(rp).find((c) => c.id === l.cardId).flags[MODULE_ID][CARD_FLAG].lot), rev.lots.map((l) => l.key), "each lot names the card carrying its key, whatever order the create answers in");
-    } finally {
-      impl.create = create;
-    }
+    });
   }
 
   eq([progressOf(pile).count, progressOf(pile).turned], [0, 0], "the doorway's count and the window's read no lot before one is found");
@@ -428,11 +427,11 @@ const staged = (deal = {}) => L.normalizePot({ phase: PHASE.staging, deal });
       const services = await import("../scripts/lib/services.mjs");
       const { acksExtras } = await import("../scripts/namespace.mjs");
       const savedRoll = services.get("magic-item-roll");
-      const savedMagic = acksExtras.magicItems;
       const asks = [];
       services.register("magic-item-roll", { roll: async (a) => (asks.push({ from: a.from, style: a.style, armsSetting: a.armsSetting }), { ok: true, start: a.from, steps: [], item: { list: "classic.wd", text: "Alpha widget", fields: { item: "Alpha widget" }, flag: null, ref: null, uuid: null } }) });
-      acksExtras.magicItems = { starts: () => ({ classic: [{ key: "wd", id: "classic.wd", caption: "Widget" }], heroic: [], gritty: [] }) };
-      try {
+      await holding(acksExtras, { magicItems: { starts: () => ({ classic: [{ key: "wd", id: "classic.wd", caption: "Widget" }], heroic: [], gritty: [] }) } }, () => until(() => {
+        services.register("magic-item-roll", savedRoll ?? {});
+      }, async () => {
         const magicHaul = await dealSceneHaul({ sources: [{ thing: "den", letters: ["W"] }], metInLair: true, armsSetting: "s2" });
         eq([magicHaul.ok, asks], [true, [{ from: "classic.wd", style: "classic", armsSetting: "s2" }]], "the pot's arms column and style reach the magic roll");
         const labels = new Set(cardsOf(piles.at(-1)).map((c) => c.flags[MODULE_ID][CARD_FLAG].label));
@@ -440,10 +439,7 @@ const staged = (deal = {}) => L.normalizePot({ phase: PHASE.staging, deal });
         asks.length = 0;
         await dealSceneHaul({ sources: [{ thing: "den", letters: ["W"] }], metInLair: true });
         eq(asks.map((a) => a.armsSetting), [undefined], "a pot with no column passes no setting");
-      } finally {
-        services.register("magic-item-roll", savedRoll ?? {});
-        acksExtras.magicItems = savedMagic;
-      }
+      }));
     }
 
     // The lair warning stays the Judge's notice: on, it is never raised; off, it is raised once and the deal goes on.

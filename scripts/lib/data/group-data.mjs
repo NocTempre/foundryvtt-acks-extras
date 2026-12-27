@@ -128,6 +128,8 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
           until: new NumberField({ required: false, nullable: true, integer: true, initial: null }),
           bonus: new NumberField({ required: false, nullable: true, integer: true, initial: null, min: -4, max: 4 }),
         }),
+        // These bodies are in their lair, out on a map or not (`in-lair.mjs`). Null is as the map says.
+        lair: new foundry.data.fields.BooleanField({ required: false, nullable: true, initial: null }),
         mounted: new foundry.data.fields.BooleanField({ initial: false }),
         baseMorale: new NumberField({ required: false, nullable: true, integer: true, initial: null, min: -4, max: 4 }),
         /** The sparse roster: one entry per body that has diverged. See docs/lib/GROUPS.md, "The laziness invariant". */

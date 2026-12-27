@@ -1,1 +1,0 @@
-- **A creature hired from an unlinked token joins the roster**: it becomes an actor of its own, linked to that token (character sheet → **Followers** → **Roster**).

@@ -11,7 +11,9 @@ Two buttons open one: **Search the scene**, on the card a fight posts in Chat
 when it ends with fallen foes who carried something, and **Search here**, on the
 party sheet's Expedition → Turn plan tab. A player in the party may
 press the latter; it runs as the Judge's, is announced with the player's name,
-and shows the players nothing until the Judge does.
+and shows the players nothing until the Judge does. The Judge's macro **Search
+Here (GM)**, in the *ACKS Extras Macros* compendium, does the same without the
+party sheet, for the party whose token is selected or the one on the scene in view.
 
 The scene opens at the place the party's token stands in, the nearest where areas
 overlap; with no token, or no place, it says so and nothing opens. The treasure
@@ -40,9 +42,9 @@ The screen opens in a window named after the place, one per party.
   each check they can make has a button to assign them, and the others are grey
   and say why.
 - **Look into**, the first tab, has one entry for the room and one for each thing and
-  each body, with its checks.
+  each body, with its checks. A clue found is written on its entry.
 - **Looked through**, a tab, lists what is finished. **Look again** puts one back.
-- **Found**, a tab, lists each find under who found it and where. **Share it
+- **Found**, a tab, lists each item found under who found it and where. **Share it
   out** opens the treasure pot.
 
 A player sees only what the Judge has shown. The Judge also has the

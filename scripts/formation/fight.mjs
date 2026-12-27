@@ -8,15 +8,17 @@
  */
 import { classLevel, hirelingKind } from "../lib/actor-read.mjs";
 import { automationOn } from "../lib/automations.mjs";
-import { isGroupActor } from "../lib/group-logic.mjs";
+import { groupTree, isGroupActor } from "../lib/group-logic.mjs";
 import { gpLabel } from "../lib/figure-text.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { monsterXpTables, workMonsterXp, xpFactsOf } from "../lib/monster-xp.mjs";
 import { inTurn } from "../lib/record-delete.mjs";
+import { bandsFrom } from "./unit-source.mjs";
 import { postToJudges, postToTable } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { traceLine } from "../lib/roll-dialog.mjs";
 import * as services from "../lib/services.mjs";
+import { loadVariantCreatures } from "../lib/template-variants.mjs";
 import { rollThrow } from "../lib/throws.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
 import { dayOfWorldTime } from "../lib/world-time.mjs";
@@ -46,12 +48,14 @@ import { readersOf } from "./xp-limit.mjs";
  *   heroes: string[], hurt: string[], units: Toll[], gains: {uuid: string, xp: number | null}[], trooper: number | null, coin: number | null, magic: number | null, letter: string, pot: string, hoard: boolean,
  *   thrown: boolean, items: string[], parts: boolean, partsGp: number | null, done: string[]}} Result
  */
+/** @typedef {{commander: string, points: number | null, reach: number | null, strategic: number | null, spent: number, against: string}} Side a side of a skirmish: a hand's figures over its commander's, and what is spent this round */
 /**
  * @typedef {Fight & {placeUuid: string, messageId: string, parties: string[], heroes: string[], out: string[], rear: string[], earlier: number | null, splitThrown: boolean, reason: string, dice: string,
- *   shows: "nothing" | "difficulty" | "all", state: "open" | "rolled" | "evaded" | "applied", at: number | null, result: Result}} FightSystem
+ *   shows: "nothing" | "difficulty" | "all", state: "open" | "rolled" | "evaded" | "applied", at: number | null, result: Result, bands: Platoon[],
+ *   skirmish: {scale: "" | "combat" | "skirmish" | "battle", sceneId: string, combatId: string, ours: Side, theirs: Side}}} FightSystem
  */
 /** @typedef {Item.Stored & {system: FightSystem}} FightItem */
-/** @typedef {{modifier?: number | null, outcome?: string, name?: string, lost?: boolean, recovers?: boolean, wounds?: number | null, share?: number | null, byHand?: boolean}} Said What a hand said of the roll; the rest is worked out or thrown. */
+/** @typedef {{modifier?: number | null, outcome?: string, name?: string, lost?: boolean, recovers?: boolean, wounds?: number | null, share?: number | null, byHand?: boolean, felled?: Record<string, number>, hurt?: string[]}} Said What a hand said of the roll; the rest is worked out or thrown. */
 
 export const FIGHT_PREFIX = "ACKS-FORMATION.fight";
 const loc = makeLoc(FIGHT_PREFIX);
@@ -144,7 +148,7 @@ export const writeFight = (item, change) => inTurn(item, async () => {
   await item.update(/** @type {never} */ ({ system: typeof change === "function" ? change(now) : change }));
 });
 
-/** @typedef {{uuid?: string, name: string, count: number, xp?: number | null}} Met */
+/** @typedef {{uuid?: string, variant?: string, name: string, count: number, xp?: number | null}} Met `variant`: which one of a template's */
 
 /**
  * What one creature is worth: what its sheet states, else what the imported table makes of it.
@@ -157,16 +161,18 @@ function worthOfOne(sheet) {
 }
 
 /**
- * The rows a creature or a group makes among those met: one for each kind of body.
+ * The rows a creature or a group makes among those met: one for each kind of body, those of the groups inside it included.
  * @param {string} uuid
- * @param {{count?: number, name?: string}} [said]
+ * @param {{count?: number, name?: string, variant?: string}} [said]
  * @returns {Promise<Foe[]>}
  */
-export async function foesFrom(uuid, { count = 1, name = "" } = {}) {
-  const actor = /** @type {(Actor.Stored & {system: {stacks?: {template: {label: string, snapshot: object}, size: {current: number}}[]}}) | null} */ (/** @type {unknown} */ (await fromUuid(/** @type {never} */ (uuid))));
-  const row = (/** @type {string} */ called, /** @type {number} */ many, /** @type {unknown} */ sheet) => ({ id: foundry.utils.randomID(), uuid, name: called, count: many, xp: sheet ? worthOfOne(sheet) : null, shown: false });
-  if (!actor || !isGroupActor(/** @type {never} */ (actor))) return [row(name || (actor?.name ?? ""), count, actor)];
-  return (actor.system.stacks ?? []).filter(({ size }) => size.current > 0).map(({ template, size }) => row(template.label, size.current, template.snapshot));
+export async function foesFrom(uuid, { count = 1, name = "", variant = "" } = {}) {
+  /** @typedef {Actor.Stored & {system: {stacks?: {key?: string, template: {label: string, snapshot: object}, size: {current: number}}[]}}} Body */
+  const actor = /** @type {Body | null} */ (/** @type {unknown} */ (await fromUuid(/** @type {never} */ (uuid))));
+  const row = (/** @type {string} */ called, /** @type {number} */ many, /** @type {unknown} */ sheet, from = { uuid, stackKey: "" }) => ({ ...from, id: foundry.utils.randomID(), name: called, count: many, xp: sheet ? worthOfOne(sheet) : null, shown: false });
+  if (!actor || !isGroupActor(/** @type {never} */ (actor))) return [row(name || (actor?.name ?? ""), count, variant ? (await loadVariantCreatures()).find((one) => one.uuid === uuid && one.variant === variant) : actor)];
+  return /** @type {Body[]} */ (groupTree(actor)).flatMap((group) => (group.system.stacks ?? []).filter(({ size }) => size.current > 0)
+    .map(({ key = "", template, size }) => row(template.label, size.current, template.snapshot, { uuid: group.uuid, stackKey: key })));
 }
 
 /**
@@ -177,8 +183,8 @@ export async function openFight({ name, met = [], messageId = "", ...said }) {
   if (!game.user.isGM) return null;
   const before = messageId ? fightsNow().find(({ system }) => system.messageId === messageId) : undefined;
   if (!before) await foraySet.load();
-  const foes = before ? [] : (await Promise.all(met.map(async ({ uuid = "", ...one }) => (uuid ? foesFrom(uuid, one) : [{ id: foundry.utils.randomID(), uuid, xp: null, shown: false, ...one }])))).flat();
-  const item = before ?? await Item.implementation.create(/** @type {never} */ ({ name, type: FIGHT_TYPE, img: "icons/svg/combat.svg", system: { ...said, messageId, foes } }));
+  const foes = before ? [] : (await Promise.all(met.map(async ({ uuid = "", ...one }) => (uuid ? foesFrom(uuid, one) : [{ id: foundry.utils.randomID(), uuid, stackKey: "", xp: null, shown: false, ...one }])))).flat();
+  const item = before ?? await Item.implementation.create(/** @type {never} */ ({ name, type: FIGHT_TYPE, system: { ...said, messageId, foes, bands: await bandsFrom(foes) } }));
   const { sheet } = /** @type {{sheet?: {render: (options: {force: boolean}) => unknown} | null}} */ (/** @type {unknown} */ (item));
   sheet?.render({ force: true });
   return item;
@@ -221,23 +227,34 @@ async function settle(item, modifier, said, rolls) {
 }
 
 /**
+ * What became of a platoon.
+ * @param {Platoon} unit
+ * @param {{lost: boolean, wounded: boolean, total: number | null, felled: number | undefined}} by `total` what its save came to
+ * @returns {Happened}
+ */
+function becameOf({ save }, { lost, wounded, total, felled }) {
+  if (lost) return "slain";
+  if (felled !== undefined) return felled > 0 ? "worn" : "held";
+  if (wounded) return "wounded";
+  if (total === null) return "owed";
+  return total >= (save ?? 0) ? "held" : "worn";
+}
+
+/**
  * What the fight does to one platoon: the wounded lose their part, the rest throw Death or wear down (JJ 284).
  * @param {Platoon} unit
  * @param {Outcome} outcome
- * @param {{wounded: boolean, back: boolean, rolls: Rolled[]}} how
+ * @param {{wounded: boolean, back: boolean, rolls: Rolled[], felled: number | undefined}} how `felled` is how many a skirmish cost it, which no die says again
  * @returns {Promise<{toll: Toll, row: RollCardRow}>}
  */
-async function wearUnit(unit, outcome, { wounded, back, rolls }) {
+async function wearUnit(unit, outcome, { wounded, back, rolls, felled }) {
   const { figures } = tablesNow();
   const lost = outcome.id === LOST;
-  const total = lost || wounded || unit.save === null ? null : await throwDice(SAVE_DIE, rolls);
-  /** @type {Happened} */
-  let happened = "owed";
-  if (lost) happened = "slain";
-  else if (wounded) happened = "wounded";
-  else if (total !== null) happened = total >= (unit.save ?? 0) ? "held" : "worn";
+  const played = lost ? undefined : felled;
+  const total = lost || wounded || played !== undefined || unit.save === null ? null : await throwDice(SAVE_DIE, rolls);
+  const happened = becameOf(unit, { lost, wounded, total, felled: played });
   const none = happened === "held" || happened === "owed";
-  const loss = none ? { fell: 0, back: 0 } : lossOf(unit, outcome.id, wounded, figures);
+  const loss = none ? { fell: 0, back: 0 } : lossOf(unit, outcome.id, wounded, figures, played);
   const toll = { id: unit.id, happened, fell: loss.fell, back: back || loss.back === null ? loss.back : 0 };
   const tones = /** @type {const} */ ({ held: "success", owed: "neutral", wounded: "failure", worn: "failure", slain: "failure" });
   return { toll, row: { name: unit.name || loc("platoon"), detail: none || toll.fell === null ? "" : loc("card.fell", { fell: String(toll.fell), back: String(toll.back) }), total: total ?? "—", ...(total === null || unit.save === null ? {} : { target: unit.save }), outcome: loc(`happened.${happened}`), emphasis: tones[happened] } };
@@ -273,9 +290,13 @@ export async function rollFight(item, said = {}) {
   const { outcome, back, trace, total } = settled;
   const rear = optionsNow().rear;
   const company = [...now.heroes.map((hero) => ({ id: hero.uuid, rear: rear && hero.rear, unit: false })), ...now.units.map(({ id }) => ({ id, rear: false, unit: true }))];
-  const hurt = new Set(fallen(company, await countHurt(outcome, company.length, said, rolls), () => CONFIG.Dice.randomUniform()).map(({ id }) => id));
+  const hurt = new Set(fallen(company, said.hurt ? 0 : await countHurt(outcome, company.length, said, rolls), () => CONFIG.Dice.randomUniform()).map(({ id }) => id));
+  for (const uuid of said.hurt ?? []) hurt.add(uuid);
   const worn = [];
-  for (const unit of now.units) worn.push(await wearUnit(unit, outcome, { wounded: hurt.has(unit.id), back, rolls }));
+  // Every platoon that stood on the map bears what it lost there, also one the heroes are too few to lead in the one roll.
+  const { felled } = said;
+  const bore = felled ? item.system.units.filter(({ id }) => id in felled) : now.units;
+  for (const unit of bore) worn.push(await wearUnit(unit, outcome, { wounded: hurt.has(unit.id), back, rolls, felled: felled?.[unit.id] }));
   const share = said.share ?? outcome.share;
   const { gp, letter, rolls: magic } = spoilsOf(tables, { outcome: { ...outcome, share }, worth: now.worth ?? 0, level: now.level, lair: item.system.lair });
   const people = now.heroes.filter(({ uuid }) => hurt.has(uuid));
@@ -315,9 +336,11 @@ async function postCards(item, { now, outcome, trace, total, people, worn, gp },
   if (shows === "nothing") return;
   const all = shows === "all";
   const fell = people.map(({ name }) => name).join(", ");
+  // The fight is named after all it was opened with, those players have not been shown included.
+  const title = item.system.foes.some(({ name, shown }) => !shown && name && item.name.includes(name)) ? loc("card.title") : item.name;
   await postToTable(/** @type {never} */ ({ content: renderRollCard({
-    title: item.name,
-    sections: [{ rows: [all ? row : { ...row, detail: hard, trace: "", total: "—" }] }],
+    title,
+    sections: [{ rows: [all ? { ...row, name: title } : { ...row, name: title, detail: hard, trace: "", total: "—" }] }],
     lines: [fell ? loc(lost ? "card.allDead" : "card.fallen", { names: fell }) : "", all ? "" : loc("card.judgeHands"), ...(all ? lines.slice(0, -1) : [])].filter(Boolean),
   }) }));
 }
@@ -474,9 +497,13 @@ export const employersOf = (/** @type {string[]} */ ids) => ids.map((id) => game
  * @param {FightItem} item
  */
 export async function applyFight(item) {
-  if (item.system.state !== "rolled") return false;
-  // Marked first, so a second press gives nothing twice.
-  await writeFight(item, { state: "applied" });
+  // Marked first, by what stands when its turn comes, so a second press gives nothing twice.
+  const claim = { mine: false };
+  await writeFight(item, ({ state }) => {
+    claim.mine = state === "rolled";
+    return claim.mine ? { state: "applied" } : {};
+  });
+  if (!claim.mine) return false;
   const { result } = item.system;
   const rows = await writeTolls(item);
   const division = await gainsOf(item);

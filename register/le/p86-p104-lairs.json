@@ -40,6 +40,7 @@
   },
   {
     "id": "le.lair115",
+    "things": [{"kind": "fixture", "name": [2150, 2155], "holds": [{"good": [2779, 2788], "cost": {"gp": [2845, 2848]}, "weight": {"at": [2800, 2801], "unit": [2802, 2807]}}]}],
     "lines": {"3": {"attacks": [{"name": [43, 49], "throw": [50, 51]}]}},
     "kind": "kind.location",
     "book": "le",
@@ -447,6 +448,7 @@
   },
   {
     "id": "le.lair137",
+    "things": [{"kind": "trap", "name": [194, 207], "trap": {"text": [372, 702], "save": "death", "damage": [554, 559], "rider": [605, 630], "trigger": [436, 467]}}],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 137",
@@ -464,6 +466,7 @@
   },
   {
     "id": "le.lair138",
+    "things": [{"kind": "floor", "name": [726, 742], "holds": [{"good": [774, 816], "magic": true}]}, {"kind": "container", "name": [833, 840], "holds": [{"good": [908, 920], "magic": true, "item": "jj.item85"}]}],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 138",

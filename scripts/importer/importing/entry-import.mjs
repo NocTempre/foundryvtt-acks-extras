@@ -5,12 +5,12 @@
  * It opens no book and matches no word: the press reads, the spec's `node` folds
  * the records, the spec's `build` binds the item.
  *
- * A spec is `{label, noun, type, entries, serves, node, build, policy, partial?, folder?}`:
+ * A spec is `{label, noun, type, entries, serves, node, build, policy, partial?, folder?, left?}`:
  * `label` names the kind in the closing notice, `noun` in the missing-type
  * notice, `type` is the item sub-type `importEntries` requires to be registered
  * (a spec for `importEntry` alone leaves it null), `entries()` yields `[id, entry]`, `serves(id)` is the transform's
  * list of the books it stands for, `folder(id)` the folder its items file in where that is not the claim's shelf, `node(press, id)` is its fold, `build(entry,
- * node, id)` makes the item data, and `policy` is the kind's `REPAIR` entry. An
+ * node, id)` makes the item data, `policy` is the kind's `REPAIR` entry, and `left()` the closing notice's clause for what the run left unread. An
  * entry the transform does not list is warned about once on the console, is not
  * imported, and is counted among the entries the run lost (`noteLost`).
  */
@@ -21,7 +21,7 @@ import { noteLost } from "../blank-reads.mjs";
 import { nodeOfPress } from "../transforms/records.mjs";
 import { counted } from "../progress.mjs";
 import { passedOver } from "./read.mjs";
-import { createDoc, claimImport, importedItem, ensureItemFolder } from "./target.mjs";
+import { createDoc, claimImport, importedItem, ensureItemFolder, noteUnwritten } from "./target.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import { importNotice, notice, said } from "../notice.mjs";
 
@@ -79,6 +79,7 @@ export const wanted = (spec, rows, only) => [...rows].filter(([id]) => (!only ||
  */
 export async function pressedNode(id, spec, { opts = {} } = {}) {
   const press = await pressed(id, spec, opts);
+  if (press.reason) noteUnwritten(id, press.reason);
   return { node: spec.node(press, id), reason: press.reason, refusal: press.refusal ?? null };
 }
 
@@ -150,6 +151,7 @@ export async function importEntries(spec, { only = null, repair = null } = {}) {
     notifyFault("warn", notice("typeMissing", { kind: said(`kind.${spec.label}`) }));
     return [];
   }
+  const { left } = /** @type {{left?: () => string}} */ (spec);
   const made = [];
   let skipped = 0;
   const passed = passedOver();
@@ -164,7 +166,7 @@ export async function importEntries(spec, { only = null, repair = null } = {}) {
     if (doc) made.push(doc);
   }
   ui.notifications?.info(
-    importNotice(spec.label, made.length, skipped, [repair ? said("repaired") : "", ...passed.lines]),
+    importNotice(spec.label, made.length, skipped, [repair ? said("repaired") : "", ...passed.lines, left?.() ?? ""]),
   );
   return made;
 }

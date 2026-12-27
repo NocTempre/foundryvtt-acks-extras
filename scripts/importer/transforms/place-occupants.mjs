@@ -12,6 +12,7 @@
  * `occupantNotes`, as that `note`, states the span of the prose
  * that says when a creature is there: its chance, or what wakes it.
  */
+import { statedLine } from "./line-figures.mjs";
 import { amountOf, countRoll, descriptionText, spanText } from "../text-spans.mjs";
 
 /** @typedef {{hp?: number, hpList?: number[], text?: string, proficiencies?: string[]}} Stats */
@@ -79,7 +80,9 @@ const STATED_PLACES = new Set([
   "ax2.locH21", "ax2.locH22", "ax2.locI7", "ax2.locD6c", "ax2.locF11", "ax2.locJ1", "ax2.locJ4", "ax2.locJ5",
   "ax2.locJ8", "ax2.locJ10", "ax2.locJ15", "ax2.locL14", "ax2.locL15", "ax2.locL16", "ax2.locL20", "ax2.locN5",
   "ax2.locN9", "ax2.locO2", "ax2.locP8b", "ax2.locP11", "ax2.locQ1", "ax2.locQ5", "ax2.locR3", "ax2.locS1",
-  "ax2.locS2", "ax2.locS4", "ax2.locT2",
+  "ax2.locS2", "ax2.locS4", "ax2.locT2", "ax2.locD8", "ax2.locG21", "ax2.locJ2", "ax2.locK4", "ax2.locM11",
+  "ax3.special11-1", "ax3.special11-4", "ax3.special36-3", "ax3.special50f1-7", "ax3.special50f1-1", "ax3.special11-2", "ax3.special25-3",
+  "ax1.fort23b", "ax1.l1-72", "ax1.l1-73",
 ]);
 
 /**
@@ -143,7 +146,9 @@ export function placeOccupants(id, entry, node) {
     const name = { ...label, text: label.text.slice(...(occupantNames[index] ?? [])).trim() || label.text };
     const stats = /** @type {Stats|null} */ (parts[`${index}.stats`] ?? null);
     const count = /** @type {number|string|null} */ (parts[`${index}.count`] ?? null);
-    const hp = stats?.hpList ?? (stats?.hp === undefined ? [] : [stats.hp]);
+    // Counted by the line as its entry states it, like the creature made from it.
+    const { hpList, hp: one } = /** @type {Stats} */ (stats ? statedLine(entry, index, stats, id) : {});
+    const hp = hpList ?? (one === undefined ? [] : [one]);
     const printed = typeof count === "string" ? count.trim() : "";
     const { formula, figure } = countAt(printed, occupantCounts[index], node);
     const quantity = typeof count === "number" ? count : (figure ?? (printed || hp.length < 2 ? null : hp.length));

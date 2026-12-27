@@ -861,6 +861,12 @@ export function projectOps(deps) {
     return { today: deps.today(), tables, levelOf, intBonusOf: deps.intBonusOf ?? (() => 0), aidsOf: deps.aidsOf ?? (() => []), scribeRanksOf: deps.scribeRanksOf, groundOf: deps.groundOf, giftedOf, experimentLevelOf: (project) => experimentLevel(workingLevel(project, levelOf), giftedOf(project.researcher), tables) };
   };
 
+  /** Whether the way a researcher comes by their spells lets them take the project on (`deps.barOf`): a bar blocks a Player and warns a Judge. */
+  const comesBy = (project, { judge }) => {
+    const bar = deps.barOf?.(project);
+    if (!bar) return { ok: true };
+    return judge ? { ok: true, warn: bar } : { ok: false, reason: bar };
+  };
   const placeOf = (location, record) => placeIn(record, (uuid) => deps.readerOf?.(location, uuid) ?? null);
   /** Whether a project may stand where it is worked: the facilities' worth and who may use them. */
   const standsAt = (project, place, { judge, tables, adding = false }) => {
@@ -1057,6 +1063,7 @@ export function projectOps(deps) {
       const gate = joinGates(
         standsAt(draft, placeOf(location, record), { judge, tables: deps.tables(), adding: true }),
         assistantGate(weighParticipants(draft, ctxOf()), { judge }),
+        comesBy(draft, { judge }),
       );
       if (!gate.ok) return gate;
       const id = deps.newId();
@@ -1162,10 +1169,13 @@ export function projectOps(deps) {
       const changed = cleanProject({ ...project, ...joined, id: project.id, kind: project.kind, researcher: project.researcher, posted: project.posted, credited: project.credited, status: "open" });
       const merged = costed(project, patch.subject === undefined ? changed : await fromDesign(changed));
       const added = merged.assistants.filter((u) => !project.assistants.includes(u));
-      const gate = added.length ? assistantGate(weighParticipants(merged, ctxOf()), { judge, names: added }) : { ok: true };
+      const gate = joinGates(
+        added.length ? assistantGate(weighParticipants(merged, ctxOf()), { judge, names: added }) : { ok: true },
+        patch.subject === undefined ? { ok: true } : comesBy(merged, { judge }),
+      );
       if (!gate.ok) return gate;
       await deps.write(location, { projects: record.projects.map((p) => (p.id === project.id ? merged : p)) });
-      return { ok: true, id: project.id, project: merged, ...(gate.warn ? { warn: gate.warn, warns: [gate.warn] } : {}) };
+      return { ok: true, id: project.id, project: merged, ...(gate.warn ? { warn: gate.warn, warns: gate.warns } : {}) };
     }
 
     return { ok: false, reason: "op" };

@@ -42,7 +42,7 @@ import { bookText } from "../prose.mjs";
 import { VOCAB } from "../arb/terms.mjs";
 import { ARB_CREDIT, ARB_SOURCE, postOf } from "../arb/posts.mjs";
 import { knownWeaponGrants, readTrainingReads, trainingWords } from "../training-terms.mjs";
-import { CATEGORY_LETTERS, COUNT_WORDS, EITHER_LETTERS, MAGIC_LETTERS, figureOf, levelOf, raceForLetters, readToken, tradeoffKeys } from "./build-terms.mjs";
+import { CATEGORY_LETTERS, COUNT_WORDS, EITHER_LETTERS, MAGIC_LETTERS, figureOf, inListOrder, levelOf, raceForLetters, readToken, tradeoffKeys } from "./build-terms.mjs";
 import { clausesOf, pathOptions, proficiencyAwards, proficiencyList } from "./post-class-parts.mjs";
 
 /** The edition a community class is filed under: its name suffix, key suffix and folder. */
@@ -256,6 +256,7 @@ export function communityClass({ row, rows, records, slug, world }) {
     }
     for (const key of keys) if (!builder.tradeoffs.includes(key)) builder.tradeoffs.push(key);
   }
+  builder.tradeoffs = inListOrder(builder.tradeoffs, tables.tradeoffs);
   const sides = new Set(of("damageBonus").map((r) => foldLabel(r.value)).filter((f) => f === "melee" || f === "missile"));
   const elected = of("damageBonus").some((r) => r.as === "choice");
   if (sides.size === 1 && !elected) builder.fighting.damageBonus = [...sides][0];

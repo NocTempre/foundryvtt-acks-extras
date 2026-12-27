@@ -6,7 +6,8 @@
  * right click changes the count first, and once either is pressed neither is offered
  * again on the card or in Sightings. No player sees any of it. In no place the first
  * is grey and says why, a hex map gets the group's one token, and a throw at the
- * party's base stands them at the base. Every document is the test's own.
+ * party's base stands them at the base. A creature ticked as in its lair keeps the mark
+ * on the room's line and on its bodies; a zone's Lair marks it, the smallest zone first. Every document is the test's own.
  */
 // owner-asked: "About 550 older checks by hand that never ran. Why are there any of these left?"
 import * as fixtures from "../fixtures.mjs";
@@ -24,25 +25,29 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(win: Locator, id: string) => Promise<void>} tab
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
+ * @property {(win: Locator) => Promise<void>} shut
  * @property {(page: Page, text: string) => Promise<Locator>} card
  * @property {(page: Page, text?: string) => Promise<number>} cardsHolding
  * @property {(page: Page, uuid: string, at: string) => { toBe: (want: unknown) => Promise<void>, toEqual: (want: unknown) => Promise<void>, toHaveLength: (n: number) => Promise<void>, toBeTruthy: () => Promise<void> }} stored
  * @property {(page: Page, uuid: string, to: { x: number, y: number }) => Promise<void>} walkToken
  * @property {(page: Page, ledger: Ledger, name: string, people: Made[], more?: object) => Promise<Made & { sheet: Locator }>} partyOf
+ * @property {(judge: Page) => Promise<{ player: string }>} playerIds
  * @property {(wandering: string, lair: string, more?: object) => object} numbersMet
  * @property {(page: Page) => Promise<{ id: string, name: string }>} importedVariant
  * @property {(page: Page, name: string) => Promise<string[]>} actorsNamed
  * @property {(page: Page) => Promise<string[]>} actorIds
+ * @property {(page: Page, tokenId: string) => Promise<{ x: number, y: number }>} tokenPoint
+ * @property {(page: Page, sceneId: string) => Promise<void>} viewScene
  * @property {(page: Page, uuid: string) => Promise<{ uuid: string, name: string, hidden: boolean, x: number, y: number, actor: string, type: string }[]>} tokensOn
  */
 const { expect, pickFrom } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, opens, card, cardsHolding, stored, walkToken, partyOf, numbersMet, importedVariant, actorsNamed, actorIds, tokensOn } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, opens, shut, card, cardsHolding, stored, walkToken, partyOf, playerIds, numbersMet, importedVariant, actorsNamed, actorIds, tokensOn, tokenPoint, viewScene } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
 const NEW = { annotation: { type: "replaces", description: "none: new surface" } };
-const OBSERVER = 2;
+const [OBSERVER, OWNER] = [2, 3];
 /** @type {(key: string, data?: Record<string, unknown>) => string} */
 const M = (key, data) => label(`ACKS-FORMATION.met.${key}`, data);
 const settled = (/** @type {"kept" | "placed"} */ how, /** @type {string} */ where) => label(`ACKS-FORMATION.sighting.line.met_${how}`, { where });
@@ -61,7 +66,9 @@ async function ground(judge, ledger, { room = false, grid = {}, row } = {}) {
   const { name, uuid } = row ?? beast;
   const table = await ledger.create("RollTable", { name: `Cistern ${tag}`, formula: "1d1", replacement: true, results: [{ ...(uuid ? { type: "document", documentUuid: uuid, name } : { type: "text", name }), range: [1, 1], weight: 1 }] });
   const scene = await ledger.create("Scene", { name: `Cistern map ${tag}`, width: 2000, height: 2000, ownership: { default: OBSERVER }, ...grid });
-  const member = await ledger.create("Actor", { name: `Moss ${tag}`, type: "character" });
+  // The party opens for the players whose characters are in it.
+  const { player } = await playerIds(judge);
+  const member = await ledger.create("Actor", { name: `Moss ${tag}`, type: "character", ownership: { [player]: OWNER } });
   const party = await partyOf(judge, ledger, `Cistern party ${tag}`, [member], { ownership: { default: OBSERVER } });
   const hall = await ledger.create("Actor", { name: `Cistern hall ${tag}`, type: "acks-extras.location" });
   if (room) {
@@ -135,6 +142,80 @@ test("a drawn encounter is counted on a Judge's card, kept in the room or put on
   await owned(judge, ledger, before);
 });
 
+test("a creature ticked as in its lair is marked so on the room's line and on its bodies' token controls", NEW, async ({ judge, ledger }) => {
+  const at = await ground(judge, ledger, { room: true });
+  const before = await actorIds(judge);
+  const told = await meet(judge, at.sheet);
+  const board = await opens(keep(told), "right");
+  await expect(board.locator('[name="lair.0"]')).not.toBeChecked();
+  await board.locator('[name="lair.0"]').check();
+  await board.locator('button[data-action="once"]').click();
+  await expect(told).toContainText(settled("kept", at.hall.name));
+  await stored(judge, at.hall.uuid, "system.roster.0.lair").toBe(true);
+
+  const second = await meet(judge, at.sheet);
+  const map = await opens(place(second), "right");
+  await map.locator('[name="count.0"]').fill("1");
+  await map.locator('[name="lair.0"]').check();
+  await map.locator('button[data-action="once"]').click();
+  await expect(second).toContainText(settled("placed", at.scene.name));
+  const body = (await tokensOn(judge, at.scene.uuid)).find(({ uuid }) => uuid !== at.token.uuid);
+  await viewScene(judge, at.scene.id);
+  // The party's sheet stands over the map and the token's controls.
+  await shut(at.sheet);
+  const spot = await tokenPoint(judge, body?.uuid.split(".").at(-1) ?? "");
+  await judge.mouse.click(spot.x, spot.y);
+  await judge.mouse.click(spot.x, spot.y, { button: "right" });
+  const mark = judge.locator("#token-hud").getByRole("button", { name: label("ACKS-LIB.inLair.label") });
+  await expect(mark).toHaveAttribute("aria-pressed", "true");
+  await mark.click();
+  await expect(mark).toHaveAttribute("aria-pressed", "false");
+  await owned(judge, ledger, before);
+});
+
+/** A zone of its own over part of the map, whose Lair the Judge picks on its sheet. */
+async function lairZone(/** @type {Page} */ judge, /** @type {Ledger} */ ledger, /** @type {string} */ scene, /** @type {number} */ size, /** @type {string} */ says) {
+  const region = await ledger.create("Region", { name: `Newt run ${size}`, shapes: [{ type: "rectangle", x: 0, y: 0, width: size, height: size, rotation: 0, hole: false }] }, { parent: scene });
+  const zone = await ledger.create("RegionBehavior", { name: region.name, type: "acks-extras.encounterZone" }, { parent: region.uuid });
+  const config = await openSheet(judge, zone.uuid);
+  await config.locator('select[name="system.lair"]').selectOption(says);
+  await config.locator('button[type="submit"]').click();
+  await stored(judge, zone.uuid, "system.lair").toBe(says);
+}
+
+test("a zone over the whole map says whose lair it is, a smaller one says otherwise, and a mark by hand stands", NEW, async ({ judge, ledger }) => {
+  const at = await ground(judge, ledger, { room: true });
+  const before = await actorIds(judge);
+  const lair = (/** @type {Locator} */ sheet) => sheet.locator('[data-action="toggleOccupantLair"]');
+
+  // No zone states it: a creature with no lair chance is not at home.
+  await keep(await meet(judge, at.sheet)).click();
+  await stored(judge, at.hall.uuid, "system.roster.0.lair").toBe(false);
+
+  await lairZone(judge, ledger, at.scene.uuid, 2000, "in");
+  const told = await meet(judge, at.sheet);
+  await expect(told).toContainText(M("lairGround.in"));
+  await expect(told).toContainText("8");
+  await place(told).click();
+  await expect(told).toContainText(settled("placed", at.scene.name));
+
+  // Somebody listed in the room is at home there until the Judge says not.
+  const guest = await ledger.create("Actor", { name: `Newt keeper ${at.tag}`, type: "monster" });
+  const room = await ledger.create("Actor", { name: `Cistern niche ${at.tag}`, type: "acks-extras.location", system: { parentUuid: at.hall.uuid, roster: [{ uuid: guest.uuid, name: guest.name, kind: "actor", quantity: 1 }] } });
+  const sheet = await openSheet(judge, room.uuid);
+  await tab(sheet, "people");
+  await expect(lair(sheet)).toHaveAttribute("aria-pressed", "true");
+  await lair(sheet).click();
+  await expect(lair(sheet)).toHaveAttribute("aria-pressed", "false");
+  await stored(judge, room.uuid, "system.roster.0.lair").toBe(false);
+
+  await lairZone(judge, ledger, at.scene.uuid, 1200, "out");
+  const outside = await meet(judge, at.sheet);
+  await expect(outside).toContainText(M("lairGround.out"));
+  await expect(outside).toContainText("3");
+  await owned(judge, ledger, before);
+});
+
 test("met in no place, Keep it here is grey and says why; on a hex map the bodies are one hidden group", NEW, async ({ judge, ledger }) => {
   const at = await ground(judge, ledger, { grid: { grid: { type: 2, size: 100 } } });
   const before = await actorIds(judge);
@@ -154,11 +235,13 @@ test("at the party's base the throw offers the base's place and stands the bodie
   await tab(at.sheet, "base");
   const asked = await opens(at.sheet.locator('[data-action="baseSetUp"]'));
   await asked.locator('button[data-action="once"]').click();
-  await expect(at.sheet.locator('[data-action="baseEncounter"]')).toBeVisible();
+  // The Order tab lists the base too.
+  const encounter = at.sheet.locator(':is(section, div)[data-tab="base"] [data-action="baseEncounter"]');
+  await expect(encounter).toBeVisible();
   await walkToken(judge, at.token.uuid, { x: 1700, y: 1700 });
   const before = await actorIds(judge);
   const cards = await cardsHolding(judge, M("title"));
-  const board = await opens(at.sheet.locator('[data-action="baseEncounter"]'), "right");
+  const board = await opens(encounter, "right");
   // A target of one is met on any face.
   await board.locator('[name="target"]').fill("1");
   await board.locator('button[data-action="once"]').click();

@@ -147,5 +147,15 @@
   {"id": "ax1.l1-66-69-r66", "kind": "kind.location", "book": "ax1", "name": "Level 1 66-69 66", "pages": [51], "meta": {"space": "ax1.l1", "parent": "ax1.l1-66-69", "group": "Rooms", "room": "66"}},
   {"id": "ax1.l1-66-69-r67", "kind": "kind.location", "book": "ax1", "name": "Level 1 66-69 67", "pages": [51], "meta": {"space": "ax1.l1", "parent": "ax1.l1-66-69", "group": "Rooms", "room": "67"}},
   {"id": "ax1.l1-66-69-r68", "kind": "kind.location", "book": "ax1", "name": "Level 1 66-69 68", "pages": [51], "meta": {"space": "ax1.l1", "parent": "ax1.l1-66-69", "group": "Rooms", "room": "68"}},
-  {"id": "ax1.l1-66-69-r69", "kind": "kind.location", "book": "ax1", "name": "Level 1 66-69 69", "pages": [51], "meta": {"space": "ax1.l1", "parent": "ax1.l1-66-69", "group": "Rooms", "room": "69"}}
+  {"id": "ax1.l1-66-69-r69", "kind": "kind.location", "book": "ax1", "name": "Level 1 66-69 69", "pages": [51], "meta": {"space": "ax1.l1", "parent": "ax1.l1-66-69", "group": "Rooms", "room": "69"}},
+  {"id": "ax1.fort1-r1", "kind": "kind.location", "book": "ax1", "name": "Fort 1 1", "pages": [9], "meta": {"space": "ax1.fort", "parent": "ax1.fort1", "group": "Rooms", "room": "1"}},
+  {"id": "ax1.fort1-r2", "kind": "kind.location", "book": "ax1", "name": "Fort 1 2", "pages": [9], "meta": {"space": "ax1.fort", "parent": "ax1.fort1", "group": "Rooms", "room": "2"}},
+  {"id": "ax1.fort2-3-r1", "kind": "kind.location", "book": "ax1", "name": "Fort 2-3 1", "pages": [9], "meta": {"space": "ax1.fort", "parent": "ax1.fort2-3", "group": "Rooms", "room": "1"}},
+  {"id": "ax1.fort2-3-r2", "kind": "kind.location", "book": "ax1", "name": "Fort 2-3 2", "pages": [9], "meta": {"space": "ax1.fort", "parent": "ax1.fort2-3", "group": "Rooms", "room": "2"}},
+  {"id": "ax1.fort5-8-r1", "kind": "kind.location", "book": "ax1", "name": "Fort 5-8 1", "pages": [10], "meta": {"space": "ax1.fort", "parent": "ax1.fort5-8", "group": "Rooms", "room": "1"}},
+  {"id": "ax1.fort5-8-r2", "kind": "kind.location", "book": "ax1", "name": "Fort 5-8 2", "pages": [10], "meta": {"space": "ax1.fort", "parent": "ax1.fort5-8", "group": "Rooms", "room": "2"}},
+  {"id": "ax1.fort5-8-r3", "kind": "kind.location", "book": "ax1", "name": "Fort 5-8 3", "pages": [10], "meta": {"space": "ax1.fort", "parent": "ax1.fort5-8", "group": "Rooms", "room": "3"}},
+  {"id": "ax1.fort10-r1", "kind": "kind.location", "book": "ax1", "name": "Fort 10 1", "pages": [11], "meta": {"space": "ax1.fort", "parent": "ax1.fort10", "group": "Rooms", "room": "1"}},
+  {"id": "ax1.fort15-17-r1", "kind": "kind.location", "book": "ax1", "name": "Fort 15-17 1", "pages": [15], "meta": {"space": "ax1.fort", "parent": "ax1.fort15-17", "group": "Rooms", "room": "1"}},
+  {"id": "ax1.fort24-r1", "kind": "kind.location", "book": "ax1", "name": "Fort 24 1", "pages": [25], "meta": {"space": "ax1.fort", "parent": "ax1.fort24", "group": "Rooms", "room": "1"}}
 ]

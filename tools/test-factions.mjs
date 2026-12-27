@@ -759,7 +759,8 @@ standingStep = 0;
   const sit = (/** @type {boolean} */ isGM) => Reflect.set(globalThis.game, "user", { isGM });
   sit(true);
   const view = frontView(faction, drawn);
-  assert.deepEqual([view.leading.uuid, view.people.map(({ uuid }) => uuid)], ["Actor.head", ["Actor.clerk"]], "the leader, then whoever has a title");
+  assert.deepEqual([view.leading.uuid, view.titled.map(({ uuid }) => uuid)], ["Actor.head", ["Actor.clerk"]], "the leader, then whoever has a title");
+  assert.ok(!("people" in view), "the sheet lays the front page over its context, where `people` is the Members page's");
   assert.deepEqual(view.between.map(({ time }) => time), [6, 5, 4, 3, 2], "the newest five rows of the ledger");
   assert.deepEqual(texts(), [covert.text, known.text], "the Judge reads every aim");
   sit(false);
@@ -879,10 +880,24 @@ standingStep = 0;
   await payWages(/** @type {never} */ (faction), { months: 1, gp: null });
   assert.equal(system.syndicate.treasuryGp, null, "a blank treasury is not kept");
   assert.equal(cards.length, 3);
+  for (const post of system.posts) post.wage = null;
+  assert.deepEqual([true, false].map((isGM) => {
+    seat(isGM);
+    const { pay, payLocked } = moneyView(/** @type {never} */ (faction));
+    return [Boolean(pay), payLocked?.held];
+  }), [[true, false], [true, true]], "with no wage to pay the button stays, held for a player and a right click away for the Judge");
   Reflect.set(globalThis, "game", prior);
   Reflect.set(globalThis, "foundry", priorFoundry);
   Reflect.deleteProperty(globalThis, "fromUuidSync");
   Reflect.deleteProperty(globalThis, "ChatMessage");
+}
+
+{
+  const { worldLinks } = await import("../scripts/factions/world-links.mjs");
+  const copies = new Map([["Compendium.a.b.Actor.x", "Actor.x"], ["Compendium.a.b.Actor.s", "Actor.s"]]);
+  const rows = [{ uuid: "Compendium.a.b.Actor.x", note: "n" }, { uuid: "Compendium.a.b.Actor.y", note: "" }];
+  assert.deepEqual(worldLinks({ seatUuid: "Compendium.a.b.Actor.s", holdings: rows, relations: [] }, copies), { "system.seatUuid": "Actor.s", "system.holdings": [{ uuid: "Actor.x", note: "n" }, rows[1]] }, "an organisation names the world's copy of its seat and holding, and keeps what the world lacks");
+  assert.deepEqual(worldLinks({ seatUuid: "Actor.s", holdings: [{ uuid: "Actor.x" }] }, copies), {}, "one that already does is not written");
 }
 
 console.log("test-factions: all checks passed");

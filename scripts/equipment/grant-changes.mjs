@@ -12,8 +12,8 @@
  *   save (all five when the row names none): a save is a target number, so a
  *   bonus lowers it. Every roller reads these targets, the party save
  *   included.
- * - A row with an `attackScope` (`natural` or `thrown`) is read at roll time,
- *   not folded into a field: an `attackThrow` or a `damage` bonus becomes an
+ * - A row with an `attackScope` (`natural`, `thrown`, or `weapon` for the
+ *   item's own attacks alone) is read at roll time, not folded into a field: an `attackThrow` or a `damage` bonus becomes an
  *   `add` on the scope's attack or damage domain, and a `damageQuality` row
  *   becomes the wearer's extraordinary mark for that scope
  *   (`attack-mods.mjs` `scopedRows`, `dealsExtraordinaryDamage`).
@@ -54,10 +54,13 @@ function isPlainBonus(row) {
 /**
  * The domains a scoped row writes, by its `attackScope`: the attack throw, the
  * damage roll and the wearer's extraordinary mark.
+ * @type {Readonly<Record<string, {attack: string, damage: string, mark: string}>>}
  */
 const SCOPED_DOMAINS = Object.freeze({
   natural: { attack: EFFECT_DOMAINS.ATTACK_NATURAL, damage: EFFECT_DOMAINS.DAMAGE_NATURAL, mark: EFFECT_DOMAINS.EXTRAORDINARY_NATURAL },
   thrown: { attack: EFFECT_DOMAINS.ATTACK_THROWN, damage: EFFECT_DOMAINS.DAMAGE_THROWN, mark: EFFECT_DOMAINS.EXTRAORDINARY_THROWN },
+  // A weapon carries its extraordinary mark itself, so its scope has none.
+  weapon: { attack: EFFECT_DOMAINS.ATTACK_WEAPON, damage: EFFECT_DOMAINS.DAMAGE_WEAPON, mark: "" },
 });
 
 /** The change a row with an `attackScope` writes, or null: the row is not one this reads, or states no figure. */
@@ -65,7 +68,7 @@ function scopedChange(row) {
   const domains = SCOPED_DOMAINS[row.attackScope];
   if (!domains) return null;
   if (row.type === "damageQuality") {
-    if (!isWearerRow(row, "damageQuality") || !row.extraordinary) return null;
+    if (!domains.mark || !isWearerRow(row, "damageQuality") || !row.extraordinary) return null;
     return { key: `${EFFECT_PREFIX}${domains.mark}`, type: CHANGE.OVERRIDE, value: "true" };
   }
   if (!isWearerRow(row, "modifier") || (row.target !== "attackThrow" && row.target !== "damage")) return null;

@@ -12,6 +12,7 @@ import { matchesSubject, sumStanding } from "../standing-logic.mjs";
 import { partyName, readFormations } from "../../formation/formation-model.mjs";
 import { DIALOG_CLASSES } from "../../lib/ask.mjs";
 import { signed } from "../../lib/frame-model.mjs";
+import { newestFirst } from "../../lib/ledger-logic.mjs";
 import { escape as esc, makeLoc } from "../../lib/util.mjs";
 import { group, owned, valueClass } from "./standing-tab.mjs";
 
@@ -66,9 +67,9 @@ export function frontView(faction, { leaderUuid, members, standing }) {
   return {
     aims: faction.toObject().system.aims.map((aim, index) => ({ ...aim, index, raised: index > 0 })).filter((aim) => judge || !aim.hidden),
     leading: members.find(({ uuid }) => uuid === leaderUuid) ?? null,
-    people: members.filter(({ uuid, title }) => title && uuid !== leaderUuid),
+    titled: members.filter(({ uuid, title }) => title && uuid !== leaderUuid),
     toward,
-    between: between.toSorted((a, b) => b.time - a.time).slice(0, NEWEST),
+    between: newestFirst(between).slice(0, NEWEST),
   };
 }
 

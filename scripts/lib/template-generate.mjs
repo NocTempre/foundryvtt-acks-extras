@@ -23,6 +23,7 @@ import { namesakeAbility } from "../importer/stats-map.mjs";
 /** @typedef {ReturnType<typeof resolveActor>} Resolved */
 /** @typedef {ReturnType<typeof rollMenu>["picks"]} MenuPicks */
 /** @typedef {{resolved: Resolved, template: Actor.Stored, type: string, choices: Choices, menuPicks: MenuPicks}} GenerateContext the resolved hook's own payload */
+/** @typedef {(made: Actor.CreateData) => Promise<Actor.Stored | null | undefined>} WriteCreature */
 /** @typedef {(ctx: GenerateContext) => Promise<void> | void} GenerateRead */
 
 /**
@@ -267,17 +268,16 @@ function rollHitPoints(resolved, log) {
 }
 
 /**
- * The data the generated actor is created from: the resolved payload, filed in the generated folder, with its provenance flag.
+ * The data the generated actor is created from: the resolved payload, with its provenance flag.
  * @param {{resolved: Resolved, template: Actor.Stored, type: Actor.SubType, choices: Choices, log: LogEntry[], menuPicks: MenuPicks, prototypeToken: Patch}} parts
- * @returns {Promise<Actor.CreateData>}
+ * @returns {Actor.CreateData}
  */
-async function creationData({ resolved, template, type, choices, log, menuPicks, prototypeToken }) {
+function creationData({ resolved, template, type, choices, log, menuPicks, prototypeToken }) {
   const own = getPath(resolved.flags, MODULE_ID);
   const templateRef = cookbookId(template);
   return {
     name: resolved.name || template.name,
     type,
-    folder: (await generatedFolder())?.id ?? null,
     ...(resolved.art ? { img: resolved.art } : {}),
     ...(Object.keys(prototypeToken).length ? { prototypeToken } : {}),
     system: resolved.system,
@@ -300,16 +300,17 @@ async function creationData({ resolved, template, type, choices, log, menuPicks,
 }
 
 /**
- * Build one concrete actor from a template, in the generated folder.
+ * Build one concrete actor from a template, in the generated folder or where `write` puts it.
  *
  * @param {Actor.Stored} template
  * @param {object} [opts]
  * @param {Record<string, string | string[] | null | undefined>} [opts.pins] the Judge's choice per axis key; an axis left out is rolled
  * @param {Actor.Stored | null} [opts.base] an actor that seeds generation, the template's patches on top
  * @param {string[]} [opts.noRoll] axis keys that stay unchosen rather than roll where no pin, derive or default settles them
+ * @param {WriteCreature | undefined} [opts.write] creates the actor from its data; the caller files it
  * @returns {Promise<Actor.Stored | null>} null when core refused the create
  */
-export async function generateFromTemplate(template, { pins = {}, base = null, noRoll = [] } = {}) {
+export async function generateFromTemplate(template, { pins = {}, base = null, noRoll = [], write } = {}) {
   const sys = systemOf(template);
   const { choices, log } = chooseAxes(sys, { pinned: pins, baseValues: baseValuesOf(base), bandOf: registryBands(), carryOf: registryCarry(), noRoll });
   const resolved = resolveActor(sys, choices, { baseName: base?.name ?? "", templateName: template.name });
@@ -334,6 +335,7 @@ export async function generateFromTemplate(template, { pins = {}, base = null, n
   await generateReady(hook);
   Hooks.callAll(TEMPLATE_HOOKS.RESOLVED, hook);
   if (!isActorType(type)) return null;
-  const created = await Actor.create(await creationData({ resolved, template, type, choices, log, menuPicks, prototypeToken }));
+  const data = creationData({ resolved, template, type, choices, log, menuPicks, prototypeToken });
+  const created = await (write ? write(data) : Actor.create({ ...data, folder: (await generatedFolder())?.id ?? null }));
   return created ?? null;
 }

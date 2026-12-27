@@ -1,0 +1,18 @@
+{{!-- Whether the creature casts spells, and as whom. Every field submits on change. --}}
+<div class="acks-extras-frame__stack">
+  <div class="acks-extras-monster__facts">
+    <label class="acks-extras-monster__cb"><input type="checkbox" name="system.spells.enabled" {{#if system.spells.enabled}}checked{{/if}}> {{localize "ACKS.Spellcaster"}}</label>
+    <label class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.casterClass"}}</span>
+      <input class="acks-input acks-extras-frame__fact-input is-words" type="text" name="{{x}}.spellcasting.class" value="{{extras.spellcasting.class}}">
+    </label>
+    <label class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.casterLevel"}}</span>
+      <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{x}}.spellcasting.level" value="{{extras.spellcasting.level}}">
+    </label>
+    <label class="acks-extras-frame__fact" data-tooltip="ACKS-MONSTERS.hint.spellItems">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.note"}}</span>
+      <input class="acks-input acks-extras-frame__fact-input is-words" type="text" name="{{x}}.spellcasting.note" value="{{extras.spellcasting.note}}" placeholder="{{localize 'ACKS-MONSTERS.hint.spellcasting'}}">
+    </label>
+  </div>
+</div>

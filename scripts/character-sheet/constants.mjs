@@ -28,7 +28,7 @@ export const TRAINING_VIEW_FLAG = "trainingView";
 export const BAND_CLASS_FLAG = "bandClass";
 
 /** The tab keys, in the one order they ever appear. */
-export const TAB_ORDER = Object.freeze(["rolls", "abilities", "equipment", "stats", "class", "magic", "magic2", "magic3", "casting", "spellbook", "trade", "service", "followers", "notes", "effects"]);
+export const TAB_ORDER = Object.freeze(["rolls", "abilities", "equipment", "purse", "stats", "targets", "training", "class", "magic", "magic2", "magic3", "casting", "spellbook", "trade", "service", "followers", "notes", "disguise", "effects"]);
 
 /** The tabs that show one of a caster's lists each, in the class's order; the last also shows any list past it. */
 export const LIST_TABS = Object.freeze(["magic", "magic2", "magic3"]);
@@ -75,7 +75,7 @@ export const RAIL_CONDITIONS = Object.freeze({
 export const LIGHT_ICONS = Object.freeze({
   dark: "fa-solid fa-moon",
   day: "fa-solid fa-sun",
-  blind: "fa-solid fa-eye-slash",
+  blind: "fa-solid fa-eye-low-vision",
   torch: "fa-solid fa-fire-flame-curved",
   lantern: "fa-solid fa-fire-flame-simple acks-extras-gi--old-lantern",
   candle: "fa-solid fa-fire-flame-simple",

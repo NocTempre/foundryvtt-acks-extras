@@ -23,7 +23,7 @@ import { ruleSets } from "../lib/rules/rule-set.mjs";
 import * as services from "../lib/services.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { askBoard, asksBoard, rollAction } from "../lib/throw-dialog.mjs";
-import { actorFolder, docOf, elementOf, escape as esc, makeLoc, numOrNull } from "../lib/util.mjs";
+import { actorFolder, elementOf, escape as esc, makeLoc, numOrNull, wholeDoc } from "../lib/util.mjs";
 
 /** @typedef {import("./month.mjs").DomainActor} DomainActor */
 /** @typedef {import("./court-logic.mjs").Seat} Seat */
@@ -158,7 +158,7 @@ function openedOn(domain, row, court) {
  */
 async function hold(domain, event = null) {
   if (!game.user.isGM) return false;
-  const ruler = /** @type {Actor.Stored | null} */ (docOf(domain.system.rulerUuid));
+  const ruler = /** @type {Actor.Stored | null} */ (wholeDoc(domain.system.rulerUuid));
   const row = rulerAt(rulerRows(), ruler ? classLevel(ruler) : 0);
   await monthSet.load();
   const court = courtOf(courtRows(), row?.title ?? "");
@@ -199,7 +199,7 @@ async function makeCourt({ domain, seats }) {
   if (!maker || !domain || !game.user.isGM) return false;
   const name = loc("folder", { name: domain.name });
   const folder = (await actorFolder(name))?.id ?? null;
-  const ruler = /** @type {{system: {details?: {alignment?: string}}} | null} */ (docOf(domain.system.rulerUuid));
+  const ruler = /** @type {{system: {details?: {alignment?: string}}} | null} */ (wholeDoc(domain.system.rulerUuid));
   const alignment = ruler?.system.details?.alignment ?? "";
   /** @type {RollCardRow[]} */
   const rows = [];
@@ -222,7 +222,7 @@ async function pressMake(button) {
   const key = `court.${domain}`;
   if (!beginBusy(key, button, { limit: BUSY_LONG_MS })) return false;
   try {
-    return await makeCourt({ domain: /** @type {DomainActor | null} */ (docOf(domain)), seats: unpackSeats(seats) });
+    return await makeCourt({ domain: /** @type {DomainActor | null} */ (wholeDoc(domain)), seats: unpackSeats(seats) });
   } finally {
     endBusy(key);
   }

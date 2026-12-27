@@ -229,6 +229,7 @@
   },
   {
     "id": "le.lair13",
+    "things": [{"kind": "floor", "holds": [{"good": [662, 666], "at": [660, 661], "cost": {"gp": [668, 671]}}]}, {"kind": "fixture", "name": [89, 93], "holds": [{"good": [472, 477], "at": [609, 613]}]}],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 13",

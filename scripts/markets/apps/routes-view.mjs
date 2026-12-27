@@ -17,12 +17,12 @@ import { beliefsFor } from "../rules/reports.mjs";
 import { marketKnownTo } from "../engine/known-market.mjs";
 import { demandFor, demandSharesOf, goodsFor, merchandiseCatalog, merchandiseFor } from "../engine/merchandise.mjs";
 import { partyMembers, partyOf } from "../engine/parties.mjs";
-import { drawable, layRoutes, layWays, pairKey, sceneFor, steadyRoutes, undrawn } from "../engine/route-map.mjs";
+import { drawable, layRoutes, layWays, pairKey, sceneFor, steadyRoutes, strandedRoutes, undrawn } from "../engine/route-map.mjs";
 import { trafficOn } from "../engine/route-traffic.mjs";
 import { mapsOf, straightWay } from "../engine/route-ways.mjs";
 import { mayRoute, routeItems, routeLimit, routeWorth } from "../engine/steady-routes.mjs";
 import { allReports, plainReport } from "../engine/trade-objects.mjs";
-import { markets, overRange, reachOf, routesJoining, tradeRoutes, workedShifts } from "../engine/trade-routes.mjs";
+import { classRank, hasDemand, markets, openMarkets, overRange, reachOf, routesJoining, tradeRoutes, workedShifts } from "../engine/trade-routes.mjs";
 import { markOf, routePane } from "./route-pane.mjs";
 
 /**
@@ -54,13 +54,16 @@ export const marketAt = (uuid) => markets().find((place) => place.uuid === uuid)
 const knows = (place, { trader, judge }) => judge || Boolean(trader && marketKnownTo(/** @type {never} */ (place), /** @type {never} */ (trader)));
 
 /** @type {(seat: Seat) => Place[]} the markets this seat may pick, by name */
-export const marketsFor = (seat) => markets().filter((place) => knows(place, seat)).sort((a, b) => a.name.localeCompare(b.name));
+export const marketsFor = (seat) => openMarkets().filter((place) => knows(place, seat)).sort((a, b) => a.name.localeCompare(b.name));
 
-/** @type {(seat: Seat) => Route[]} the market routes this seat may see, both ends known */
-export const routesFor = (seat) => tradeRoutes().filter(({ owner, other }) => [owner, other].every((place) => place && knows(place, seat)));
+/** @type {(seat: Seat) => Route[]} the market routes this seat may see: both ends known, or for the Judge one whose other market is gone */
+export const routesFor = (seat) => tradeRoutes().filter(({ owner, other }) => [owner, other].every((place) => (place ? knows(place, seat) : seat.judge)));
+
+/** @type {(route: {trader: Trader}, seat: Seat) => boolean} */
+const runBy = ({ trader }, seat) => seat.judge || trader.uuid === seat.trader?.uuid;
 
 /** @type {(seat: Seat) => Steady[]} */
-export const steadiesFor = ({ trader, judge }) => steadyRoutes().filter((route) => judge || route.trader.uuid === trader?.uuid);
+export const steadiesFor = (seat) => steadyRoutes().filter((route) => runBy(route, seat));
 
 /** @type {(seat: Seat) => ReturnType<typeof drawable>} the routes as a seat's map draws them: only the Judge is told which is out of range */
 const drawnFor = (seat) => drawable(routesFor(seat)).map((route) => (seat.judge ? route : { ...route, far: false, kept: false }));
@@ -85,14 +88,15 @@ function pictureSeen(scene, { judge }) {
  * The map of the routes there are, framed on the picked one.
  * @param {Seat} seat
  * @param {string} picked
+ * @param {import("./route-pane.mjs").TripLayer | null} [trip] the caravans of the picked route
  */
-export function routesMap(seat, picked) {
+export function routesMap(seat, picked, trip = null) {
   const [routes, steadies] = [routesFor(seat), steadiesFor(seat)];
   const ends = routes.flatMap(({ id, owner, other }) => (id === picked && other ? [/** @type {[Place, Place]} */ ([owner, other])] : []))[0] ?? steadies.find(({ key }) => key === picked)?.ends ?? null;
   const scene = sceneFor(ends);
   if (!scene) return null;
   const laid = layRoutes(scene, { routes: drawnFor(seat), steadies, picked, known: (place) => knows(place, seat) });
-  return routePane(scene, laid, { framed: laid.lines.filter((line) => line.picked).flatMap(({ points }) => points), seen: pictureSeen(scene, seat) });
+  return routePane(scene, laid, { framed: laid.lines.filter((line) => line.picked).flatMap(({ points }) => points), seen: pictureSeen(scene, seat), trip });
 }
 
 /** @type {(route: Pick<Route, "kept" | "over" | "state">) => string} the mark at the end of a route's row, in words */
@@ -121,9 +125,10 @@ export function allPage(seat, picked) {
   return {
     routes: routes.map((route) => ({
       key: route.id, on: route.id === picked, name: route.other ? between([route.owner, route.other]) : route.owner.name, mark: markOf({ water: route.water, drawn: !undrawn(route), far: seat.judge && route.state === "far" }),
-      way: loc(undrawn(route) ? "legend.none" : waterWord(route)), miles: loc("miles", { miles: route.miles }), kept: route.kept && route.over !== null, warn: seat.judge ? standing(route) : "",
+      way: loc(undrawn(route) ? "legend.none" : waterWord(route)), miles: milesOf(route.miles), kept: route.kept && route.over !== null, warn: seat.judge ? standing(route) : "",
     })),
     steadies: [...steadyRows.values()].map((row) => ({ ...row, names: row.people.map(({ name }) => name).join(", ") })),
+    stranded: strandedRoutes().filter((route) => runBy(route, seat)).map(({ key, item, trader }) => ({ key, name: item.name, who: trader.name, img: trader.img, on: key === picked })),
     none: !routes.length && !steadies.length,
   };
 }
@@ -174,7 +179,7 @@ export const routeRanges = (route) => [route.owner, route.other].flatMap((place)
  * @param {Choice} choice
  */
 async function demandAfter({ parts }) {
-  const fresh = parts.filter((part) => !part.held && part.miles > 0 && part.ends.every((place) => place.system.market?.goods?.demand?.length));
+  const fresh = parts.filter((part) => !part.held && part.miles > 0 && part.ends.every(hasDemand));
   if (!fresh.length) return { count: 0, unset: true };
   const [before, after] = [await workedShifts(), await workedShifts(fresh.map(({ ends, miles }, at) => ({ id: `new-${at}`, ends, miles })))];
   if (!before || !after) return null;
@@ -240,19 +245,22 @@ function addKey(picked) {
 /** @type {(route: {water: boolean}) => string} */
 const waterWord = ({ water }) => (water ? "water" : "road");
 
+/** @type {(miles: number) => string} a route's miles in words, a dash while nothing gives them */
+const milesOf = (miles) => (miles > 0 ? loc("miles", { miles }) : DASH);
+
 /** What heads the pages of one route. */
 export function routeHead(/** @type {Route} */ route, /** @type {boolean} */ judge) {
   const { owner, other, water, miles, typed, kept, over, state } = route;
   return {
     judge, icon: water ? "fa-water" : "fa-road", way: loc(water ? "byWater" : "byRoad"), ends: [owner, other].flatMap((place) => (place ? [{ name: place.name, uuid: place.uuid }] : [])),
-    miles, milesText: loc("miles", { miles }), typed, kept: judge && kept, warn: judge ? standing(route) : "", undrawn: judge && undrawn(route), canKeep: judge && !kept && (over !== null || state === "unread"),
+    miles: miles || "", typed, kept: judge && kept, warn: judge ? standing(route) : "", undrawn: judge && undrawn(route), canKeep: judge && !kept && (over !== null || state === "unread"),
   };
 }
 
 /** @type {(route: Route, at: string) => {subject: Place, mate: Place} | null} the market whose demand is read and the one it trades with: the smaller first, since it moves */
 function sides({ owner, other }, at) {
   if (!other) return null;
-  const small = (owner.system.marketClass ?? 0) > (other.system.marketClass ?? 0) ? owner : other;
+  const small = classRank(owner) > classRank(other) ? owner : other;
   const subject = [owner, other].find(({ uuid }) => uuid === at) ?? small;
   return { subject, mate: subject === owner ? other : owner };
 }
@@ -263,6 +271,9 @@ function paged(rows, first) {
   const to = Math.min(rows.length, from + DEMAND_ROWS);
   return { rows: rows.slice(from, to), pager: rows.length > DEMAND_ROWS ? { text: loc("pager", { from: from + 1, to, all: rows.length }), back: from - DEMAND_ROWS, on: from + DEMAND_ROWS, first: from === 0, last: to === rows.length } : null };
 }
+
+/** @type {(goods: object, key: string) => string} where a good stands at a market, a dash where nothing gives it a figure */
+const figureAt = (goods, key) => (ownDemand(goods, key) === null && demandSource(goods, key) !== "override" ? DASH : signed(demandFor(goods, key)));
 
 /** @type {(pinned: boolean, elsewhere: number) => string} what else a good's figure holds, in words */
 function demandTip(pinned, elsewhere) {
@@ -278,7 +289,7 @@ function demandTip(pinned, elsewhere) {
  */
 export function demandPage(route, seat, { at, first }) {
   const side = sides(route, at);
-  if (!side) return { head: routeHead(route, seat.judge), sides: [], rows: [] };
+  if (!side) return { head: routeHead(route, seat.judge), gone: true };
   const { subject, mate } = side;
   const page = {
     head: routeHead(route, seat.judge), subject: subject.name, mate: mate.name, uuid: subject.uuid,
@@ -293,8 +304,8 @@ export function demandPage(route, seat, { at, first }) {
     const pinned = demandSource(goods, key) === "override";
     const elsewhere = demandShift(goods, key) - (row && !row.off ? row.byHand ?? row.modifier : 0);
     return {
-      key, label, glyph: goodGlyph(key), mate: signed(demandFor(theirs, key)), own: ownDemand(goods, key) ?? "", shift: row ? row.byHand ?? row.modifier : 0, byHand: row !== undefined && row.byHand !== null, pinned,
-      now: signed(demandFor(goods, key)), elsewhere: !pinned && elsewhere !== 0, tip: demandTip(pinned, elsewhere),
+      key, label, glyph: goodGlyph(key), mate: figureAt(theirs, key), own: ownDemand(goods, key) ?? "", shift: row ? row.byHand ?? row.modifier : 0, byHand: row !== undefined && row.byHand !== null, pinned,
+      now: figureAt(goods, key), elsewhere: !pinned && elsewhere !== 0, tip: demandTip(pinned, elsewhere),
     };
   }).sort((a, b) => a.label.localeCompare(b.label));
   return { ...page, judge: true, title: loc("tab.demand"), cite: citeOf("demand", "tradeRouteProse"), ...paged(rows, first) };
@@ -398,8 +409,12 @@ const NO_TERMS = Object.freeze({ traderLine: "", limit: { value: "", byHand: fal
 /** @type {(ends: (Place | null)[], trader: Trader) => string[]} the markets the trader has not been in, a warning each */
 const unvisited = (ends, trader) => ends.flatMap((place) => (place && !marketKnownTo(/** @type {never} */ (place), /** @type {never} */ (trader)) ? [loc("notVisited", { name: trader.name, market: place.name })] : []));
 
-/** @type {(ends: [Place, Place], trader: Trader | null, but: string) => Steady | undefined} the route the trader already holds between two markets */
-const twinOf = (ends, trader, but) => steadyRoutes().find((route) => route.trader.uuid === trader?.uuid && route.key !== but && pairKey(route.ends) === pairKey(ends));
+/**
+ * The route the trader already holds between two markets, unless this one deals in another good at each of them (RR 41).
+ * @type {(ends: [Place, Place], trader: Trader | null, draft: SteadyDraft) => Steady | undefined}
+ */
+const twinOf = (ends, trader, { key, markets: at, goods }) => steadyRoutes().find(({ key: held, trader: { uuid }, ends: joined, item: { system } }) => uuid === trader?.uuid && held !== key && pairKey(joined) === pairKey(ends)
+  && at.some((market, end) => !goods[end] || goods[end] === system.goods[system.markets.indexOf(market)]));
 
 /** @type {(saved: boolean, warned: boolean) => string} the words on the page's main button */
 function setWords(saved, warned) {
@@ -416,7 +431,7 @@ export function steadyPage(seat, draft) {
   const trader = /** @type {Trader | null} */ (/** @type {unknown} */ (actorOfUuid(draft.trader)));
   const ends = draft.markets.map(marketAt);
   const pair = ends[0] && ends[1] && ends[0] !== ends[1] ? /** @type {[Place, Place]} */ (ends) : null;
-  const twin = pair ? twinOf(pair, trader, draft.key) : null;
+  const twin = pair ? twinOf(pair, trader, draft) : null;
   const typed = { impact: { value: draft.impact ?? "", byHand: draft.impact !== null }, steps: { value: draft.priceSteps ?? "", byHand: draft.priceSteps !== null } };
   const terms = /** @type {typeof NO_TERMS} */ (trader ? steadyTerms(seat, trader, draft) : { ...NO_TERMS, ...typed });
   const others = pair && seat.judge ? sharers(pair, draft.key).filter((route) => route.trader.uuid !== trader?.uuid) : [];
@@ -432,7 +447,7 @@ export function steadyPage(seat, draft) {
 /** @type {(uuid: string, good: string, ends: string[], judge: boolean) => string} what is known of a picked good at each market */
 export const goodLine = (uuid, good, ends, judge) => (judge && good && uuid ? loc("demandLine", { figures: ends.flatMap((at) => {
   const place = marketAt(at);
-  return place ? [loc("demandAt", { dm: signed(demandFor(place.system.market?.goods ?? {}, good)), market: place.name })] : [];
+  return place ? [loc("demandAt", { dm: figureAt(place.system.market?.goods ?? {}, good), market: place.name })] : [];
 }).join(", ") }) : "");
 
 /** The module's id, for the window's own templates. */

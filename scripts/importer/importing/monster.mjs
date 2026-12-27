@@ -30,11 +30,12 @@ import { diceOfLine, ratingOfLine, statScalars, statExtras, statBlockScalars, te
 import * as templateRecords from "../transforms/template-records.mjs";
 import * as monsterRecords from "../transforms/monster-records.mjs";
 import { pressEntry, pressEntryPicture } from "../entry-press.mjs";
-import { combatOfRun } from "../../lib/movement-scales.mjs";
+import { TRAVEL_DOC, combatOfRun } from "../../lib/movement-scales.mjs";
 import { deriveLeader, importedLeaderProcedure } from "../../monsters/leader-derive.mjs";
 import { kitPresets, unionKitAxis } from "../kit-presets.mjs";
 import { placedValue, saysNone, valueOf } from "../placed-values.mjs";
 import { leadersOf } from "../transforms/leader-figures.mjs";
+import { hitDiceSpells } from "../transforms/hit-dice-casters.mjs";
 import { attachRecipe, encounterRecipe, groupPartsOf, recipeReadStamp, memberVariant } from "../ecology-recipe.mjs";
 import { importedKits } from "../../monsters/kits.mjs";
 import { importedOrganisation, ORGANISATION_AXES } from "../../monsters/organisation.mjs";
@@ -68,8 +69,7 @@ import { notice } from "../notice.mjs";
 /**
  * A size key's prototype token footprint in grid squares, `{width, height}`,
  * read from the imported frontage table; null where the world holds none for
- * the key, which leaves Foundry's default token size alone. `largeHugeGigantic`
- * names a range and has no cell.
+ * the key, which leaves Foundry's default token size alone. `largeHugeGigantic` names a range and has no cell.
  */
 const tokenSize = (key) => {
   const squares = sizeSquares(key);
@@ -228,7 +228,7 @@ export function bindMonster(node) {
   parts.effects.push(...strikes);
 
   // What the prose says the creature casts rides as the imported spells themselves.
-  const cast = bindMonsterSpells(f.description ?? []);
+  const cast = hitDiceSpells(node) ?? bindMonsterSpells(f.description ?? []);
   if (cast.spells) system.spells = cast.spells;
   items.push(...cast.items);
 
@@ -304,13 +304,11 @@ function recipeOf(node, id, cite, encounter, variant = null) {
 }
 
 /**
- * Resolves once the spells of every open Item compendium, the class documents
- * and the monsters document are loaded: what a stat block names, the class it
- * casts as and the prototype token's size are resolved against them
- * synchronously. Each call loads only what a shelf has let go, so a long import
- * reads them again after an eviction.
+ * Resolves once the spells of every open Item compendium, the class documents and the tables of monsters, growth and
+ * running are loaded: what a stat block names, its class, its token's size and its young's and winged forms' speeds
+ * are read against them synchronously. Each call loads only what a shelf has let go, as after an eviction.
  */
-export const warmCasterReads = () => Promise.all([warmSpellPacks(), classDocuments(), ensure("monsters")]).catch(() => null);
+export const warmCasterReads = () => Promise.all([warmSpellPacks(), classDocuments(), ...["monsters", "creatures", TRAVEL_DOC].map((doc) => ensure(doc))]).catch(() => null);
 
 /* -------------------------------------------- */
 /*  Template binding (kind.monsterTemplate)     */
@@ -1102,6 +1100,7 @@ export async function importTemplate(bookId, id, folderId) {
     notifyFault("warn", notice("pageMismatch", { name: found.entry.name }));
     return null;
   }
+  await warmCasterReads();
   const spec = found.entry.template ?? {};
   const cite = found.entry.cite;
   const gridRows = (name) => node.fields.grids?.[name]?.rows ?? [];

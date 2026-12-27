@@ -4,7 +4,8 @@
  * A reader that proves its stated positions against the page and finds one blank leaves the
  * part blank (never filled from the printed word) and calls `noteBlank`. The note is one
  * `console.debug` line per entry and part, so the console at its verbose level names
- * them, and nothing is written at warning level. Inside an open tally the entry is also
+ * them, and nothing is written at warning level (an NPC's proficiency the library lacks is told apart, by
+ * `noteUnfound`). Inside an open tally the entry is also
  * counted, once however many parts or passes note it, and the run's one notice
  * (`ACKS-IMPORTER.ui.blankReads`, raised by `noticingOwed` in `importing/read.mjs`) says how
  * many entries were counted. With no tally open, as when the compile loads a transform in
@@ -15,8 +16,8 @@
 import { MODULE_ID } from "./constants.mjs";
 
 /**
- * The open tally: the entry ids noted, the `id + detail` lines already written and the ids lost; null when none is open.
- * @type {{ids: Set<string>, lines: Set<string>, lost: Set<string>} | null}
+ * The open tally: the entry ids noted, the `id + detail` lines already written, the ids lost and the ids short of a proficiency; null when none is open.
+ * @type {{ids: Set<string>, lines: Set<string>, lost: Set<string>, unfound: Set<string>} | null}
  */
 let tally = null;
 
@@ -55,9 +56,32 @@ export function noteLost(id) {
  */
 export const lostEntries = () => [...(tally?.lost ?? new Set())];
 
+/** @type {(ids: string[]) => void} Warn once on the console of the people in want of a proficiency, by id. */
+export const warnUnfound = (ids) => {
+  console.warn(`${MODULE_ID} | ${ids.length} imported with a proficiency the library does not hold: ${ids.join(", ")}`);
+};
+
+/**
+ * Note that the person `id` prints proficiencies the library does not hold: the names in the console's log, and one
+ * warning a run for everybody (`warnUnfound`), at once outside an open tally.
+ * @param {string} id the entry's cookbook id
+ * @param {string[]} names the proficiencies as printed
+ */
+export function noteUnfound(id, names) {
+  console.info(`${MODULE_ID} | ${id}: unresolved proficiencies ${names.join(", ")}`);
+  if (tally) tally.unfound.add(id);
+  else warnUnfound([id]);
+}
+
+/**
+ * The people noted in want of a proficiency in the open tally, read before `takeBlanks` closes it.
+ * @returns {string[]}
+ */
+export const unfoundIn = () => [...(tally?.unfound ?? [])];
+
 /** Open a tally; one already open stands, so nested runs count into the outermost. */
 export function startBlanks() {
-  if (!depth++) tally = { ids: new Set(), lines: new Set(), lost: new Set() };
+  if (!depth++) tally = { ids: new Set(), lines: new Set(), lost: new Set(), unfound: new Set() };
 }
 
 /**

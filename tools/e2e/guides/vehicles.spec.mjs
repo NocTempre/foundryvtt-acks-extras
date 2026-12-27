@@ -44,6 +44,7 @@ test("Fill her stations", { annotation: { type: "replaces", description: "guide:
   await walkGuide(judge, "vehicles", "stations-and-loading-it");
   await stored(judge, uuid, "system.cargo.passengers").toBe(2);
   await stored(judge, uuid, "system.crew.roles.0.required").toBe(4);
+  await stored(judge, uuid, "system.crew.roles.0.label").toBe("Rower");
 });
 
 test("Fill and empty the hold", { annotation: { type: "replaces", description: "guide:vehicles#the-hold" } }, async ({ judge, ledger }) => {

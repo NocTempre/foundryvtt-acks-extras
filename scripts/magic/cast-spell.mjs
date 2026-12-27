@@ -45,7 +45,7 @@
  */
 import { proportionalHeal } from "./proportional-heal.mjs";
 import { MODULE_ID, FLAG_SPELL, SPELL_TYPE } from "./constants.mjs";
-import { rowsOf, rowsForMode, rowNeedsThrow, savedAfterThrow, throwLeader, hasReversedRows, spellSaves, saveGoverns, keyedRows, effectRowsOf, pickGroups, aimedAtSelf, resistedDamage, rowsOfMode, damageBlank, optionTokenOf, resolvesAtCast, awaitsFail, isRecurring, castersTurnRecurs, recurringRows, castAt, flattenAt, rowAt, readsInvocation, CAST_MODES } from "./cast-rows.mjs";
+import { rowsOf, rowsForMode, rowNeedsThrow, savedAfterThrow, throwLeader, hasReversedRows, spellSaves, saveGoverns, keyedRows, effectRowsOf, pickGroups, aimedAtSelf, resistedDamage, rowsOfMode, damageBlank, optionTokenOf, resolvesAtCast, awaitsFail, isRecurring, castersTurnRecurs, recurringRows, castAt, flattenAt, rowAt, readsInvocation, selfAnchors, CAST_MODES } from "./cast-rows.mjs";
 import { casterLevel, levelNeeded, invocationLevel, invocationFigure, invocationOffered } from "./cast-level.mjs";
 import { askAmount, withAdded } from "./cast-amount.mjs";
 import { askEnds } from "./cast-dispel.mjs";
@@ -60,12 +60,12 @@ import { roundsCount, roundsFormulaOf } from "./cast-life.mjs";
 import { castMoment, declarationOf, MOMENT } from "./cast-moment.mjs";
 import { heldFight } from "./cast-fight.mjs";
 import { declaredFightOf } from "./declared-fight.mjs";
-import { procedureFor, procedureView, procedureStores, procedureVerdicts, procedureTime, runPerform, runRevert, spellProcedureKind, withoutMissing, BUCKETS_KEY } from "./cast-procedure.mjs";
+import { procedureFor, procedureView, procedureStores, procedureVerdicts, procedureTime, runPerform, runRevert, spellProcedureKind, proceduresReady, withoutMissing, BUCKETS_KEY } from "./cast-procedure.mjs";
 import { heldRecordData, endCasterHeld } from "./cast-held.mjs";
 import { liveDeclare, answerFromPending, ANSWER_FIELDS } from "./cast-declare.mjs";
 import { spellEffectData, spellEffectOf, newCastId } from "./spell-effect.mjs";
 import { describeSpellEffect } from "./describe.mjs";
-import { requestApply, requestUndo, requestWrite, WRITE_OPS, registerCastRelay, entryId } from "./cast-apply.mjs";
+import { requestApply, requestUndo, requestWrite, WRITE_OPS, registerCastRelay, entryId, conditionRecords } from "./cast-apply.mjs";
 import { cardOf, postCastCard, updateEntry, addTargets, newTargetKey, registerCastCardHooks, setRowTotal, CARD_ACTIONS, canPressCard, canWriteCard, markReverted } from "./cast-card.mjs";
 import { isModRow, modParts, needsBearer, dryYields, modifierFigure, ownSaveRows, spellSaveParts, saveModifierOf, ROW_ON } from "./cast-mods.mjs";
 import { modResisted } from "./cast-spared.mjs";
@@ -75,7 +75,7 @@ import { withOnlyTarget } from "../lib/one-target.mjs";
 import { OFF_SCENE, waitingInstances, instancesState, throwInstances, splitFor, pendingRequests, requestOf } from "./cast-throw.mjs";
 import { areaExtent } from "./cast-area.mjs";
 import { placeOf, kindOf, rowOpens, rowResisted, livesKind, entryOf, pickWeapon, takesTargets, stepOf, lightRowsOnCaster, rollsDispel, writesRecipientRecord } from "./cast-kinds.mjs";
-import { hdOf, targetGate, noSaveResist } from "./cast-gates.mjs";
+import { castGate, hdOf, targetGate, noSaveResist } from "./cast-gates.mjs";
 import { isSummonSpell, resolveSummonRef } from "./summon-spell.mjs";
 import { summonRowsOf, summonRowsAt, summonCeiling, summonOffer, summonRoll, judgeSummon, summonIsConjuration } from "./cast-summon.mjs";
 import { SEAL_ROW_TYPE } from "./cast-seal.mjs";
@@ -140,11 +140,14 @@ const castsAsSpell = (/** @type {import("./item-power.mjs").ItemPower} */ { acti
 /** The form an answer names where the cast offers it, else the first offered. */
 const formOffered = (/** @type {CastForm[]} */ forms, /** @type {unknown} */ named) => forms.find((form) => form === named) ?? forms[0] ?? CAST_MODES.normal;
 
+/** The forms the caster knows, as a cast's world reads them (`formsKnown`). */
+const formsIn = (/** @type {unknown} */ world) => /** @type {{forms?: CastForm[]|null}} */ (world).forms ?? null;
+
 /** The forms of a spell a cast offers, the one it opens on first; an ability casts its own form alone. */
-function formsOf(/** @type {object[]} */ rows, /** @type {import("./item-power.mjs").ItemPower|null} */ power) {
+function formsOf(/** @type {object[]} */ rows, /** @type {import("./item-power.mjs").ItemPower|null} */ power, /** @type {unknown} */ world) {
   if (!hasReversedRows(rows)) return [CAST_MODES.normal];
   if (power?.ability) return [power.mode];
-  return power?.mode === CAST_MODES.reversed ? [CAST_MODES.reversed, CAST_MODES.normal] : [CAST_MODES.normal, CAST_MODES.reversed];
+  return (power?.mode ?? formsIn(world)?.[0]) === CAST_MODES.reversed ? [CAST_MODES.reversed, CAST_MODES.normal] : [CAST_MODES.normal, CAST_MODES.reversed];
 }
 
 /**
@@ -172,7 +175,7 @@ const gearIn = (/** @type {unknown} */ read) => /** @type {{gear?: import("./cas
  */
 function slotless(read, power) {
   const world = /** @type {{offList?: boolean}} */ (read);
-  const free = { ...world, capacity: null, offList: power?.list === true && world.offList === true, bookOnly: false, cap: null, tradition: null };
+  const free = { ...world, capacity: null, offList: power?.list === true && world.offList === true, bookOnly: false, cap: null, tradition: null, forms: null };
   return power && castsAsSpell(power) ? free : { ...free, combat: null, combatant: null, declarations: [], prepareSpell: false };
 }
 
@@ -198,6 +201,19 @@ export function castSpellClaims(item, lookups = worldLookups(), classFor = null,
   return rowsOf(item, lookups).rows.length > 0;
 }
 
+/**
+ * Whether the window takes a spell with nothing to apply all the same: a press for the board opens it for any spell the
+ * seat owns, and figures saved there are read by each later click. A summoning the window does not make stays declined.
+ * @param {Item} item
+ * @param {{event?: Event} | undefined} options
+ * @param {unknown} user
+ * @returns {boolean}
+ */
+function boardClaims(item, options, user) {
+  if (item.type !== SPELL_TYPE || item.parent?.isOwner !== true || summoning(item)) return false;
+  return Boolean(savedEntry(item, CAST_EDIT)) || (asksBoard(options?.event) && mayEditThrows(user));
+}
+
 /** The class wait the classes feature injected through `registerCastSpell`, for a run that has no claimant's wait behind it (`castFromProject`, a hand call). */
 let classReader = null;
 
@@ -216,9 +232,9 @@ async function waitFor(wait) {
 /**
  * Resolves once what the cast reads synchronously is held: the spell's library
  * twin (its rows, summon rows and casting time), the caster's bound class, the
- * classes and races a character's kinds read (`racesReady`), and the creature a
- * summon row names by its importer id. The twin loads first, since the summon
- * rows may be its own. A wait that fails is reported and does not stop the cast.
+ * tables its class's procedures read, the classes and races a character's kinds
+ * read (`racesReady`), and the creature a summon row names by its importer id.
+ * The twin loads first, since the summon rows may be its own. A wait that fails is reported and does not stop the cast.
  * @param {Item} spell
  * @param {((actor: object) => Promise<object|null>)|null} [classForAsync]  the classes feature's `classForActorAsync`; absent, the one `registerCastSpell` was given
  */
@@ -229,7 +245,7 @@ export async function castReady(spell, classForAsync = classReader) {
     refs = [...new Set(summonRowsOf(spell, worldLookups()).map((row) => row.ref).filter((ref) => ref && !UUID_REF.test(ref)))];
   });
   await Promise.all([
-    waitFor(() => classForAsync?.(spell?.parent)),
+    waitFor(async () => proceduresReady(await classForAsync?.(spell?.parent))),
     waitFor(() => racesReady()),
     ...refs.map((/** @type {string} */ ref) => waitFor(() => creatureByCookbookId(ref))),
   ]);
@@ -461,14 +477,49 @@ export function castReading(actor, spell, { classItem = null, pools = [], capAt 
 }
 
 /**
+ * What a cast in a form its caster doesn't know is told (`formsKnown`): a warning for every seat, or null.
+ * @param {unknown} doc
+ * @param {unknown} world  the cast's reading
+ * @param {CastForm} form
+ */
+function formNote(doc, world, form) {
+  const known = formsIn(world);
+  if (!known || known.includes(form)) return null;
+  const spell = /** @type {{name: string, parent: {name: string}}} */ (doc);
+  return { notice: loc(`form.${form}`, { name: spell.parent.name, spell: spell.name }), tip: loc("form.tip") };
+}
+
+/**
+ * @param {unknown} spell
+ * @param {import("./spell-forms-live.mjs").CastingList | null | undefined} tradition
+ */
+async function knownFormsOf(spell, tradition) {
+  const { formsKnown } = await import("./spell-forms-live.mjs");
+  return formsKnown(spell, tradition);
+}
+
+/**
  * The formula the caster goes without, which makes this spell alone fail (`cast-fail.mjs`); an item's power needs none.
  * @param {unknown} spell
  * @param {import("./spell-known-live.mjs").CastingList | null | undefined} tradition
  * @param {unknown} itemLevel
  */
-async function goneOf(spell, tradition, itemLevel) {
+export async function goneOf(spell, tradition, itemLevel) {
   const { formulaGone } = await import("./spell-known-live.mjs");
   return formulaGone(spell, tradition, { needed: !itemLevel && !powerOfSpell(spell) });
+}
+
+/**
+ * The failure throw of one cast of a spell its caster holds, for the cast window and the cast gate alike; none for an item's power that is no cast of a spell.
+ * @param {Item} spell
+ * @param {Actor} actor  the caster
+ * @param {{statuses: Iterable<string>, tradition: import("./spell-known-live.mjs").CastingList | null, rollDie?: (formula: string) => Promise<{total: number}>, formula?: {name: string, at: string} | null}} cast
+ */
+export async function failThrowOf(spell, actor, { statuses, tradition, rollDie, formula }) {
+  const power = powerOfSpell(spell);
+  if (power && !castsAsSpell(power)) return null;
+  const kind = castMagicKind({ tradition, extras: flagOf(spell), systemClass: spell.system?.class });
+  return spellFailThrow({ statuses, kind: failKindFor(actor, tradition, kind), rollDie, values: figureValuesOf(actor), formula });
 }
 
 /**
@@ -483,6 +534,7 @@ async function readWorld(spell, options = {}) {
   const classItem = classForActor(actor);
   const itemLevel = powerLevel(spell, powerOfSpell(spell) ? await classDocuments() : []);
   const { found, offList, bookOnly, capacity, level, cap, ladder } = castReading(actor, spell, { classItem, pools: casting.poolState(actor), capAt: casting.traditionCapAt, ladderOf: casting.traditionCapLadder, tradition: typeof options?.tradition === "string" ? options.tradition : null });
+  const tradition = found?.tradition ?? null;
   const records = [...(actor.effects ?? [])].map((e) => spellEffectOf(e)).filter(Boolean);
   const fight = castFight(actor);
   const casterToken = actorToken(actor);
@@ -505,10 +557,26 @@ async function readWorld(spell, options = {}) {
     level: itemLevel ? { item: itemLevel } : level,
     // The class and the tradition that cast the spell: the tradition's kind is what finds its procedure.
     classItem: classItem ?? null,
-    tradition: found?.tradition ?? null,
-    formula: await goneOf(spell, found?.tradition, itemLevel),
+    tradition,
+    formula: await goneOf(spell, tradition, itemLevel),
     gear: gearAgainst(spell, Boolean(found)),
+    // The forms of a reversible spell the caster knows, the first of them the one a cast opens on.
+    forms: await knownFormsOf(spell, tradition),
   };
+}
+
+/**
+ * The caster level a held spell is cast at before a hand types one: the class's, the item's or the creature's, as the cast works it out, else its holder's own level.
+ * @param {Item} spell
+ * @returns {Promise<number>} one for a spell nobody holds
+ */
+export async function heldCasterLevel(spell) {
+  if (!spell.parent) return 1;
+  await castReady(spell);
+  const { level } = await readWorld(spell);
+  const lookups = worldLookups();
+  const [form] = formsOf(rowsOf(spell, lookups).rows, powerOfSpell(spell));
+  return castAbilityLevel(casterLevel(level), castAbilitiesOf(spell.parent, spell, lookups, form).casterLevel).value ?? (Number(spell.parent.system.details?.level) || 1);
 }
 
 /**
@@ -642,6 +710,32 @@ export async function rollResist(actor, save, situational, { against = null, bea
   return { resist, roll };
 }
 
+/** @typedef {{uuid: string, name?: string, actor: Actor}} TokenRead */
+
+/** @typedef {NonNullable<ReturnType<typeof targetGate>["allowed"]> & {rows: string[]}} LetIn Why a target a Judge let in was refused, and the rows that refused it. */
+
+/**
+ * A token's gate for each row a cast opens, whether a Judge let it in (`allowed`, token uuids), and in `passed` what its target keeps of that.
+ * @param {TokenRead} token
+ * @param {Array<{key: string, row: import("./cast-rows.mjs").SpellRow}>} entered
+ * @param {{extras: import("./cast-gates.mjs").GateExtras, level: number|null, allowed: string[]|undefined}} from
+ * @returns {{gates: Record<string, ReturnType<typeof targetGate>>, letIn: boolean, passed: {allowed?: LetIn}}}
+ */
+function gatesOf(token, entered, { extras, level, allowed = [] }) {
+  const letIn = allowed.includes(token.uuid);
+  const read = entered.map(({ key, row }) => ({ key, row, gate: targetGate({ actor: token.actor, extras, row, level, allowed: letIn }) }));
+  const past = read.filter(({ row, gate }) => gate.allowed && !aimedAtSelf(row));
+  const why = past[0]?.gate.allowed;
+  return { gates: Object.fromEntries(read.map(({ key, gate }) => [key, gate])), letIn, passed: why ? { allowed: { ...why, rows: past.map(({ key }) => key) } } : {} };
+}
+
+/**
+ * What leaves each token out of a whole cast (`castGate`), by its uuid.
+ * @param {TokenRead[]} tokens
+ * @param {Omit<Parameters<typeof castGate>[0], "actor">} from
+ */
+const castGatesOf = (tokens, from) => Object.fromEntries(tokens.map(({ uuid, actor }) => [uuid, castGate({ actor, ...from })]));
+
 /**
  * The targets, each with the resist it rolled, and the entries each row opens:
  * a thrown row waits for its throw and the rest wait for their application.
@@ -660,10 +754,11 @@ export async function rollResist(actor, save, situational, { against = null, bea
  * the caster's abilities' parts on each target's save (`castSaveParts`), with the
  * spell's own save modifier where the seat switched it on (`spellSaveParts`).
  * `items` is the weapon picked for each holder, by token uuid: a row of a kind that
- * names a weapon opens that holder's entry with it.
+ * names a weapon opens that holder's entry with it. `allowed` are the token uuids a Judge let in past the gates;
+ * the target's `allowed` keeps the reason it was refused for and the `rows` that refused it.
  * @param {{rows: import("./cast-rows.mjs").KeyedRow[], [key: string]: unknown}} from
  */
-export async function buildTargets({ tokens, card, rows, save, situational, caster, casterToken = null, randomID, extras = null, saveParts = [], items = {} }) {
+export async function buildTargets({ tokens, card, rows, save, situational, caster, casterToken = null, randomID, extras = null, saveParts = [], items = {}, allowed = [] }) {
   const targets = {};
   const entries = {};
   const rolls = [];
@@ -704,14 +799,14 @@ export async function buildTargets({ tokens, card, rows, save, situational, cast
   // What the save resists is read from the spell's rows for the mode and picks, as the relay reads it, so a defense joins the throw the same way on both clients.
   const damage = resistedDamage(rows);
   for (const token of tokens) {
-    const gates = Object.fromEntries(entered.map(({ key, row }) => [key, targetGate({ actor: token.actor, extras, row, level })]));
+    const { gates, letIn, passed } = gatesOf(token, entered, { extras, level, allowed });
     const resists = ({ row, key }) => (isModRow(row) ? modResisted(row, save) : rowResisted(row, token.actor) && !aimedAtSelf(row) && saveGoverns(row, save)) && gates[key].affected;
     const resisting = saves && (open.some((r) => !rowNeedsThrow(r.row) && resists(r)) || entered.some((r) => savedAfterThrow(r.row) && resists(r)));
     const made = resisting
-      ? await rollResist(token.actor, save, situational, { against: caster ? { actor: caster, token: casterToken } : null, bearerToken: token, damage, parts: saveParts, ownRows: ownSaveRows(rows, { level, label: card.spellName, cite: card.cite }), gate: targetGate({ actor: token.actor, extras, level }) })
+      ? await rollResist(token.actor, save, situational, { against: caster ? { actor: caster, token: casterToken } : null, bearerToken: token, damage, parts: saveParts, ownRows: ownSaveRows(rows, { level, label: card.spellName, cite: card.cite }), gate: targetGate({ actor: token.actor, extras, level, allowed: letIn }) })
       : { resist: null, roll: null };
     if (made.roll) rolls.push(made.roll);
-    await add(newTargetKey(randomID), { ...targetOf(token), resist: made.resist }, (row) => !aimedAtSelf(row), gates, token.actor, items?.[token.uuid] ?? null);
+    await add(newTargetKey(randomID), { ...targetOf(token), resist: made.resist, ...passed }, (row) => !aimedAtSelf(row), gates, token.actor, items?.[token.uuid] ?? null);
   }
   if (hasSelf && caster) await add(newTargetKey(randomID), { uuid: caster.uuid, name: caster.name, self: true, resist: null }, aimedAtSelf, null, caster);
   return { targets, entries, rolls };
@@ -899,7 +994,7 @@ async function castRitual(spell, deps, board) {
  * @param {{board: boolean, fromProject: boolean, level: number | null}} cast
  */
 function keptBoard(spell, { board, fromProject, level }) {
-  if (fromProject) return { board, saved: null };
+  if (fromProject) return { board, project: true, saved: null };
   const held = /** @type {Parameters<typeof savedState>[0]} */ (/** @type {unknown} */ (savedEntry(spell, CAST_EDIT)));
   return { board, saved: savedState(held, level), ...(spell.isOwner ? { keep: (/** @type {Record<string, unknown> | null} */ entry) => keepEntry(spell, CAST_EDIT, entry) } : {}) };
 }
@@ -936,7 +1031,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   const readSeat = () => (options.onCaster === true ? casterSeat(caster, world.casterToken) : deps.targets?.(world)) ?? { tokens: world.tokens ?? [], gaps: world.gaps ?? {} };
   let seat = readSeat();
   const isGM = deps.isGM();
-  const modeKeys = formsOf(all, power);
+  const modeKeys = formsOf(all, power, world);
   // The invocation level a form of the spell is cast at (`cast-level.mjs`). It is asked where the tradition has a cap or a row or figure reads the scale, judged on the raw rows of the form: with no level set a gate drops the rows that bound it and a flatten blanks the figures, so the kept ones show no sign of it. `inv` is the level the seat holds, a number or what a field of it types.
   const levelFor = (mode, inv) => {
     const ctx = { cap: world.cap ?? null, reads: castReadsInvocation(spell, deps.lookups, all.filter((row) => Boolean(row.reversed) === (mode === CAST_MODES.reversed))) };
@@ -1043,6 +1138,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
       summon: stored ? null : summon,
       act: castsSpell ? "cast" : "attack",
       gear: gearNote,
+      form: resolving ? null : formNote(spell, world, mode),
     });
   };
   // The thrown rows whose count is above one and that several targets could share: the dialog offers a split of each, one figure per target, by token uuid.
@@ -1073,7 +1169,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   }
   const gateExtras = (inv = startInv) => castGateExtrasOf(spell, deps.lookups, atFor(modeKeys[0], inv));
   // A summoning's creatures: its rows' own, each resolved once. The dialog's Summon band offers them and answers one; with none, it answers the creature dropped on it.
-  const summoning = isSummonSpell(spell) && !fromProject;
+  const summoning = isSummonSpell(spell);
   const summonRows = summoning ? summonRowsOf(spell, deps.lookups) : [];
   // No shelf list is offered: a spell whose rows name no creature takes one dropped on the Summon band.
   const offer = summoning ? await summonOffer(summonRows, { resolveRef: deps.resolveRef, user: deps.user?.() ?? { isGM: deps.isGM() } }) : null;
@@ -1155,7 +1251,11 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     levelAt: (typed, form = modeKeys[0]) => levelIn(form, typed),
     verdictsAt: verdictsFor,
     reachAt,
-    gatesAt: (levelValue, inv = startInv) => Object.fromEntries(seat.tokens.map((t) => [t.uuid, targetGate({ actor: t.actor, extras: gateExtras(inv), level: levelValue })])),
+    // What leaves each target out of the cast, by token uuid (`castGate`): the spell's own gates and those of the rows that take targets.
+    gatesAt: (levelValue, inv = startInv, mode = modeKeys[0], picks = {}) => {
+      const rows = rowsForMode(all, mode, picks, atFor(mode, inv)).filter((keyed) => takesTargets([keyed])).map(({ row }) => row);
+      return castGatesOf(seat.tokens, { extras: gateExtras(inv), rows, level: levelValue });
+    },
     // The spell's own save rows a target's throw cannot yet decide, by token uuid (`saveSpec`'s pending).
     pendingAt: (mode, picks, levelValue, inv = startInv) => {
       const ownRows = ownSaveRows(rowsForMode(all, mode, picks, atFor(mode, inv)), { level: levelValue, label: spell.name, cite: extras.cite ?? "" });
@@ -1343,7 +1443,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     entries: {},
     // A thrown row's throws by target key: `{[rowKey]: {[targetKey]: throws}}`.
     allocation: {},
-    lines: gearNote ? [gearNote.notice] : [],
+    lines: [gearNote, formNote(spell, world, mode)].flatMap((note) => note?.notice ?? []),
   };
   // The weapon a buff is cast on: the one the seat picked for the one targeted holder, where the rows wait on a weapon and the weapon is one of its own.
   const bearerToken = bearerOf();
@@ -1360,8 +1460,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   if (hushed) card.lines.push(loc("line.quiet", { ability: hushed.name }));
   if (called) card.lines.push(loc("line.summonRolled", { formula: summon.roll, total: called.total }));
   // A condition's failure throw (`cast-fail.mjs`) is made after the spend, which stands. A failed spell resolves nothing else: its card carries the throw and the run ends here.
-  const magicKind = castMagicKind({ tradition: world.tradition, extras, systemClass: spell.system?.class });
-  const failThrow = !castsSpell ? null : await spellFailThrow({ statuses: world.statuses, kind: failKindFor(world.actor, world.tradition ?? null, magicKind), rollDie: deps.rollDie, values: figureValuesOf(world.actor), formula: world.formula });
+  const failThrow = await failThrowOf(spell, world.actor, { statuses: world.statuses, tradition: world.tradition ?? null, rollDie: deps.rollDie, formula: world.formula });
   if (failThrow) {
     card.castFail = failThrow.record;
     if (failThrow.roll) rolls.push(failThrow.roll);
@@ -1477,6 +1576,8 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     extras: castGateExtrasOf(spell, deps.lookups, at),
     saveParts: [...castSaveParts(abilities), ...spellSaveParts(save, { level: level.value, applied: saveMod, label: spell.name })],
     items: answer.items ?? {},
+    // Only a Judge's seat lets a target in; the field on a Player's answer counts for nothing.
+    allowed: isGM ? answer.allowed : [],
   });
   rolls.push(...built.rolls);
   card.targets = built.targets;
@@ -1534,7 +1635,17 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     }
   }
 
-  const signature = power ? {} : signatureOf(caster, spell, magicKind);
+  // What recurs on the caster's own turns stands on a record of the cast on the caster as its bearer.
+  const { now, record } = /** @type {{ now: () => number, record: (caster: Actor, data: object) => Promise<unknown> }} */ (deps);
+  for (const { row, key } of selfAnchors(kept)) {
+    try {
+      for (const data of conditionRecords(row, card, { startTime: now(), spell, key, anchor: true })) await record(caster, data);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the record a recurring row stands on was not written`, error);
+    }
+  }
+
+  const signature = power ? {} : signatureOf(caster, spell, castMagicKind({ tradition: world.tradition, extras, systemClass: spell.system?.class }));
   if (signature.look || signature.order) card.signature = signature;
   const message = await deps.post(card, { rolls, mode: answer.visibility || "public", speaker: deps.speaker?.(caster) });
   if (!power) await noted(deps, { caster, spell, castId, signature });
@@ -1602,9 +1713,10 @@ async function applyAll(message, deps) {
  * card for the researcher's own spell item, with nothing spent, no throw made for the cast and no turn read.
  * @param {Item} spell  the researcher's own ritual spell item
  * @param {object} [deps]  see `liveDeps`
+ * @param {Event} [event]  the press, whose right click opens the whole window
  * @returns {Promise<{ok: boolean, reason?: string, castId?: string, messageId?: string}>}
  */
-export const castFromProject = (spell, deps = liveDeps()) => castSpellRun(spell, async () => true, deps, { fromProject: true });
+export const castFromProject = (spell, deps, event) => castSpellRun(spell, async () => true, deps, { fromProject: true, event });
 
 /**
  * The claimant for the cast seam. `claims` is synchronous; `ready` loads what it
@@ -1614,13 +1726,15 @@ export const castFromProject = (spell, deps = liveDeps()) => castSpellRun(spell,
  * @param {{classFor?: ((actor: object) => object|null)|null, classForAsync?: ((actor: object) => Promise<object|null>)|null}} [claim]  the classes feature's `classForActor` and `classForActorAsync`, kept apart from `deps` since the claimant hands `deps` to the cast whole
  */
 export function castSpellClaimant(deps, { classFor = null, classForAsync = null } = {}) {
+  /** @type {{user?: () => unknown}} */
+  const { user = () => game.user } = deps ?? {};
   return {
     key: CAST_SPELL_KEY,
     ready: async (item) => {
       if (item?.type !== SPELL_TYPE || item.parent?.isOwner !== true || !Object.keys(flagOf(item)).length) return;
       await castReady(item, classForAsync ?? undefined);
     },
-    claims: (item, /** @type {{tradition?: string} | undefined} */ options) => castSpellClaims(item, deps?.lookups, classFor, options?.tradition ?? null),
+    claims: (item, /** @type {{tradition?: string, event?: Event} | undefined} */ options) => castSpellClaims(item, deps?.lookups, classFor, options?.tradition ?? null) || boardClaims(item, options, user()),
     cast: (item, options, spend) => castSpellRun(item, spend, deps, options),
   };
 }
@@ -1681,18 +1795,40 @@ function tellWrite(result, { name = "", revert = false } = {}) {
  * @param {object} o.token  the token a new target is made from
  * @param {object[]} o.instances  the instances as the throws left them
  * @param {object} [o.row]  the damage roll's figures to merge into the card's row
+ * @param {object|null} [o.allowed]  why a new target a Judge let in was refused
  * @returns {Promise<{targetKey: string, entry: object}>}
  */
-export async function writeThrown(message, { targetKey = null, rowKey, token, instances, row = {} }) {
+export async function writeThrown(message, { targetKey = null, rowKey, token, instances, row = {}, allowed = null }) {
   const key = targetKey || newTargetKey();
   if (!targetKey) {
-    await addTargets(message, { [key]: { ...targetOf(token), resist: null } }, {});
+    await addTargets(message, { [key]: { ...targetOf(token), resist: null, ...(allowed ? { allowed } : {}) } }, {});
     await message.update({ [`flags.${MODULE_ID}.castCard.allocation.${rowKey}.${key}`]: instances.length });
   }
   const entry = { state: instancesState(instances), instances };
   await updateEntry(message, entryId(key, rowKey), entry);
   if (Object.keys(row).length) await message.update({ [`flags.${MODULE_ID}.castCard.rows.${rowKey}`]: { ...cardOf(message).rows[rowKey], ...row } });
   return { targetKey: key, entry };
+}
+
+/** @typedef {{resist: object|null, self?: boolean, allowed?: LetIn}} BuiltTarget */
+
+/** The one target built for a token, with its key. */
+const letInTarget = (/** @type {{targets: Record<string, BuiltTarget>}} */ { targets }) => {
+  const [key = "", made = { resist: null }] = Object.entries(targets).find(([, t]) => !t.self) ?? [];
+  return { key, made };
+};
+
+/**
+ * The targets and entries a posted card's cast opens on tokens, read from the spell's rows at the card's own levels,
+ * and those rows.
+ * @param {object} card
+ * @param {{spell: object, caster: object, tokens: TokenRead[], allowed?: string[]}} from  `allowed` as `buildTargets` takes it
+ */
+async function targetsBuilt(card, { spell, caster, tokens, allowed = [] }) {
+  await racesReady();
+  const kept = rowsForMode(rowsOf(spell, worldLookups()).rows, card.mode, card.picks, castAt(card));
+  const built = await buildTargets({ tokens, allowed, card, rows: kept, save: card.save, situational: card.situational, caster, casterToken: actorToken(caster), extras: castGateExtrasOf(spell, worldLookups(), castAt(card)), saveParts: [...castSaveParts(castAbilitiesOf(caster, spell, worldLookups(), card.mode)), ...spellSaveParts(saveOf(spell, worldLookups()), { level: card.casterLevel?.value ?? null, applied: card.saveMod === true, label: card.spellName })] });
+  return { built, kept };
 }
 
 /**
@@ -1709,9 +1845,7 @@ export async function applyTargetsFrom(message, tokens) {
   const card = cardOf(message);
   const { spell, caster } = await rowOfCard(card, "");
   if (!spell || !caster) return { ok: false, reason: "noCard" };
-  await racesReady();
-  const kept = rowsForMode(rowsOf(spell, worldLookups()).rows, card.mode, card.picks, castAt(card));
-  const built = await buildTargets({ tokens, card, rows: kept, save: card.save, situational: card.situational, caster, casterToken: actorToken(caster), extras: castGateExtrasOf(spell, worldLookups(), castAt(card)), saveParts: [...castSaveParts(castAbilitiesOf(caster, spell, worldLookups(), card.mode)), ...spellSaveParts(saveOf(spell, worldLookups()), { level: card.casterLevel?.value ?? null, applied: card.saveMod === true, label: card.spellName })] });
+  const { built, kept } = await targetsBuilt(card, { spell, caster, tokens });
   // A thrown row waits for its throw at each target, as one cast at them would.
   const seated = { ...card, targets: built.targets, entries: built.entries };
   const splits = Object.fromEntries(kept.filter(({ key, row }) => rowNeedsThrow(row) && card.rows[key]?.count?.value != null).map(({ key }) => [key, dealThrows(seated, key)]));
@@ -1761,7 +1895,7 @@ async function stopsOverReach(message, tokens) {
  * A Player's tokens past the spell's range or count stop the press first.
  */
 async function pressApplyTargets(message) {
-  const tokens = [...(game.user.targets ?? [])].map((t) => t.document ?? t).filter((t) => t?.actor);
+  const tokens = [...(game.user.targets ?? [])].map((t) => t.document ?? t).filter((t) => t.actor);
   if (!tokens.length) {
     notifyGuidance("warn", loc("notice.noTargets"));
     return;
@@ -1777,6 +1911,20 @@ async function pressApplyTargets(message) {
     const answer = await requestWrite(WRITE_OPS.targets, message, { tokenUuids: tokens.map((t) => t.uuid) });
     if (!answer.ok) tellWrite(answer);
   });
+}
+
+/** Whether a press lets a refused target in: a Judge's right click, and nothing else. */
+const letsIn = (/** @type {unknown} */ event) => game.user.isGM && asksBoard(event);
+
+/**
+ * The gate of a card's row at a token the presser targets, told where it refuses it; a Judge's right click lets the token in.
+ * @param {TokenRead} token
+ * @param {{spell: Parameters<typeof castGateExtrasOf>[0], card: Parameters<typeof castAt>[0] & {casterLevel?: {value?: number|null}|null}, row: import("./cast-rows.mjs").SpellRow, event: unknown}} press
+ */
+function gateOfPress(token, { spell, card, row, event }) {
+  const gate = targetGate({ actor: token.actor, extras: castGateExtrasOf(spell, worldLookups(), castAt(card)), row, level: card.casterLevel?.value ?? null, allowed: letsIn(event) });
+  if (!gate.affected) notifyGuidance("warn", loc(game.user.isGM ? "notice.exemptJudge" : "notice.exempt", { name: token.name ?? token.actor.name }));
+  return gate;
 }
 
 /**
@@ -1800,10 +1948,8 @@ async function pressThrow(message, { target, row, event }) {
   // The kinds a target's gate and its throw read are loaded first (`racesReady`).
   await racesReady();
   // With no target on the card the row's gate is read here, before a throw is spent on a creature the spell does not reach.
-  if (!target && !targetGate({ actor: token.actor, extras: castGateExtrasOf(spell, worldLookups(), castAt(card)), row: keyed.row, level: card.casterLevel?.value ?? null }).affected) {
-    notifyGuidance("warn", loc("notice.exempt", { name: token.name ?? token.actor.name }));
-    return;
-  }
+  const gate = target ? null : gateOfPress(token, { spell, card, row: keyed.row, event });
+  if (gate?.affected === false) return;
   // The same reach judgment the targeted press makes: a Player's token beyond the range stops the throw, a Judge is warned.
   if (!target && await stopsOverReach(message, [token])) return;
   const writes = canWriteCard(message);
@@ -1816,7 +1962,7 @@ async function pressThrow(message, { target, row, event }) {
     const made = await throwEntry({ caster, spell, card, keyed, deps: liveDeps(), skipDialog: !asksBoard(event), token, instances });
     let targetKey = target;
     if (writes) {
-      targetKey = (await writeThrown(message, { targetKey: target || null, rowKey: row, token, instances: made.entry.instances, row: made.row })).targetKey;
+      targetKey = (await writeThrown(message, { targetKey: target || null, rowKey: row, token, instances: made.entry.instances, row: made.row, allowed: gate?.allowed && { ...gate.allowed, rows: [row] } })).targetKey;
     } else {
       const answer = await requestWrite(WRITE_OPS.throw, message, { rowKey: row, targetKey: target || null, ...(target ? {} : { tokenUuid: token.uuid }), instances: made.entry.instances, row: made.row });
       if (!answer.ok) {
@@ -1832,6 +1978,68 @@ async function pressThrow(message, { target, row, event }) {
     const landed = { ...card, entries: { ...card.entries, [entryId(targetKey, row)]: made.entry } };
     const applied = await requestApply(message, targetKey, pendingRequests(landed, targetKey).filter((r) => r.rowKey === row || card.rows[r.rowKey]?.after === row));
     if (!applied.ok) notifyGuidance("warn", loc(`notice.${applyNotice(applied.reason)}`, { name: /** @type {{name?: string}} */ (token).name ?? "" }));
+  });
+}
+
+/** @typedef {{targets: Record<string, {uuid: string, name: string, resist?: object|null}>, entries: Record<string, {state?: string}>, rows: Record<string, {count?: {value?: number|null}}>, allocation?: Record<string, Record<string, number>>}} HeldCard A posted card, as far as letting a target in reads it. */
+
+/**
+ * The entries a refused target gets once let in: the cast's own for each row that refused it, or the throws no other
+ * target was dealt. `short` says that a thrown row had none left.
+ * @param {HeldCard} card
+ * @param {string} target
+ * @param {{kept: import("./cast-rows.mjs").KeyedRow[], opened: Record<string, object|undefined>}} from  `opened` by row key
+ */
+function letInEntries(card, target, { kept, opened }) {
+  /** @type {Record<string, object>} */
+  const entries = {};
+  /** @type {Array<{rowKey: string, left: number}>} */
+  const thrown = [];
+  let short = false;
+  for (const { key: rowKey, row } of kept.filter(({ key }) => card.entries[entryId(target, key)]?.state === "exempt")) {
+    const entry = opened[rowKey];
+    if (!rowNeedsThrow(row)) {
+      if (entry) entries[entryId(target, rowKey)] = entry;
+      continue;
+    }
+    const dealt = Object.values(card.allocation?.[rowKey] ?? {}).reduce((sum, n) => sum + n, 0);
+    const left = (card.rows[rowKey]?.count?.value ?? 0) - dealt;
+    if (left > 0) {
+      entries[entryId(target, rowKey)] = { state: "throw", instances: waitingInstances(left) };
+      thrown.push({ rowKey, left });
+    } else short = true;
+  }
+  return { entries, thrown, short };
+}
+
+/**
+ * A Judge's right click on the greyed press of a target the spell leaves out: the rows that refused it are
+ * opened for it as the cast would have opened them, and land.
+ * @param {ChatMessage} message
+ * @param {{target?: string, event?: Event}} press
+ * @returns {Promise<void>}
+ */
+async function pressAllow(message, { target, event }) {
+  if (!target || !letsIn(event)) return;
+  await once(`allow:${message.id}:${target}`, async () => {
+    const card = /** @type {HeldCard} */ (cardOf(message));
+    const held = card.targets[target];
+    const token = /** @type {TokenRead|null} */ (fromUuidSync(held?.uuid ?? ""));
+    const { spell, caster } = await rowOfCard(card, "");
+    if (!held || !spell || !caster || !token?.actor) {
+      notifyGuidance("warn", loc("notice.noTargets"));
+      return;
+    }
+    const { built, kept } = await targetsBuilt(card, { spell, caster, tokens: [token], allowed: [token.uuid] });
+    const { key, made } = letInTarget(built);
+    const { entries, thrown, short } = letInEntries(card, target, { kept, opened: Object.fromEntries(kept.map((r) => [r.key, built.entries[entryId(key, r.key)]])) });
+    if (short) notifyGuidance("warn", loc("notice.noneLeft", { name: held.name }));
+    if (!Object.keys(entries).length) return;
+    await addTargets(message, { [target]: { ...held, resist: held.resist ?? made.resist, allowed: made.allowed } }, entries);
+    if (thrown.length) await message.update(Object.fromEntries(thrown.map(({ rowKey, left }) => [`flags.${MODULE_ID}.castCard.allocation.${rowKey}.${target}`, left])));
+    const requests = pendingRequests(cardOf(message), target);
+    if (requests.length) await requestApply(message, target, requests);
+    for (const { rowKey } of thrown) await pressThrow(message, { target, row: rowKey });
   });
 }
 
@@ -1945,6 +2153,7 @@ export function registerCastSpell(claim = {}) {
     [CARD_ACTIONS.apply]: pressApply,
     [CARD_ACTIONS.applyTargets]: pressApplyTargets,
     [CARD_ACTIONS.throw]: pressThrow,
+    [CARD_ACTIONS.allow]: pressAllow,
     [CARD_ACTIONS.amount]: pressAmount,
     [CARD_ACTIONS.ends]: pressEnds,
     [CARD_ACTIONS.undo]: pressUndo,

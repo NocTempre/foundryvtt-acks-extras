@@ -278,9 +278,8 @@
 
 /* --- The Judge's Homeland languages form: a scrolling body over a pinned footer ---
    The body part is the scroller, so a re-render after each pick keeps its place;
-   the footer never shrinks, so Save stays in reach. A row is a four-column grid
-   whose language column may shrink (`minmax(0, …)`), so a long language name
-   clips inside its select instead of widening the window. */
+   the footer never shrinks, so Save stays in reach. The table's columns are fixed,
+   so a long language name clips inside its select instead of widening the window. */
 
 .acks-extras-homeland .acks-extras-homeland-body {
   flex: 1 1 auto;
@@ -297,29 +296,14 @@
 }
 
 .acks-extras-homeland .acks-extras-homeland-set {
-  min-width: 0;
+  table-layout: fixed;
+  width: 100%;
   margin: 0;
-  padding: var(--acks-sp-1) var(--acks-sp-3) var(--acks-sp-2);
-  border: var(--acks-border-soft);
-}
 
-.acks-extras-homeland .acks-extras-homeland-head,
-.acks-extras-homeland .acks-extras-homeland-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) 5.5em 1.6em;
-  gap: var(--acks-sp-2);
-  align-items: center;
-}
-
-.acks-extras-homeland .acks-extras-homeland-head {
-  padding-bottom: var(--acks-sp-1);
-  font-size: var(--acks-fs-label);
-  color: var(--acks-ink-soft);
-}
-
-.acks-extras-homeland .acks-extras-homeland-row {
-  padding: var(--acks-sp-1) 0;
-  border-top: var(--acks-rule-hair) dotted var(--acks-rule-color-soft);
+  th:nth-child(1) { width: 34%; }
+  th:nth-child(3) { width: 22%; }
+  th:nth-child(4) { width: 2.4em; }
+  tbody th { text-align: start; }
 }
 
 .acks-extras-homeland .acks-extras-homeland-row select {
@@ -341,7 +325,6 @@
 
 /* The override badge is a filled band, so it takes the surface burgundy and reversed lettering, never the ink token. */
 .acks-extras-homeland .acks-extras-homeland-state.is-override {
-  justify-self: start;
   padding: 0 var(--acks-sp-2);
   border-radius: var(--acks-radius);
   background: var(--acks-extras-given-fill);

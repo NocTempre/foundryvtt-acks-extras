@@ -244,6 +244,11 @@ async function land(ctx, { result, resolution }) {
     await scatter({ ...ctx, target }, result.range);
     return;
   }
+  // With no reach imported nobody beside a struck target can be found, and the message says so.
+  if (resolution.isHit && splashFigures().radiusFt === null) {
+    await tell(actor, loc("blank"));
+    return;
+  }
   const about = await bodiesAbout(scene, { token: target });
   await postSplash(actor, item, resolution.isHit ? about : [target, ...about]);
 }

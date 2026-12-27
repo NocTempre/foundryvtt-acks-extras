@@ -18,6 +18,7 @@ import { pageItems, pageArtInfo, SPOIL_RE } from "./extract.mjs";
 import { verifyDoc } from "./book-handle.mjs";
 import { rowsByY, applyCellPattern, slugLabel, joinRuns as joinCellRuns } from "./table-extract.mjs";
 import { opensWithNumber } from "./printed-name.mjs";
+import { withoutCuts } from "./text-cuts.mjs";
 import { scenarioRoutines } from "./statline-attacks.mjs";
 import { levelFraction, DAMAGE_TYPES, SAVE_CATEGORIES, TARGET_FILTERS, TIME_UNITS } from "../lib/vocab.mjs";
 import { CONDITIONS } from "../lib/conditions.mjs";
@@ -49,12 +50,27 @@ const clean = (s) => (s ?? "").replace(PUA_RE, "").replace(/\s+/g, " ").trim();
 
 // Prose keeps a damage-type mark as its word, so stripping the glyph does not
 // leave the damage reading as untyped. The shipped `damageGlyph` table names the
-// glyph; one the table does not know is left for clean() to strip. The mark's
-// colour is not in the text layer and is not read here.
-const glyphWords = (s, registers) => {
+// glyph; one the table does not know is left for clean() to strip. A paragraph
+// that states its marks' `inks`, one a mark in print order, says each one's
+// quality before its type (`damageColor`): for the locators that ask for it, never for the prose.
+const glyphWords = (s, registers, inks) => {
   const table = registers?.tables?.damageGlyph;
   if (!table) return s ?? "";
-  return (s ?? "").replace(PUA_RE, (ch) => (table[ch]?.key ? ` ${table[ch].key} ` : ch));
+  let nth = 0;
+  return (s ?? "").replace(PUA_RE, (ch) => {
+    if (!table[ch]?.key) return ch;
+    const quality = registers.tables.damageColor?.[inks?.[nth++]];
+    return quality ? ` ${quality} ${table[ch].key} ` : ` ${table[ch].key} `;
+  });
+};
+
+/**
+ * Keep a paragraph's text with its marks' qualities said beside it, for the locators alone: it is not
+ * enumerable, so no copy, record or world document carries it.
+ * @type {(para: object, marked: string) => void}
+ */
+const keepMarked = (para, marked) => {
+  Object.defineProperty(para, "marked", { value: marked, configurable: true });
 };
 
 const inBox = (it, box) => it.x >= box.x0 && it.x <= box.x1 && it.y >= box.y0 && it.y <= box.y1;
@@ -538,8 +554,29 @@ export const LOCATABLE_FIELDS = Object.freeze({
 });
 
 /**
+ * What the fields of an item's own power hold where a spell's row reads them otherwise or not at all: a roll may be a
+ * plain count, a note is the page's clause, and the power states its own duration.
+ * @type {Readonly<Record<string, string>>}
+ */
+const POWER_FIELDS = Object.freeze({ "roll": "amount", "note": "clause", "duration.dice": "amount", "duration.unit": "timeUnit" });
+
+/**
+ * What a locator's field holds, "" where it is not locatable. A field under `extras` is the one of an item's own power,
+ * on the power itself or on a numbered row of its `effects`.
+ * @param {string} into
+ * @returns {string}
+ */
+export function locatableKind(into) {
+  const [head, list, ...rest] = into.split(".");
+  const kinds = /** @type {Record<string, string>} */ (LOCATABLE_FIELDS);
+  if (head !== "extras") return kinds[into] ?? "";
+  const field = (list === "effects" ? rest.slice(1) : [list, ...rest]).join(".");
+  return POWER_FIELDS[field] ?? kinds[field] ?? "";
+}
+
+/**
  * Write a located value at `into`, a dotted path of any depth ("gate.loadMax",
- * "target.area.size"): every object along the path is copied on the way down,
+ * "target.area.size"): every object or list along the path is copied on the way down,
  * so a shared extraction object is never written through.
  */
 function setLocated(node, into, value) {
@@ -548,7 +585,7 @@ function setLocated(node, into, value) {
     node[head] = value;
     return;
   }
-  node[head] = { ...(node[head] ?? {}) };
+  node[head] = Array.isArray(node[head]) ? [...node[head]] : { ...(node[head] ?? {}) };
   setLocated(node[head], rest.join("."), value);
 }
 
@@ -559,9 +596,9 @@ const CONDITION_MAX = 200;
  * The effect fields an extraction may read off the page as a clause, each through
  * the locator named `<field>From`: the row's condition, a limitation's
  * restriction, an outcome's consequence, and the remark a capability or
- * companion row shows as its face.
+ * companion row shows as its face, and the name of an item's power.
  */
-export const CLAUSE_FIELDS = Object.freeze(["condition", "restriction", "consequence", "note"]);
+export const CLAUSE_FIELDS = Object.freeze(["condition", "restriction", "consequence", "note", "name"]);
 
 /** A captured clause, whitespace collapsed and freed of the list glyph or punctuation it sits between. */
 function cleanClause(s) {
@@ -744,7 +781,7 @@ function amountOf(raw, articles) {
  * of filter keys or condition keys, a rung or the mark's `true`. MISS when the
  * match holds nothing that field can use.
  */
-function locateField(/** @type {{[key: string]: unknown, whole?: boolean, articles?: boolean, as?: string, wholeLevel?: boolean, below?: boolean}} */ loc, kind, m) {
+function locateField(/** @type {{[key: string]: unknown, whole?: boolean, articles?: boolean, as?: string, wholeLevel?: boolean, below?: boolean, lessGroup?: number}} */ loc, kind, m) {
   // A ladder reads every capture group at once, before the single-value path.
   if (kind === "levelValue" && loc.on) {
     const breakpoints = ladderFrom(m, { pairs: loc.pairs, steps: loc.steps, accumulate: loc.accumulate === true, articles: loc.articles === true });
@@ -753,7 +790,7 @@ function locateField(/** @type {{[key: string]: unknown, whole?: boolean, articl
       ? { kind: "breakpoints", breakpoints, ...(loc.round ? { round: loc.round } : {}) }
       : { kind: "conditional", on: loc.on, breakpoints, ...(loc.round ? { round: loc.round } : {}) };
   }
-  if (kind === "flag") return true;
+  if (kind === "flag") return String(m[1]).toLowerCase() !== "mundane";
   // `sumGroups` reads an extent the page prints as parts, each an increment over
   // the one before: every capture group is a figure and the field is their sum.
   // A group that is no figure, or a pattern that captures none, is a miss.
@@ -768,7 +805,7 @@ function locateField(/** @type {{[key: string]: unknown, whole?: boolean, articl
   // A limit's period is keyed in the singular, a lasting's unit in the plural.
   if (kind === "period") return memberOf(Object.fromEntries(LIMIT_PERIODS.map((key) => [key, {}])), raw) ?? MISS;
   if (kind === "timeUnit") return memberOf(TIME_UNITS, `${raw.trim()}s`) ?? MISS;
-  if (kind === "amount") return amountOf(raw, articles);
+  if (kind === "amount" || kind === "clause") return kind === "amount" ? amountOf(raw, articles) : (locateCondition(loc, String(m[0])) ?? MISS);
   if (kind === "sizeKey") return memberOf(SIZES, raw) ?? MISS;
   if (kind === "damageType") {
     // The page prints one type as an adjective whose key ends in "al".
@@ -792,7 +829,8 @@ function locateField(/** @type {{[key: string]: unknown, whole?: boolean, articl
   if (kind === "levelValue" && loc.as === "perLevel" && loc.wholeLevel === true) return { kind: "perLevel", base: 1, per: 1 };
   // The punctuation strip keeps the decimal point for every field but an
   // integer one; `value` may be a fraction of class level (RR pp. 41, 60; JJ p. 311).
-  const n = readNumber(raw, kind !== "integer", { articles });
+  // `lessGroup` reads what a figure stands over another the page prints: a weapon's bonus against some foes, over its own.
+  const n = readNumber(raw, kind !== "integer", { articles }) - (loc.lessGroup ? readNumber(String(m[loc.lessGroup] ?? ""), true) : 0);
   if (!Number.isFinite(n)) return MISS;
   // A rate printed apart from the base is read from its own group; `perSign`
   // is the direction the page's verb states (-1 for "reduces").
@@ -863,7 +901,7 @@ function locateField(/** @type {{[key: string]: unknown, whole?: boolean, articl
  * `bindSpell` deep-merges. Five shapes locate what a page prints beside a
  * figure: `roll` reads a dice expression (spaces removed, held to a dice
  * formula); `damage` a damage word, written as a one-member set;
- * `extraordinary` is true where its pattern matches; `save.category` reads a
+ * `extraordinary` is true where its pattern matches, and false where the word its group reads is "mundane"; `save.category` reads a
  * word onto a save category; `target.filters` reads target words onto the
  * filter keys it knows; `rounds` reads a dice formula like `roll`, and
  * `exemptSizeFrom` and `exemptSizeOver` a size word onto a monsters size key. A locator for a count
@@ -895,13 +933,14 @@ export function materializeEffects(specs, paras) {
   for (const spec of specs ?? []) {
     const { from, onMiss, each, within: sections, ...effect } = spec ?? {};
     const text = textWithin(paras, sections);
+    const marked = textWithin(paras, sections, true);
     const blank = onMiss === "blank";
     // The clause locators never ride into the world: they are read here or not at all.
     const clauses = CLAUSE_FIELDS.map((field) => [field, effect[`${field}From`]]);
     for (const field of CLAUSE_FIELDS) delete effect[`${field}From`];
     const locators = (Array.isArray(from) ? from : from ? [from] : []).filter((l) => l?.pattern);
     if (each === undefined) {
-      const row = materializeRow(effect, locators, clauses, blank, text, false);
+      const row = materializeRow(effect, locators, clauses, blank, text, false, marked);
       if (row) out.push(row);
       continue;
     }
@@ -910,12 +949,12 @@ export function materializeEffects(specs, paras) {
     // unused) makes the row `<key><n>` of option `<n>`, and its locators read
     // inside that match alone.
     const group = each?.group ?? 0;
-    let n = 0;
-    for (const m of eachMatches(each, text)) {
-      n++;
-      const within = String(m[group] ?? "");
+    const matchesIn = (/** @type {string} */ read) => eachMatches(each, read).map((m) => String(m[group] ?? ""));
+    const inked = matchesIn(marked);
+    for (const [i, within] of matchesIn(text).entries()) {
       if (!within) continue;
-      const row = materializeRow({ ...effect, key: `${effect.key ?? ""}${n}`, pickOption: String(n) }, locators, clauses, blank, within, true);
+      const n = i + 1;
+      const row = materializeRow({ ...effect, key: `${effect.key ?? ""}${n}`, pickOption: String(n) }, locators, clauses, blank, within, true, inked[i] || within);
       if (row) out.push(row);
     }
   }
@@ -926,12 +965,13 @@ export function materializeEffects(specs, paras) {
  * The text of the paragraphs a spec reads: those of the sections it names, else all of them.
  * @param {unknown} paras strings, or paragraphs of `{text, section}`
  * @param {unknown} sections
+ * @param {boolean} [marked] with each damage mark's quality said, where the paragraph states its inks
  * @returns {string}
  */
-function textWithin(paras, sections) {
-  const all = /** @type {(string | {text?: string, section?: string})[]} */ (paras ?? []);
+function textWithin(paras, sections, marked = false) {
+  const all = /** @type {(string | {text?: string, marked?: string, section?: string})[]} */ (paras ?? []);
   const read = Array.isArray(sections) ? all.filter((p) => typeof p !== "string" && sections.includes(p.section)) : all;
-  return read.map((p) => (typeof p === "string" ? p : p.text)).join(" ");
+  return read.map((p) => (typeof p === "string" ? p : ((marked ? p.marked : undefined) ?? p.text))).join(" ");
 }
 
 /** Every match of an `each` locator in `text`, in page order; none when it names no pattern, is malformed or the page is blank. */
@@ -952,18 +992,18 @@ function eachMatches(/** @type {{pattern?: string, flags?: string}|null|undefine
  * condition list that names no condition is dropped even then, since an option
  * with nothing to grant has nothing to apply. A row whose invocation bound is
  * unread, or whose range runs backwards, is dropped even then: unbounded it would
- * stand at every level.
+ * stand at every level. `marked` is the text the `extraordinary` locator reads.
  */
-function materializeRow(base, locators, clauses, blank, text, perOption) {
+function materializeRow(base, locators, clauses, blank, text, perOption, marked = text) {
   const effect = { ...base };
   const unread = [];
   for (const loc of locators) {
     const into = loc.into ?? "value";
-    const kind = LOCATABLE_FIELDS[into];
+    const kind = locatableKind(String(into));
     if (!kind) return null; // a field that is not locatable drops the row
     let m = null;
     try {
-      m = text ? new RegExp(loc.pattern, loc.flags ?? "i").exec(text) : null;
+      m = text ? new RegExp(loc.pattern, loc.flags ?? "i").exec(into === "extraordinary" ? marked : text) : null;
     } catch {
       m = null; // a malformed locator never throws at the table
     }
@@ -2120,8 +2160,12 @@ async function execInstruction(instr, ctx) {
           paras.push({ type: "paragraph", ...(para.section ? { section: para.section } : {}), empty: true, text: "" });
           continue;
         }
-        const text = clean(glyphWords(joinRuns(runs, para.fixes ?? instr.fixes, para.dropText), registers));
+        /** @type {string} */
+        const joined = joinRuns(runs, para.fixes ?? instr.fixes, para.dropText);
+        /** @type {string} */
+        const text = clean(glyphWords(joined, registers));
         if (!text) continue;
+        const marked = para.inks ? clean(glyphWords(joined, registers, para.inks)) : null;
         // A box that opens mid-sentence continues the box before it (a column
         // or page turn): a lower-case first letter after a box that closed
         // without terminal punctuation. A box carrying its own section label
@@ -2134,7 +2178,9 @@ async function execInstruction(instr, ctx) {
         const sameBlock = para.detail === true && prev?.detail === true && prev.section === para.section;
         if (prev && (!para.section || sameBlock) && (para.continues || (/^[a-z]/.test(text) && !/[.!?:;"”’)\]]$/.test(prev.text)))) {
           // `glue`: the turn broke a word, whose hyphen goes.
-          prev.text = para.glue ? `${prev.text.replace(/\s*-$/u, "")}${text}` : `${prev.text} ${text}`;
+          const onto = (/** @type {unknown} */ before, /** @type {string} */ after) => (para.glue ? `${String(before).replace(/\s*-$/u, "")}${after}` : `${String(before)} ${after}`);
+          if (marked || prev.marked) keepMarked(prev, onto(prev.marked ?? prev.text, marked ?? text));
+          prev.text = onto(prev.text, text);
           continue;
         }
         paras.push({
@@ -2143,12 +2189,16 @@ async function execInstruction(instr, ctx) {
           ...(para.detail === true ? { detail: true } : {}),
           text,
         });
+        if (marked) keepMarked(paras.at(-1), marked);
       }
       // The JJ closes a custom power with a bracketed list of the classes that
       // may take it (JJ p. 308); that list is the container's, so it is stripped.
       const last = paras[paras.length - 1];
       if (last) last.text = stripOwnerList(last.text);
-      return paras.filter((p) => p.text || p.empty);
+      const read = /** @type {import("./text-cuts.mjs").Para[]} */ (paras.filter((p) => p.text || p.empty));
+      /** @type {import("./text-cuts.mjs").Cut[]|undefined} */
+      const cuts = instr.cuts;
+      return withoutCuts(read, cuts);
     }
     case "value": {
       if (!instr.parts) {

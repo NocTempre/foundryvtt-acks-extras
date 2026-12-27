@@ -37,6 +37,7 @@ import { isFailed, isOutline, PartWaits } from "./part-waits.mjs";
  *   _ruleSets(): import("./rule-set.mjs").RuleSet[],
  *   _ruleParts(): Record<string, RulePart[]>,
  *   busy: boolean,
+ *   rulesDrawn(): Promise<boolean>,
  *   _refuseWhileBusy(handler: Command): Press,
  *   _rulesShared: <T>(memo: import("./render-memo.mjs").RenderMemo<T>, compute: () => T) => T,
  *   _prepareRulesPart(partId: string, context: foundry.applications.api.ApplicationV2.RenderContext): Promise<foundry.applications.api.ApplicationV2.RenderContext>,
@@ -189,11 +190,13 @@ export function RulesMixin(Base) {
        * @param {RulesRenderOptions} options
        */
       this._onRender = async (context, options) => {
-        if (!waits.mark(options.parts)) return;
-        const held = this.#deferred;
-        this.#deferred = null;
-        if (held && await waits.bind(() => _onFirstRender.call(this, held.context, held.options))) this.#deferred = held;
-        await waits.bind(() => _onRender.call(this, context, options));
+        if (waits.mark(options.parts)) {
+          const held = this.#deferred;
+          this.#deferred = null;
+          if (held && await waits.bind(() => _onFirstRender.call(this, held.context, held.options))) this.#deferred = held;
+          await waits.bind(() => _onRender.call(this, context, options));
+        }
+        waits.tell(true);
       };
       return waits;
     }
@@ -223,6 +226,14 @@ export function RulesMixin(Base) {
     /** Whether the window is waiting: an outline is shown or a wait is loading. */
     get busy() {
       return this.#waits.busy();
+    }
+
+    /**
+     * Wait, once rendered, until the window draws its own parts and takes presses: before that an outline may stand in their place, with no tab to turn to.
+     * @returns {Promise<boolean>} false where it closed first
+     */
+    rulesDrawn() {
+      return this.#waits.whole();
     }
 
     /**

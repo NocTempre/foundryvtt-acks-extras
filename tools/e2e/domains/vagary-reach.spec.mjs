@@ -26,13 +26,16 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
  * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
+ * @property {(within: Locator) => Promise<void>} pressTitle
  * @property {(page: Page, id: string) => Promise<void>} viewScene
+ * @property {(page: Page, text: string) => Promise<Locator>} card
+ * @property {(page: Page, text?: string) => Promise<number>} cardsHolding
  * @property {(why: string) => never} blocked
  * @property {(page: Page, slug: string, anchor: string) => Promise<void>} walkGuide
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, shut, opens, stored, wholeOf, viewScene, blocked, walkGuide } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, shut, opens, pressTitle, stored, wholeOf, viewScene, card, cardsHolding, blocked, walkGuide } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -59,6 +62,8 @@ test("a bidding war and profiteers written by hand reach the search fee and the 
   const place = await openSheet(judge, town.uuid);
   /** The price the shop's window opens on. */
   const asked = async () => {
+    // Several windows stand open, so each is brought to the front before it is used.
+    await pressTitle(place);
     await tab(place, "trade");
     await place.locator("[data-shop-search]").fill(ware);
     const line = place.locator("[data-shop-row]").filter({ hasText: ware });
@@ -71,11 +76,10 @@ test("a bidding war and profiteers written by hand reach the search fee and the 
   await tab(place, "recruitment");
   await place.locator('[data-action="addBoard"]').click();
   await board(judge).locator('input[name="name"]').fill(`Harbor watch ${tag}`);
-  await board(judge).locator('[data-action="once"]').click();
-  const hire = judge.locator('[id^="acks-extras-board-"]').last();
-  await expect(hire).toBeVisible();
+  const hire = await opens(board(judge).locator('[data-action="once"]'));
   /** Search a week for one kind of mercenary at a typed fee, and answer what was charged. */
   const charged = async (/** @type {number} */ at) => {
+    await pressTitle(hire);
     await tab(hire, "mercenaries");
     const press = hire.locator('[data-tab="mercenaries"] [data-action="pressSearch"][aria-pressed="false"]').first();
     if (await press.count() === 0) blocked("needs import: the mercenaries' availability of the Revised Rulebook");
@@ -107,8 +111,13 @@ test("a bidding war and profiteers written by hand reach the search fee and the 
   expect(await charged(2)).toBe(FEE * (100 + HIRING) / 100);
   await expect.poll(asked).toBe(plain * (100 + PRICES) / 100);
 
+  // The town's window lies over the whole of the one behind it.
+  await shut(place);
+  await shut(hire);
+  await pressTitle(row);
   await row.locator('[data-action="vagaryEnd"]').click();
   await expect(row).toHaveCount(0);
+  await openSheet(judge, town.uuid);
   await expect.poll(asked).toBe(plain);
 });
 
@@ -127,13 +136,14 @@ test("what a foray's vagaries do to morale stands on the morale page @corpus", N
   await tab(place, "battles");
   const heroic = place.locator('[data-action="battleForay"]');
   if (await heroic.count() === 0) blocked("needs import: the battle tables");
-  /** What the vagaries drawn so far add to everybody's morale. */
-  const moved = async () => {
+  /** What each vagary the fight follows adds to everybody's morale. */
+  const followed = async () => {
     /** @type {unknown} */
     const whole = JSON.parse(await wholeOf(judge, combat.uuid));
     const rows = /** @type {{ flags?: Record<string, { forayVagaries?: { morale: number }[] } | undefined> }} */ (whole).flags?.["acks-extras"]?.forayVagaries ?? [];
-    return rows.reduce((sum, { morale }) => sum + morale, 0);
+    return rows.map(({ morale }) => morale);
   };
+  const moved = async () => (await followed()).reduce((sum, morale) => sum + morale, 0);
   const first = await opens(heroic);
   const ids = (await Promise.all((await first.locator('select[name="vagary"] option').all()).map((one) => one.getAttribute("value")))).filter(Boolean);
   await shut(first);
@@ -142,8 +152,15 @@ test("what a foray's vagaries do to morale stands on the morale page @corpus", N
     const form = await opens(heroic);
     await form.locator('[name="vagary"]').selectOption(id);
     await form.locator('[name="vagaries"]').fill("1");
+    const cards = await cardsHolding(judge);
     await form.locator('[data-action="once"]').click();
-    await expect(form).toHaveCount(0);
+    // The vagary's card and the foray's own.
+    await expect.poll(() => cardsHolding(judge), { message: `the cards of vagary ${id}` }).toBeGreaterThanOrEqual(cards + 2);
+    const follow = (await card(judge, label("ACKS-DOMAINS.vagary.title.battle"))).getByRole("button", { name: label("ACKS-DOMAINS.vagary.press.follow") });
+    if (await follow.count() === 0) continue;
+    const { length } = await followed();
+    await follow.click();
+    await expect.poll(async () => (await followed()).length).toBeGreaterThan(length);
     if (await moved() !== 0) break;
   }
   const sum = await moved();

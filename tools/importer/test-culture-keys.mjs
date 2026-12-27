@@ -24,6 +24,7 @@ import { locatePageNumber, extractionLocates } from "../../scripts/importer/tabl
 import { initCookbook } from "../../scripts/importer/importing/state.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import * as services from "../../scripts/lib/services.mjs";
+import { bookDoc, bookPage, textRun } from "./page-mock.mjs";
 import { holds as ok, passed as pass, same as eq } from "../suite.mjs";
 
 const BODY = 9;
@@ -102,21 +103,9 @@ const run = (str, x, y, h = BODY) => ({ str, x, y, h });
 }
 
 /* --- an invented book ------------------------------------------------------------------- */
-const H = 792;
 /** A book of invented pages, each a list of `{str, x, y, h}`; a warm-up read primes its furniture profile. */
 async function bookOf(pages) {
-  const doc = {
-    numPages: pages.length,
-    async getPage(n) {
-      return {
-        getViewport: () => ({ width: 612, height: H }),
-        getTextContent: async () => ({
-          items: (pages[n - 1] ?? []).map((r) => ({ str: r.str, transform: [1, 0, 0, 1, r.x, H - r.y], width: 40, height: r.h, fontName: "F1" })),
-        }),
-        getOperatorList: async () => ({ fnArray: [], argsArray: [] }),
-      };
-    },
-  };
+  const doc = bookDoc(pages.length, (n) => bookPage((pages[n - 1] ?? []).map((r) => textRun(r.str, r.x, r.y, 40, r.h))));
   await pageItems(doc, 1);
   return doc;
 }

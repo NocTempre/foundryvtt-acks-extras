@@ -905,6 +905,21 @@ export async function loadIds(pack, ids) {
 }
 
 /**
+ * Load the compendium documents some uuids name, so that `wholeDoc` answers for them. Never rejects: one that cannot be loaded stays a list entry.
+ * @param {Iterable<string | null | undefined>} uuids
+ */
+export async function loadNamed(uuids) {
+  /** @type {Map<LibraryPack, string[]>} */
+  const byPack = new Map();
+  for (const uuid of uuids) {
+    if (!uuid?.startsWith("Compendium.")) continue;
+    const { collection, id } = /** @type {{collection?: LibraryPack, id?: string}} */ (/** @type {unknown} */ (foundry.utils.parseUuid(uuid)));
+    if (id && typeof collection?.getIndex === "function") byPack.set(collection, [...(byPack.get(collection) ?? []), id]);
+  }
+  await Promise.all([...byPack].map(([pack, ids]) => loadIds(pack, ids).catch(() => [])));
+}
+
+/**
  * How long a shelf whose index read failed, and a document whose load failed or
  * came back empty, is left alone before `libraryRows` and `libraryHeld` ask for
  * it again: a timing choice of this module, no page value. A redraw re-reads, so

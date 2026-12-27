@@ -258,7 +258,7 @@ export async function sludgeTurn(formation, resting) {
  */
 function saveOptions({ actor, kind }) {
   const value = saveBonus(kind, sludgeState(actor), sludgeFigures(sludgeOf(actor)));
-  return { magical: false, parts: value === null ? [] : [{ key: `sludge:${kind}`, label: loc(`bonus.${kind}`), value }] };
+  return { magical: false, parts: value === null || kind === "day" ? [] : [{ key: `sludge:${kind}`, label: loc(`bonus.${kind}`), value }] };
 }
 
 /** @param {Owed} owed */

@@ -1,0 +1,46 @@
+{{!-- One side of a fight (scripts/formation/fight-forces.mjs `sideView`): who commands it, what they may spend and how far they are heard, and its platoons with those who lead them. --}}
+<div class="acks-extras-fight__part">
+{{#if commander}}
+<div class="acks-extras-fight__line acks-extras-fight__commander">
+  <span>{{localize "ACKS-FORMATION.skirmish.commander"}}</span>
+  <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" commander}}</div>
+  {{#if points}}
+  <span class="acks-extras-fight__told">
+    <span data-tooltip="ACKS-FORMATION.skirmish.pointsTip">{{localize "ACKS-FORMATION.skirmish.points"}}</span>{{> "modules/acks-extras/templates/formation/fight-figure.hbs" points editable=@root.editable label=pointsSaid}}
+    <span data-tooltip="ACKS-FORMATION.skirmish.reachTip">{{localize "ACKS-FORMATION.skirmish.reach"}}</span>{{> "modules/acks-extras/templates/formation/fight-figure.hbs" reach editable=@root.editable label=reachSaid}}
+    <span class="acks-extras-pages" data-cited="{{localize 'ACKS-FORMATION.fight.page.orders'}}">{{localize "ACKS-FORMATION.fight.page.orders"}}</span>
+  </span>
+  {{/if}}
+</div>
+{{/if}}
+{{#if platoons.length}}
+<div class="acks-extras-fight__rows">
+<table class="acks-table acks-table--compact">
+  <thead><tr>
+    <th scope="col">{{localize "ACKS-FORMATION.fight.platoon"}}</th>
+    <th scope="col" data-tooltip="ACKS-FORMATION.fight.unitTip.men">{{localize "ACKS-FORMATION.fight.unit.men"}}</th>
+    {{#if open}}<th scope="col" data-tooltip="ACKS-FORMATION.skirmish.lieutenantTip">{{localize "ACKS-FORMATION.skirmish.lieutenant"}}</th>{{/if}}
+    {{#if withs}}<th scope="col" data-tooltip="ACKS-FORMATION.skirmish.withTip">{{localize "ACKS-FORMATION.skirmish.with"}}</th>{{/if}}
+    {{#if @root.editable}}<th scope="col"><span class="acks-sr-only">{{localize "ACKS-FORMATION.fight.takeOff"}}</span></th>{{/if}}
+  </tr></thead>
+  <tbody>
+    {{#each platoons}}
+    <tr>
+      <td class="acks-extras-fight__named"><div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" held}}</div>
+        {{#if formation}}<button type="button" class="acks-extras-frame__chip" data-action="fightFormation" data-row="{{id}}" data-tooltip="ACKS-FORMATION.skirmish.formationTip"{{#unless @root.editable}} disabled{{/unless}}>{{formation}}</button>{{/if}}</td>
+      {{#if ../open}}
+      <td class="acks-extras-fight__strength"><input type="text" class="acks-input acks-nums" data-fight-field="men" data-row="{{../list}}.{{id}}" value="{{men}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.fight.unit.men'}}"{{#unless @root.editable}} disabled{{/unless}}> {{localize "ACKS-FORMATION.fight.of"}} <input type="text" class="acks-input acks-nums" data-fight-field="whole" data-row="{{../list}}.{{id}}" value="{{whole}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.fight.unit.whole'}}"{{#unless @root.editable}} disabled{{/unless}}>{{#if stands}} <small>{{stands}}</small>{{/if}}</td>
+      {{else}}
+      <td class="acks-nums">{{about}}</td>
+      {{/if}}
+      {{#if lieutenant}}<td><div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" lieutenant}}</div></td>{{/if}}
+      {{#if with}}<td><div class="acks-extras-pick-socket acks-extras-fight__with">{{> "modules/acks-extras/templates/lib/bucket.hbs" with}}</div></td>{{/if}}
+      {{#if @root.editable}}<td><button type="button" class="acks-extras-ctl" data-action="fightDrop" data-row="{{../list}}.{{id}}" aria-label="{{localize 'ACKS-FORMATION.fight.takeOff'}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button></td>{{/if}}
+    </tr>
+    {{/each}}
+  </tbody>
+</table>
+</div>
+{{/if}}
+{{#if @root.editable}}<div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" drop}}</div>{{/if}}
+</div>

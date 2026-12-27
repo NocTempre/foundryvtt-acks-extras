@@ -183,7 +183,7 @@
   outline-offset: 2px;
 }
 
-/* The implements list: under the badges, one row for each set carried. */
+/* The implements list: under the badges, the sets carried side by side as the width allows. */
 .acks-extras-ceremony__implements {
   flex: 1 1 100%;
   display: flex;
@@ -195,8 +195,8 @@
 }
 
 .acks-extras-ceremony__sets {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
   gap: var(--acks-sp-1);
   margin: 0;
   padding: 0;

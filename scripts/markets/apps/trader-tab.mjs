@@ -15,7 +15,7 @@
  * the sheet's header menu (`traderMenuControl`); the Trader chip inside the tab
  * writes the same flag.
  */
-import { MODULE_ID, LANG, ITEM_FLAG, ROUTE_TYPE, TRADER_FLAG } from "../constants.mjs";
+import { MODULE_ID, LANG, ITEM_FLAG, TRADER_FLAG } from "../constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { pickOne } from "../../lib/ask.mjs";
@@ -119,7 +119,7 @@ function giveTargets(actor) {
  * The character's steady trade routes as the tab lists them, and whether this
  * seat may add one: the Judge, or the owner of a character with the power.
  * @param {Actor} actor
- * @returns {{type: string, canAdd: boolean, shown: boolean, rows: {id: string, name: string, line: string}[]}}
+ * @returns {{rows: {id: string, name: string, line: string}[]}}
  */
 function routesOf(actor) {
   const rows = routeItems(actor).map((item) => {
@@ -129,8 +129,7 @@ function routesOf(actor) {
     });
     return { id: item.id, name: item.name, line: loc("route.line", { a, b }) };
   });
-  const canAdd = actor.isOwner && (game.user.isGM || mayRoute(actor));
-  return { type: ROUTE_TYPE, canAdd, shown: canAdd || rows.length > 0, rows };
+  return { rows };
 }
 
 /**

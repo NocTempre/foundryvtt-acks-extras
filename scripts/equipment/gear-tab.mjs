@@ -81,7 +81,7 @@ const loc = makeLoc(LANG);
 /** @typedef {{id: string, type: string, lit?: boolean, shielded?: boolean}} BearerLight */
 
 /** The partials the tab includes, which a sheet showing it preloads. */
-export const GEAR_TAB_TEMPLATES = Object.freeze(["gear-tab", "gear-row"].map((n) => `modules/${MODULE_ID}/templates/equipment/${n}.hbs`));
+export const GEAR_TAB_TEMPLATES = Object.freeze(["gear-tab", "gear-row", "purse"].map((n) => `modules/${MODULE_ID}/templates/equipment/${n}.hbs`));
 
 /** The suffix of the system's own word (`ACKS.EncumbranceTitle.*`) for each load state the Load note names. */
 const SYSTEM_LOAD_WORD = Object.freeze({ unencumbered: "Unencumbered", light: "Low", loaded: "Medium", heavy: "High", overburdened: "Overburdened" });

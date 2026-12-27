@@ -15,6 +15,7 @@ import { holdCondition, releaseCondition } from "../lib/held-condition.mjs";
 import { managedDelete } from "../lib/managed-effects.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
+import { inTurn } from "../lib/record-delete.mjs";
 import { survivalOf } from "../lib/survival.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
@@ -137,8 +138,33 @@ async function writeMarks(actor, state) {
  * @param {unknown} next  the state to store
  * @param {ConBy} [low]  what the body owed at the day's worst, before its ration gave any back
  */
-export async function writeSurvival(body, next, low) {
+export function writeSurvival(body, next, low) {
   const actor = /** @type {Actor.Implementation} */ (body);
+  return inTurn(actor, () => storeSurvival(actor, next, low));
+}
+
+/**
+ * Change a body's survival state from what stands once every write before this one has landed.
+ * @param {unknown} body  an actor
+ * @param {(state: SurvivalState) => SurvivalState | null} change  null writes nothing
+ * @returns {Promise<SurvivalState | null>} the state written
+ */
+export function changeSurvival(body, change) {
+  const actor = /** @type {Actor.Implementation} */ (body);
+  return inTurn(actor, async () => {
+    const next = change(survivalOf(actor.getFlag(MODULE_ID, SURVIVAL_FLAG)));
+    if (next) await storeSurvival(actor, next);
+    return next;
+  });
+}
+
+/**
+ * The write of both, on the body's turn: the marks read the effects as they stand.
+ * @param {Actor.Implementation} actor
+ * @param {unknown} next
+ * @param {ConBy} [low]
+ */
+async function storeSurvival(actor, next, low) {
   const before = survivalOf(actor.getFlag(MODULE_ID, SURVIVAL_FLAG));
   const state = survivalOf(next);
   await actor.setFlag(MODULE_ID, SURVIVAL_FLAG, /** @type {never} */ (state));

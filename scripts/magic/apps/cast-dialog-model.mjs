@@ -15,7 +15,7 @@ import { rowsForMode } from "../cast-rows.mjs";
 import { describeSpellEffect } from "../describe.mjs";
 import { instancesTip } from "../cast-instances.mjs";
 import { levelTip } from "../cast-ability-tips.mjs";
-import { gateTip } from "../cast-gates.mjs";
+import { gateReason, gateTip } from "../cast-gates.mjs";
 import { rollsAmount, rollsDispel } from "../cast-kinds.mjs";
 import { needsBearer, kindChoices, saveModifierOf } from "../cast-mods.mjs";
 import { FIELD_KIND } from "../../lib/field-spec.mjs";
@@ -124,12 +124,13 @@ export function effectRow(row, statusImg = () => null) {
 
 /** @typedef {{key: string, pick?: string, option?: string, split?: Record<string, number>, row?: object, count?: object}} Split */
 
-/** @typedef {{mode: string, picks: Picks, pickKind: string, items: Record<string, string>, allocation: Record<string, Record<string, string>>, casterLevel: string | number, invocationLevel: string | number | null, situational: string | number, saveMod: boolean, amount: string | number, procedure: Record<string, unknown>, visibility: string, ritualLocation: string, summon?: {ref?: string, count?: string, name?: string, img?: string}}} DialogState What the window holds. */
+/** @typedef {{mode: string, picks: Picks, pickKind: string, items: Record<string, string>, allocation: Record<string, Record<string, string>>, allowed: string[], casterLevel: string | number, invocationLevel: string | number | null, situational: string | number, saveMod: boolean, amount: string | number, procedure: Record<string, unknown>, visibility: string, ritualLocation: string, summon?: {ref?: string, count?: string, name?: string, img?: string}}} DialogState What the window holds. */
 
 /**
  * The cast's context (`askContext` in `cast-spell.mjs`), as far as the window's state and answer read it.
  * @typedef {object} DialogCtx
  * @property {boolean} [board]  a right click asked for the whole window
+ * @property {boolean} [project]  the cast is a finished ritual project's, pressed from its Choose… and not from a Cast
  * @property {Partial<DialogState> | null} [saved]  what the spell keeps of an earlier board
  * @property {(entry: object | null) => unknown} [keep]
  * @property {boolean} [stage]  whether the seat views a scene a target could stand on
@@ -258,12 +259,12 @@ function summoningRead(ctx, state, at) {
  * @returns {DialogState}
  */
 export function initialState(ctx, { visibility = "public" } = {}) {
-  // The invocation level opens on the tradition's cap where there is one and the level is asked (R.1); with none it opens blank, never defaulted.
+  // Where the level is asked it opens on the one the cast stands at (an item's own), else on the tradition's cap (R.1); with neither it opens blank, never defaulted.
   const first = ctx.invocation?.[ctx.modes?.[0] ?? "normal"];
-  const preset = first?.offered && invocationFigure(first.cap) !== null ? String(first.cap) : "";
+  const preset = first?.offered ? String(invocationFigure(first.value) ?? invocationFigure(first.cap) ?? "") : "";
   // The Summon band opens on the first creature it offers, its count blank so the row's own count stands until the seat types one.
   const offered = summonOptions(ctx, invocationFigure(preset));
-  const base = { mode: ctx.modes?.[0] ?? "normal", picks: firstPicks(ctx), pickKind: "", items: {}, allocation: {}, casterLevel: "", invocationLevel: preset, situational: "", saveMod: false, amount: "", procedure: {}, visibility, ritualLocation: "", ...(ctx.summon ? { summon: { ref: offered[0]?.value ?? "", count: "" } } : {}) };
+  const base = { mode: ctx.modes?.[0] ?? "normal", picks: firstPicks(ctx), pickKind: "", items: {}, allocation: {}, allowed: [], casterLevel: "", invocationLevel: preset, situational: "", saveMod: false, amount: "", procedure: {}, visibility, ritualLocation: "", ...(ctx.summon ? { summon: { ref: offered[0]?.value ?? "", count: "" } } : {}) };
   const from = ctx.initial;
   if (!from) return ctx.saved ? { ...base, ...ctx.saved, picks: { ...base.picks, ...ctx.saved.picks } } : base;
   const given = Object.fromEntries(Object.keys(base).filter((key) => key !== "summon" && from[key] !== undefined && from[key] !== null).map((key) => [key, from[key]]));
@@ -394,6 +395,35 @@ function ritualContext(ctx, st) {
 }
 
 /**
+ * The targets the spell leaves out that a Judge let in; no other seat's answer names any.
+ * @param {DialogCtx} ctx
+ * @param {Partial<DialogState>} state
+ * @returns {string[]}
+ */
+function allowedOf(ctx, state) {
+  if (ctx.isGM !== true) return [];
+  const here = new Set((ctx.targets ?? []).map((t) => t.uuid));
+  return (state.allowed ?? []).filter((uuid) => here.has(uuid));
+}
+
+/**
+ * What a target's row says of the gates: `off` where the spell leaves it out, `allows` where a Judge's
+ * right click lets it in or takes that back, the reason in words, its tip and its chips.
+ * @param {Partial<ReturnType<typeof import("../cast-gates.mjs").castGate>>|undefined} gate
+ * @param {{isGM: boolean, allowed: boolean, name: string, cite: string}} of
+ * @returns {{off: boolean, allows: boolean, reason: string, tip: string, chips: Array<{gold?: boolean, text: string, tip: string}>}}
+ */
+function refusalView(gate, { isGM, allowed, name, cite }) {
+  const out = gate?.affected === false;
+  const refused = out ? gate.why : gate?.some;
+  if (!refused) return { off: false, allows: false, reason: "", tip: "", chips: [] };
+  const words = gateReason(refused, loc);
+  const tip = gateTip(refused, loc, { name, cite });
+  const part = out ? [] : [{ text: loc("dialog.leftOutPart"), tip }];
+  return { off: out && !allowed, allows: isGM, reason: out ? words : loc("dialog.gateSome", { reason: words }), tip, chips: allowed ? [{ gold: true, text: loc("dialog.allowed"), tip }] : part };
+}
+
+/**
  * What the seat answered, as the cast reads it. The weapon of a holder is
  * answered only where its pick was shown, and a throw split only where its row
  * was shown.
@@ -423,6 +453,7 @@ export function answerOf(ctx, state) {
     pickKind: kind.options.length ? kind.value : null,
     items,
     allocation,
+    allowed: allowedOf(ctx, state),
     casterLevel: String(state.casterLevel),
     // The whole level the seat holds where the cast asks for one, else null: the cast reads it (`castSpellRun`) and a declaration stores it.
     invocationLevel: inv,
@@ -684,13 +715,13 @@ function summonView(ctx, pick, judged, { cite, level, inv }) {
 /* -------------------------------------------- */
 
 /**
- * What an option says of its target's will, in a choice between moving or helping one that is willing and one that saves against it.
- * @param {{rows: {row: {type?: string, saveEffect?: string, appliesTo?: string}}[]}[]} options
- * @param {{row: {type?: string, saveEffect?: string, appliesTo?: string}}[]} rows the option's own
+ * What an option says of its target's will, in a choice between moving, changing or helping one that is willing and one that saves against it.
+ * @param {{rows: {row: {type?: string, pick?: string, saveEffect?: string, appliesTo?: string}}[]}[]} options
+ * @param {{row: {type?: string, pick?: string, saveEffect?: string, appliesTo?: string}}[]} rows the option's own
  * @returns {string[]}
  */
 function consentOf(options, rows) {
-  const saves = (/** @type {typeof rows} */ of) => of.some(({ row }) => ["capability", "movement", "teleport"].includes(row.type ?? "") && row.appliesTo === "target" && row.saveEffect === "negates");
+  const saves = (/** @type {typeof rows} */ of) => of.some(({ row }) => (row.pick === "will" || ["capability", "movement", "teleport"].includes(row.type ?? "")) && row.appliesTo === "target" && row.saveEffect === "negates");
   return options.some((option) => saves(option.rows)) ? [loc(saves(rows) ? "dialog.unwilling" : "dialog.willing")] : [];
 }
 
@@ -757,7 +788,7 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
 
   // The bucket: one row per token, with what the seat answers for it folded in.
   const reach = ctx.reachAt ? ctx.reachAt(resolved, inv, mode, picks) : null;
-  const gates = ctx.gatesAt ? ctx.gatesAt(resolved, inv) : {};
+  const gates = ctx.gatesAt ? ctx.gatesAt(resolved, inv, mode, picks) : {};
   const pending = ctx.pendingAt ? ctx.pendingAt(mode, picks, resolved, inv) : {};
   const holders = new Map((ctx.holders ?? []).map((h) => [h.uuid, h]));
   const pickHolders = new Set(weaponHolders(ctx, kept).map((h) => h.uuid));
@@ -766,6 +797,8 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
   const rows = (ctx.targets ?? []).map((t) => {
     const gap = ctx.gaps?.[t.uuid];
     const gate = gates[t.uuid];
+    const { off, allows, reason, tip: refusal, chips } = refusalView(gate, { isGM: ctx.isGM === true, allowed: allowedOf(ctx, st).includes(t.uuid), name: t.name, cite });
+    const away = Number.isFinite(gap) ? loc("dialog.gap", { gap: tenths(gap) }) : loc("dialog.gapUnknown");
     const far = (reach?.range?.out ?? []).find((o) => o.key === t.uuid);
     const holder = holders.get(t.uuid);
     const on = holder ? weaponOf(holder, st) : "";
@@ -773,12 +806,13 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
       uuid: t.uuid,
       name: t.name,
       img: t.img ?? "",
-      off: gate?.affected === false,
+      off,
       far: Boolean(far),
-      line: Number.isFinite(gap) ? loc("dialog.gap", { gap: tenths(gap) }) : loc("dialog.gapUnknown"),
+      allows,
+      line: [away, reason].filter(Boolean).join(" · "),
       tip:
-        gate?.affected === false
-          ? gateTip(gate.why, loc, { name: t.name, cite })
+        off
+          ? refusal
           : far
             ? rangeTip({ out: [far], limit: reach.range.limit, parts: reach.range.parts }, cite)
             : Number.isFinite(gap) ? loc("tip.gap", { name: t.name, gap: tenths(gap) }) : loc("dialog.rangeUnmeasured"),
@@ -794,7 +828,10 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
         value: st.allocation?.[item.key]?.[t.uuid] ?? item.split?.[t.uuid] ?? 0,
         tip: instancesTip(item.count, cite, loc),
       })),
-      chips: (pending[t.uuid] ?? []).length ? [{ text: loc("dialog.ownSavePending"), tip: pending[t.uuid].join("; ") }] : [],
+      chips: [
+        ...chips,
+        ...((pending[t.uuid] ?? []).length ? [{ text: loc("dialog.ownSavePending"), tip: pending[t.uuid].join("; ") }] : []),
+      ],
     };
   });
   const max = reach?.count ?? null;
@@ -852,6 +889,7 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
       count: { n: rows.length, max, over, text: max == null ? loc("dialog.countOnly", { n: rows.length }) : loc("dialog.count", { n: rows.length, max }), tip: countTip(max, reach?.countParts, cite) },
       rows,
       empty: !rows.length,
+      allowNote: rows.some((r) => r.allows) ? loc("dialog.allowNote") : "",
       rangeNote: ctx.rangeUnmeasured ? loc("dialog.rangeUnmeasured") : "",
     },
     footer: {

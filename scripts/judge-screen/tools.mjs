@@ -15,7 +15,8 @@ import { notifyGuidance } from "../lib/notify.mjs";
 import { asksBoard } from "../lib/throw-dialog.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
-import { MODULE_ID } from "../lib/constants.mjs";
+import { MODULE_ID, STATUS_RUNNING } from "../lib/constants.mjs";
+import { openAtTab } from "../lib/open-at-tab.mjs";
 import { rollById } from "../character-sheet/rolls.mjs";
 import { SAVE_KEYS } from "../character-sheet/constants.mjs";
 import { rollManeuver } from "../equipment/special-rolls.mjs";
@@ -27,14 +28,15 @@ import { openLoyaltyRoll, openObedienceRoll } from "../henchmen/engine/events.mj
 import { locationOfScene } from "../location/scene-link.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { plain } from "./figures.mjs";
-import { isHeading, TITLE_ROW } from "./blocks.mjs";
+import { ACTION_CONDITIONS, isHeading, TITLE_ROW } from "./blocks.mjs";
 import { LANG } from "./state.mjs";
 
 /** @typedef {import("./blocks.mjs").Spot} Spot */
 /** @typedef {import("./press.mjs").Lines} Lines */
 /** @typedef {{spot: Spot, lines: Lines, event: unknown}} Press */
+/** @typedef {{id: string, name: string, actorId: string, members: {actorId: string}[]}} Party */
 /** @typedef {(press: Press) => Promise<boolean> | boolean} Tool answers whether it did what the table is for */
-/** @typedef {{element: HTMLElement, render: (options: object) => Promise<unknown>, changeTab?: (tab: string, group: string, options?: object) => void, options: {actions: Record<string, unknown>}}} Sheet */
+/** @typedef {import("../lib/open-at-tab.mjs").TabbedWindow & {options: {actions: Record<string, unknown>}}} Sheet */
 
 const loc = makeLoc(LANG);
 
@@ -47,7 +49,7 @@ const MERCHANDISE = `${MODULE_ID}.merchandise`;
 const chosenTokens = () => (canvas.ready ? canvas.tokens.controlled : []);
 
 /** @returns {Actor.Stored[]} the actors of the tokens the Judge has chosen */
-export const chosenActors = () => /** @type {Actor.Stored[]} */ (chosenTokens().map((token) => token.actor).filter((actor) => actor !== null));
+const chosenActors = () => /** @type {Actor.Stored[]} */ (chosenTokens().map((token) => token.actor).filter((actor) => actor !== null));
 
 /**
  * @param {Actor.Stored | null | undefined} actor
@@ -57,10 +59,11 @@ const sheetOf = (actor) => /** @type {Sheet | null} */ (/** @type {unknown} */ (
 
 /**
  * @param {string} key
+ * @param {Record<string, string>} [data]
  * @returns {false} said once, and the caller falls back
  */
-function say(key) {
-  notifyGuidance("info", loc(`need.${key}`));
+function say(key, data) {
+  notifyGuidance("info", loc(`need.${key}`, data));
   return false;
 }
 
@@ -74,6 +77,9 @@ function pressControl(control, event) {
   control.dispatchEvent(new MouseEvent(board ? "auxclick" : "click", { bubbles: true, cancelable: true, button: board ? 2 : 0 }));
 }
 
+/** @type {(place: Actor.Stored) => boolean} */
+const hasMarket = ({ system }) => /** @type {{hasMarket?: boolean}} */ (/** @type {unknown} */ (system)).hasMarket === true;
+
 /**
  * Open a sheet at a tab and press one of its controls.
  * @param {Actor.Stored} actor
@@ -83,8 +89,10 @@ function pressControl(control, event) {
 async function openAt(actor, { tab = "", press = [], event }) {
   const sheet = sheetOf(actor);
   if (!sheet) return false;
-  await sheet.render({ force: true });
-  if (tab && sheet.element.querySelector(`[data-group="primary"][data-tab="${tab}"]`)) sheet.changeTab?.(tab, "primary", { force: true });
+  const opened = await openAtTab(sheet, tab);
+  if (opened === "closed") return true;
+  const isPlace = String(actor.type) === PLACE;
+  if (opened === "missing" && isPlace) return hasMarket(actor) ? false : say("market", { name: actor.name });
   if (press.length === 0) return true;
   const control = press.map((action) => sheet.element.querySelector(`[data-action="${action}"]:not(:disabled)`)).find((found) => found !== null);
   if (!control) return false;
@@ -104,25 +112,52 @@ async function oneOf(type, need, near = () => null) {
   const here = chosenActors().find((actor) => String(actor.type) === type) ?? /** @type {Actor.Stored | null} */ (near());
   if (here) return here;
   const all = game.actors.filter((actor) => String(actor.type) === type);
-  if (all.length < 2) {
-    if (all.length === 0) say(need);
-    return all[0] ?? null;
-  }
-  const id = await pickOne({ title: loc(`pick.${need}`), options: all.map(({ id: value, name: label }) => ({ value, label })) });
-  return all.find((actor) => actor.id === id) ?? null;
+  if (all.length === 0) say(need);
+  return oneAmong(need, all);
 }
 
-/** @returns {{id: string, actorId: string} | null} the party the module's own Open Party press takes */
-const party = () => /** @type {{id: string, actorId: string}[]} */ (Object.values(getFormations()))[0] ?? null;
+/**
+ * The travel party the press is about: the one the chosen tokens lead or belong to, the only one there is, or the one the Judge picks.
+ * @returns {Promise<Party | null>}
+ */
+async function party() {
+  const all = /** @type {Party[]} */ (Object.values(getFormations()));
+  const chosen = new Set(chosenActors().map(({ id }) => id));
+  const here = all.filter(({ actorId, members }) => chosen.has(actorId) || members.some((member) => chosen.has(member.actorId)));
+  // Tokens of two parties name neither, so those two are asked about.
+  const among = here.length > 0 ? here : all;
+  if (among.length === 0) say("party");
+  return oneAmong("party", among);
+}
+
+/**
+ * The only one of a list, or the one the Judge picks.
+ * @template {{id: string | null, name: string}} T
+ * @param {string} need the word for what is picked
+ * @param {T[]} among
+ * @returns {Promise<T | null>}
+ */
+async function oneAmong(need, among) {
+  if (among.length < 2) return among[0] ?? null;
+  const id = await pickOne({ title: loc(`pick.${need}`), options: among.map(({ id: value, name: label }) => ({ value: value ?? "", label })) });
+  return among.find((one) => one.id === id) ?? null;
+}
+
+/** @returns {Promise<Actor.Stored | null>} the chosen character who pays; the Judge picks among several, and is told where there is none */
+export async function chosenPayer() {
+  const payers = chosenActors().filter((actor) => String(actor.type) === ACTOR_TYPE.character);
+  if (payers.length === 0) notifyGuidance("info", loc("choosePayer"));
+  return oneAmong("payer", payers);
+}
 
 /**
  * @param {string} tab
  * @param {string[]} [press]
  * @returns {Tool}
  */
-const onParty = (tab, press = []) => ({ event }) => {
-  const actor = game.actors.get(party()?.actorId ?? "");
-  return actor ? openAt(actor, { tab, press, event }) : say("party");
+const onParty = (tab, press = []) => async ({ event }) => {
+  const actor = game.actors.get((await party())?.actorId ?? "");
+  return actor ? openAt(actor, { tab, press, event }) : false;
 };
 
 /**
@@ -131,10 +166,10 @@ const onParty = (tab, press = []) => ({ event }) => {
  * @returns {Tool}
  */
 const partyCheck = (which) => async ({ spot, event }) => {
-  const actor = game.actors.get(party()?.actorId ?? "");
+  const actor = game.actors.get((await party())?.actorId ?? "");
   const sheet = sheetOf(actor);
-  if (!actor || !sheet) return say("party");
-  await sheet.render({ force: true });
+  if (!actor || !sheet) return false;
+  if (await openAtTab(sheet) === "closed") return true;
   const cell = document.createElement("button");
   cell.dataset["action"] = "partyCheck";
   cell.dataset["check"] = which(spot);
@@ -256,9 +291,6 @@ const SKILL_COLUMNS = Object.freeze(/** @type {Record<number, string>} */ ({ 1: 
 /** The maneuver each line of the page is, from its second line down. */
 const MANEUVER_LINES = Object.freeze(["", "unarmed", "clamber", "coupDeGrace", "disarm", "forceBack", "incapacitate", "knockDown", "overrun", "sunder", "sweep", "wrestling"]);
 
-/** What an action of the round leaves on whoever takes it, by its line. */
-const ACTION_CONDITIONS = Object.freeze(/** @type {Record<number, string>} */ ({ 2: "charging", 7: "running", 9: "retreating", 16: "withdrawing", 20: "defending" }));
-
 /** The line of the round's actions that is the attack itself. */
 const ATTACK_LINE = 18;
 
@@ -269,12 +301,15 @@ const ATTACK_LINE = 18;
 const weaponOf = (actor) => /** @type {Item.Stored | null} */ (actor.items.find((item) => String(item.type) === "weapon" && /** @type {{equipped?: boolean}} */ (/** @type {unknown} */ (item.system)).equipped === true) ?? null);
 
 /**
+ * Attack with the weapon in hand, from a distance where it does nothing else: at once on a plain press, through its board on a right one.
  * @param {Actor.Stored} actor
  * @param {unknown} event
  */
 const attack = (actor, event) => {
   const weapon = weaponOf(actor);
-  return rollById(actor, weapon ? `wpn:${weapon.id}:atk:melee` : "atk:melee", { event });
+  const { melee, missile } = /** @type {{melee?: boolean, missile?: boolean}} */ (/** @type {unknown} */ (weapon?.system ?? {}));
+  const way = missile === true && melee !== true ? "missile" : "melee";
+  return rollById(actor, weapon ? `wpn:${weapon.id}:atk:${way}` : "atk:melee", { event, asFilled: true });
 };
 
 /** Start the fight with the chosen tokens, begin it, or go to its next turn. */
@@ -324,6 +359,19 @@ const influence = ({ mode, target = false } = {}) => () => {
   return true;
 };
 
+/**
+ * One chosen creature's reaction, as its sheet's own button rolls it, to the character chosen with it if there is one. Any other choice names no single creature, and the window asks.
+ * @type {Tool}
+ */
+const reaction = async (press) => {
+  const chosen = chosenActors();
+  const [creature, ...others] = chosen.filter((actor) => String(actor.type) === ACTOR_TYPE.monster);
+  const speakers = chosen.filter((actor) => String(actor.type) === ACTOR_TYPE.character);
+  const isOne = creature !== undefined && others.length === 0 && speakers.length < 2;
+  if (isOne) await /** @type {{rollReaction: (options: object) => unknown}} */ (/** @type {unknown} */ (creature)).rollReaction({ event: press.event });
+  return isOne || influence()(press);
+};
+
 /** @type {Record<string, Tool>} */
 const TOOLS = {
   animalSheet: openNamed("Actor"),
@@ -338,7 +386,7 @@ const TOOLS = {
     if (chosenActors().length > 0) await byChosen((actor) => rollById(actor, "surprise:avoid", { event: press.event }))(press);
     return false;
   },
-  morale: byChosen((actor, { event }) => rollById(actor, "morale", { event })),
+  morale: byChosen((actor, { event }) => /** @type {{rollMorale: (options: object) => unknown}} */ (/** @type {unknown} */ (actor)).rollMorale({ event, asFilled: !asksBoard(event) })),
   saves: byChosen((actor, { spot, event }) => (spot.row === TITLE_ROW ? openAt(actor, { tab: "rolls", event }) : rollById(actor, `save:${saveAt(spot.col)}`, { event }))),
   attack: byChosen((actor, { event }) => attack(actor, event)),
   declare: byChosen(async (actor, { spot, event }) => {
@@ -348,15 +396,15 @@ const TOOLS = {
   maneuver: byChosen(async (actor, { spot, event }) => {
     const key = MANEUVER_LINES[spot.row] ?? "";
     if (!key) return false;
-    if (key === "unarmed") return rollById(actor, "unarmed", { event });
+    if (key === "unarmed") return rollById(actor, "unarmed", { event, asFilled: true });
     const weapon = weaponOf(actor);
-    return weapon ? rollManeuver(`man:${key}`, actor, weapon, event) : say("weapon");
+    return weapon ? rollManeuver(`man:${key}`, actor, weapon, event, true) : say("weapon");
   }),
   mortalWounds: byChosen((actor) => openCoreWindow("mortalWounds", actor)),
   bedRest: byChosen((actor, { event }) => openAt(actor, { tab: "effects", event })),
-  rewards: () => {
-    const formation = party();
-    if (!formation) return say("party");
+  rewards: async () => {
+    const formation = await party();
+    if (!formation) return false;
     openRewards(formation);
     return true;
   },
@@ -365,9 +413,9 @@ const TOOLS = {
   restTurn: onParty("mode", ["restTurn"]),
   listen: partyCheck(() => "listen"),
   search: partyCheck(({ col }) => SEARCHES[col] ?? "listen"),
-  traps: () => {
-    const formation = party();
-    return formation ? Boolean(openTrapbreakApp(formation.id)) : say("party");
+  traps: async () => {
+    const formation = await party();
+    return formation ? Boolean(openTrapbreakApp(formation.id)) : false;
   },
   door: () => (openDoorApp() ? true : say("door")),
   encounter: onParty("mode", ["travelEncounterThrow", "encounterNow"]),
@@ -378,10 +426,10 @@ const TOOLS = {
   }),
   light: onParty("kit"),
   drowning: takeCondition("drowning"),
-  running: takeCondition("running"),
+  running: takeCondition(STATUS_RUNNING),
   partyTravel: onParty("mode"),
   partyCamp: onParty("camp"),
-  nightRest: onParty("camp"),
+  nightRest: onParty("night"),
   navigation: onParty("judge", ["navigationThrowNow"]),
   searchHex: onParty("mode", ["searchHour"]),
   forage: onParty("mode", ["forageDay"]),
@@ -408,21 +456,18 @@ const TOOLS = {
   recruit: onPlace("recruitment"),
   hiring: influence({ mode: "hiring", target: true }),
   influence: influence(),
-  loyalty: byChosen((actor) => {
-    openLoyaltyRoll(/** @type {never} */ (actor));
-  }),
-  obedience: byChosen((actor) => {
-    openObedienceRoll(/** @type {never} */ (actor));
-  }),
+  reaction,
+  loyalty: byChosen((actor, { event }) => openLoyaltyRoll(/** @type {never} */ (actor), { asFilled: !asksBoard(event) })),
+  obedience: byChosen((actor, { event }) => openObedienceRoll(/** @type {never} */ (actor), { asFilled: !asksBoard(event) })),
   identify: onPlace("trade"),
-  magicServices: onPlace("trade"),
+  magicServices: onPlace("spells"),
   magicItems: onPlace("trade"),
   market: onPlace("trade"),
   venture: onPlace("ventures"),
 };
 
 /** The tools that read the modifiers picked on a page themselves, as rows of their own page or terms of their throw (`picks.mjs`). */
-const TAKES_PICKS = new Set(["attack", "maneuver", "morale", "loyalty", "obedience", "hiring", "influence"]);
+const TAKES_PICKS = new Set(["attack", "maneuver", "morale", "loyalty", "obedience", "hiring", "influence", "reaction"]);
 
 /**
  * @param {string | undefined} key

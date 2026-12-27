@@ -1,10 +1,11 @@
-/* global game, ui */
+/* global game, ui, canvas */
 /**
  * The ways in over the real world: the formations, the party's token and the
  * places around it, the session's record, and the notices a Judge reads. The
  * module's wiring calls `configureWaysIn` once at init.
  */
 import { getFormation, getFormations, getPartyToken } from "../formation/formation-model.mjs";
+import { partyMeant } from "../formation/bring-party.mjs";
 import { requestPartyPress } from "../formation/player-requests.mjs";
 import { userOwnsMember } from "../formation/membership.mjs";
 import { placesAround } from "../location/places-around.mjs";
@@ -102,6 +103,12 @@ export function configureWaysIn(parts) {
 
 /** Open the scene search for a party at the place it stands in, or its screen where one is open (`createWaysIn`'s `searchHere`). On a seat that is not a Judge's it sends a card's press to the Judge's client, and refuses any other. */
 export const searchSceneHere = (args) => live(args);
+
+/** The search of a press that names no party, a macro's: the party on the scene in view where one stands there. */
+export async function searchForParty() {
+  const partyId = await partyMeant(({ sceneId }) => Boolean(sceneId) && sceneId === canvas.scene?.id);
+  if (partyId) await searchSceneHere({ partyId });
+}
 
 /** Whether this seat owns a member of the party a fight-over card names: the seat that is drawn the card's Search button besides a Judge. */
 export const seatOwnsCardParty = (messageId) => Boolean(ownedPartyOfCard(messageId, recordOfCard));

@@ -16,7 +16,7 @@
  */
 import assert from "node:assert/strict";
 import { Coll, embeddedItem, embedding, influenceWorld } from "./foundry-mock.mjs";
-import { passed, testRound } from "./suite.mjs";
+import { holding, passed, testRound, until } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -109,7 +109,7 @@ const test = testRound(() => {
 async function rollBribe({ payer, tier, fee }) {
   const app = new InfluenceApp({ actor: payer });
   const { form } = InfluenceApp.DEFAULT_OPTIONS;
-  await form.handler.call(app, null, null, { object: { "mod.bribe": tier, "mod.bribeFee": fee } });
+  await form.handler.call(app, { target: { name: "mod.bribeFee" } }, null, { object: { "mod.bribe": tier, "mod.bribeFee": fee } });
   await InfluenceApp.DEFAULT_OPTIONS.actions.roll.call(app);
   return cards.find((c) => c.data?.toneLabel)?.data;
 }
@@ -162,15 +162,12 @@ await test("a tier with no fee has nothing to cover and counts", async () => {
 
 await test("a seat that may not write the payer cannot pay, so the bribe is left off", async () => {
   const payer = makeActor({ id: "payer", items: [gold(50)] });
-  game.user.isGM = false;
-  try {
+  await holding(game.user, { isGM: false }, async () => {
     const card = await rollBribe({ payer, tier: 2, fee: 4 });
     assert.equal(card.activeModifiers.some((m) => m.value === TIER_BONUS[2]), false);
     assert.equal(card.rawNotes.includes("ACKS-INFLUENCE.note.bribeUnpaid"), true);
     assert.equal(goldHeld(payer), 50);
-  } finally {
-    game.user.isGM = true;
-  }
+  });
 });
 
 /* -------------------------------------------- */
@@ -185,7 +182,7 @@ const { resetTables } = await import("../scripts/lib/tables.mjs");
 /** A Diplomacy roll (the mock's dice total 7 plus the modifier) with the form fields given; returns the card's context and the hook payload. */
 async function rollDiplomacy(object) {
   const app = new InfluenceApp({ actor: makeActor({ id: "roller" }) });
-  await InfluenceApp.DEFAULT_OPTIONS.form.handler.call(app, null, null, { object });
+  await InfluenceApp.DEFAULT_OPTIONS.form.handler.call(app, { target: { name: "" } }, null, { object });
   await InfluenceApp.DEFAULT_OPTIONS.actions.roll.call(app);
   return { card: cards.find((c) => c.data?.toneLabel)?.data, payload: hookCalls.find(([name]) => name === "acksExtras.influenceRollComplete")?.[1] };
 }
@@ -298,14 +295,12 @@ await test("the dialog a player opens never carries a concealed organisation's n
     const app = new InfluenceApp({ actor: speaker, targetActor: target, modifiers });
     return JSON.stringify(await app._prepareContext({}));
   };
-  try {
+  await until(() => { game.i18n.format = (k) => k; }, async () => {
     assert.match(await contextFor(true), /Secret Lodge/, "the Judge's dialog names it");
     const player = await contextFor(false);
     assert.doesNotMatch(player, /Secret Lodge/, "a player's dialog does not");
     assert.match(player, /Open Lodge/, "an open membership still speaks");
-  } finally {
-    game.i18n.format = (k) => k;
-  }
+  });
 });
 
 /* -------------------------------------------- */

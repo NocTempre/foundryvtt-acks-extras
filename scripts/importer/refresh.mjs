@@ -17,7 +17,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { FLAG_ITEM_RUN, TEMPLATE_TYPE } from "../lib/constants.mjs";
-import { REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
+import { PRINTED_ORIGIN, REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
 import { blockSums, editedInBlocks, readableText, stripBookText } from "./prose.mjs";
 import { bookTag } from "./books.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
@@ -213,6 +213,7 @@ export function withBlockSums(data) {
  * - `readStamped` — `{path, stamp}`: a node under the module's flags whose
  *   leaves the build wrote and recorded in the cookbook stamp at `stamp`
  *   (`read.spell`). A leaf a Judge changed since is held, not written over.
+ * - `gone` — keys under the module's flags no build writes any more, taken off.
  * - `heldPrices` — `[{path, stamp}]`: a `system` price the build writes only
  *   where the held one is zero or still what the import last read (the leaf at
  *   `stamp` under the cookbook stamp); any other positive price is a Judge's
@@ -236,9 +237,9 @@ export const REPAIR = Object.freeze({
   animal: { prose: ["details.biography"], flags: ["extras"] },
   // An item a book introduces: the place it is worn and its magic mark are
   // the binder's flags, its cost is the page's; how many a Judge holds is play's.
-  // The effects its grants make are created where the item lacks them.
+  // The effects its grants make are created where the item lacks them, and the charges left are play's.
   adventureItem: {
-    keep: ["quantity", "equipped"],
+    keep: ["quantity", "equipped", "charges.value"],
     prose: ["description"],
     flags: ["gear", "markets", "magicItem"],
     mergeByOrigin: [{ rows: "magicItem.powers", retired: "magicItem.retired", describe: "itemPower" }],
@@ -270,13 +271,15 @@ export const REPAIR = Object.freeze({
   },
   // A class write carries what the build names, and an array it names is
   // written whole. The update merges, so a field the build does not name stays,
-  // the class's builder fields and race link among them. Of what the build
+  // the class's builder fields and race link among them
+  // where the register states no build. Of what the build
   // does name, only a description a Judge wrote, an effect a Judge took over,
   // and a level's experience or title the build could not read and a Judge
   // typed stay.
   class: {
     prose: ["description"],
-    flags: ["tongues", "xpBuild"],
+    flags: ["tongues"],
+    gone: ["xpBuild"],
     minted: ["effects"],
     name: true,
     rows: "replace",
@@ -453,6 +456,19 @@ export function unstampedTwins(have = [], built = []) {
 }
 
 /**
+ * The effects of a build a held document lacks, as creation data. One is the document's own once an effect
+ * carries its cookbook id and condition; the rest are given unstamped, so a later repair never replaces them.
+ * @param {{effects?: object[]}|null|undefined} source the document's stored data
+ * @param {{effects?: object[]}|null|undefined} built
+ * @returns {object[]}
+ */
+export function missingEffects(source, built) {
+  const identity = (/** @type {{flags?: Record<string, {cookbook?: {id?: string}, condition?: string}>}} */ d) => `${d.flags?.[MODULE_ID]?.cookbook?.id ?? ""}|${d.flags?.[MODULE_ID]?.condition ?? ""}`;
+  const present = new Set((source?.effects ?? []).map(identity));
+  return structuredClone((built?.effects ?? []).filter((d) => !present.has(identity(d))));
+}
+
+/**
  * What one repair writes, as data; `refreshImported` performs it. Reaches
  * Foundry only for `unset`, where a stamp key is deleted.
  *
@@ -609,6 +625,7 @@ export function refreshPlan(source, build, policy = {}) {
   // dropped from the payload and keeps the sum of what the import last wrote.
   const sumsWritten = { ...fieldSums(system, STAMPED_SYSTEM, "system"), ...fieldSums(flagUpdate, MONSTER_PROSE, "flags") };
   if (Object.keys(sumsWritten).length) flagUpdate.cookbook = { ...flagUpdate.cookbook, sums: sumsWritten };
+  for (const key of policy.gone ?? []) if (source?.flags?.[MODULE_ID]?.[key] !== undefined) flagUpdate[key] = unset();
   if (Object.keys(flagUpdate).length) update.flags = { [MODULE_ID]: flagUpdate };
 
   const kept = new Set(keep);
@@ -638,15 +655,10 @@ export function refreshPlan(source, build, policy = {}) {
       (built?.[collection] ?? []).filter((d) => !standsIn(d)).map(asMinted),
     );
   }
-  // A build effect is the held document's own once an effect carries its
-  // cookbook id and condition; the rest are created as built, unstamped, so
-  // a later repair never replaces them.
   for (const collection of policy.addMissing ?? []) {
     if (collection !== "effects") continue;
-    const identity = (d) => `${d?.flags?.[MODULE_ID]?.cookbook?.id ?? ""}|${d?.flags?.[MODULE_ID]?.condition ?? ""}`;
-    const present = new Set((source?.effects ?? []).map(identity));
-    const add = (built?.effects ?? []).filter((d) => !present.has(identity(d)));
-    if (add.length) replace[collection] = { remove: [], add: structuredClone(add), update: [] };
+    const add = missingEffects(source, built);
+    if (add.length) replace[collection] = { remove: [], add, update: [] };
   }
   return { update, retract: retracted, replace, keptProse, keptRows, keptLeaves };
 }
@@ -702,13 +714,17 @@ function takenKeys(takeRows, path) {
 }
 
 /** A row without the fields that say who wrote it, for comparing a Judge's row with the register's. */
+/** Whether an import wrote a row of this origin: from its page, or from the build a book prints for its spell. */
+const stamped = (/** @type {unknown} */ origin) => origin === REGISTER_ORIGIN || origin === PRINTED_ORIGIN;
+
 const withoutMarks = ({ origin, unread, key, ...rest } = {}) => rest;
 
 /**
  * Stored rows merged with a fresh build's. A fresh row is a register row: it
  * has a `key` and `origin: "register"`. Each stored row is one of four things.
  *
- * - A stamped row (`origin: "register"`) gives way to the fresh row of its key,
+ * - A stamped row (`origin: "register"`, or `"printed"` from the build a book
+ *   prints for its spell) gives way to the fresh row of its key,
  *   in its place; one with no key, or a key the build no longer has, is
  *   dropped.
  * - An edited register row (no `origin`, a key the build has) stands in for
@@ -721,8 +737,8 @@ const withoutMarks = ({ origin, unread, key, ...rest } = {}) => rest;
  *   `take` (or `force`) writes it and clears it from `retired`.
  *
  * A fresh row no stored row answers for goes straight after the row that
- * precedes it in the build; with none placed before it, at the place of the
- * first stamped row, or first when none is stored.
+ * precedes it in the build; with none placed before it, straight before the
+ * first stored row of the build's, or at the place of the first stamped row.
  *
  * @param {object[]|undefined} stored the document's rows
  * @param {object[]|undefined} fresh the build's rows
@@ -743,7 +759,7 @@ export function mergeRowsByOrigin(stored, fresh, { retired = [], take = new Set(
   for (const row of have) {
     const key = keyOf(row);
     const twin = key.startsWith("_") ? undefined : twins.get(key);
-    if (row?.origin === REGISTER_ORIGIN) {
+    if (stamped(row?.origin)) {
       if (slot < 0) slot = out.length;
       if (twin && !placed.has(key)) {
         out.push(twin);
@@ -763,6 +779,7 @@ export function mergeRowsByOrigin(stored, fresh, { retired = [], take = new Set(
   // A fresh row no stored row answers for goes straight after the row that
   // precedes it in the build, so a returning row takes its recipe place.
   let after = -1;
+  const ahead = out.findIndex((row) => placed.has(keyOf(row)));
   for (const row of built) {
     const key = keyOf(row);
     if (key && placed.has(key)) {
@@ -774,7 +791,7 @@ export function mergeRowsByOrigin(stored, fresh, { retired = [], take = new Set(
       kept.push({ key, page: row, retired: true });
       continue;
     }
-    const at = after >= 0 ? after + 1 : Math.max(slot, 0);
+    const at = after >= 0 ? after + 1 : Math.max(ahead === -1 ? slot : ahead, 0);
     out.splice(at, 0, row);
     after = at;
   }

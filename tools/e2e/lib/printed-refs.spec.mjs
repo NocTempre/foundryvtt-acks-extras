@@ -12,6 +12,8 @@ live(import.meta.url);
 const COOKBOOK = "flags.acks-extras.cookbook.id";
 /** The entry the sentences name, and a sentence that names nothing on its page. */
 const ENTRY = "mm.mummy";
+/** What the world holds the entry as: a creature of its own, else its family's one document. */
+const HELD_AS = [ENTRY, "mm.familyMummy"];
 const NAMED = "The guard is one of the mummies (see ACKS II Monstrous Manual, p. 239).";
 const UNNAMED = "The guard is described elsewhere (see ACKS II Monstrous Manual, p. 239).";
 /** A book no import answers for, and a figure that is no page. */
@@ -23,7 +25,7 @@ const written = async (page, text) => String(await look(page, "written", text));
 test("a printed page opens the creature its sentence names, also from a link written before the import @corpus", { annotation: { type: "replaces", description: "a hand check of page numbers in imported text" } }, async ({ judge, ledger }) => {
   const late = await written(judge, NAMED);
   const rows = await actorRows(judge, "monster", [COOKBOOK]);
-  const creature = rows.find((row) => row.pack && row.at[COOKBOOK] === ENTRY);
+  const creature = HELD_AS.map((id) => rows.find((row) => row.pack && row.at[COOKBOOK] === id)).find(Boolean);
   if (!creature) blocked("needs import: the creature the sentence names");
   expect(late, "the sentence links the imported creature").toContain(`data-uuid="${creature.uuid}"`);
   const early = (await written(judge, UNNAMED)).replace("data-book=", `data-entry="${ENTRY}" data-book=`);

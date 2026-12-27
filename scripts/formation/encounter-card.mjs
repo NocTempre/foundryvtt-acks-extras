@@ -28,7 +28,8 @@ import { getMonsterExtras } from "../lib/senses.mjs";
 import * as services from "../lib/services.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { makeLoc, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
+import { groupTree } from "../lib/group-logic.mjs";
+import { docOf, makeLoc, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { creatureFamily, creatureResolver, resolveCreature, standInOf } from "./creature-link.mjs";
 import { TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
@@ -190,13 +191,14 @@ export function terrainDrawLines(draw) {
  * The marching order as `headsByKind` counts it: a row for each member with the
  * party. A mount someone rides has none, since its rider is counted as mounted.
  * @param {object} formation
+ * @param {string[]} [behind] the uuids of those who are not with it now
  */
-function headRows(formation) {
+function headRows(formation, behind = []) {
   const members = realMembers(formation);
   const ridden = new Set(members.map((/** @type {object} */ member) => mountOf(getMemberActor(member))?.id).filter(Boolean));
   return members.flatMap((/** @type {{left?: boolean}} */ member) => {
     const actor = member.left ? null : getMemberActor(member);
-    if (!actor || actor.type === VEHICLE_TYPE || ridden.has(actor.id)) return [];
+    if (!actor || behind.includes(actor.uuid) || actor.type === VEHICLE_TYPE || ridden.has(actor.id)) return [];
     return [{
       name: actor.name,
       bodies: cellBodies(member),
@@ -215,6 +217,26 @@ function headRows(formation) {
 function sizeOf(actor) {
   const size = getMonsterExtras(/** @type {object | null} */ (actor))?.size;
   return typeof size === "string" ? size : null;
+}
+
+/**
+ * How many men a party counts as to those who chase it (RR p. 284), with the troops that march beside it.
+ * @param {object} formation
+ * @param {{behind?: string[], troops?: {uuid: string, stackKey: string, men: number | null}[]}} [going]
+ */
+export function chasedHeads(formation, { behind = [], troops = [] } = {}) {
+  /** @type {Set<string>} */
+  const within = new Set();
+  for (const member of realMembers(formation)) {
+    const actor = getMemberActor(member);
+    for (const { uuid } of /** @type {{uuid: string}[]} */ (actor ? [actor, ...groupTree(actor)] : [])) within.add(uuid);
+  }
+  const beside = troops.filter(({ uuid }) => !within.has(uuid)).map(({ uuid, stackKey, men }) => {
+    const source = /** @type {{system?: {stacks?: {key: string, mounted?: boolean, template: {snapshot: object}}[]}} | null} */ (docOf(uuid));
+    const stack = source?.system?.stacks?.find(({ key }) => key === stackKey);
+    return { bodies: men ?? 0, mounted: Boolean(stack?.mounted), size: sizeOf(stack ? stack.template.snapshot : source), trackless: false };
+  });
+  return Math.max(1, headEquivalents(headsByKind([...headRows(formation, behind), ...beside], { trackless: false })));
 }
 
 /**
@@ -343,6 +365,27 @@ function zoneThrowView(zone, zones) {
     dieTip: !made ? loc("travel.enc.zoneDieCite") : cite ? loc("chat.cadenceFrom.import", { cite }) : loc("chat.cadenceFrom.override"),
     targetTip: region ? loc("chat.cadenceFrom.zone", { name: region }) : "",
   };
+}
+
+/**
+ * What the Group generator opens on, as the card's button holds it.
+ * @param {unknown} button
+ */
+function standUpAsk(button) {
+  const { creature: source, variant, context, state } = /** @type {HTMLElement} */ (button).dataset;
+  return { source, variant, context, state };
+}
+
+/**
+ * The side a creature's lair throw found on this card, "" where none was thrown.
+ * @param {import("./encounter-lines.mjs").RolledLine[] | undefined} lines
+ * @param {unknown} creature
+ */
+function thrownSide(lines, creature) {
+  const { uuid } = /** @type {{uuid?: string} | null} */ (creature) ?? {};
+  const line = lines?.find((one) => one.uuid === uuid && one.lairText);
+  if (!line) return "";
+  return line.lair ? "lair" : "wandering";
 }
 
 /**
@@ -495,6 +538,8 @@ export const postEncounterCard = formationSets.encounters.command(async (formati
     met: lines?.view,
     // The creature's uuid, where it is one the Group generator stands up (a monster, an animal or a template).
     variant: actor?.variant ?? "",
+    // The side its lair throw found, so the generator does not throw it again.
+    side: thrownSide(lines?.view.lines, actor),
     standUp: actor && (isMonsterChassis(actor) || actor.type === TEMPLATE_TYPE) ? actor.uuid : "",
   };
 
@@ -575,7 +620,7 @@ export function installEncounterCardActions() {
         button.closest("p")?.remove();
         continue;
       }
-      bindCardButton(button, () => open({ source: button.dataset.creature, variant: button.dataset.variant, context: button.dataset.context }), { busy: false, failed: "the Group generator did not open" });
+      bindCardButton(button, () => open(standUpAsk(button)), { busy: false, failed: "the Group generator did not open" });
     }
   });
 }

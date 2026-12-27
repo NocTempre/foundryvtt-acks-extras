@@ -26,7 +26,7 @@ live(import.meta.url);
 
 const NEW = { annotation: { type: "replaces", description: "none: new surface" } };
 const HOURS = 3_600_000;
-const ADVENTURE = { book: "ax6", party: ["jj.pc5", "jj.pc6", "jj.pc7", "jj.pc8", "jj.pc9"], maps: ["ax3.regionMap"] };
+const ADVENTURE = { book: "ax6", party: ["jj.pc5", "jj.pc6", "jj.pc7", "jj.pc8", "jj.pc9"], maps: ["jj.region1Map"] };
 /** Each part stands alone and is played in a sitting. */
 const PARTS = 4;
 

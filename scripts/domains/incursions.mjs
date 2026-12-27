@@ -28,7 +28,7 @@ import { ruleSets } from "../lib/rules/rule-set.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { rollThrow } from "../lib/throws.mjs";
-import { docOf, makeLoc } from "../lib/util.mjs";
+import { makeLoc, wholeDoc } from "../lib/util.mjs";
 import { alignmentKey, foldCreatureNames, nameKeys, qualifierKeys } from "../lib/vocab.mjs";
 import { dateLabel, secondsPerDay } from "../lib/world-time.mjs";
 
@@ -400,7 +400,7 @@ export async function readGroup(domain, row) {
 export function reactionOf(domain, row) {
   const { system } = domain;
   const { adjustments, figures } = tablesNow();
-  const ruler = /** @type {Actor.Stored | null} */ (docOf(system.rulerUuid));
+  const ruler = /** @type {Actor.Stored | null} */ (wholeDoc(system.rulerUuid));
   const { garrisonBr } = system.incursions;
   return reactionParts({
     morale: domainMonth(domain).before,

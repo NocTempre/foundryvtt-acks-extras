@@ -56,6 +56,7 @@ import { TRAIN_ACTIONS } from "./train-actions.mjs";
 import { SIGHTING_ACTIONS } from "./sighting-actions.mjs";
 import { MEASURE_ACTIONS } from "./measure-override.mjs";
 import { sleepCamper, wakeAll, wakeCamper } from "./camp.mjs";
+import { afterTheDay } from "./day-turn.mjs";
 import { refillVessels, setBodyRung } from "./provision-day.mjs";
 import { detachRefusal, toggleDetachMember, toggleMemberLeft } from "./deployment.mjs";
 import { dismount } from "../lib/mount.mjs";
@@ -1864,7 +1865,10 @@ async function changeCampRung(app, select) {
   if (!formation || !actorId) return;
   spendPicks(app.element, [select.dataset.pick]);
   const { actor } = mealsOf(formation).rows.find((r) => r.actor?.id === actorId) ?? {};
-  if (actor?.isOwner) await setBodyRung(actor, select.dataset.ladder, select.value);
+  const { ladder } = select.dataset;
+  const { value } = select;
+  const { id } = /** @type {{id: string}} */ (formation);
+  if (actor?.isOwner) await afterTheDay(id, () => setBodyRung(actor, ladder, value));
   else if (actor) notifyGuidance("warn", loc("camp.without.notOwner", { name: actor.name }));
   app.render?.();
 }
@@ -2021,16 +2025,37 @@ export const CROSSING_CHANGES = Object.freeze({
   "[data-lead-for]": changeCrossingLead,
 });
 
+/** How long a drop waits for the record of a party made a moment ago, and how often it looks, in milliseconds. */
+const RECORD_WAIT = Object.freeze({ most: 5000, step: 100 });
+
+/**
+ * Wait for a party's record: the Judge's client makes it a moment after the party's actor.
+ * @param {() => boolean} made
+ * @returns {Promise<void>} once it is made, or once the wait is spent
+ */
+async function awaitRecord(made) {
+  for (let waited = 0; !made() && waited < RECORD_WAIT.most; waited += RECORD_WAIT.step) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, RECORD_WAIT.step);
+    });
+  }
+}
+
 /**
  * An actor or token dropped on the party sheet, as a new member: the Judge's
  * directly, a player's own through the GM client. The sheet's core drop calls
  * this from its actor and token cases; a dropped item is refused there
- * (`refuseGoods`).
+ * (`refuseGoods`). A party with no record says that nobody joined.
  * @returns {Promise<Actor|null>} the actor dropped, or null where nothing was added or asked
  */
 export async function dropMember(app, actor, tokenDoc = null) {
+  if (!actor) return null;
+  await awaitRecord(() => Boolean(app.formation));
   const formation = app.formation;
-  if (!formation || !actor) return null;
+  if (!formation) {
+    notifyGuidance("warn", loc("warn.noRecord", { name: String(actor.name) }));
+    return null;
+  }
   if (!game.user.isGM) {
     await requestBringIn(formation, actor, tokenDoc);
     return null;

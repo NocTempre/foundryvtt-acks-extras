@@ -15,8 +15,9 @@
  */
 import assert from "node:assert/strict";
 import { Semaphore } from "./semaphore-mock.mjs";
+import { usersOf } from "./item-run-mock.mjs";
 import { judgeEdit } from "./judge-edit-mock.mjs";
-import { passed, testAsync as t } from "./suite.mjs";
+import { holding, passed, testAsync as t, until } from "./suite.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 class ForcedDeletion {}
@@ -283,11 +284,8 @@ await t("a modifier becomes parts on the named rolls, morale as a reaction part 
 /*  A stage for the runners                      */
 /* -------------------------------------------- */
 
-class Users extends Array {
-  get(id) { return this.find((u) => u.id === id); }
-}
 const seatOf = (primaryGM, list = [{ id: "owner" }, { id: "other" }]) => {
-  const users = Users.from(list);
+  const users = usersOf(list);
   users.activeGM = primaryGM ? { isSelf: true } : undefined;
   gameStub.users = users;
 };
@@ -421,10 +419,12 @@ await t("E4's press: a failed save writes the condition on the subject's next-tu
   gameStub.combats = [{ id: "c1", started: true, combatants: [{ id: "m1", tokenId: subject.token.id }] }];
   const { saveSpec } = await import("../scripts/lib/saves.mjs");
   const target = saveSpec(subject.actor, "paralysis").target;
-  const priorRoll = globalThis.Roll;
   let thrown = target - 1;
-  globalThis.Roll = class { async evaluate() { return { total: thrown }; } };
-  try {
+  await holding(globalThis, { Roll: class { async evaluate() { return { total: thrown }; } } }, () => until(() => {
+    gameStub.messages = { get: () => null };
+    gameStub.combats = [];
+    delete subjects[subject.token.uuid];
+  }, async () => {
     const failed = await run.pressRoll({ itemUuid: "I.1", rowKey: "reach", activationId: "act", subject: subject.token.uuid, messageId: "M1" });
     assert.equal(failed.ok, true);
     assert.equal(failed.saved, false);
@@ -457,12 +457,7 @@ await t("E4's press: a failed save writes the condition on the subject's next-tu
     presented.length = 0;
     await run.handleReachMoment(ctx);
     assert.deepEqual(presented.map((p) => p.act), ["prompt"], "a body with no window is asked");
-  } finally {
-    gameStub.messages = { get: () => null };
-    gameStub.combats = [];
-    globalThis.Roll = priorRoll;
-    delete subjects[subject.token.uuid];
-  }
+  }));
 });
 
 await t("the relayed press carries ids and a total only: a forged window, entry state, figure or ids change nothing, and a second press of the row is refused", async () => {

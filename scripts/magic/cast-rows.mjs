@@ -379,3 +379,21 @@ export function resistedDamage(keyed) {
   const marks = new Set(dealt.map((d) => d.extraordinary));
   return { types: [...new Set(dealt.flatMap((d) => d.types))], extraordinary: marks.size === 1 ? [...marks][0] : null };
 }
+
+/** The `recurSave` values whose row stands on a record carrying its own row key. */
+export const OWN_RECORD_SAVES = Object.freeze(["row", "fail"]);
+
+/**
+ * The amounts a caster's own turns repeat on the caster, that need an anchor the
+ * cast itself writes: the application anchors other targets alone, and a row
+ * that waits for a later round has no entry to apply. A row that stands on a
+ * record of its own key has one each; the first of the rest stands for them all.
+ * @param {Array<{row: SpellRow, key: string}>} rows  the cast's keyed rows
+ * @returns {Array<{row: SpellRow, key: string}>}
+ */
+export function selfAnchors(rows) {
+  const own = rows.filter(({ row }) => aimedAtSelf(row) && ROLLED_KINDS.includes(row.type) && isRecurring(row) && Boolean(row["recurAt"]) && row["recurTarget"] !== "pick");
+  const alone = new Set(own.filter(({ row }) => OWN_RECORD_SAVES.includes(row.recurSave ?? "")));
+  const first = own.find((keyed) => !alone.has(keyed));
+  return own.filter((keyed) => keyed === first || alone.has(keyed));
+}

@@ -1,5 +1,7 @@
-<section class="acks-extras-battlemap-body">
+{{! One section a tab. What a sample changes stands on Grid; the rest is set once. }}
+<div class="acks-extras-battlemap-body">
 
+  <section class="tab acks-extras-page {{tabs.grid.cssClass}}" data-group="primary" data-tab="grid">
   {{! Armed means every click on the map is a sample, so the panel says so,
       says what a click will DO, and carries the way out. }}
   {{#if armedLabel}}
@@ -22,22 +24,18 @@
 
   {{! What this scene IS. Everything below reads differently under each answer,
       so the answer is asked first rather than inferred from the fields. }}
-  <div class="acks-extras-battlemap-rule"><span>{{localize "ACKS-BATTLEMAP.setup.title"}}</span></div>
-
   <label class="acks-extras-battlemap-field">
     <span>{{localize "ACKS-BATTLEMAP.setup.family"}}</span>
-    <select name="gridFamily">
+    <select name="gridFamily" data-tooltip-text="{{familyHint}}">
       {{#each familyOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
     </select>
   </label>
-  <p class="acks-extras-battlemap-hint">{{familyHint}}</p>
 
   {{#if isHex}}
-    <label class="acks-extras-battlemap-check">
+    <label class="acks-extras-battlemap-check" data-tooltip="ACKS-BATTLEMAP.setup.hexEvenHint">
       <input type="checkbox" name="hexEven" {{checked hexEven}}>
       <span>{{localize "ACKS-BATTLEMAP.setup.hexEven"}}</span>
     </label>
-    <p class="acks-extras-battlemap-hint">{{localize "ACKS-BATTLEMAP.setup.hexEvenHint"}}</p>
   {{/if}}
 
   {{! What one drawn cell is worth and the unit it is read in are one decision,
@@ -54,13 +52,12 @@
     {{#if showMapCell}}
       <div class="acks-extras-battlemap-scalefield acks-extras-battlemap-cellgroup">
         <label class="acks-extras-battlemap-field">
-          <span>{{mapCellLabel}}</span>
+          <span data-tooltip-text="{{mapCellHint}}">{{mapCellLabel}}</span>
           <div class="acks-extras-battlemap-withunit">
             <input type="number" name="mapCellFeet" min="0" step="any" value="{{opts.mapCellFeet}}" placeholder="{{mapCellFeet}}" {{#if mapCellTip}}data-tooltip-text="{{mapCellTip}}"{{/if}}>
             <span>{{unitLabel}}</span>
           </div>
         </label>
-        <p class="acks-extras-battlemap-hint">{{mapCellHint}}</p>
         {{#if mapChips.length}}
           <div class="acks-extras-battlemap-chips">
             {{#each mapChips}}
@@ -116,6 +113,8 @@
 
   {{! Every sample carries the box that says what it REPRESENTS: a drag across
       three cells is three, and the bar reads whatever is printed beside it. }}
+  {{#if hasRows}}
+  <div class="acks-extras-page__list">
   {{#if boxRows.length}}
     <ul class="acks-extras-battlemap-samples">
       {{#each boxRows}}
@@ -169,9 +168,11 @@
       </li>
     </ul>
   {{/if}}
+  </div>
+  {{/if}}
+  </section>
 
-  <div class="acks-extras-battlemap-rule"><span>{{localize "ACKS-BATTLEMAP.scale.title"}}</span></div>
-
+  <section class="tab acks-extras-page {{tabs.scale.cssClass}}" data-group="primary" data-tab="scale">
   {{! Each field owns the chips directly beneath it, and says in words what its
       number means. A shared chip row under a two-column pair reads as
       belonging to whichever field the eye is on. }}
@@ -216,10 +217,9 @@
   {{/if}}
 
   <label class="acks-extras-battlemap-field">
-    <span>{{gridPxLabel}}</span>
+    <span data-tooltip-text="{{gridPxHint}}">{{gridPxLabel}}</span>
     <input type="number" name="gridSizePx" min="0" step="1" value="{{opts.gridSizePx}}" placeholder="{{gridSizePx}}" data-tooltip-text="{{gridSizeTip}}">
   </label>
-  <p class="acks-extras-battlemap-hint">{{gridPxHint}}</p>
 
   {{#if scaleClamped}}
     <p class="acks-extras-battlemap-warn" data-tooltip-text="{{scaleClampedTip}}"><i class="fa-solid fa-triangle-exclamation"></i> {{localize "ACKS-BATTLEMAP.warn.scaleClamped" distance=scaleDistance units=unitLabel}}</p>
@@ -251,9 +251,11 @@
     </div>
   {{/if}}
 
+  </section>
+
+  <section class="tab acks-extras-page {{tabs.scene.cssClass}}" data-group="primary" data-tab="scene">
   {{! What a choice writes to the scene the moment it is made, apart from the
       numbers Apply writes: the party system and the country under the brush. }}
-  <div class="acks-extras-battlemap-rule"><span>{{localize "ACKS-BATTLEMAP.setup.saved"}}</span></div>
   <p class="acks-extras-battlemap-hint">{{localize "ACKS-BATTLEMAP.setup.savedHint"}}</p>
 
   <label class="acks-extras-battlemap-field">
@@ -281,8 +283,9 @@
   </div>
   <p class="acks-extras-battlemap-hint">{{localize "ACKS-BATTLEMAP.setup.countryHint"}}</p>
 
-  <div class="acks-extras-battlemap-rule"><span>{{localize "ACKS-BATTLEMAP.tokens.title"}}</span></div>
+  </section>
 
+  <section class="tab acks-extras-page {{tabs.tokens.cssClass}}" data-group="primary" data-tab="tokens">
   {{! A cell of a mile or more is a journey's scale: nothing here applies, and
       none of the controls is drawn. }}
   {{#if tokensUnsized}}
@@ -318,4 +321,5 @@
     <p class="acks-extras-battlemap-hint">{{tokensAutoLine}}</p>
   {{/if}}
 
-</section>
+  </section>
+</div>

@@ -7,12 +7,13 @@
  * mock actors: damage and an attack each delete only the records whose flag
  * names them, by id; a hit point loss that does not lower them, another
  * client's update and an actor with nothing to lose do nothing; the slumbering
- * state is lost to damage and to a move; and a record and a state that damage
- * costs together are taken in order, once each.
+ * state is lost to damage and to a move; a record and a state that damage
+ * costs together are taken in order, once each; and a failed saving throw ends
+ * the records that name one, by each way a save is made.
  */
 import assert from "node:assert/strict";
-import { conditionWorld, deleteLogged } from "./foundry-mock.mjs";
-import { passed, tally as ok } from "./suite.mjs";
+import { conditionWorld, deleteLogged, sevens } from "./foundry-mock.mjs";
+import { holding, passed, putBack, tally as ok } from "./suite.mjs";
 import { MODULE_ID, FLAG_ENDS_ON } from "../scripts/lib/constants.mjs";
 import { ENDS_ON_CAUSES, readEndsOn, endedBy } from "../scripts/lib/ends-on.mjs";
 import { CONDITIONS, lostTo, spentBy } from "../scripts/lib/conditions.mjs";
@@ -70,7 +71,7 @@ class FakeActor {
     log.push(`lift ${id}`);
   }
 
-  rollSave() {}
+  rollSave(_save, total = 0) { return { total, dice: [{ results: [{ result: total }] }] }; }
   _calculateMovement() {}
   deleteEmbeddedDocuments(type, ids) { return deleteLogged(this, log, type, ids); }
 }
@@ -146,6 +147,46 @@ try {
     ok("damage lifts slumbering, and a record that ends on damage goes before the state");
   }
 
+  // A failed save ends the records that name it, whether or not a state goes with them: rolled through the system's
+  // method, thrown from a sheet's own card, and as a cast's application reads the loss.
+  {
+    const saves = { death: { value: 12 } };
+    const saver = (name) => {
+      const actor = bearer(name, [["s", ["save"]], ["d", ["damage"]]]);
+      actor.system.saves = structuredClone(saves);
+      return /** @type {{ rollSave: (save: string, total: number) => Promise<unknown> }} */ (/** @type {unknown} */ (actor));
+    };
+    // The throw waits for its card to rewrite, and no card comes here: the wait is cut short.
+    Object.assign(globalThis.Hooks, { off: () => undefined });
+    const later = globalThis.setTimeout;
+    const throwSave = (/** @type {ReturnType<typeof saver>} */ actor, /** @type {number} */ total) => holding(globalThis, { setTimeout: (run) => later(run, 1) }, async () => {
+      await actor.rollSave("death", total);
+      await tick();
+    });
+    const passing = saver("passing");
+    await throwSave(passing, 15);
+    assert.deepEqual(seen(), [], "a save made ends nothing");
+    const rolled = saver("rolled");
+    await throwSave(rolled, 5);
+    assert.deepEqual(seen().filter((l) => !l.startsWith("told")), ["delete s"], "a failed save ends the record that names it, and no other");
+
+    const { pressSave } = await import("../scripts/lib/sheet-throws.mjs");
+    const pressed = saver("pressed");
+    await holding(globalThis, {
+      ChatMessage: { getSpeaker: () => ({}), create: () => Promise.resolve(null) },
+      Roll: sevens("5", { total: 5 }),
+      game: { ...game, settings: { get: () => "public" } },
+    }, () => pressSave(/** @type {never} */ (pressed), "death", {}));
+    assert.deepEqual(seen().filter((l) => l.startsWith("delete")), ["delete s"], "so does a save thrown from a sheet");
+
+    const { liveApplyDeps } = await import("../scripts/magic/cast-apply.mjs");
+    const { lose } = await liveApplyDeps("m1");
+    const caught = saver("caught");
+    await lose(/** @type {never} */ (caught));
+    assert.deepEqual(seen().filter((l) => l.startsWith("delete")), ["delete s"], "so does a save failed against a cast");
+    ok("a failed saving throw ends the records that name one, by every way it is made");
+  }
+
   // The same call, made directly: ids come back and a failed delete ends nothing.
   {
     const actor = bearer("direct", [["d", ["damage"]], ["a", ["attack"]]]);
@@ -156,21 +197,14 @@ try {
     seen();
     const failing = bearer("failing", [["d", ["damage"]]]);
     failing.deleteEmbeddedDocuments = async () => { throw new Error("refused"); };
-    const logged = console.error;
-    console.error = () => log.push("error");
-    try {
+    await holding(console, { error: () => log.push("error") }, async () => {
       assert.deepEqual(await loseRecords(failing, "damage"), [], "a refused delete returns no ids");
-    } finally {
-      console.error = logged;
-    }
+    });
     assert.deepEqual(seen(), ["error"], "the failure is logged and no notice says it ended");
     ok("loseRecords answers the ids it deleted and survives a refused delete");
   }
 } finally {
-  for (const [key, value] of Object.entries(was)) {
-    if (value === undefined) delete globalThis[key];
-    else globalThis[key] = value;
-  }
+  putBack(was);
 }
 
 console.log(`${passed} ends-on checks passed.`);

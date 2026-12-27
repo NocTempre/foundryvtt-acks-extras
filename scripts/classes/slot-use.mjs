@@ -100,6 +100,16 @@ function freeSlots(actor) {
 }
 
 /**
+ * Whether an actor may have a slot to spend: one whose slots this seat has not read yet may.
+ * @param {Actor.Implementation} actor
+ * @returns {boolean}
+ */
+const maySpend = (actor) => {
+  const pools = /** @type {Array<{slots?: unknown[]}>} */ (/** @type {unknown} */ (poolState(actor)));
+  return pools.every(({ slots }) => !slots?.length) || freeSlots(actor).length > 0;
+};
+
+/**
  * What a card says of its attack.
  * @param {Card} message
  * @returns {{hit: Hit, chain: Chain, actor: Actor.Implementation | null}}
@@ -142,13 +152,13 @@ function usedOn(message) {
 }
 
 /**
- * The uses open on a card: a strike on a melee hit whose target still stands, healing once it is felled.
+ * The uses open on a card: a strike on a melee hit whose target still stands, healing once it is felled, none with no slot left.
  * @param {Card} message
  * @returns {Use[]}
  */
 function usesOn(message) {
   const { hit, chain, actor } = readCard(message);
-  if (!actor?.isOwner || !hit.targetUuid || hit.turned || chain.fields?.attackType !== "melee") return [];
+  if (!actor?.isOwner || !hit.targetUuid || hit.turned || chain.fields?.attackType !== "melee" || !maySpend(actor)) return [];
   const spent = usedOn(message);
   /** @type {Use[]} */
   const open = felledBy(hit.result) ? ["hp"] : ["damage"];

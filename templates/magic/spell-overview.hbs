@@ -1,0 +1,88 @@
+{{!-- Which lists the spell prints on, and the page it comes from. --}}
+<section class="tab acks-magic-page {{tabs.overview.cssClass}}" data-tab="overview" data-group="primary">
+  {{#if provenance.imported}}
+    <p class="notification info acks-magic-notice" data-tooltip="{{localize 'ACKS-MAGIC.overview.importedTip'}}">
+      <i class="fa-solid fa-book" aria-hidden="true"></i>
+      {{localize "ACKS-MAGIC.overview.imported" id=provenance.id}}
+    </p>
+  {{/if}}
+  {{#if provenance.minted}}
+    <p class="notification info acks-magic-notice" data-tooltip="{{localize 'ACKS-MAGIC.overview.mintedTip'}}">
+      <i class="fa-solid fa-book" aria-hidden="true"></i>
+      {{localize "ACKS-MAGIC.overview.minted" cite=provenance.cite}}
+    </p>
+  {{/if}}
+  {{#if extras.unaudited}}
+    <p class="notification info acks-magic-notice" data-tooltip="{{localize 'ACKS-MAGIC.overview.unauditedTip'}}">
+      <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+      {{localize "ACKS-MAGIC.overview.unaudited"}}
+    </p>
+  {{/if}}
+
+  <fieldset>
+    <legend data-tooltip="{{localize 'ACKS-MAGIC.overview.listsHint'}}">{{localize "ACKS-MAGIC.overview.lists"}}</legend>
+    {{#if lists.length}}
+      <div class="acks-magic-list-labels" aria-hidden="true">
+        <span>{{localize "ACKS-MAGIC.overview.source"}}</span>
+        <span>{{localize "ACKS-MAGIC.overview.level"}}</span>
+        <span>{{localize "ACKS-MAGIC.overview.classes"}}</span>
+        <span>{{localize "ACKS-MAGIC.overview.listNote"}}</span>
+        <span></span>
+      </div>
+      {{#each lists as |row i|}}
+        <div class="acks-magic-list-row">
+          <input type="text" name="{{@root.x}}.lists.{{i}}.source" value="{{row.source}}"
+                 list="{{@root.partId}}-traditions" aria-label="{{localize 'ACKS-MAGIC.overview.source'}}">
+          <input type="number" step="1" min="0" name="{{@root.x}}.lists.{{i}}.level" value="{{row.level}}"
+                 placeholder="—" aria-label="{{localize 'ACKS-MAGIC.overview.level'}}">
+          <input type="text" name="{{@root.x}}.lists.{{i}}.classes" value="{{row.classesCSV}}"
+                 aria-label="{{localize 'ACKS-MAGIC.overview.classes'}}">
+          <input type="text" name="{{@root.x}}.lists.{{i}}.note" value="{{row.note}}"
+                 aria-label="{{localize 'ACKS-MAGIC.overview.listNote'}}">
+          {{#if @root.editable}}
+            <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="listDelete" data-index="{{i}}"
+                     aria-label="{{localize 'ACKS-MAGIC.overview.removeList'}}" data-tooltip="{{localize 'ACKS-MAGIC.overview.removeList'}}">
+              <i class="fa-solid fa-trash" inert></i>
+            </button>
+          {{else}}<span></span>{{/if}}
+        </div>
+      {{/each}}
+    {{else}}
+      <p class="hint">{{localize "ACKS-MAGIC.overview.noLists"}}</p>
+    {{/if}}
+    <datalist id="{{@root.partId}}-traditions">
+      {{#each traditions}}<option value="{{this}}"></option>{{/each}}
+    </datalist>
+    {{#if editable}}
+      <button type="button" class="acks-magic-add" data-action="listAdd">
+        <i class="fa-solid fa-plus"></i> {{localize "ACKS-MAGIC.overview.addList"}}
+      </button>
+    {{/if}}
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "ACKS-MAGIC.overview.provenance"}}</legend>
+    <div class="acks-extras-fields">
+      <div class="form-group">
+        <label data-tooltip="{{localize 'ACKS-MAGIC.overview.citeHint'}}">{{localize "ACKS-MAGIC.overview.cite"}}</label>
+        <div class="form-fields">
+          <input type="text" name="{{x}}.cite" value="{{extras.cite}}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>{{localize "ACKS-MAGIC.overview.notableUse"}}</label>
+        <div class="form-fields">
+          <input type="text" name="{{x}}.notableUse" value="{{extras.notableUse}}">
+        </div>
+      </div>
+      {{#if editable}}
+        <div class="form-group">
+          <label>{{localize "ACKS-MAGIC.overview.unauditedField"}}</label>
+          <div class="form-fields">
+            <input type="checkbox" name="{{x}}.unaudited" {{checked extras.unaudited}}>
+          </div>
+        </div>
+      {{/if}}
+    </div>
+  </fieldset>
+</section>

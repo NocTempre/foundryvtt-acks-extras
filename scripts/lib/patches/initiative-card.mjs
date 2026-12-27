@@ -314,6 +314,32 @@ function cardHtml(rows, { hidden = false } = {}) {
   });
 }
 
+/** @typedef {(combat: Combat.Implementation, combatant: NonNullable<ReturnType<Combat.Implementation["combatants"]["get"]>>) => {label: string, value: number} | null} InitiativeShift what a kind of fight adds to a combatant's number, null for nothing */
+
+/** @type {InitiativeShift[]} */
+const shifts = [];
+
+/** Add what a kind of fight does to the numbers its combatants throw. */
+export const registerInitiativeShift = (/** @type {InitiativeShift} */ shift) => {
+  shifts.push(shift);
+};
+
+/**
+ * Write the registered shifts onto the numbers just thrown.
+ * @param {Combat.Implementation} combat
+ * @param {InitiativeIds} ids
+ */
+async function shiftThrown(combat, ids) {
+  const rolled = typeof ids === "string" ? [ids] : [...(ids ?? [])];
+  const moves = rolled.flatMap((id) => {
+    const combatant = combat.combatants.get(id);
+    if (typeof combatant?.initiative !== "number") return [];
+    const value = shifts.reduce((sum, shift) => sum + (shift(combat, combatant)?.value ?? 0), 0);
+    return value === 0 ? [] : [{ _id: id, initiative: combatant.initiative + value }];
+  });
+  if (moves.length > 0) await combat.updateEmbeddedDocuments("Combatant", moves);
+}
+
 /**
  * Post the public card, and the Judges-only card for rows core kept private.
  * @param {ReturnType<typeof splitRows>} cards
@@ -351,9 +377,12 @@ async function postCards({ open, secret, whisper, openWhisper, openBlind }) {
  * @returns {Promise<unknown>}
  */
 async function rollWithCard(wrapped, ids, options) {
-  if (!settingStore().get(MODULE_ID, SETTING_INITIATIVE_CARD)) return wrapped(ids, options);
-  const pattern = flavorPattern();
-  if (!pattern) return wrapped(ids, options);
+  const pattern = settingStore().get(MODULE_ID, SETTING_INITIATIVE_CARD) ? flavorPattern() : null;
+  if (!pattern) {
+    const plain = await wrapped(ids, options);
+    await shiftThrown(this, ids);
+    return plain;
+  }
 
   const rolled = typeof ids === "string" ? [ids] : [...(ids ?? [])];
   const { captured, capture } = initiativeCapture(this, rolled, pattern);
@@ -363,6 +392,7 @@ async function rollWithCard(wrapped, ids, options) {
   let result;
   try {
     result = await wrapped(ids, options);
+    await shiftThrown(this, ids);
   } finally {
     Hooks.off("preCreateChatMessage", capture);
   }

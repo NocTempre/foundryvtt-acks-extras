@@ -49,7 +49,8 @@
     ],
     "meta": {
       "space": "ax1.fort",
-      "parent": "ax1.fort"
+      "parent": "ax1.fort",
+      "roster": ["ax1.npc9", "ax1.npc10"]
     }
   },
   {
@@ -253,6 +254,14 @@
   },
   {
     "id": "ax1.fort10",
+    "occupantsInText": [
+      {"ref": "mm.equineMule", "named": [358, 363], "index": 0, "count": [354, 357]},
+      {"ref": "mm.equineMediumHorse", "named": [369, 389], "index": 1, "count": [365, 368]},
+      {"ref": "mm.equineHeavyHorse", "named": [395, 413], "index": 2, "count": [391, 394]},
+      {"ref": "mm.equineLightHorse", "named": [419, 438], "index": 3, "count": [415, 418]},
+      {"of": "ax1.fort22", "index": 4, "count": [440, 443]},
+      {"of": "ax1.fort22", "index": 2, "count": [465, 470]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 10",
@@ -288,6 +297,9 @@
   },
   {
     "id": "ax1.fort11a",
+    "occupantsInText": [
+      {"ref": "ax1.npc3", "note": [1141, 1162]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 11a",
@@ -516,6 +528,9 @@
   },
   {
     "id": "ax1.fort14d",
+    "occupantsInText": [
+      {"ref": "ax1.npc10", "note": [226, 234]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 14d",
@@ -550,6 +565,9 @@
   },
   {
     "id": "ax1.fort14f",
+    "occupantsInText": [
+      {"ref": "ax1.npc5", "note": [557, 565]}
+    ],
     "things": [
       {"kind": "container", "name": [217, 229], "holds": [{"coin": "gp", "at": [534, 536]}, {"coin": "sp", "at": [540, 542]}, {"coin": "cp", "at": [550, 553]}]}
     ],
@@ -622,6 +640,9 @@
   },
   {
     "id": "ax1.fort18b",
+    "occupantsInText": [
+      {"ref": "ax1.npc1", "note": [232, 251]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 18b",
@@ -642,9 +663,9 @@
     "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}]}},
     "things": [
       {"kind": "exit", "name": [1543, 1558], "hidden": true},
-      {"kind": "container", "name": [1616, 1639], "copies": [1665, 1669], "holds": [{"coin": "cp", "at": [1682, 1687]}]},
-      {"kind": "container", "name": [1616, 1639], "copies": [1696, 1701], "holds": [{"coin": "sp", "at": [1714, 1719]}]},
-      {"kind": "container", "name": [1616, 1639], "copies": [1741, 1744], "holds": [{"coin": "gp", "at": [1775, 1780]}]}
+      {"kind": "container", "lock": {}, "name": [1616, 1639], "copies": [1665, 1669], "holds": [{"coin": "cp", "at": [1682, 1687]}]},
+      {"kind": "container", "lock": {}, "name": [1616, 1639], "copies": [1696, 1701], "holds": [{"coin": "sp", "at": [1714, 1719]}]},
+      {"kind": "container", "lock": {}, "name": [1616, 1639], "copies": [1741, 1744], "holds": [{"coin": "gp", "at": [1775, 1780]}]}
     ],
     "kind": "kind.location",
     "book": "ax1",
@@ -664,6 +685,9 @@
   },
   {
     "id": "ax1.fort18d",
+    "occupantsInText": [
+      {"ref": "ax1.npc8", "note": [273, 294]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 18d",
@@ -681,6 +705,9 @@
   },
   {
     "id": "ax1.fort18e",
+    "occupantsInText": [
+      {"ref": "ax1.npc7", "note": [294, 315]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 18e",
@@ -820,7 +847,8 @@
     ],
     "meta": {
       "space": "ax1.fort",
-      "parent": "ax1.fort19"
+      "parent": "ax1.fort19",
+      "roster": ["ax1.npc2"]
     }
   },
   {
@@ -838,7 +866,8 @@
     ],
     "meta": {
       "space": "ax1.fort",
-      "parent": "ax1.fort19"
+      "parent": "ax1.fort19",
+      "roster": ["ax1.npc1", "ax1.npc2", "ax1.npc7"]
     }
   },
   {
@@ -896,6 +925,9 @@
   },
   {
     "id": "ax1.fort19i",
+    "occupantsInText": [
+      {"ref": "ax1.npc1", "note": [772, 780]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 19i",
@@ -913,6 +945,10 @@
   },
   {
     "id": "ax1.fort19j",
+    "occupantsInText": [
+      {"ref": "ax1.npc2", "note": [515, 523]},
+      {"of": "ax1.fort19d", "index": 1, "note": [515, 523]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 19j",
@@ -960,15 +996,16 @@
     ],
     "meta": {
       "space": "ax1.fort",
-      "parent": "ax1.fort19"
+      "parent": "ax1.fort19",
+      "roster": ["ax1.npc1"]
     }
   },
   {
     "id": "ax1.fort19m",
     "things": [
-      {"kind": "container", "name": [75, 98], "copies": [168, 171], "holds": [{"coin": "cp", "at": [184, 189]}]},
-      {"kind": "container", "name": [75, 98], "holds": [{"coin": "sp", "at": [214, 219]}]},
-      {"kind": "container", "name": [75, 98], "holds": [{"coin": "gp", "at": [248, 253]}]}
+      {"kind": "container", "lock": {}, "name": [75, 98], "copies": [168, 171], "holds": [{"coin": "cp", "at": [184, 189]}]},
+      {"kind": "container", "lock": {}, "name": [75, 98], "holds": [{"coin": "sp", "at": [214, 219]}]},
+      {"kind": "container", "lock": {}, "name": [75, 98], "holds": [{"coin": "gp", "at": [248, 253]}]}
     ],
     "kind": "kind.location",
     "book": "ax1",
@@ -1107,6 +1144,10 @@
   },
   {
     "id": "ax1.fort20b",
+    "occupantsInText": [
+      {"ref": "ax1.npc4", "note": [944, 958]},
+      {"ref": "ax1.npc9", "note": [1051, 1091]}
+    ],
     "things": [
       {"kind": "container", "name": [215, 230], "holds": [{"coin": "cp", "at": [387, 390]}, {"coin": "sp", "at": [394, 397]}, {"coin": "gp", "at": [401, 404]}]}
     ],
@@ -1221,6 +1262,9 @@
   },
   {
     "id": "ax1.fort20l",
+    "occupantsInText": [
+      {"ref": "ax1.npc7", "note": [198, 253]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 20l",
@@ -1238,8 +1282,11 @@
   },
   {
     "id": "ax1.fort20m",
+    "occupantsInText": [
+      {"ref": "ax1.npc7", "note": [802, 810]}
+    ],
     "things": [
-      {"kind": "container", "name": [213, 236], "holds": [{"coin": "cp", "at": [300, 303]}, {"coin": "sp", "at": [307, 309]}, {"coin": "gp", "at": [317, 319]}]},
+      {"kind": "container", "lock": {}, "name": [213, 236], "holds": [{"coin": "cp", "at": [300, 303]}, {"coin": "sp", "at": [307, 309]}, {"coin": "gp", "at": [317, 319]}]},
       {"kind": "container", "name": [418, 433], "holds": [{"good": [449, 475], "cost": {"gp": [477, 480]}}]}
     ],
     "kind": "kind.location",
@@ -1259,6 +1306,9 @@
   },
   {
     "id": "ax1.fort20n",
+    "occupantsInText": [
+      {"ref": "ax1.npc8", "note": [234, 289]}
+    ],
     "things": [
       {"kind": "fixture", "holds": [{"good": [133, 187], "cost": {"gp": [189, 192]}}]}
     ],
@@ -1279,8 +1329,11 @@
   },
   {
     "id": "ax1.fort20o",
+    "occupantsInText": [
+      {"ref": "ax1.npc8", "note": [453, 461]}
+    ],
     "things": [
-      {"kind": "container", "name": [287, 306], "holds": [{"coin": "cp", "at": [329, 332]}, {"coin": "sp", "at": [336, 338]}, {"coin": "gp", "at": [346, 348]}, {"good": [358, 389], "cost": {"gp": [440, 442]}}]}
+      {"kind": "container", "lock": {}, "name": [287, 306], "holds": [{"coin": "cp", "at": [329, 332]}, {"coin": "sp", "at": [336, 338]}, {"coin": "gp", "at": [346, 348]}, {"good": [358, 389], "cost": {"gp": [440, 442]}}]}
     ],
     "kind": "kind.location",
     "book": "ax1",
@@ -1330,7 +1383,8 @@
     ],
     "meta": {
       "space": "ax1.fort",
-      "parent": "ax1.fort"
+      "parent": "ax1.fort",
+      "roster": ["ax1.npc5", "ax1.npc9", "ax1.npc10"]
     }
   },
   {
@@ -1369,6 +1423,12 @@
   },
   {
     "id": "ax1.fort23b",
+    "occupantRefs": {"0": null},
+    "occupantsInText": [
+      {"ref": "mm.equineDonkey", "named": [349, 356], "index": 1, "count": [345, 348]},
+      {"ref": "mm.equineMule", "named": [364, 369], "index": 2, "count": [358, 363]},
+      {"ref": "mm.equineLightHorse", "named": [381, 400], "index": 3, "count": [375, 380]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 23b",
@@ -1398,7 +1458,8 @@
     ],
     "meta": {
       "space": "ax1.fort",
-      "parent": "ax1.fort23"
+      "parent": "ax1.fort23",
+      "roster": ["ax1.npc5", "ax1.npc8", "ax1.npc10", "ax1.npc7", "ax1.npc9"]
     },
     "assists": {
       "descAppend": [
@@ -1479,6 +1540,9 @@
   },
   {
     "id": "ax1.fort23l",
+    "things": [
+      {"kind": "container", "lock": {}, "name": [649, 658], "holds": [{"coin": "cp", "at": [696, 701]}, {"coin": "sp", "at": [705, 708]}, {"coin": "gp", "at": [716, 719]}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 23l",
@@ -1547,6 +1611,9 @@
   },
   {
     "id": "ax1.fort24b",
+    "occupantsInText": [
+      {"of": "ax1.fort24a", "index": 1, "count": [307, 312], "note": [354, 375]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 24b",
@@ -1564,6 +1631,10 @@
   },
   {
     "id": "ax1.fort24c",
+    "occupantsInText": [
+      {"of": "ax1.fort24a", "index": 0, "count": [314, 317]},
+      {"of": "ax1.fort24a", "index": 1, "count": [461, 468]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 24c",
@@ -1581,6 +1652,9 @@
   },
   {
     "id": "ax1.fort24d",
+    "occupantsInText": [
+      {"of": "ax1.fort24a", "index": 1, "count": [245, 250]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 24d",
@@ -1599,6 +1673,9 @@
   },
   {
     "id": "ax1.fort24e",
+    "occupantsInText": [
+      {"of": "ax1.fort24a", "index": 1, "count": [163, 168]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 24e",
@@ -1616,6 +1693,9 @@
   },
   {
     "id": "ax1.fort24f",
+    "occupantsInText": [
+      {"of": "ax1.fort24a", "index": 0, "note": [149, 180]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 24f",
@@ -1650,6 +1730,9 @@
   },
   {
     "id": "ax1.fort25",
+    "occupantsInText": [
+      {"ref": "ax1.npc6", "note": [1198, 1233]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 25",

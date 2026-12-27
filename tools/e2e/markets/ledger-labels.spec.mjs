@@ -99,9 +99,9 @@ test("a market's ledger labels every row and the trader's history holds the sett
   await expect(settledRow).toContainText(/\d/u);
   await expect(settledRow).not.toContainText(/\bday \d+/u);
 
-  // Trade tab: the trader's history holds the withdrawn day, the leaving and the settled stay, and its net sums what they paid.
-  await tab(sheet, "trade");
-  const history = sheet.locator('[data-tab="trade"] details').filter({ hasText: label("ACKS-MARKETS.history.header") });
+  // Sales tab: the trader's history holds the withdrawn day, the leaving and the settled stay, and its net sums what they paid.
+  await tab(sheet, "sales");
+  const history = sheet.locator('[data-tab="sales"] details').filter({ hasText: label("ACKS-MARKETS.history.header") });
   await expect(history.locator("summary")).toHaveText(`${label("ACKS-MARKETS.history.header")} (3) · ${label("ACKS-MARKETS.history.net")} ${net} gp`);
   await history.locator("summary").click();
   for (const kind of TRADERS_OWN) {

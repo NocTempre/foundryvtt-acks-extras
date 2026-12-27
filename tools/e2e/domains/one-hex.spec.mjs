@@ -29,6 +29,8 @@ const MONTHS = 6;
 const PURSE = 4_000_000;
 /** Days no stronghold of one hex outlasts. */
 const DAYS = "9999";
+/** A ruler the families look up to: under one of no level they leave, and none is left to turn bandit. */
+const RULER_LEVEL = 9;
 /** A morale low enough that families turn bandit. */
 const LOW = "-4";
 
@@ -50,7 +52,7 @@ const press = (sheet, action) => shownPage(sheet).locator(`[data-action="${actio
 const answer = (board, name) => board.getByRole("button", { name, exact: true }).click();
 
 test("one character takes a hex, builds on it and rules it for six months @corpus", { annotation: { type: "replaces", description: "none: new surface" } }, async ({ judge, ledger }) => {
-  const marcus = await ledger.create("Actor", { name: "Marcus", type: "character" });
+  const marcus = await ledger.create("Actor", { name: "Marcus", type: "character", system: { details: { level: RULER_LEVEL } } });
   await ledger.create("Item", { name: "Gold", type: "money", system: { coppervalue: 100, quantity: PURSE } }, { parent: marcus.uuid });
   const { uuid } = await ledger.create("Actor", { name: "Barony of Reed", type: "acks-extras.domain" });
   /** @returns {Promise<string[]>} The place made for the stronghold. */

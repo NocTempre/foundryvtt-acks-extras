@@ -14,18 +14,15 @@
  * nothing here is a printed value.
  */
 import assert from "node:assert/strict";
-import { passed, test as ok, testAsync as okAsync } from "./suite.mjs";
+import { stage } from "./foundry-mock.mjs";
+import { holding, passed, test as ok, testAsync as okAsync } from "./suite.mjs";
 
 globalThis.foundry = {
   utils: {
     hasProperty: (obj, path) => path.split(".").every((k) => (obj && typeof obj === "object" && k in obj ? ((obj = obj[k]), true) : false)),
   },
 };
-globalThis.game = {
-  user: { isGM: true },
-  scenes: new Map(),
-  i18n: { localize: (key) => key, format: (key) => key, has: () => false },
-};
+stage({ game: { user: { isGM: true }, scenes: new Map() } });
 
 const { MODULE_ID } = await import("../scripts/lib/constants.mjs");
 const { SYSTEM_GLYPHS, sceneSystemFace, declareSceneSystem, sessionFollowsScene } = await import("../scripts/battlemap/scene-nav.mjs");
@@ -81,28 +78,21 @@ await okAsync("the writer refuses what the scene already says, and writes a valu
   const broken = makeScene("w2");
   broken.setFlag = async () => { throw new Error("offline"); };
   const errors = [];
-  const orig = console.error;
-  console.error = (...args) => errors.push(args);
-  try {
+  await holding(console, { error: (...args) => errors.push(args) }, async () => {
     assert.equal(await declareSceneSystem(broken, "delve"), null);
-  } finally {
-    console.error = orig;
-  }
+  });
   assert.equal(errors.length, 1);
   assert.match(String(errors[0][0]), /scene system write failed/);
 });
 
 await okAsync("the declaring function refuses a player", async () => {
-  game.user.isGM = false;
-  try {
+  await holding(game.user, { isGM: false }, async () => {
     const scene = makeScene("g1", { mapSystem: "delve" });
     assert.equal(await declareSceneSystem(scene, "journey"), null);
     assert.equal(await declareSceneSystem(scene, null), null);
     assert.equal(scene.writes.length, 0);
     assert.equal(sceneSetup(scene).mapSystem, "delve");
-  } finally {
-    game.user.isGM = true;
-  }
+  });
 });
 
 ok("the setup session leaves its system where it is for another scene, a change outside the record, a value already held and no session", () => {

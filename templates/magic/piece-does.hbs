@@ -1,5 +1,5 @@
 {{!-- What a piece does at the cast: the piece, its numbers one by one and what it names. Its context is `behaviorView` (scripts/magic/piece-library.mjs) with `system`, `blankPiece`, `writes` and `editable`. --}}
-<div class="form-group">
+<div class="form-group stacked">
   <label for="{{@root.partId}}-piece">{{localize "ACKS-MAGIC.build.does"}}</label>
   <div class="form-fields"><select id="{{@root.partId}}-piece" name="system.piece" {{#unless editable}}disabled{{/unless}}>{{selectOptions pieces selected=system.piece blank=blankPiece localize=true}}</select></div>
   <p class="hint" data-piece-writes>{{localize "ACKS-MAGIC.piece.writes" what=writes}}</p>

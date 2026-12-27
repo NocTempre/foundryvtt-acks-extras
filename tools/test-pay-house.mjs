@@ -66,6 +66,7 @@ ok(() => {
 
 const hb = Handlebars.create();
 hb.registerHelper("localize", (key) => key);
+hb.registerHelper("ifThen", (when, yes, no) => String(when ? yes : no));
 const template = read("templates/location/location-sheet.hbs");
 const storage = (() => {
   const from = template.indexOf('data-tab="storage"');

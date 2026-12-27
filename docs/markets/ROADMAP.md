@@ -28,7 +28,7 @@ The trade layer runs from trade routes through venturer powers. What is not buil
   with fresh availability per order.
 - **Other setting books' market data.** AX1's demand grid (not yet in the
   register), By This Axe's dwarven families-to-class bracket and its Charter
-  of Monopoly duty, AX3's printed trade routes, business page and venues, and
+  of Monopoly duty, AX3's business page and venues, and
   the Treasure Tome's gem, jewelry and special-treasure tables. Each rides the
   row above that first consumes it.
 - **Despoilment's demand shift** (AXIOMS) and dwarven ore tables: not trade

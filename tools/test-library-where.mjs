@@ -12,7 +12,7 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { passed, testAsync as ok, warnedOf as withWarnings } from "./suite.mjs";
 
 globalThis.CONFIG = { Item: { compendiumIndexFields: [] } };
 globalThis.game = { items: [], packs: [] };
@@ -26,16 +26,6 @@ const { shelfMock: shelf, sourceDoc: source } = await import("./lib-shelf-mock.m
 const minted = (type, prefix) => (row) => row.type === type && cookbookId(row).startsWith(prefix);
 const isWeapon = minted("weapon", "def.weapon.");
 const idsOf = (list) => list.map((d) => d.id);
-const withWarnings = async (fn) => {
-  const saved = console.warn;
-  const warned = [];
-  console.warn = (...args) => warned.push(args);
-  try {
-    return { value: await fn(), warned };
-  } finally {
-    console.warn = saved;
-  }
-};
 
 /** Twenty unstamped items around `n` stamped weapons, ids `<tag>1…`. */
 const filler = (tag, n) => [

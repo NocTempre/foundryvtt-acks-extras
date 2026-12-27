@@ -12,7 +12,7 @@ import {
   jumpDistance, jumpFaces, landingFailure, landingSave, leapHeight, leapMinimum, leapPlus, partyJump, runningStartFeet,
   scoreModifier, shortfallDie, standingShare, creatureSpeedBase, creatureDex,
 } from "../scripts/formation/jumping.mjs";
-import { passed, test as ok } from "./suite.mjs";
+import { holding, passed, test as ok } from "./suite.mjs";
 
 /** Invented figures for the `jumping` and `fall` tables. */
 const JUMPING = {
@@ -25,9 +25,8 @@ const FALL = { die: "1d4", feetPerDie: 7 };
 const ACROBAT = { acrobaticsDexCap: 23, extendedDexBands: [{ min: 19, max: 21, mod: 7 }, { min: 22, max: 23, mod: 9 }] };
 
 /** An invented system attribute table, for a score below the bands. */
-const withSystemTable = (fn) => {
-  globalThis.CONFIG = { Actor: { dataModels: { character: { getAttributeModifier: (s) => (s >= 13 ? 2 : 0) } } } };
-  try { fn(); } finally { delete globalThis.CONFIG; }
+const withSystemTable = (/** @type {() => unknown} */ fn) => {
+  holding(globalThis, { CONFIG: { Actor: { dataModels: { character: { getAttributeModifier: (s) => (s >= 13 ? 2 : 0) } } } } }, fn);
 };
 
 const load = (jumping = JUMPING, fall = FALL) => registerTable(
@@ -233,13 +232,10 @@ ok("a score under the bands is the system's own, and null where the system gives
 
 ok("a system table that answers no number gives no modifier, so no figure rests on it", () => {
   load({ ...JUMPING, ...ACROBAT });
-  globalThis.CONFIG = { Actor: { dataModels: { character: { getAttributeModifier: () => undefined } } } };
-  try {
+  holding(globalThis, { CONFIG: { Actor: { dataModels: { character: { getAttributeModifier: () => undefined } } } } }, () => {
     assert.equal(scoreModifier(12), null);
     assert.equal(leapHeight({ dex: 12, mod: 0, acrobatics: true, level: 3 }).feet, null);
-  } finally {
-    delete globalThis.CONFIG;
-  }
+  });
   resetTables();
 });
 

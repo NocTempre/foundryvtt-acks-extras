@@ -14,6 +14,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { stage } from "./foundry-mock.mjs";
 import { passed, test } from "./suite.mjs";
 
 const strings = {
@@ -22,23 +23,11 @@ const strings = {
   "ACKS-HENCHMEN.service.tip.sharePageTreasure": "PAGE-T",
   "ACKS-HENCHMEN.service.tip.sharePageXp": "PAGE-X",
 };
-globalThis.Hooks = { on() {}, once() {}, call() {}, callAll() {} };
-globalThis.foundry = {
-  abstract: { DataModel: class {} },
-  data: { fields: {} },
-  applications: { api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (Base) => class extends Base {} } },
-  utils: {},
-};
-globalThis.ui = { notifications: { warn() {}, info() {}, error() {} } };
-globalThis.game = {
-  settings: { get: () => undefined },
-  time: { worldTime: 0 },
-  i18n: {
-    has: (k) => k in strings,
-    localize: (k) => strings[k] ?? k,
-    format: (k, d = {}) => (strings[k] ?? k).replaceAll(/\{(\w+)\}/g, (_m, n) => d[n]),
-  },
-};
+stage({ game: { i18n: {
+  has: (k) => k in strings,
+  localize: (k) => strings[k] ?? k,
+  format: (k, d = {}) => (strings[k] ?? k).replaceAll(/\{(\w+)\}/g, (_m, n) => d[n]),
+} } });
 
 const { shareTip } = await import("../scripts/henchmen/service-view.mjs");
 

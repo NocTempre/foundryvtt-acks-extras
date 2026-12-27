@@ -3,8 +3,8 @@
 /**
  * What the Judge's screen remembers. The world holds whether it is up, the art
  * its players' side shows, and the Judge's changes to a page; each Judge's own
- * browser holds the three pages in the drawer and the roll mode the screen took the
- * place of.
+ * browser holds the pages in the drawer, where its bar stands and how high, and the
+ * roll mode the screen took the place of.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
@@ -13,7 +13,7 @@ import { PAGES } from "./blocks.mjs";
 /** The prefix of the feature's words. */
 export const LANG = "ACKS-JUDGESCREEN";
 
-const KEYS = Object.freeze({ up: "judgeScreenUp", art: "judgeScreenArt", edits: "judgeScreenEdits", panels: "judgeScreenPanels", mode: "judgeScreenPriorMode" });
+const KEYS = Object.freeze({ up: "judgeScreenUp", art: "judgeScreenArt", edits: "judgeScreenEdits", panels: "judgeScreenPanels", mode: "judgeScreenPriorMode", place: "judgeScreenPlace" });
 
 /** How far up a player's window the art stands. */
 export const HEIGHTS = Object.freeze(["low", "third", "half"]);
@@ -75,6 +75,18 @@ export function panelPages() {
 /** @param {number[]} pages */
 export const setPanelPages = (pages) => write(KEYS.panels, pages);
 
+/** @typedef {{left?: number, tall?: number}} SeatPlace where a hand put the drawer's bar, in pixels from the left, and how high its pages, as a share of the window; none where no hand did */
+
+/** @returns {SeatPlace} */
+export function seatPlace() {
+  const stored = read(KEYS.place);
+  const { left, tall } = isRecord(stored) ? stored : {};
+  return { ...(Number.isFinite(left) ? { left: Number(left) } : {}), ...(Number.isFinite(tall) ? { tall: Number(tall) } : {}) };
+}
+
+/** @param {SeatPlace} change */
+export const setSeatPlace = (change) => write(KEYS.place, { ...seatPlace(), ...change });
+
 /** @returns {string} the roll mode this Judge had before the screen went up, "" with none kept */
 export const priorMode = () => text(read(KEYS.mode));
 
@@ -130,4 +142,5 @@ export function registerState({ onUp, onArt, onPages }) {
   store.register(MODULE_ID, KEYS.edits, { scope: "world", config: false, type: Object, default: {}, onChange: onPages });
   store.register(MODULE_ID, KEYS.panels, { scope: "client", config: false, type: Array, default: [...OPENING], onChange: onPages });
   store.register(MODULE_ID, KEYS.mode, { scope: "client", config: false, type: String, default: "" });
+  store.register(MODULE_ID, KEYS.place, { scope: "client", config: false, type: Object, default: {} });
 }

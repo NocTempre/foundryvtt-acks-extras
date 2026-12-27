@@ -104,7 +104,7 @@ async function writeImportOrder(location, payload) {
   // A wait the calendar cannot count (no readable calendar) is no wait: refuse before the roll throws.
   if (!hubRules || !wait || !(wait.seconds > 0)) return printedError("marketRulesProse");
   const localClass = effectiveMarketClass(location, buyer);
-  if (localClass == null) return err("tablesMissing");
+  if (localClass == null) return err("noClass", { market: location.name });
   const sourceClass = hubClass(localClass, hub === "regional" ? hubRules.regionalHubShift : hubRules.localHubShift);
   // A magic item imports on the magic transaction grid and prices as Tower
   // stock, exactly as a local purchase of it does.

@@ -44,7 +44,7 @@ const LIST_FIELDS = Object.freeze(["aliases", "lootKinds", "itemCategories"]);
  */
 export default class MerchandiseSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-merchandise-sheet", "acks-extras-win--board"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-merchandise-sheet", "acks-extras-win--board", "acks-extras-least--page"],
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true },

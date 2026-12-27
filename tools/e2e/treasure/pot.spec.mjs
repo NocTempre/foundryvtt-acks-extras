@@ -34,6 +34,8 @@ const coinItem = (ledger, name, quantity) => ledger.create("Item", { name, type:
  * directory `stock` drags from, pressed before the pot opens: its window covers the sidebar's tabs. Core answers no
  * tool press while no scene is drawn, and a spec before may leave the seat on a scene it deleted, so the Judge views
  * the test's own scene first.
+ * @param {Page} judge
+ * @param {import("../play.mjs").Ledger} ledger
  */
 async function newPot(judge, ledger) {
   const scene = await ledger.fixture("treasure/pot-scene", "Scene", { name: "Pot scene", width: 1000, height: 1000, tokenVision: false });
@@ -179,6 +181,7 @@ test("closing the pot files what nobody took at the place once and leaves the ta
 
 test("a hoard dealt before the pot opens is not dealt again by the opening @corpus", { annotation: [{ type: "replaces", description: "close-treasure" }, { type: "replaces", description: "treasure-deal" }] }, async ({ judge, player, ledger }) => {
   const { win, uuid } = await newPot(judge, ledger);
+  await tab(win, "deal");
   await win.locator('[data-action="dealPicker"]').first().click();
   const letters = win.locator('[data-action="dealPick"]:not([disabled])');
   await expect(letters.first()).toBeVisible();

@@ -10,7 +10,7 @@
  * Usage: node tools/test-cast-ability-wire.mjs
  */
 import assert from "node:assert/strict";
-import { passed, test as t, testAsync as ta } from "./suite.mjs";
+import { holding, passed, test as t, testAsync as ta } from "./suite.mjs";
 import { castDeps } from "./foundry-mock.mjs";
 
 /** A stand-in Roll: the formula's extremes by arithmetic, the throw landing on the high end. */
@@ -62,7 +62,7 @@ globalThis.fromUuid = async (uuid) => docs[uuid] ?? null;
 const { spellSaveParts, modifierFigure } = await import("../scripts/magic/cast-mods.mjs");
 const { castAbilitiesOf, castSaveParts, castDamageRows, abilityDamageContributor, NO_ABILITIES } = await import("../scripts/magic/cast-ability-use.mjs");
 const { levelTip, abilityTips } = await import("../scripts/magic/cast-ability-tips.mjs");
-const { castSpellRun, rollResist, rowSpecOf, registerCastSpell } = await import("../scripts/magic/cast-spell.mjs");
+const { castFromProject, castSpellRun, rollResist, rowSpecOf, registerCastSpell } = await import("../scripts/magic/cast-spell.mjs");
 const { worldFor, checkApplyRequest } = await import("../scripts/magic/cast-apply.mjs");
 const { pressRecurSave } = await import("../scripts/magic/cast-recur.mjs");
 const { castCardView } = await import("../scripts/magic/cast-card.mjs");
@@ -293,6 +293,15 @@ await ta("an ability changes no slot or use: a caster with abilities spends once
   assert.deepEqual(r.calls.asked.capacity, r.capacity);
 });
 
+await ta("a finished ritual's effect opens the whole window on a right click and only what is missing on a plain one, says which it is, and keeps no answer", async () => {
+  const caster = casterOf([]);
+  for (const [event, board] of [[{ type: "auxclick", button: 2 }, true], [{ type: "click", button: 0 }, false]]) {
+    const { deps, calls } = runDeps({ answer: { mode: "normal", picks: {} }, caster, isGM: true });
+    await castFromProject(/** @type {Item} */ (/** @type {unknown} */ (spellOn(caster, [mend], { ritual: true }))), deps, event);
+    assert.deepEqual([calls.asked.board, calls.asked.project, calls.asked.keep], [board, true, undefined]);
+  }
+});
+
 t("the dialog and the card tell the abilities' parts in their tooltips, the base figure named as it was", () => {
   const caster = casterOf([tideweaver()]);
   const matched = castAbilitiesOf(caster, spellOn(caster, [burn()]), NO_TWIN);
@@ -377,11 +386,7 @@ await ta("an owner of the caster who did not author the card presses Apply to my
   assert.deepEqual(updates, [], "nothing is written from the presser's own client");
   assert.deepEqual(emitted.map((e) => [e.action, e.payload]), [["acks-extras.magicCastWrite", { op: "targets", messageId: "m5", tokenUuids: [token.uuid] }]]);
   const { magicCastWrite } = await import("../scripts/magic/cast-apply.mjs");
-  const savedUsers = game.users;
-  const savedMessages = game.messages;
-  game.messages = { get: (id) => (id === "m5" ? message : undefined) };
-  game.users = { get: (id) => ({ id, isGM: id === "gm" }), activeGM: { id: "gm" } };
-  try {
+  await holding(game, { users: { get: (id) => ({ id, isGM: id === "gm" }), activeGM: { id: "gm" } }, messages: { get: (id) => (id === "m5" ? message : undefined) } }, async () => {
     const sent = { op: "targets", messageId: "m5", tokenUuids: [token.uuid] };
     assert.deepEqual(await magicCastWrite({ ...sent, requestUserId: "p2" }), { ok: false, reason: "notOwner" }, "a user who owns the caster is the only sender");
     assert.deepEqual(await magicCastWrite({ ...sent, requestUserId: "p1", tokenUuids: [token.uuid, "Scene.s.Token.gone"] }), { ok: false, reason: "badTarget" });
@@ -390,10 +395,7 @@ await ta("an owner of the caster who did not author the card presses Apply to my
     assert.deepEqual(await magicCastWrite({ ...sent, requestUserId: "p1" }), { ok: true });
     const key = Object.keys(updates[0]).find((k) => /\.targets\.t\w+$/.test(k));
     assert.equal(updates[0][key].uuid, token.uuid, "the GM's client wrote the presser's token as a target");
-  } finally {
-    game.users = savedUsers;
-    game.messages = savedMessages;
-  }
+  });
 });
 
 await ta("the GM's client writes a relayed Throw from the throw's figures alone: it keeps the instances already resolved, drops what a throw does not write and leaves the card's row as it was", async () => {
@@ -418,11 +420,7 @@ await ta("the GM's client writes a relayed Throw from the throw's figures alone:
   const updates = [];
   const message = { id: "m6", author: { id: "gm" }, flags: { "acks-extras": { castCard: card } }, update: async (u) => void updates.push(u) };
   const { magicCastWrite } = await import("../scripts/magic/cast-apply.mjs");
-  const savedUsers = game.users;
-  const savedMessages = game.messages;
-  game.messages = { get: (id) => (id === "m6" ? message : undefined) };
-  game.users = { get: (id) => ({ id, isGM: id === "gm" }), activeGM: { id: "gm" } };
-  try {
+  await holding(game, { users: { get: (id) => ({ id, isGM: id === "gm" }), activeGM: { id: "gm" } }, messages: { get: (id) => (id === "m6" ? message : undefined) } }, async () => {
     const forged = [{ ...resolved, rolled: 99 }, { state: "pending", rolled: 4, critical: true, throw: { total: 18, target: 10, hit: true, critical: true, extra: "x" }, injected: 1 }];
     assert.deepEqual(await magicCastWrite({ op: "throw", messageId: "m6", requestUserId: "p1", rowKey: "burn", targetKey: "t1", instances: forged, row: {} }), { ok: false, reason: "thrown" }, "a resolved instance that came back changed");
     assert.deepEqual(updates, [], "and nothing is written");
@@ -435,10 +433,7 @@ await ta("the GM's client writes a relayed Throw from the throw's figures alone:
     assert.deepEqual(written.instances, [resolved, { state: "pending", rolled: 4, critical: true, throw: { total: 18, target: 10, hit: true, critical: true } }], "only a throw's own fields are written");
     const row = updates.find((u) => u["flags.acks-extras.castCard.rows.burn"])["flags.acks-extras.castCard.rows.burn"];
     assert.deepEqual([row.type, row.count.value, row.formula, row.total, row.detail], ["damage", 2, "1d4", 4, "4"], "the damage roll's figures merge and nothing structural does");
-  } finally {
-    game.users = savedUsers;
-    game.messages = savedMessages;
-  }
+  });
 });
 
 /** A cast card for one target, as `worldFor` and a press read it. */
@@ -615,6 +610,136 @@ await ta("a recurring press reads the card's spell at its invocation level: the 
   emitted.length = 0;
   await press({});
   assert.equal(emitted.length, 0, "with no level on the card the row stands at none and nothing is sent");
+});
+
+/* ------------------------------------------------------------------ */
+/*  A target the spell leaves out, let in by a Judge                    */
+/* ------------------------------------------------------------------ */
+
+const CAPPED = { target: { model: "creature", hdCap: flat(4) } };
+const REFUSED = { key: "hd", parts: [] };
+
+/** @typedef {{targets: Record<string, {allowed?: {key: string}, resist?: {formula: string}|null}>, entries: Record<string, {state: string, instances?: object[]}>, allocation?: Record<string, Record<string, number>>}} ReadCard */
+
+/** @typedef {{detail?: string, given?: string, actions: Array<{action: string, locked?: boolean}>}} ReadLine */
+
+/** The first target's entry for a row, by its id. */
+const entryOf = (/** @type {string} */ rowKey, /** @type {object} */ entry) => ({ [`t1_${rowKey}`]: entry });
+const states = (/** @type {ReadCard} */ card) => Object.values(card.entries).map((e) => e.state);
+const targetIn = (/** @type {ReadCard} */ card) => Object.values(card.targets)[0] ?? {};
+
+/** The first line of a card's first section as a seat reads it. */
+const lineFor = (/** @type {ReadCard} */ card, /** @type {boolean} */ judge) => {
+  const view = /** @type {{sections: Array<{rows: ReadLine[]}>}} */ (castCardView(card, { isGM: judge, canPress: judge }, (key) => `${ROOT}${key}`));
+  return /** @type {ReadLine} */ (view.sections[0]?.rows[0]);
+};
+
+/**
+ * A chat message that keeps what is written on it, and the press of one of its buttons as a seat makes it.
+ * @param {object} card
+ * @param {string} id
+ * @param {string} author
+ */
+function posted(card, id, author) {
+  const held = { castCard: /** @type {ReadCard} */ (structuredClone(card)) };
+  const flags = { "acks-extras": held };
+  const write = (/** @type {Record<string, unknown>} */ at, /** @type {string[]} */ [key = "", ...rest], /** @type {unknown} */ value) => {
+    if (rest.length) {
+      at[key] ??= {};
+      write(/** @type {Record<string, unknown>} */ (at[key]), rest, value);
+    } else at[key] = value;
+  };
+  const update = (/** @type {Record<string, unknown>} */ change) => {
+    for (const [path, value] of Object.entries(change)) if (path.startsWith("flags.")) write({ flags }, path.split("."), value);
+    return Promise.resolve();
+  };
+  const message = { id, author: { id: author }, flags, update };
+  const press = async (/** @type {string} */ type, /** @type {string} */ target) => {
+    /** @type {Map<string, (event: object) => Promise<void>>} */
+    const heard = new Map();
+    const button = { dataset: { action: "magicCastAllow", target, row: "burn" }, addEventListener: heard.set.bind(heard) };
+    const body = { innerHTML: "", querySelectorAll: (/** @type {string} */ selector) => (selector.startsWith(":is") ? [button] : []) };
+    const render = /** @type {{renderChatMessageHTML?: (message: object, html: object) => void}} */ (hooked).renderChatMessageHTML;
+    render?.(message, { nodeType: 1, querySelector: () => body });
+    await heard.get(type)?.({ type, preventDefault: () => null, stopPropagation: () => null });
+  };
+  return { press, card: () => held.castCard };
+}
+
+await ta("a target a Judge let in takes the cast as any other and the card keeps why it was refused; a Player's answer lets nobody in", async () => {
+  const caster = casterOf([]);
+  const token = tokenOf(creature("6"));
+  const cast = async (/** @type {boolean} */ isGM) => {
+    const r = runDeps({ answer: { mode: "normal", picks: {}, allowed: [token.uuid] }, caster, tokens: [token], isGM });
+    await castSpellRun(/** @type {Parameters<typeof castSpellRun>[0]} */ (/** @type {unknown} */ (spellOn(caster, [burn()], CAPPED))), () => null, r.deps);
+    const { asked, posts } = /** @type {{asked: {gatesAt: (level: number) => Record<string, {affected: boolean}>}, posts: [ReadCard]}} */ (/** @type {unknown} */ (r.calls));
+    return { card: posts[0], told: Object.values(asked.gatesAt(5)).map((g) => g.affected) };
+  };
+  const judged = await cast(true);
+  const { allowed, resist } = targetIn(judged.card);
+  assert.deepEqual([states(judged.card), allowed?.key, resist?.formula], [["pending"], "hd", "1d20"], "it rolls its save too");
+  assert.deepEqual(judged.told, [false], "the window is still told that the spell leaves it out");
+  const played = await cast(false);
+  assert.deepEqual([states(played.card), targetIn(played.card).allowed], [["exempt"], undefined]);
+});
+
+await ta("on the card a Judge's right click lets a refused target in, and no left click and no Player's press does", async () => {
+  const caster = { ...casterOf([]), isOwner: true };
+  const card = cardFor(caster, spellOn(caster, [burn()], CAPPED), tokenOf(creature("6")), { rows: { burn: { type: "damage", key: "burn", total: 2, conditions: [] } }, order: ["burn"], entries: entryOf("burn", { state: "exempt", gate: REFUSED }) });
+  const seen = posted(card, "m9", "p1");
+  await seen.press("contextmenu", "t1");
+  assert.deepEqual(states(seen.card()), ["exempt"], "a Player's right click");
+  await holding(game.user, { isGM: true }, async () => {
+    await seen.press("click", "t1");
+    assert.deepEqual(states(seen.card()), ["exempt"], "a Judge's left click");
+    const before = lineFor(seen.card(), true);
+    assert.deepEqual([before.detail, before.actions.map((a) => [a.action, a.locked])], [`${ROOT}gate.hd`, [["magicCastAllow", true]]]);
+    await seen.press("contextmenu", "t1");
+    assert.deepEqual(states(seen.card()), ["applied"], "and it lands at once");
+    const { allowed, resist } = targetIn(seen.card());
+    assert.deepEqual([allowed?.key, resist?.formula], ["hd", "1d20"]);
+    assert.equal(lineFor(seen.card(), false).given, `${ROOT}dialog.allowed`, "every seat reads that the Judge allowed it");
+  });
+});
+
+await ta("a thrown row gives a target let in the throws no other was dealt, and none where all were", async () => {
+  const caster = { ...casterOf([]), isOwner: true };
+  const spell = spellOn(caster, [burn({ delivery: "melee", value: flat(3) })], CAPPED);
+  const rows = { burn: { type: "damage", key: "burn", delivery: "melee", total: null, count: { value: 3 }, conditions: [] } };
+  const token = tokenOf(creature("6"));
+  await holding(game.user, { isGM: true }, async () => {
+    for (const [dealt, state, held] of /** @type {Array<[Record<string, number>, string, number|undefined]>} */ ([[{ t2: 1 }, "throw", 2], [{ t2: 3, t3: 0 }, "exempt", undefined]])) {
+      const seen = posted(cardFor(caster, spell, token, { rows, order: ["burn"], allocation: { burn: dealt }, entries: entryOf("burn", { state: "exempt", gate: REFUSED }) }), `m${state}`, "gm");
+      await seen.press("contextmenu", "t1");
+      const [entry] = Object.values(seen.card().entries);
+      assert.deepEqual([entry?.state, entry?.instances?.length, seen.card().allocation?.["burn"]?.["t1"]], [state, held, held]);
+    }
+  });
+});
+
+await ta("a target let in at the cast stays let in for the turns the spell recurs on", async () => {
+  const caster = casterOf([]);
+  const choke = { key: "choke", type: "conditionGrant", conditions: ["afraid"], recur: "eachRound", recurAt: "casterTurn", recurSave: "cast", saveEffect: "negates", lasts: "duration" };
+  const spell = spellOn(caster, [choke], { ...CAPPED, duration: { shape: "fixed", value: 1, unit: "minutes" } });
+  const token = tokenOf(creature("6"));
+  for (const allowed of [null, REFUSED]) {
+    emitted.length = 0;
+    const castCard = cardFor(caster, spell, token, { targets: { t1: { uuid: token.uuid, name: "Folk", resist: null, allowed } }, entries: entryOf("choke", { state: "pending" }) });
+    await pressRecurSave({ id: "m4", flags: { "acks-extras": { castCard } } }, { target: "t1", row: "choke" });
+    assert.equal(emitted.length, allowed ? 1 : 0);
+  }
+});
+
+await ta("the relay believes a target let in on a Judge's card alone: a Player can edit the card that Player posted", async () => {
+  const caster = { ...casterOf([]), testUserPermission: () => true };
+  const token = tokenOf(creature("6"));
+  const card = cardFor(caster, spellOn(caster, [burn()], CAPPED), token, { targets: { t1: { uuid: token.uuid, name: "Folk", resist: null, allowed: REFUSED } } });
+  const reached = (/** @type {{id: string, isGM: boolean}} */ author) => holding(game, { users: { get: (/** @type {string} */ id) => ({ id, isGM: false }) } }, async () => {
+    const { gateOf } = /** @type {{gateOf: (row: null) => {affected: boolean}}} */ (/** @type {unknown} */ (await worldFor({ requestUserId: "p1", targetKey: "t1" }, { id: "m5", author }, { card })));
+    assert.equal(gateOf(null).affected, author.isGM);
+  });
+  await reached({ id: "gm", isGM: true });
+  await reached({ id: "p1", isGM: false });
 });
 
 console.log(`\n${passed} cast ability wiring tests passed`);

@@ -13,6 +13,7 @@
  * @property {number | null} [min]
  * @property {number | null} [max]
  * @property {string | null} [dice] formulas parted by commas
+ * @property {string | null} [targets] the throws of a cell that prints several, parted by commas; one alone is its `min`
  * @property {number | null} [figure]
  * @property {boolean | null} [either]
  * @property {number | null} [cp] a price, in copper pieces
@@ -29,7 +30,7 @@ const PERCENTILE = 100;
 export const plain = (text) => text.replaceAll(/[\u{2010}-\u{2015}\u{2212}]/gu, "-").replaceAll("\u{D7}", "x").replaceAll(/\s+/gu, " ").trim();
 
 /**
- * The die band a cell opens with: `a-b`, `a, b, c`, `n or less`, `n-`, `n+`, or one face.
+ * The die band a cell opens with: `a-b`, `a, b, c`, `n or less`, `n-`, `n+`, or one face; the last three also under zero.
  * @param {string} text plain text
  * @param {boolean} whole whether the band must be all the cell holds
  * @returns {{min?: number, max?: number} | null}
@@ -43,11 +44,11 @@ function bandOf(text, whole) {
   }
   const list = new RegExp(`^(\\d+)(?:, ?\\d+)*, ?(\\d+)${end}`, "u").exec(text);
   if (list && !/^\d{1,3}(?:,\d{3})+$/u.test(text)) return { min: Number(list[1]), max: Number(list[2]) };
-  const low = new RegExp(`^(\\d+)(?: or (?:less|lower|fewer)|-)${end}`, "u").exec(text);
+  const low = new RegExp(`^(-?\\d+)(?: or (?:less|lower|fewer)|-)${end}`, "u").exec(text);
   if (low) return { max: Number(low[1]) };
-  const high = new RegExp(`^(\\d+)(?: or (?:more|higher)|\\+)${end}`, "u").exec(text);
+  const high = new RegExp(`^(-?\\d+)(?: or (?:more|higher)|\\+)${end}`, "u").exec(text);
   if (high) return { min: Number(high[1]) };
-  const face = new RegExp(`^(\\d+)${end}`, "u").exec(text);
+  const face = new RegExp(`^(-?\\d+)${end}`, "u").exec(text);
   return face ? { min: Number(face[1]), max: Number(face[1]) } : null;
 }
 
@@ -107,7 +108,8 @@ export function readCell(words, { modifiers = false, prices = false } = {}) {
   const text = words.replaceAll(/[^\S\n]+/gu, " ").replaceAll(/ ?\n ?/gu, "\n").trim();
   const flat = plain(text);
   const dice = diceOf(flat);
-  const throws = [...flat.matchAll(/(?<![\w+-])(?<target>\d+)\+(?!\d)/gu)];
+  const throws = [...flat.matchAll(/(?<![\w+,-])(?<target>-?\d+)\+(?!\d)/gu)];
   const band = bandOf(flat, true) ?? (throws.length === 1 ? { min: Number(throws[0]?.groups?.["target"]) } : null);
-  return { text, ...band, ...(dice ? { dice } : {}), ...(modifiers ? modifierOf(flat) : {}), ...(prices ? priceOf(flat) : {}) };
+  const targets = throws.length > 1 ? { targets: throws.map(({ groups }) => groups?.["target"]).join(", ") } : {};
+  return { text, ...band, ...targets, ...(dice ? { dice } : {}), ...(modifiers ? modifierOf(flat) : {}), ...(prices ? priceOf(flat) : {}) };
 }

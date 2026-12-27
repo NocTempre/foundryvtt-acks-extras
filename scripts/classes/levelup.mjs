@@ -46,7 +46,7 @@ import {
   withHpRoll,
   xpForLevel,
 } from "./hitpoints.mjs";
-import { awardKeyLevel, awardsAt, choiceLists, grantAbility, grantDependents, grantFixed, learnedBy, rungProficiencyType } from "./grants.mjs";
+import { awardKeyLevel, awardsAt, choiceLists, grantAbility, grantDependents, grantFixed, learnedBy, roundPicks, rungProficiencyType } from "./grants.mjs";
 import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
 import { grantRepertoire, owedRepertoire, repertoireHtml } from "./order-repertoire.mjs";
 import { FLAG_ZERO_XP, isZeroLevel, readyForFirst, settleZeroThreshold, zeroLevelXp } from "./zero-level.mjs";
@@ -278,7 +278,8 @@ async function runLevelUpNow(actor) {
     // proficiency type of its list or already held; an unresolved pick leaves it open.
     step = "grants";
     const grants = [];
-    await grantFixed(actor, fixed, grants);
+    const round = roundPicks(fixed, Object.values(picked));
+    await grantFixed(actor, round.before, grants);
     await grantRepertoire(actor, repertoire);
     const closed = [];
     for (const [index, choice] of choices.entries()) {
@@ -294,6 +295,7 @@ async function runLevelUpNow(actor) {
       }
       closed.push(choice.key);
     }
+    await grantFixed(actor, round.after, grants);
     await grantDependents(actor, classItem, next, grants);
 
     // The maximum on each side of the climb is recorded so lowering the level

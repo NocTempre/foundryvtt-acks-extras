@@ -23,16 +23,10 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { debounce } from "./debounce-mock.mjs";
-import { langText } from "./lang-mock.mjs";
+import { fileWords } from "./lang-mock.mjs";
 import { passed, testAsync as ok } from "./suite.mjs";
+import { stage } from "./foundry-mock.mjs";
 import { registerTable } from "../scripts/lib/tables.mjs";
-
-/* --- the real strings, so a key that does not exist fails here ------------- */
-const format = (key, data = {}) => {
-  const text = langText(key);
-  assert.equal(typeof text, "string", `lang key ${key} exists`);
-  return text.replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
-};
 
 /* --- stand-ins -------------------------------------------------------------- */
 const GM = { id: "gm1", isGM: true };
@@ -50,18 +44,16 @@ const reset = () => {
 };
 
 class Stub {}
-globalThis.game = {
+stage({ game: {
   user: GM,
   users: [GM, GM2, PLAYER],
-  i18n: { localize: (k) => (typeof langText(k) === "string" ? langText(k) : k), format, has: (k) => typeof langText(k) === "string" },
+  i18n: fileWords,
   settings: { get: () => ({}) },
   dice3d: { showForRoll: async (...args) => { seen.dice.push(args); } },
   actors: new Map(),
-  items: [],
-};
+} });
 globalThis.CONFIG = { Combat: {}, Item: { documentClass: Stub } };
-globalThis.ui = { notifications: { info() {}, warn: (m) => seen.warned.push(m), error() {} } };
-globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
+stage({ ui: { notifications: { warn: (m) => seen.warned.push(m) } } });
 globalThis.Roll = class {
   static validate() { return true; }
   static replaceFormulaData(/** @type {string} */ formula) { return formula; }
@@ -74,15 +66,13 @@ globalThis.ChatMessage = {
   getSpeaker: ({ actor }) => ({ alias: actor?.name }),
   create: async (data) => { seen.created.push(data); return data; },
 };
-globalThis.foundry = {
-  abstract: { DataModel: class {}, TypeDataModel: class {} },
-  data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
-  utils: { debounce, escapeHTML: (s) => String(s), deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))) },
+stage({ foundry: {
+  utils: { debounce },
   applications: {
-    api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: { wait: (/** @type {{window: {title: string}}} */ config) => Promise.resolve(seen.boards.push(config.window.title) > 0 ? null : undefined) } },
+    api: { DialogV2: { wait: (/** @type {{window: {title: string}}} */ config) => Promise.resolve(seen.boards.push(config.window.title) > 0 ? null : undefined) } },
     handlebars: { renderTemplate: async () => "<section>card</section>" },
   },
-};
+} });
 
 const { PARTY_CHECKS, citedSource, resolveCheck, rollPartyCheck } = await import("../scripts/formation/party-rolls.mjs");
 const { rollsOf, throwOutcome, throwText, defaultKeyOf, keyOf } = await import("../scripts/abilities/ability-rolls.mjs");

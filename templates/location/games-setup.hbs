@@ -14,8 +14,8 @@
     {{#each pictures}}
     <div class="form-group"><label>{{label}}</label><div class="form-fields">{{#if value}}<img class="acks-extras-games-thumb" src="{{value}}" alt="">{{/if}}<file-picker name="{{key}}" type="image" value="{{value}}"></file-picker></div></div>
     {{/each}}
-    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.leftAt"}}</label><div class="form-fields"><range-picker name="leftAt" min="0" max="100" step="1" value="{{games.leftAt}}"></range-picker></div></div>
-    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.rightAt"}}</label><div class="form-fields"><range-picker name="rightAt" min="0" max="100" step="1" value="{{games.rightAt}}"></range-picker></div><p class="hint">{{localize "ACKS-LOCATION.games.atHint"}}</p></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.leftAt"}}</label><div class="form-fields"><input type="number" name="leftAt" min="0" max="100" step="1" value="{{games.leftAt}}"></div></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.rightAt"}}</label><div class="form-fields"><input type="number" name="rightAt" min="0" max="100" step="1" value="{{games.rightAt}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.atHint"}}</p></div>
   </fieldset>
   <fieldset>
     <legend>{{localize "ACKS-LOCATION.games.marksHead"}}</legend>
@@ -44,9 +44,9 @@
         <tr>
           <td><select name="pairs.{{@index}}.list" aria-label="{{localize 'ACKS-LOCATION.games.pairFor'}}">{{selectOptions @root.listChoices selected=list}}</select></td>
           <td>{{#if left}}<img class="acks-extras-games-thumb is-large" src="{{left}}" alt="" data-at="{{leftAt}}">{{/if}}<file-picker name="pairs.{{@index}}.left" type="image" value="{{left}}"></file-picker>
-            <label>{{localize "ACKS-LOCATION.games.leftAt"}} <range-picker name="pairs.{{@index}}.leftAt" min="0" max="100" step="1" value="{{leftAt}}"></range-picker></label></td>
+            <label>{{localize "ACKS-LOCATION.games.leftAt"}} <input type="number" name="pairs.{{@index}}.leftAt" min="0" max="100" step="1" value="{{leftAt}}"></label></td>
           <td>{{#if right}}<img class="acks-extras-games-thumb is-large" src="{{right}}" alt="" data-at="{{rightAt}}">{{/if}}<file-picker name="pairs.{{@index}}.right" type="image" value="{{right}}"></file-picker>
-            <label>{{localize "ACKS-LOCATION.games.rightAt"}} <range-picker name="pairs.{{@index}}.rightAt" min="0" max="100" step="1" value="{{rightAt}}"></range-picker></label></td>
+            <label>{{localize "ACKS-LOCATION.games.rightAt"}} <input type="number" name="pairs.{{@index}}.rightAt" min="0" max="100" step="1" value="{{rightAt}}"></label></td>
           <td class="row-actions"><button type="button" class="acks-extras-ctl" data-action="removePair" data-pair="{{id}}" data-tooltip="ACKS-LOCATION.games.removePicture" aria-label="{{localize 'ACKS-LOCATION.games.removePicture'}}"><i class="fa-solid fa-xmark" inert></i></button></td>
         </tr>
         {{/each}}

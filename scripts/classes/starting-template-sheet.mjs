@@ -98,7 +98,7 @@ async function put(state, doc, slot) {
 export default class StartingTemplateSheet extends SheetBase {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-classes-sheet", "acks-extras-win--wide", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-classes-sheet", "acks-extras-win--wide", "acks-extras-win--tall", "acks-extras-least--wide"],
     tag: "form",
     window: { resizable: true, title: `${TEMPLATE_PREFIX}.title` },
     form: { submitOnChange: true, closeOnSubmit: false },
@@ -120,7 +120,7 @@ export default class StartingTemplateSheet extends SheetBase {
   /** The picture and the name, then what the template holds. */
   static PARTS = {
     head: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` },
-    form: { template: `modules/${MODULE_ID}/templates/classes/starting-template-sheet.hbs`, templates: [`modules/${MODULE_ID}/templates/equipment/gear-row.hbs`], scrollable: [""] },
+    form: { template: `modules/${MODULE_ID}/templates/classes/starting-template-sheet.hbs`, templates: [`modules/${MODULE_ID}/templates/equipment/gear-row.hbs`], scrollable: [".acks-extras-frame__list"] },
   };
 
   /** @returns {Bundle & {update: (changes: object) => Promise<unknown>, apps: Record<string, unknown>}} */

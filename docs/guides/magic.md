@@ -8,15 +8,14 @@ sheet.
 
 On a spell of your own:
 
-1. Open the **Overview** tab. Press **Add a list**.
-2. Type `Arcane` under **Magic type**. Type `1` under **Level**. Pick **Blast** under **Spell type**.
-3. Pick **A distance** under **Shape**. Type `60` under **Distance**. You see **Displayed as: 60**.
+1. Open the **Spell → Overview** tab. Press **Add a list**.
+2. Type `Arcane` under **Magic type**. Type `1` under **Level**.
+3. Open the **Spell → Kind** tab. Pick **Blast** under **Spell type**. Type `Dim` under **Reversed name**.
+4. Open the **Casting → Range** tab. Pick **A distance** under **Shape**. Type `60` under **Distance**. You see **Displayed as: 60**.
 
    ![](../releases/v2026.11.29/magic.png)
 
-   *A spell's Overview tab: its lists, its type and its shape.*
-
-4. Type `Dim` under **Reversed name**.
+   *A spell's Range tab: its shape and its distance.*
 
 A spell on two lists is offered to both traditions' casters, once. *Range* and
 *Duration* are a shape with the value and unit that shape needs. *Reversed name*
@@ -41,8 +40,8 @@ to and its value, flat or per level.
 
 On the same sheet:
 
-1. Open the **Mechanics** tab. Press **Add an effect**. Pick **Light** under **Kind**.
-2. Type `35` under **Bright radius**. Press **Close Window**.
+1. Open the **Effects → Mechanics** tab. Press **Add an effect**. Pick **Light** under **Kind**.
+2. Open the **Amount** tab. Type `35` under **Bright radius**. Press **Close Window**.
 
 A **Light** row's radii, in feet, are blank until typed from your book; the page
 is a link under them. Casting puts a light of that reach on the caster, or the recipient
@@ -98,21 +97,28 @@ Where a list's caster chooses a repertoire, *Repertoire* reads the spells in it 
 Repertoires); the tooltip names the slots and Intellect bonus the places come
 from. An excess shows in the warning colour and nothing refuses it. The
 bookmark on a spell's row, in edit mode, keeps it in the spell book only: the spell stands
-under *Spell book*, leaves the count, and Cast blocks a Player and warns a Judge.
+under *Spell book*, leaves the count, and Cast blocks a Player and warns a Judge. Pressing it
+again puts the spell back. A prayerful list has neither count nor bookmark.
 
 **The mark on a spell's row** says how it is known, and a press opens it: the spell book with its
 formula and the pages it fills there, the deity a prayed list is prayed to, or who gave it. Orange
 says the book was left behind or lost, and that spell alone can then fail when cast (RR p. 181; its
 switch is with the other automations). A right click sets any of it by hand. In edit mode the deity
 goes in the socket over a prayed list: any faction, or a new one of the kind Deity.
-Pressing it again puts the spell back. A prayerful list shows neither.
+
+**A spell with a reversed form** is two spells to a caster who studies or is born with magic: each form known
+takes a place in the repertoire (RR p. 183, JJ p. 378). A spell nobody marked is known in its normal form. A right click on
+its mark sets this under *Form known*, and the line beside the spell's name then says so. The cast window opens on the form that is known. The
+other one warns, there and on the card, and still casts. A prayed list knows both forms and asks for neither. The switch is
+*Count each form of a reversible spell*, with the other automations.
 
 A spell on two of the class's lists is held for each apart. One dropped on a list's tab is learned there; in
 edit mode the round arrows on its row send it to the other list, and the cross takes it off this one. **Cast from** in the cast
-window says which list pays. A list's tab also marks the day's study or prayer done or missed.
+window says which list pays. A list's tab also marks the day's study or prayer done or missed; an inherited list asks for none (JJ p. 378).
 
 *Edit*, in the sheet's title bar, shows what sets the Magic tabs up: a new spell, the arrows, the bookmark, the
-signatures, the bin, and *Not needed* for a caster with no daily study. The sheet opens without them.
+signatures, the bin, and *Not needed* for a caster with no daily study. A list whose slots come at a later level has its
+tab in edit mode alone until then, any spell already on it included. The sheet opens without them.
 
 ### Spell signatures
 
@@ -144,10 +150,10 @@ A character whose class casts by gnosis has a list tab with no spell switch and
 no pool. An invocation's cast window adds the level (up to the tradition's cap, in
 its tooltip), the pace (hasty, regular or methodical), the implement set dropped from the inventory, and a typed situational
 modifier. The card posts the throw, the marks and any mishap; the caster's owner
-has **Revert** and, where wounds are due, **Mortal Wounds**. A figure not
+has **Revert** where the throw left marks or a trinket and, where wounds are due, **Mortal Wounds**. A figure not
 imported blocks a Player's cast and warns a Judge's.
 
-The strip under **Magic → Casting** shows stigma against its threshold, corruption with
+The gnostic list's own page, under **Magic**, shows stigma against its threshold, corruption with
 the wounds due, and the implement sets carried, each stepped by hand by an owner;
 **Purify** clears the stigma and posts a card with **Undo**. An item's
 **Durability** tab shows its implement set, with **Reset damage**, and offers
@@ -212,7 +218,7 @@ full; it stops only what the page stops for a Player.
 | --- | --- |
 | Spell research | writes the spell in the spell book |
 | Copying a formula | the same, from a book or scroll at hand, with no throw |
-| Practising a spell | puts a spell whose formula is known in the repertoire |
+| Practising a spell | puts a spell whose formula is known in the repertoire; done again for a spell already there, gives its other form |
 | Item creation | gives the researcher the item |
 | Identification | marks the item identified |
 | Learning a ritual | puts the ritual in the repertoire |

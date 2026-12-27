@@ -545,7 +545,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   check("the books' items come right before the creatures that carry them, and the book art after them, right before the maps",
     chain.join().includes("stepAdventureItems,stepMagicItems,stepMonsters") && chain.indexOf("stepBookArt") > chain.indexOf("stepMagicItems") && chain.indexOf("stepScenes") === chain.indexOf("stepBookArt") + 1);
   check("the book art step calls the book art run alone", recorded.stepBookArt.join() === "cookbookImportBookArt");
-  check("the chain has thirty-two steps", chain.length === 32);
+  check("the chain has thirty-four steps, the trade routes right after the markets they join", chain.length === 34 && chain.indexOf("stepTradeRoutes") === chain.indexOf("stepMarkets") + 1);
   check("the pieces of a spell follow the charts, the spells and the creatures they are read from", chain.indexOf("stepSpellPieces") > Math.max(chain.indexOf("stepTablesApply"), chain.indexOf("stepSpells"), chain.indexOf("stepMonsters")));
   check("the structures follow the tables they are read from", chain.indexOf("stepStructures") > chain.indexOf("stepTablesApply"));
   check("the door types follow the tables they are read from, and come before the books' own doors",
@@ -1257,7 +1257,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     return out;
   };
   const handed = [...lastArgs(source2), ...lastArgs(language)];
-  same("twelve writers call repairWrite", handed.length, 12);
+  same("thirteen writers call repairWrite", handed.length, 13);
   same("each hands on the tally it was given (a creature's refill names force only where no decision is carried)",
     handed.filter((a) => !["repair", "tally"].includes(a)), []);
   check("a creature's refill and its leader template are written under one tally, force only where no decision is carried",
@@ -1319,6 +1319,10 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
       calls.push(["create", kind, data.map((d) => d._id), opts]);
     },
   };
+  const effect = (/** @type {string} */ condition) => ({ name: "Thing", flags: { [MODULE_ID]: { cookbook: { id: "a" }, condition } } });
+  const plain = { ...doc, toObject: () => ({ effects: [effect("undead")] }), createEmbeddedDocuments: actor.createEmbeddedDocuments };
+  await retypeInPlace(tally, asDocument(plain), { ...built, effects: [effect("undead"), effect("giants")].map((e) => ({ ...e, _id: e.flags[MODULE_ID].condition })) });
+  same("an item gains the build's effects it lacks, and keeps those it has", calls.splice(0), [["create", "ActiveEffect", ["giants"], undefined]]);
   await retypeInPlace(tally, asDocument(actor), { ...built, type: "character", items: [{ _id: "new000000000001" }] });
   same("an actor's own items go and the build's are laid down, after the type changed",
     calls, [["delete", "Item", ["old000000000001"]], ["create", "Item", ["new000000000001"], { keepId: true }]]);
@@ -1717,7 +1721,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
 /* --- every shipped entry a transform is asked for is of a book it lists --- */
 
 {
-  /** @typedef {{kind: string, book?: string, fields?: Record<string, unknown>, carousing?: unknown, games?: unknown, unrest?: unknown, reads?: unknown, build?: unknown, pool?: import("../../scripts/importer/transforms/place-pools.mjs").PoolStated, templateGear?: unknown, templateProfs?: unknown}} Entry */
+  /** @typedef {{kind: string, book?: string, fields?: Record<string, unknown>, carousing?: unknown, lodging?: unknown, games?: unknown, unrest?: unknown, reads?: unknown, build?: unknown, pool?: import("../../scripts/importer/transforms/place-pools.mjs").PoolStated, templateGear?: unknown, templateProfs?: unknown}} Entry */
   const loaded = {
     "ability-effects": await import("../../scripts/importer/transforms/ability-effects.mjs"),
     "carousing-records": await import("../../scripts/importer/transforms/carousing-records.mjs"),
@@ -1747,7 +1751,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   /** @type {Record<string, (entry: Entry, id: string, entries: Record<string, Entry>) => boolean>} */
   const ASKED = {
     "ability-effects": kinds("kind.power", "kind.proficiency", "kind.skill", "kind.combatProficiency"),
-    "carousing-records": (entry) => Boolean(entry.carousing ?? entry.fields?.["deeds.value"]),
+    "carousing-records": (entry) => Boolean(entry.carousing ?? entry.lodging ?? entry.fields?.["deeds.value"]),
     // The class updates and the index of powers are read by their books' own code (`edition-updates-run.mjs`).
     "class-meta-records": (entry, id) => entry.kind === "kind.classMeta" && !ownReaders.has(id),
     "class-records": kinds("kind.class"),
@@ -1779,6 +1783,8 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     check(`the shipped cookbook has entries for ${name}`, rows.length > 0);
     same(`${name} lists the book of every entry it is asked for`, unlisted(rows, ({ id }) => transform?.serves(id) === true), []);
   }
+  const listed = loaded["spell-records"].nodeOf({ records: [{ entry: "def.spell.oysSpell1", field: "stat", value: "", in: { book: "oys", page: 1 } }], reason: null, misses: 0 }, "def.spell.oysSpell1");
+  same("a spell whose row states its stat list is read by it", Object.keys(listed?.fields ?? {}), ["spell"]);
   const keyed = await import("../../scripts/importer/transforms/region-places.mjs");
   same("region-places lists the book of every keyed place", unlisted(shipped.filter(({ id, entry, entries }) => isKeyedPlace(entry, id, new Set([...keySpacesOf(entries)].map(String)))), ({ id }) => keyed.servesKeyed(id)), []);
   const maps = await import("../../scripts/importer/transforms/region-scene.mjs");
@@ -1803,6 +1809,24 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   }
   console.warn = warnWas;
   same("a book with no carousing is passed over in silence", warned, []);
+  const cells = (/** @type {string[]} */ ...texts) => texts.map((text, i) => ({ section: `r${i + 1}`, text }));
+  same("an offer keeps the person its printed row names, past a row that is no offer",
+    loaded["carousing-records"].menuOf({ menu: { cost: cells("5 gp", "none", "9 gp"), name: cells("- Reed", "- Moss", "- Fern"), bonus: cells("+0", "+1", "+2") } }, { r1: "zz.npc1", r3: "zz.npc3" }),
+    [{ about: "zz.npc1", name: "Reed", cost: 5, bonus: 0 }, { about: "zz.npc3", name: "Fern", cost: 9, bonus: 2 }]);
+  const { deedsLeft, secretsPatch } = await import("../../scripts/importer/importing/place-secrets.mjs");
+  const printed = [{ text: "Reed", act: "fire.help", offer: "" }, { text: "Moss", act: "", offer: "week" }];
+  same("a list of deeds takes only what none of it says",
+    [deedsLeft([], printed), deedsLeft([{ text: "Moss" }, { text: "Own", act: "fire.burn" }], printed), deedsLeft(printed, printed), deedsLeft([{ text: "Own" }], printed)],
+    [printed, [{ text: "Moss", offer: "week" }, { text: "Own", act: "fire.burn", offer: "" }], null, null]);
+  const at = (/** @type {string} */ entry) => ({ entry, para: 0, from: 0 });
+  const stated = { wake: "ruin", returns: ["reed", "gone"], ways: [{ from: at("a"), to: at("b"), toPlace: "ruin", how: at("c") }], cites: { returns: "ZZ p.1", ways: "ZZ p.2" } };
+  const reads = { find: (/** @type {string} */ id) => Promise.resolve(id === "gone" ? null : { uuid: `Actor.${id}`, name: id }), say: (/** @type {{entry: string}} */ { entry }) => Promise.resolve(entry) };
+  Object.assign(globalThis.foundry.utils, { randomID: () => "id" });
+  const filled = /** @type {{returns: object, cites: object, ways: {id: string}[]}} */ (await secretsPatch({}, stated, reads));
+  same("a place's secrets fill what is blank, whoever is in the world alone",
+    [filled.returns, filled.cites, filled.ways.map(({ id: _id, ...way }) => way)],
+    [{ wakeUuid: "Actor.ruin", rows: [{ uuid: "Actor.reed", name: "reed", won: false, diedAt: null }] }, stated.cites, [{ from: "a", fromUuid: "", to: "b", toUuid: "Actor.ruin", how: "c", foundBy: [] }]]);
+  same("and nothing a Judge set", await secretsPatch({ returns: { wakeUuid: "x", rows: [{}] }, ways: [{}], cites: { returns: "x", ways: "y" } }, stated, reads), {});
   // A transform with a list of its own joins the ones above.
   const named = fs.readdirSync(new URL("../../scripts/importer/transforms/", import.meta.url)).filter((file) => /^export const serves\b/mu.test(fs.readFileSync(new URL(`../../scripts/importer/transforms/${file}`, import.meta.url), "utf8")));
   same("every transform that answers for an entry is asked here", named.map((file) => file.replace(".mjs", "")).filter((name) => !(name in ASKED) && name !== "class-facts"), []);

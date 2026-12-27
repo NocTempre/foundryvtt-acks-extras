@@ -9,7 +9,7 @@ import { test, expect, live, play } from "../fixtures.mjs";
 live(import.meta.url);
 
 const {
-  FRIENDLY, LEFT, OWNER, beast, chat, combatants, field, fight, label, openSheet, opens, party, person, posts, postsNothing, put, rollRow, shut, sidebarTab,
+  FRIENDLY, LEFT, OWNER, beast, chat, combatants, field, fight, label, openSheet, opens, pagedText, party, person, posts, postsNothing, put, rollRow, shut, sidebarTab,
   statuses, tagOf, target, throwIt, turn, weapon, withSettings,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: surrendered and captured" } };
@@ -27,7 +27,7 @@ async function yields(judge, combat, actor, status) {
   await expect.poll(async () => (await statuses(judge, actor.uuid)).includes(status)).toBe(true);
 }
 
-test("surrendered, then captured, a foe's attack is refused, its side checks morale, and Rewards count it once", NEW, async ({ judge, player, ledger }) => {
+test("surrendered, then captured, a foe's attack is refused, its side checks morale, and Rewards count it once @corpus", NEW, async ({ judge, player, ledger }) => {
   const tag = tagOf();
   const hero = await person(ledger, `Reed captor ${tag}`);
   const [first, second] = [await beast(ledger, `Moss yielder ${tag}`, { details: { morale: 0, xp: 40 } }), await beast(ledger, `Moss holder ${tag}`, { details: { morale: 0, xp: 40 } })];
@@ -39,6 +39,8 @@ test("surrendered, then captured, a foe's attack is refused, its side checks mor
   /** @type {(run: (combat: Made) => Promise<unknown>) => Promise<void>} */
   const fought = async (run) => {
     const combat = await fight(judge, ledger, ground, actors);
+    // The two foes check morale as one group, which the tracker's group control makes of them.
+    await put(judge, combat.uuid, { "flags.acks.groups": [{ initiative: -1, initiativeBonus: 0, tokens: ground.tokens.slice(1).map(({ id }) => id) }] });
     await run(combat);
     await ledger.sweepTracked({ only: [combat.uuid] });
   };
@@ -51,7 +53,7 @@ test("surrendered, then captured, a foe's attack is refused, its side checks mor
     // The Judge's own attack for it is made and says it is ruled out; a player's is not made at all.
     await target(judge, ground.tokens[0]?.id ?? "");
     const ruled = await posts(judge, first.name, async () => throwIt(judge, await opens(await rollRow(judge, first.uuid, `atk:${claw.id}`, "statblock"))));
-    await expect(ruled).toContainText(label("ACKS-LIB.conditionRoll.attackBar.forbidden", { conditions: C("captured") }));
+    await expect(ruled).toContainText(pagedText(label("ACKS-LIB.conditionRoll.attackBar.forbidden", { conditions: C("captured") })));
     await put(judge, first.uuid, { "ownership.default": OWNER });
     const row = await rollRow(player, first.uuid, `atk:${claw.id}`, "statblock");
     await postsNothing(player, () => row.click(), first.name);

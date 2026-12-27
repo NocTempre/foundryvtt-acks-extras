@@ -30,6 +30,13 @@ import { isWanted, rowsFor, sumStanding } from "../standing-logic.mjs";
 
 const fields = foundry.data.fields;
 
+/** Whom a row is about. */
+const subjectField = () => new fields.SchemaField({
+  scope: new fields.StringField({ required: true, initial: "party", choices: SUBJECT_SCOPES }),
+  uuid: str(),
+  name: str(),
+});
+
 /**
  * One standing row: who it is about, how much, why, when, and where it came
  * from. The subject's name is stored beside its uuid so a row about a vanished
@@ -37,11 +44,7 @@ const fields = foundry.data.fields;
  */
 function standingField() {
   return new fields.SchemaField({
-    subject: new fields.SchemaField({
-      scope: new fields.StringField({ required: true, initial: "party", choices: SUBJECT_SCOPES }),
-      uuid: str(),
-      name: str(),
-    }),
+    subject: subjectField(),
     value: int(0),
     reason: str(),
     // World time, in seconds, when the row was written.
@@ -260,8 +263,14 @@ export class FactionData extends foundry.abstract.TypeDataModel {
 
       // --- the ledger ----------------------------------------------------
       standing: new fields.ArrayField(standingField()),
-      // The deeds the Judge watches for, each with the standing it is worth.
-      deeds: new fields.ArrayField(new fields.SchemaField({ value: int(0), text: str() })),
+      // The deeds the Judge watches for, each with the standing it is worth, the choice after a fire that records it, and when its page offers it.
+      deeds: new fields.ArrayField(new fields.SchemaField({ value: int(0), text: str(), act: str(), offer: str() })),
+      // The nights of carousing that turned deeds over (`night-logic.mjs`).
+      nights: new fields.ArrayField(new fields.SchemaField({ subject: subjectField(), at: int(0), moved: int(0), who: new fields.ArrayField(str()) })),
+      // What the Judge calls the hidden standing; blank, the page's own word.
+      trackerLabel: str(),
+      // The book pages it is played by.
+      trackerCite: str(),
 
       schemaVersion: int(1),
     };

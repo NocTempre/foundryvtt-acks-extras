@@ -1,1 +1,0 @@
-- A frightened runner's card names the doorway or hard turn on its path, and goods a fleeing character sets down just as their turn ends are offered to the pursuers (RR p. 308).

@@ -22,7 +22,7 @@ export const MUD_WAYS = Object.freeze(/** @type {const} */ (["mud", "mould"]));
 
 /** @typedef {typeof SITE_KINDS[number]} SiteKind */
 /** @typedef {typeof WORKERS[number]} Worker */
-/** @typedef {{worker: Worker, count: number, load: number | null, rate: number | null, wage: number | null}} CrewRow Blank figures are the page's; `rate` and `wage` are gold for one of them in a day, `load` a monstrous worker's normal load in stone. */
+/** @typedef {{worker: Worker, count: number, load: number | null, rate: number | null, wage: number | null, until?: number | null}} CrewRow Blank figures are the page's; `rate` and `wage` are gold for one of them in a day, `load` a monstrous worker's normal load in stone, `until` the calendar day they leave. */
 /**
  * @typedef {object} Work One construction project as its place keeps it.
  * @property {string} id
@@ -239,9 +239,30 @@ export function workFor(work, tables, said) {
   };
 }
 
+/** The rows of workers still there on a calendar day; all of them where no day is known. */
+export const crewOn = (/** @type {CrewRow[]} */ crew, /** @type {number | null} */ day) => crew.filter(({ until = null }) => until === null || day === null || until > day);
+
+/**
+ * What `workFor` answers from the day last worked on, with every row of workers gone on the day it leaves.
+ * @param {Work} work
+ * @param {SiteTables} tables
+ * @param {Said} said
+ * @returns {ReturnType<typeof workFor>}
+ */
+export function runWork(work, tables, said) {
+  const crew = crewOn(work.crew, work.lastAt);
+  const leaves = work.lastAt === null ? [] : crew.flatMap(({ until = null }) => (until === null ? [] : [until]));
+  const stretch = Math.min(said.days, ...leaves.map((until) => until - (work.lastAt ?? 0)));
+  const got = workFor({ ...work, crew }, tables, { ...said, days: stretch });
+  if (!got || got.finished || stretch === said.days) return got;
+  const then = { ...work, crew, done: work.done + got.built, mudDays: got.mudLeft, mud: got.mudLeft === 0 ? "" : work.mud, lastAt: (work.lastAt ?? 0) + stretch };
+  const more = runWork(then, tables, { ...said, days: said.days - stretch });
+  return more && { ...more, days: got.days + more.days, built: got.built + more.built, paid: got.paid + more.paid };
+}
+
 /** How many days until it is finished as it stands, null where it never is. */
 export function daysLeft(/** @type {Work} */ work, /** @type {SiteTables} */ tables) {
-  const got = workFor(work, tables, { days: Number.MAX_SAFE_INTEGER, rate: work.rate, wages: work.wages });
+  const got = runWork(work, tables, { days: Number.MAX_SAFE_INTEGER, rate: work.rate, wages: work.wages });
   return got?.finished ? got.days : null;
 }
 

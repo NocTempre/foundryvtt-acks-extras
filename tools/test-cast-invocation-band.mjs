@@ -16,36 +16,14 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
-import { CountedApplication } from "./app-mock.mjs";
-import { castDeps, sevens } from "./foundry-mock.mjs";
+import { passed as n, test as t, testAsync as ta, holding, until } from "./suite.mjs";
+import { castContext, castDialogWorld, openWindow } from "./cast-dialog-mock.mjs";
+import { castDeps } from "./foundry-mock.mjs";
 
 const notices = [];
 const dragConfigs = [];
-globalThis.Hooks = { on: () => 1, off() {}, once() {}, callAll() {} };
-globalThis.ui = { notifications: { warn: (m) => notices.push(m), info() {} } };
 const loaded = [];
-globalThis.foundry = {
-  utils: { escapeHTML: (s) => String(s) },
-  applications: {
-    handlebars: { loadTemplates: async (list) => void loaded.push(...list) },
-    api: {
-      HandlebarsApplicationMixin: (Base) => class extends Base {},
-      ApplicationV2: CountedApplication,
-    },
-    ux: {
-      DragDrop: { implementation: class { constructor(config) { dragConfigs.push(config); } bind() {} } },
-      TextEditor: { implementation: { getDragEventData: (e) => e.data } },
-    },
-  },
-};
-globalThis.game = {
-  i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key },
-  settings: { get: () => "public" },
-  user: { id: "u1", isGM: false, targets: new Set() },
-};
-globalThis.CONFIG = { ChatMessage: { modes: {} }, statusEffects: [] };
-globalThis.Roll = sevens();
+castDialogWorld({ notices, drags: dragConfigs, loaded });
 const docs = new Map();
 globalThis.fromUuid = async (uuid) => docs.get(uuid) ?? null;
 globalThis.fromUuidSync = (uuid) => docs.get(uuid) ?? null;
@@ -55,7 +33,7 @@ const { dialogContext, initialState, answerOf, levelView, bucketsOf } = model;
 const { CastDialog } = await import("../scripts/magic/apps/cast-dialog.mjs");
 const { registerCastProcedure, bucketStates, PICKED_KEY } = await import("../scripts/magic/cast-procedure.mjs");
 const { implementsBucket, carriedSets, IMPLEMENTS_KEY } = await import("../scripts/magic/cast-implements.mjs");
-const { castSpellRun } = await import("../scripts/magic/cast-spell.mjs");
+const { castSpellRun, castReady } = await import("../scripts/magic/cast-spell.mjs");
 const { traditionCapLadder } = await import("../scripts/classes/casting.mjs");
 const { entriesFromAnswer } = await import("../scripts/lib/bucket.mjs");
 
@@ -67,21 +45,7 @@ const settle = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const LADDER = { key: "capLadder", label: "Test ladder", top: 5 };
 const read = (over = {}) => ({ value: 2, source: "chosen", cap: 3, reads: true, offered: true, ladder: LADDER, classLevel: 6, ...over });
-const baseCtx = (over = {}) => ({
-  modes: ["normal"],
-  groups: { normal: [] },
-  rows: [],
-  level: { value: 3, source: "class" },
-  targets: [],
-  holders: [],
-  gaps: {},
-  verdicts: { normal: [] },
-  caster: { name: "Testcaster", img: "c.png" },
-  spell: { name: "Testrite" },
-  cite: "p. 9",
-  isGM: false,
-  ...over,
-});
+const baseCtx = (over) => castContext({ spell: { name: "Testrite" }, ...over });
 
 t("the level is one select over the ladder's levels: a Player's levels above the cap are disabled and say so, the cap is named, and the tooltip carries the cap, the ladder and the class level", () => {
   const view = levelView(baseCtx(), {}, read());
@@ -121,11 +85,12 @@ t("a ladder's top is the highest whole rung, and a ladder with none reads null",
   assert.equal(traditionCapLadder({ system: { casting: [{ key: "k", levelCap: "lad" }], ladders: [{ key: "lad", values: [{ atLevel: 1, value: "x" }] }] } }, "k"), null);
 });
 
-t("the dialog opens on the cap (R.1), a declaration reopens on its own level, and a level nobody asks for opens blank", () => {
+t("the dialog opens on the level the cast stands at, else on the cap (R.1), a declaration reopens on its own level, and a level nobody asks for opens blank", () => {
   const ctx = baseCtx({ invocation: { normal: read({ value: null }) } });
   assert.equal(initialState(ctx).invocationLevel, "3");
   assert.equal(initialState(baseCtx({ ...ctx, initial: { invocationLevel: 2 } })).invocationLevel, 2);
-  assert.equal(initialState(baseCtx({ invocation: { normal: read({ cap: null }) } })).invocationLevel, "", "no cap, nothing to preselect");
+  assert.equal(initialState(baseCtx({ invocation: { normal: read({ cap: null, value: null }) } })).invocationLevel, "", "no cap, nothing to preselect");
+  assert.equal(initialState(baseCtx({ invocation: { normal: read({ cap: null }) } })).invocationLevel, "2", "an item's spell opens on the level stored in it, which no cap bounds");
   assert.equal(initialState(baseCtx({ invocation: { normal: read({ offered: false }) } })).invocationLevel, "");
 });
 
@@ -267,11 +232,8 @@ const windowCtx = (over = {}) => {
 };
 
 await ta("the window loads lib's bucket partials, binds a drop zone on the bucket, and answers the level and the pick on Cast", async () => {
-  CastDialog.instances.length = 0;
   loaded.length = 0;
-  const asked = CastDialog.wait(windowCtx());
-  await settle();
-  const [dialog] = CastDialog.instances;
+  const { asked, dialog } = await openWindow(CastDialog, windowCtx());
   assert.ok(loaded.some((p) => p.endsWith("templates/lib/bucket.hbs")) && loaded.some((p) => p.endsWith("templates/lib/bucket-row.hbs")), "both partials are loaded before the render");
   assert.ok(dragConfigs.some((c) => c.dropSelector === "[data-bucket-drop]"), "a drop zone is bound on the bucket's own selector");
   assert.deepEqual(Object.keys(CastDialog.DEFAULT_OPTIONS.actions).filter((k) => k.startsWith("bucket")).sort(), ["bucketFit", "bucketPick", "bucketRemove"]);
@@ -284,11 +246,8 @@ await ta("the window loads lib's bucket partials, binds a drop zone on the bucke
 });
 
 await ta("a drop adds a set once, of a kind the bucket takes; X removes one and a pick that named it opens again; a radio picks the set used", async () => {
-  CastDialog.instances.length = 0;
   notices.length = 0;
-  const asked = CastDialog.wait(windowCtx());
-  await settle();
-  const [dialog] = CastDialog.instances;
+  const { asked, dialog } = await openWindow(CastDialog, windowCtx());
   const { actions } = CastDialog.DEFAULT_OPTIONS;
   const zone = { classList: { remove() {} }, dataset: { bucketDrop: "implements" } };
   const drop = dragConfigs.at(-1).callbacks.drop;
@@ -314,21 +273,15 @@ await ta("a drop adds a set once, of a kind the bucket takes; X removes one and 
 });
 
 await ta("a Player with no set reaching the level cannot Cast and a Judge can, each told; the finding is the bucket's own", async () => {
-  CastDialog.instances.length = 0;
   const verdicts = (isGM) => (mode, picks, level, alloc, inv, praw) => bucketStates(bucketProcedure(), ctxFor(inv), praw).flatMap((s) => s.findings).map((f) => ({ key: f.key, notice: f.notice, severity: isGM ? "warn" : "block" }));
-  const player = CastDialog.wait(windowCtx({ invocation: { normal: read({ value: 5 }) }, invocationAt: () => read({ value: 5 }), verdictsAt: verdicts(false) }));
-  await settle();
-  const [blocked] = CastDialog.instances;
+  const { asked: player, dialog: blocked } = await openWindow(CastDialog, windowCtx({ invocation: { normal: read({ value: 5 }) }, invocationAt: () => read({ value: 5 }), verdictsAt: verdicts(false) }));
   assert.equal(blocked.last.footer.blocked, true);
   assert.match(blocked.last.footer.verdicts[0].text, /noSetReaches/);
   CastDialog.DEFAULT_OPTIONS.actions.cast.call(blocked, {}, {});
   assert.equal(blocked.closed, false, "a Player is blocked");
   CastDialog.DEFAULT_OPTIONS.actions.cancel.call(blocked, {}, {});
   assert.equal(await player, null);
-  CastDialog.instances.length = 0;
-  const judge = CastDialog.wait(windowCtx({ isGM: true, invocation: { normal: read({ value: 5 }) }, invocationAt: () => read({ value: 5 }), verdictsAt: verdicts(true) }));
-  await settle();
-  const [warned] = CastDialog.instances;
+  const { asked: judge, dialog: warned } = await openWindow(CastDialog, windowCtx({ isGM: true, invocation: { normal: read({ value: 5 }) }, invocationAt: () => read({ value: 5 }), verdictsAt: verdicts(true) }));
   CastDialog.DEFAULT_OPTIONS.actions.cast.call(warned, {}, {});
   assert.equal(warned.closed, true, "a Judge is warned and casts");
   assert.equal((await judge).invocationLevel, 5);
@@ -369,8 +322,7 @@ const levelAnswer = (level, procedure = {}) => ({ mode: "normal", picks: {}, ite
 
 await ta("the context the cast hands the dialog carries the level's reading, the ladder and the resolver; the chosen level reaches the card's note and the pick reaches the procedure's perform", async () => {
   const r = runDeps({ answer: levelAnswer(3, { buckets: { implements: [{ uuid: SETS.b.uuid, qty: 1, fit: "" }, { uuid: SETS.d.uuid, qty: 1, fit: "" }] }, picked: { implements: SETS.d.uuid } }) });
-  const off = registerCastProcedure(KIND, performing(r.calls));
-  try {
+  await until(registerCastProcedure(KIND, performing(r.calls)), async () => {
     const out = await castSpellRun(rite(), () => {}, r.deps);
     assert.equal(out.ok, true);
     const ctx = r.calls.ctx;
@@ -383,28 +335,22 @@ await ta("the context the cast hands the dialog carries the level's reading, the
     // The card's own level note names the level.
     const { castCardView } = await import("../scripts/magic/cast-card.mjs");
     assert.match(castCardView(r.calls.posts[0], { isGM: false, canPress: false }, (k, d) => `${k}|${JSON.stringify(d ?? {})}`).note, /note.invocation|.*"value":3/);
-  } finally {
-    off();
-  }
+  });
 });
 
 await ta("the moment the dialog reads is asked at the level the seat holds: a procedure whose casting time reads the level makes the cast long at one level and not at another", async () => {
-  const off = registerCastProcedure(KIND, performing({ performs: [] }, { castingTime: (ctx) => (ctx.invocationLevel >= 4 ? { shape: "timed", value: 3, unit: "turns" } : null) }));
-  try {
+  await until(registerCastProcedure(KIND, performing({ performs: [] }, { castingTime: (ctx) => (ctx.invocationLevel >= 4 ? { shape: "timed", value: 3, unit: "turns" } : null) })), async () => {
     const r = runDeps({ answer: null, declared: { combat: { id: "k1", started: true, round: 1, turn: 1, turns: [{ id: "cb2" }, { id: "cb1" }], flags: {}, combatant: { id: "cb1" } }, combatant: { id: "cb1", initiative: 9 } } });
     await castSpellRun(rite(), () => {}, r.deps);
     const ctx = r.calls.ctx;
     assert.notEqual(ctx.momentAt("normal", 3, {}, 4), ctx.momentAt("normal", 3, {}, 1));
-  } finally {
-    off();
-  }
+  });
 });
 
 await ta("a level above the cap blocks a Player and warns a Judge, and no set reaching the level does the same, each in the bucket's own words", async () => {
   const over = (isGM) => runDeps({ isGM, answer: levelAnswer(5, { buckets: { implements: [{ uuid: SETS.d.uuid, qty: 1, fit: "" }] } }) });
   const none = (isGM) => runDeps({ isGM, cap: 6, answer: levelAnswer(6, { buckets: { implements: [{ uuid: SETS.a.uuid, qty: 1, fit: "" }] } }) });
-  const off = registerCastProcedure(KIND, performing({ performs: [] }));
-  try {
+  await until(registerCastProcedure(KIND, performing({ performs: [] })), async () => {
     const p = over(false);
     assert.equal((await castSpellRun(rite(), () => {}, p.deps)).reason, "overCap");
     const j = over(true);
@@ -418,9 +364,61 @@ await ta("a level above the cap blocks a Player and warns a Judge, and no set re
     const nj = none(true);
     assert.equal((await castSpellRun(rite(), () => {}, nj.deps)).ok, true, "a Judge casts with no set reaching");
     assert.ok(nj.calls.texts.some(([, text]) => /noSetReaches/.test(text)));
+  });
+});
+
+await ta("a gnostic cast waits for the imported throw tables before its window reads them", async () => {
+  const { registerGnosis } = await import("../scripts/magic/cast-gnosis-live.mjs");
+  const { GNOSIS_KIND } = await import("../scripts/magic/cast-gnosis.mjs");
+  const { setTableSource } = await import("../scripts/lib/tables.mjs");
+  const held = new Set();
+  setTableSource({
+    present: (docId) => docId === "gnosis",
+    decoded: (docId) => held.has(docId),
+    tableIds: () => ["performanceGrid"],
+    ensure: async (docId) => {
+      await settle(5);
+      held.add(docId);
+    },
+  });
+  const remove = registerGnosis();
+  try {
+    await castReady(/** @type {never} */ (rite()), async () => ({ system: { casting: [{ kind: "none" }, { kind: GNOSIS_KIND }] } }));
+    assert.deepEqual([...held], ["gnosis"]);
   } finally {
-    off();
+    remove();
+    setTableSource(null);
   }
+});
+
+await ta("a fight ended with a use declared leaves the casting mark to the lift that takes it, and ends the declaration itself", async () => {
+  /** @type {Map<string, (combat: object) => unknown>} */
+  const hooks = new Map();
+  /** @type {string[]} */
+  const removed = [];
+  /** @type {Map<string, object>} */
+  const held = new Map();
+  const effect = (/** @type {string} */ id, /** @type {string[]} */ statuses, /** @type {object | undefined} */ pending) => held.set(id, { id, statuses: new Set(statuses), flags: { "acks-extras": { spellEffect: { castId: "d9", role: "caster", spellUuid: "Item.x", ...(pending ? { pending } : {}) } } } });
+  effect("mark", ["casting"], undefined);
+  effect("declared", [], { spellUuid: "Item.x", combatId: "k9", round: 0 });
+  const actor = {
+    uuid: "Actor.d9", documentName: "Actor", name: "Declarer", statuses: new Set(["casting"]),
+    effects: Object.assign([...held.values()], { has: (/** @type {string} */ id) => held.has(id), get: (/** @type {string} */ id) => held.get(id) }),
+    toggleStatusEffect: () => settle(20),
+    deleteEmbeddedDocuments: async (/** @type {string} */ type, /** @type {string[]} */ ids) => {
+      removed.push(...ids);
+    },
+  };
+  const { registerCastDeclare } = await import("../scripts/magic/cast-declare.mjs");
+  const { lift } = await import("../scripts/lib/status-effects.mjs");
+  await holding(globalThis, { Hooks: { once: () => 0, on: (/** @type {string} */ name, /** @type {(combat: object) => unknown} */ run) => hooks.set(name, run) }, game: { user: { id: "gm", isGM: true, isActiveGM: true }, users: { activeGM: { id: "gm", isSelf: true } } } }, async () => {
+    registerCastDeclare();
+    await import("../scripts/lib/sockets.mjs");
+    const ending = lift(/** @type {never} */ (actor), ["casting"]);
+    await hooks.get("deleteCombat")?.({ id: "k9", combatants: [{ actor }] });
+    assert.deepEqual(removed, ["declared"]);
+    await ending;
+  });
 });
 
 const fight = (combatantId) => ({ combat: { id: "k1", started: true, round: 1, turn: 1, turns: [{ id: "cb2" }, { id: "cb1" }], flags: {}, combatant: { id: combatantId } }, combatant: { id: "cb1", initiative: 9 } });
@@ -428,8 +426,7 @@ const fight = (combatantId) => ({ combat: { id: "k1", started: true, round: 1, t
 await ta("a declared cast stores the level and the bucket with its pick, and resolves at its turn from them with no dialog; the set is judged again then, and a pick lost before the turn opens on the lowest set that still reaches", async () => {
   const { answerStored, answerFromPending } = await import("../scripts/magic/cast-declare.mjs");
   const performs = [];
-  const off = registerCastProcedure(KIND, performing({ performs }));
-  try {
+  await until(registerCastProcedure(KIND, performing({ performs })), async () => {
     const dialogAnswer = levelAnswer(3, { buckets: { implements: [{ uuid: SETS.b.uuid, qty: 1, fit: "" }, { uuid: SETS.d.uuid, qty: 1, fit: "" }] }, picked: { implements: SETS.d.uuid } });
     const stored = [];
     const declare = runDeps({ answer: dialogAnswer, declared: fight("cb2") });
@@ -471,9 +468,7 @@ await ta("a declared cast stores the level and the bucket with its pick, and res
     assert.deepEqual([refused.ok, refused.reason, performs.length], [false, "noSetReaches", 0]);
     worn.damage = was;
     docs.set(SETS.d.uuid, keep);
-  } finally {
-    off();
-  }
+  });
 });
 
 await ta("the real templates render the band: one select with its disabled options and the cap, the bucket through lib's partials with its drop zone, radios, the Used tag, diamonds and the reason in full ink", async () => {

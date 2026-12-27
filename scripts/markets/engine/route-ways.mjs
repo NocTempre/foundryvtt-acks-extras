@@ -17,7 +17,8 @@ import { markets } from "./trade-routes.mjs";
  * @typedef {import("../rules/route-line.mjs").Point} Point
  * @typedef {{place: Place, point: Point}} Marker a market where it stands on one map
  * @typedef {{from: Place, to: Place, points: Point[], miles: number}} Leg
- * @typedef {{water: boolean, drawn: boolean, points: Point[], miles: number, surfaces: string[], legs: Leg[]}} Way `legs` part at each market the way passes; a way not drawn is the straight line
+ * @typedef {{c: [number, number, number, number], water: {name: string, depth: number | null, current: string, flow: string}}} WaterLine a drawn piece of water
+ * @typedef {{water: boolean, drawn: boolean, points: Point[], miles: number, surfaces: string[], legs: Leg[], lines?: WaterLine[]}} Way `legs` part at each market the way passes; a way not drawn is the straight line; `lines` are the water a boat follows on it
  */
 
 /** @typedef {{actorId: string | null}} Token */
@@ -81,6 +82,7 @@ export function drawnWay(scene, [from, to], { water, markers = markersOn(scene) 
   return {
     water, drawn: true, points, miles: Math.round(lineLength(points) * milesPerPixel),
     surfaces: [...new Set(walk.edges.map((edge) => /** @type {{road?: {surface?: string}} | undefined} */ (graph.edges[edge]?.meta)?.road?.surface ?? "").filter(Boolean))],
+    lines: water ? /** @type {WaterLine[]} */ (/** @type {unknown} */ (walk.edges.flatMap((edge) => [graph.edges[edge]?.meta ?? []].flat()))) : [],
     legs: stops.slice(1).map((stop, i) => {
       const before = stops[i] ?? stop;
       return { from: before.place.place, to: stop.place.place, points: pieceOf(points, before.at, stop.at), miles: Math.round(stop.at * milesPerPixel) - Math.round(before.at * milesPerPixel) };

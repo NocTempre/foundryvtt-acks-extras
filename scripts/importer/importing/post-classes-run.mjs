@@ -10,7 +10,6 @@
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { ARB_POSTS, ARB_PUBLICATION, ARB_SOURCE, postOf } from "../arb/posts.mjs";
 import { printKey } from "../printed-name.mjs";
-import { worldStagingStore } from "../staging.mjs";
 import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { cookbookId, libraryDocsWhere } from "../../lib/library.mjs";
@@ -25,9 +24,10 @@ import { ensure } from "../../lib/tables.mjs";
 import { builderTables, chassisAttackMap, classRacesReady, fighterLadderMap, progenitorGrids, raceDocuments, skillLadderMap } from "../../classes/builder.mjs";
 import { alternativesHeld } from "../character-binding.mjs";
 import { convertName } from "../executor.mjs";
-import { claimBook, cookbookPostRows, cookbookRegisters, creatureNames, lineOfClaim, spellEntries } from "./state.mjs";
+import { claimBook, cookbookRegisters, creatureNames, lineOfClaim, spellEntries } from "./state.mjs";
 import { readableHere, verifyClaims } from "../open-books.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem } from "./target.mjs";
+import { readHeldPosts, tellGonePosts } from "./held-posts.mjs";
 import { abilitySurfaceIndex, editionName, trainingEffect } from "./classes.mjs";
 import { abilityIcon } from "./abilities.mjs";
 import { COMMUNITY_EDITION, communityClass } from "./post-classes.mjs";
@@ -146,37 +146,24 @@ async function loadWorld(rows) {
       skillLadders: skillLadderMap(builder),
     }),
     label: (name) => editionName(name, COMMUNITY_EDITION),
-    trainingEffect: (name, training) => trainingEffect({ name }, training),
+    trainingEffect: (name, training) => trainingEffect({ name: editionName(name, COMMUNITY_EDITION) }, training),
   };
 }
 
 /**
- * Every class the held posts' records build, with its report: `{slug, row, data,
- * report}` for each class row of each post whose records this world holds. A
- * post with a map and no held records is `{slug, error}`.
+ * Every class the held posts' records build, with its report: `plans` is `{slug,
+ * row, data, report}` for each class row of each post whose records this world
+ * holds, and `read` the posts themselves (`readHeldPosts`).
  */
 async function planAll() {
   await rowsSettled();
-  const store = worldStagingStore();
+  const read = await readHeldPosts(ARB_SOURCE, ARB_POSTS);
   const plans = [];
   // The notes the held posts print: a spell with no text anywhere carries what its author wrote of it.
   const notes = [];
-  for (const { slug: post, title } of ARB_POSTS) {
-    if (!cookbookPostRows(ARB_SOURCE, post).length) continue;
-    const held = await store.records(post).catch(() => []);
-    for (const r of held) if (r.field === "note" && typeof r.value === "string") notes.push({ title, text: r.value });
-  }
+  for (const { post, records } of read.held) for (const r of records) if (r.field === "note" && typeof r.value === "string") notes.push({ title: post.title, text: r.value });
   const notesOn = (name) => notes.filter((n) => foldKey(n.text).includes(foldKey(name)));
-  for (const { slug: post } of ARB_POSTS) {
-    const rows = cookbookPostRows(ARB_SOURCE, post);
-    if (!rows.length) continue;
-    let records;
-    try {
-      records = await store.records(post);
-    } catch (error) {
-      plans.push({ slug: post, error: error.message });
-      continue;
-    }
+  for (const { post: { slug: post }, rows, records } of read.held) {
     const world = await loadWorld(rows);
     const classRows = rows.filter((r) => records.some((x) => x.entry === (r.sameAs ?? r.id) && x.field === "name"));
     for (const row of classRows) {
@@ -185,7 +172,7 @@ async function planAll() {
       plans.push({ slug: post, row, ...built, minted });
     }
   }
-  return plans;
+  return { plans, read };
 }
 
 /**
@@ -216,6 +203,7 @@ const figureLine = (m) => [m.figure, m.type ?? m.letters ?? "", m.value ?? ""].f
  * needs a table row this world lacks is not written and is named. The new
  * powers a section states are written first, as ability documents in the
  * post's folder of the Class Powers shelf, so the class's awards find them.
+ * Rejects where every post the world holds has lost its file (`tellGonePosts`).
  *
  * @param {object} [opts]
  * @param {boolean} [opts.quiet] say nothing when no post is held (inside the import chain)
@@ -227,14 +215,14 @@ export async function importCommunityClasses({ quiet = false } = {}) {
     notifyFault("warn", notice("typeMissing", { kind: said("kind.classes") }));
     return [];
   }
-  const plans = await planAll();
-  const unheld = plans.filter((p) => p.error);
+  const { plans, read } = await planAll();
+  tellGonePosts(read);
   const built = plans.filter((p) => p.data);
-  if (!plans.length || (unheld.length === plans.length && quiet)) return [];
+  if (!plans.length && (quiet || !read.unfetched)) return [];
   const made = [];
   let present = 0;
   for (const plan of built) {
-    for (const power of plan.powers ?? []) {
+    for (const power of plan.powers) {
       if (await importedItem(power.ref)) continue;
       await claimImport(power.ref, async () => {
         const folder = (await ensureFolderPath("Item", ["Class Powers", postOf(plan.slug).folder], lineOfClaim(power.ref)))?.id ?? null;
@@ -266,7 +254,7 @@ export async function importCommunityClasses({ quiet = false } = {}) {
     });
     if (doc) made.push(doc);
   }
-  const held = plans.filter((p) => p.row && !p.data).map((p) => `${p.row.id}: ${p.report.missing.map(figureLine).join("; ")}`);
+  const held = plans.filter((p) => !p.data).map((p) => `${p.row.id}: ${p.report.missing.map(figureLine).join("; ")}`);
   const priced = built.filter((p) => p.report.adjusted != null).length;
   const spellsMinted = new Set(built.flatMap((p) => (p.minted ?? []).map((m) => m.mint.ref))).size;
   console.info(`${MODULE_ID} | community classes`, built.map((p) => ({ id: p.report.id, ...p.report.compare, adjusted: p.report.adjusted, unresolved: p.report.unresolved, dropped: p.report.dropped.join(",") })));
@@ -275,7 +263,7 @@ export async function importCommunityClasses({ quiet = false } = {}) {
       tallied("communityPriced", priced),
       tallied("communitySpells", spellsMinted),
       tallied("communityHeld", held.length, { list: held.join(" | ") }),
-      tallied("postsUnfetched", unheld.length),
+      tallied("postsUnfetched", read.unfetched),
     ]),
   );
   return made;
@@ -295,7 +283,8 @@ export async function importCommunityClasses({ quiet = false } = {}) {
 export async function cookbookUpdateCommunityClasses({ confirm = true, repair = null } = {}) {
   if (!game.user.isGM) return notifyGuidance("warn", notice("gmRewrites"));
   const targets = [];
-  for (const plan of (await planAll()).filter((p) => p.data)) {
+  const { plans } = await planAll();
+  for (const plan of plans.filter((p) => p.data)) {
     const item = await importedItem(plan.report.id);
     if (item?.type === CLASS_TYPE) targets.push({ item, plan });
   }
@@ -315,7 +304,7 @@ export async function cookbookUpdateCommunityClasses({ confirm = true, repair = 
   let written = 0;
   for (const { item, plan } of targets) {
     // A class power is written once and never rebuilt: a held one whose stamp names no book takes the post's.
-    for (const power of plan.powers ?? []) {
+    for (const power of plan.powers) {
       const held = await importedItem(power.ref);
       if (held && !held.flags?.[MODULE_ID]?.cookbook?.book) await held.update({ [`flags.${MODULE_ID}.cookbook.book`]: ARB_SOURCE });
     }

@@ -1,18 +1,17 @@
 // @ts-check
 /* global foundry, game */
 /**
- * The Standing tab of a faction: its ledger, the totals per subject, and the
- * Judge's list of deeds to watch for. A hidden row is drawn and totalled for a
- * Judge alone. Every row carries its index in the STORED list, so a press on a
- * seat that sees fewer rows still names the right one.
+ * The Standing tab of a faction: the rows of its ledger that players may read,
+ * and the totals per subject. The hidden rows are a Judge's, on the Tracker
+ * page (`tracker-tab.mjs`). Every row carries its index in the STORED list, so
+ * a press on a list with fewer rows still names the right one.
  */
 import { LANG_PREFIX, STANDING_SOURCES, SUBJECT_SCOPES } from "../constants.mjs";
-import { addStanding, editStanding, removeStanding, writeDeeds } from "../ledger.mjs";
+import { addStanding, editStanding, removeStanding } from "../ledger.mjs";
 import { allFactions, mayCurate } from "../standing.mjs";
 import { partyName, readFormations } from "../../formation/formation-model.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
-import { asksBoard } from "../../lib/throw-dialog.mjs";
 import { docOf, escape as esc, makeLoc } from "../../lib/util.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 
@@ -21,7 +20,7 @@ import { dateLabel } from "../../lib/world-time.mjs";
 /** @typedef {import("../ledger.mjs").Subject} Subject */
 /** @typedef {{actor: Ledger, isEditable: boolean, element: HTMLElement}} Sheet */
 /** @typedef {{uuid: string, name: string}} Choice */
-/** @typedef {{label: string, scopeLabel: string, value: number, wanted: boolean, hidden: boolean}} Total */
+/** @typedef {{label: string, scopeLabel: string, value: number, wanted: boolean}} Total */
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -29,7 +28,7 @@ const loc = makeLoc(LANG_PREFIX);
 const nameOf = (uuid) => /** @type {{name?: string} | null} */ (uuid ? docOf(uuid) : null)?.name ?? "";
 
 /** @param {Subject} subject */
-const subjectLabel = ({ scope, uuid, name }) => (scope === "all" ? loc("subject.all") : [nameOf(uuid), name, uuid].find(Boolean) ?? loc(`subject.${scope}`));
+export const subjectLabel = ({ scope, uuid, name }) => (scope === "all" ? loc("subject.all") : [nameOf(uuid), name, uuid].find(Boolean) ?? loc(`subject.${scope}`));
 
 /**
  * @param {number} value
@@ -41,9 +40,24 @@ export function valueClass(value) {
 }
 
 /**
- * What the tab draws for this seat, for the sheet's context: the rows it may
- * read, a total per subject (the hidden rows apart from the shown ones), and,
- * for a Judge, the deeds.
+ * A row as its table draws it.
+ * @template {import("../ledger.mjs").StandingRow} R
+ * @param {R} row
+ */
+export const rowView = (row) => ({
+  ...row,
+  subjectLabel: subjectLabel(row.subject),
+  scopeLabel: loc(`subject.${row.subject.scope}`),
+  valueClass: valueClass(row.value),
+  signed: signed(row.value),
+  sourceLabel: loc(`source.${row.source}`),
+  wanted: row.source === "wanted",
+  day: dateLabel(row.time),
+});
+
+/**
+ * What the sheet draws of the ledger for this seat: every row it may read, the
+ * open ones for the tab, and a total per subject of those.
  * @param {Ledger} faction
  */
 export function standingView(faction) {
@@ -52,34 +66,25 @@ export function standingView(faction) {
   const rows = system.standing.map((row, index) => ({ ...row, index })).filter((row) => judge || !row.hidden);
   /** @type {Map<string, Total>} */
   const totals = new Map();
-  for (const row of rows) {
-    const key = `${row.subject.scope}:${row.subject.uuid}:${String(row.hidden)}`;
-    const sum = totals.get(key) ?? { label: subjectLabel(row.subject), scopeLabel: loc(`subject.${row.subject.scope}`), value: 0, wanted: false, hidden: row.hidden };
+  const open = rows.filter(({ hidden }) => !hidden);
+  for (const row of open) {
+    const key = `${row.subject.scope}:${row.subject.uuid}`;
+    const sum = totals.get(key) ?? { label: subjectLabel(row.subject), scopeLabel: loc(`subject.${row.subject.scope}`), value: 0, wanted: false };
     totals.set(key, { ...sum, value: sum.value + row.value, wanted: sum.wanted || row.source === "wanted" });
   }
   return {
-    standing: rows.map((row) => ({
-      ...row,
-      subjectLabel: subjectLabel(row.subject),
-      scopeLabel: loc(`subject.${row.subject.scope}`),
-      valueClass: valueClass(row.value),
-      signed: signed(row.value),
-      sourceLabel: loc(`source.${row.source}`),
-      wanted: row.source === "wanted",
-      day: dateLabel(row.time),
-    })),
+    standing: rows.map((row) => rowView(row)),
+    openStanding: open.map((row) => rowView(row)),
     totals: [...totals.values()].map((total) => ({
       ...total,
-      label: total.hidden ? loc("standing.hiddenTotal", { name: total.label }) : total.label,
       signed: signed(total.value),
       valueClass: valueClass(total.value),
     })),
-    deeds: judge ? system.deeds.map((deed, index) => ({ ...deed, index })) : [],
   };
 }
 
 /** @returns {Choice[]} every party the world's formations name */
-const partyChoices = () =>
+export const partyChoices = () =>
   Object.values(/** @type {Record<string, {actorId?: string}>} */ (readFormations())).flatMap((formation) => {
     const uuid = formation.actorId ? `Actor.${formation.actorId}` : "";
     return uuid ? [{ uuid, name: [String(partyName(formation)), nameOf(uuid), uuid].find(Boolean) ?? uuid }] : [];
@@ -161,42 +166,34 @@ async function askRow(title, faction, given) {
  * @param {Ledger} faction
  * @param {StatedRow} [given]
  */
-async function recordRow(faction, given = {}) {
+export async function recordRow(faction, given = {}) {
   if (!mayCurate(faction)) return;
   const row = await askRow(loc("standing.addTitle", { name: faction.name }), faction, given);
   if (row) await addStanding(faction, row);
 }
 
 /**
- * Ask for a row about an actor dropped on the tab.
- * @param {Ledger} faction
- * @param {Choice & {type: string}} actor
+ * An actor as a row is about them: a party, an organisation or a character.
+ * @param {Choice} actor
+ * @returns {Subject}
  */
-export async function recordAbout(faction, { uuid, name }) {
+export function subjectOf({ uuid, name }) {
   const choices = /** @type {Choice[]} */ (allFactions());
   let scope = "character";
   if (partyChoices().some((party) => party.uuid === uuid)) scope = "party";
   else if (choices.some((f) => f.uuid === uuid)) scope = "faction";
-  await recordRow(faction, { subject: { scope, uuid, name } });
+  return { scope, uuid, name };
 }
-
-/** @param {HTMLElement} target */
-const indexIn = (target) => Number(/** @type {HTMLElement | null} */ (target.closest("[data-index]"))?.dataset["index"]);
 
 /**
- * Wire the deeds' fields, which write by their own listener.
- * @param {Sheet} sheet
+ * Ask for a row about an actor dropped on the tab.
+ * @param {Ledger} faction
+ * @param {Choice} actor
  */
-export function bindStanding({ actor, element }) {
-  for (const box of /** @type {NodeListOf<HTMLInputElement>} */ (element.querySelectorAll("[data-deed-field]"))) {
-    box.addEventListener("change", (event) => {
-      event.stopPropagation();
-      const change = box.dataset["deedField"] === "value" ? { value: Math.trunc(Number(box.value)) || 0 } : { text: box.value.trim() };
-      const at = indexIn(box);
-      writeDeeds(actor, (deeds) => deeds.map((deed, i) => (i === at ? { ...deed, ...change } : deed))).catch(console.error);
-    });
-  }
-}
+export const recordAbout = (faction, actor) => recordRow(faction, { subject: subjectOf(actor) });
+
+/** @param {HTMLElement} target */
+export const indexIn = (target) => Number(/** @type {HTMLElement | null} */ (target.closest("[data-index]"))?.dataset["index"]);
 
 /**
  * A press on the sheet, for a seat Foundry lets write the faction.
@@ -207,8 +204,6 @@ export function bindStanding({ actor, element }) {
 export const owned = (press) => async function pressed(event, target) {
   if (this.isEditable) await press(this.actor, indexIn(target), event);
 };
-
-const [LEFT, RIGHT] = [0, 2];
 
 /** The tab's presses, by their `data-action`; AppV2 calls each with the sheet as `this`. */
 export const STANDING_ACTIONS = {
@@ -223,17 +218,4 @@ export const STANDING_ACTIONS = {
     const row = faction.toObject().system.standing[index];
     return row && game.user.isGM ? editStanding(faction, index, { hidden: !row.hidden }) : null;
   }),
-  addDeed: owned((faction) => writeDeeds(faction, (deeds) => [...deeds, { value: 0, text: "" }])),
-  removeDeed: owned((faction, index) => writeDeeds(faction, (deeds) => deeds.toSpliced(index, 1))),
-  // A click records the deed for the world's one party; a right click, or more parties than one, asks first.
-  recordDeed: {
-    buttons: [LEFT, RIGHT],
-    handler: owned((faction, index, event) => {
-      const deed = faction.toObject().system.deeds[index];
-      if (!deed) return null;
-      const [party, ...others] = partyChoices();
-      const row = { value: deed.value, reason: deed.text, source: "deed", hidden: true, ...(party ? { subject: { scope: "party", ...party } } : {}) };
-      return party && !others.length && !asksBoard(event) ? addStanding(faction, row) : recordRow(faction, row);
-    }),
-  },
 };

@@ -120,8 +120,8 @@ their own.
 
 **An adventurer's harness secures gear by weight, not by count.** Worn, it
 relieves you of the weight its own description states (RR ch. 6). Annotating
-reads it off the harness's text into **Secures (stone)** on its Details tab,
-under **Construction**; a harness that says nothing secures nothing until it is
+reads it off the harness's text into **Secures (stone)**
+under **Make → Places**; a harness that says nothing secures nothing until it is
 typed there.
 
 The *ACKS Extras Macros* compendium's **Annotate Equipment (RAW profiles)** macro
@@ -143,15 +143,14 @@ places are lit and locked.
 
 On an item's sheet:
 
-1. Press **Edit this item**. Press **Details**.
+1. Press **Edit this item**. Open the **Make → Places** tab.
 2. Press **Belt**.
 
    ![](../releases/v2026.11.14/equipment.png)
 
-   *The Details tab: under Construction, the slot declared and the rest left on
-   Auto.*
+   *The Places tab: the slot declared and the rest left on Auto.*
 
-The whole tab keeps this shape: a drop-down wherever an item takes one answer
+The pages under **Make** keep this shape: a drop-down wherever an item takes one answer
 from a registered list, a strip of toggles wherever it takes several, and *Other
 tags* only for what no list names.
 
@@ -161,18 +160,17 @@ Clothing is declared once: the item then weighs as clothing whichever sheet,
 import or macro made the declaration. Only an item offers it, since core weighs
 every armour document as armour. On an item's sheet:
 
-1. Press **Edit this item**. Press **Details**.
+1. Press **Edit this item**. Open the **Make → Kind** tab.
 2. Pick **Clothing** under **Base type**.
 
    ![](../releases/v8.1.0/equipment-record.png)
 
-   *A piece of clothing's Details tab: Construction says what it is and where it
-   is worn, and the record below it holds the quantities.*
+   *A piece of clothing's Kind tab, which says what it is.*
 
 ## Silvered weapons
 
 Any weapon can be silvered, not only the one the price list names (RR p. 159).
-*Plated* **Yes**, under Construction on the weapon's **Details** tab, puts your
+*Plated* **Yes**, on the weapon's **Make → Quality** tab, puts your
 import's silver plating variation in the weapon, scales the price by its figure
 and ticks the Silver quality; **No** takes both off. A weapon that is already
 silver cannot be plated, and while the plating is held the Silver chip under
@@ -180,11 +178,11 @@ silver cannot be plated, and while the plating is held the Silver chip under
 a variation of your own can stand in ([writing your own](#writing-your-own)). A
 weapon is silver by its Silver quality alone, never by its name.
 
-1. Press **Edit this item**. Press **Details**. You see **Plated**.
+1. Press **Edit this item**. Open the **Make → Quality** tab. You see **Plated**.
 
    ![](../releases/v3.3.0/equipment-item-sheet.png)
 
-   *A weapon's Details tab, under Construction: the Plated control.*
+   *A weapon's Quality tab: the Plated control.*
 
 Silver is not a bonus on the weapon's numbers. It changes what the blade
 **counts as**: against a monster whose defence carries the *Silver flaw* mark
@@ -206,7 +204,7 @@ it by hand on the stack.
 
 The mark sits under Immunities and under Resistances. On a monster's card:
 
-1. Press **Full sheet**. Open the **Combat → Defenses** tab. Tick **Silver flaw**.
+1. Press **Full sheet**. Open the **Combat → Immune** tab. Tick **Silver flaw**.
 
 ## Containers
 
@@ -223,12 +221,12 @@ actor.
 
 On an item's sheet:
 
-1. Press **Edit this item**. Press **Details**. Tick **Holds other items**.
-2. You see **Contents**.
+1. Press **Edit this item**. Open the **Make → Options** tab. Tick **Holds other items**.
+2. Open the **Use → Contents** tab.
 
    ![](../releases/v4.18.0/equipment-item-sheet-contents.png)
 
-   *A container's Details tab, and the Contents tab it gained.*
+   *The Contents tab a container gained.*
 
 ### Stow, lock and empty
 
@@ -299,7 +297,7 @@ The system character sheet's Inventory tab opens with a **Training** row: the
 fighting styles, the weapon classes and the armour ladder, with every slot
 always showing. A slot the character is trained in lights up, and one they are
 specialized or focused in goes gold. (On the module's character sheet the same
-reading is the Stats tab's Training block;
+reading is the **Rolls → Training** tab;
 [character sheet](character-sheet.md#stats).) A character with no class applied
 reads grey throughout — which says "nothing configured" rather than "not
 proficient", and those are different answers.
@@ -313,8 +311,8 @@ across the bottom of a follower card.
 
 A **variation** is one way an item differs from its plain self: masterwork, a
 silvering, a notch taken out of the edge, a stranger's crest, a name. Each is a
-document, listed on the item's **Details** tab under *Variations* until taken
-off.
+document, listed on the item's **Details → Price** tab under *Variations* until
+taken off.
 
 Several can be true of one blade at once. Two of the same kind cannot: a second
 masterwork is refused, naming the one already there. Each change recomputes the
@@ -334,22 +332,22 @@ You do not need to have imported anything:
 1. Open the **Items** sidebar tab. Press **Create Item**.
 2. Type `Heirloom` under **Name**. Pick **Variation** under **Type**.
 3. Press **Create Item**. Type `quality.heirloom` under **Key**. Pick **Quality** under **Kind**.
-4. Type `1` under **Attack bonus**. Type `50` under **Flat surcharge**.
+4. Open the **What it changes** tab. Type `1` under **Attack bonus**. Type `50` under **Flat surcharge**.
 
    ![A variation itself](../releases/v4.11.0/equipment-variation-sheet.png)
 
-The **Add** button under *Variations* on an item's Details tab also makes one.
+The **Add** button under *Variations* on an item's Price tab also makes one.
 
 ### Put a variation on an item
 
 With the *Heirloom* above and an item's sheet open:
 
-1. Press **Edit this item**. Press **Details**.
+1. Press **Edit this item**. Open the **Details → Price** tab.
 2. Open the **Items** sidebar tab. Drag **Heirloom** from the sidebar onto the window. You see **Heirloom**.
 
    ![](../releases/v4.11.0/equipment-variations.png)
 
-   *An item's Details tab with a variation on it.*
+   *An item's Price tab with a variation on it.*
 
 The cross on a variation's tag takes it off again.
 
@@ -383,13 +381,13 @@ Each optional overlay has a switch of its own, the Judge's:
 2. Open the **ACKS II — Extras** tab. Press **Turn automations on or off**. You see **Overlay: shield variants (JJ)**.
 
 Masterwork is not an overlay: it is the *Masterwork* control on the item's
-Details tab, which puts a variation in the item; a tier you have not imported is
+**Make → Quality** tab, which puts a variation in the item; a tier you have not imported is
 greyed.
 
 Gear from a class's starting kit is the plain item from your library, and what
 the page calls it is a variation inside: the inventory shows that wording in
 italics after the item's name, and the item's own sheet lists it on the
-**Details** tab with the other variations. An attack roll, a chat card and the
+**Price** tab with the other variations. An attack roll, a chat card and the
 **Rolls** tab name an item with all its variations after it, in brackets. A
 variation kept hidden from the players is left out of them.
 
@@ -430,13 +428,14 @@ On a weapon's sheet:
    *A weapon's sheet as it opens: the band as the window header, the rails around
    the art, and the Rolls tab.*
 
-2. Press **Edit this item**. You see **Details**.
+2. Press **Edit this item**. You see **Make**.
 
    ![](../releases/v11.3.0/lib-editor-band.png)
 
    *The same sheet with the pencil pressed: every field can be typed in.*
 
-**The tabs**, always in this order and only when earned:
+**The tabs**, always in this order and only when earned, stand in groups down the
+side (**Use**, **Effects**, **Details**, **Make**, **Judge**):
 
 - **Rolls** — a weapon's attack modes, the special manoeuvres when that overlay
   is on (a monster's weapon lists them as a character's does), a spell book's
@@ -464,20 +463,22 @@ On a weapon's sheet:
   here as an inventory, the pages used against a capacity read from
   your own book where one is imported (RR p. 145). In edit mode a spell or a scroll
   dropped there is written in, and one press writes in its bearer's studied spells.
-- **Appearance** (Judge only) — whether the item is magical, what the players
+- **Appearance** (under **Judge**, for the Judge only) — whether the item is magical, what the players
   know (found / aura seen / identified), its aura school, and the **disguise**.
   Players see a disguise in place of the true figures while the real effects
   keep working; a blank field shows the true figure, and the grey text is that
   figure. An item neither magical nor disguisable has no Appearance tab. The
   mask button at the head of **Details** opens it, and shows lit while the item is
   disguised.
-- **Details** — the price ledger (listed price, plating, masterwork, variations,
-  condition, final) with the value mode (Priced / Unknown / N/A), the applied
-  variations, the feature switches (*Holds other items*, capacity, *Will
-  Accept* kinds and the refusal message; an imported container's capacity is the
-  one its price row in the book states, and a container whose row states none
-  shows no capacity until you type one), the construction controls (their shape is *Worn at*,
-  above), and the core record fields.
+- **Details** — what it weighs, its worth and the core record fields. Its
+  **Price** page has the price ledger (listed price, plating, masterwork,
+  variations, condition, final) with the value mode (Priced / Unknown / N/A)
+  and the applied variations.
+- **Make** — what the thing is: **Kind**, a weapon's **Handling**, **Quality** and
+  **Places** (their shape is *Worn at*, above), and **Options**, the feature
+  switches: *Holds other items*, capacity, *Will Accept* kinds and the refusal
+  message. An imported container's capacity is the one its price row in the book
+  states, and a container whose row states none shows none until you type one.
 
 **Hidden text is core's Secret block.** A disguise writes the false text and the
 true text into the item's one description, the true text inside a Secret block,
@@ -488,7 +489,7 @@ item, character or monster sheet. The false name, value, damage, AC and picture
 are the disguise's own: core has no Secret for those. Reading it on a character
 sheet is under [Notes](character-sheet.md#class-magic-followers-notes-effects).
 
-A disguised or unidentified item shows a player no **Effect rows** (Details tab)
+A disguised or unidentified item shows a player no **Effect rows** (Powers tab)
 and, on a character sheet's Equipment tab or a monster sheet's Inventory, no
 Raise or Use row; the Judge sees them all.
 
@@ -497,16 +498,16 @@ Raise or Use row; the Judge sees them all.
 On an item's sheet:
 
 1. Press **Edit this item**. Open the **Scenes** sidebar tab. Drag **Reed fields** from the sidebar onto the window.
-2. Open the **Chart** tab. You see **Update From Exploration**.
+2. Open the **Use → Chart** tab. You see **Update From Exploration**.
 
 ### Disguise an item
 
 A typed disguise has no description, so players read none. On an item's sheet:
 
-1. Press **Edit this item**. Press **Details**. Tick **Can be disguised**.
-2. Open the **Appearance** tab. Type `Brass ring` under **Apparent name**.
+1. Press **Edit this item**. Open the **Make → Options** tab. Tick **Can be disguised**.
+2. Open the **Judge** tab. Type `Brass ring` under **Apparent name**.
 3. Press **Preview As Player**. Open the **Details** tab. Press **Judge view**.
-4. Open the **Appearance** tab. Press **Remove Disguise**.
+4. Open the **Judge** tab. Press **Remove Disguise**.
 
 ### What an item provides
 
@@ -529,20 +530,20 @@ reads* (a whole word of the item's name), *Yes* or *No*. End day and the night's
 rest read the same answer; a weapon is never read as clothing. Clearing the
 three Provision controls removes the declaration. On an item's sheet:
 
-1. Press **Edit this item**. Press **Details**.
+1. Press **Edit this item**. Open the **Details → Supply** tab.
 2. Pick **Food** under **Provides**. Type `3` under **Days per unit**.
 3. Pick **Yes** under **Keeps out the cold**.
 
 A once-only item can spend its count with each use: **Each use spends one**, in
-the **Reach** group of an effect row's editor where **How it is used** reads
-**Used up** (Details tab, **Effect rows**, the row's pen). Ticked, each use takes
+the **Reach** page of an effect row's editor where **How it is used** reads
+**Used up** (**Effects → Powers** tab, **Effect rows**, the row's pen). Ticked, each use takes
 one off the item's Quantity once its effect is written, and at none the item
 stays in the inventory reading Used up, with its Use press off. A refused or
 failed use spends nothing, and the Quantity stays editable.
 
 An item with nothing to roll, no effects, no durability and no contents — coin,
 gems, a trinket — drops the tabs and the state rail entirely; a quiet **Details**
-button unfolds that one panel.
+button opens its pages.
 
 ## Macros
 

@@ -11,6 +11,7 @@ import { offeredLanguages, resolveLanguage } from "./languages.mjs";
 import { refRow, templatePartOf } from "./registry.mjs";
 import { confirmRemoval } from "./sheet-helpers.mjs";
 import { socketListView } from "../lib/document-socket.mjs";
+import { askOne } from "../lib/ask.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import { rowListUpdate } from "../lib/sheet-rows.mjs";
@@ -35,10 +36,11 @@ import { ABILITY_CATEGORIES, ITEM_TYPE } from "../lib/vocab.mjs";
  * @property {string | string[]} type the item type it takes, or each of them
  * @property {string} what the word for what it takes (`sheet.what.<key>`)
  * @property {StoredRow[]} rows
- * @property {(ref: string, doc: Partial<Held>) => unknown} [fresh] the row a drop adds; the bare reference unless stated
+ * @property {(ref: string, doc: Partial<Held>) => unknown} [fresh] the row a drop adds, or its promise; the bare reference unless stated
  * @property {(ref: string, doc: Partial<Held>) => object} [filled] what a drop writes on a row nothing answered for
  * @property {(system: Record<string, unknown>, ref: string) => void} [removed] what else goes with a row taken away
  * @property {() => Promise<Choice[]>} [choices] what its list button offers
+ * @property {(name: string) => {path: string, row: unknown}} [named] where a name nothing in the library answers yet is written, and as what; the list then has a plus that asks for one
  * @property {boolean} [sorted] whether it is drawn by rank and name (`inOrder`) and not as stored
  * @property {boolean} [repeats] whether one document may stand on it more than once
  * @property {string} [confirm] the kind of row asked about before it goes (`confirmRemoval`)
@@ -97,8 +99,8 @@ function linkRow(row, sheet) {
  * @param {RefSheet} sheet
  */
 export function listViews(lists, sheet) {
-  return Object.fromEntries(lists.map(({ key, legend, icon, what, rows, choices }) => [key, socketListView({
-    key, legend, icon, editable: sheet.isEditable, listed: Boolean(choices),
+  return Object.fromEntries(lists.map(({ key, legend, icon, what, rows, choices, named }) => [key, socketListView({
+    key, legend, icon, editable: sheet.isEditable, listed: Boolean(choices), makeLabel: named ? loc("addName") : "",
     hint: loc("dropOne", { what: loc(`what.${what}`) }),
     rows: rows.map((row) => linkRow(row, sheet)),
   })]));
@@ -127,18 +129,33 @@ const refIn = (row) => (typeof row === "string" ? row : /** @type {{ref?: string
 const storedSystem = (sheet) => /** @type {{system: Record<string, unknown>}} */ (sheet.item.toObject()).system;
 
 /**
+ * Ask for a name nothing in the library answers yet, and stand it on the list as a row to drop the document on.
+ * @param {(name: string) => {path: string, row: unknown}} named
+ * @param {RefSheet} sheet
+ */
+async function writeName(named, sheet) {
+  const name = await askOne({ title: loc("addName"), label: loc("addNameField"), hint: loc("addNameHint"), trim: true });
+  if (!name) return;
+  const { path, row } = named(name);
+  await sheet.submit();
+  const update = rowListUpdate(storedSystem(sheet), path, (stored) => stored.push(row));
+  if (update) await sheet.item.update(update);
+}
+
+/**
  * @param {RefList} list
  * @param {RefSheet} sheet
  * @returns {Socket}
  */
 function listSocket(list, sheet) {
-  const { path, type, what, rows, fresh = (ref) => ref, filled = (ref) => ({ ref }), removed, choices, confirm, repeats = false } = list;
+  const { path, type, what, rows, fresh = (ref) => ref, filled = (ref) => ({ ref }), removed, choices, named, confirm, repeats = false } = list;
   /** @type {(row: StoredRow | undefined) => boolean} */
   const open = (row) => row !== undefined && !heldBy(row, sheet);
   return {
     takes: (doc) => [type].flat().includes(/** @type {{type?: string}} */ (/** @type {unknown} */ (doc)).type ?? ""),
     refusal: loc("takes", { what: loc(`what.${what}`) }),
     ...(choices ? { choices } : {}),
+    ...(named ? { make: () => writeName(named, sheet).then(() => null) } : {}),
     write: async (uuid, doc, at) => {
       const ref = refOf(doc ?? { uuid });
       const dropped = doc ?? {};
@@ -152,11 +169,12 @@ function listSocket(list, sheet) {
         return;
       }
       const elsewhere = onto?.path && onto.path !== path ? rowListUpdate(system, onto.path, (stored) => stored.splice(onto.at, 1)) : {};
+      const added = await fresh(ref, dropped);
       const update = rowListUpdate(system, path, (into) => {
         if (listed) return;
         const place = onto && !(onto.path && onto.path !== path) ? onto.at : into.length;
         const was = into[place];
-        into[place] = was && typeof was === "object" ? { ...was, ...filled(ref, dropped) } : fresh(ref, dropped);
+        into[place] = was && typeof was === "object" ? { ...was, ...filled(ref, dropped) } : added;
       });
       if (update) await sheet.item.update({ ...elsewhere, ...update });
     },
@@ -212,7 +230,18 @@ export const awardChoices = () => itemChoices((row) => row.type === ITEM_TYPE.ab
 export const spellChoices = () => itemChoices((row) => row.type === ITEM_TYPE.spell);
 
 /**
- * The list of the languages a class or a race speaks. An entry is a reference or a language's bare name, and either answers with the document.
+ * A dropped language as a class or a race keeps it: by its name, as a book prints it, unless the name answers with another document.
+ * @param {string} ref
+ * @param {Partial<Held>} doc
+ * @returns {Promise<string>}
+ */
+async function spokenAs(ref, { name = "", uuid }) {
+  const answer = /** @type {Held | null} */ (/** @type {unknown} */ (await resolveLanguage(name)));
+  return answer?.uuid === uuid ? name : ref;
+}
+
+/**
+ * The list of the languages a class or a race speaks. An entry is a reference or a language's bare name, and either answers with the document; a name no language answers is typed.
  * @param {string[]} granted
  * @returns {Promise<RefList>}
  */
@@ -221,6 +250,8 @@ export async function languageList(granted) {
   return {
     key: "languages", path: "languages.granted", legend: loc("languages"), icon: "fa-comments", type: "language", what: "language", sorted: true,
     rows: granted.map((ref, at) => ({ ref, at, name: ref, held: docs[at] ?? null })),
+    fresh: spokenAs,
     choices: offeredLanguages,
+    named: (name) => ({ path: "languages.granted", row: name }),
   };
 }

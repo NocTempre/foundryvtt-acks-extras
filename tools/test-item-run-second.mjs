@@ -16,18 +16,12 @@
  * Usage: node tools/test-item-run-second.mjs
  */
 import assert from "node:assert/strict";
-import { Semaphore } from "./semaphore-mock.mjs";
-import { passed, testRound } from "./suite.mjs";
+import { bodyIn, cardKeeper, itemRunWorld, usersOf } from "./item-run-mock.mjs";
+import { holding, passed, testRound } from "./suite.mjs";
 
 const uuids = {};
-globalThis.Hooks = { once() {}, on() {}, off() {}, callAll() {} };
+itemRunWorld();
 globalThis.CONFIG = { queries: {} };
-class ForcedDeletion {}
-let rid = 0;
-globalThis.foundry = { utils: { randomID: () => `rid${++rid}`, Semaphore }, data: { operators: { ForcedDeletion } } };
-class Users extends Array {
-  get(id) { return this.find((u) => u.id === id); }
-}
 const notes = [];
 const gameStub = {
   i18n: { format: (key) => key, localize: (key) => key },
@@ -39,7 +33,7 @@ const gameStub = {
 const gm = { id: "gm", isGM: true, active: true, get isSelf() { return gameStub.user === gm; } };
 const gm2 = { id: "gm2", isGM: true, active: true, get isSelf() { return gameStub.user === gm2; } };
 const player = { id: "owner", isGM: false, active: true, get isSelf() { return gameStub.user === player; } };
-gameStub.users = Users.from([player, gm, gm2]);
+gameStub.users = usersOf([player, gm, gm2]);
 gameStub.users.activeGM = gm;
 gameStub.user = gm;
 globalThis.game = gameStub;
@@ -48,44 +42,25 @@ globalThis.ui = { notifications: { warn: (text) => notes.push(["warn", text, gam
 globalThis.fromUuidSync = (uuid) => uuids[uuid] ?? null;
 const rolled = [];
 globalThis.Roll = class { static validate() { return true; } constructor(f) { rolled.push(f); } async evaluate() { this.total = 1; return this; } };
-globalThis.ChatMessage = { getSpeaker: () => ({}) };
 
 const logic = await import("../scripts/lib/item-run-logic.mjs");
 const run = await import("../scripts/lib/item-run.mjs");
 const { newCard, applyPatch, safeKey } = await import("../scripts/lib/item-run-card-logic.mjs");
 
 /* The presenter stand-in: a posted outcome card is stored the way the documented shape says. */
-const messages = new Map();
+const { keep, messages, posted } = cardKeeper({ newCard, applyPatch, safeKey });
 gameStub.messages = { get: (id) => messages.get(id) };
-const posted = [];
 run.setUsePresenter(async (result) => {
-  if (result.kind !== "probe") return;
-  const stored = {
-    ...newCard({ itemUuid: result.itemUuid, rowKey: result.rowKey, activationId: result.activationId, kind: result.kind, bearer: { uuid: result.actorUuid, name: result.actorName }, cardId: "c" }),
-    title: result.itemName, ...result.facts, saveName: result.saveName, saveMod: result.saveMod, actorUuid: result.actorUuid,
-    subjects: Object.fromEntries(result.subjects.map((s) => [safeKey(s.key), { uuid: s.key, name: s.name, state: "in", latest: "" }])), entries: {},
-  };
-  const id = `M${posted.length + 1}`;
-  messages.set(id, {
-    id, flags: { "acks-extras": { itemRunCard: stored } },
-    getFlag(scope, key) { return this.flags[scope][key]; },
-    async update(data) { this.flags["acks-extras"].itemRunCard = applyPatch(this.flags["acks-extras"].itemRunCard, Object.fromEntries(Object.entries(data).map(([path, value]) => [path.replace("flags.acks-extras.itemRunCard.", ""), value]))); },
-  });
-  posted.push(id);
+  if (result.kind === "probe") keep(result);
 });
 run.installItemRun();
 
 /* A User#query stand-in: a query runs its entry as the window of the user it reaches, stamped with the asking user, as Foundry does. */
 for (const user of gameStub.users) {
   user.hasPermission = () => true;
-  user.query = async (name, data) => {
+  user.query = (name, data) => {
     const caller = gameStub.user;
-    gameStub.user = user;
-    try {
-      return await CONFIG.queries[name](data, { user: caller });
-    } finally {
-      gameStub.user = caller;
-    }
+    return holding(gameStub, { user }, () => CONFIG.queries[name](data, { user: caller }));
   };
 }
 
@@ -96,20 +71,7 @@ const t = testRound(() => {
 });
 
 /** A body owned by the Player, with its token. */
-function bodyOf(id) {
-  const actor = {
-    documentName: "Actor", id, uuid: `A.${id}`, name: `Body ${id}`, type: "monster", items: [], effects: [],
-    system: { hp: { value: 10, max: 20 }, saves: { paralysis: { value: 12 } } },
-    getFlag: () => undefined,
-    testUserPermission: (user) => user?.id === "owner" || user?.isGM === true,
-    getActiveTokens: () => [token],
-    async update() {}, async createEmbeddedDocuments() { return []; }, async deleteEmbeddedDocuments() {},
-  };
-  const token = { id, uuid: `T.${id}`, name: `Tok ${id}`, actor, parent: null, flags: { "acks-extras": {} }, testUserPermission: (user) => actor.testUserPermission(user) };
-  uuids[actor.uuid] = actor;
-  uuids[token.uuid] = token;
-  return { actor, token };
-}
+const bodyOf = (/** @type {string} */ id) => bodyIn(uuids, id);
 
 /** A fuse item of `quantity` on an actor; its figures are blank, so a light that goes on stops at the Judge's line before any die. */
 function fuseItem(id, actor, quantity) {

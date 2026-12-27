@@ -140,13 +140,17 @@ const ROLL_TWICE_COMMITS = [
 /** A regex that matches exactly `text`. */
 const exact = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}$`, "u");
 
+/** @typedef {{ name: string, commits: { files: Record<string, string>, tags: string[] }[], args: string[], status: number, work?: Record<string, string>, stage?: string[], version?: string, again?: boolean, out?: RegExp[], notOut?: RegExp[], err?: RegExp[], files?: Record<string, RegExp[]>, filesNot?: Record<string, RegExp[]>, present?: string[], absent?: string[], check?: (root: string) => string[] }} Case */
+/** A run of `compile` over the fragments, each staged, unless the case says otherwise. */
+const compileCase = (/** @type {string} */ name, /** @type {Partial<Case> & Pick<Case, "status">} */ more) => ({ name, commits: [{ files: COMPILE_BASE, tags: ["v11.14.5"] }], work: FRAGMENTS, stage: FRAGMENT_PATHS, args: ["compile"], ...more });
+
+/** A run of `roll` that succeeds, over a history with one release, unless the case says otherwise. */
+const rollCase = (/** @type {string} */ name, /** @type {Partial<Case>} */ more) => ({ name, commits: ROLL_COMMITS, args: ["roll"], status: 0, ...more });
+
+/** @type {Case[]} */
 const CASES = [
   // -- compile -----------------------------------------------------------------
-  {
-    name: "compile groups by category, orders by file name, keeps a shot marker and deletes the fragments",
-    commits: [{ files: COMPILE_BASE, tags: ["v11.14.5"] }],
-    work: FRAGMENTS,
-    stage: FRAGMENT_PATHS,
+  compileCase("compile groups by category, orders by file name, keeps a shot marker and deletes the fragments", {
     args: ["compile", "--label", "Public Beta"],
     status: 0,
     out: [/CHANGELOG\.md gains ## 2026\.11\.12 from 6 fragment\(s\)/u],
@@ -158,70 +162,46 @@ const CASES = [
       ],
     },
     absent: FRAGMENT_PATHS,
-  },
-  {
-    name: "compile with no label writes a bare version heading",
-    commits: [{ files: COMPILE_BASE, tags: ["v11.14.5"] }],
-    work: FRAGMENTS,
-    stage: FRAGMENT_PATHS,
-    args: ["compile"],
+  }),
+  compileCase("compile with no label writes a bare version heading", {
     status: 0,
     files: { "CHANGELOG.md": [/^## 2026\.11\.12$/mu] },
     filesNot: { "CHANGELOG.md": [/2026\.11\.12 —/u] },
-  },
-  {
-    name: "compile refuses a tracked name that does not parse and writes nothing",
-    commits: [{ files: COMPILE_BASE, tags: ["v11.14.5"] }],
+  }),
+  compileCase("compile refuses a tracked name that does not parse and writes nothing", {
     work: { ...FRAGMENTS, "changelog.d/notes.md": "- stray\n" },
     stage: [...FRAGMENT_PATHS, "changelog.d/notes.md"],
-    args: ["compile"],
     status: 1,
     err: [/whose name is not <YYYY-MM-DD>-<row id or slug>\.<upgrading\|added\|changed\|removed\|fixed>\.md[\s\S]*changelog\.d\/notes\.md/u],
     filesNot: { "CHANGELOG.md": [/2026\.11\.12/u] },
     present: FRAGMENT_PATHS,
-  },
-  {
-    name: "compile refuses a version that already has a section",
-    commits: [{ files: COMPILE_BASE, tags: ["v11.14.5"] }],
+  }),
+  compileCase("compile refuses a version that already has a section", {
     work: { ...FRAGMENTS, "CHANGELOG.md": CHANGELOG_TAGGED.replace("## 11.14.5", "## 2026.11.12 — Public Beta\n\n- **Mine.**\n\n## 11.14.5") },
-    stage: FRAGMENT_PATHS,
-    args: ["compile"],
     status: 1,
     err: [/CHANGELOG\.md already has a section for 2026\.11\.12/u],
     present: FRAGMENT_PATHS,
-  },
-  {
-    name: "compile refuses a non-empty ## Unreleased",
-    commits: [{ files: COMPILE_BASE, tags: ["v11.14.5"] }],
+  }),
+  compileCase("compile refuses a non-empty ## Unreleased", {
     work: { ...FRAGMENTS, "CHANGELOG.md": CHANGELOG_TAGGED.replace("## 11.14.5", "## Unreleased\n\n### Added\n\n- **Loose bullet.**\n\n## 11.14.5") },
-    stage: FRAGMENT_PATHS,
-    args: ["compile"],
     status: 1,
     err: [/non-empty ## Unreleased — turn each of its bullets into a changelog\.d\/ fragment/u],
     present: FRAGMENT_PATHS,
-  },
-  {
-    name: "compile drops an empty ## Unreleased",
-    commits: [{ files: COMPILE_BASE, tags: ["v11.14.5"] }],
+  }),
+  compileCase("compile drops an empty ## Unreleased", {
     work: { ...FRAGMENTS, "CHANGELOG.md": CHANGELOG_TAGGED.replace("## 11.14.5", "## Unreleased\n\n### Added\n\n## 11.14.5") },
-    stage: FRAGMENT_PATHS,
-    args: ["compile"],
     status: 0,
     files: { "CHANGELOG.md": [/^## 2026\.11\.12$/mu, /^## 11\.14\.5$/mu] },
     filesNot: { "CHANGELOG.md": [/Unreleased/u] },
-  },
-  {
-    name: "compile leaves an untracked fragment alone and says so",
-    commits: [{ files: COMPILE_BASE, tags: ["v11.14.5"] }],
+  }),
+  compileCase("compile leaves an untracked fragment alone and says so", {
     work: { ...FRAGMENTS, "changelog.d/2026-11-12-gamma.added.md": "- **Peer's.**\n" },
-    stage: FRAGMENT_PATHS,
-    args: ["compile"],
     status: 0,
     out: [/not compiled \(untracked\): changelog\.d\/2026-11-12-gamma\.added\.md/u],
     filesNot: { "CHANGELOG.md": [/Peer's/u] },
     present: ["changelog.d/2026-11-12-gamma.added.md"],
     absent: FRAGMENT_PATHS,
-  },
+  }),
   {
     name: "compile with no tracked fragment says there is nothing to compile",
     commits: [{ files: COMPILE_BASE, tags: ["v11.14.5"] }],
@@ -230,29 +210,21 @@ const CASES = [
     status: 1,
     err: [/nothing to compile/u],
   },
-  {
-    name: "preview prints the section and changes nothing",
-    commits: [{ files: COMPILE_BASE, tags: ["v11.14.5"] }],
-    work: FRAGMENTS,
-    stage: FRAGMENT_PATHS,
+  compileCase("preview prints the section and changes nothing", {
     args: ["preview", "--label", "Public Beta"],
     status: 0,
     out: [/^## 2026\.11\.12 — Public Beta$/mu, /### Added\n\n- \*\*Add b\.\*\*/u, /<!-- shot: widget-b -->/u],
     notOut: [/## 11\.14\.5/u],
     filesNot: { "CHANGELOG.md": [/2026\.11\.12/u] },
     present: FRAGMENT_PATHS,
-  },
+  }),
 
   // -- roll --------------------------------------------------------------------
-  {
-    name: "roll archives each log byte for byte and rewrites the live DECISIONS with an index",
-    commits: ROLL_COMMITS,
+  rollCase("roll archives each log byte for byte and rewrites the live DECISIONS with an index", {
     work: {
       "docs/DECISIONS.md": `${DECISIONS_TAGGED.replace("First twin.", "First twin, amended.")}\n## 2026-11-10 — After the tag\n\nNew.\n`,
       "CHANGELOG.md": CHANGELOG_TAGGED.replace("## 11.14.5", "## 2026.11.12 — Public Beta\n\n- **New.**\n\n## 11.14.5"),
     },
-    args: ["roll"],
-    status: 0,
     out: [/logs: rolling from v11\.14\.5/u],
     check: ROLL_ARCHIVES,
     files: {
@@ -275,12 +247,8 @@ const CASES = [
       "docs/DECISIONS.md": [/Old policy/u, /First twin/u, /Intro line/u],
       "CHANGELOG.md": [/## 11\.14\.5/u, /## 11\.14\.4/u],
     },
-  },
-  {
-    name: "roll flags an IN PART, an undated and a superseding body, and drafts no row for a whole supersession",
-    commits: ROLL_COMMITS,
-    args: ["roll"],
-    status: 0,
+  }),
+  rollCase("roll flags an IN PART, an undated and a superseding body, and drafts no row for a whole supersession", {
     out: [
       /review: IN PART: "2026-10-05 — Partial — SUPERSEDED IN PART"/u,
       /review: undated heading: "Undated notes"/u,
@@ -289,120 +257,89 @@ const CASES = [
     ],
     notOut: [/review: [^\n]*Old policy/u],
     filesNot: { "docs/DECISIONS.md": [/Old policy/u] },
-  },
-  {
-    name: "roll lists an edit made after the tag inside an old entry, with its changed lines",
-    commits: ROLL_COMMITS,
+  }),
+  rollCase("roll lists an edit made after the tag inside an old entry, with its changed lines", {
     work: { "docs/DECISIONS.md": DECISIONS_TAGGED.replace("First twin.", "First twin, amended.") },
-    args: ["roll"],
-    status: 0,
     out: [/edited after v11\.14\.5, inside an entry the archive holds[^\n]*: "2026-10-02 — Twin"\n {4}\+ First twin, amended\.\n {4}- First twin\./u],
     notOut: [/edited after[^\n]*Quiet/u],
-  },
-  {
-    name: "roll lists the ROADMAP to re-issue and the orphaned shot folder, deleting and writing neither",
-    commits: ROLL_COMMITS,
-    args: ["roll"],
-    status: 0,
+  }),
+  rollCase("roll lists the ROADMAP to re-issue and the orphaned shot folder, deleting and writing neither", {
     out: [/re-issue [^\n]*Re-issued \d{4}-\d{2}-\d{2}\.[^\n]*: docs\/foo\/ROADMAP\.md/u, /unlinked shot folder [^\n]*: docs\/releases\/v11\.14\.0\//u],
     notOut: [/unlinked shot folder [^\n]*v11\.14\.5/u],
     files: { "docs/foo/ROADMAP.md": [/- \[x\] built/u] },
     filesNot: { "docs/foo/ROADMAP.md": [/Re-issued/u] },
     present: ["docs/releases/v11.14.0/old.png"],
-  },
-  {
-    name: "roll cuts at the highest tag by Foundry's compare, not the string-sorted or the nearest",
+  }),
+  rollCase("roll cuts at the highest tag by Foundry's compare, not the string-sorted or the nearest", {
     commits: [
       { files: { "docs/DECISIONS.md": "# Decisions\n\n## 2026-10-01 — A\n\nOldest.\n" }, tags: ["v11.14.5"] },
       { files: { "docs/DECISIONS.md": "# Decisions\n\n## 2026-10-01 — B\n\nTwelve-fifteen.\n" }, tags: ["v2026.12.15"] },
       { files: { "docs/DECISIONS.md": "# Decisions\n\n## 2026-10-01 — C\n\nTwelve-nine, the nearest.\n" }, tags: ["v2026.12.9"] },
     ],
     version: "2027.1.1",
-    args: ["roll"],
-    status: 0,
     out: [/logs: rolling from v2026\.12\.15/u],
     check: archivesMatch("v2026.12.15", [["docs/DECISIONS-through-v2026.12.15.md", "docs/DECISIONS.md"]]),
     absent: ["docs/DECISIONS-through-v2026.12.9.md", "docs/DECISIONS-through-v11.14.5.md"],
-  },
-  {
-    name: "roll --prev cuts at the tag it names",
+  }),
+  rollCase("roll --prev cuts at the tag it names", {
     commits: [
       { files: { "docs/DECISIONS.md": "# Decisions\n\n## 2026-10-01 — A\n\nOldest.\n" }, tags: ["v11.14.5"] },
       { files: { "docs/DECISIONS.md": "# Decisions\n\n## 2026-10-01 — B\n\nNewer.\n" }, tags: ["v2026.12.15"] },
     ],
     version: "2027.1.1",
     args: ["roll", "--prev", "v11.14.5"],
-    status: 0,
     out: [/logs: rolling from v11\.14\.5/u],
     check: archivesMatch("v11.14.5", [["docs/DECISIONS-through-v11.14.5.md", "docs/DECISIONS.md"]]),
     absent: ["docs/DECISIONS-through-v2026.12.15.md"],
-  },
-  {
-    name: "roll with no tag at all exits 1 and says so",
+  }),
+  rollCase("roll with no tag at all exits 1 and says so", {
     commits: [{ files: ROLL_BASE, tags: [] }],
-    args: ["roll"],
     status: 1,
     err: [/no v\* tag to roll from/u],
     absent: [`docs/${AT}`],
-  },
-  {
-    name: "roll refuses an archive that exists with other bytes and writes nothing",
-    commits: ROLL_COMMITS,
+  }),
+  rollCase("roll refuses an archive that exists with other bytes and writes nothing", {
     work: { "docs/foo/DECISIONS-through-v11.14.5.md": "edited\n" },
-    args: ["roll"],
     status: 1,
     err: [/archive exists with bytes that differ from v11\.14\.5's[\s\S]*docs\/foo\/DECISIONS-through-v11\.14\.5\.md/u],
     absent: [`docs/${AT}`, "CHANGELOG-through-v11.14.5.md"],
-  },
-  {
-    name: "a second roll finds the logs rolled and leaves them as they are",
-    commits: ROLL_COMMITS,
+  }),
+  rollCase("a second roll finds the logs rolled and leaves them as they are", {
     again: true,
-    args: ["roll"],
-    status: 0,
     out: [/archive already in place: docs\/DECISIONS-through-v11\.14\.5\.md\ndocs\/DECISIONS\.md: already links DECISIONS-through-v11\.14\.5\.md/u, /CHANGELOG\.md: already links CHANGELOG-through-v11\.14\.5\.md/u],
     check: ROLL_ARCHIVES,
     files: { "docs/DECISIONS.md": [/^- 2026-10-06 — \[Quiet\]/mu] },
-  },
+  }),
 
   // -- a later roll, on a live DECISIONS an earlier roll already rewrote -------
-  {
-    name: "a later roll carries the live index forward, adds the new archive's rows and keeps what landed after the tag",
+  rollCase("a later roll carries the live index forward, adds the new archive's rows and keeps what landed after the tag", {
     commits: ROLL_TWICE_COMMITS,
     version: "2026.1.3",
     work: { "docs/x/DECISIONS.md": X_LIVE_WITH_GAMMA },
-    args: ["roll"],
-    status: 0,
     out: [/logs: rolling from v2026\.1\.2/u, /docs\/x\/DECISIONS\.md: 1 index row\(s\) drafted from 1 archived entry, 1 carried from the live index; 1 entry after v2026\.1\.2 kept/u],
     check: (root) => archivesMatch("v2026.1.2", [[X_ARCHIVE_2, "docs/x/DECISIONS.md"]])(root),
     files: {
       "docs/x/DECISIONS.md": [exact(X_ROLLED_TWICE), /^- 2026-01-02 — \[Beta — IN FORCE\]\(DECISIONS-through-v2026\.1\.2\.md#2026-01-02--beta--in-force\)$/mu],
     },
     filesNot: { "docs/x/DECISIONS.md": [/beta body/u, /^## 2026-01-02/mu] },
-  },
-  {
-    name: "a later roll leaves a row removed from the live index removed",
+  }),
+  rollCase("a later roll leaves a row removed from the live index removed", {
     commits: [
       { files: { "docs/x/DECISIONS.md": X_V1 }, tags: ["v2026.1.1"] },
       { files: { [X_ARCHIVE_1]: X_V1, "docs/x/DECISIONS.md": X_LIVE_ALPHA_SUPERSEDED }, tags: ["v2026.1.2"] },
     ],
     version: "2026.1.3",
-    args: ["roll"],
-    status: 0,
     files: { "docs/x/DECISIONS.md": [/^- 2026-01-02 — \[Beta — IN FORCE\]\(DECISIONS-through-v2026\.1\.2\.md#/mu, /Rulings through v2026\.1\.1:/u, /Rulings through v2026\.1\.2:/u] },
     filesNot: { "docs/x/DECISIONS.md": [/^- 2026-01-01/mu] },
-  },
-  {
-    name: "a later roll run twice leaves the live file as the first run wrote it",
+  }),
+  rollCase("a later roll run twice leaves the live file as the first run wrote it", {
     commits: ROLL_TWICE_COMMITS,
     version: "2026.1.3",
     work: { "docs/x/DECISIONS.md": X_LIVE_WITH_GAMMA },
     again: true,
-    args: ["roll"],
-    status: 0,
     out: [/archive already in place: docs\/x\/DECISIONS-through-v2026\.1\.2\.md\ndocs\/x\/DECISIONS\.md: already links DECISIONS-through-v2026\.1\.2\.md/u],
     files: { "docs/x/DECISIONS.md": [exact(X_ROLLED_TWICE)] },
-  },
+  }),
 ];
 
 const tmp = scratchDir("acks-logs-");

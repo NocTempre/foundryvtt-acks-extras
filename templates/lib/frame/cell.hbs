@@ -1,11 +1,11 @@
 {{!-- One rail cell. Context: {key, action, attrs, cls, fill, title, icon, big,
       img, inside: {icon, n, dash}, figure: {icon, n, of, unit}, hands: [], joined, sub, corner,
       off, count, disabled, tipText, label}. `off` marks a cell whose press takes it away. `tipText` is a tooltip assembled at render, written as
-      text; it takes the place of `title`. `label` is the cell's accessible name. --}}
+      text; it takes the place of `title`. `label` is the cell's accessible name, the tooltip's words where none is given. --}}
 <button type="button" class="acks-extras-frame__cell{{#if cls}} {{cls}}{{/if}}"
         {{#if action}}data-action="{{action}}"{{/if}} {{{attrs}}}
         {{#if tipText}}data-tooltip-text="{{tipText}}"{{else if title}}data-tooltip="{{title}}"{{/if}}
-        {{#if label}}aria-label="{{label}}"{{/if}}
+        aria-label="{{#if label}}{{label}}{{else if tipText}}{{tipText}}{{else if title}}{{localize title}}{{/if}}"
         {{#if fill}}style="--acks-extras-fill: {{fill}}%"{{/if}}
         {{#if disabled}}disabled{{/if}}>
   {{#if inside}}

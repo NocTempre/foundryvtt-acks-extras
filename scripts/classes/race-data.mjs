@@ -1,6 +1,7 @@
 /* global foundry */
 import { num, str, int, bool, html, choice, refList } from "../lib/fields.mjs";
 import { ATTRIBUTES } from "../lib/vocab.mjs";
+import { RACE_LOOKS } from "../lib/looks.mjs";
 
 /**
  * Data model for the `acks-extras.race` Item sub-type: the racial-value ladder
@@ -23,6 +24,7 @@ export default class RaceData extends foundry.abstract.TypeDataModel {
         label: str(), // the book's row label
         xpCost: num({ integer: true }), // null = not printed / not imported yet
         maxLevel: num({ integer: true }), // level cap this rung imposes; null = none
+        hitDieSteps: num({ integer: true }), // sizes this rung moves the class's hit die, beside the race's own
         powers: refList(), // racial powers granted AT this rung (cookbook id or uuid:…)
         note: str(),
       });
@@ -32,6 +34,8 @@ export default class RaceData extends foundry.abstract.TypeDataModel {
 
       /** Stable slug ("elf"); builder race refs and dedup key on it. */
       key: str(),
+      /** The colour and icon it wears; blank goes by its key. */
+      look: choice(RACE_LOOKS),
       source: new SchemaField({
         book: str(),
         cite: str(),

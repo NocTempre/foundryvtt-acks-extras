@@ -29,7 +29,8 @@
  *   under which a drawn line is rock where floor lies on both its sides.
  * - `stroke`: dark wall strokes on a light floor, thinned to their centre
  *   lines, with each door drawn as a box across a wall read as a door and
- *   each window, a gap whose jambs splay, read as a wall that senses pass.
+ *   each window, a gap whose jambs splay, read as a wall that senses pass; a
+ *   delve has no windows, so there the gap is a slip of the pen and is wall.
  *
  * A plan of storeys (`levels`) is traced storey by storey with one `walls`
  * block, each storey's walls carried into the first storey's crop and tagged
@@ -181,12 +182,14 @@ const LINE_STATES = Object.freeze(["wall", "door", "secret", "terrain", "invisib
  * What a point correction may drop, per mode. Contour and stroke read drawn
  * doors as free segments off the lattice, where a cell asserted open would
  * cut the walls beside one too, so they drop a door by its point. Stroke
- * drops a window by its point too, which leaves its gap as drawn.
+ * drops a window by its point too, which leaves its gap as drawn. Hatch
+ * drops a wall by its point: the ground behind a way out ends in one, where
+ * the drawing stops.
  */
 const AT_DROPS = Object.freeze({
   grid: ["island"],
   contour: ["island", "door"],
-  hatch: ["island", "door"],
+  hatch: ["island", "door", "wall"],
   stroke: ["island", "door", "window"],
 });
 
@@ -850,6 +853,7 @@ function readCorrections(list, crop, scale) {
     cells, edges, boxes, lines, floorCuts, rockPaints, alongs,
     fills: pointsOf((k) => k.fill !== undefined),
     doorDrops: pointsOf((k) => k.drop === "door"),
+    wallDrops: pointsOf((k) => k.drop === "wall"),
     windowDrops: pointsOf((k) => k.drop === "window"),
     islands: pointsOf((k) => k.drop === "island"),
     dashes: pointsOf((k) => k.is === "dashes"),
@@ -1005,6 +1009,20 @@ function correctSegments(walls, L, corr) {
     if (state !== "open") out.push({ c: seg, door: doorOf(state) });
   }
   return out;
+}
+
+/**
+ * A mode's walls without those a point drops: the plain wall nearest each point, within a quarter of
+ * a cell, and none where none is that near.
+ * @param {TracedWall[]} walls
+ * @param {Lattice} L
+ * @param {number[][]} points
+ * @returns {TracedWall[]}
+ */
+function dropWalls(walls, L, points) {
+  const gone = new Set(points.map(([x, y]) => walls.filter((s) => !s.door).map((s) => ({ s, far: pointToSegment(x, y, s.c) }))
+    .reduce((a, b) => (b.far < a.far ? b : a), { s: null, far: 0.25 * L.pitch }).s));
+  return walls.filter((s) => !gone.has(s));
 }
 
 /**
@@ -2698,7 +2716,7 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
         const poly = simplify(run.pts, eps);
         for (let i = 0; i + 1 < poly.length; i++) {
           const c = [...poly[i], ...poly[i + 1]];
-          walls.push(run.id ? { c, door: DOOR.none, invisible: true, win: run.id } : { c, door: DOOR.none });
+          walls.push(run.id && !corr.underground ? { c, door: DOOR.none, invisible: true, win: run.id } : { c, door: DOOR.none });
         }
       }
       continue;
@@ -2887,11 +2905,12 @@ function traceCrop(image, extraction, scale) {
   const L = renderLattice(wallLattice(extraction), extraction.crop, scale);
   const corr = readCorrections(corrections, extraction.crop, scale);
   corr.zone = readZones(extraction.walls, extraction.crop, scale, w, h, {});
+  corr.underground = extraction.travel === "delve" && !extraction.windows;
   if (extraction.walls.floor === "places") corr.fills.push(...placesOn(extraction, scale));
   corr.built = readBuilt(extraction.walls, extraction.crop, scale);
   const run = { grid: traceGrid, contour: traceContour, hatch: traceHatch, stroke: traceStroke }[mode];
   const { walls: traced, outline, digest } = run(gray, w, h, threshold, L, corr, extraction.walls);
-  const { walls, replaced } = applyLines(traced, L, corr.lines, outline);
+  const { walls, replaced } = applyLines(dropWalls(traced, L, corr.wallDrops), L, corr.lines, outline);
   tidyWalls(walls, L, corr.built);
   const toPage = (v, origin) => origin + v / scale;
   const out = [];

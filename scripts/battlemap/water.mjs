@@ -43,6 +43,21 @@ const navigableByDefault = (kind) => kind === "river";
 /** A kind the module knows, or the first one. */
 const kindOf = (kind) => (WATER_KINDS.includes(kind) ? kind : WATER_KINDS[0]);
 
+/** The speeds a river's current is given in (RR 330), the slowest first. */
+export const CURRENTS = Object.freeze(["placid", "gentle", "slow", "moderate", "swift", "rapid"]);
+/** @type {(sheet: unknown) => {c?: number[]} | undefined} the wall a wall's own window is over */
+const wallOf = (sheet) => /** @type {{document?: {c?: number[]}}} */ (sheet).document;
+/** Which way a current runs on its line: from the end drawn first to the other, or back. */
+export const FLOWS = Object.freeze(["along", "against"]);
+
+/** @type {(depth: unknown) => number | null} a line's depth in feet, null where none is known */
+const depthOf = (depth) => {
+  const feet = typeof depth === "string" ? Number.parseFloat(depth) : Number(depth ?? Number.NaN);
+  return Number.isNaN(feet) || feet < 0 ? null : feet;
+};
+/** @type {(list: ReadonlyArray<string>, word: unknown) => string} the word where it is one of a list, "" where it is not */
+const oneOf = (list, word) => list.find((one) => one === word) ?? "";
+
 /** A wall's water layer, resolved, or null when it carries none. */
 export function wallWater(wall) {
   const f = wallLayer(wall, WATER_FLAG);
@@ -52,6 +67,9 @@ export function wallWater(wall) {
     kind,
     navigable: typeof f.navigable === "boolean" ? f.navigable : navigableByDefault(kind),
     name: f.name ?? "",
+    depth: depthOf(f.depth ?? null),
+    current: oneOf(CURRENTS, f.current),
+    flow: oneOf(FLOWS, f.flow),
   };
 }
 
@@ -74,7 +92,7 @@ export const waterGraph = wallGraph((scene) =>
  * carrying a water layer. Serves the preset and any wall made by hand; `door`
  * is stated because the preset persists across draws.
  */
-export function waterWallData({ kind = WATER_KINDS[0], navigable = null, name = "" } = {}) {
+export function waterWallData({ kind = WATER_KINDS[0], navigable = null, name = "", depth = null, current = "", flow = "" } = {}) {
   const k = kindOf(kind);
   return {
     ...openWallData(),
@@ -86,6 +104,10 @@ export function waterWallData({ kind = WATER_KINDS[0], navigable = null, name = 
           kind: k,
           navigable: typeof navigable === "boolean" ? navigable : navigableByDefault(k),
           name: String(name ?? ""),
+          depth: depthOf(depth),
+          // Null for none, as the line's own sheet stores it.
+          current: oneOf(CURRENTS, current) || null,
+          flow: oneOf(FLOWS, flow) || null,
         },
       },
     },
@@ -98,7 +120,7 @@ export function waterWallData({ kind = WATER_KINDS[0], navigable = null, name = 
  * one a hex away is not. `navigable` considers only the lines a boat can
  * follow, so a coast nearer the point does not hide a river beside it.
  *
- * @returns {{wall: object, kind: string, navigable: boolean, name: string}|null}
+ * @returns {({wall: object} & NonNullable<ReturnType<typeof wallWater>>)|null}
  */
 export function waterUnder(scene, point, reach = null, { navigable = false } = {}) {
   const limit = reach ?? (scene?.grid?.size ?? 100) / 2;
@@ -117,6 +139,25 @@ export function waterUnder(scene, point, reach = null, { navigable = false } = {
 /** A kind's label. */
 export function waterKindLabel(kind) {
   return loc(`water.${kindOf(kind)}`);
+}
+
+/** A current's label. */
+export const currentLabel = (current) => loc(`water.current.${current}`);
+
+/** The compass points a line's end can lie toward, from east by the clock. */
+const COMPASS = Object.freeze(["east", "southEast", "south", "southWest", "west", "northWest", "north", "northEast"]);
+
+/**
+ * Which way each flow of a line runs, as the map shows it.
+ * @param {{c?: number[]} | null | undefined} wall
+ * @param {string} flow
+ * @returns {string}
+ */
+export function flowLabel(wall, flow) {
+  const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = wall?.c ?? [];
+  const turn = flow === "against" ? COMPASS.length / 2 : 0;
+  const eighth = Math.round((Math.atan2(y2 - y1, x2 - x1) * COMPASS.length) / (2 * Math.PI)) + turn;
+  return loc(`water.flow.${COMPASS[(eighth + COMPASS.length) % COMPASS.length]}`);
 }
 
 /* -------------------------------------------- */
@@ -182,7 +223,7 @@ export function registerWaterHooks() {
 
 /**
  * The water row on a wall's configuration sheet: which kind, whether a boat
- * can follow it, and what it is called. Built by the lib's wall-layer row, the
+ * can follow it, what it is called, how deep it is and how it runs. Built by the lib's wall-layer row, the
  * road row's twin (roads.mjs).
  */
 function installWaterRow(app, element) {
@@ -202,6 +243,9 @@ function installWaterRow(app, element) {
         },
         { key: "navigable", cls: "acks-extras-water-navigable", type: "checkbox", label: loc("water.navigable") },
         { key: "name", cls: "acks-extras-water-name", type: "text", label: loc("water.namePlaceholder") },
+        { key: "depth", cls: "acks-extras-water-depth", type: "number", label: loc("water.depth") },
+        { key: "current", cls: "acks-extras-water-current", type: "select", label: loc("water.currentLabel"), blank: loc("water.currentUnset"), options: CURRENTS.map((c) => [c, currentLabel(c)]) },
+        { key: "flow", cls: "acks-extras-water-flow", type: "select", label: loc("water.flowLabel"), blank: loc("water.flowUnset"), options: FLOWS.map((f) => [f, flowLabel(wallOf(app), f)]) },
       ],
     }),
   });

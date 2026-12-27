@@ -341,15 +341,6 @@
   margin-left: var(--acks-sp-2);
 }
 
-.acks-extras-faction-sheet .acks-extras-faction-deeds input[type="number"] {
-  width: 4em;
-}
-
-.acks-extras-faction-sheet .acks-extras-faction-deeds :is(td:first-child, .row-actions) {
-  width: 1%;
-  white-space: nowrap;
-}
-
 .acks-extras-faction-sheet tr.is-hidden > td {
   color: var(--acks-ink-soft);
 }
@@ -413,7 +404,7 @@
 
 .acks-extras-faction-sheet tr.is-wanted td:first-child::before {
   content: "\f2f6";
-  font-family: "Font Awesome 6 Free";
+  font-family: var(--font-awesome);
   font-weight: 900;
   margin-right: var(--acks-sp-2);
   color: var(--acks-extras-harm-ink);
@@ -681,6 +672,25 @@
   white-space: nowrap;
 }
 
+.acks-extras-faction-sheet .faction-aim.faction-term { flex-wrap: wrap; }
+
+/* Whom it stands with beside who stands with it; each list has no natural end and scrolls alone. */
+.acks-extras-faction-sheet .faction-tab.active[data-tab="relations"] {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0 var(--acks-sp-5);
+  overflow: hidden;
+}
+
+.acks-extras-faction-sheet [data-tab="relations"] > :is(.section, .faction-column),
+.acks-extras-faction-sheet [data-tab="relations"] .section[open]::details-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.acks-extras-faction-sheet [data-tab="relations"] .faction-column > .section { flex: 0 1 auto; min-height: 0; }
+
 /* A term of its dealings: a mark, the words, and what is said of them at the right. */
 .acks-extras-faction-sheet .faction-term-mark {
   flex: 0 0 1.5em;
@@ -788,4 +798,124 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24em), 1fr));
   gap: 0 var(--acks-sp-5);
   align-items: start;
+}
+
+/* The Tracker: the parties and the deeds side by side, each list alone scrolling when it is long. */
+.acks-extras-faction-sheet .faction-tab.active:has(> .acks-extras-tracker) {
+  container: acks-extras-tracker / inline-size;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.acks-extras-tracker {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--acks-sp-4);
+  min-height: 0;
+}
+
+.acks-extras-tracker.is-editing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-tracker.is-editing > .acks-btn {
+  flex: none;
+  align-self: start;
+}
+
+@container acks-extras-tracker (inline-size < 34em) {
+  .acks-extras-tracker {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.acks-extras-tracker__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-3);
+  min-width: 0;
+  min-height: 0;
+}
+
+.acks-ui .acks-extras-tracker__side > :is(p, h3) {
+  flex: none;
+  margin: 0;
+}
+
+.acks-extras-tracker__list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.acks-ui .acks-extras-tracker__list > .acks-table {
+  margin: 0;
+}
+
+.acks-extras-tracker__list :is(td.acks-nums, td.row-actions) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.acks-extras-tracker__list td > input[type="number"] {
+  width: 4em;
+}
+
+.acks-extras-tracker__name {
+  display: flex;
+  gap: var(--acks-sp-3);
+  align-items: center;
+}
+
+.acks-extras-tracker__rename {
+  max-width: 18em;
+}
+
+.acks-ui .acks-extras-tracker__who {
+  display: flex;
+  gap: var(--acks-sp-3);
+  align-items: center;
+  width: 100%;
+  height: auto;
+  padding: var(--acks-sp-2);
+  border: var(--acks-border-hair);
+  border-radius: 0;
+  background: none;
+  color: var(--acks-ink);
+  font-family: var(--acks-font-body);
+  letter-spacing: 0;
+  text-align: start;
+  text-transform: none;
+}
+
+.acks-ui .acks-extras-tracker__who.is-on {
+  background: var(--acks-extras-pick-fill);
+}
+
+.acks-extras-tracker__face {
+  flex: none;
+  width: calc(32px * var(--acks-extras-k));
+  height: calc(32px * var(--acks-extras-k));
+  object-fit: cover;
+}
+
+.acks-extras-tracker__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.acks-extras-tracker__line {
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-tracker__total {
+  font-size: var(--acks-fs-h2);
 }

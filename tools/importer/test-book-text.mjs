@@ -11,20 +11,11 @@
  * forced read leaves the old text current, and the press reports through its
  * notifier and never throws. Every text in it is invented.
  */
-import assert from "node:assert";
 import { BookHandle, verifiedDoc } from "../../scripts/importer/book-handle.mjs";
 import { ParsedBooks, PARSE_STAMP } from "../../scripts/importer/parsed-book.mjs";
 import { TEXT_STATES, pressRead, refusalKind, rowActions, tally, textState } from "../../scripts/importer/book-text.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
-const same = (label, a, b) => {
-  assert.deepStrictEqual(a, b, label);
-  pass++;
-};
+import { bookDoc, bookPage, textRun } from "./page-mock.mjs";
+import { holds as ok, passed as pass, refuses, same } from "../suite.mjs";
 
 /* --- the fakes ------------------------------------------------------------------------------- */
 
@@ -32,21 +23,7 @@ const PDF = "books/rr.pdf";
 const PDF_BYTES = 1000;
 
 /** An invented document of `numPages` pages with one text run each. */
-function fakeDoc(numPages) {
-  return {
-    numPages,
-    async getPage(n) {
-      return {
-        getViewport: () => ({ width: 612, height: 792 }),
-        getTextContent: async () => ({
-          items: [{ str: `line of page ${n}`, transform: [1, 0, 0, 1, 72, 600], width: 90, height: 9.5, fontName: "g_d1_f1" }],
-        }),
-        getOperatorList: async () => ({ fnArray: [], argsArray: [] }),
-      };
-    },
-    async destroy() {},
-  };
-}
+const fakeDoc = (numPages) => bookDoc(numPages, (n) => bookPage([textRun(`line of page ${n}`, 72, 192, 90, 9.5)]));
 
 /** A server, the shelf journals, and a seat's store and handle over them. */
 function world({ pages = 4 } = {}) {
@@ -150,8 +127,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   const player = w.seat({ isGM: false });
   const seen = player.handle();
   w.files.set(PDF, { bytes: PDF_BYTES + 1 });
-  await assert.rejects(() => seen.getPage(1));
-  pass++;
+  await refuses(() => seen.getPage(1));
   ok("a check that finds the file at another size leaves a refusal", seen.refusal instanceof Error && /bytes/.test(seen.refusal.message), String(seen.refusal));
   same("and the state is refused, ahead of a current pointer", stateOf(player.parsed, "rr", seen.refusal).state, TEXT_STATES.REFUSED);
 
@@ -179,8 +155,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   // A failed forced read leaves the old text current.
   const before = w.journals.rr.pointer.file;
   w.uploadFails = true;
-  await assert.rejects(() => gm.parsed.prepare("rr", { force: true }), /upload refused/);
-  pass++;
+  await refuses(() => gm.parsed.prepare("rr", { force: true }), /upload refused/);
   w.uploadFails = false;
   ok("a failed forced read leaves the pointer and the state as they were", w.journals.rr.pointer.file === before && stateOf(gm.parsed).state === TEXT_STATES.PREPARED);
   ok("and nothing is left reading", gm.parsed.reading("rr") === false);
@@ -219,8 +194,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
 
   // The file is gone: a re-read fails and the text that stands is kept, and a later good one reads again.
   w.files.delete(PDF);
-  await assert.rejects(() => handle.reread(), /404/);
-  pass++;
+  await refuses(() => handle.reread(), /404/);
   ok("a re-read that cannot fetch the file keeps the text and refuses nothing", handle.refusal === null && stateOf(gm.parsed, "rr", handle.refusal).state === TEXT_STATES.PREPARED);
   w.files.set(PDF, { bytes: PDF_BYTES });
   await handle.reread();
@@ -228,14 +202,12 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
 
   // An upload failure is not the file's fault.
   w.uploadFails = true;
-  await assert.rejects(() => handle.reread(), /upload refused/);
-  pass++;
+  await refuses(() => handle.reread(), /upload refused/);
   ok("a failure that is not the file's leaves the book unrefused", handle.refusal === null);
   w.uploadFails = false;
 
   const player = w.seat({ isGM: false }).handle();
-  await assert.rejects(() => player.reread(), /does not make saved text/);
-  pass++;
+  await refuses(() => player.reread(), /does not make saved text/);
 }
 
 /* --- a re-read and the journal's path -------------------------------------------------------- */
@@ -261,8 +233,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   const running = moving.reread();
   w.journals.rr.src = "books/rr-v3.pdf";
   await moving.getData().catch(() => {}); // the handle follows the journal while the press is in flight
-  await assert.rejects(() => running, /changed while it was parsed/);
-  pass++;
+  await refuses(() => running, /changed while it was parsed/);
   w.release = null;
   ok("a press the journal moved under records nothing and leaves the handle unrefused", w.journals.rr.pointer === null && moving.refusal === null && moving.src === "books/rr-v3.pdf");
   w.journals.rr.src = PDF;
@@ -283,8 +254,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   // The press: the run's own end has gone by when the 404 is recorded, so the handle tells the redraw itself. A book whose text stands is not refused for a gone PDF, so the text is not current here.
   w.journals.rr.pointer = null;
   w.files.delete(PDF);
-  await assert.rejects(() => handle.reread(), /404/);
-  pass++;
+  await refuses(() => handle.reread(), /404/);
   same("a refusal found by a press tells the redraw once, with the refusal already recorded", [told.length, told[0]?.id, told[0]?.state], [1, "rr", TEXT_STATES.REFUSED]);
 
   // A check that refuses again for the same reason does not redraw again.
@@ -301,8 +271,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   const reader = w.seat().handle({ onChange: (id) => told.push({ id, via: "verify", refusal: reader.refusal }) });
   w.journals.rr.pointer = null;
   w.files.delete(PDF);
-  await assert.rejects(() => reader.getPage(1));
-  pass++;
+  await refuses(() => reader.getPage(1));
   ok("a refusal found by a read tells the redraw", told.at(-1)?.via === "verify" && told.at(-1).refusal instanceof Error);
   w.files.set(PDF, { bytes: PDF_BYTES });
   await reader.verify();
@@ -318,8 +287,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   await handle.getPage(1);
   w.journals.rr.pointer = null;
   w.files.delete(PDF);
-  await assert.rejects(() => handle.reread(), /404/);
-  pass++;
+  await refuses(() => handle.reread(), /404/);
   ok("a refusal names the path it was recorded against", handle.refusal?.refusedSrc === PDF);
   same("and it refuses the book while the journal names that path", stateOf(gm.parsed, "rr", handle.refusal).state, TEXT_STATES.REFUSED);
 
@@ -343,8 +311,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
 
   w.journals.rr.pointer = null;
   w.files.delete(PDF);
-  await assert.rejects(() => handle.reread(), /404/);
-  pass++;
+  await refuses(() => handle.reread(), /404/);
   ok("a later re-read that finds the file gone, with no text standing, leaves the handle unverified", handle.verified === false && verifiedDoc(handle) === false);
 
   const asks = () => w.log.filter((l) => l === `GET ${PDF}`).length;
@@ -460,13 +427,11 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
     throw new TypeError("network down");
   };
   const failing = new BookHandle({ bookId: "rr", src: PDF, open: async () => ({}), fetchImpl: w.fetchImpl, parsed: gm.parsed });
-  await assert.rejects(() => failing.reread(), (err) => err.kind === "fetch");
-  pass++;
+  await refuses(() => failing.reread(), (err) => err.kind === "fetch");
   ok("a request that fails leaves the book unrefused, with its text current", failing.refusal === null && stateOf(gm.parsed).state === TEXT_STATES.PREPARED);
   w.fetchImpl = async (path) => (path === PDF ? { ok: false, status: 503 } : real(path));
   const busy = new BookHandle({ bookId: "rr", src: PDF, open: async () => ({}), fetchImpl: w.fetchImpl, parsed: gm.parsed });
-  await assert.rejects(() => busy.reread(), (err) => err.kind === "fetch" && err.status === 503);
-  pass++;
+  await refuses(() => busy.reread(), (err) => err.kind === "fetch" && err.status === 503);
   ok("a 503 is a request that failed, not a file that is gone", busy.refusal === null);
   w.fetchImpl = real;
 
@@ -485,8 +450,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
     fetchImpl: other.fetchImpl,
   });
   const wrong = new BookHandle({ bookId: "rr", src: PDF, open: async () => ({}), fetchImpl: other.fetchImpl, parsed: wrongStore });
-  await assert.rejects(() => wrong.reread(), /another book/);
-  pass++;
+  await refuses(() => wrong.reread(), /another book/);
   ok("a file that opens as another book refuses, as kind wrong", wrong.refusal?.wrongBook === "other" && wrong.refusal.kind === "wrong" && stateOf(wrongStore, "rr", wrong.refusal).state === TEXT_STATES.REFUSED);
   same("the kind of a refusal reads off the error", [refusalKind(wrong.refusal), refusalKind(Object.assign(new Error("x"), { kind: "gone" })), refusalKind(null)], ["wrong", "gone", null]);
 }

@@ -11,6 +11,7 @@
  * Run: node tools/test-plate.mjs
  */
 import assert from "node:assert/strict";
+import { stage } from "./foundry-mock.mjs";
 import { passed, tally, test as ok } from "./suite.mjs";
 
 /* -------------------------------------------- */
@@ -21,14 +22,7 @@ globalThis.CONST = {
   GRID_TYPES: { GRIDLESS: 0, SQUARE: 1, HEXODDR: 2, HEXEVENR: 3, HEXODDQ: 4, HEXEVENQ: 5 },
   EDGE_SENSE_TYPES: { NONE: 0, NORMAL: 20 },
 };
-globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
-globalThis.game = {
-  user: { isGM: true },
-  settings: { get: () => null },
-  i18n: { localize: (key) => key, format: (key) => key, has: () => false },
-};
-globalThis.Hooks = { on() {}, once() {} };
-globalThis.ui = { notifications: { info() {}, warn() {} } };
+stage({ game: { user: { isGM: true }, settings: { get: () => null } } });
 
 const { PLATE_PIXELS, plateGeometry, HEX_DIRECTIONS, hexOrientation, compassBetween, neighbourToward, compassPad }
   = await import("../scripts/formation/plate.mjs");

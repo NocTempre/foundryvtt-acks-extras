@@ -20,7 +20,7 @@ import { optTable } from "../lib/tables.mjs";
 import { editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { rollThrow } from "../lib/throws.mjs";
 import { proficiencyRows } from "../lib/typed-modifiers.mjs";
-import { docOf, makeLoc } from "../lib/util.mjs";
+import { docOf, makeLoc, wholeDoc } from "../lib/util.mjs";
 import { alignmentKey, slug } from "../lib/vocab.mjs";
 import { monthsToDays, secondsPerDay } from "../lib/world-time.mjs";
 
@@ -85,14 +85,14 @@ function unseatAim() {
 const totalOf = (/** @type {Part[]} */ parts) => parts.reduce((n, { value }) => n + value, 0);
 
 /** @param {Senate} senate */
-export const realmOf = ({ system }) => /** @type {Realm | null} */ (docOf(system.senate.realmUuid));
+export const realmOf = ({ system }) => /** @type {Realm | null} */ (wholeDoc(system.senate.realmUuid));
 
 /**
  * Who the senate answers: the realm's ruler, or the leader the organisation names.
  * @param {Senate} senate
  * @returns {Actor.Stored | null}
  */
-export const rulerActorOf = (senate) => /** @type {Actor.Stored | null} */ (docOf(realmOf(senate)?.system.rulerUuid ?? "") ?? docOf(senate.system.leaderUuid));
+export const rulerActorOf = (senate) => /** @type {Actor.Stored | null} */ (wholeDoc(realmOf(senate)?.system.rulerUuid ?? "") ?? wholeDoc(senate.system.leaderUuid));
 
 /**
  * What of the ruler sways a vote, null with nobody to read.
@@ -118,7 +118,7 @@ const managerOf = (/** @type {Actor.Stored} */ actor) => (inService(actor) ? gam
  */
 export function servesRuler({ henchman, uuid }, ruler) {
   if (henchman) return henchman === "yes";
-  const actor = /** @type {Actor.Stored | null} */ (docOf(uuid));
+  const actor = /** @type {Actor.Stored | null} */ (wholeDoc(uuid));
   if (actor === null || ruler === null) return false;
   const lord = managerOf(actor);
   return lord !== null && (lord.id === ruler.id || managerOf(lord)?.id === ruler.id);
@@ -433,7 +433,7 @@ export async function foundSenate(senate, edit = {}) {
 function shaken(senate, vassalRulers) {
   const ruler = rulerActorOf(senate);
   const senators = senate.system.senators.flatMap((senator) => {
-    const actor = /** @type {Actor.Stored | null} */ (docOf(senator.uuid));
+    const actor = /** @type {Actor.Stored | null} */ (wholeDoc(senator.uuid));
     return actor && ruler && managerOf(actor)?.id === ruler.id ? [{ actor, key: /** @type {const} */ ("endSenators") }] : [];
   });
   const vassals = vassalRulers.filter((actor) => actor.id !== ruler?.id && managerOf(actor)?.id !== ruler?.id).map((actor) => ({ actor, key: /** @type {const} */ ("endVassals") }));

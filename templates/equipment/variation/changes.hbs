@@ -1,0 +1,53 @@
+<section class="tab standard-form acks-extras-page acks-extras-variation-body acks-extras-page--columns {{tabs.changes.cssClass}}" data-tab="changes" data-group="primary">
+  <fieldset>
+    <legend>{{localize 'ACKS-EQUIPMENT.variations.legendChanges'}}</legend>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.bonus'}}</label>
+      <input type="number" name="system.deltas.bonus" value="{{system.deltas.bonus}}"
+             data-dtype="Number" {{#unless editable}}disabled{{/unless}}>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.damage'}}</label>
+      <input type="number" name="system.deltas.damage" value="{{system.deltas.damage}}"
+             data-dtype="Number" {{#unless editable}}disabled{{/unless}}>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.ac'}}</label>
+      <input type="number" name="system.deltas.ac" value="{{system.deltas.ac}}"
+             data-dtype="Number" {{#unless editable}}disabled{{/unless}}>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.weight6'}}</label>
+      <input type="number" name="system.deltas.weight6" value="{{system.deltas.weight6}}"
+             data-dtype="Number" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-EQUIPMENT.variations.hint.weight6'}}</p>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize 'ACKS-EQUIPMENT.variations.legendCost'}}</legend>
+    <p class="hint">{{localize 'ACKS-EQUIPMENT.variations.hint.costOrder'}}</p>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.costBaseMul'}}</label>
+      <input type="number" name="system.cost.baseMul" value="{{system.cost.baseMul}}"
+             data-dtype="Number" step="0.01" {{#unless editable}}disabled{{/unless}}>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.costAdd'}}</label>
+      <input type="number" name="system.cost.add" value="{{system.cost.add}}"
+             data-dtype="Number" step="0.01" {{#unless editable}}disabled{{/unless}}>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.costMul'}}</label>
+      <input type="number" name="system.cost.mul" value="{{system.cost.mul}}"
+             data-dtype="Number" step="0.01" {{#unless editable}}disabled{{/unless}}>
+    </div>
+  </fieldset>
+</section>

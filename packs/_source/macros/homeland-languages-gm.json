@@ -1,0 +1,18 @@
+{
+  "_id": "acksOpenHomeland",
+  "_key": "!macros!acksOpenHomeland",
+  "name": "Homeland Languages (GM)",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/sound.svg",
+  "command": "// Choose the languages of each homeland.\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | only the Judge opens this window.\", { console: false });\nconst menu = game.settings.menus.get(\"acks-extras.homelandLanguages\");\nif (!menu) return ui.notifications.warn(\"ACKS Extras | Homeland Languages needs a newer build of this module.\", { console: false });\nawait new menu.type().render(true);",
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  },
+  "folder": "acksFldUpkeep000"
+}

@@ -193,6 +193,16 @@ export function derivedSkills(vehicle) {
   return { seafaring, driving, charts };
 }
 
+/**
+ * Who has the reins of a land vehicle: whether anyone does, and whether with Driving, by its named crew or as its sheet says.
+ * @param {{system: {driverProficient?: boolean}}} vehicle
+ * @returns {{held: boolean, driving: boolean}}
+ */
+export function reinsOf(vehicle) {
+  const driving = Boolean(vehicle.system.driverProficient) || derivedSkills(vehicle).driving.has;
+  return { held: driving || attachedTo(vehicle, "crew").length > 0, driving };
+}
+
 /** Officer stations, re-exported where the sheet builds its drop routing. */
 export { OFFICER_STATIONS };
 

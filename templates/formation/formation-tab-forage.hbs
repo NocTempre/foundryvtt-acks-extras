@@ -3,15 +3,25 @@
   {{#if travel.camp}}
   <div class="acks-extras-columns">
   <div>
-  {{#if isGM}}
   {{#each travel.camp.forage}}
+  {{#if (or @root.isGM (and @root.seat.ownsMember thrower))}}
   <p class="acks-extras-formation-camp-throw">
-    {{label}}:
+    <span>{{label}}:</span>
+    {{#if @root.isGM}}
     {{#if unpriced}}<span class="hint"></span>
     {{else if automatic}}<span>{{localize "ACKS-FORMATION.camp.automatic"}}</span>
     {{else}}<span data-tooltip-text="{{tip}}">{{localize "ACKS-FORMATION.camp.throw" target=target modifier=bonus}}</span>{{#if varies}} <span class="hint">{{localize "ACKS-FORMATION.camp.throwVaries" modifier=bonusTop}}</span>{{/if}}{{/if}}
+    {{/if}}
+    {{#if @root.seat.ownsMember}}{{#if thrower}}
+    {{! Read by the Work the country press (data-pick, no name): this throw only, stored nowhere. }}
+    <select data-pick="forageThrower" aria-label="{{thrower.label}}" data-tooltip-text="{{thrower.tip}}">
+      {{#each thrower.options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    {{/if}}{{/if}}
   </p>
+  {{/if}}
   {{/each}}
+  {{#if isGM}}
   {{#if travel.camp.hunt}}
   <p class="acks-extras-formation-camp-throw">
     {{localize "ACKS-FORMATION.travel.activity.hunt"}}:
@@ -27,27 +37,13 @@
   </p>
   {{/if}}
   {{/if}}
-  {{#if seat.ownsMember}}
-  {{#each travel.camp.forage}}
-  {{#if thrower}}
-  {{! Read by the Work the country press (data-pick, no name): this throw only, stored nowhere. }}
-  <p class="acks-extras-formation-camp-throw">
-    <label data-tooltip-text="{{thrower.tip}}">
-      {{thrower.label}}
-      <select data-pick="forageThrower">
-        {{#each thrower.options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
-      </select>
-    </label>
-  </p>
-  {{/if}}
-  {{/each}}
-  {{/if}}
   </div>
   {{#with travel.camp.foraged}}
   <div class="acks-extras-formation-camp-foraged">
     <h3 class="acks-extras-formation-camp-subtitle">{{title}}</h3>
     {{#each lines}}<p class="acks-extras-formation-camp-throw">{{this}}</p>{{/each}}
     {{#if rows.length}}
+    <div class="acks-extras-page__list">
     <table class="acks-table acks-table--compact acks-extras-formation-camp-without-table">
       <thead>
         <tr>
@@ -70,6 +66,7 @@
         {{/each}}
       </tbody>
     </table>
+    </div>
     {{/if}}
   </div>
   {{/with}}

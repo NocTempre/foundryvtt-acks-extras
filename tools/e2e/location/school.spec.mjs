@@ -144,8 +144,9 @@ test("a Judge runs a school from the first trainee to the ring and the month's b
     for (const [part, gp] of [["upkeep", "10"], ["wages", "5"], ["healer", "0"]]) await bill.locator(`input[name="${part}"]`).fill(String(gp));
     await bill.getByRole("button", { name: L("pay"), exact: true }).click();
     await coin(300);
-    await expect(win.locator('[data-action="payMonth"]')).toHaveCount(0);
-    await expect(win.locator('[data-action="openLedger"]')).toBeVisible();
+    await expect(win.locator('[data-action="payMonth"]')).toHaveClass(/is-locked/u);
+    // The page lists the bill; rows go to the ledger's journal only once there are more than the page holds.
+    for (const [what, gp] of [["upkeep", "10"], ["wages", "5"]]) await expect(win.locator("[data-money]").filter({ hasText: label(`ACKS-FACTIONS.money.what.${what}`) })).toContainText(`−${gp}`);
   } finally {
     for (const { uuid, name: made } of await actorRows(judge, "character")) if (made === name) await ledger.track(uuid, "Actor");
   }

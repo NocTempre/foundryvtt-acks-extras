@@ -18,28 +18,20 @@
  * Run: npm test
  */
 import assert from "node:assert/strict";
-import { Semaphore } from "./semaphore-mock.mjs";
 import { readFileSync } from "node:fs";
+import { hookBus, stage } from "./foundry-mock.mjs";
 import { cellGrid, paintRegion, paintScene } from "./region-fixture.mjs";
 
 /* ------------------------- the world --------------------------------------- */
 const hasProperty = (obj, path) => path.split(".").reduce((o, k) => (o !== null && typeof o === "object" && k in o ? o[k] : undefined), obj) !== undefined;
-globalThis.foundry = { utils: { hasProperty, Semaphore } };
+stage({ foundry: { utils: { hasProperty } } });
 globalThis.CONST = {
   GRID_TYPES: { HEXODDR: 2, HEXEVENR: 3, HEXODDQ: 4, HEXEVENQ: 5 },
   REGION_VISIBILITY: { LAYER: 0, GAMEMASTER: 1, ALWAYS: 2 },
 };
-const hooks = new Map();
+const { Hooks, fire } = hookBus();
 const told = [];
-globalThis.Hooks = {
-  on: (name, fn) => {
-    if (!hooks.has(name)) hooks.set(name, []);
-    hooks.get(name).push(fn);
-    return hooks.get(name).length;
-  },
-  off: () => {},
-  callAll: (...args) => told.push(args),
-};
+stage({ Hooks: { ...Hooks, callAll: (...args) => told.push(args) } });
 
 const DOMAIN_TYPE = "acks-extras.domain";
 const domain = (id, name, { parentUuid = "", classification = "", territory = [] } = {}) => ({
@@ -68,15 +60,12 @@ const scene = paintScene({
   getFlag: (ns, key) => flags[ns]?.[key],
 });
 const square = { ...scene, id: "s2", uuid: "Scene.s2", grid: { ...scene.grid, type: 1, isHexagonal: false }, regions: [] };
-globalThis.game = {
+stage({ game: {
   actors,
   scenes: [scene, square],
   user: { isGM: true },
-  i18n: {
-    localize: (key) => key,
-    format: (key, data = {}) => (Object.keys(data).length ? `${key}${JSON.stringify(data)}` : key),
-  },
-};
+  i18n: { format: (key, data = {}) => (Object.keys(data).length ? `${key}${JSON.stringify(data)}` : key) },
+} });
 globalThis.fromUuidSync = (uuid) => actors.find((a) => a.uuid === uuid) ?? null;
 
 const { MODULE_ID } = await import("../scripts/lib/constants.mjs");
@@ -216,7 +205,6 @@ d1Region.shapes[0].offsets = [{ i: 1, j: 1 }, { i: 1, j: 2 }];
 scene.regions.pop();
 /* ------------------------- telling the map --------------------------------- */
 installDomainMap();
-const fire = (name, ...args) => (hooks.get(name) ?? []).forEach((fn) => fn(...args));
 told.length = 0;
 fire("updateActor", d1, { system: { notes: "<p>x</p>" } });
 fire("updateActor", place, { name: "Place 2" });

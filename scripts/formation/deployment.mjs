@@ -243,6 +243,8 @@ export async function deployMembers(formation, { members = formation.members, de
         const bodies = await groups.deploy(owner, scene, {
           stackKey: stack.key,
           count: n,
+          // The party's own are at home nowhere it goes.
+          settles: false,
           // A stack's bodies are one cell each.
           place: (k) => deploySpot(spots[first + k] ?? spots.at(-1), { gs, fits }),
         });

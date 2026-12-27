@@ -53,6 +53,7 @@ import { PicksMixin } from "../../lib/picks.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { TabGroupsMixin } from "../../lib/tab-groups.mjs";
+import { EditModeMixin } from "../../lib/edit-mode.mjs";
 import { WatchMixin } from "../../lib/watch-mixin.mjs";
 import { actorSocket, isBeing } from "../../lib/actor-socket.mjs";
 import { bindSockets } from "../../lib/document-socket.mjs";
@@ -64,9 +65,13 @@ import { FRONT_ACTIONS, frontView, wearColor } from "./front-page.mjs";
 import { NEWCOMER, PEOPLE_ACTIONS, bindPeople, peopleView } from "./members-tab.mjs";
 import { STAFF_ACTIONS, bindStaff, staffView } from "./staff-tab.mjs";
 import { MONEY_ACTIONS, moneyView } from "./money-tab.mjs";
+import { CAROUSING_ACTIONS, MENU_PAGES, bindMenus, menuView } from "../../location/apps/carousing-tab.mjs";
+import { FIRE_ACTIONS, HOUSE_CONTROLS, PLACE_TABS, bindFire, fireClock, fireView, houseTab, houseTabs, loadFire } from "../../location/apps/fire-pages.mjs";
+import { houseOf, onHouse, seatOf } from "../../location/apps/house.mjs";
 import { SCHOOL_ACTIONS, bindSchool, pressTake, runsSchool, schoolPages, schoolUuids, showsActor } from "../../location/apps/school-pages.mjs";
 import { isSchool } from "../../location/school/store.mjs";
-import { STANDING_ACTIONS, bindStanding, recordAbout, standingView } from "./standing-tab.mjs";
+import { TRACKER_ACTIONS, TRACKER_PAGES, bindTracker, trackAbout, trackerView } from "./tracker-tab.mjs";
+import { STANDING_ACTIONS, recordAbout, standingView } from "./standing-tab.mjs";
 import { SENATE_ACTIONS, bindSenate, isSenate, senateView } from "./senate-board.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -99,7 +104,7 @@ export function districtRegionOptions() {
 const ROW_FIELDS = Object.freeze({ holdings: ["note"], members: ["title", "quantity"] });
 
 /** The actor sheet registered as the default for the faction sub-type. */
-export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(ActorSheetV2)))) {
+export class FactionSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(ActorSheetV2))))) {
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-flush", "acks-extras-faction-sheet", "acks-extras-win--sheet", "acks-extras-win--tall"],
     window: { resizable: true },
@@ -121,12 +126,14 @@ export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(Handlebar
       removeStrengthColumn: FactionSheet.#onRemoveStrengthColumn,
       toggleStrengthHidden: FactionSheet.#onToggleStrengthHidden,
       ...STANDING_ACTIONS,
+      ...TRACKER_ACTIONS,
       ...FRONT_ACTIONS,
       ...DEALING_ACTIONS,
       ...PEOPLE_ACTIONS,
       ...STAFF_ACTIONS,
       ...MONEY_ACTIONS,
       ...SCHOOL_ACTIONS,
+      ...onHouse({ ...CAROUSING_ACTIONS, ...FIRE_ACTIONS }),
       addRelation: FactionSheet.#onAddRelation,
       removeRelation: FactionSheet.#onRemoveRelation,
       toggleRelationHidden: FactionSheet.#onToggleRelationHidden,
@@ -143,7 +150,10 @@ export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(Handlebar
   static TAB_GROUPS = [
     { id: "overview", icon: "fa-flag", label: "ACKS-LIB.tabGroup.profile", tabs: ["overview", "ground", "locations", "identity"] },
     { id: "people", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.people", tabs: ["yard", "members", "record", "staff", "money", "strength", "orgChart"] },
-    { id: "dealings", icon: "fa-handshake", label: "ACKS-LIB.tabGroup.dealings", tabs: ["services", "joining", "interview"] },
+    { id: "dealings", icon: "fa-handshake", label: "ACKS-LIB.tabGroup.dealings", tabs: ["services", "joining", "interview", "encounters"] },
+    { id: "house", icon: "fa-house", label: "ACKS-LIB.tabGroup.house", onTop: true, tabs: ["carousing", "lodging", "fire", "blame", "rebuilding"] },
+    { id: "secrets", icon: "fa-eye-slash", label: "ACKS-LIB.tabGroup.secrets", tabs: ["tracker", "cause", "returns", "ways"] },
+    { id: "ways", icon: "fa-stairs", label: "ACKS-LIB.tabGroup.ways", tabs: ["found"] },
     { id: "ties", icon: "fa-link", label: "ACKS-LIB.tabGroup.ties", tabs: ["relations", "standing"] },
     { id: "schemes", icon: "fa-mask", label: "ACKS-LIB.tabGroup.schemes", tabs: ["hijinks", "trials", "syndicate", "petitions", "senators", "senate"] },
     { id: "notes", icon: "fa-note-sticky", label: "ACKS-LIB.tabGroup.notes", tabs: ["notes"] },
@@ -165,7 +175,7 @@ export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(Handlebar
     primary: {
       tabs: [
         { id: "overview", icon: "fas fa-flag" },
-        { id: "ground", icon: "fas fa-city" },
+        { id: "ground", icon: "fas fa-map" },
         { id: "identity", icon: "fas fa-palette" },
         { id: "orgChart", icon: "fas fa-sitemap" },
         { id: "locations", icon: "fas fa-map-location-dot" },
@@ -179,6 +189,17 @@ export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(Handlebar
         { id: "services", icon: "fas fa-gem" },
         { id: "joining", icon: "fas fa-door-open" },
         { id: "interview", icon: "fas fa-comments" },
+        { id: "carousing", icon: "fas fa-wine-glass" },
+        { id: "lodging", icon: "fas fa-bed" },
+        { id: "fire", icon: "fas fa-fire" },
+        { id: "blame", icon: "fas fa-comment-slash" },
+        { id: "rebuilding", icon: "fas fa-trowel-bricks" },
+        { id: "encounters", icon: "fas fa-table-list" },
+        { id: "tracker", icon: "fas fa-eye-slash" },
+        { id: "cause", icon: "fas fa-fire" },
+        { id: "returns", icon: "fas fa-moon" },
+        { id: "ways", icon: "fas fa-stairs" },
+        { id: "found", icon: "fas fa-stairs" },
         { id: "relations", icon: "fas fa-link" },
         { id: "standing", icon: "fas fa-scale-balanced" },
         { id: "hijinks", icon: "fas fa-mask" },
@@ -192,18 +213,24 @@ export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(Handlebar
       initial: "overview",
       labelPrefix: `${LANG_PREFIX}.sheet.tab`,
     },
+    carousingPages: MENU_PAGES,
+    lodgingPages: MENU_PAGES,
+    trackerPages: TRACKER_PAGES,
   };
 
   /** The day and the waits as last drawn (`waitsClock`). */
   #clock = "";
 
+  /** The seat's rebuilding as last drawn (`fireClock`). */
+  #fireClock = "";
+
   /** @override */
   _watchList() {
-    const shown = (/** @type {Actor.Stored} */ actor) => showsActor(/** @type {never} */ (this.actor), actor);
-    // A mark on somebody, such as slain or in bed, moves them in the yard.
+    const shown = (/** @type {Actor.Stored} */ actor) => actor.uuid === this.actor.system.seatUuid || showsActor(/** @type {never} */ (this.actor), actor);
+    // A mark on somebody, such as slain or in bed, moves them in the yard, and the keeper's coin is an item of theirs.
     const marked = (/** @type {{parent: Actor.Stored}} */ { parent }) => Boolean(parent?.uuid) && shown(parent);
-    const passed = () => waitsClock(/** @type {never} */ (this.actor)) !== this.#clock;
-    return [["updateWorldTime", passed], ["updateActor", shown], ["deleteActor", shown], ["createActiveEffect", marked], ["deleteActiveEffect", marked]];
+    const passed = () => waitsClock(/** @type {never} */ (this.actor)) !== this.#clock || fireClock(seatOf(this.actor)) !== this.#fireClock;
+    return [["updateWorldTime", passed], ["updateActor", shown], ["deleteActor", shown], ...["createActiveEffect", "deleteActiveEffect", "createItem", "updateItem", "deleteItem"].map((hook) => [hook, marked])];
   }
 
   /** @override */
@@ -212,7 +239,10 @@ export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(Handlebar
     const actor = this.actor;
     const sys = actor.system;
     const isGM = game.user.isGM;
-    Object.assign(context, abstractHead(actor));
+    Object.assign(context, abstractHead(actor, docOf(readableLeaderUuid(/** @type {object} */ (sys), isGM))));
+    const seat = await this.#house();
+    context.house = seat;
+    context.editing = game.user.isGM ? this.editSwitch : null;
     context.actor = actor;
     context.system = sys;
     context.isGM = isGM;
@@ -347,23 +377,26 @@ export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(Handlebar
     context.school = school;
     // What it has and owes is for whoever keeps it, which for a school is its keeper's player.
     context.money = school?.money ?? (house.isOwner && !isSchool(house) ? moneyView(house) : null);
-    // Its yard shows a school's people: the members' page is there for anybody else it has.
-    const noMembers = runs && people.every(({ uuid }) => elsewhere.has(uuid) || uuid === leads?.uuid);
+    // Its yard shows a school's people: the members' page is there for anybody else it has, and for whoever may add one.
+    const noMembers = runs && !this.isEditable && people.every(({ uuid }) => elsewhere.has(uuid) || uuid === leads?.uuid);
 
     // A page with nothing to show is left out for a seat that can put nothing there.
     const shown = { identity: false, record: context.people.record.any, staff: context.staff.any || runs, strength: context.strength.visible && context.strength.columns.length > 0 };
     const absent = new Set([
       ...(works ? [] : ["hijinks", "trials", "syndicate"]), ...(sits ? [] : ["petitions", "senators", "senate"]),
       ...(this.isEditable ? [] : Object.keys(shown).filter((id) => !shown[id])), context.strength.visible ? "" : "strength", context.money ? "" : "money",
-      ...(runs ? [] : ["yard"]), school?.terms ? "" : "terms", noMembers ? "members" : "",
+      ...(runs ? [] : ["yard"]), isGM ? "" : "tracker", school?.terms ? "" : "terms", noMembers ? "members" : "",
+      ...PLACE_TABS.filter((id) => !houseTabs(seat).has(id)),
       dealings.showsServices ? "" : "services", dealings.showsJoining ? "" : "joining", dealings.showsInterview ? "" : "interview",
     ]);
     context.dealings = dealings;
+    this.tabGroups.primary = houseTab(this.tabGroups.primary, houseTabs(seat));
     if (absent.has(this.tabGroups.primary)) this.tabGroups.primary = "overview";
     const tabs = Object.fromEntries(Object.entries(this._prepareTabs("primary")).filter(([id]) => !absent.has(id)));
     context.tabs = tabs;
     for (const [id, tab] of Object.entries(tabs)) tab.label = game.i18n.localize(`${LANG_PREFIX}.sheet.tab.${id}`);
 
+    context.tracker = isGM ? trackerView(this) : null;
     const ledger = standingView(actor);
     Object.assign(context, ledger, frontView(actor, { leaderUuid: leader?.uuid ?? "", members: context.members, standing: ledger.standing }));
 
@@ -374,6 +407,26 @@ export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(Handlebar
     context.notesHTML = await enrich(sys.notes);
     context.gmNotesHTML = isGM ? await enrich(sys.gmNotes) : "";
     return context;
+  }
+
+  /** The menus and the fire of the place it is seated at; null where there is no such place. */
+  async #house() {
+    const house = houseOf(this);
+    this.#fireClock = fireClock(seatOf(this.actor));
+    if (!house) return null;
+    await loadFire();
+    return { fire: fireView(house), carousing: menuView(house, "carousing"), lodging: menuView(house, "lodging") };
+  }
+
+  /**
+   * The seat's menus and fire are played by whoever sees them, each press asking a Judge's seat.
+   * @override
+   * @param {boolean} disabled
+   */
+  _toggleDisabled(disabled) {
+    super._toggleDisabled(disabled);
+    if (!disabled) return;
+    for (const control of this.element.querySelectorAll(HOUSE_CONTROLS)) control.disabled = false;
   }
 
   /* -------------------------------------------- */
@@ -415,6 +468,12 @@ export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(Handlebar
       if (event?.target?.closest?.('[data-drop-zone="seat"]') || !this.actor.system.seatUuid) return this.#setSeat(actor);
       return this.#addHolding(actor);
     }
+    /** @type {unknown} */
+    const dropped = actor;
+    if (tab === "tracker") {
+      await trackAbout(/** @type {never} */ (this), /** @type {never} */ (dropped));
+      return;
+    }
     // An organisation is read by the tab showing: whom we deal with, what the
     // ledger says about them, or whom we answer to.
     if (isFaction(actor)) {
@@ -427,8 +486,6 @@ export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(Handlebar
       return;
     }
     if (tab === "standing") return recordAbout(this.actor, actor);
-    /** @type {unknown} */
-    const dropped = actor;
     if (tab === "joining" || tab === "interview") await pressAsk(/** @type {never} */ (this.actor), /** @type {never} */ (dropped));
     else await this.#addMember(actor);
   }
@@ -655,21 +712,24 @@ export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(Handlebar
    * @override
    * The per-row controls of the two schema arrays bind here rather than to the
    * form: they carry no `name`, because a form patch of an array field would
-   * rewrite it by index.
+   * rewrite it by index. Core locks a reader's form at the end of its own pass,
+   * so the buttons a reader keeps are opened after it.
    */
-  _onRender(context, options) {
-    super._onRender?.(context, options);
+  async _onRender(context, options) {
+    await super._onRender(context, options);
     wearColor(this.element, this.actor);
     keyboardTabs(this.element);
     bindOfficerDrops(this);
     restoreHeldDrafts(this);
     bindHijinks(this);
     bindSenate(this);
-    bindStanding(this);
+    bindTracker(this);
     bindDealings(this);
     bindPeople(this);
     bindStaff(this);
     bindSchool(this);
+    const house = houseOf(this);
+    if (house) for (const bind of [bindMenus, bindFire]) bind(house);
     bindSockets(this.element, { [NEWCOMER]: actorSocket({
       write: async (uuid) => {
         const actor = docOf(uuid);

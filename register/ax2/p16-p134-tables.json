@@ -3,7 +3,7 @@
     "id": "ax2.wallGraveOccupants",
     "kind": "kind.rolltable",
     "book": "ax2",
-    "name": "Wall Grave Occupants (roll per column)",
+    "name": "Wall Graves: Grave Goods (1d20)",
     "anchor": {
       "display": "WALL GRAVES"
     },
@@ -13,23 +13,12 @@
     "meta": {
       "group": "Adventure Tables"
     },
-    "assists": {
-      "grid": {
-        "page": 17,
-        "y0": 104,
-        "y1": 370,
-        "dieX0": 62,
-        "dieX1": 82,
-        "cellX0": 83,
-        "cellX1": 578,
-        "claimDie": true,
-        "headerSkip": [
-          78,
-          102
-        ]
-      }
-    }
+    "assists": {"grid": {"page": 17, "y0": 104, "y1": 370, "dieX0": 62, "dieX1": 82, "cellX0": 317, "cellX1": 578, "claimDie": false, "headerSkip": [78, 102]}}
   },
+  {"id": "ax2.wallGraveMen", "kind": "kind.rolltable", "book": "ax2", "name": "Wall Graves: Male Name (1d20)", "anchor": {"display": "WALL GRAVES"}, "pages": [16], "meta": {"group": "Adventure Tables"}, "assists": {"grid": {"page": 17, "y0": 104, "y1": 370, "dieX0": 62, "dieX1": 82, "cellX0": 83, "cellX1": 160, "claimDie": true, "headerSkip": [78, 102]}}},
+  {"id": "ax2.wallGraveWomen", "kind": "kind.rolltable", "book": "ax2", "name": "Wall Graves: Female Name (1d20)", "anchor": {"display": "WALL GRAVES"}, "pages": [16], "meta": {"group": "Adventure Tables"}, "assists": {"grid": {"page": 17, "y0": 104, "y1": 370, "dieX0": 62, "dieX1": 82, "cellX0": 161, "cellX1": 210, "claimDie": false, "headerSkip": [78, 102]}}},
+  {"id": "ax2.wallGraveDecades", "kind": "kind.rolltable", "book": "ax2", "name": "Wall Graves: Death Decade (1d20)", "anchor": {"display": "WALL GRAVES"}, "pages": [16], "meta": {"group": "Adventure Tables"}, "assists": {"grid": {"page": 17, "y0": 104, "y1": 370, "dieX0": 62, "dieX1": 82, "cellX0": 211, "cellX1": 265, "claimDie": false, "headerSkip": [78, 102]}}},
+  {"id": "ax2.wallGraveYears", "kind": "kind.rolltable", "book": "ax2", "name": "Wall Graves: Death Year (1d20)", "anchor": {"display": "WALL GRAVES"}, "pages": [16], "meta": {"group": "Adventure Tables"}, "assists": {"grid": {"page": 17, "y0": 104, "y1": 370, "dieX0": 62, "dieX1": 82, "cellX0": 266, "cellX1": 316, "claimDie": false, "headerSkip": [78, 102]}}},
   {
     "id": "ax2.mummyReaction",
     "kind": "kind.rolltable",
@@ -77,39 +66,13 @@
     "meta": {
       "group": "New Treasure"
     },
-    "assists": {
-      "nameExpect": {
-        "page": 133,
-        "box": {
-          "x0": 318,
-          "x1": 510,
-          "y0": 376,
-          "y1": 392
-        },
-        "text": "Roll"
-      },
-      "grid": {
-        "page": 133,
-        "y0": 395,
-        "y1": 505,
-        "dieX0": 340,
-        "dieX1": 358,
-        "cellX0": 359,
-        "cellX1": 578,
-        "claimDie": true,
-        "headerSkip": [
-          374,
-          393
-        ],
-        "centerDies": true
-      }
-    }
+    "assists": {"nameExpect": {"page": 133, "box": {"x0": 318, "x1": 510, "y0": 376, "y1": 392}, "text": "Roll"}, "grids": [{"page": 133, "y0": 395, "y1": 505, "dieX0": 340, "dieX1": 358, "cellX0": 359, "cellX1": 436, "claimDie": true, "headerSkip": [374, 393]}, {"page": 133, "y0": 395, "y1": 505, "dieX0": 340, "dieX1": 358, "cellX0": 437, "cellX1": 578, "claimDie": false, "centerDies": true}]}
   },
   {
     "id": "ax2.summonedCreatures",
     "kind": "kind.rolltable",
     "book": "ax2",
-    "name": "Summoned Creatures (Horn)",
+    "name": "Summoned Creatures (Flute)",
     "anchor": {
       "label": "Die Roll"
     },

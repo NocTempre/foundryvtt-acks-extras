@@ -4,7 +4,7 @@
  * ability's row would. Foundry-free.
  */
 import * as V from "../lib/vocab.mjs";
-import { vocabLabel, printedFrequencyText, BUILD_ORIGIN, REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
+import { HEAL_DEEDS, vocabLabel, printedFrequencyText, BUILD_ORIGIN, PRINTED_ORIGIN, REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
 import { ownDurationShape } from "./cast-duration.mjs";
 import { displayDuration } from "./spell-logic.mjs";
 
@@ -17,12 +17,14 @@ const list = (set) => [...(set ?? [])].join(", ");
 const STEP_SLACK = 1e-9;
 
 /**
- * A level value as a short phrase: a flat number, or "N (+M/level)".
- * @param {{kind?: string, base?: number|null, per?: number, flat?: number|string|null, breakpoints?: Array<{value: number|string, atLevel: number}>}|null|undefined} v
+ * A level value as a short phrase: a flat number, or "N (+M/level)". One read at
+ * an invocation level is a bare number (`cast-rows.mjs` `flattenAt`).
+ * @param {number|{kind?: string, base?: number|null, per?: number, flat?: number|string|null, breakpoints?: Array<{value: number|string, atLevel: number}>}|null|undefined} v
  * @param {(value: number|string) => string} [labelOf]
  * @returns {string}
  */
 export function valueText(v, labelOf) {
+  if (typeof v === "number") return labelOf ? labelOf(v) : String(v);
   if (!v) return "";
   // A step gained once in several levels reads as the page writes it, never as a fraction.
   if (v.kind === "perLevel" && v.base != null && v.per && v.per > 0 && v.per < 1) {
@@ -135,7 +137,7 @@ export function effectRowView(row, index, { nameOf, cite = "", fieldLabel = (nam
  * The mark of each hand a row may come from: the import's, the Build tab's, or a person's.
  * @type {Record<string, [icon: string, words: string]>}
  */
-const ORIGINS = { [REGISTER_ORIGIN]: ["fa-book", "mech.originRegister"], [BUILD_ORIGIN]: ["fa-hammer", "mech.originBuild"], hand: ["fa-hand", "mech.originHand"] };
+const ORIGINS = { [REGISTER_ORIGIN]: ["fa-book", "mech.originRegister"], [BUILD_ORIGIN]: ["fa-hammer", "mech.originBuild"], [PRINTED_ORIGIN]: ["fa-hammer", "mech.originPrinted"], hand: ["fa-hand", "mech.originHand"] };
 
 /**
  * Who wrote a row, and its mark on the list.
@@ -192,7 +194,7 @@ export function readEffect(e, { nameOf } = {}) {
     case "damage":
       return { kind, text: `${subject(e)}${[rollText(e) || n, list(e.damage)].filter(Boolean).join(" ")}${qualifier(e, castParts(e))}` };
     case "heal":
-      return { kind, text: `${subject(e)}${[vocabLabel("healKind", figures.healKind), rollText(e) || n].filter(Boolean).join(": ")}${qualifier(e, castParts(e))}` };
+      return { kind, text: `${subject(e)}${[label(HEAL_DEEDS, figures.healKind), rollText(e) || n].filter(Boolean).join(": ")}${qualifier(e, castParts(e))}` };
     case "ignite":
       return { kind, text: `${subject(e)}${qualifier(e, castParts(e)).trim()}`.trim() || "—" };
     case "summon": {

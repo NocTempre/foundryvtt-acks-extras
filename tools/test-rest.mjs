@@ -12,48 +12,30 @@
  * Run: node tools/test-rest.mjs
  */
 import assert from "node:assert/strict";
-import { Semaphore } from "./semaphore-mock.mjs";
-import { passed, testRound } from "./suite.mjs";
+import { stage } from "./foundry-mock.mjs";
+import { holding, passed, testRound } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
 /* -------------------------------------------- */
 
 class FieldStub {}
-globalThis.Hooks = { callAll() {}, on() {}, once() {} };
-globalThis.foundry = {
-  utils: {
-    Semaphore,
-    deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))),
-    randomID: () => "rnd",
-    escapeHTML: (s) => String(s),
-    hasProperty: () => false,
-    getProperty: (o, p) => p.split(".").reduce((a, k) => a?.[k], o),
-    isEmpty: (v) => v == null || (typeof v === "object" && !Object.keys(v).length),
-    mergeObject: (a, b) => Object.assign(a, b),
-  },
-  abstract: { TypeDataModel: class {}, DataModel: class {} },
-  data: { operators: { ForcedDeletion: Set }, fields: new Proxy({}, { get: () => FieldStub }), regionBehaviors: { RegionBehaviorType: class {} } },
+stage({ foundry: {
+  utils: { isEmpty: (v) => v == null || (typeof v === "object" && !Object.keys(v).length), mergeObject: (a, b) => Object.assign(a, b) },
+  data: { operators: { ForcedDeletion: Set }, fields: new Proxy({}, { get: () => FieldStub }) },
   applications: {
-    api: {
-      ApplicationV2: class {},
-      HandlebarsApplicationMixin: (Base) => class extends Base {},
-      DialogV2: { wait: async () => "later" },
-    },
-    sheets: { ActorSheetV2: class {}, ItemSheetV2: class {} },
+    api: { DialogV2: { wait: async () => "later" } },
     apps: { DocumentSheetConfig: { registerSheet() {} }, FilePicker: { implementation: class {} } },
-    handlebars: { loadTemplates: () => [], renderTemplate: async () => "<card/>" },
+    handlebars: { renderTemplate: async () => "<card/>" },
     ux: { DragDrop: { implementation: class {} }, TextEditor: { implementation: {} } },
-    instances: new Map(),
   },
   documents: { collections: { Items: { registerSheet() {} } } },
-};
+} });
 globalThis.CONFIG = { Actor: { dataModels: {} }, Item: { dataModels: {} }, RegionBehavior: { dataModels: {}, typeIcons: {} } };
 globalThis.CONST = {
   GRID_TYPES: { GRIDLESS: 0, SQUARE: 1, HEXODDR: 2, HEXEVENR: 3, HEXODDQ: 4, HEXEVENQ: 5 },
   DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, OWNER: 3 },
 };
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
 globalThis.canvas = { scene: null, tokens: { controlled: [] } };
 
 const chat = [];
@@ -85,7 +67,7 @@ globalThis.Roll = class {
 
 const settings = { formations: {} };
 const actors = new Map();
-globalThis.game = {
+stage({ game: {
   settings: {
     get: (_module, key) => settings[key],
     register: () => null,
@@ -94,18 +76,13 @@ globalThis.game = {
       return value;
     },
   },
-  i18n: {
-    localize: (key) => key,
-    format: (key, data = {}) => `${key} ${JSON.stringify(data)}`,
-    has: () => false,
-  },
+  i18n: { format: (key, data = {}) => `${key} ${JSON.stringify(data)}` },
   user: { isGM: true },
   users: { filter: (fn) => [{ id: "gm1", isGM: true }].filter(fn), activeGM: null },
   actors: { get: (id) => actors.get(id) ?? null, contents: [] },
   scenes: { get: () => null },
   tables: { get: () => null },
-  time: { worldTime: 0 },
-};
+} });
 
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { getFormation } = await import("../scripts/formation/formation-model.mjs");
@@ -606,9 +583,7 @@ await ok("an Endurance body gains a night per point of Constitution bonus, and a
 });
 
 await ok("a monster's Endurance counts the Constitution a Judge entered, by the system's modifier for it, and never a sheet modifier it has no score for", async () => {
-  const had = globalThis.CONFIG;
-  globalThis.CONFIG = { ...had, Actor: { dataModels: { character: { getAttributeModifier: (score) => (score >= 14 ? 2 : 0) } } } };
-  try {
+  await holding(globalThis, { CONFIG: { ...globalThis.CONFIG, Actor: { dataModels: { character: { getAttributeModifier: (score) => (score >= 14 ? 2 : 0) } } } } }, async () => {
     const scored = makeActor("Scored", { type: "monster", items: [ability("Endurance")], entered: { con: 14 } });
     const blank = makeActor("Blank", { type: "monster", items: [ability("Endurance")], con: 2 });
     const id = makeFormation([scored, blank]);
@@ -619,9 +594,7 @@ await ok("a monster's Endurance counts the Constitution a Judge entered, by the 
     assert.ok(conditionStacksOf(blank, "fatigued") > 0, "a blank score adds no night, whatever the sheet's field says");
     await runRestNight(getFormation(id), night);
     assert.equal(conditionStacksOf(scored, "fatigued"), 1, "the fifth reaches it");
-  } finally {
-    globalThis.CONFIG = had;
-  }
+  });
 });
 
 await ok("a forced march tires everyone, a labourer included, and a rest day with a restful night cures it", async () => {

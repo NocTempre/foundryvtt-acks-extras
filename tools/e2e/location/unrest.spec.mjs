@@ -24,10 +24,11 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
  * @property {(page: Page, text: string) => Promise<Locator>} card
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
+ * @property {(page: Page, name: string) => Promise<Locator>} sidebarTab
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, opens, card, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, opens, card, stored, sidebarTab } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -117,6 +118,7 @@ test("an altar is smashed and its rubble cleansed, and a pool pleased with blood
   await win.locator('footer [data-action="doDeed"]').click();
   await stored(judge, place.uuid, "system.unrest.altars.list.0.state").toBe("gone");
   await win.locator('[data-action="pickAltar"][data-id="well"]').click();
+  await sidebarTab(judge, "actors");
   await judge.locator(`#actors [data-entry-id="${giver.id}"]`).dragTo(win.locator('[data-bucket-drop="givers"]'));
   await win.locator('footer [data-action="giveBlood"]').click();
   await expect(await card(judge, L("bloodTitle", { name: "Moss well" }))).toContainText(giver.name);

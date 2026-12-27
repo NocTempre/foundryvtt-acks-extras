@@ -6,6 +6,7 @@
   <p class="acks-extras-foray__basis">{{localize "ACKS-MAGIC.devotion.balance"}} <b class="acks-nums">{{balance}}</b></p>
   {{#if blank}}<p class="hint">{{blank}}</p>{{/if}}
 
+  <div class="acks-extras-columns">
   <fieldset class="acks-extras-devotion__set"{{#unless owns}} disabled{{/unless}}>
       <legend><h3>{{localize "ACKS-MAGIC.devotion.heading.flock"}}</h3></legend>
       <div class="acks-extras-foray__fields">
@@ -49,4 +50,5 @@
       </div>
       {{else}}<p class="hint">{{localize "ACKS-MAGIC.devotion.noDomain"}}</p>{{/if}}
   </fieldset>
+  </div>
 </section>

@@ -12,6 +12,7 @@ import { executeAsGM, registerHandler, writerElsewhere } from "../../lib/sockets
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { henchmenSets } from "../rules.mjs";
+import { shownSearchFee } from "../rules/availability.mjs";
 import { refusalOf } from "../rules/board-reach.mjs";
 import { boardOf, boardUser, isLive, payerOf, searchKey, userBoard } from "../rules/searches.mjs";
 import { maxHenchmanLevel } from "../rules/wages.mjs";
@@ -154,6 +155,7 @@ async function begin(place, board, { plainSpec, rarityOverride, said, standing }
   const reach = reachOf(place, board, said);
   const why = refusalOf(plainSpec, reach);
   if (why) return { error: "refused", why };
+  if (!said.fee && !shownSearchFee(reach.marketClass)) return { error: "tables-missing" };
   if (standing) await changeSearch(place, standing.id, { status: "closed" });
   const terms = { ...board, ...searchFields(said, !userId) };
   const spec = { ...plainSpec, rarityOverride: userId ? "" : rarityOverride, commissioned: reach.waits, presentedLevel: terms.presentedLevel ?? (hirer ? livedAs(hirer) : null) };

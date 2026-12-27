@@ -9,6 +9,8 @@ import { BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE } from "../lib/bucket.mjs";
 import { sourceOf } from "../lib/source-stamp.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
 import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
+import { RACE_LOOKS, raceLookOf } from "../lib/looks.mjs";
+import { ShownRows } from "../lib/shown-rows.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { SOURCE_FIELDS, rowActions } from "./sheet-helpers.mjs";
 import { artOf, loadArt, ownPicture } from "../lib/scene-art.mjs";
@@ -76,20 +78,33 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   /** @type {import("./ref-sockets.mjs").RefList[]} the lists of documents this race holds, as last drawn */
   #lists = [];
 
+  /** The racial value the Values page shows beside its list. */
+  #shown = new ShownRows();
+
+  /**
+   * @this {RaceSheet}
+   * @param {Event} _event
+   * @param {HTMLElement} target the row pressed
+   */
+  static #onShowRow(_event, target) {
+    this.#shown.show(this.element, target);
+  }
+
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-classes-sheet", "acks-extras-win--form", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-classes-sheet", "acks-extras-win--form", "acks-extras-least--page"],
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true },
     actions: {
       ...rowActions(() => RaceSheet.#ROW_DEFAULTS),
+      showRow: RaceSheet.#onShowRow,
     },
   };
 
   static PARTS = {
     head: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
-    form: { template: `modules/${MODULE_ID}/templates/classes/race-sheet.hbs`, templates: [SOURCE_FIELDS, BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE], scrollable: [""] },
+    form: { template: `modules/${MODULE_ID}/templates/classes/race-sheet.hbs`, templates: [SOURCE_FIELDS, `modules/${MODULE_ID}/templates/lib/row-list.hbs`, BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE], scrollable: [""] },
   };
 
   static TABS = {
@@ -106,6 +121,8 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     if (!own) await loadArt();
     context.picture = own || artOf(`race-${sys.key}`);
     context.system = sys;
+    context.look = raceLookOf(sys);
+    context.lookOptions = Object.entries(RACE_LOOKS).map(([value, { label }]) => ({ value, label }));
     context.editable = this.isEditable;
     context.citePlaceholder = String(sourceOf(this.item).cite ?? "");
 
@@ -131,15 +148,17 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
     this.#lists = inOrder(await raceLists(sys), this);
     context.lists = listViews(this.#lists, this);
-    context.values = (sys.values ?? []).map((rung, index) => ({
+    const rungs = (sys.values ?? []).map((rung, index) => ({
       index,
       value: rung.value,
       label: rung.label,
       xpCost: rung.xpCost,
       maxLevel: rung.maxLevel,
+      hitDieSteps: rung.hitDieSteps,
       note: rung.note,
       bucket: context.lists[`rung-${index}`],
     }));
+    context.values = this.#shown.mark("values", rungs, (/** @type {{label: string, value: number}} */ { label, value }) => (label === "" ? String(value) : label));
 
     return Object.assign(context, buildContext(sys));
   }
@@ -158,8 +177,8 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   };
 
   /** @override */
-  _onRender(context, options) {
-    super._onRender(context, options);
+  async _onRender(context, options) {
+    await super._onRender(context, options);
     bindSockets(this.element, listSockets(this.#lists, this), { editable: this.isEditable });
   }
 }

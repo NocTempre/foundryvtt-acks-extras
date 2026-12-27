@@ -78,7 +78,7 @@ const matching = (root, id) => /** @type {Control[]} */ ([...root.querySelectorA
  * @param {Document} doc
  * @returns {boolean}
  */
-function focusIsLost(doc) {
+export function focusIsLost(doc) {
   const active = doc.activeElement;
   return !active || active === doc.body || active === doc.documentElement;
 }
@@ -106,6 +106,9 @@ export class PressFocus {
     if (!isElement(root) || !isElement(target)) return;
     const control = target.closest(ACTIONABLE);
     if (!isElement(control) || !root.contains(control)) return;
+    // The window's own cross draws nothing again: remembered, it would take the
+    // focus of the window opened next, and hold Escape back from closing it.
+    if (control.dataset["action"] === "close") return;
     const active = root.ownerDocument.activeElement;
     if (!isElement(active) || !root.contains(active)) return;
     const id = identity(control);

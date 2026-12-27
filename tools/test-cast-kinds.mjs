@@ -10,13 +10,11 @@
  * Usage: node tools/test-cast-kinds.mjs
  */
 import assert from "node:assert/strict";
+import { ENGLISH } from "./lang-mock.mjs";
 import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
-import { FakeItem, castDeps, sevens } from "./foundry-mock.mjs";
+import { FakeItem, castDeps, sevens, stage } from "./foundry-mock.mjs";
 
-globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
-globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key }, user: { targets: new Set() } };
-globalThis.Hooks = { once() {}, on() {}, off() {}, callAll() {} };
-globalThis.ui = { notifications: { warn() {}, info() {} } };
+stage({ game: { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key) }, user: { targets: new Set() } } });
 globalThis.Roll = sevens();
 globalThis.CONFIG = { Item: { documentClass: FakeItem } };
 
@@ -27,7 +25,9 @@ const { buildTargets, castSpellRun, applyNotice } = await import("../scripts/mag
 const { castCardView } = await import("../scripts/magic/cast-card.mjs");
 const { registerManagedEffect } = await import("../scripts/lib/managed-effects.mjs");
 const { HELD_CONDITION_FLAG } = await import("../scripts/lib/held-condition.mjs");
-const { keyedRows } = await import("../scripts/magic/cast-rows.mjs");
+const { keyedRows, ROLLED_KINDS } = await import("../scripts/magic/cast-rows.mjs");
+const { isModRow } = await import("../scripts/magic/cast-mods.mjs");
+const { EFFECT_TYPES } = await import("../scripts/lib/vocab.mjs");
 const { spellEffectOf } = await import("../scripts/magic/spell-effect.mjs");
 const { pressRecurSave } = await import("../scripts/magic/cast-recur.mjs");
 const { conditionChanges } = await import("./core-conditions-fixture.mjs");
@@ -122,7 +122,7 @@ t("every kind of the dispatch has its card place, its opening rule and its save 
 t("what moves a creature takes a save of a target whose row says so, and none of a willing one", () => {
   const at = (/** @type {string} */ appliesTo, /** @type {string} */ lasts, type = "movement", saveEffect = "negates") => ({ type, appliesTo, lasts, saveEffect });
   const facts = (/** @type {ReturnType<typeof at>} */ row) => [String(placeOf(row)), Boolean(rowResisted(row, null))];
-  assert.deepEqual([at("target", "duration"), at("target", "instant"), at("recipient", "instant"), at("recipient", "duration"), at("self", "instant"), at("area", "duration", "movement", ""), at("target", "instant", "teleport"), at("target", "duration", "capability")].map(facts), [["rowAndLine", true], ["rowAndLine", true], ["rowAndLine", false], ["rowAndLine", false], ["line", false], ["line", false], ["rowAndLine", true], ["rowAndLine", true]]);
+  assert.deepEqual([at("target", "duration"), at("target", "instant"), at("recipient", "instant"), at("recipient", "duration"), at("self", "instant"), at("area", "duration", "movement", ""), at("target", "instant", "teleport"), at("target", "duration", "capability"), at("target", "duration", "detect")].map(facts), [["rowAndLine", true], ["rowAndLine", true], ["rowAndLine", false], ["rowAndLine", false], ["line", false], ["line", false], ["rowAndLine", true], ["rowAndLine", true], ["rowAndLine", true]]);
 });
 
 t("a condition row opens only when it names a condition, and a slay and a destroy row open with no figure", () => {
@@ -566,6 +566,7 @@ t("the card names the weapon before a destroy entry is applied, what it destroye
 
 t("the card tells what a lifting row lifted and left, with the reasons, and a slay's hit points and death; a GM may Undo each", () => {
   const lift = castCardView(cardFor([LIFT], { t1_calm: { state: "applied", saved: null, lifted: [{ _id: "e1", name: "Plain dread" }], listed: [{ status: "dread", name: "Twin", reason: "twoStatus" }], recordIds: [] } }), { isGM: true, canPress: true, ownsTarget: () => true }, loc);
+  assert.match(lift.sections[0].title, /\(dread, daze\)$/u, "the row names what it lifts");
   const line = rowOf(lift);
   assert.match(line.detail, /detail\.lifted\|\{"names":"Plain dread"\}/);
   assert.match(line.detail, /detail\.listed\|\{"names":"Twin \(detail\.reason\.twoStatus\)"\}/);
@@ -582,9 +583,10 @@ t("the card tells what a lifting row lifted and left, with the reasons, and a sl
 
 await ta("a Player whose press the relay refuses as badItem is told the weapon changed and that the Judge applies it; any other refusal keeps the pending notice", async () => {
   assert.deepEqual(["badItem", "noGm", "badAmount", undefined].map(applyNotice), ["badItem", "noGm", "pendingApply", "pendingApply"]);
-  const { readFileSync } = await import("node:fs");
-  const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
-  for (const key of ["notice.badItem", "line.unheldWeapons", "row.conditionRemove", "row.slay", "row.destroyItem", "tip.slayHp", "tip.undoLifted", "tip.undoDestroyed", "detail.weapon", "detail.destroyed", "detail.weaponKept", "detail.noWeapon", "detail.lifted", "detail.listed", "detail.nothingToLift", "detail.slain", "detail.reason.twoStatus", "detail.reason.managed", "detail.reason.held", "detail.why.badItem", "detail.why.overCount", "detail.why.failed"]) assert.ok(lang[`ACKS-MAGIC.cast.${key}`], key);
+  for (const key of ["notice.badItem", "line.unheldWeapons", "row.temporary", "tip.slayHp", "tip.undoLifted", "tip.undoDestroyed", "detail.weapon", "detail.destroyed", "detail.weaponKept", "detail.noWeapon", "detail.lifted", "detail.listed", "detail.nothingToLift", "detail.slain", "detail.reason.twoStatus", "detail.reason.managed", "detail.reason.held", "detail.why.badItem", "detail.why.overCount", "detail.why.failed"]) assert.ok(ENGLISH.get(`ACKS-MAGIC.cast.${key}`), key);
+  // Every kind of row a card gives a section of its own has its heading.
+  const headed = Object.keys(EFFECT_TYPES).filter((type) => isModRow({ type }) || ROLLED_KINDS.includes(type) || (kindOf(type) && type !== "summon"));
+  assert.deepEqual(headed.filter((type) => !ENGLISH.get(`ACKS-MAGIC.cast.row.${type}`)), [], "row kinds with no heading");
 });
 
 /* ------------------------------------------------------------------ */

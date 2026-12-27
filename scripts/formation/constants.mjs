@@ -20,6 +20,8 @@ export const FLAG_FORMATION_ID = "formationId";
 
 /** The hook a turn's wandering table fires once drawn, on the client that drew it, with `{formation, results, distance, base}`. */
 export const ENCOUNTER_DRAWN = "acksExtras.encounterDrawn";
+/** Called where a party comes into a city from outside it, with `{formationId, name, sceneId}`. */
+export const CITY_REACHED = "acksExtras.cityReached";
 /** The dedicated party actor sub-type (`party-actor.mjs`). */
 export const PARTY_TYPE = `${MODULE_ID}.party`;
 /** Flag on member actors while the party is winded (marker Active Effect id). */
@@ -307,6 +309,9 @@ export const RATION_PATTERN = /\brations?\b/i;
  */
 export const WATER_PATTERN = /\b(?:water ?skins?|canteens?)\b/i;
 
+/** The whole name of a hand-made barrel with no word of what it holds: "Barrel (20 gallon)", never "Barrel of ale" or "Barrel stave". */
+export const BARREL_PATTERN = /^\s*(?:water )?barrels?\s*(?:\([^)]*\)\s*)?$/iu;
+
 /** Default image used for the party token / party actor. */
 export const DEFAULT_PARTY_IMAGE = "icons/environment/people/group.webp";
 
@@ -326,3 +331,6 @@ export const PARTY_CAMP_FLAG = "partyCamp";
 
 /** The language keys of the party's base. */
 export const BASE_PREFIX = "ACKS-FORMATION.base";
+
+/** The lang branch of a skirmish between platoons. */
+export const SKIRMISH_PREFIX = "ACKS-FORMATION.skirmish";

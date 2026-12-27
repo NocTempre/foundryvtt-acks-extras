@@ -212,11 +212,18 @@ function parentChain(id) {
   return out;
 }
 
-t("the fort's maps are city maps, its dungeon's levels are delved, and the region's pictures are journeyed", () => {
-  const travel = Object.fromEntries(Object.entries(cb.scenes).filter(([, row]) => row.kind === "kind.scene").map(([id, row]) => [id, row.scene.travel]));
+t("the fort's own map is a city's, its buildings are delved with their windows kept, its dungeon's levels are delved, and the region's pictures are journeyed", () => {
+  /** @typedef {{kind: string, scene: {travel?: string, walls?: object, windows?: boolean, travelWas?: string}}} Plan */
+  const plansOf = (/** @type {unknown} */ rows) => /** @type {Record<string, Plan>} */ (rows);
+  const plans = plansOf(cb.scenes);
+  const travel = Object.fromEntries(Object.entries(plans).filter(([, row]) => row.kind === "kind.scene").map(([id, row]) => [id, row.scene.travel]));
   const fort = fortMaps();
   assert.equal(fort.length, 16, "the overview, its thirteen building plans and two gridless drawings");
-  for (const map of fort) assert.equal(travel[map], "settlement", map);
+  for (const map of fort) assert.equal(travel[map], map === "ax1.fortMap" ? "settlement" : "delve", map);
+  for (const map of fort) {
+    const { walls, windows, travelWas } = plans[map].scene;
+    if (walls) assert.deepEqual([windows, travelWas], [true, "settlement"], map);
+  }
   assert.deepEqual(Object.fromEntries(Object.entries(travel).filter(([id]) => !fort.includes(id))),
     { "ax1.level1Map": "delve", "ax1.level2Map": "delve", "ax1.p76Map": "journey", "ax1.regionMap": "journey" });
 });

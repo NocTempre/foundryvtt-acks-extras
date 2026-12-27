@@ -41,7 +41,7 @@ import { worldPackOf } from "./cast-summon.mjs";
 import { isModRow } from "./cast-mods.mjs";
 import { isSpared } from "./cast-spared.mjs";
 import { instancesTip } from "./cast-instances.mjs";
-import { gateTip } from "./cast-gates.mjs";
+import { gateReason, gateTip } from "./cast-gates.mjs";
 import { kindOf } from "./cast-kinds.mjs";
 import { waitsThrow } from "./cast-throw.mjs";
 import { levelTip, abilityTips } from "./cast-ability-tips.mjs";
@@ -72,6 +72,7 @@ export const CARD_ACTIONS = Object.freeze({
   apply: "magicCastApply",
   applyTargets: "magicCastApplyTargets",
   throw: "magicCastThrow",
+  allow: "magicCastAllow",
   undo: "magicCastUndo",
   amount: AMOUNT_ACTION,
   ends: ENDS_ACTION,
@@ -279,7 +280,7 @@ function noteTip(card, loc) {
 
 /** The section title of a row: its kind and the types it carries. */
 function titleOf(row, loc) {
-  const types = (row.types ?? []).map(typeLabel).filter(Boolean);
+  const types = [...(row.types ?? []).map(typeLabel), ...(row.conditions ?? []).map(conditionLabel)].filter(Boolean);
   const kind = loc(`row.${row.healKind === "temporary" ? "temporary" : row.type}`);
   return types.length ? `${kind} (${types.join(", ")})` : kind;
 }
@@ -356,6 +357,46 @@ function failName(fail, loc) {
   const { condition, formula } = /** @type {{condition: string, formula?: {name: string, at: string} | null}} */ (fail);
   return [catalogueLabel(condition), formula ? loc(`failThrow.formula.${formula.at}`, { name: formula.name }) : ""].filter(Boolean).join(" · ");
 }
+
+/**
+ * The press a target the spell leaves out keeps, greyed: the one it would have had, which a Judge's right click lets in.
+ * @param {{targetKey: string, rowKey: string, name: string, thrown: boolean, isGM: boolean}} of
+ * @param {Words} loc
+ */
+const lockedAction = ({ targetKey, rowKey, name, thrown, isGM }, loc) => ({
+  action: CARD_ACTIONS.allow,
+  label: loc(thrown ? "button.throw" : "button.apply"),
+  icon: thrown ? "fa-solid fa-dice-d20" : "fa-solid fa-check",
+  data: { target: targetKey, row: rowKey },
+  locked: true,
+  ...(isGM ? { tooltip: loc("tip.allow", { name }) } : {}),
+});
+
+/**
+ * What the gates put on a target's line of a row: the reason beside the figures and the Judge's mark where a Judge
+ * let it in, the reason and the greyed press where the row leaves it out.
+ * @template {{detail?: string, given?: string, actions?: object[]}} T
+ * @param {T} line
+ * @param {{targetKey: string, rowKey: string, target: {name: string, allowed?: {key: string, parts: object[], rows?: string[]}}, entry: {state?: string, gate?: {key: string, parts: object[]}}|null|undefined, row: {delivery?: string}, seat: {isGM: boolean, canPress: boolean}}} of
+ * @param {Words} loc
+ * @returns {T} the line
+ */
+function gateLine(line, { targetKey, rowKey, target, entry, row, seat }, loc) {
+  const { allowed, name } = target;
+  if (allowed && (allowed.rows ?? [rowKey]).includes(rowKey)) {
+    line.given = loc("dialog.allowed");
+    line.detail = [gateReason(allowed, loc), line.detail].filter(Boolean).join(" · ");
+  }
+  if (entry?.state === "exempt") {
+    line.detail = gateReason(entry.gate, loc);
+    if (seat.canPress) line.actions = [lockedAction({ targetKey, rowKey, name, thrown: Boolean(row.delivery), isGM: seat.isGM }, loc)];
+  }
+  return line;
+}
+
+/** How a Judge lets in what the card greys, where it greys any. */
+const allowLines = (/** @type {{rows?: {actions?: {locked?: boolean}[]}[]}[]} */ sections, /** @type {{isGM: boolean}} */ seat, /** @type {Words} */ loc) =>
+  seat.isGM && sections.some(({ rows }) => rows?.some(({ actions: held }) => held?.some(({ locked }) => locked))) ? [loc("line.allow")] : [];
 
 /**
  * The buttons one entry offers this seat. A modifier entry's Undo says it takes the whole group off.
@@ -497,7 +538,7 @@ export function castCardView(card, seat, loc) {
       const maySave = seat.isGM === true || seat.ownsTarget?.(target) === true;
       // Undo reaches the target's owner, and an owner of the caster; the recur branch below clears `canPress`, so it is read here.
       const undoBy = seat.ownsTarget?.(target) === true ? "target" : seat.ownsCaster === true ? "apply" : null;
-      const line = isMod
+      const line = gateLine(isMod
         ? {
             name: target.name,
             total: done && !spared && row.total != null ? row.total : "—",
@@ -528,7 +569,7 @@ export function castCardView(card, seat, loc) {
               ? [...recurActions(entry, { targetKey, rowKey }, row, { maySave, mayRoll: canThrow }, loc), ...entryActions(entry, { targetKey, rowKey }, { canPress: false, canThrow: false, undoBy }, loc), ...amountActions({ row, state: entry?.state, data: { target: targetKey, row: rowKey }, may: canThrow && undoBy !== null && entry?.state === "applied" }, loc)]
               : [...entryActions(entry, { targetKey, rowKey }, { canPress: seat.canPress, canThrow, undoBy }, loc), ...amountActions({ row, state: entry?.state, data: { target: targetKey, row: rowKey }, may: canThrow }, loc), ...endsActions({ row, entry, data: { target: targetKey, row: rowKey }, may: canThrow }, loc)],
             changed: typedLine(entry, loc),
-          };
+          }, { targetKey, rowKey, target, entry, row, seat }, loc);
       if (resist?.noSave) {
         Object.assign(line, { targetText: loc("save.none"), targetTooltip: gateTip(resist.noSave, loc, { name: target.name, cite: card.cite }), detail: [loc("detail.noSave"), line.detail].filter(Boolean).join(" · ") });
       } else if (resist) {
@@ -578,6 +619,7 @@ export function castCardView(card, seat, loc) {
     noteTooltip: noteTip(card, loc),
     sections,
     bare: true,
+    lines: allowLines(sections, seat, loc),
     footnote: [...(card.recur ? [] : (card.changed ?? [])), ...summonedLines(card.summoned, seat, loc), ...(card.lines ?? [])].join(" · "),
     buttons,
     labels: { total: loc("col.applied"), target: loc("col.target"), result: loc("col.result"), actions: loc("col.actions") },
@@ -683,6 +725,9 @@ const opensCreature = (uuid) => creatureOpens(docOf(uuid), game.user, { packOf: 
 /** The handlers the card's buttons call, set by the cast engine; a card with none presses nothing. */
 let actions = {};
 
+/** The presses that hear a right click too: a pick's Roll is the one that names no target yet. */
+const BOARDS = [CARD_ACTIONS.recognise, CARD_ACTIONS.throw, CARD_ACTIONS.allow].map((action) => `[data-action='${action}']`).concat(`[data-action='${CARD_ACTIONS.roll}']:not([data-target])`).join(", ");
+
 /** Rebuild one rendered card for this seat and bind its buttons. */
 function onRender(message, html) {
   const card = cardOf(message);
@@ -694,8 +739,8 @@ function onRender(message, html) {
   body.innerHTML = renderRollCard(castCardView(card, seat, cardLoc));
   const press = (/** @type {{dataset: DOMStringMap}} */ button, /** @type {Event} */ event) => actions[button.dataset.action]?.(message, { target: button.dataset.target, row: button.dataset.row, event });
   bindCardButtons(body, {
-    [`[data-action='${CARD_ACTIONS.recognise}'], [data-action='${CARD_ACTIONS.throw}']`]: { run: press, board: true },
-    [`[data-action^='magicCast']:not([data-action='${CARD_ACTIONS.recognise}'], [data-action='${CARD_ACTIONS.throw}'])`]: press,
+    [`:is(${BOARDS})`]: { run: press, board: true },
+    [`[data-action^='magicCast']:not(${BOARDS})`]: press,
   }, { failed: "a cast card's button failed" });
 }
 

@@ -1,0 +1,22 @@
+{{!-- A trip under way: the grounds of its road, what each lets the caravan make in a day, and who else is on it (`apps/trip-pages.mjs`). --}}
+<section class="tab acks-extras-routes__page{{#if tab.active}} active{{/if}}" data-group="primary" data-tab="journey">
+  {{#if open}}
+  {{#if map}}{{> "modules/acks-extras/templates/markets/routes/map.hbs" map}}{{/if}}
+  <div class="acks-extras-routes__side acks-extras-routes__trip">
+    {{> "modules/acks-extras/templates/markets/routes/trip-head.hbs"}}
+    <div class="acks-extras-routes__day"><strong>{{day}}</strong><span>{{left}}</span>{{#if dayKinds}}<select data-figure="dayKind" aria-label="{{localize 'ACKS-FORMATION.dayKind.group'}}"{{#unless judge}} disabled{{/unless}}>{{#each dayKinds}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}</select>{{/if}}</div>
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.trip.way"}}</h3><span class="acks-extras-pages" data-cited="{{cite}}">{{cite}}</span></div>
+    <div class="acks-extras-routes__list">
+    <table class="acks-table acks-table--compact acks-extras-routes__grounds">
+      <thead><tr><th scope="col">{{localize "ACKS-MARKETS.trip.ground"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.trip.milesHead"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.trip.perDayShort"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.trip.daysHead"}}</th>{{#if judge}}<th scope="col" class="acks-nums" data-tooltip="ACKS-MARKETS.trip.throwsTip">{{localize "ACKS-MARKETS.trip.throwsHead"}}</th>{{/if}}</tr></thead>
+      <tbody>{{#each kinds}}<tr><td>{{#if water}}{{name}}{{else}}<span class="acks-extras-routes__ground"><span>{{> "modules/acks-extras/templates/markets/routes/pick.hbs" byHand=byGround name="kindGround" key=key judge=../judge options=grounds label=(localize "ACKS-MARKETS.trip.ground")}}</span><span>{{> "modules/acks-extras/templates/markets/routes/pick.hbs" byHand=byRoad name="kindRoad" key=key judge=../judge options=roads label=(localize "ACKS-MARKETS.trip.road")}}</span></span>{{/if}}</td><td class="acks-nums">{{> "modules/acks-extras/templates/markets/routes/trip-figure.hbs" figure=miles name="kindMiles" key=key judge=../judge label=(localize "ACKS-MARKETS.trip.milesHead")}}</td><td class="acks-nums">{{> "modules/acks-extras/templates/markets/routes/trip-figure.hbs" figure=perDay name="kindPace" key=key judge=../judge label=(localize "ACKS-MARKETS.trip.perDayHead")}}</td><td class="acks-nums">{{days}}</td>{{#if ../judge}}<td class="acks-nums">{{throws}}</td>{{/if}}</tr>{{/each}}</tbody>
+      <tfoot><tr><th scope="row">{{localize "ACKS-MARKETS.trip.allOfIt"}}</th><td class="acks-nums">{{total.miles}}</td><td></td><td class="acks-nums">{{total.days}}</td>{{#if judge}}<td class="acks-nums">{{total.throws}}</td>{{/if}}</tr></tfoot>
+    </table>
+    </div>
+    {{#if (or why.length passed)}}<div class="acks-extras-routes__line">{{#if passed}}<span class="acks-extras-frame__chip">{{passed}}</span>{{/if}}{{#each why}}<span class="acks-extras-frame__chip is-warn">{{this}}</span>{{/each}}</div>{{/if}}
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.trip.onRoad"}}</h3></div>
+    <ul class="acks-extras-routes__rows acks-extras-routes__list">{{#each others}}<li class="is-share{{#if on}} acks-extras-pick is-on{{/if}}"><span class="acks-extras-routes__people"><img src="{{img}}" alt=""></span><button type="button" class="acks-extras-bucket__open" data-action="pickCaravan" data-uuid="{{uuid}}">{{name}}</button><span class="is-quiet">{{line}}</span></li>{{/each}}</ul>
+  </div>
+  <footer class="form-footer"><button type="button" class="acks-btn acks-btn--secondary" data-action="moveCaravan"{{#if cannotMove}} disabled{{/if}}><i class="fa-solid fa-hand" inert></i> {{localize "ACKS-MARKETS.trip.move"}}</button><button type="button" class="acks-btn acks-btn--roll" data-action="caravanDay" data-tooltip="ACKS-LIB.throwDialog.boardTip"{{#if cannot}} aria-disabled="true"{{/if}}><i class="fa-solid fa-dice" inert></i> {{go}}</button></footer>
+  {{/if}}
+</section>

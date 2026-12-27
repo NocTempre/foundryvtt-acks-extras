@@ -1,4 +1,4 @@
-/* global game, ui */
+/* global game, ui, Roll, ChatMessage */
 /**
  * The cast gate: a second claimant on the cast seam (`lib/patches/spell-use.mjs`),
  * registered after the cast window's, so it is offered only the casts that one
@@ -17,20 +17,32 @@
  * runs: nothing is spent and nothing is written. A Judge is warned and the cast
  * goes on. The cast itself stays core's (`spend()`: the count and the card); where
  * it ran and the list has a slot row, the list's used count rises by one, the same
- * write the cast window makes. No window or prompt opens, and where the world holds
+ * write the cast window makes. After the spend a caster's condition or a formula gone makes its failure throw as in the cast window, on a card of its own beside the system's. No window or prompt opens, and where the world holds
  * no slot maximum the capacity is unknown and nothing blocks.
  */
 import { MODULE_ID, SPELL_TYPE } from "./constants.mjs";
 import { listTraditions, spendsFromPool, spentBy } from "./cast-capacity.mjs";
 import { VERDICT, castVerdicts, listGate } from "./cast-plan.mjs";
 import { castGear } from "./cast-gear.mjs";
-import { castReading } from "./cast-spell.mjs";
+import { castReading, failThrowOf, goneOf } from "./cast-spell.mjs";
+import { postCastCard } from "./cast-card.mjs";
+import { CAST_MODES } from "./cast-rows.mjs";
+import { newCastId } from "./spell-effect.mjs";
 import { subjectOf } from "../lib/conditions.mjs";
 import { addSpellUseClaimant, refusesBoard, removeSpellUseClaimant } from "../lib/patches/spell-use.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The claimant's key on the cast seam. */
 export const CAST_GATE_KEY = `${MODULE_ID}.magic.castGate`;
+
+/** @typedef {{gone?: typeof goneOf, rollDie?: (formula: string) => Promise<{total: number}>, post: (card: object, rolls: Roll[], actor: Actor) => Promise<unknown>}} ThrowDeps */
+
+/** @type {ThrowDeps} What the failure throw of a spent cast reads and writes. */
+const throwDeps = {
+  gone: goneOf,
+  rollDie: (formula) => /** @type {Promise<{total: number}>} */ (/** @type {unknown} */ (new Roll(formula).evaluate())),
+  post: (card, rolls, actor) => postCastCard(card, { rolls, mode: game.settings.get("core", "messageMode"), speaker: ChatMessage.getSpeaker({ actor }) }),
+};
 
 /**
  * The world readers a gate run uses, as the live world gives them; a test
@@ -43,6 +55,7 @@ const liveDeps = () => ({
   isGM: () => game.user.isGM,
   gear: castGear,
   notifyText: notifyGuidance,
+  ...throwDeps,
   notify: (level, key) => notifyGuidance(level, game.i18n.localize(`ACKS-MAGIC.cast.notice.${key}`)),
 });
 
@@ -63,12 +76,12 @@ export function castGateClaims(item, classFor) {
  * spell book only, or with no slot left (`spend` is never called and nothing is
  * written), warns a Judge and goes
  * on, calls `spend()` and raises the list's used count where the cast spends from
- * a list's slots.
+ * a list's slots, then makes the failure throw the cast owes.
  *
  * @param {Item} item
  * @param {{tradition?: string, event?: Event}} [options]  the cast's options from the seam; `tradition` is the key of the list the cast was pressed under
  * @param {() => Promise<boolean>} spend  the seam's once-only door to the system's cast
- * @param {{classFor: (actor: object) => object|null, pools: (actor: object) => object[]|Promise<object[]>, adjustPool: (actor: object, tradition: string, slotKey: string, amount: number) => Promise<void>, isGM: () => boolean, notify: (level: string, key: string) => void, notifyText?: (level: string, text: string) => void, gear?: typeof castGear}} [deps]  the world readers, `blocked.<key>` and `verdict.<key>` being the cast notices' keys
+ * @param {{classFor: (actor: object) => object|null, pools: (actor: object) => object[]|Promise<object[]>, adjustPool: (actor: object, tradition: string, slotKey: string, amount: number) => Promise<void>, isGM: () => boolean, notify: (level: string, key: string) => void, notifyText?: (level: string, text: string) => void, gear?: typeof castGear} & Partial<ThrowDeps>} [deps]  the world readers, `blocked.<key>` and `verdict.<key>` being the cast notices' keys
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
 export async function castGateRun(item, options, spend, deps = liveDeps()) {
@@ -91,7 +104,23 @@ export async function castGateRun(item, options, spend, deps = liveDeps()) {
   if (gear) deps.notifyText?.("warn", gear.notice);
   const spent = await spend();
   if (spent === true && spendsFromPool(capacity)) await deps.adjustPool(actor, capacity.tradition, capacity.slotKey, spentBy(capacity));
-  return spent === true ? { ok: true } : { ok: false, reason: "notSpent" };
+  if (spent !== true) return { ok: false, reason: "notSpent" };
+  await postFailThrow(item, standing?.tradition ?? null, deps);
+  return { ok: true };
+}
+
+/**
+ * Make the failure throw a spent cast owes, if any, and post it on a cast card with no rows.
+ * @param {Item & {parent: Actor}} item
+ * @param {import("./spell-known-live.mjs").CastingList | null} tradition
+ * @param {ThrowDeps} deps
+ */
+async function postFailThrow(item, tradition, deps) {
+  const actor = item.parent;
+  const made = await failThrowOf(item, actor, { statuses: actor.statuses, tradition, rollDie: deps.rollDie, formula: await deps.gone?.(item, tradition, null) });
+  if (!made) return;
+  const card = { castId: newCastId(), spellUuid: item.uuid, spellName: item.name, casterUuid: actor.uuid, casterName: actor.name, mode: CAST_MODES.normal, order: [], rows: {}, targets: {}, entries: {}, castFail: made.record };
+  await deps.post(card, made.roll ? [made.roll] : [], actor);
 }
 
 /**

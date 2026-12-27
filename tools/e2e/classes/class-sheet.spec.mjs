@@ -13,7 +13,7 @@
  * alone. Classes and characters are the test's and are swept at its end; the
  * priced class is read from the world's import and never written.
  */
-import { test, expect, live, label, indexRows, opens, tab, shut, sidebarTab, stored, playerIds, tagOf, blocked, OWNER, pickFrom, editing } from "../fixtures.mjs";
+import { test, expect, live, label, indexRows, opens, play, tab, shut, sidebarTab, stored, playerIds, tagOf, blocked, OWNER, pickFrom, editing } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -78,6 +78,8 @@ async function openFromPack(judge, found) {
 const xpCells = (sheet) => sheet.locator('input[name^="system.levels."][name$=".xp"]');
 /** The head line of the Class tab: the class's name or "No class", and the level. */
 const head = (name) => `${name} · ${C("level", { n: 1 })}`;
+/** The same of a class in the world that names no race, which is a human's (RR ch. 2). */
+const humanHead = (name) => head(`${name} · ${label("ACKS-CHARACTER.aging.raceName.human")}`);
 const field = (sheet, name) => sheet.locator(`[name="${name}"]`);
 
 /** Type `value` into a field of a sheet that submits on change. */
@@ -170,10 +172,13 @@ test("each chassis select names the class that publishes the chassis, and takes 
 });
 
 test("a class priced from its build names the build on every experience cell, and its notices follow what the import read @corpus", sheetSuite, async ({ judge }) => {
-  const rows = await indexRows(judge, CLASS, ["system.levels", "system.awards", "flags.acks-extras.xpBuild"]);
-  const found = rows.find((r) => r.pack && r.at["flags.acks-extras.xpBuild"]);
-  if (!found) blocked("needs import: a class priced from its build");
-  const build = found.at["flags.acks-extras.xpBuild"];
+  const rows = await indexRows(judge, CLASS, ["system.levels", "system.awards", "system.race", "system.builder.race.value"]);
+  const races = await indexRows(judge, "acks-extras.race", ["system.key", "system.values"]);
+  const race = races.find((r) => r.pack && r.at["system.key"] === "catgirl");
+  const found = rows.find((r) => r.pack && r.at["system.race"] === "def.race.catgirl");
+  if (!race || !found) blocked("needs import: a class priced from its build, and its race");
+  const rungs = /** @type {{value: number, xpCost: number}[]} */ (race.at["system.values"]);
+  const cost = rungs.find((rung) => rung.value === found.at["system.builder.race.value"])?.xpCost;
   const levels = found.at["system.levels"] ?? [];
   const sheet = await openFromPack(judge, found);
   await tab(sheet, "progression");
@@ -181,14 +186,14 @@ test("a class priced from its build names the build on every experience cell, an
   // Every cell carries the one tooltip, and it names the figures the build used: the price at 2nd level and the race's cost.
   await expect(xpCells(sheet)).toHaveCount(levels.length);
   const cells = await xpCells(sheet).all();
+  await expect(cells[0], "the words land with the builder's tables").toHaveAttribute("data-tooltip-text", /\S/u);
   const tip = await cells[0].getAttribute("data-tooltip-text");
-  expect(tip).toMatch(/\S/u);
   for (const cell of cells) expect(await cell.getAttribute("data-tooltip-text")).toBe(tip);
-  expect(levels.find((r) => r.level === 2)?.xp, "the priced figure stands at 2nd level").toBe(build.base);
-  expect(tip).toContain(String(build.base));
-  expect(tip).toContain(String(build.raceCost));
+  const base = levels.find((r) => r.level === 2)?.xp;
+  expect(tip).toContain(`2nd level: ${base} XP`);
+  expect(tip).toContain(`at ${cost} XP`);
   await cells[0].hover();
-  await expect(judge.getByRole("tooltip")).toContainText(String(build.base));
+  await expect(judge.getByRole("tooltip")).toContainText(String(base));
 
   // The experience notice shows exactly where a level past the first has no figure.
   const unread = levels.some((r) => r.level > 1 && r.xp == null);
@@ -289,7 +294,7 @@ test("a class reaches a character through the picker's Apply alone, by its uuid 
   await stored(judge, actor.uuid, `${FLAG}.uuid`).toBe(first.uuid);
   await stored(judge, actor.uuid, `${FLAG}.key`).toBe(key);
   const link = sheet.locator('[data-action="classOpen"]');
-  await expect(link).toContainText(head(first.name));
+  await expect(link).toContainText(humanHead(first.name));
   await expect(sheet.getByText(C("boundNote"))).toBeVisible();
   await expect(sheet.getByText(C("unboundNote"))).toHaveCount(0);
   const opened = await opens(link);
@@ -324,7 +329,7 @@ test("a class found only by the typed name is not bound and still shows its name
   const blank = await ledger.create("Actor", { name: `Blank ${tag}`, type: "character", system: { details: { class: "", level: 1 } } });
 
   const found = await classTab(judge, typed);
-  await expect(found.getByText(head(cls.name), { exact: true })).toBeVisible();
+  await expect(found.getByText(humanHead(cls.name), { exact: true })).toBeVisible();
   await editing(found);
   await expect(found.getByText(C("unboundNote"))).toBeVisible();
   await expect(found.locator('[data-action="classOpen"]')).toHaveCount(0);
@@ -370,4 +375,23 @@ test("the Class tab's Choose class control and its fields are live for the chara
   await expect(judged.locator(pick)).toBeVisible();
   await editing(judged);
   await expect(field(judged, "system.details.class")).toBeEnabled();
+});
+
+test("a race picked from a list that stood open while the class window was drawn again is kept", { annotation: { type: "replaces", description: "hand clone of a class whose languages come from a race" } }, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const race = await ledger.create("Item", { name: `Open list folk ${tag}`, type: "acks-extras.race", system: { key: `folk${tag.toLowerCase()}` } });
+  const cls = await ledger.create("Item", classOf(tag));
+  const sheet = await openFrom(judge, "items", cls);
+  await tab(sheet, "languages");
+  const path = "flags.acks-extras.tongues.race";
+  const socket = sheet.locator('[data-tab="languages"] [data-bucket="pick"]');
+  const list = await opens(socket.locator('[data-action="socketList"]'));
+  const choice = list.locator(`input[name="choice"][value="${race.uuid}"]`);
+  await choice.check();
+  // Another change to the class draws the window again behind the open list.
+  await play.put(judge, cls.uuid, { "system.languages.count": 3 });
+  await expect(field(sheet, "system.languages.count")).toHaveValue("3");
+  await list.locator('[data-action="ok"]').click();
+  await stored(judge, cls.uuid, path).toBe(`folk${tag.toLowerCase()}`);
+  await expect(socket).toContainText(race.name);
 });

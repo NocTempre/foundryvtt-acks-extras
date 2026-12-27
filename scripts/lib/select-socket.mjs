@@ -8,9 +8,12 @@
  * so: an option is one by a uuid or a world actor's id as its value, or by `data-uuid`
  * beside a value of its own. `data-socket-pick` draws one that may open with no document to
  * offer. An option with no value is the empty socket, and its words are the hint.
+ * A button that adds what a select holds names its `data-pick` in `data-needs-pick`, and is grey while the socket is empty.
  */
 import { drawSocket, socketView } from "./document-socket.mjs";
 import { BUCKET_LANG_PREFIX } from "./bucket.mjs";
+import { notifyGuidance } from "./notify.mjs";
+import { focusIsLost, PRESS_FOCUS_TTL_MS } from "./press-focus.mjs";
 import { elementOf, makeLoc } from "./util.mjs";
 import { isModuleWindow } from "./window-resize.mjs";
 
@@ -22,8 +25,12 @@ const NO_WORDS = /^[\s—–-]*$/u;
 
 /** @type {WeakMap<HTMLSelectElement, HTMLElement>} each drawn select's socket */
 const places = new WeakMap();
+/** @type {WeakMap<HTMLSelectElement, ParentNode>} the window each drawn select was drawn in */
+const homes = new WeakMap();
 /** @type {WeakSet<Element>} the windows whose later changes are followed */
 const followed = new WeakSet();
+/** @type {{home: ParentNode, tag: string, nth: number, at: number} | null} the select whose socket last took a pick with the keyboard in it */
+let picked = null;
 
 /**
  * The document an option stands for, or else its bare value.
@@ -65,14 +72,92 @@ function legendOf(select) {
 }
 
 /**
- * Take the option a socket was given, as a press on the drop down would.
+ * What tells a select from the others of its window: its own tag, without what drawing or locking it changes.
  * @param {HTMLSelectElement} select
- * @param {HTMLOptionElement | undefined} option
+ * @returns {string}
  */
-function choose(select, option) {
-  if (!option || option.selected) return;
+function tagOf(select) {
+  const bare = /** @type {HTMLSelectElement} */ (select.cloneNode(false));
+  for (const name of ["style", "disabled", "hidden"]) bare.removeAttribute(name);
+  return bare.outerHTML;
+}
+
+/**
+ * The selects of a window that share one tag.
+ * @param {ParentNode} home
+ * @param {string} tag
+ * @returns {HTMLSelectElement[]}
+ */
+const tagged = (home, tag) => [...home.querySelectorAll("select")].filter((one) => tagOf(one) === tag);
+
+/**
+ * The select that stands in a window now for one it drew earlier, since a window may be drawn again while a socket's list is open; undefined where none, or more than one, answers.
+ * @param {HTMLSelectElement} select
+ * @returns {HTMLSelectElement | undefined}
+ */
+function standing(select) {
+  const home = homes.get(select);
+  if (!home || home.contains(select)) return select;
+  const same = tagged(home, tagOf(select));
+  return same.length === 1 ? same[0] : undefined;
+}
+
+/**
+ * Remember the socket a pick was made in, when it holds the keyboard: the pick may draw its window again.
+ * @param {HTMLSelectElement} select
+ */
+function rememberPick(select) {
+  const home = homes.get(select);
+  if (!home || !places.get(select)?.contains(select.ownerDocument.activeElement)) return;
+  const tag = tagOf(select);
+  picked = { home, tag, nth: tagged(home, tag).indexOf(select), at: Date.now() };
+}
+
+/**
+ * Give the keyboard back to the socket a pick was made in, once it stands drawn in its window's new page.
+ * A socket is drawn after its window's render is over, so the window's own `PressFocus` finds no button yet.
+ * @param {HTMLSelectElement} select
+ * @param {HTMLElement} place
+ */
+function returnFocus(select, place) {
+  if (!picked || homes.get(select) !== picked.home || tagOf(select) !== picked.tag || tagged(picked.home, picked.tag)[picked.nth] !== select) return;
+  const doc = select.ownerDocument;
+  if (place.contains(doc.activeElement)) return;
+  if (Date.now() - picked.at > PRESS_FOCUS_TTL_MS || !focusIsLost(doc)) picked = null;
+  else place.querySelector("button")?.focus({ preventScroll: true });
+}
+
+/**
+ * Take the option a socket was given, as a press on the drop down would.
+ * @param {HTMLSelectElement} drawn
+ * @param {HTMLOptionElement | undefined} given
+ */
+function choose(drawn, given) {
+  if (!given) return;
+  const select = standing(drawn);
+  const option = select === drawn ? given : [...select?.options ?? []].find((one) => one.value === given.value && !one.disabled);
+  if (!select || !option) {
+    notifyGuidance("warn", loc("notOffered"));
+    return;
+  }
+  if (option.selected) return;
+  rememberPick(select);
   option.selected = true;
   for (const type of ["input", "change"]) select.dispatchEvent(new Event(type, { bubbles: true }));
+}
+
+/**
+ * Grey the button that adds what a select holds, with the reason, while it holds nothing.
+ * @param {HTMLSelectElement} select
+ */
+function holdAdding(select) {
+  const { pick } = select.dataset;
+  if (!pick) return;
+  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ ((select.closest(".application") ?? select.ownerDocument).querySelectorAll(`button[data-needs-pick="${CSS.escape(pick)}"]`))) {
+    button.disabled = select.disabled || !select.value;
+    if (button.disabled) button.dataset["tooltipText"] = loc([...select.options].some((option) => option.value) ? "pickFirst" : "noneFit");
+    else delete button.dataset["tooltipText"];
+  }
 }
 
 /**
@@ -83,6 +168,7 @@ function choose(select, option) {
 async function draw(select) {
   const place = places.get(select);
   if (!place) return;
+  holdAdding(select);
   const options = [...select.options];
   const blank = options.find((option) => !option.value);
   const offered = options.filter((option) => option.value && !option.disabled);
@@ -101,17 +187,20 @@ async function draw(select) {
       choose(select, uuid ? (doc?.uuid ? documentOf({ ...doc, uuid }) : undefined) ?? offered.find((option) => keyOf(option) === uuid) : blank);
     },
   }, { editable: !select.disabled });
+  returnFocus(select, place);
 }
 
 /**
  * Put a socket in one select's place.
  * @param {HTMLSelectElement} select
+ * @param {ParentNode} root the window it stands in
  */
-function dress(select) {
+function dress(select, root) {
   const place = select.ownerDocument.createElement("div");
   place.className = "acks-extras-pick-socket";
   for (const { name, value } of select.attributes) if (name.startsWith("data-tooltip")) place.setAttribute(name, value);
   places.set(select, place);
+  homes.set(select, root);
   select.style.display = "none";
   select.after(place);
   const redraw = () => {
@@ -129,7 +218,7 @@ function dress(select) {
  */
 function dressSelects(root) {
   for (const select of root.querySelectorAll("select")) {
-    if (!places.has(select) && !select.multiple && picksDocuments(select)) dress(select);
+    if (!places.has(select) && !select.multiple && picksDocuments(select)) dress(select, root);
   }
 }
 

@@ -1,0 +1,31 @@
+{{!-- A page of a style's values in two columns: a meaning, its parts, and for each part a control for each paper with an arrow back to the shipped value. --}}
+<section class="tab{{#if tab.active}} active{{/if}} acks-extras-style__page" data-group="primary" data-tab="{{tab.id}}">
+  {{#each columns as |rows|}}
+  <table class="acks-table acks-table--compact">
+    <thead><tr><th scope="col">{{localize "ACKS-LIB.styleWindow.meaning"}}</th><th scope="col">{{localize "ACKS-LIB.styleWindow.partOf"}}</th>{{#if ../papers}}<th scope="col">{{localize "ACKS-LIB.styleWindow.paper.light"}}</th><th scope="col">{{localize "ACKS-LIB.styleWindow.paper.dark"}}</th>{{else}}<th scope="col">{{../value}}</th>{{/if}}</tr></thead>
+    <tbody>
+      {{#each rows as |row|}}
+      {{#each row.lines as |line|}}
+      <tr>
+        {{#if @first}}<th scope="rowgroup" rowspan="{{row.lines.length}}">{{row.name}}</th>{{/if}}
+        <td>{{line.part}}</td>
+        {{#each line.values as |value|}}
+        <td>
+          <span class="acks-extras-style__value">
+            {{#if value.choices}}
+            <select data-value="{{value.key}}" aria-label="{{value.aria}}">{{#each value.choices as |choice|}}<option value="{{choice.id}}"{{#if choice.selected}} selected{{/if}}>{{choice.label}}</option>{{/each}}</select>
+            {{else}}
+            {{#if value.icon}}<i class="fa-solid {{value.icon}}" inert></i>{{/if}}
+            <input type="{{value.type}}" data-value="{{value.key}}" value="{{value.value}}" aria-label="{{value.aria}}"{{#if value.range}} min="{{value.range.least}}" max="{{value.range.most}}"{{/if}}>
+            {{/if}}
+            <button type="button" class="acks-extras-ctl" data-action="putBack" data-value="{{value.key}}" aria-label="{{value.back}}" data-tooltip=""{{#unless value.changed}} disabled{{/unless}}><i class="fa-solid fa-rotate-left" inert></i></button>
+          </span>
+        </td>
+        {{/each}}
+      </tr>
+      {{/each}}
+      {{/each}}
+    </tbody>
+  </table>
+  {{/each}}
+</section>

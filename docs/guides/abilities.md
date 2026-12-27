@@ -6,14 +6,17 @@ matching proficiency pills.
 
 ## The sheet
 
-Beyond core's fields, an **ability** item's sheet carries two tabs:
+An **ability** item's sheet opens on its **Description**, with the system's own
+fields, and carries four more tabs:
 
-- **Mechanics** — *Classification* (category, general or class, times taken and
-  the **Selections** a proficiency of this category can take), *Imported
-  mechanics*, what the ability does as read from your book, and below it the
+- **Rolls** — every throw the ability makes.
+- **Mechanics** — what the ability does as read from your book, and below it the
   system's own Active Effects, folded in rather than kept in a separate tab.
   See *What the imported modifiers do* below.
-- **Rolls** — every throw the ability makes.
+- **Classification** — category, general or class, times taken and the
+  **Selections** a proficiency of this category can take.
+- **Links and record** — what it provides to other entries, and where its own
+  entry stands.
 
 ## What the imported modifiers do
 
@@ -55,7 +58,7 @@ An Active Effect of your own that writes the same field makes the imported row
 stand aside, so the bonus is never counted twice. Monsters' abilities are not
 applied.
 
-**Armour Training** raises the armour rungs on the character's Stats tab by its
+**Armour Training** raises the armour rungs on the character's Training tab by its
 row's step for each rank. One with no imported step shows no figure and adds
 nothing until it has a Modifies row with Domain *Armor*.
 
@@ -64,8 +67,8 @@ nothing until it has a Modifies row with Domain *Armor*.
 On a GM seat, on the ability's sheet:
 
 1. Open the **Mechanics** tab. Press **Add a row**. Pick **Modifier** under **Kind**.
-2. Type `initiative` under **Target**. Type `1` under **Value**. Press **Close Window**.
-3. Press **Edit this row** on **Initiative**. Type `2` under **Value**. Press **Close Window**.
+2. Type `initiative` under **Target**. Open the **Amount** tab. Type `1` under **Value**. Press **Close Window**.
+3. Press **Edit this row** on **Initiative**. Open the **Amount** tab. Type `2` under **Value**. Press **Close Window**.
 
 Edits save as you make them. A repair of the ability from your book reads every
 row again, so a row you changed returns to what the page prints
@@ -99,17 +102,17 @@ and adopts one with no import id by its name.
 
 ### Add a proficiency by hand
 
-On the character's sheet:
+On the sheet of a character with no class yet:
 
-1. Open the **Class → Abilities** tab. Press **Edit**. Press **General proficiency**.
-2. Press **Blank**. You see **New general proficiency**.
+1. Open the **Class → Abilities** tab. Press **Edit**. Press **Class proficiency**. You see **New class proficiency**.
 
    ![](../releases/v3.3.0/classes-category-tabs.png)
 
-   *A general proficiency just added, open on its own sheet.*
+   *A proficiency just added, open on its own sheet.*
 
-Where the world has imported proficiencies, the window offers the general list, or
-the class's own from **Class proficiency**, beside *Blank*.
+Where the world has imported proficiencies, a window comes first: **General
+proficiency** offers the general list, **Class proficiency** the class's own, and
+**Blank** in either makes an empty one.
 
 ## Multiple rolls
 
@@ -229,12 +232,12 @@ positive modifier typed on the board makes it harder.
 Some proficiencies are not finished until you say WHICH: a weapon group, a
 fighting style, a manoeuvre, a discipline. On the ability's sheet:
 
-1. Open the **Mechanics** tab. Pick **Weapon Proficiency** under **Category**. Tick **Axes**.
+1. Open the **Classification** tab. Pick **Weapon Proficiency** under **Category**. Tick **Axes**.
 2. Type `Axes, Sword` under **Other selections**.
 
    ![](../releases/v3.9.0/combat-trickery.png)
 
-   *The Mechanics tab: the category, and the selections a grant reads.*
+   *The category, and the selections a grant reads.*
 
 The ability's name follows the pick, and the matching proficiency pill lights.
 

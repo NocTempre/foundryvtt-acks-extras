@@ -12,23 +12,33 @@ import * as fixtures from "../fixtures.mjs";
 
 const { test } = /** @type {{ test: import("@playwright/test").TestType<{ judge: Page, ledger: Ledger }, object> }} */ (/** @type {unknown} */ (fixtures));
 const { openSheet, opens, label } = /** @type {{ openSheet: (page: Page, uuid: string) => Promise<Locator>, opens: (control: Locator) => Promise<Locator>, label: (key: string, data?: Record<string, unknown>) => string }} */ (/** @type {unknown} */ (fixtures));
-const { expect, live, tab, shut, stored, fillSocket, chooseClass, sidebarTab, tagOf } = fixtures;
+const { expect, live, tab, shut, stored, fillSocket, chooseClass, sidebarTab, tagOf, reach } = fixtures;
+const { recorded } = fixtures.casts;
 
 live(import.meta.url);
 
 test("a power with a spell in its socket casts it, spends its use, and warns of armor its holder isn't trained in", { annotation: { type: "replaces", description: "a hand walk of a power that casts a spell" } }, async ({ judge, ledger }) => {
   const tag = tagOf();
   const spell = await ledger.create("Item", { name: `Power spell ${tag}`, type: "spell", system: { lvl: 1 } });
-  const klass = await ledger.create("Item", { name: `Power class ${tag}`, type: "acks-extras.class", system: { training: { armour: "light" } } });
+  const klass = await ledger.create("Item", { name: `Power class ${tag}`, type: "acks-extras.class", system: { hitDie: "1d4", levels: [{ level: 1, xp: 0, title: "", hd: "1d4" }] } });
   const hero = await ledger.create("Actor", { name: `Power caster ${tag}`, type: "character", system: { details: { level: 1 } } });
-  const power = await ledger.create("Item", { name: `Power ${tag}`, type: "ability" }, { parent: hero.uuid });
+  // Armor stands in the way of a class's own powers, not of an ability of any other kind.
+  const power = await ledger.create("Item", recorded({ name: `Power ${tag}`, type: "ability" }, { extras: { category: "classPower" } }), { parent: hero.uuid });
   const suit = await ledger.create("Item", { name: `Power armor ${tag}`, type: "armor", system: { type: "heavy", equipped: true } }, { parent: hero.uuid });
+
+  // The class window keeps the training on an effect of the class.
+  const trade = await openSheet(judge, klass.uuid);
+  await tab(trade, "combat");
+  await trade.locator('select[name="training.armour"]').selectOption("light");
+  await stored(judge, klass.uuid, "effects.length").toBe(1);
+  await expect(trade.locator('select[name="training.armour"]')).toHaveValue("light");
+  await shut(trade);
 
   // The spell's one row, so its cast has a card.
   const words = await openSheet(judge, spell.uuid);
   await tab(words, "mechanics");
   const effect = await opens(words.locator('[data-action="effectAdd"]'));
-  await effect.locator('input[name="roll"]').fill("1");
+  await (await reach(effect, 'input[name="roll"]')).fill("1");
   await effect.locator('input[name="roll"]').blur();
   await stored(judge, spell.uuid, "flags.acks-extras.spell.effects").toMatchObject([{ type: "damage", roll: "1" }]);
   await shut(effect);
@@ -37,9 +47,9 @@ test("a power with a spell in its socket casts it, spends its use, and warns of 
   const sheet = await openSheet(judge, power.uuid);
   await tab(sheet, "mechanics");
   const editor = await opens(sheet.locator('[data-action="effectAdd"]'));
-  await editor.locator('select[name="type"]').selectOption("spellLike");
-  await fillSocket(editor.locator('[data-bucket="spell"]'), spell.uuid);
-  await editor.locator('select[name="frequency"]').selectOption("perDay");
+  await (await reach(editor, 'select[name="type"]')).selectOption("spellLike");
+  await fillSocket(await reach(editor, '[data-bucket="spell"]'), spell.uuid);
+  await (await reach(editor, 'select[name="frequency"]')).selectOption("perDay");
   await stored(judge, power.uuid, "flags.acks-extras.extras.effects").toMatchObject([{ type: "spellLike", spell: spell.name, spellRef: { uuid: spell.uuid }, frequency: "perDay" }]);
   await shut(editor);
   await shut(sheet);

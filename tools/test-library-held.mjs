@@ -13,7 +13,7 @@
  * answers in the server's order. Every name and id is this file's own invention.
  */
 import assert from "node:assert/strict";
-import { failed, passed, testAsync as ok } from "./suite.mjs";
+import { failed, holding, passed, testAsync as ok, warnedOf as quiet } from "./suite.mjs";
 
 process.on("unhandledRejection", (err) => {
   failed++;
@@ -48,26 +48,10 @@ const reset = () => {
   game.tables = [];
   game.packs = [];
 };
-const quiet = async (fn) => {
-  const saved = console.warn;
-  const warned = [];
-  console.warn = (...args) => warned.push(args);
-  try {
-    return { value: await fn(), warned };
-  } finally {
-    console.warn = saved;
-  }
-};
 /** Run `fn` with a clock the test moves. */
-const withClock = async (fn) => {
-  const real = Date.now;
+const withClock = (fn) => {
   let at = 1_000_000;
-  Date.now = () => at;
-  try {
-    return await fn({ advance: (ms) => (at += ms) });
-  } finally {
-    Date.now = real;
-  }
+  return holding(Date, { now: () => at }, () => fn({ advance: (ms) => (at += ms) }));
 };
 
 await ok("the Actor index declares the stamp, the template part and the types, once each", () => {
@@ -393,22 +377,21 @@ await ok("a redraw that throws is reported and the next one still runs", async (
 await ok("redrawOpen renders every rendered application whose document passes, and no other", () => {
   const rendered = [];
   const app = (id, document, isRendered = true) => ({ rendered: isRendered, document, render: () => rendered.push(id) });
-  globalThis.foundry = {
-    applications: {
-      instances: new Map([
-        ["a", app("actor sheet", { documentName: "Actor" })],
-        ["b", app("item sheet", { documentName: "Item" })],
-        ["c", app("closed actor sheet", { documentName: "Actor" }, false)],
-        ["d", { rendered: true, render: () => rendered.push("no document") }],
-      ]),
+  holding(globalThis, {
+    foundry: {
+      applications: {
+        instances: new Map([
+          ["a", app("actor sheet", { documentName: "Actor" })],
+          ["b", app("item sheet", { documentName: "Item" })],
+          ["c", app("closed actor sheet", { documentName: "Actor" }, false)],
+          ["d", { rendered: true, render: () => rendered.push("no document") }],
+        ]),
+      },
     },
-  };
-  try {
+  }, () => {
     lib.redrawOpen((doc) => doc.documentName === "Actor")();
     assert.deepEqual(rendered, ["actor sheet"]);
-  } finally {
-    delete globalThis.foundry;
-  }
+  });
 });
 
 await ok("redrawOpen with no Foundry applications registry does nothing", () => {

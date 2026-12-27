@@ -61,7 +61,7 @@ function storedSummon(v) {
  * table IS the stored shape: a declared field is added here and nowhere else, and
  * `answerStored` writes it into the pending record and `answerFromPending` reads
  * it back as the dialog's answer. `targets` are the token uuids the seat had
- * targeted at its answer, `allocation` the throw split by row key and token uuid,
+ * targeted at its answer, `allocation` the throw split by row key and token uuid, `allowed` the token uuids a Judge let in past the spell's gates,
  * `items` the weapon of each holder by token uuid, `amount` what the board added to the amount rolled, `invocationLevel` the whole
  * invocation level chosen (null where none was), `procedure` the answer of the
  * tradition's procedure (its field values, its band's controls and its `buckets`;
@@ -88,6 +88,7 @@ export const ANSWER_FIELDS = Object.freeze({
   amount: (v) => (typeof v === "string" ? v : null),
   targets: (v) => (Array.isArray(v) ? [...v] : []),
   allocation: (v) => v ?? {},
+  allowed: (v) => (Array.isArray(v) ? v.map(String) : []),
   summon: storedSummon,
 });
 
@@ -502,7 +503,11 @@ async function onTurnEnded(combat, combatantId, { round }) {
 /** A fight was deleted: every declaration made in it ends. */
 async function onDeleteCombat(combat) {
   if (!isPrimaryGM()) return;
-  const deps = liveDeclareDeps();
+  // Lib's own hook lifts `casting` at a fight's end: once every hook has begun, a marker it is lifting is left to it.
+  await Promise.resolve();
+  const live = liveDeclareDeps();
+  const lifted = (/** @type {Actor.Stored} */ actor, /** @type {string} */ id) => liftInFlight(actor, CASTING) && actor.effects.get(id)?.statuses.has(CASTING) === true;
+  const deps = { ...live, remove: (/** @type {Actor.Stored} */ actor, /** @type {string[]} */ ids) => live.remove(actor, ids.filter((id) => !lifted(actor, id))) };
   for (const combatant of combat.combatants) {
     const actor = combatant.actor;
     for (const record of staleDeclarations(deps.entries(actor).map((e) => e.record), { combatId: combat.id, round: Infinity })) {

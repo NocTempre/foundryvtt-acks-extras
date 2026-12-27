@@ -21,6 +21,7 @@ import { CONDITIONS, conditionSet } from "../lib/conditions.mjs";
 import { GROUP_FLAG } from "../lib/group-logic.mjs";
 import { riderOf, riderWaivers } from "../lib/mount.mjs";
 import { outOfFight } from "../lib/hp-logic.mjs";
+import * as services from "../lib/services.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
 
@@ -191,6 +192,8 @@ export function fightRungs(actor) {
   const rungs = { creatureHp: 0, outnumber: 0, groupLosses: 0 };
   const uuid = /** @type {{uuid?: string} | null | undefined} */ (actor)?.uuid;
   if (!uuid) return rungs;
+  const platoon = /** @type {{of: (actor: unknown) => {start: number, felled: number, standing: number, against: number} | null} | null} */ (services.get("skirmish-bodies"))?.of(actor);
+  if (platoon) return { ...rungs, groupLosses: lossRung(platoon.felled, platoon.start, "groupLost"), outnumber: outnumberRung(platoon.standing, platoon.against) };
   const fights = /** @type {Fight[]} */ ([game.combat, .../** @type {{contents: unknown[]}} */ (/** @type {unknown} */ (game.combats)).contents].filter(Boolean));
   const combat = fights.find((each) => fightersOf(each).some((fighter) => fighter.actor?.uuid === uuid));
   const group = combat && groupsOf(combat).find(({ fighters }) => fighters.some((fighter) => fighter.actor?.uuid === uuid));
@@ -200,9 +203,15 @@ export function fightRungs(actor) {
   if (!combat || !group || !own) return rungs;
   if (group.start > 1) rungs.groupLosses = lossRung(group.felled, group.start, "groupLost");
   const against = fightersOf(combat).filter((fighter) => fighter.token && (game.user.isGM || !fighter.hidden) && areEnemies(own, fighter.token) === true && !isOut(fighter)).length;
-  const twice = figure("outnumber2");
-  if (against > 0 && group.standing.length > against) rungs.outnumber = twice !== null && group.standing.length >= twice * against ? 2 : 1;
+  rungs.outnumber = outnumberRung(group.standing.length, against);
   return rungs;
+}
+
+/** How far one side outnumbers another: 0 not at all, 2 by the page's own multiple, 1 between. */
+function outnumberRung(/** @type {number} */ standing, /** @type {number} */ against) {
+  if (against <= 0 || standing <= against) return 0;
+  const twice = figure("outnumber2");
+  return twice !== null && standing >= twice * against ? 2 : 1;
 }
 
 /**

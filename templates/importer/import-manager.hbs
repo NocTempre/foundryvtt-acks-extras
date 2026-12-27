@@ -1,12 +1,16 @@
-{{!-- The import manager's body: one section per tab. The part root is the scroller. --}}
+{{!-- The import manager's body: one section per tab. On each page only the list with no natural end scrolls. --}}
 <div class="acks-extras-importer-manager-body">
   {{#unless ready}}
   <p class="acks-extras-importer-manager-warn">{{localize "ACKS-IMPORTER.manager.notReady"}}</p>
   {{/unless}}
 
-  <section class="tab {{tabs.books.cssClass}}" data-group="primary" data-tab="books">
+  <section class="tab acks-extras-page {{tabs.books.cssClass}}" data-group="primary" data-tab="books">
     {{!-- The panel is built and wired by the importer (booksPanel): its markup is escaped where it is written. --}}
     {{{booksHtml}}}
+  </section>
+
+  <section class="tab acks-extras-page {{tabs.files.cssClass}}" data-group="primary" data-tab="files">
+    <div class="acks-extras-importer-pair">
     {{#if rasters}}
     {{!-- The map files band: a row per source with its state and a line per copy, each its own drop target with its state, placement tag, On the server tag and, for a GM seat, its Add to server, pick and Placement… controls; the band's Scan the folder, the note and the result of the last pick follow. A file's name is shown in a result line, escaped, and never kept. --}}
     <div class="acks-extras-importer-books">
@@ -14,8 +18,9 @@
         <h4>{{localize "ACKS-IMPORTER.rasters.head"}}</h4>
         {{#if rasters.carriers}}<p class="notes" data-raster-carriers>{{rasters.carriers}}</p>{{/if}}
         {{#if rasters.canAdd}}<p class="notes" data-raster-note>{{localize "ACKS-IMPORTER.rasters.note"}}</p>{{/if}}
+        <ul class="acks-extras-importer-lines acks-extras-page__list" data-raster-lines>
         {{#each rasters.rows as |r|}}
-        <div class="acks-extras-importer-reconnect-row" data-raster-source="{{r.source}}">
+        <li class="acks-extras-importer-reconnect-row" data-raster-source="{{r.source}}">
           <div class="acks-extras-importer-reconnect-head">
             <strong data-tooltip-text="{{r.tip}}">{{r.label}}</strong>
             <span class="acks-tag {{r.chip}}" {{#if r.chipTip}}data-tooltip-text="{{r.chipTip}}"{{/if}}>{{r.state}}</span>
@@ -40,8 +45,9 @@
             </li>
             {{/each}}
           </ul>
-        </div>
+        </li>
         {{/each}}
+        </ul>
         {{#if rasters.canAdd}}
         <div class="acks-extras-importer-band-actions">
           <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="scanRasters" data-tooltip-text="{{rasters.scanTip}}" aria-label="{{localize 'ACKS-IMPORTER.rasters.scanLabel'}}" {{disabled busy}}>{{localize "ACKS-IMPORTER.ui.shelfScanGo"}}</button>
@@ -74,7 +80,9 @@
           <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="scanPosts" data-tooltip-text="{{posts.scanTip}}" aria-label="{{localize 'ACKS-IMPORTER.posts.scanLabel'}}" {{disabled busy}}>{{localize "ACKS-IMPORTER.ui.shelfScanGo"}}</button>
         </div>
         {{/if}}
+        <ul class="acks-extras-importer-lines acks-extras-page__list" data-posts-lines>
         {{#each posts.groups as |g|}}
+        <li>
         <div class="acks-extras-importer-reconnect-row" data-posts-source="{{g.source}}">
           <div class="acks-extras-importer-reconnect-head">
             <strong data-tooltip-text="{{g.tip}}">{{g.label}}</strong>
@@ -111,20 +119,23 @@
         </div>
         {{/each}}
         {{/each}}
+        </li>
         {{/each}}
+        </ul>
       </section>
     </div>
     {{/if}}
+    </div>
   </section>
 
   {{#if isGM}}
-  <section class="tab {{tabs.import.cssClass}}" data-group="primary" data-tab="import">
+  <section class="tab acks-extras-page {{tabs.import.cssClass}}" data-group="primary" data-tab="import">
     <p class="notes">{{localize "ACKS-IMPORTER.manager.importIntro"}}</p>
     <div class="acks-extras-importer-manager-bar acks-extras-importer-manager-form">
-      <button type="button" data-action="importAll" {{disabled busy}}><i class="fa-solid fa-download" aria-hidden="true"></i> {{localize "ACKS-IMPORTER.manager.importAll"}}</button>
+      <button type="button" class="acks-btn" data-action="importAll" {{disabled busy}}><i class="fa-solid fa-download" aria-hidden="true"></i> {{localize "ACKS-IMPORTER.manager.importAll"}}</button>
       <button type="button" data-action="repairAll" {{disabled busy}}><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> {{localize "ACKS-IMPORTER.manager.repairAll"}}</button>
     </div>
-    <ol class="acks-extras-importer-manager-steps">
+    <ol class="acks-extras-importer-manager-steps acks-extras-page__list">
       {{#each steps as |s|}}
       <li data-step-row="{{s.key}}">
         <div class="acks-extras-importer-manager-step">
@@ -138,7 +149,7 @@
     </ol>
   </section>
 
-  <section class="tab {{tabs.rebuild.cssClass}}" data-group="primary" data-tab="rebuild">
+  <section class="tab acks-extras-page {{tabs.rebuild.cssClass}}" data-group="primary" data-tab="rebuild">
     <p class="notes">{{localize "ACKS-IMPORTER.manager.rebuildIntro"}}</p>
     <div class="acks-extras-importer-manager-form" data-rebuild-form>
       <label>
@@ -156,10 +167,10 @@
     <p class="notes">{{localize "ACKS-IMPORTER.ui.reimportModeHint"}}</p>
   </section>
 
-  <section class="tab {{tabs.adventures.cssClass}}" data-group="primary" data-tab="adventures">
+  <section class="tab acks-extras-page {{tabs.adventures.cssClass}}" data-group="primary" data-tab="adventures">
     <p class="notes">{{localize "ACKS-IMPORTER.manager.adventuresIntro"}}</p>
     {{#if adventures.length}}
-    <ul class="acks-extras-importer-manager-adventures">
+    <ul class="acks-extras-importer-manager-adventures acks-extras-page__list">
       {{#each adventures as |a|}}
       <li>
         <div class="acks-extras-importer-manager-adventure-head">
@@ -216,7 +227,9 @@
   </section>
   {{/if}}
 
-  <section class="tab {{tabs.tools.cssClass}}" data-group="primary" data-tab="tools">
+  <section class="tab acks-extras-page {{tabs.tools.cssClass}}" data-group="primary" data-tab="tools">
+    <div class="acks-extras-columns">
+    <div class="acks-extras-page__column">
     <p class="notes">{{localize "ACKS-IMPORTER.manager.toolsIntro"}}</p>
     <div class="acks-extras-importer-manager-tools">
       {{#if isGM}}
@@ -230,6 +243,11 @@
       <button type="button" class="acks-extras-importer-manager-danger" data-action="removeAll" {{disabled busy}}>{{localize "ACKS-IMPORTER.manager.toolRemove"}}</button>
       {{/if}}
     </div>
+    <div class="acks-extras-importer-manager-bar">
+      <button type="button" data-action="refresh" {{disabled busy}}><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> {{localize "ACKS-IMPORTER.manager.refresh"}}</button>
+    </div>
+    </div>
+    <div class="acks-extras-page__column">
     {{#if tokenArt.length}}
     <p class="notes">{{localize "ACKS-IMPORTER.manager.tokenArt.intro"}}</p>
     <div class="acks-extras-importer-manager-tools">
@@ -262,8 +280,7 @@
       {{/if}}
     </section>
     {{/if}}
-    <div class="acks-extras-importer-manager-bar">
-      <button type="button" data-action="refresh" {{disabled busy}}><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> {{localize "ACKS-IMPORTER.manager.refresh"}}</button>
+    </div>
     </div>
   </section>
 </div>

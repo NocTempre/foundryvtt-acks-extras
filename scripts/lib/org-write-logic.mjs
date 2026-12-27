@@ -69,13 +69,13 @@ import { blankRow, copyRows, nodesOf, planAdd, subtreeKeys } from "./org-tree-lo
  * @property {TreeNode[]} [children]
  */
 
-/** @typedef {{top: TreeNode, prototypes?: Record<string, TreeProto>, gen?: UnitGen, treasure?: object | null, findings?: object[]}} RollTree  What the generating feature rolled. */
+/** @typedef {{top: TreeNode, state?: string, prototypes?: Record<string, TreeProto>, gen?: UnitGen, treasure?: object | null, findings?: object[]}} RollTree  What the generating feature rolled. */
 
 /** @typedef {{op: "prototype", ref: string, key: string, spec: TreeProto}} PrototypeOp */
 /** @typedef {{op: "createGroup", ref: string, name: string}} CreateGroupOp */
-/** @typedef {{op: "addStack", group: string, prototype: string | null, count: number, gen: UnitGen, fixedHp?: number, mount?: {prototype: string | null, perBody: number}, carry?: Record<string, unknown>, speakers?: unknown}} AddStackOp */
-/** @typedef {{op: "addLabelledStack", group: string, label: string, count: number, gen: UnitGen, fixedHp?: number}} AddLabelledStackOp */
-/** @typedef {{op: "makeActor", ref: string, spec: string | null, role: string | undefined, troop: string, trait: string, group?: string, fixedHp?: number, gear?: string[], mount?: {prototype: string | null}, speaksCommon?: boolean}} MakeActorOp */
+/** @typedef {{op: "addStack", group: string, prototype: string | null, count: number, gen: UnitGen, lair?: boolean, fixedHp?: number, mount?: {prototype: string | null, perBody: number}, carry?: Record<string, unknown>, speakers?: unknown}} AddStackOp */
+/** @typedef {{op: "addLabelledStack", group: string, label: string, count: number, gen: UnitGen, lair?: boolean, fixedHp?: number}} AddLabelledStackOp */
+/** @typedef {{op: "makeActor", ref: string, spec: string | null, role: string | undefined, troop: string, trait: string, group?: string, fixedHp?: number, gear?: string[], mount?: {prototype: string | null}, speaksCommon?: boolean, lair?: boolean}} MakeActorOp */
 /** @typedef {{op: "setOfficer", group: string, officer: string, moraleBonus: number | null, level?: number}} SetOfficerOp */
 /** @typedef {{op: "setStack", group: string, stack: string, count?: number, prototype?: string, thrown?: number[]}} SetStackOp */
 /** @typedef {OrgOp | PrototypeOp | CreateGroupOp | AddStackOp | AddLabelledStackOp | MakeActorOp | SetOfficerOp | SetStackOp} RollOp  One write of a plan. */
@@ -448,6 +448,7 @@ function makeOfficer(ctx, o, node, group) {
   if (o.gear?.length) made.gear = [...o.gear];
   if (o.mount) made.mount = { prototype: refOfProto(ctx, o.mount.proto) };
   if (o.speaksCommon != null) made.speaksCommon = o.speaksCommon;
+  if (ctx.tree.state === "lair") made.lair = true;
   ctx.ops.push(made);
 }
 
@@ -458,17 +459,18 @@ function makeOfficer(ctx, o, node, group) {
  * @param {string} group
  */
 function addStacks(ctx, node, group) {
+  const lair = ctx.tree.state === "lair" ? { lair: true } : {};
   for (const s of node.stacks ?? []) {
     const spec = ctx.tree.prototypes?.[s.proto];
     if (spec?.kind === "label") {
       const labelName = s.label || spec.label || "";
       /** @type {AddLabelledStackOp} */
-      const labelled = { op: "addLabelledStack", group, label: labelName, count: s.count, gen: { ...s.gen, rolled: s.count } };
+      const labelled = { op: "addLabelledStack", group, label: labelName, count: s.count, gen: { ...s.gen, rolled: s.count }, ...lair };
       if (s.fixedHp != null) labelled.fixedHp = s.fixedHp;
       ctx.ops.push(labelled);
     } else {
       /** @type {AddStackOp} */
-      const stack = { op: "addStack", group, prototype: refOfProto(ctx, s.proto), count: s.count, gen: { ...s.gen, rolled: s.count } };
+      const stack = { op: "addStack", group, prototype: refOfProto(ctx, s.proto), count: s.count, gen: { ...s.gen, rolled: s.count }, ...lair };
       if (s.fixedHp != null) stack.fixedHp = s.fixedHp;
       if (s.mount) stack.mount = { prototype: refOfProto(ctx, s.mount.proto), perBody: s.mount.perBody ?? 1 };
       if (s.carry) stack.carry = { ...s.carry };

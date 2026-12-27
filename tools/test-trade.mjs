@@ -11,6 +11,7 @@
  * Run: npm test
  */
 import fs from "node:fs";
+import { readableFields } from "./foundry-mock.mjs";
 import { holds as check, passed as pass, same } from "./suite.mjs";
 
 const rules = await import("../scripts/markets/rules/demand.mjs");
@@ -144,30 +145,12 @@ same("races are read off the catalogue, sorted and unique", racesOf([{ racial: {
 /* ------------------------- the schema ------------------------- */
 
 {
-  class Field {
-    constructor(options) {
-      this.options = options ?? {};
-    }
-  }
-  class SchemaField extends Field {
-    constructor(fields, options) {
-      super(options);
-      this.fields = fields;
-    }
-  }
-  class ArrayField extends Field {
-    constructor(element, options) {
-      super(options);
-      this.element = element;
-    }
-  }
-  globalThis.foundry = {
-    data: { fields: { StringField: Field, NumberField: Field, BooleanField: Field, SchemaField, ArrayField } },
-  };
+  const fieldsOf = readableFields();
+  globalThis.foundry = { data: { fields: fieldsOf } };
   const { goodsSchema } = await import("../scripts/markets/data/goods-schema.mjs");
   const { fields } = goodsSchema();
   for (const layer of ["demand", "demandOverrides", "demandShifts"]) {
-    check(`${layer} is a modifier per category`, fields[layer] instanceof ArrayField && ["category", "modifier"].every((k) => k in fields[layer].element.fields));
+    check(`${layer} is a modifier per category`, fields[layer] instanceof fieldsOf.ArrayField && ["category", "modifier"].every((k) => k in fields[layer].element.fields));
   }
   check("the reserved derived fields exist", ["demandDerivedTime", "demandInputsKey"].every((k) => k in fields));
   const profile = fields.dmProfile.fields;

@@ -13,7 +13,7 @@
     body sits inside a label. A row without one renders as it always has. --}}
 {{#*inline "acksExtrasBucketRowBody"}}
   <span class="acks-extras-bucket__art acks-extras-bucket__dim"{{#if glyphTip}} role="img" aria-label="{{glyphTip}}" data-tooltip=""{{/if}}>
-    {{#if glyph}}<i class="fa-solid {{glyph}}" inert></i>{{else}}<img src="{{img}}" alt="" inert>{{/if}}{{#if mark}}{{> "modules/acks-extras/templates/lib/spell-corners.hbs" mark}}{{/if}}
+    {{#if glyph.src}}{{> "modules/acks-extras/templates/lib/glyph.hbs" src=glyph.src}}{{else if glyph}}<i class="fa-solid {{glyph}}" inert></i>{{else}}<img src="{{img}}" alt="" inert>{{/if}}{{#if mark}}{{> "modules/acks-extras/templates/lib/spell-corners.hbs" mark}}{{/if}}
   </span>
   <span class="acks-extras-bucket__text">
     <span class="acks-extras-bucket__name acks-extras-bucket__dim"{{#if nameTip}} data-tooltip-text="{{nameTip}}"{{/if}}>{{#if openAction}}<button type="button" class="acks-extras-bucket__open" data-action="{{openAction}}" data-uuid="{{uuid}}">{{name}}</button>{{else}}{{name}}{{/if}}{{#if qtyText}} <span class="acks-nums"{{#if qtyTip}} data-tooltip-text="{{qtyTip}}"{{/if}}>{{qtyText}}</span>{{/if}}</span>

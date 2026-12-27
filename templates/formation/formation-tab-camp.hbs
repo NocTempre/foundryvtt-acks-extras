@@ -1,7 +1,7 @@
 {{!-- The Camp tab, on every seat, while a camp stands (a journey's or a city
-      stay's; `campTabStands`): the supplies, the party's two declarations, the
-      night's rows and who sleeps. Without a camp the part is not rendered at all,
-      and a journey has the Night tab in its place. A control a seat does not own
+      stay's; `campTabStands`): the supplies, the party's two declarations
+      and who sleeps. Without a camp the part is not rendered at all.
+      The night's rows are the Night tab's. A control a seat does not own
       reads as text. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.camp.active}} active{{/if}}" data-group="primary" data-tab="camp">
   {{#if formation}}
@@ -49,7 +49,6 @@
   </section>
 
   <section class="acks-extras-party-sheet__section" data-section="camp-night-rows">
-    {{> "modules/acks-extras/templates/formation/formation-camp-heads.hbs"}}
     {{> "modules/acks-extras/templates/formation/formation-camp-night.hbs"}}
   </section>
   {{/if}}

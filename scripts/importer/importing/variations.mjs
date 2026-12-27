@@ -17,6 +17,8 @@ import { TRAP_ITEM_TYPE } from "../../formation/constants.mjs";
 // model needs `foundry`. The bind writes the plain shape `spellFromStat` returns.
 import { SPELL_TYPE, FLAG_SPELL } from "../../magic/constants.mjs";
 import { REGISTER_ORIGIN } from "../../lib/magic-vocab.mjs";
+import { getPath } from "../../lib/dotted-path.mjs";
+import { rowsOf } from "../../lib/sheet-rows.mjs";
 import { parseStatBlock, parseDurationLine, spellFromStat, reversedNameFrom, coreFieldsFrom } from "../../magic/spell-logic.mjs";
 import {
   stampForEntry, cookbookEntry, bookOf, merchandiseEntries, SIXTHS_PER_STONE, variationEntries, trapEntries,
@@ -28,12 +30,14 @@ import { importEntries, importEntry, repairFromPress, listed, pressedNode, wante
 import * as variationRecords from "../transforms/variation-records.mjs";
 import * as trapRecords from "../transforms/trap-records.mjs";
 import { statedSpellOf } from "../transforms/listed-spells.mjs";
+import { bindPrintedBuild, builtByHand } from "../transforms/printed-builds.mjs";
 import * as spellRecords from "../transforms/spell-records.mjs";
 import * as merchandiseRecords from "../transforms/merchandise-records.mjs";
 import { createDoc, claimImport, importedItem, importedActor, importedDocs, ensureItemFolder } from "./target.mjs";
 import { normalizeRef } from "../../lib/summons-logic.mjs";
+import { variantByStamp } from "../../lib/template-variants.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
-import { importNotice, notice, said } from "../notice.mjs";
+import { importNotice, notice, said, tallied } from "../notice.mjs";
 
 /* -------------------------------------------- */
 /*  Merchandise (kind.merchandise → acks-extras.merchandise) */
@@ -291,7 +295,15 @@ export function bindTrap(entry, node, id) {
  * document in place (`REPAIR.trap`) instead of passing over it.
  */
 export async function importTraps({ only = null, repair = null } = {}) {
+  trapRecords.takeUnread(); // a trap read outside a run is not this run's
   return importEntries(TRAPS, { only, repair });
+}
+
+/** The closing notice's clause for the traps whose levels did not read, named on the console by what stood in their places. */
+function trapsUnread() {
+  const unread = trapRecords.takeUnread();
+  if (unread.length) console.warn(`${MODULE_ID} | traps whose levels did not read, with the shape of what stands where each was expected:\n${unread.map(([id, shapes]) => `${id}: ${shapes}`).join("\n")}`);
+  return tallied("trapLevelsUnread", unread.length);
 }
 
 /** The trap kind's spec for the shared loop (`entry-import.mjs`). */
@@ -304,6 +316,7 @@ const TRAPS = {
   node: trapRecords.nodeOf,
   build: bindTrap,
   policy: REPAIR.trap,
+  left: trapsUnread,
 };
 
 /** Fold `from` into `into`: plain objects merge key by key, every other value (an array included) replaces. */
@@ -330,7 +343,7 @@ export function reversedDurationOf(duration) {
 /**
  * The Actor a summon row's `ref` names, or null: a uuid first, else a cookbook
  * id on the importer's shelves (the library's own document before a world
- * copy). A lookup that throws counts as no answer.
+ * copy, then a family template's variant). A lookup that throws counts as no answer.
  */
 async function creatureOf(ref) {
   const key = normalizeRef(ref);
@@ -343,7 +356,7 @@ async function creatureOf(ref) {
   }
   if (doc && (doc.documentName ?? "Actor") === "Actor") return doc;
   try {
-    return (await importedActor(key, { copies: false })) ?? (await importedActor(key)) ?? null;
+    return (await importedActor(key, { copies: false })) ?? (await importedActor(key)) ?? (await variantByStamp(key));
   } catch {
     return null;
   }
@@ -397,13 +410,30 @@ export async function nameSummonRows() {
 }
 
 /**
- * `bindSpell` with the summon rows' creature names read from the world and the
- * library first (`summonNamesOf`): the one build an import and a repair share,
- * so a creature imported after its spell is named by the spell's next repair.
+ * `bindSpell` with the summon rows' creature names read from the world and the library first (`summonNamesOf`).
+ * @returns {Promise<import("../transforms/printed-builds.mjs").SpellItem>}
  */
-export async function bindSpellNamed(entry, node, id, lookups) {
+export async function bindSpellRead(entry, node, id, lookups) {
   const rows = entry.fields?.effects?.specs?.length ? node?.fields?.effects : null;
   return bindSpell(entry, node, id, await summonNamesOf(rows, lookups));
+}
+
+/**
+ * The one build an import and a repair share, so a creature imported after its
+ * spell is named by the spell's next repair (`bindSpellRead`).
+ * A spell a book prints a build for takes it here (`transforms/printed-builds.mjs`), unless
+ * `held`, the document a repair writes, was built by hand.
+ * @param {unknown} entry
+ * @param {unknown} node
+ * @param {unknown} id
+ * @param {{held?: unknown, open?: Set<string>|null}} [lookups] `held`, `summonNamesOf`'s, and `open`, which gains the name of a spell whose build leaves a choice
+ */
+export async function bindSpellNamed(entry, node, id, { held = null, open = null, ...lookups } = {}) {
+  const plain = await bindSpellRead(entry, node, id, lookups);
+  if (builtByHand(held)) return plain;
+  const { item, unsettled } = await bindPrintedBuild(id, plain);
+  if (unsettled) open?.add(entry.name);
+  return item;
 }
 
 /**
@@ -498,9 +528,10 @@ export function bindSpell(entry, node, id, names = new Map()) {
  * @param {string} id the cookbook id
  * @param {object} entry the spell entry
  * @param {{count: (reason: string) => null}} [passed] the run's tally of what it passed over
+ * @param {Set<string>|null} [open] as `bindSpellNamed`'s
  */
-export async function importSpellEntry(id, entry, passed = null) {
-  return importEntry(id, entry, SPELLS, { passed });
+export async function importSpellEntry(id, entry, passed = null, open = null) {
+  return importEntry(id, entry, { ...SPELLS, build: (of, node, as) => bindSpellNamed(of, node, as, { open }) }, { passed });
 }
 
 /** The spell kind's spec for the shared loop (`entry-import.mjs`); its type is core's, so it is not asked for. */
@@ -511,9 +542,12 @@ const SPELLS = {
   entries: spellEntries,
   serves: spellRecords.serves,
   node: spellRecords.nodeOf,
-  build: bindSpellNamed,
+  build: (entry, node, id) => bindSpellNamed(entry, node, id),
   policy: REPAIR.spell,
 };
+
+/** @returns {Item[]} the spells the world's actors carry */
+const carriedSpells = () => Array.from(/** @type {Iterable<Actor>} */ (game.actors ?? [])).flatMap((actor) => [...actor.items].filter((item) => item.type === SPELL_TYPE));
 
 /**
  * Write a fresh read over every copy of an imported spell a world actor carries,
@@ -527,16 +561,26 @@ const SPELLS = {
  */
 export async function repairCarriedSpells({ only = null, repair }) {
   const entries = new Map(spellEntries());
-  for (const actor of game.actors ?? []) {
-    for (const item of actor.items) {
-      if (item.type !== SPELL_TYPE) continue;
-      const id = item.flags?.[MODULE_ID]?.cookbook?.id;
-      const entry = id ? entries.get(id) : null;
-      if (!entry || (only && !only.has(id))) continue;
-      if (!listed(SPELLS, id)) continue;
-      countRepair(repair, await repairFromPress(item, id, (node) => bindSpellNamed(entry, node, id), REPAIR.spell, repair, spellRecords.nodeOf));
-    }
+  for (const item of carriedSpells()) {
+    const id = /** @type {string} */ (getPath(item.flags, `${MODULE_ID}.cookbook.id`));
+    const entry = entries.get(id);
+    if (!entry || (only && !only.has(id))) continue;
+    if (!listed(SPELLS, id)) continue;
+    countRepair(repair, await repairFromPress(item, id, (node) => bindSpellNamed(entry, node, id, { held: item }), REPAIR.spell, repair, spellRecords.nodeOf));
   }
+}
+
+/**
+ * How many imported spells, in the library and on actors, hold none of the effects their entry gives and none a Judge took off.
+ * @param {Iterable<Item>} library the library's held spells
+ * @returns {number}
+ */
+function spellsWithoutEffects(library) {
+  const giving = new Set([...spellEntries()].filter(([, entry]) => rowsOf(getPath(entry, "fields.effects.specs")).length).map(([id]) => String(id)));
+  return [...library, ...carriedSpells()].filter(({ flags }) => {
+    const id = /** @type {string} */ (getPath(flags, `${MODULE_ID}.cookbook.id`));
+    return giving.has(id) && ["effects", "retired"].every((list) => rowsOf(getPath(flags, `${MODULE_ID}.${FLAG_SPELL}.${list}`)).length === 0);
+  }).length;
 }
 
 /**
@@ -549,21 +593,24 @@ export async function repairCarriedSpells({ only = null, repair }) {
 export async function importSpells({ only = null, repair = null } = {}) {
   if (!game.user.isGM) return notifyGuidance("warn", notice("gmItems"));
   const made = [];
-  let skipped = 0;
+  /** @type {Item[]} */
+  const held = [];
   const passed = passedOver();
+  /** @type {Set<string>} */
+  const open = new Set();
   for (const [id, entry] of counted("spells", wanted(SPELLS, spellEntries(), only))) {
     const have = await importedItem(id);
     if (have) {
-      skipped++;
-      if (repair) countRepair(repair, await repairFromPress(have, id, (node) => bindSpellNamed(entry, node, id), REPAIR.spell, repair, spellRecords.nodeOf));
+      held.push(/** @type {Item} */ (/** @type {unknown} */ (have)));
+      if (repair) countRepair(repair, await repairFromPress(have, id, (node) => bindSpellNamed(entry, node, id, { held: have, open }), REPAIR.spell, repair, spellRecords.nodeOf));
       continue;
     }
-    const doc = await importSpellEntry(id, entry, passed);
+    const doc = await importSpellEntry(id, entry, passed, open);
     if (doc) made.push(doc);
   }
   if (repair) await repairCarriedSpells({ only, repair });
   ui.notifications?.info(
-    importNotice("spells", made.length, skipped, [repair ? said("repaired") : "", ...passed.lines]),
+    importNotice("spells", made.length, held.length, [repair ? said("repaired") : tallied("spellsWithoutEffects", spellsWithoutEffects(held)), open.size > 0 ? said("spellBuildsOpen", { names: [...open].join(", ") }) : "", ...passed.lines]),
   );
   return made;
 }

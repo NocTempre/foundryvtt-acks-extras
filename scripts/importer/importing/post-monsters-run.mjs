@@ -18,10 +18,10 @@ import { recipeReadStamp } from "../ecology-recipe.mjs";
 import { isGroupRow, isRuleRow, isSkipRow } from "../pd/extract.mjs";
 import { PD_POSTS, PD_SOURCE } from "../pd/posts.mjs";
 import { creditHtml } from "../prose.mjs";
-import { worldStagingStore } from "../staging.mjs";
+import { readHeldPosts, tellGonePosts } from "./held-posts.mjs";
 import { bindMonster, hasDefaultArtwork, monsterProseChannels, warmCasterReads } from "./monster.mjs";
 import { communityMonster } from "./post-monsters.mjs";
-import { cookbookPostRows, ctx, lineOfClaim } from "./state.mjs";
+import { ctx, lineOfClaim } from "./state.mjs";
 import { claimActorImport, createDoc, ensureFolderPath, importedActor } from "./target.mjs";
 import { importNotice, notice, said, tallied } from "../notice.mjs";
 
@@ -119,7 +119,8 @@ async function pictureCreatures(wanted) {
  * creature already in the world is stepped over (its id is the one flag it is
  * found by), so a second run makes none and pictures only what the first could
  * not. A creature whose text does not credit its picture is left as it is.
- * What a creature's records left blank is named in the console.
+ * What a creature's records left blank is named in the console. Rejects where
+ * every post the world holds has lost its file (`tellGonePosts`).
  *
  * @param {object} [opts]
  * @param {boolean} [opts.quiet] say nothing when no post is held (inside the import chain)
@@ -127,25 +128,15 @@ async function pictureCreatures(wanted) {
  */
 export async function importCommunityMonsters({ quiet = false } = {}) {
   if (!game.user.isGM) return notifyGuidance("warn", notice("gmActors"));
-  const store = worldStagingStore();
+  const read = await readHeldPosts(PD_SOURCE, PD_POSTS);
+  tellGonePosts(read);
+  if (!read.held.length && (quiet || !read.unfetched)) return [];
   const made = [];
   const wanted = [];
   let present = 0;
-  let unheld = 0;
-  let mapped = 0;
   let uncredited = 0;
   const blanks = [];
-  for (const post of PD_POSTS) {
-    const rows = cookbookPostRows(PD_SOURCE, post.slug);
-    if (!rows.length) continue;
-    mapped++;
-    let records;
-    try {
-      records = await store.records(post.slug);
-    } catch {
-      unheld++;
-      continue;
-    }
+  for (const { post, rows, records } of read.held) {
     await warmCasterReads();
     for (const row of creatureRows(rows)) {
       const built = communityMonster({ row, records, post: { ...post, source: PD_SOURCE } });
@@ -166,12 +157,11 @@ export async function importCommunityMonsters({ quiet = false } = {}) {
       else uncredited++;
     }
   }
-  if (!mapped || (unheld === mapped && quiet)) return [];
   if (blanks.length) console.info(`${MODULE_ID} | community monsters: figures their posts do not print`, blanks);
   const pictures = await pictureCreatures(wanted);
   ui.notifications?.info(
     importNotice("communityMonsters", made.length, present, [
-      tallied("postsUnfetched", unheld),
+      tallied("postsUnfetched", read.unfetched),
       tallied("picturesSet", pictures.set),
       tallied("picturesOlder", uncredited),
       pictures.noUpload ? said("picturesNoUpload") : tallied("picturesFailed", pictures.failed),

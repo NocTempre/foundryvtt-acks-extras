@@ -459,32 +459,38 @@ export function abilityEffectStore(item) {
  */
 export function createAbilitySheet(Base) {
   const P = Base.PARTS ?? {};
-  // THREE TABS, and each kind of thing lives on exactly one of them:
+  // FIVE TABS, and each kind of thing lives on exactly one of them:
   //   description  what the ability is — prose, citation, and the properties
   //                that are not rolls (requirements, type, favourite)
   //   rolls        every throw it offers
   //   mechanics    everything that changes the game without being rolled — the
   //                extended effect model AND Foundry's Active Effects
+  //   classification  its kind and its picks
+  //   record       what it provides, and where its entry stands
   //
   // The system's own `effects` part is folded into mechanics (see
   // docs/abilities/DECISIONS.md, "Active Effects live on the Mechanics tab").
   // Core's description part is reused as-is — only the details partial inside
   // it is swapped (see _prepareDescriptionContext).
-  const parts = { header: P.header, tabs: P.tabs };
+  const parts = { header: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` }, tabs: P.tabs };
   if (P.description) parts.description = P.description;
-  parts.rolls = { template: `${T}/tab-rolls.hbs`, templates: [STRIKE_PARTIAL], scrollable: [""] };
+  parts.rolls = { template: `${T}/tab-rolls.hbs`, templates: [STRIKE_PARTIAL], scrollable: [".acks-abilities-roll-list"] };
   parts.mechanics = { template: `${T}/tab-mechanics.hbs`, templates: [CORE_EFFECTS_PARTIAL], scrollable: [""] };
+  parts.classification = { template: `${T}/tab-classification.hbs`, scrollable: [""] };
+  parts.record = { template: `${T}/tab-record.hbs`, scrollable: [""] };
 
   const tabList = [];
   if (P.description) tabList.push({ id: "description", icon: "fa-solid fa-scroll", label: "ACKS.category.description" });
   tabList.push({ id: "rolls", icon: "fa-solid fa-dice-d20", label: "ACKS-ABILITIES.tab.rolls" });
   tabList.push({ id: "mechanics", icon: "fa-solid fa-gears", label: "ACKS-ABILITIES.tab.mechanics" });
+  tabList.push({ id: "classification", icon: "fa-solid fa-tag", label: "ACKS-ABILITIES.mech.classification" });
+  tabList.push({ id: "record", icon: "fa-solid fa-file-lines", label: "ACKS-ABILITIES.tab.record" });
 
   const EFFECT_ACTIONS = effectRowActions(abilityEffectStore);
 
   return class AcksAbilitySheet extends Base {
     static DEFAULT_OPTIONS = {
-      classes: ["acks-ui", "acks", "acks2", "item-v2", "acks-extras", "acks-extras-scroll"],
+      classes: ["acks-ui", "acks", "acks2", "item-v2", "acks-extras", "acks-extras-scroll", "acks-extras-win--board", "acks-extras-least--page"],
       actions: { ...ROLL_ACTIONS, ...LANGUAGE_ACTIONS, ...QUICK_EFFECT_ACTIONS, ...EFFECT_ACTIONS, toggleStrike() { return toggleStrike(this.item); } },
       dragDrop: [{ dropSelector: ".acks-abilities-languages" }],
     };
@@ -701,11 +707,10 @@ export function createAbilitySheet(Base) {
       // vocabulary.
       const statusKey = extras.conversionStatus || (extras.deprecated ? "deleted" : "");
       const status = statusKey ? V.CONVERSION_STATUS?.[statusKey] : null;
-      const CLS = { caution: "warning", info: "info", note: "info" };
       context.notice = status
         ? {
             severity: status.severity,
-            cls: CLS[status.severity] ?? "info",
+            cls: status.severity === "caution" ? "acks-callout--warning" : "",
             icon: status.icon,
             label: status.label,
             tip: V.conversionTip?.(statusKey, extras.conversionFrom || this.item.name),

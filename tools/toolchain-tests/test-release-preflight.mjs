@@ -145,26 +145,25 @@ const ONE_BLOCKER = /release-preflight: 1 blocker\(s\)/u;
 const RESULT_RE = RESULT_PATH.replaceAll(".", "\\.");
 const SMOKE_PENDING = new RegExp(`walks to run in the live session:\\n {2}${SMOKE} {2}not run\\n`, "u");
 
+/** A case of the plain run, with no argument. */
+const plainCase = (/** @type {string} */ name, /** @type {object} */ more) => ({ name, args: [], ...more });
+
 const CASES = [
   // -- one release path ---------------------------------------------------------
-  {
-    name: "an Added bullet with no shot marker is clear",
-    args: [],
+  plainCase("an Added bullet with no shot marker is clear", {
     changelog: NO_MARKER,
     status: 0,
     out: [new RegExp(`release-preflight: v${TODAY_RE} clear\\.`, "u")],
     notOut: [/shot/u],
     notErr: [/shot/u],
-  },
-  {
-    name: "shot and no-shot comments are ignored, whatever they name and whether or not a file exists",
-    args: [],
+  }),
+  plainCase("shot and no-shot comments are ignored, whatever they name and whether or not a file exists", {
     changelog: MARKED,
     status: 0,
     out: [/clear\./u],
     notOut: [/shot/u],
     notErr: [/shot/u],
-  },
+  }),
   {
     name: "--kind is refused in one line that says release kinds are retired",
     args: ["--kind", "minor"],
@@ -180,9 +179,7 @@ const CASES = [
     err: [/^release-preflight: release kinds are retired[^\n]*--kind[^\n]*\n?$/u],
     also: [{ args: ["--kind=major"], status: 1, err: [/^release-preflight: release kinds are retired/u] }],
   },
-  {
-    name: "the logs are not read: an unrolled CHANGELOG and DECISIONS and an unlinked release folder do not stop a release",
-    args: [],
+  plainCase("the logs are not read: an unrolled CHANGELOG and DECISIONS and an unlinked release folder do not stop a release", {
     base: {
       "CHANGELOG.md": LOG_BASE_CHANGELOG,
       "docs/DECISIONS.md": "# Decisions\n\n## 2026-10-01 — First\n\nBody.\n",
@@ -195,34 +192,26 @@ const CASES = [
     out: [/clear\./u],
     notOut: [/logs-rolled/u, /releases\//u],
     notErr: [/logs-rolled/u],
-  },
-  {
-    name: "a version already tagged is refused as a retag, and the version it expects is printed",
-    args: [],
+  }),
+  plainCase("a version already tagged is refused as a retag, and the version it expects is printed", {
     version: "11.14.5",
     status: 1,
     err: [new RegExp(`tag v11\\.14\\.5 already exists locally — never retag; this release is ${TODAY_RE}`, "u")],
-  },
+  }),
 
   // -- version-date and version-order -------------------------------------------
-  {
-    name: "a date after today is refused by version-date, though it is newer than every tag",
-    args: [],
+  plainCase("a date after today is refused by version-date, though it is newer than every tag", {
     version: TOMORROW,
     status: 1,
     err: [new RegExp(`FAIL version-date: ${esc(TOMORROW)} is after today \\(${TODAY_RE}\\)`, "u")],
     notErr: [/version-order/u],
-  },
-  {
-    name: "a date before today passes, with a warning that never fails",
-    args: [],
+  }),
+  plainCase("a date before today passes, with a warning that never fails", {
     version: `${LAST_YEAR}.1.20`,
     status: 0,
     out: [new RegExp(`warn version-date: ${LAST_YEAR}\\.1\\.20 names ${LAST_YEAR}\\.1\\.20, before today`, "u"), /clear\./u],
-  },
-  {
-    name: "a version already tagged today is refused as a retag and as not the day's next, and the version it expects is printed",
-    args: [],
+  }),
+  plainCase("a version already tagged today is refused as a retag and as not the day's next, and the version it expects is printed", {
     version: TODAY,
     tags: [`v${TODAY}`],
     status: 1,
@@ -231,55 +220,43 @@ const CASES = [
       new RegExp(`FAIL version-order: ${TODAY_RE} is not newer than tag v${TODAY_RE} — this release is ${TODAY_RE}\\.1`, "u"),
     ],
     notErr: [/version-date/u],
-  },
-  {
-    name: "the next release of a tagged day is its .1",
-    args: [],
+  }),
+  plainCase("the next release of a tagged day is its .1", {
     version: `${TODAY}.1`,
     tags: [`v${TODAY}`],
     status: 0,
     out: [/clear\./u],
-  },
-  {
-    name: "a release that skips the day's next .N is refused with the one it skipped",
-    args: [],
+  }),
+  plainCase("a release that skips the day's next .N is refused with the one it skipped", {
     version: `${TODAY}.2`,
     tags: [`v${TODAY}`],
     status: 1,
     err: [new RegExp(`FAIL version-order: ${TODAY_RE}\\.2 is not the day's next version — this release is ${TODAY_RE}\\.1`, "u")],
     notErr: [/version-date/u, /already exists/u],
-  },
-  {
-    name: "a day is ordered by its numbers, not its characters: 12.15 follows a tagged 12.9",
-    args: [],
+  }),
+  plainCase("a day is ordered by its numbers, not its characters: 12.15 follows a tagged 12.9", {
     version: `${LAST_YEAR}.12.15`,
     tags: [`v${LAST_YEAR}.12.9`],
     status: 0,
     out: [/warn version-date: /u, /clear\./u],
-  },
-  {
-    name: "a version older than a tagged day is refused as not newer, and the warning still prints",
-    args: [],
+  }),
+  plainCase("a version older than a tagged day is refused as not newer, and the warning still prints", {
     version: `${LAST_YEAR}.12.9`,
     tags: [`v${LAST_YEAR}.12.15`],
     status: 1,
     out: [/warn version-date: /u],
     err: [new RegExp(`FAIL version-order: ${LAST_YEAR}\\.12\\.9 is not newer than tag v${LAST_YEAR}\\.12\\.15 — this release is ${TODAY_RE}`, "u")],
-  },
-  {
-    name: "a date that does not exist is refused by version-date",
-    args: [],
+  }),
+  plainCase("a date that does not exist is refused by version-date", {
     version: `${LAST_YEAR}.2.30`,
     status: 1,
     err: [new RegExp(`FAIL version-date: ${LAST_YEAR}\\.2\\.30 names a date that does not exist`, "u")],
-  },
-  {
-    name: "a version that is not a date is refused by version-date",
-    args: [],
+  }),
+  plainCase("a version that is not a date is refused by version-date", {
     version: "11.15.0",
     status: 1,
     err: [/FAIL version-date: 11\.15\.0 is not a release day/u],
-  },
+  }),
 
   // -- changelog-compiled -------------------------------------------------------
   fragmentCase("a fragment still on disk is refused, with the command that compiles it", {
@@ -342,9 +319,7 @@ const CASES = [
     err: [/FAIL --at \(no value\) is not a commit/u],
     notErr: [/^\s+at /mu, /fatal:/u],
   },
-  {
-    name: "--at ignores a fragment tracked in the working tree after the commit, which the plain run refuses",
-    args: [],
+  plainCase("--at ignores a fragment tracked in the working tree after the commit, which the plain run refuses", {
     changelog: NO_MARKER,
     commit: true,
     after: (ctx) => {
@@ -354,42 +329,36 @@ const CASES = [
     status: 1,
     err: [/FAIL changelog-compiled: changelog\.d\/[^\n]*widget-fix\.fixed\.md is still on disk/u],
     also: [{ args: ["--at", "@sha"], status: 0, out: [/clear\./u], notErr: [/changelog-compiled/u] }],
-  },
-  {
-    name: "--at ignores an untracked fragment, which the plain run notes",
-    args: [],
+  }),
+  plainCase("--at ignores an untracked fragment, which the plain run notes", {
     changelog: NO_MARKER,
     commit: true,
     after: (ctx) => ctx.write(FRAGMENT, "- **A peer's fix.**\n"),
     status: 0,
     out: [/note: changelog\.d\/[^\n]*widget-fix\.fixed\.md is untracked/u],
     also: [{ args: ["--at", "@sha"], status: 0, out: [/clear\./u], notOut: [/untracked/u] }],
-  },
+  }),
   {
     ...fragmentCase("a fragment inside the commit --at reads is refused", { status: 1 }),
     commit: true,
     args: ["--at", "@sha"],
     err: [/FAIL changelog-compiled: changelog\.d\/[^\n]*widget-fix\.fixed\.md is still in commit [0-9a-f]{12} — run node tools\/logs\.mjs compile/u],
   },
-  {
-    name: "--at takes the tag and version from the commit's module.json, not the working tree's",
-    args: [],
+  plainCase("--at takes the tag and version from the commit's module.json, not the working tree's", {
     commit: true,
     after: (ctx) => ctx.write("module.json", `${JSON.stringify({ id: "widget", version: `${LAST_YEAR}.1.20` }, null, 2)}\n`),
     status: 0,
     out: [new RegExp(`release-preflight: v${LAST_YEAR}\\.1\\.20 clear\\.`, "u")],
     also: [{ args: ["--at", "@sha"], status: 0, out: [new RegExp(`release-preflight: v${TODAY_RE} clear\\.`, "u")], notOut: [new RegExp(`${LAST_YEAR}\\.1\\.20`, "u")] }],
-  },
+  }),
 
   // -- live-walks: the smoke walk alone, bound to the runtime tree ---------------
-  {
-    name: "live-walks: a repo with no Playwright harness prints no walks and passes",
-    args: [],
+  plainCase("live-walks: a repo with no Playwright harness prints no walks and passes", {
     base: { "tools/e2e/alpha.spec.mjs": "export {};" },
     status: 0,
     out: [/note: live-walks: no walks/u, /clear\./u],
     notOut: [/walks \(live-walks\)/u],
-  },
+  }),
   walkCase("live-walks: a harness with no smoke spec is refused, naming the file", {
     base: WALK_BASE,
     status: 1,

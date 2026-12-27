@@ -46,7 +46,7 @@
       {{#each contents.accepts}}<span class="acks-tag">{{localize (concat 'ACKS-EQUIPMENT.itemSheet.kind.' this)}}</span>{{else}}<span class="acks-tag acks-tag--ghost">{{localize 'ACKS-EQUIPMENT.itemSheet.contents.anything'}}</span>{{/each}}
     </span>
     <span class="acks-spacer"></span>
-    {{#if editable}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="goTab" data-tab="details">{{localize 'ACKS-EQUIPMENT.itemSheet.contents.editInDetails'}}</button>{{/if}}
+    {{#if editable}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="goTab" data-tab="options">{{localize 'ACKS-EQUIPMENT.itemSheet.contents.editInDetails'}}</button>{{/if}}
   </div>
   {{/if}}
 

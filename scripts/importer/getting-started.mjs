@@ -21,6 +21,8 @@ import { importHazards } from "./importing/hazards.mjs";
 import { importDoorTypes } from "./importing/door-types.mjs";
 import { importStructures } from "./importing/structures.mjs";
 import { importSpellPieces } from "./importing/spell-pieces.mjs";
+import { importSpellBuilds } from "./importing/spell-builds.mjs";
+import { importTradeRoutes } from "./importing/trade-routes.mjs";
 import { nameSummonRows } from "./importing/variations.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { notice } from "./notice.mjs";
@@ -154,6 +156,8 @@ export const GM_STEPS = [
   }],
   // The pieces of a custom spell are the rows of the charts the tables apply wrote; some name a creature or take a figure from a spell, so both come first.
   ["stepSpellPieces", (/** @type {unknown} */ _api, /** @type {{quiet?: boolean}|undefined} */ o) => importSpellPieces({ quiet: Boolean(o?.quiet) })],
+  // A spell the charts' own pages print a build for takes it once the charts are in hand, on the shelf and on each character.
+  ["stepSpellBuilds", (/** @type {unknown} */ _api, /** @type {{quiet?: boolean}|undefined} */ o) => importSpellBuilds({ quiet: Boolean(o?.quiet) })],
   // The second argument is the chain's `{quiet: true}`: a step with nothing to
   // write says nothing inside the chain, and warns when it is run on its own.
   ["stepJournals", (api, o) => api.cookbookImportJournals(o)],
@@ -163,6 +167,8 @@ export const GM_STEPS = [
   // Market profiles land on the places above, and translate goods through
   // the merchandise catalogue the goods step built.
   ["stepMarkets", (api) => api.cookbookImportMarketProfiles()],
+  // A trade route a page states joins two of those markets.
+  ["stepTradeRoutes", (/** @type {unknown} */ _api, /** @type {{quiet?: boolean}|undefined} */ o) => importTradeRoutes({ quiet: Boolean(o?.quiet) })],
   // A domain record stands on the place its market built, and on the person that rules it.
   ["stepDomains", (api) => api.cookbookImportDomains()],
   ["stepRollTables", (api) => api.cookbookImportRollTables()],
@@ -194,7 +200,7 @@ export async function runImportStep(key) {
  */
 const REPAIR_CLOSING_STEPS = new Set([
   "stepHazards", "stepDoorTypes", "stepTemplatePackages", "stepCommunityClasses", "stepEditionUpdates", "stepStartingAge", "stepCommunityMonsters", "stepCompanions",
-  "stepSpellPieces", "stepBookArt",
+  "stepSpellPieces", "stepSpellBuilds", "stepTradeRoutes", "stepBookArt",
 ]);
 
 /**

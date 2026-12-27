@@ -52,9 +52,8 @@ async function journey(judge, ledger, tag) {
   const sheet = await openSheet(judge, party.uuid);
   await tab(sheet, "order");
   await (await sidebarTab(judge, "actors")).locator(`[data-entry-id="${surveyor.id}"]`).dragTo(sheet);
-  await expect(sheet.getByText(surveyor.name).first()).toBeVisible();
-  await tab(sheet, "mode");
-  await sheet.locator('select[name="travel.mode"]').selectOption("journey");
+  await expect(sheet.getByText(surveyor.name).filter({ visible: true }).first()).toBeVisible();
+  await fixtures.travelMode(sheet, "journey");
   await tab(sheet, "points");
   return { party, sheet };
 }

@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Every window about places, factions and domains, opened in light, dark, System style and the largest
+ * Every window about places, factions and domains, opened in light, dark, Foundry default and the largest
  * letters: no page scrolls, nothing is cut off or stands past the screen, one
  * header, and the contrast, names and press sizes axe-core measures. Each is
  * held at its opening size and at the smallest its corner drags it to.

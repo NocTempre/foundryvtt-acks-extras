@@ -26,7 +26,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { createDoc, ensureItemFolder, importedItemFor, importedItemsByName } from "../importing.mjs";
 import { assembleBuilderTables, BUILDER_DOC_ID, gridToRows, PRODUCES as BUILDER_PRODUCES } from "../builder-binding.mjs";
 import { assembledDoc } from "../produces.mjs";
-import { arcanePastWhole, budgetParts, limitRaces, powerTrades, raceFields, strongholds } from "./builder-parts.mjs";
+import { arcanePastWhole, budgetParts, limitRaces, powerTrades, raceFields, statedLadder, strongholds } from "./builder-parts.mjs";
 import { titleCaseHeading } from "../printed-name.mjs";
 import { countRepair, unrepaired } from "../refresh.mjs";
 import { bookOfCite } from "../books.mjs";
@@ -64,7 +64,7 @@ export const PRODUCES = Object.freeze({
  * the key the raw tables carry (`<key>Raw`, `<key>Rules`). A ladder whose
  * rung 0 was not read goes by its word under `people` in the lang file.
  */
-export const PEOPLES = Object.freeze(["gnome", "halfling", "people3"]);
+export const PEOPLES = Object.freeze(["gnome", "halfling", "people3", "catgirl"]);
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
@@ -223,7 +223,7 @@ export function ceremonialMagicType(raw, arcane = null) {
 export function extraRaces(raw) {
   const races = {};
   for (const key of PEOPLES) {
-    const ladder = raw?.[`${key}Raw`];
+    const ladder = raw?.[`${key}Raw`] ?? statedLadder(raw, key);
     if (!ladder) continue;
     const rules = raw[`${key}Rules`] ?? {};
     const values = Object.entries(ladder)

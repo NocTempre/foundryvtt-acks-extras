@@ -8,9 +8,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect } from "@playwright/test";
-import { tagOf } from "./clients.mjs";
+import { rejoin, tagOf } from "./clients.mjs";
 import { blocked, ROOT } from "./env.mjs";
-import { openSheet, sidebarTab, tab } from "./helpers.mjs";
+import { coreLabel, openSheet, opens, shut, sidebarTab, tab } from "./helpers.mjs";
 import { shot } from "./shot.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -40,6 +40,8 @@ const rowOf = (/** @type {Row | undefined} */ result) => result?.flags?.["acks-e
 
 /** The words of a row a reader is shown. */
 const WORDS = ["name", "text", "first", "second", "third"];
+/** The words a result itself holds, where its row keeps none: a list of plain bands. */
+const saidBy = (/** @type {Row | undefined} */ result) => (result?.description ?? "").replaceAll(/<[^>]*>/gu, "").trim();
 
 /**
  * A copy of an imported table in the world, as Foundry's Import Entry makes one, changed so its results can be told apart.
@@ -54,12 +56,19 @@ export async function copyRules(page, ledger, key, how) {
   const own = await rulesTable(page, key);
   if (!own) return blocked(`needs import: the table ${key}`);
   const tag = tagOf();
-  const { data } = own;
+  // The imported rows are read beside the copy's, so only the copy is changed.
+  const data = structuredClone(own.data);
   if (how === "marked") {
+    let marked = false;
     for (const result of data.results) {
       const row = rowOf(result);
-      for (const word of WORDS) if (typeof row[word] === "string" && row[word]) row[word] = `${row[word]} ${tag}`;
+      for (const word of WORDS) {
+        if (typeof row[word] !== "string" || !row[word]) continue;
+        row[word] = `${row[word]} ${tag}`;
+        marked = true;
+      }
     }
+    if (!marked) for (const result of data.results) result.description = `<p>${saidBy(result)} ${tag}</p>`;
   } else {
     const last = /** @type {Row} */ (inOrder(data).at(-1));
     const row = rowOf(last);
@@ -75,7 +84,7 @@ export async function copyRules(page, ledger, key, how) {
 /** The word the module knows a table's row by, by its place in the die's order. */
 export const wordsOf = (/** @type {TableData} */ data, /** @type {number} */ at) => {
   const { key, id, name } = /** @type {Record<string, string | undefined>} */ (rowOf(inOrder(data).at(at)));
-  return key ?? id ?? name ?? "";
+  return key ?? id ?? name ?? saidBy(inOrder(data).at(at));
 };
 
 /**
@@ -107,11 +116,12 @@ export const putToSea = (/** @type {Page} */ page, /** @type {string[]} */ peopl
   /** @typedef {{ setFlag: (scope: string, key: string, value: object) => Promise<unknown> }} Flagged */
   const { fromUuid } = /** @type {{ fromUuid: (at: string) => Promise<Flagged> }} */ (/** @type {unknown} */ (globalThis));
   for (const uuid of /** @type {string[]} */ (uuids)) await (await fromUuid(uuid)).setFlag("acks-extras", "attachedTo", { uuid: to, role: "passenger" });
-  /** @typedef {{ getFormationForActor: (actor: Flagged) => { id: string }, patchFormation: (id: string, change: (record: { travel?: { weather?: object } }) => void) => Promise<unknown> }} Model */
+  /** @typedef {{ getFormationForActor: (id: string) => { id: string }, patchFormation: (id: string, change: (record: { travel?: { weather?: object } }) => void) => Promise<unknown> }} Model */
   /** @type {unknown} */
   const model = await import("/modules/acks-extras/scripts/formation/formation-model.mjs");
   const { getFormationForActor, patchFormation } = /** @type {Model} */ (model);
-  const formation = getFormationForActor(await fromUuid(/** @type {string[]} */ (uuids)[0] ?? ""));
+  const { id = "" } = /** @type {{ id?: string }} */ (/** @type {unknown} */ (await fromUuid(/** @type {string[]} */ (uuids)[0] ?? "")));
+  const formation = getFormationForActor(id);
   await patchFormation(formation.id, (record) => {
     record.travel = /** @type {object} */ ({ ...record.travel, mode: "journey", weather: { ...record.travel?.weather, wind: "moderate" }, sea: { usual: "w", heading: "ne", from: "w", way: "sail" } });
   });
@@ -218,10 +228,10 @@ export const actorIds = (/** @type {Page} */ page) => page.evaluate(() => {
 
 /** What each wall of the scene on this seat's canvas is drawn in, with the Walls layer open: `#rrggbb` by the wall's address. */
 export const wallInks = (/** @type {Page} */ page) => page.evaluate(() => {
-  /** @typedef {{ document: { uuid: string }, _getWallColor: () => number }} Wall */
+  /** @typedef {{ document: { uuid: string }, _getWallColor: () => { valueOf: () => number } }} Wall */
   const { canvas } = /** @type {{ canvas: { walls: { active: boolean, activate: () => void, placeables: Wall[] } } }} */ (/** @type {unknown} */ (globalThis));
   if (!canvas.walls.active) canvas.walls.activate();
-  return Object.fromEntries(canvas.walls.placeables.map((wall) => [wall.document.uuid, `#${wall._getWallColor().toString(16).padStart(6, "0")}`]));
+  return Object.fromEntries(canvas.walls.placeables.map((wall) => [wall.document.uuid, `#${wall._getWallColor().valueOf().toString(16).padStart(6, "0")}`]));
 });
 
 /** What the Generate Followers macro does for a selected character, on whichever seat presses it. */
@@ -319,6 +329,18 @@ export async function shelfBooks(page) {
   return { own: await file(own), other: await file(other) };
 }
 
+/**
+ * The pages of a character's own journal, as this seat may read them; null where it may read none.
+ * @param {Page} page
+ * @param {string} uuid the character's
+ */
+export const characterPages = (page, uuid) => page.evaluate((ref) => {
+  /** @typedef {{ uuid: string, visible: boolean, flags: Record<string, { characterJournal?: string } | undefined>, pages: { contents: { name: string, text: { content: string } }[] } }} Book */
+  const { game } = /** @type {{ game: { journal: { contents: Book[] } } }} */ (/** @type {unknown} */ (globalThis));
+  const entry = game.journal.contents.find((one) => one.flags["acks-extras"]?.characterJournal === ref);
+  return entry?.visible ? { uuid: entry.uuid, pages: entry.pages.contents.map(({ name, text }) => ({ name, html: text.content })) } : null;
+}, uuid);
+
 /** Open the importer's window on its Books tab, as the module does for a seat with books waiting. */
 export const openBooks = (/** @type {Page} */ page) => page.evaluate(async () => {
   const { acksExtras } = /** @type {{ acksExtras: { importer: { gettingStarted: () => Promise<unknown> } } }} */ (/** @type {unknown} */ (globalThis));
@@ -327,3 +349,68 @@ export const openBooks = (/** @type {Page} */ page) => page.evaluate(async () =>
 
 /** The values a menu offers. */
 export const offers = (/** @type {Locator} */ select) => select.locator("option").evaluateAll((options) => options.map((one) => one.getAttribute("value") ?? ""));
+
+/** @type {(page: Page, way: { from: string, to: string, asks: boolean }) => Promise<void>} Draw a way from a square 1000 across and 800 down one map to the same of another, with the importer's own region data. */
+export const wayBetween = (page, way) => page.evaluate(async ({ from, to, asks, rect }) => {
+  /** @type {unknown} */
+  const held = await import("/modules/acks-extras/scripts/importer/scene-binding.mjs");
+  const { linkRegionData } = /** @type {{ linkRegionData: (end: object) => object }} */ (held);
+  /** @typedef {{ createEmbeddedDocuments: (kind: string, data: object[]) => Promise<{ uuid: string }[]> }} Map */
+  const { game } = /** @type {{ game: { scenes: { get: (id: string) => Map } } }} */ (/** @type {unknown} */ (globalThis));
+  const end = { name: "Reed way", rect, mode: "teleport", links: ["reed"], book: "reed" };
+  const [far] = await game.scenes.get(to).createEmbeddedDocuments("Region", [linkRegionData({ ...end, end: "reed.b", choice: true })]);
+  await game.scenes.get(from).createEmbeddedDocuments("Region", [linkRegionData({ ...end, end: "reed.a", destinations: [far?.uuid ?? ""], choice: asks })]);
+}, { ...way, rect: { x: 1000, y: 800, width: 200, height: 200 } });
+
+/** @type {(page: Page, party: string) => Promise<{ scene: string, x: number }[]>} The maps an actor's tokens stand on, and how far along. */
+export const standsOn = (page, party) => page.evaluate((id) => {
+  const { game } = /** @type {{ game: { scenes: { contents: { id: string, tokens: { contents: { actorId: string, x: number }[] } }[] } } }} */ (/** @type {unknown} */ (globalThis));
+  return game.scenes.contents.flatMap((scene) => scene.tokens.contents.filter(({ actorId }) => actorId === id).map(({ x }) => ({ scene: scene.id, x })));
+}, party);
+
+/**
+ * A compendium of the world's own that holds these actors, one after the other, on a page that has loaded none of them: it reads their names alone, as after a world's start.
+ * @param {Page} page
+ * @param {string} label
+ * @param {((made: string[]) => object)[]} actors each one's data, from the uuids of those before it
+ * @returns {Promise<{ pack: string, uuids: string[] }>}
+ */
+export async function shelfOf(page, label, actors) {
+  const pack = await page.evaluate(async (name) => {
+    const { foundry: api } = /** @type {{ foundry: { documents: { collections: { CompendiumCollection: { createCompendium: (data: object) => Promise<{ collection: string }> } } } } }} */ (/** @type {unknown} */ (globalThis));
+    return (await api.documents.collections.CompendiumCollection.createCompendium({ type: "Actor", label: name, name: name.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-") })).collection;
+  }, label);
+  /** @type {string[]} */
+  const uuids = [];
+  for (const data of actors) uuids.push(await page.evaluate(async ([to, made]) => (await /** @type {{ Actor: { create: (data: object, options: object) => Promise<{ uuid: string }> } }} */ (/** @type {unknown} */ (globalThis)).Actor.create(made, { pack: to })).uuid, /** @type {[string, object]} */ ([pack, data(uuids)])));
+  await page.reload();
+  await rejoin(page);
+  return { pack, uuids };
+}
+
+/** @type {(page: Page, pack: string) => Promise<unknown>} Take a compendium away again. */
+export const dropShelf = (page, pack) => page.evaluate((id) => /** @type {{ game: { packs: { get: (id: string) => { deleteCompendium: () => Promise<unknown> } | undefined } } }} */ (/** @type {unknown} */ (globalThis)).game.packs.get(id)?.deleteCompendium().then(() => true), pack);
+
+/** @type {(page: Page, uuid: string) => Promise<boolean>} Whether a page has only a compendium's list entry of a document, and not the document. */
+export const onlyListed = (page, uuid) => page.evaluate((ref) => {
+  const entry = /** @type {{ fromUuidSync: (uuid: string) => object | null }} */ (/** @type {unknown} */ (globalThis)).fromUuidSync(ref);
+  return entry !== null && !("documentName" in entry);
+}, uuid);
+
+/**
+ * Bring an entry of a compendium into the world as a Judge does: the Compendium Packs tab, the compendium, and Import Entry on the entry's right-click menu.
+ * @param {Page} page
+ * @param {string} pack
+ * @param {string} name
+ * @returns {Promise<string>} the new actor's uuid
+ */
+export async function importEntry(page, pack, name) {
+  const directory = await sidebarTab(page, "compendium");
+  const win = await opens(directory.locator(`[data-pack="${pack}"] [data-action="activateEntry"]`));
+  await win.locator("[data-entry-id]").filter({ has: page.getByText(name, { exact: true }) }).click({ button: "right" });
+  await page.locator("#context-menu").getByText(await coreLabel(page, "COMPENDIUM.ImportEntry"), { exact: true }).click();
+  const found = () => page.evaluate((want) => /** @type {{ game: { actors: { contents: { name: string, uuid: string }[] } } }} */ (/** @type {unknown} */ (globalThis)).game.actors.contents.find((one) => one.name === want)?.uuid ?? "", name);
+  await expect.poll(found).not.toBe("");
+  await shut(win);
+  return found();
+}

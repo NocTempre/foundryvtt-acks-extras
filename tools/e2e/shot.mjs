@@ -64,6 +64,8 @@ export const windowMeasure = (locator) => locator.evaluate((el) => {
   const scrolls = (/** @type {Element} */ each) => /auto|scroll/u.test(getComputedStyle(each).overflowY) && each.scrollHeight > each.clientHeight + 1;
   if (shown(":scope > .window-header > button").at(-1)?.getAttribute("data-action") !== "close") found.faults.push("close is not the last button of the title bar");
   const bar = root.querySelector(":scope > .window-header .acks-extras-window-head__name") ?? root.querySelector(":scope > .window-header .window-title");
+  const middle = (/** @type {Element} */ each) => (each.getBoundingClientRect().top + each.getBoundingClientRect().bottom) / HALF;
+  if (bar && shown(":scope > .window-header .acks-extras-scene-strip").length) for (const each of shown(".window-header :is(.header-control, .acks-extras-window-head__switch)")) if (Math.abs(middle(each) - middle(bar)) > HALF) found.faults.push(`not in the name's row: ${named(each)}`);
   const title = (bar?.getAttribute("value") ?? bar?.textContent ?? "").trim();
   for (const each of shown(".window-content :is(h1, h2, h3)")) if (title && each.textContent.trim() === title) found.faults.push(`the page repeats the title bar: ${title}`);
   const corner = shown(":scope > .window-resize-handle").at(0)?.getBoundingClientRect();

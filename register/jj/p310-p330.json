@@ -4656,6 +4656,9 @@
         "target": "henchmanMorale",
         "mode": "add",
         "condition": "while leading",
+        "gate": {
+          "kind": "leading"
+        },
         "conditionFrom": {
           "pattern": "morale\\s*modifier\\s*(when\\s*[^.]*)"
         },

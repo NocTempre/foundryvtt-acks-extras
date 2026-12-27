@@ -1,0 +1,18 @@
+{
+  "_id": "acksOpenRoutes00",
+  "_key": "!macros!acksOpenRoutes00",
+  "name": "Trade Routes (GM)",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/coins.svg",
+  "command": "// Open the world's trade routes.\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | only the Judge opens this window.\", { console: false });\nconst at = globalThis.acksExtras?.markets;\nif (typeof at?.openTradeRoutes !== \"function\") return ui.notifications.warn(\"ACKS Extras | Trade Routes needs a newer build of this module.\", { console: false });\nawait at.openTradeRoutes();",
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  },
+  "folder": "acksFldTrade0000"
+}

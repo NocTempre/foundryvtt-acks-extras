@@ -23,11 +23,12 @@ import {
 } from "../domain-record-binding.mjs";
 import { ENTRIES, domainRead } from "../transforms/domain-records.mjs";
 import { isRecord } from "../../lib/sheet-rows.mjs";
-import { holdsIn, ROW_LISTS } from "../../domains/domain-logic.mjs";
+import { DOMAIN_TYPE } from "../../domains/constants.mjs";
+import { domainRecord, holdConflict, holdsIn, ROW_LISTS } from "../../domains/domain-logic.mjs";
 import { sameValue } from "../held-edits.mjs";
 import { lineOf, data, ctx, bookLabel } from "./state.mjs";
 import {
-  isRewriting, keepsJudgeFigure, keepsJudgeProse, claimActorImport, importedActor, createDoc, ensureFolderPath,
+  isRewriting, keepsJudgeFigure, keepsJudgeProse, claimActorImport, importedActor, importedActorsOfType, createDoc, ensureFolderPath,
 } from "./target.mjs";
 import { marketPlaceId } from "./adventure-places.mjs";
 import { heldStructures, withStructureItems } from "./domain-structures.mjs";
@@ -169,10 +170,11 @@ async function importBook({ bookId, entries, rows }, counts, bar) {
     if (!got) continue;
     const { node, read } = got;
     const above = liegeOf.get(id);
-    const place = plan.market ? await importedActor(marketPlaceId(bookId, plan.market, entries), { copies: false }) : null;
+    const stands = plan.market ? await importedActor(marketPlaceId(bookId, plan.market, entries), { copies: false }) : null;
     const ruler = plan.ruler ? await importedActor(plan.ruler, { copies: false }) : null;
     const rewriting = isRewriting(id);
     const existing = await importedActor(id, { copies: false });
+    const place = (await heldElsewhere(existing, stands)) ? null : stands;
     if (existing && !rewriting) {
       counts.already++;
       await topUp(existing, id, { place, ruler });
@@ -196,10 +198,22 @@ async function importBook({ bookId, entries, rows }, counts, bar) {
       continue;
     }
     counts[rewriting ? "rewritten" : "made"]++;
-    if (!place && plan.market) counts.waiting++;
+    if (!stands && plan.market) counts.waiting++;
     docs.set(id, doc);
   }
   await reconcileLinks({ rows, reads, docs, held, counts });
+}
+
+/**
+ * Whether another imported domain holds the place already, as where two books print one town and each its own record of
+ * the domain. A settlement counts in one domain (`hold`), so the first keeps it and the other's row stays without a place,
+ * with its own printed figures.
+ * @param {Actor|null} domain
+ * @param {Actor|null} place
+ */
+async function heldElsewhere(domain, place) {
+  if (!place) return false;
+  return Boolean(holdConflict((await importedActorsOfType(DOMAIN_TYPE)).map(domainRecord), domain?.uuid ?? "", place.uuid));
 }
 
 /** What a held domain is owed and lacks: the ruler's person, and the market's place on its unplaced settlement row. */

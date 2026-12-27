@@ -26,11 +26,14 @@
  */
 import { acksExtras } from "../namespace.mjs";
 import { movementScales, vocab, wallGeometry, wallLayers, fields, library, tables, tableCodecs, services, itemModel, mount, attachment, capacity, money, bucketModel, bucketValue, moneyLogic, storage, places, actorRead, groups, groupEncounter, org, templateLogic, damageType, auraReachLogic, itemRunLogic, senses, light, timeUnit, perception, conditions, movementModes, survival } from "./published.mjs";
-import { MODULE_ID, LANG_PREFIX, ANIMAL_TYPE, GROUP_TYPE, TEMPLATE_TYPE, STATES_LOST_HOOK, FLAG_ROLL_MODS, FLAG_TURN_LIFE, FLAG_ENDS_ON, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX, ANIMAL_TYPE, GROUP_TYPE, TEMPLATE_TYPE, STATES_LOST_HOOK, FLAG_ROLL_MODS, FLAG_TURN_LIFE, FLAG_ENDS_ON, ROUND_ENDED_HOOK, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "./constants.mjs";
 import { turnLifeStep, readTurnLife, turnEdges, TURN_LIFE_EDGES } from "./turn-life.mjs";
 import { ENDS_ON_CAUSES, readEndsOn, endedBy } from "./ends-on.mjs";
 import { elementOf, isPrimaryGM, primaryGMSettled } from "./util.mjs";
-import { registerUiPresetSettings, promptUiPreset, effectiveLook, refreshSheetDefaults } from "./ui-preset.mjs";
+import { registerUiPresetSettings, promptUiPreset, refreshSheetDefaults } from "./ui-preset.mjs";
+import { drawStyle, effectiveLook, followPreset, registerStyle } from "./style.mjs";
+import { StyleApp, openStyle, refreshStyle } from "./apps/style-app.mjs";
+import { registerStyleSheet } from "./apps/style-table-sheet.mjs";
 import { declareLibraryIndexFields } from "./library.mjs";
 import REFUSING_DOCS from "./rules/refusing-docs.mjs";
 import { RuleSet, ruleSets } from "./rules/rule-set.mjs";
@@ -64,6 +67,7 @@ import {
 import { installPolyglotBridge, publishWorldLanguages } from "./polyglot.mjs";
 import { registerManagedEffectGuard, lockManagedEffectRows } from "./managed-effects.mjs";
 import { associateLabels } from "./a11y.mjs";
+import { keyboardWindow } from "./tab-keys.mjs";
 import { hideEditorSecrets, keepHiddenSecrets } from "./secrets.mjs";
 import { watchWindowTitle } from "./window-title.mjs";
 import { installWindowResize } from "./window-resize.mjs";
@@ -71,17 +75,19 @@ import { installGlyphs } from "./glyph.mjs";
 import { markGameIcons } from "./icons.mjs";
 import { installSelectSockets } from "./select-socket.mjs";
 import { installTypingKept } from "./typing-kept.mjs";
+import { installPressKept } from "./press-safe-change.mjs";
+import { installOpeningWatched } from "./watch-mixin.mjs";
 import { installCompactTabs } from "./compact-tabs.mjs";
 import { installDocumentRecord } from "./document-record.mjs";
 import { installAmbientDaylightField } from "./ambient-daylight.mjs";
 import { installHelpLinks } from "./help-links.mjs";
 import { installPlayersOnlyTiles } from "./players-only-tile.mjs";
-import { keepDetachedMarks, pinLook } from "./client-pins.mjs";
+import { keepDetachedMarks } from "./client-pins.mjs";
 import { summonerOf, summonsOf, placeSummons, pickPlacement, summonVerdict, dismissSummons, pickSummon, registerSummonPolicy, registerSummons } from "./summons.mjs";
 import { creatureOpens, packIdOfUuid } from "./summons-logic.mjs";
 import { loadRuledata } from "./ruledata.mjs";
 import { resolveLevelValue } from "./vocab.mjs";
-import { acksCompatStubs, savingThrowFields, clearNewOnModuleType } from "./actor-compat.mjs";
+import { acksCompatStubs, carryLook, savingThrowFields, clearNewOnModuleType } from "./actor-compat.mjs";
 import AnimalData from "./data/animal-data.mjs";
 import GroupData from "./data/group-data.mjs";
 import TemplateData from "./data/template-data.mjs";
@@ -135,11 +141,14 @@ import { declareDisguiseTables } from "./disguise-rule.mjs";
 import { installInitiativeCardPatch, SETTING_INITIATIVE_CARD } from "./patches/initiative-card.mjs";
 import { installHeadScene, registerSceneSettings } from "./scene-art.mjs";
 import { installWindowHeads } from "./header-band.mjs";
+import { installActorlessTokenPatch } from "./patches/actorless-token.mjs";
 import { installCombatRoundPatch } from "./patches/combat-round.mjs";
 import { installCombatStartPatch } from "./patches/combat-start.mjs";
 import { installTurnOrderPatch } from "./patches/turn-order.mjs";
 import { installGroupInitiativePatch } from "./patches/group-initiative.mjs";
 import { installExperienceAwardPatch } from "./patches/experience-award.mjs";
+import { installHealingRatePatch } from "./patches/healing-rate.mjs";
+import { installLeavingGuard } from "./leaving.mjs";
 import { installMoraleRollPatch, SETTING_MORALE_PAGE } from "./patches/morale-roll.mjs";
 import { installLoyaltyRollPatch } from "./patches/loyalty-roll.mjs";
 import { installAdventuringRollPatch } from "./patches/adventuring-roll.mjs";
@@ -165,6 +174,7 @@ import { installItemRunStrip, reachStripFor } from "./item-run-strip.mjs";
 import { SCALE_TEMPLATE } from "./scale.mjs";
 import { installReachGlyph } from "./reach-glyph.mjs";
 import { installItemRunHud } from "./item-run-hud.mjs";
+import { installInLair } from "./in-lair.mjs";
 import { installGearEffectSheet } from "./gear-effect-sheet.mjs";
 import { declareCreatureTables } from "./creature-tables.mjs";
 import { declareHarvestTables } from "./harvest.mjs";
@@ -663,16 +673,18 @@ const localImpl = Object.freeze({
    * with `(combat, combatantId, {round})` on the primary GM's client, the second
    * as the tracker leaves a turn that began; `round` is the round the turn
    * began or ended in. The second carries `path` too, the waypoints its token
-   * moved by. A record carrying `flags["acks-extras"]`
+   * moved by. `ROUND_ENDED_HOOK` fires with `(combat, {round})` as a round is
+   * over, after its last turn's end. A record carrying `flags["acks-extras"]`
    * `[FLAG_TURN_LIFE]`, `{combatId, combatantId, edge, count, seen}`, is lifted
    * at its edge by the tracker once its combatant's turns reach `count`;
    * `turnLife` is the pure reading: `readTurnLife(flag)` the well-formed record
    * or null, `turnLifeStep(flag, {kind, combatId, combatantId})` the `{seen,
-   * lift}` a `began` or `ended` event gives it, `turnEdges(prior, current,
+   * lift}` a `began`, `ended` or `roundEnded` event gives it, `turnEdges(prior, current,
    * {unrolled})` the `{ended, began}` a change of the tracker crosses.
    */
   TURN_BEGAN_HOOK,
   TURN_ENDED_HOOK,
+  ROUND_ENDED_HOOK,
   turnLife: { FLAG: FLAG_TURN_LIFE, EDGES: TURN_LIFE_EDGES, readTurnLife, turnLifeStep, turnEdges },
   /**
    * The cast seam (patches/spell-use.mjs) over the system's `Item#_useSpell`.
@@ -762,6 +774,8 @@ const localImpl = Object.freeze({
    * where, and `open` shows the window that arranges it. `open` is GM only.
    */
   statusPalette: { read: readStatusPalette, open: openStatusPalette },
+  /** The Style window (apps/style-app.mjs): `open` shows it on the style in use, or on the one whose key is given. GM only. */
+  style: { open: openStyle },
   /**
    * Weapon damage typing (damage-type.mjs): resolves a type LIVE through
    * the equipment feature's classifier — no annotate step, no second copy of
@@ -787,6 +801,7 @@ function resolveApi() {
 acksExtras.lib = resolveApi();
 
 Hooks.once("init", () => {
+  installLeavingGuard();
   const api = resolveApi();
   acksExtras.lib = api;
 
@@ -1136,7 +1151,17 @@ Hooks.once("init", () => {
   // module's — for every seat (ui-preset.mjs).
   // Registered here, during init, so the ladder's ready hook lands
   // after every other feature's own ready-time sheet registration.
-  registerUiPresetSettings({ onLookChange: applyLook });
+  registerUiPresetSettings({ onLookChange: applyLook, onPreset: followPreset });
+  registerStyle(applyLook, refreshStyle);
+  registerStyleSheet();
+  game.settings.registerMenu(MODULE_ID, "styleWindow", {
+    name: `${LANG_PREFIX}.styleWindow.menuName`,
+    label: `${LANG_PREFIX}.styleWindow.menuLabel`,
+    hint: `${LANG_PREFIX}.styleWindow.menuHint`,
+    icon: "fa-solid fa-palette",
+    type: StyleApp,
+    restricted: true,
+  });
   Hooks.once("ready", () => {
     refreshSheetDefaults();
     promptUiPreset().catch((error) => console.error(`${MODULE_ID} | the UI preset prompt failed`, error));
@@ -1222,6 +1247,8 @@ Hooks.once("init", () => {
   installGlyphs();
   markGameIcons();
   installTypingKept();
+  installPressKept();
+  installOpeningWatched();
   installSelectSockets();
   installCompactTabs();
   installDocumentRecord();
@@ -1259,8 +1286,7 @@ function dressFor(owned) {
  * cards, every window header).
  */
 function applyLook() {
-  const core = effectiveLook() === "core";
-  pinLook(core);
+  drawStyle();
   for (const app of foundry.applications.instances.values()) {
     const root = app.element;
     if (!root?.classList) continue;
@@ -1289,6 +1315,9 @@ Hooks.on("renderApplicationV2", (app, element) => {
   root.classList.toggle("acks-palette", palette);
   watchWindowTitle(root);
 });
+
+// The tabs of this module's windows are reached from the keyboard, and a list longer than its room is scrolled with the arrow keys.
+Hooks.on("renderApplicationV2", (_app, element) => keyboardWindow(elementOf(element)));
 
 // A Secret block stays out of a Player's editor, and in the text a Player writes.
 Hooks.on("renderApplicationV2", (app, element) => hideEditorSecrets(app, elementOf(element)));
@@ -1374,6 +1403,7 @@ Hooks.once("ready", () => {
   installItemRunStrip();
   installReachGlyph();
   installItemRunHud();
+  installInLair();
   installGearEffectSheet();
   installAnimationBridge();
 
@@ -1415,6 +1445,9 @@ Hooks.once("ready", () => {
   // round counter, and the guard is scoped to core's synchronous prefix".
   installCombatRoundPatch();
 
+  // A token that stands for no actor can be placed; see patches/actorless-token.mjs.
+  installActorlessTokenPatch();
+
   // A combat abandoned at its declaration prompt is left unstarted and its
   // surprise lifted; see patches/combat-start.mjs.
   installCombatStartPatch();
@@ -1434,6 +1467,7 @@ Hooks.once("ready", () => {
 
   // The system's own experience award, to the nearest point; see patches/experience-award.mjs.
   installExperienceAwardPatch();
+  installHealingRatePatch();
 
   // The loyalty roll's one owner: a blank Loyalty field is refused with a
   // warning, never rolled; see patches/loyalty-roll.mjs.
@@ -1553,6 +1587,7 @@ for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEff
 
 // A module sub-type is never created flagged as the system's new actor.
 Hooks.on("preCreateActor", (doc) => clearNewOnModuleType(doc));
+Hooks.on("preUpdateActor", carryLook);
 
 // A stat block edited on the Full Monster Sheet changes the creature's vision
 // modes too. Matches on `flags.${MODULE_ID}` only, never `system` — see

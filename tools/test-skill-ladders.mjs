@@ -12,33 +12,16 @@
  */
 import assert from "node:assert/strict";
 import { debounce } from "./debounce-mock.mjs";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { stage } from "./foundry-mock.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 
-class Stub {}
-globalThis.game = {
-  user: { id: "u1", isGM: true },
-  i18n: { localize: (k) => k, format: (k) => k, has: () => true },
-  settings: { get: () => ({}) },
-  actors: [],
-  items: [],
-  packs: [],
-};
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
+stage({ game: { user: { id: "u1", isGM: true }, i18n: { has: () => true }, settings: { get: () => ({}) }, actors: [] } });
 const handlers = {};
-globalThis.Hooks = { on(hook, fn) { (handlers[hook] ??= []).push(fn); }, once() {}, off() {}, call() {}, callAll() {} };
-globalThis.fromUuidSync = () => null;
-globalThis.foundry = {
-  abstract: { DataModel: class {}, TypeDataModel: class {} },
-  data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
-  utils: {
-    debounce, escapeHTML: (s) => String(s),
-    deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))),
-    getProperty: (obj, path) => String(path).split(".").reduce((at, part) => at?.[part], obj),
-  },
-  applications: { api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub }, handlebars: { renderTemplate: async () => "" } },
-};
+stage({ Hooks: { on(hook, fn) { (handlers[hook] ??= []).push(fn); } }, foundry: { utils: { debounce } } });
 
 const { ladderRungAt, resolveLevelOutcome } = await import("../scripts/classes/registry.mjs");
+/** @typedef {{ key: string, label: string, values: { atLevel: number, value: number }[] }} Ladder */
+const { skillLadderMap } = /** @type {{ skillLadderMap: (builder: object) => Map<string, Ladder> }} */ (/** @type {unknown} */ (await import("../scripts/classes/builder.mjs")));
 const { importedLadderFor, importedSkillFor, skillLadderRungs, refreshLadders, initLadders, LADDER_REFRESH_QUIET_MS } = await import("../scripts/abilities/skill-ladders.mjs");
 
 /* --- fixtures ---------------------------------------------------------------- */
@@ -128,14 +111,10 @@ function worldPack(list) {
   return pack;
 }
 const withWarnings = async (fn) => {
-  const saved = console.warn;
   const warned = [];
-  console.warn = (...args) => warned.push(args);
-  try {
+  await holding(console, { warn: (...args) => warned.push(args) }, async () => {
     await fn();
-  } finally {
-    console.warn = saved;
-  }
+  });
   return warned;
 };
 
@@ -224,6 +203,22 @@ await ok("an imported skill answers with its item's name, ladder and the item, f
   const held = importedSkillFor("sneaking");
   assert.deepEqual([held.name, held.item === packed], ["Stealth", true]);
   assert.equal(importedLadderFor("sneaking", null).breakpoints[0].value, 10, "the ladder reader is unchanged");
+});
+
+await ok("a built class takes a skill's ladder from the thief's own table, else from the imported skill", async () => {
+  reset();
+  /** @type {(...docs: object[]) => unknown} */
+  const hold = (...docs) => Object.assign(game, { items: docs });
+  const skills = [skill("climbing", [1, 9], [4, 7]), skill("hiding", [1, 12])];
+  hold(...skills);
+  const picks = ["def.skill.climbing", "def.skill.hiding", "def.skill.unknown", "uuid:Item.other"];
+  const read = () => [...skillLadderMap({ thievery: { skills: picks } })].map(([ref, { key, label, values }]) => [ref, key, label, values.map((r) => [r.atLevel, r.value])]);
+  const borrowed = ["def.skill.climbing", "climbing", "climbing", [[1, 9], [4, 7]]];
+  assert.deepEqual(read(), [borrowed, ["def.skill.hiding", "hiding", "hiding", [[1, 12]]]], "with no thief class");
+  hold(...skills, { id: "thief", type: "acks-extras.class", name: "Thief", flags: {}, getFlag: () => undefined, system: {
+    key: "thief", inventory: { skills: [{ ref: "def.skill.climbing", ladderKey: "" }, { ref: "def.skill.hiding", ladderKey: "hide" }] }, ladders: [{ key: "hide", label: "Own", values: [{ atLevel: 1, value: 3 }] }],
+  } });
+  assert.deepEqual(read(), [borrowed, ["def.skill.hiding", "hide", "Own", [[1, 3]]]], "a thief whose skill names no ladder, and one whose skill does");
 });
 
 await ok("a read that cannot read a shelf keeps the map and the item cache as they stood", async () => {

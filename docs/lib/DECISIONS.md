@@ -5883,11 +5883,15 @@ The owner: "Across the module, I hate the frame above a header that says the sam
 
 **Known limit.** No import sets a scene for a place, a party or a domain; a Judge does. `acks/one-head` reads templates, and `windowMeasure` finds a heading that repeats the bar only in a window a walk opens.
 
-## 2026-12-25 — The strip under a name on a scene keeps the window's color
+## 2026-12-25 — The strip under a name on a scene keeps the window's color — SUPERSEDED 2026-12-25 IN PART
 
 The owner, of a picture of the scene bar: "legibility, should keep the color?" That comment is the new evidence against the see-through dark shade of the entry above. The strip and the menu and close buttons take the plain bar's fill, solid, so a faction's keeps the faction's color.
 
 **Rejected.** A see-through strip in the window's color: its contrast would hang on the picture, and a light faction color wears dark words.
+
+## 2026-12-25 — The buttons on a scene stand in the name's row
+
+The owner, of a window with a scene: "frame buttons are still at the corner, this is a global flaw". That comment is the new evidence against the entry above, which left the menu and close at the top right. They stand on the strip after the edit switch, with no box of their own, and the row never breaks: a long name is cut instead.
 
 ## 2026-12-25 — Only an object, or a holder of objects in play, has a frame
 
@@ -5904,3 +5908,61 @@ The owner chose "Yes, start now" for the rule both modules share: "if it is a no
 The owner, of a toggle drawn as a plain word where it could not be changed: "locked answer is greyed out on toggle, not different design", "and gm right click can override", "that's a global rule". The short reason beside it was the rule already standing; that an override is marked as changed by hand, and that an automation's right click stays its board of values, are the session's reading.
 
 **Not built yet.** The shared part, and the windows that still swap a locked control for words.
+
+## 2026-12-25 — Being in one's lair is a mark that goes with the bodies — SUPERSEDED 2026-12-25 IN PART
+
+The owner: "an encounter held in a room or wandering table should know if it is "in its lair" which affects diplomacy but is easier automated and should stay attached to deployed groups/actors".
+
+**Built.** `lib/in-lair.mjs` reads the mark from one home for each kind of body: a stack, a roster row, or a flag on the actor.
+
+**Chosen in the building, not by the owner.** Only a journey's draw throws the lair chance (JJ 40): the dungeon's steps name no such throw (JJ 36), so there the Judge ticks it. Imported rooms start unmarked, since no page says it creature by creature. With both sides at home, neither rung is filled. Marked and unmarked bodies of one creature stay two stacks.
+
+## 2026-12-25 — How the module looks is a style, a table in a socket
+
+The owner, of the next release: "The style socket should make the next release since that is just turning what already exists into an object that can be swapped." Of Foundry default: "Foundry style should use the font and abandon color identity cues", "just remove color outside of tokens and use the foundry default yellow", and "the font size/style fix".
+
+**Built here.** The two looks the module had are two shipped styles, ACKS and Foundry default. A style of a GM's own is a RollTable whose rows are the values it changes; one world setting holds the style in use, and while it is empty the choice of default sheets still says which shipped look is drawn, so no world changes on update. What a style can change is one list (`lib/style-catalog.mjs`), which the style control board names its rows from. A row's value is checked against its kind before it reaches a stylesheet.
+
+**Chosen in the building with an advisor, not by the owner.** In Foundry default the yellow stands on what is pressed, picked or on; it is no color for words on light ground, where it cannot be read, so links, marks and what is given are plain ink with their icons. "Tokens" is read as the marks of what a creature has left, so the hit points' heart keeps its red. A faction's own window keeps the faction's color over a style's.
+
+**After a tester who had not seen the code.** Each size has a least and a most, so no style can shrink the window it is changed back in; the bounds are the session's. A color typed as it ships is drawn as it ships, its sheen with it. Words under the contrast floor are said at once and may still be saved. A style deleted under an unsaved change is made again whole on Save.
+
+**Known limit.** A color that lets its ground through can be typed only in the table's row, not picked. A style changes no type sizes.
+
+## 2026-12-25 — A region of the map may say whose lair it is
+
+The owner, seeing the entry above: "Rooms aren't marked at import, and dungeon draws don't roll for it. usually this is at the canvas region level, but it could be on a smaller regions if the GM chooses", then "The lair setting goes on the region that covers the whole map. Can not must". That is the new evidence for replacing its two choices on dungeon draws and imported rooms.
+
+**Built.** An encounter zone's **Lair** field: in their lair, not, thrown, or blank. The smallest zone that states it wins, and no map needs one. A mark nobody set is null and follows the zone; a body put on a map takes the answer with it (`lib/lair-ground.mjs`, `formation/lair-here.mjs`).
+
+**Chosen in the building, not by the owner.** Where no zone states it, a dungeon draw throws the lair chance, as MM 15's example does, and a city draw doesn't. An imported dungeon's whole-map region says thrown (JJ 237); a room or plan its page calls a lair says in their lair. The advisor would have had the dungeon say not: rejected, since its draws would then never throw.
+
+## 2026-12-26 — A window opens beside the others and follows the sidebar
+
+An audit of the walks found that their kit moved windows aside with calls no user has, since two sheets opened exactly over each other and an unfolding sidebar was covered.
+
+**Built.** `lib/window-place.mjs`: of the spots at the edges of the screen and of the open windows, the one that leaves the most title bars in reach, then lies over the least, then stands nearest the middle. A place a caller or a hand has set is kept. As the sidebar unfolds, windows move left of its tabs where the screen has the room.
+
+**Chosen in the building, not by the owner.** A window without a frame is a question and stands over the window it is about, so it steps aside for other questions alone. Core has no such placement to reuse: it centers each window. Moving a window that already stands to make room for a new one was rejected, since a hand may have put it there.
+
+## 2026-12-26 — A window opens clear of the others' close buttons, and the orders window is framed
+
+In Foundry a commander's orders lay over the close button of the fight's own window: a window without a frame is taken for a question, which stands over the window it is about. The orders stay open through a turn and show how the platoons stand, so they wear `acks-extras-holder`, as the drawing the owner approved has them, their platoons side by side.
+
+**Qualified.** "A window opens beside the others and follows the sidebar" (above): a hidden close button now counts as much as a title bar out of reach, and a window also keeps its own clear of the others, since any of them may be raised over it.
+
+**Chosen in the building, not by the owner.** Both rules of the placement.
+
+## 2026-12-26 — Gear dragged from one sheet to another leaves the giver
+
+A walk handed a half-drunk water skin from one character to another and found it on both.
+
+**Ruled by the owner**, 2026-12-26, on the question "Should gear dragged from one character to another leave the giver?": "Yes, all gear moves".
+
+**Superseded in part.** The archived ruling on animals dropped on a sheet, "Any other two actors keep the system's copy", and its rejection of moving goods between any two actors.
+
+**Built.** `takeGear` (`lib/bundles.mjs`) hands over with `handOver`, from the Equipment tab and from the guard on every sheet that takes Foundry's own drop.
+
+**Chosen in the building, not by the owner.** The whole stack moves, with what is packed in it. A drag between sheets the user does not both own moves nothing and says so. A creature's natural attack, a spell or an ability is no gear and is still copied, as is anything off an actor in a compendium.
+
+**Ruled by the owner the same day**, on whether gear dragged off a place's sheet should move too: "Yes". It goes by `retrieve`, the road **Take it back** takes, and so does coin. Core lets only a seat that owns the place start the drag.

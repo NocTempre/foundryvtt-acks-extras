@@ -3,14 +3,14 @@
  * Three readings of the rules: a natural 20 succeeds for whoever has the
  * proficiency and for nobody else (from the sheet, a door, a trap, a climb and
  * a rope); a journey begrudged is over once its experience is dealt; and how
- * far a failed climb falls is unknown until the book is imported.
+ * far a failed climb falls is unknown while its figure is blank.
  */
 import { test, expect, live, play } from "../fixtures.mjs";
 
 live(import.meta.url);
 
 const {
-  FRIENDLY, begrudging, blocked, chat, coreLabel, crossing, faces, field, label, openSheet, opens, party, person, posts, printed, put, rollRow, select, shut, stored, tab,
+  FRIENDLY, begrudging, blocked, chat, coreLabel, crossing, faces, field, label, openSheet, opens, party, person, posts, printed, put, rollRow, select, setRulesTable, shut, stored, tab,
   tagOf,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: rule readings" } };
@@ -37,6 +37,8 @@ async function atWork(judge, ledger, tag, { name, level }) {
   await select(judge, "walls", wall.id);
   const win = await opens(judge.locator('button[data-tool="acksDoor"]'));
   await select(judge, "tokens", tokens[0]?.id ?? "");
+  // Until the window has read the token, nobody is at the door and the press is off.
+  await expect(win).toContainText(actor.name);
   const bash = win.locator('[data-action="bash"]');
   await expect(bash).toBeVisible();
   // One whose throw is past hope may be offered no press at all.
@@ -60,6 +62,8 @@ test("a natural 20 forces a door, breaks a trap and climbs for a 1st level fight
       await faces(judge, TWENTY);
       const said = await posts(judge, actor.name, () => row.click());
       await expect(said).toContainText(await coreLabel(judge, makes ? "ACKS.Success" : "ACKS.Failure"));
+      // It stands over the party's tabs.
+      await shut(await openSheet(judge, actor.uuid));
 
       for (const rope of [false, true]) {
         // A sheer face with a rope fixed to it is the easy climb.
@@ -90,6 +94,7 @@ test("a hireling who begrudges a journey does so until its experience is dealt f
   const tag = tagOf();
   const employer = await person(ledger, `Reed captain ${tag}`);
   const hand = await person(ledger, `Reed hand ${tag}`, { retainer: { enabled: true, managerid: employer.id, category: "henchman", loyalty: 0 } }, await begrudging(judge));
+  await put(judge, employer.uuid, { "system.henchmenList": [hand.id] });
   const made = await party(judge, ledger, `Reed venture ${tag}`, [employer, hand]);
   /** @type {(want: boolean) => Promise<void>} */
   const box = async (want) => {
@@ -104,7 +109,8 @@ test("a hireling who begrudges a journey does so until its experience is dealt f
     }
     const loyalty = await opens(row.locator('[data-action="loyaltyRoll"]'));
     const tick = loyalty.locator('input[name="mod.begrudging"]');
-    if (!(await tick.count())) blocked("needs import: the Revised Rulebook's hireling obedience (RR 167)");
+    // The window opens before its boxes are drawn.
+    await expect(tick).toBeAttached().catch(() => blocked("needs import: the Revised Rulebook's hireling obedience (RR 167)"));
     await expect(tick).toBeChecked({ checked: want });
     await shut(loyalty);
     await shut(roster);
@@ -127,11 +133,17 @@ test("before the import a failed climb's fall is said to be unknown and costs no
   const tag = tagOf();
   const actor = await person(ledger, `Reed slipper ${tag}`, { adventuring: THROWS });
   const made = await party(judge, ledger, `Reed slip ${tag}`, [actor]);
-  if (await printed(judge, "formation", "climbFallProse")) blocked("needs a world with no import: the private walk reads the distance where the book is held");
   const rowOf = await crossing(judge, made, "easyClimb");
   const press = rowOf(actor).locator('[data-action="crossingThrow"]');
-  if (!(await press.count())) blocked("needs import: the Revised Rulebook's climbs, without the prose of a fall");
-  await faces(judge, [[1, 20]]);
-  await expect(await posts(judge, actor.name, () => press.click())).toContainText(label("ACKS-FORMATION.crossing.card.fallUnknown"));
+  if (!(await press.count())) blocked("needs import: the Revised Rulebook's climbs");
+  // The climbs come from the book, so the fall's figure alone is taken out, and put back after.
+  /** @type {unknown} */
+  const book = await setRulesTable(judge, "formation", "climbFallProse", null);
+  try {
+    await faces(judge, [[1, 20]]);
+    await expect(await posts(judge, actor.name, () => press.click())).toContainText(label("ACKS-FORMATION.crossing.card.fallUnknown"));
+  } finally {
+    if (book) await setRulesTable(judge, "formation", "climbFallProse", book);
+  }
   await stored(judge, actor.uuid, "system.hp.value").toBe(20);
 });

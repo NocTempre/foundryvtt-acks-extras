@@ -24,8 +24,12 @@ import { vagaryExtractions } from "./table-extractions-vagaries.mjs";
 import { POWER_INDEX_ID, problems, readPowerIndex } from "./power-index.mjs";
 import { plainExtractions } from "./table-extractions-plain.mjs";
 import { customMagicExtractions } from "./table-extractions-custom-magic.mjs";
+import { BUILT_TYPES, OWN_WORDS } from "./spell-builds.mjs";
 
 export { axBands };
+
+/** The types the Journal prints worked builds for, and what a spell keeps as its own page has it (`spell-builds.mjs`). */
+export const printedBuilds = { types: BUILT_TYPES, ownWords: OWN_WORDS };
 
 /**
  * The Custom Power Index's reader: `id` the cookbook row that holds its

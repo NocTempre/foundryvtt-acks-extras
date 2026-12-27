@@ -147,7 +147,7 @@ test("Ambushing stands in the ordinary bonus's place on a prone or flanked targe
     });
 
     await test.step("Backstab picked", async () => {
-      const hit = await strike(judge, hero, blade, target, (window) => window.locator('input[name="direction"][value="backstab"]').check());
+      const hit = await strike(judge, hero, blade, target, (window) => window.locator("label").filter({ has: judge.locator('input[name="direction"][value="backstab"]') }).click());
       expect(hit.text).not.toContain(row);
     });
 

@@ -3,7 +3,7 @@
 
 /* A tab panel is `display: none` until it carries `active`; the layout is
    stated on the active state only, so a hidden panel never claims height. */
-.acks-magic-overview.active,
+.acks-magic-page.active,
 .acks-magic-build.active,
 .acks-magic-mechanics.active {
   display: flex;
@@ -114,8 +114,10 @@
     margin: 0;
   }
 
+  /* Each note keeps a line of its own, past the reading width the shared hint stops at. */
   & > .hint {
     flex: 1 1 100%;
+    max-inline-size: none;
   }
 }
 
@@ -228,6 +230,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--acks-sp-1);
+  min-height: var(--acks-extras-win-press);
   font-size: var(--acks-fs-label);
   white-space: nowrap;
 }
@@ -579,11 +582,7 @@
   background: var(--acks-warning-tint);
 }
 
-/* A target a gate leaves unaffected stays listed with a dashed edge, its picture, name and controls quiet; its distance line keeps full strength. */
-.acks-extras-cast-trow.is-off {
-  border-style: dashed;
-}
-
+/* A target a gate leaves unaffected stays listed, its picture, name and controls quiet; its distance line keeps full strength. */
 .acks-extras-cast-trow.is-off .acks-extras-frame__gear-img,
 .acks-extras-cast-trow.is-off .acks-extras-cast-trow__name,
 .acks-extras-cast-trow.is-off .acks-extras-ctl,

@@ -9,22 +9,18 @@
  * columns' words. No page is read; the runs are laid out the way the printed
  * tables set them.
  */
-import assert from "node:assert/strict";
 import { applyCellPattern } from "../../scripts/importer/table-extract.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass, sameAs } from "../suite.mjs";
 
 // --- the cell pattern ------------------------------------------------------------
-assert.equal(applyCellPattern("-", "dashZero"), 0, "a hyphen is zero");
-assert.equal(applyCellPattern("—", "dashZero"), 0, "an em dash is zero");
-assert.equal(applyCellPattern("–", "dashZero"), 0, "an en dash is zero");
-assert.equal(applyCellPattern("21*", "dashZero"), 21, "a footnote mark is not part of the number");
-assert.equal(applyCellPattern("1,500", "dashZero"), 1500, "a thousands comma is not either");
-assert.equal(applyCellPattern("", "dashZero"), null, "a blank is not a count");
-assert.equal(applyCellPattern("N/A", "dashZero"), null, "nor is a word");
-pass += 7;
+sameAs(applyCellPattern("-", "dashZero"), 0, "a hyphen is zero");
+sameAs(applyCellPattern("—", "dashZero"), 0, "an em dash is zero");
+sameAs(applyCellPattern("–", "dashZero"), 0, "an en dash is zero");
+sameAs(applyCellPattern("21*", "dashZero"), 21, "a footnote mark is not part of the number");
+sameAs(applyCellPattern("1,500", "dashZero"), 1500, "a thousands comma is not either");
+sameAs(applyCellPattern("", "dashZero"), null, "a blank is not a count");
+sameAs(applyCellPattern("N/A", "dashZero"), null, "nor is a word");
 
 // --- the grid op on a page --------------------------------------------------------
 const run = (str, x, y, w = str.length * 4) => ({ str, x, y, w, h: 8, alias: "f", sp: false });

@@ -1,7 +1,7 @@
 {{!-- The Group generator's first page: the family, where it is found and how much of it is made. It draws from the family and the window's picks, so it is real at the first frame. Every caption wraps its control, and there is no literal id, so a second window shares this template. --}}
 <section class="tab acks-extras-gen-page {{tabs.what.cssClass}}" data-group="primary" data-tab="what">
   <fieldset class="acks-extras-gen-fields" {{#if readOnly}}disabled{{/if}}>
-  <legend class="acks-extras-gen-legend">{{localize "ACKS-MONSTERS.generator.what"}}</legend>
+  <legend class="acks-sr-only">{{localize "ACKS-MONSTERS.generator.what"}}</legend>
   <section class="acks-extras-gen-sec" data-gen-drop>
     {{#if noFamilies}}<p class="acks-extras-gen-hint">{{localize "ACKS-MONSTERS.generator.noFamilies"}}</p>{{/if}}
     <div class="acks-extras-gen-row">

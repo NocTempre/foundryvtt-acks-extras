@@ -23,7 +23,7 @@ import { LocationSheet } from "../location/apps/location-sheet.mjs";
 import { ThrowDialog, openThrowDialog } from "./apps/throw-dialog.mjs";
 import { openHiringBoard } from "./apps/board-window.mjs";
 import { openRecruitDialog, openRecruitSpecial } from "./apps/recruit-dialog.mjs";
-import { createPosting, processLocation, processAllLocations, effectiveMarketClass } from "./engine/recruitment.mjs";
+import { createPosting, followMarketClass, processLocation, processAllLocations, effectiveMarketClass } from "./engine/recruitment.mjs";
 import { materializePendingHires } from "./apps/recruit-dialog.mjs";
 import { postSlaveMarketCard, slaveryEnabled } from "./engine/slavery-market.mjs";
 import { enrollHenchman, hire, checkHenchmanLimit, addSpecialHire, hireExistingActor, payOwedSigningBonus, forgiveSigningBonus } from "./engine/hire.mjs";
@@ -43,6 +43,7 @@ import { elementOf, findActor, ownsSheet, primaryGMSettled } from "../lib/util.m
 import { installHirelingsGrid } from "./apps/hirelings-grid.mjs";
 import { mayOfferService } from "./engine/monster-own-actor.mjs";
 import { recruitMonster, hireMonster, validateMonsterRecruit } from "./engine/monster.mjs";
+import { automated } from "../lib/automations.mjs";
 import * as services from "../lib/services.mjs";
 import { openFollowersDialog } from "./apps/followers-dialog.mjs";
 import { henchmenSets } from "./rules.mjs";
@@ -247,6 +248,11 @@ Hooks.once("ready", () => {
       await materializePendingHires(location).catch(() => null);
     }
   });
+
+  Hooks.on("updateActor", automated("marketsFollowClass", (/** @type {Actor} */ place) => {
+    if (place.type !== LOCATION_TYPE || !place.system.hasMarket) return;
+    void primaryGMSettled().then((yes) => (yes ? followMarketClass(place) : undefined)).catch((/** @type {unknown} */ error) => console.error(`${MODULE_ID} | ${place.name} could not follow its market class`, error));
+  }));
 
   // Chat command: /recruit opens a market's sheet. Answering false keeps Foundry from posting the line.
   foundry.applications.sidebar.tabs.ChatLog.CHAT_COMMANDS["recruit"] = {

@@ -1,5 +1,5 @@
 {{!-- Equipment: the Load bar as the header's underline, places on the left,
-      loose gear on the right, stowed containers and what is kept elsewhere. --}}
+      loose gear on the right, stowed containers and what is kept elsewhere. Each side is a list that scrolls alone. --}}
 {{#with this as |eq|}}
 <div class="acks-extras-frame__stack">
   <div>
@@ -69,14 +69,15 @@
     {{/each}}
   </section>
 
-  <div class="acks-extras-frame__cols is-2">
+  <div class="acks-extras-frame__cols is-2 is-lists">
     <div class="acks-extras-frame__col">
       <div class="acks-extras-frame__rule">
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.worn"}}</span>
         <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.equipment.wornNote"}}</span>
       </div>
+      <ul class="acks-extras-frame__list" aria-label="{{localize 'ACKS-CHARACTER.equipment.worn'}}">
       {{#each eq.places as |place|}}
-      <div class="acks-extras-frame__slot{{#if place.empty}} is-empty{{/if}}{{#if place.full}} is-full{{/if}}{{#if place.span}} is-span{{/if}}" data-drop="slot:{{place.key}}">
+      <li class="acks-extras-frame__slot{{#if place.empty}} is-empty{{/if}}{{#if place.full}} is-full{{/if}}{{#if place.span}} is-span{{/if}}" data-drop="slot:{{place.key}}">
         {{#if place.span}}
         <span class="acks-extras-frame__where is-span" data-tooltip="{{place.label}}">{{#each place.span}}<span class="acks-extras-frame__where-hand"><i class="{{icon}}" inert></i><span class="acks-extras-frame__where-label">{{label}}</span></span>{{/each}}</span>
         {{else}}
@@ -90,8 +91,9 @@
           {{/if}}
         </div>
         {{#if place.capacity}}<span class="acks-extras-frame__slot-cap acks-nums"{{#if place.capacityHint}} data-tooltip-text="{{place.capacityHint}}"{{/if}}>{{place.capacity}}</span>{{/if}}
-      </div>
+      </li>
       {{/each}}
+      </ul>
     </div>
 
     <div class="acks-extras-frame__col" data-drop="loose">
@@ -99,17 +101,6 @@
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.carried"}}</span>
         <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.equipment.carriedNote" n=eq.carriedCount}}</span>
       </div>
-      {{#if eq.unarmed}}
-      <div class="acks-extras-frame__row">
-        <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-label">{{localize "ACKS-EQUIPMENT.action.unarmed"}}</span><span class="acks-extras-frame__row-line">{{localize "ACKS-CHARACTER.rolls.state.unarmed"}}</span></span>
-        <button type="button" class="acks-extras-frame__mini" data-action="roll" data-roll="unarmed" data-tooltip="{{localize 'ACKS-EQUIPMENT.action.unarmedHint'}}" aria-label="{{localize 'ACKS-EQUIPMENT.action.unarmedHint'}}"><i class="fa-solid fa-dice-d20" inert></i></button>
-      </div>
-      {{/if}}
-      {{#each eq.carried as |kind|}}
-      <div class="acks-extras-frame__subhead"><span>{{kind.label}}</span>{{#if kind.note}}<span class="acks-extras-frame__subhead-note">{{kind.note}}</span>{{/if}}</div>
-      {{#each kind.rows}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{/each}}
-      {{/each}}
-      {{#unless eq.carriedCount}}<div class="acks-extras-frame__hint">{{#if eq.creature}}{{localize "ACKS-MONSTERS.gear.empty"}}{{else}}{{localize "ACKS-CHARACTER.equipment.nothingLoose"}}{{/if}}</div>{{/unless}}
       {{#if eq.editing}}
       <div class="acks-extras-frame__actions">
         <button type="button" class="acks-extras-frame__chip" data-action="gearCreate" data-type="weapon"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS.items.Weapons"}}</button>
@@ -118,18 +109,25 @@
         <button type="button" class="acks-extras-frame__chip" data-action="gearCreate" data-type="money"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-CHARACTER.equipment.coin"}}</button>
       </div>
       {{/if}}
-
-      {{#if eq.purse}}
-      <div class="acks-extras-frame__rule is-spaced">
-        <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.purse"}}</span>
-        <span class="acks-extras-frame__rule-note acks-nums">{{eq.purse.note}}</span>
-      </div>
-      {{> "modules/acks-extras/templates/lib/coin-order.hbs" eq.purse}}
+      <ul class="acks-extras-frame__list" aria-label="{{localize 'ACKS-CHARACTER.equipment.carried'}}">
+      {{#if eq.unarmed}}
+      <li class="acks-extras-frame__row">
+        <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-label">{{localize "ACKS-EQUIPMENT.action.unarmed"}}</span><span class="acks-extras-frame__row-line">{{localize "ACKS-CHARACTER.rolls.state.unarmed"}}</span></span>
+        <button type="button" class="acks-extras-frame__mini" data-action="roll" data-roll="unarmed" data-tooltip="{{localize 'ACKS-EQUIPMENT.action.unarmedHint'}}" aria-label="{{localize 'ACKS-EQUIPMENT.action.unarmedHint'}}"><i class="fa-solid fa-dice-d20" inert></i></button>
+      </li>
       {{/if}}
-      {{#if eq.earnings}}{{> "modules/acks-extras/templates/henchmen/earnings-section.hbs" eq.earnings}}{{/if}}
-      {{#if eq.living}}{{> "modules/acks-extras/templates/henchmen/living-section.hbs" eq.living}}{{/if}}
+      {{#each eq.carried as |kind|}}
+      <li>
+      <div class="acks-extras-frame__subhead"><span>{{kind.label}}</span>{{#if kind.note}}<span class="acks-extras-frame__subhead-note">{{kind.note}}</span>{{/if}}</div>
+      {{#each kind.rows}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{/each}}
+      </li>
+      {{/each}}
+      {{#unless eq.carriedCount}}<li class="acks-extras-frame__hint">{{#if eq.creature}}{{localize "ACKS-MONSTERS.gear.empty"}}{{else}}{{localize "ACKS-CHARACTER.equipment.nothingLoose"}}{{/if}}</li>{{/unless}}
+
+      {{#if (and eq.creature eq.purse)}}<li>{{> "modules/acks-extras/templates/equipment/purse.hbs" eq.purse}}</li>{{/if}}
 
       {{#if eq.companions.length}}
+      <li>
       <div class="acks-extras-frame__rule is-spaced">
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-EQUIPMENT.companion.section"}}</span>
         <span class="acks-extras-frame__rule-note">{{eq.companionsNote}}</span>
@@ -153,9 +151,11 @@
         {{/if}}
       </div>
       {{/each}}
+      </li>
       {{/if}}
 
       {{#unless eq.creature}}
+      <li>
       <div class="acks-extras-frame__rule is-spaced" data-mount-drop>
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.mount"}}</span>
         <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.equipment.mountNote"}}</span>
@@ -177,15 +177,19 @@
       {{else}}
       <div class="acks-extras-frame__hint" data-mount-drop>{{localize "ACKS-CHARACTER.equipment.onFoot"}}</div>
       {{/if}}
+      </li>
       {{/unless}}
 
+      <li>
       <div class="acks-extras-frame__rule is-spaced">
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.stowed"}}</span>
         <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.equipment.stowedNote"}}</span>
       </div>
       {{#each eq.stowed}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{/each}}
       {{#unless eq.stowed.length}}<div class="acks-extras-frame__hint">{{#if eq.hasContainers}}{{localize "ACKS-CHARACTER.equipment.allWorn"}}{{else}}{{localize "ACKS-EQUIPMENT.wear.noContainers"}}{{/if}}</div>{{/unless}}
+      </li>
 
+      <li>
       <div class="acks-extras-frame__rule is-spaced">
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.elsewhere"}}</span>
         <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.equipment.elsewhereNote"}}</span>
@@ -238,6 +242,8 @@
       </div>
       {{/each}}
       {{#unless eq.elsewhere.length}}<div class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.equipment.nowhere"}}</div>{{/unless}}
+      </li>
+      </ul>
     </div>
   </div>
 </div>

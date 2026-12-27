@@ -743,7 +743,7 @@ ruling of the owner's, and it is put to the owner with the board.
 - *Counter (moderate):* the sidebar could be read as a step function. *Answer:* the page counts the addition per gp of regular wage, so a product reads it whole; the choice is the one the list put.
 - *Cost:* ties decide real bills, and half-to-even sends some halves down.
 
-## 2026-11-30 — One read of what a character commands and trains, for a hired officer and a player's character alike
+## 2026-11-30 — One read of what a character commands and trains, for a hired officer and a player's character alike — SUPERSEDED IN PART 2026-12-25
 
 **Ruled.** The owner: "Will mercenary companies work under this same framework (including hiring officers, special units, etc)?", then "C. All of it before this release", and: "Not clear if covered, certain proficiencies allow PCs to command and train mercs directly, that should be covered with the same hooks as the NPCs that do that job." The orchestrator's picks, built from them: `troopCapability(subject)` (`engine/troop-capability.mjs` over `rules/troop-capability.mjs`, lib service `troop-capability`) is the one function that says what a subject brings to a hired unit: `command` (the officer level and the morale figure, each with its parts and page) and `train`. A mercenary officer reads his imported rank row plus his Charisma where a hire rolled his scores, and no proficiency on top, since the row already embodies them (RR 171); any other character reads Charisma plus the non-situational `henchmanMorale` rows, with situational rows and powers named with no figure listed and not counted (RR 436); a monster, and a market row that is neither officer nor marshal, read nothing. A group hire and the chart's drop write the same two fields through `officerUnitFields`, so the same press with an officer and with a player's character runs one code.
 
@@ -1063,3 +1063,10 @@ Supersedes "Recruitment postings are a board of toggle tiles" (2026-12-06) and, 
 - **Two figures, never one.** What the town has and what this board's hirer can still hire stand apart, because the owner means several groups to share a world.
 - **Rejected:** a document for each troop and specialist. They are rows of imported tables; one found only here is the dropped actor or item.
 - *Cost:* closed searches are no longer listed. Their fees stay in the market's ledger.
+
+## 2026-12-25 — Two powers read as their pages word them
+
+A session's readings, judged by the advisor, not the owner's.
+
+- **Utter Domination (JJ 328) names a henchman's base morale.** It replaces a lower base, lowers none, and the permanents still count on top (RR 166). It and its rule on calamities reach henchmen alone, never a mercenary or a specialist. It was added to every hireling's.
+- **A leader's morale figure counts what stands while he leads** (RR 436, whose example adds Battlefield Prowess to Command). Supersedes in part "One read of what a character commands and trains" (2026-11-30), which counted no conditioned row. The register marks such a row with the `leading` gate, since the page's own words are never matched. A power for some followers only (RR 61) stays listed.

@@ -8,9 +8,11 @@
  * already was. The trap is the
  * test's own and is swept at its end.
  */
-import { test, expect, live, openSheet, opens, shut, stored, tab, tagOf, tipsNamingPages } from "../fixtures.mjs";
+import { test, expect, live, openSheet, opens, play, shut, stored, tab, tagOf, tipsNamingPages } from "../fixtures.mjs";
 
 live(import.meta.url);
+
+const { withSettings } = play;
 
 const OBSERVER = 2;
 const LINK = "a[data-book][data-page]";
@@ -51,6 +53,27 @@ test("a window's page references are links under what they explain, and survive 
   await expect(linked.locator("a, span")).toHaveCount(0);
   await shut(theirs);
 
-  await shut(await opens(line.first().locator(LINK).first()));
+  const link = line.first().locator(LINK).first();
+  const number = await link.getAttribute("data-page");
+  const opened = await opens(link);
+  // The book's viewer turns to the page once the PDF is read, and logs an error where its window is gone by then.
+  if ((await opened.getAttribute("id") ?? "").includes("JournalEntry")) {
+    await expect(opened.frameLocator("iframe").locator(`[role="region"][data-page-number="${number}"] canvas`).first()).toBeVisible({ timeout: 60_000 });
+  }
+  await shut(opened);
   await shut(win);
+});
+
+test("a page named beside an item's picture stands under its description, never over the picture", { annotation: { type: "replaces", description: "hand check: page links of an item's picture" } }, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const bearer = await ledger.create("Actor", { name: `Paged bearer ${tag}`, type: "character" });
+  const blade = await ledger.create("Item", { name: `Paged blade ${tag}`, type: "weapon", system: { melee: true } }, { parent: bearer.uuid });
+  await withSettings(judge, { overlayManeuvers: true }, async () => {
+    const win = await openSheet(judge, blade.uuid);
+    await tab(win, "effects");
+    await expect(win.locator(LINE).filter({ visible: true })).toHaveCount(0);
+    await tab(win, "about");
+    await expect(win.locator(LINE).filter({ visible: true }).locator(LINK).first()).toBeVisible();
+    await shut(win);
+  });
 });

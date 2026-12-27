@@ -13,7 +13,7 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CELLS, COMBAT, ECOLOGY, invented } from "./importer/recipe-mock.mjs";
+import { CELLS, COMBAT, ECOLOGY, invented, storedPart as part } from "./importer/recipe-mock.mjs";
 import { bookText } from "../scripts/importer/prose.mjs";
 import { REGISTER_ORIGIN } from "../scripts/lib/magic-vocab.mjs";
 import { savePart, sentenceMarks } from "../scripts/monsters/recipe-editor-logic.mjs";
@@ -25,17 +25,6 @@ const format = (key, data = {}) => (LANG[key] ?? key).replaceAll(/\{(\w+)\}/g, (
 const loc = (key, data) => format(key, data);
 const K = (key) => `${MONSTERS_LANG}.recipe.${key}`;
 const read = (name) => readFileSync(new URL(`../templates/monsters/${name}`, import.meta.url), "utf8");
-
-/** A part in the stored shape, as the import writes it. */
-const part = (key, role, over = {}) => ({
-  key, origin: REGISTER_ORIGIN, label: over.label ?? key, role,
-  source: { uuid: "", templateCell: "", stat: "", name: "", ...over.source },
-  count: { dice: "", literal: null, ratioOf: "", percent: null, round: "", perUnit: "", forEvery: null, ...over.count },
-  chance: over.chance ?? null,
-  when: { state: "", place: "", units: [], ...over.when },
-  branch: { group: "", band: "" },
-  moraleWhileAlive: over.moraleWhileAlive ?? null, fixedHp: over.fixedHp ?? null, cite: over.cite ?? "XX p. 1", basis: over.basis ?? "page",
-});
 
 const IMPORT = [
   part("size-wilderness-wandering", "body", { label: "band", count: { dice: "1d6" }, when: { state: "wandering", place: "wilderness", units: ["band"] } }),

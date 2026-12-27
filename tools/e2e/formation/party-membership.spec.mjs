@@ -8,19 +8,23 @@
  * write is read back as the stored party on the Judge's seat. The scene, the
  * parties and every actor are the test's own and are swept at its end.
  */
-import { test, expect, live, label, openSheet, tab, shut, sidebarTab, stored, storedSetting, actorRows, tokenPoint, viewScene, coreLabel, playerIds, tagOf, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, tab, shut, sidebarTab, stored, storedSetting, actorRows, tokenPoint, viewScene, coreLabel, dialog, play, playerIds, removeDoc, tagOf, OWNER } from "../fixtures.mjs";
 
 live(import.meta.url);
+
+/** @typedef {import("../play.mjs").Page} Page */
+/** @typedef {import("../play.mjs").Made} Made */
+/** @typedef {{ ids: Record<string, string>, fid: string, rivalFid: string } & Record<"party" | "rival" | "anchor" | "lead" | "follower" | "taken" | "stranger" | "scene" | "leadToken" | "takenToken", Made>} Ground a token not asked for is null */
 
 const NONE = 0;
 const OBSERVER = 2;
 const replaces = { annotation: { type: "replaces", description: "formation-membership" } };
-const M = (key, data) => label(`ACKS-FORMATION.membership.${key}`, data);
+const M = (/** @type {string} */ key, /** @type {object} */ data) => label(`ACKS-FORMATION.membership.${key}`, data);
 
 /** The stored party `fid` holds exactly these actors as members, in order. */
-const roster = (judge, fid, ...actors) => storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { members: actors.map((actor) => ({ actorId: actor.id })) } });
+const roster = (/** @type {Page} */ judge, /** @type {string} */ fid, /** @type {Made[]} */ ...actors) => storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { members: actors.map((actor) => ({ actorId: actor.id })) } });
 
-/** The record id the world made for a party actor, once its create hook has made one. */
+/** @type {(judge: Page, party: Made) => Promise<string>} The record id the world made for a party actor, once its create hook has made one. */
 async function formationOf(judge, party) {
   let fid = null;
   await expect(async () => {
@@ -31,7 +35,7 @@ async function formationOf(judge, party) {
   return fid;
 }
 
-/** The Judge drops each actor from the Actors directory onto the party's Order tab, then closes the sheet. */
+/** @type {(judge: Page, party: Made, actors: Made[]) => Promise<void>} The Judge drops each actor from the Actors directory onto the party's Order tab, then closes the sheet. */
 async function enrol(judge, party, actors) {
   const sheet = await openSheet(judge, party.uuid);
   await tab(sheet, "order");
@@ -48,6 +52,7 @@ async function enrol(judge, party, actors) {
  * `taken`, and the player's lead and follower and a stranger nobody owns. A
  * scene with the party's token is built where `onScene`, and on it the
  * player's token of the lead where `withLead`.
+ * @type {(judge: Page, ledger: import("../play.mjs").Ledger, options: { onScene: boolean, withLead?: boolean }) => Promise<Ground>}
  */
 async function ground(judge, ledger, { onScene, withLead = false }) {
   const tag = tagOf();
@@ -75,14 +80,14 @@ async function ground(judge, ledger, { onScene, withLead = false }) {
   return { ids, party, rival, fid, rivalFid, anchor, lead, follower, taken, stranger, scene, leadToken, takenToken };
 }
 
-/** The player's page is pulled to the scene the Judge views: the Judge's own navigation bar offers the pull. */
+/** @type {(judge: Page, scene: Made) => Promise<void>} The player's page is pulled to the scene the Judge views: the Judge's own navigation bar offers the pull. */
 async function pullPlayer(judge, scene) {
   await viewScene(judge, scene.id);
   await judge.locator(`#scene-navigation-viewed [data-scene-id="${scene.id}"]`).click({ button: "right" });
   await judge.locator("#context-menu").getByText(await coreLabel(judge, "SCENE.PullEveryone"), { exact: true }).click();
 }
 
-/** The token's HUD on a seat, opened with the pointer on that token alone once its canvas holds the token and has stopped panning. */
+/** @type {(page: Page, token: Made) => Promise<import("../play.mjs").Locator>} The token's HUD on a seat, opened with the pointer on that token alone once its canvas holds the token and has stopped panning. */
 async function openHud(page, token) {
   const hud = page.locator("#token-hud");
   let last = null;
@@ -101,15 +106,15 @@ async function openHud(page, token) {
   return hud;
 }
 
-/** The seat's own party sheet, on the Order tab. */
+/** @type {(page: Page, party: Made) => ReturnType<typeof openSheet>} The seat's own party sheet, on the Order tab. */
 async function orderOf(page, party) {
   const sheet = await openSheet(page, party.uuid);
   await tab(sheet, "order");
   return sheet;
 }
 
-const leaveOf = (sheet, actor) => sheet.locator(`li[data-actor-id="${actor.id}"] [data-action="removeMember"]`);
-const listed = (sheet, actor) => sheet.locator(`[data-action="bringIn"][data-actor-id="${actor.id}"]`);
+const leaveOf = (/** @type {import("../play.mjs").Locator} */ sheet, /** @type {Made} */ actor) => sheet.locator(`li[data-actor-id="${actor.id}"] [data-action="removeMember"]`);
+const listed = (/** @type {import("../play.mjs").Locator} */ sheet, /** @type {Made} */ actor) => sheet.locator(`[data-action="bringIn"][data-actor-id="${actor.id}"]`);
 
 test("a player joins the party from the HUD of its own token, and leaves by its row", replaces, async ({ judge, player, ledger }) => {
   const { ids, party, fid, anchor, lead, scene, leadToken } = await ground(judge, ledger, { onScene: true, withLead: true });
@@ -180,4 +185,29 @@ test("a token of an actor the other party holds is refused at the HUD and writes
   await roster(judge, fid, anchor, lead);
   await roster(judge, rivalFid, taken);
   await stored(judge, takenToken.uuid, "name").toBe(taken.name);
+});
+
+test("a party whose scene is deleted disbands, and the Judge is told that no token was put back", replaces, async ({ judge, ledger }) => {
+  const { party, fid, anchor, lead, scene, leadToken } = await ground(judge, ledger, { onScene: true, withLead: true });
+  await enrol(judge, party, [lead]);
+  await roster(judge, fid, anchor, lead);
+  await stored(judge, leadToken.uuid, "name").toBe(null);
+  await removeDoc(judge, scene.uuid);
+  const sheet = await orderOf(judge, party);
+  await tab(sheet, "about");
+  await sheet.locator('[data-action="disband"]').click();
+  await dialog(judge, label("ACKS-FORMATION.app.disbandConfirm", { name: party.name })).locator('[data-action="yes"]').click();
+  await expect(play.told(judge, label("ACKS-FORMATION.warn.disbandSceneGone", { name: party.name }))).toBeVisible();
+  await storedSetting(judge, "acks-extras", "formations").not.toHaveProperty(fid);
+  await stored(judge, party.uuid, "name").toBe(null);
+  await stored(judge, lead.uuid, "name").toBe(lead.name);
+});
+
+test("a character dropped the moment a party is made joins it", { annotation: { type: "replaces", description: "none: new surface" } }, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const lead = await ledger.create("Actor", { name: `Sedge ${tag}`, type: "character" });
+  const party = await ledger.create("Actor", { name: `Sedge party ${tag}`, type: "acks-extras.party" });
+  // No wait for the party's record: the drop waits for it.
+  await enrol(judge, party, [lead]);
+  await roster(judge, await formationOf(judge, party), lead);
 });

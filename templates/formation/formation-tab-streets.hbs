@@ -128,9 +128,11 @@
     {{#each city.listLines}}
     <p class="hint acks-extras-formation-settlement-lists{{#if warn}} acks-extras-formation-settlement-lists-warn{{/if}}">{{text}}</p>
     {{/each}}
+    {{#if @root.seat.ownsMember}}{{> "modules/acks-extras/templates/formation/formation-search-press.hbs" @root}}{{/if}}
     </div>
   {{else}}
   <p class="hint">{{localize "ACKS-FORMATION.frame.untold"}}</p>
+  {{#if @root.seat.ownsMember}}{{> "modules/acks-extras/templates/formation/formation-search-press.hbs" @root}}{{/if}}
   {{/if}}
   {{/with}}
   {{/if}}

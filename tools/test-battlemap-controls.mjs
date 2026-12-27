@@ -13,35 +13,25 @@
  * Escape, a grid change redrawing the tools) is walked on two seats by
  * `tools/e2e/battlemap/battlemap.spec.mjs`.
  */
+import { stage } from "./foundry-mock.mjs";
 import assert from "node:assert/strict";
 
 
 const hooks = {};
 const activated = [];
-globalThis.Hooks = { once() {}, on: (name, fn) => (hooks[name] = fn) };
+stage({ Hooks: { on: (name, fn) => (hooks[name] = fn) } });
 globalThis.CONST = { GRID_MIN_SIZE: 50, GRID_TYPES: { SQUARE: 1 } };
-globalThis.game = {
-  i18n: { format: (k) => k, localize: (k) => k },
-  user: { isGM: true },
-  settings: { register() {}, get: () => null },
-};
-globalThis.ui = {
-  notifications: { info() {}, warn() {}, error() {} },
-  controls: { control: { name: "acksBattlemap" }, activate: (arg) => activated.push(arg) },
-};
-globalThis.foundry = {
-  applications: { instances: new Map(),
-    api: {
-      ApplicationV2: class {
-        render() { return this; }
-      },
-      HandlebarsApplicationMixin: (Base) => class extends Base {},
-      DialogV2: { confirm: async () => true },
+stage({ game: { user: { isGM: true }, settings: { get: () => null } } });
+stage({ ui: { controls: { control: { name: "acksBattlemap" }, activate: (arg) => activated.push(arg) } } });
+stage({ foundry: {
+  applications: { api: {
+    ApplicationV2: class {
+      render() { return this; }
     },
-    handlebars: { loadTemplates: async () => {} },
-  },
-  utils: { expandObject: (o) => o, hasProperty: () => false, getProperty: () => undefined },
-};
+    DialogV2: { confirm: async () => true },
+  } },
+  utils: { expandObject: (o) => o, getProperty: () => undefined },
+} });
 globalThis.canvas = { scene: null, stage: { scale: { x: 1 } } };
 globalThis.document = { addEventListener() {}, removeEventListener() {} };
 globalThis.PIXI = new Proxy({}, { get: () => class {} });

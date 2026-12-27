@@ -4,6 +4,7 @@
   {{#if map}}{{> "modules/acks-extras/templates/markets/routes/map.hbs" map}}{{/if}}
   <div class="acks-extras-routes__side" data-subject="{{uuid}}">
     {{> "modules/acks-extras/templates/markets/routes/head.hbs" head}}
+    {{#unless gone}}
     <div class="acks-extras-frame__rule is-wrapped"><h3 class="acks-extras-frame__rule-title">{{title}}</h3>{{#if cite}}<span class="acks-extras-pages" data-cited="{{cite}}">{{cite}}</span>{{/if}}
       <span class="acks-extras-routes__toggle is-end" role="group" aria-label="{{localize 'ACKS-MARKETS.routes.readAt'}}">{{#each sides}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="readAt" data-uuid="{{uuid}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{name}}</button>{{/each}}</span></div>
     <table class="acks-table acks-table--compact acks-extras-routes__demand">
@@ -27,6 +28,7 @@
     <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.sources"}}</h3></div>
     <dl class="acks-extras-routes__sources">{{#each sources}}<dt>{{name}}</dt><dd>{{text}}</dd>{{/each}}</dl>
     {{/if}}
+    {{/unless}}
   </div>
   {{/if}}
 </section>

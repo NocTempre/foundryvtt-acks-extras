@@ -514,18 +514,14 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     if (tab) this.changeTab(tab, "primary");
   }
 
-  /** The heraldry: the domain's picture, and its token's where the token still wears the old one. */
+  /** The heraldry: the domain's picture; a token that wears it follows (`carryLook`). */
   static async #onEditHeraldry() {
     const actor = this.actor;
     const FilePickerCls = foundry.applications.apps.FilePicker.implementation;
     await new FilePickerCls({
       type: "image",
       current: actor.img,
-      callback: async (path) => {
-        const update = { img: path };
-        if (actor.prototypeToken?.texture?.src === actor.img) update["prototypeToken.texture.src"] = path;
-        await actor.update(update);
-      },
+      callback: (path) => actor.update({ img: path }),
     }).browse();
   }
 

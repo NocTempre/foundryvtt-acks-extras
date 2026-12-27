@@ -6,10 +6,12 @@
 import { MODULE_ID, LIST_TABS } from "./constants.mjs";
 import { classForActor } from "../classes/registry.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 import { unset } from "../lib/util.mjs";
 import { FLAG_BOOK_ONLY, FLAG_HELD_FOR } from "../magic/constants.mjs";
 import { markStudy } from "../magic/daily-study.mjs";
 import { bookOnlyToggled, cycledList, listsHeldUnder, spellRead } from "../magic/held-lists.mjs";
+import { formPath } from "../magic/spell-forms.mjs";
 import { spellDedupeKey } from "../magic/spell-logic.mjs";
 
 const HELD = `flags.${MODULE_ID}.${FLAG_HELD_FOR}`;
@@ -19,7 +21,7 @@ const BOOK = `flags.${MODULE_ID}.${FLAG_BOOK_ONLY}`;
  * @typedef {{key: string, label: string, repertoire?: string}} List a class's casting row
  * @typedef {import("../magic/held-lists.mjs").SpellItem & {name: string, type: string, parent?: unknown, update?: (data: object) => Promise<unknown>}} Spell
  * @typedef {Spell & {update: (data: object) => Promise<unknown>}} Owned
- * @typedef {{items: {get: (id: string) => Owned | undefined, find: (match: (item: Owned) => boolean) => Owned | undefined}}} Holder
+ * @typedef {{items: {get: (id: string) => Owned | undefined, filter: (match: (item: Owned) => boolean) => Owned[]}}} Holder
  * @typedef {{actor: Holder, isEditable: boolean, editing: boolean, editSwitch: unknown, changeTab: (tab: string, group: string) => void, render: (options: object) => Promise<unknown>}} Sheet
  * @typedef {Map<string, number>} Levels the spell level each list's tab shows
  */
@@ -63,7 +65,8 @@ export function droppedList(actor, event, item) {
 }
 
 /**
- * A spell dropped on a list's tab is learned for that list alone: one the character holds for another list is held for both.
+ * A spell dropped on a list's tab is learned for that list alone: one the character holds for another list is held for both,
+ * and one this list holds already adds nothing and says so.
  * @param {unknown} actor
  * @param {unknown} dropped  the spell
  * @param {string} key  the list's
@@ -74,8 +77,14 @@ export async function learnOnList(actor, dropped, key, make) {
   const spell = /** @type {Spell} */ (dropped);
   const lists = listsOf(actor);
   const held = (/** @type {Spell} */ item) => listsHeldUnder(lists, spellRead(item)).map((t) => t.key);
-  const same = /** @type {Holder} */ (actor).items.find((i) => i.type === ITEM_TYPE.spell && spellDedupeKey(i.name) === spellDedupeKey(spell.name) && !held(i).includes(key));
-  if (same) return same.update({ [HELD]: [...held(same), key] });
+  const same = /** @type {Holder} */ (actor).items.filter((i) => i.type === ITEM_TYPE.spell && spellDedupeKey(i.name) === spellDedupeKey(spell.name));
+  const here = same.find((i) => held(i).includes(key));
+  if (here) {
+    notifyGuidance("info", game.i18n.format("ACKS-CLASSES.sheet.alreadyListed", { name: here.name }));
+    return here;
+  }
+  const [other] = same;
+  if (other) return other.update({ [HELD]: [...held(other), key] });
   const made = await make();
   const [item] = /** @type {(Spell | null | undefined)[]} */ ([made].flat());
   if (lists.length > 1) await item?.update?.({ [HELD]: [key] });
@@ -110,14 +119,14 @@ export async function toggleRepertoire(actor, target) {
 }
 
 /**
- * Take a spell off the list it stands under; it stays on its others.
+ * Take a spell off the list it stands under, with the form known there; it stays on its others.
  * @param {unknown} actor
  * @param {unknown} target
  */
 export async function forgetSpell(actor, target) {
   const { item, key } = pressed(actor, target);
   if (!item || !key) return;
-  await item.update({ [HELD]: listsHeldUnder(listsOf(actor), spellRead(item)).map((t) => t.key).filter((k) => k !== key) });
+  await item.update({ [HELD]: listsHeldUnder(listsOf(actor), spellRead(item)).map((t) => t.key).filter((k) => k !== key), [formPath(key)]: unset() });
 }
 
 /**
@@ -133,7 +142,10 @@ export async function cycleSpell(sheet, target) {
   if (!to) return;
   const tab = LIST_TABS[Math.min(lists.findIndex((t) => t.key === to.key), LIST_TABS.length - 1)];
   if (tab) shown.changeTab(tab, "primary");
-  await item.update({ [HELD]: to.heldFor, ...(Array.isArray(to.bookOnly) ? { [BOOK]: to.bookOnly } : {}) });
+  // A list the spell leaves hands on the form it was known in.
+  const { forms } = spellRead(item);
+  const moved = key && forms[key] && !to.heldFor.includes(key) ? { [formPath(key)]: unset(), [formPath(to.key)]: forms[key] } : {};
+  await item.update({ [HELD]: to.heldFor, ...moved, ...(Array.isArray(to.bookOnly) ? { [BOOK]: to.bookOnly } : {}) });
 }
 
 /**

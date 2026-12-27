@@ -8,10 +8,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { framePartIds, frameTabs, MODE_PAGES, TAB_IDS } from "../scripts/formation/frame-view.mjs";
 import { hasTabIcon } from "../scripts/lib/compact-tabs.mjs";
+import { PartWaits } from "../scripts/lib/rules/part-waits.mjs";
 import { RulesMixin } from "../scripts/lib/rules/rules-mixin.mjs";
 import { CountedApplication } from "./app-mock.mjs";
 import { langText } from "./lang-mock.mjs";
-import { holdsThat as ok, passed, sameAs as eq, test } from "./suite.mjs";
+import { holdsThat as ok, passed, sameAs as eq, test, testAsync } from "./suite.mjs";
+
+/** @typedef {import("../scripts/lib/rules/part-waits.mjs").PartHost} PartHost */
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 /** @type {(file: string) => string} */
@@ -46,6 +49,13 @@ test("a seat's row is the parts its render asks for, each with a name, and no gr
   }
 });
 
+test("what one page draws inside itself is no page of its own, which would hide it while another tab is open", () => {
+  const folder = path.join(ROOT, "templates/formation");
+  const inside = fs.readdirSync(folder).flatMap((file) => [...read(`templates/formation/${file}`).matchAll(/\{\{> "modules\/acks-extras\/(?<drawn>templates\/formation\/[\w-]+\.hbs)"/gu)].map((row) => row.groups?.["drawn"] ?? ""));
+  ok(inside.length > 0, "the pages draw parts they share");
+  eq([...new Set(inside)].filter((file) => read(file).includes('class="tab ')), [], "none of them is a tab");
+});
+
 test("a mode's pages are its own", () => {
   const ids = (/** @type {{mode: string, atSea?: boolean, isGM?: boolean, camp?: boolean, without?: string[]}} */ seat) => frameTabs({ isGM: true, ...seat }).map(({ id }) => id);
   for (const page of MODE_PAGES["delve"] ?? []) ok(ids({ mode: "delve" }).includes(page), page);
@@ -58,10 +68,11 @@ test("a mode's pages are its own", () => {
   eq(ids({ mode: "journey", isGM: false }).filter((id) => judges.includes(id)), [], "the Judge's pages are the Judge's");
 });
 
-test("the night is asked in one place: its own page, or the camp's while one stands", () => {
+test("the night is asked in one place: its own page, with a camp or with none, and in a city only while one stands", () => {
   for (const camp of [true, false]) {
     const ids = new Set(frameTabs({ mode: "journey", isGM: true, camp }).map(({ id }) => id));
-    eq([ids.has("camp"), ids.has("night")], [camp, !camp], String(camp));
+    eq([ids.has("camp"), ids.has("night")], [camp, true], String(camp));
+    eq(frameTabs({ mode: "settlement", isGM: true, camp }).some(({ id }) => id === "night"), camp, `in a city: ${String(camp)}`);
   }
 });
 
@@ -95,6 +106,29 @@ test("a page that waits or failed is a page still, shown under its own tab alone
     eq([classes.has("tab"), classes.has("active"), element.dataset["tab"] ?? ""], id === "head" ? [false, false, ""] : [true, id === "one", id], `${id} ${mark}`);
   }
   eq(app.bound, 0, "and nothing on it is bound");
+});
+
+await testAsync("a press that opened a window waits for its own parts, and hears where it closed first", async () => {
+  /** @type {PartHost} */
+  const host = { sets: () => [], parts: () => ({ body: [table] }), elements: () => ({}), rendered: () => true, draw: () => drawn++, settleMs: () => 0, localize: (key) => key };
+  let [isLoading, drawn] = [true, 0];
+  const table = /** @type {import("../scripts/lib/rules/rule-set.mjs").RulePart} */ (/** @type {unknown} */ ({ docs: [], loading: () => isLoading }));
+  const waits = new PartWaits(host);
+  /** @type {boolean[]} */
+  const heard = [];
+  const ask = () => waits.whole().then((isOpen) => heard.push(isOpen));
+  const first = ask();
+  waits.tell(true);
+  await Promise.resolve();
+  eq(heard, [], "still loading");
+  isLoading = false;
+  waits.tell(true);
+  await first;
+  isLoading = true;
+  const second = ask();
+  waits.close();
+  await second;
+  eq([heard, drawn], [[true, false], 0], "whole once the tables are in, and told that it closed");
 });
 
 console.log(`\n${passed} checks passed`);

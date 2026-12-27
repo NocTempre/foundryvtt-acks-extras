@@ -17,23 +17,7 @@ import { data } from "../../scripts/importer/importing/state.mjs";
 import {
   claimControlledQuarters, claimHeldMaps, quarterPlaceIds,
 } from "../../scripts/importer/importing/adventure-places.mjs";
-
-let failed = 0;
-let passed = 0;
-const check = (name, got, want) => {
-  const g = JSON.stringify(got);
-  const w = JSON.stringify(want);
-  if (g !== w) {
-    console.error(`FAIL ${name}\n  got:  ${g}\n  want: ${w}`);
-    failed++;
-  } else passed++;
-};
-const ok = (name, cond, detail = "") => {
-  if (!cond) {
-    console.error(`FAIL ${name}${detail ? ` — ${detail}` : ""}`);
-    failed++;
-  } else passed++;
-};
+import { failed, passed, softHolds as ok, softSame as check } from "../suite.mjs";
 
 /* ---------------- invented book ---------------- */
 

@@ -16,6 +16,7 @@ import { priceRowsOf, priceMapOf, priceFor, priceKey, fullKey, rowExtends, capac
 import { progressBar, counted } from "../progress.mjs";
 import { nameKeys, slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
+import { printedDrafts } from "../../markets/engine/way-figures.mjs";
 import { equipmentClass } from "../../equipment/profiles.mjs";
 import { gearProfileFor } from "../../equipment/config.mjs";
 import { annotateItem } from "../../equipment/api.mjs";
@@ -209,17 +210,21 @@ function bindSeaVesselRow(row, entry, id) {
   complement("rowers", "Rowers", rowers, true);
   complement("marines", "Marines", marines, false);
 
+  const key = rowClaimKey(row);
+  const draft = printedDrafts().find((one) => rowClaimKey({ label: one.name }) === key)?.draft ?? null;
+
   return {
     name,
     type: VEHICLE_ACTOR_TYPE,
     ...(entry.icon ? { img: entry.icon } : {}),
-    flags: { [MODULE_ID]: { cookbook: stampForEntry(entry, { id: `${id}.${rowClaimKey(row)}`, cite: entry.cite ?? "" }) } },
+    flags: { [MODULE_ID]: { cookbook: stampForEntry(entry, { id: `${id}.${key}`, cite: entry.cite ?? "" }) } },
     system: {
       kind: "sea",
       description: bookText([], entry.cite ?? "", { id, book: entry.book, page: entry.pages?.[0] }),
       ...(cargo != null ? { cargo: { capacityStone: cargo } } : {}),
       ...(roles.length ? { crew: { roles } } : {}),
       ...(Object.keys(speeds).length ? { speeds } : {}),
+      ...(draft !== null ? { draft } : {}),
       ...(ac !== null ? { ac } : {}),
       ...(shp != null ? { shp: { value: shp, max: shp } } : {}),
     },
@@ -262,6 +267,8 @@ export async function importVehicles({ only = null, repair = null } = {}) {
     notifyFault("warn", notice("typeMissing", { kind: said("kind.vehicles") }));
     return [];
   }
+  // A vessel's draft is printed in a table of its own (RR 331).
+  await ensure("seaTables");
   const made = [];
   let skipped = 0;
   for (const [id, entry] of counted("vehicles", wanted(VEHICLE_SPEC, vehicleEntries(), only))) {

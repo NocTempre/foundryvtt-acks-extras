@@ -9,7 +9,9 @@
       "note": "Page points, top-left origin: the crop is the plan in its frame; the grid block is one drawn square; the distance is that square against the building's printed size (area 23). Walls trace the dark strokes; a drawn box is a door, a splayed gap a window. Lines: the top, restating its window boxes; the corner door at the foot; the hall wall by its side room, closed above that room's door.",
       "crop": { "x": 326, "y": 78, "w": 215.5, "h": 332 },
       "place": "ax1.fort23",
-      "travel": "settlement",
+      "travel": "delve",
+      "travelWas": "settlement",
+      "windows": true,
       "places": [
         { "id": "ax1.fort23a", "at": [438.32, 189.96], "outline": [[412.4, 90.6, 464.6, 90.6, 464.6, 358.7, 412.4, 358.7]] },
         { "id": "ax1.fort23b", "at": [385.28, 136.32], "outline": [[338.6, 90.6, 410.6, 90.6, 410.6, 196.8, 338.6, 196.8]] },
@@ -24,6 +26,21 @@
         { "id": "ax1.fort23f-k-rk", "at": [483.5, 341.6], "outline": [[464.6, 324.5, 502.4, 324.5, 502.4, 358.7, 464.6, 358.7]] },
         { "id": "ax1.fort23l", "at": [435.2, 369.48], "outline": [[374.6, 360.5, 446.6, 360.5, 446.6, 394.7, 374.6, 394.7]] },
         { "id": "ax1.fort23m", "at": [461, 369.48], "outline": [[448.4, 360.5, 502.4, 360.5, 502.4, 394.7, 448.4, 394.7]] }
+      ],
+      "covers": [
+        { "box": [382.15, 131.63, 6.84, 9.72], "from": [342.2, 130.91] },
+        { "box": [505.24, 148.54, 7.92, 10.08], "from": [503.44, 133.43] },
+        { "box": [433.98, 185.26, 8.64, 9.72], "from": [394.38, 126.23] },
+        { "box": [382.87, 221.25, 6.12, 9.72], "from": [495.52, 128.39] },
+        { "box": [471.77, 238.16, 7.92, 9.72], "from": [343.64, 184.9] },
+        { "box": [400.14, 273.44, 5.76, 9.72], "from": [491.56, 145.3] },
+        { "box": [472.85, 273.44, 3.24, 9.72], "from": [469.97, 109.31] },
+        { "box": [399.06, 310.15, 7.92, 10.44], "from": [488.32, 145.3] },
+        { "box": [470.33, 310.51, 5.4, 9.72], "from": [344, 128.39] },
+        { "box": [399.78, 346.14, 7.92, 9.72], "from": [385.03, 236.72] },
+        { "box": [470.33, 346.14, 7.56, 9.72], "from": [487.24, 145.66] },
+        { "box": [432.18, 364.85, 6.12, 9.72], "from": [381.07, 115.79] },
+        { "box": [456.65, 365.21, 8.64, 9], "from": [525.03, 162.94] }
       ],
       "grid": {
         "family": "square",

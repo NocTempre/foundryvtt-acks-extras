@@ -42,7 +42,7 @@ import { CITE_CLASS, CITE_LINK_CLASS, REF_ENTRY_ATTR, installRefTargets } from "
 import { importedAs, refTarget } from "./importing/ref-targets.mjs";
 import { BOOKS, REGISTRY, bookIsForm, bookIsJudges, fingerprintProblems, parseCite, shelfBooksToOpen } from "./books.mjs";
 import { matchFilesToBooks } from "./book-match.mjs";
-import { bookHandle, connectBytes, openChecked, readAgain, releaseBook } from "./open-books.mjs";
+import { bookHandle, connectBytes, logUnopened, openChecked, readAgain, releaseBook, spreadsNote } from "./open-books.mjs";
 import { saidError, uiText } from "./ui-text.mjs";
 import { ParsedBooks } from "./parsed-book.mjs";
 import { createTextSaver } from "./book-save.mjs";
@@ -471,7 +471,7 @@ async function shelvePath(bookId, path, { name = null, size = 0 } = {}) {
   } catch (err) {
     console.warn(`${MODULE_ID} | ${path} could not be shelved as ${REGISTRY[bookId]?.label ?? bookId}`, err);
     notifyFault("warn",
-      err?.wrongBook ? prefixed(err.message) : noticeText("shelfFailed", { name: name ?? path }),
+      err?.said ? prefixed(err.message) : noticeText("shelfFailed", { name: name ?? path }),
     );
     return null;
   }
@@ -1453,11 +1453,11 @@ async function ingestPairs(matched, byFile, { announce = true, settle = null, re
     try {
       await ingestBook(bookId, await file.arrayBuffer(), { cache: file });
     } catch (err) {
-      console.error(`${MODULE_ID} | connect ${bookId} from ${file.name}`, err);
+      logUnopened(`connect ${bookId} from ${file.name}`, err);
       if (settle) settle(bookId, false, err);
       else {
         notifyFault("error",
-          err.wrongBook
+          err.said
             ? prefixed(err.message)
             : prefixed(`${REGISTRY[bookId].label}: ${uiText("reconnectFailed")}`),
         );
@@ -1692,13 +1692,13 @@ async function connectFolderPicks(picks, { remember = null } = {}) {
     console.log(`${MODULE_ID} | folder scan: ${unmatched.length} PDF(s) matched no book — ${unmatched.map((f) => f.name).join(", ")}`);
   }
   if (!matched.size) {
-    return notifyGuidance("warn", noticeText("folderNone"));
+    return notifyGuidance("warn", noticeText("folderNone") + spreadsNote(unmatched, candidates, matched));
   }
   const done = await ingestPairs(matched, byFile, { announce: false });
   if (done.length) {
     ui.notifications.info(
       noticeText("folderDone", { count: done.length, books: done.map((id) => REGISTRY[id].label).join(", ") }) +
-        (unmatched.length ? ` ${uiText("folderSkipped", { skipped: unmatched.length })}` : ""),
+        (unmatched.length ? ` ${uiText("folderSkipped", { skipped: unmatched.length })}${spreadsNote(unmatched, candidates, matched)}` : ""),
     );
   }
   return done;
@@ -1812,16 +1812,12 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   // be read, checked and uploaded, or copy them onto the host and scan.
   const shelfControls = isGM
     ? `<div class="acks-extras-importer-reconnect-head acks-extras-importer-band-actions">
-         <input type="file" name="shelf-bulk" data-shelf-bulk accept="application/pdf" multiple>
+         <input type="file" aria-label="${esc(L("shelfHead"))}" name="shelf-bulk" data-shelf-bulk accept="application/pdf" multiple data-tooltip-text="${esc(L("shelfBulkNote"))}">
+         <button type="button" data-shelf-scan data-tooltip-text="${esc(L("shelfScanNote", { dir: SHELF_DIR }))}">${L("shelfScanGo")}</button>
          <span class="notes" data-shelf-bulk-status></span>
-       </div>
-       <p class="notes">${L("shelfBulkNote")}</p>
-       ${notice ? `<p class="notes acks-extras-importer-shelf-notice">${esc(notice)}</p>` : ""}
-       <div class="acks-extras-importer-reconnect-head acks-extras-importer-band-actions">
-         <button type="button" data-shelf-scan>${L("shelfScanGo")}</button>
          <span class="notes" data-shelf-scan-status></span>
        </div>
-       <p class="notes">${L("shelfScanNote", { dir: esc(SHELF_DIR) })}</p>`
+       ${notice ? `<p class="notes acks-extras-importer-shelf-notice">${esc(notice)}</p>` : ""}`
     : "";
   // Past a handful the shelf list collapses behind its count, as the book groups do.
   const shelfList = !shelfRows
@@ -1831,7 +1827,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
       : shelfRows;
   const shelfBand = `<section class="acks-extras-importer-band">
     <h4>${L("shelfHead")}</h4>
-    ${shelfList}
+    ${shelfRows ? "" : shelfList}
     ${shelfRows ? `<p class="notes">${L("shelfJournalNote", { folder: esc(L("shelfFolder")) })}</p>` : ""}
     ${shelfControls}
   </section>`;
@@ -1843,13 +1839,13 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
     ? `<button type="button" data-folder="reopen">${L("reconnectFolderGo")}</button>`
     : fsa
       ? `<button type="button" data-folder="pick">${L("connectFolderGo")}</button>`
-      : `<input type="file" name="pdfdir" webkitdirectory>`;
+      : `<input type="file" aria-label="${esc(L("connectFolderGo"))}" name="pdfdir" webkitdirectory>`;
   const localBand = closed.length
     ? `<section class="acks-extras-importer-band">
         <h4>${L("localHead")}</h4>
         <div class="acks-extras-importer-reconnect-head acks-extras-importer-band-actions">
           <button type="button" data-reconnect-all>${L("reconnectAllGo")}</button>
-          <input type="file" name="pdf-all" data-bulk accept="application/pdf" multiple>
+          <input type="file" aria-label="${esc(L("localHead"))}" name="pdf-all" data-bulk accept="application/pdf" multiple>
           ${folderControl}
         </div>
         <p class="notes" data-status-bulk>${L(dir ? "localNoteFolder" : "localNote", { name: esc(dir?.name ?? "") })}</p>
@@ -1899,6 +1895,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
     const said = held.adventure?.contents ? L("booksAdventure", { domains: 0, ...held.adventure.contents }) : L(held.adventure ? "booksAdventureHeld" : "booksAdventureNone");
     return `<p class="notes" data-adventure="${esc(id)}">${said}</p>`;
   };
+  const unfinishedLine = (book) => (book.inProgress ? `<p class="notes">${L(book.inProgress === "scenarios" ? "booksScenariosInProgress" : "booksInProgress")}</p>` : "");
   const row = (id, book) => {
     const record = records.get(id);
     const scope = scopeOf(id) || L("booksNoScope");
@@ -1910,7 +1907,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
       return `<div class="acks-extras-importer-reconnect-row acks-extras-importer-reconnect-done" data-row="${esc(id)}">
         <div class="acks-extras-importer-reconnect-head"><strong>${esc(book.label)}</strong>${stage}</div>
         <p class="notes" data-status="${esc(id)}">${bookIsForm(id) ? L("booksOpenForm") : L("booksOpen", { scope })}${where}</p>
-        ${adventureLine(id)}
+        ${unfinishedLine(book)}${adventureLine(id)}
       </div>`;
     }
     // Readable from the world's saved text with no PDF here: the row is open, and its control and
@@ -1931,7 +1928,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         ${staged[id] || textRead ? "" : buyHtml({ store: STORES[id], book: book.label, esc, L })}
       </div>
       <p class="notes" data-status="${esc(id)}">${status}</p>
-      ${textRead ? adventureLine(id) : ""}
+      ${unfinishedLine(book)}${textRead ? adventureLine(id) : ""}
     </div>`;
   };
 
@@ -1951,7 +1948,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
     )
     .join("");
 
-  /* ---- the bridge line, and the console's fuller copy ---------------- */
+  /* ---- the console's fuller copy, with the refresh bridge's state ----- */
 
   const windowMs = cacheWindowMs();
   const stamp = stampGet();
@@ -1976,10 +1973,11 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   );
 
   const html = `<div class="acks-extras-importer-books" data-books-panel>
-      ${intro}${shelfBand}${localBand}
-      <section class="acks-extras-importer-band">${bookBands}${comingGroupHtml({ esc, L })}</section>
-      <p class="notes acks-extras-importer-bridge">${esc(bridge)} · ${L("statusNote")}</p>
+      ${intro}
+      <div class="acks-extras-columns">${shelfBand}${localBand}</div>
+      <section class="acks-extras-importer-band acks-extras-page__list" data-books-list>${shelfRows ? shelfList : ""}${bookBands}${comingGroupHtml({ esc, L })}</section>
       <div class="acks-extras-importer-reconnect-head acks-extras-importer-band-actions">
+        <p class="notes acks-extras-importer-bridge">${L("statusNote")}</p>
         <button type="button" data-forget class="acks-extras-importer-danger">${L("forgetGo")}</button>
         <span class="notes" data-forget-status></span>
       </div>
@@ -2133,7 +2131,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
           return true;
 
         } catch (err) {
-          console.error(`${MODULE_ID} | add ${bookId} to the server`, err);
+          logUnopened(`add ${bookId} to the server`, err);
           say(`[data-status="${bookId}"]`, failureText(err, "shelfUploadFailedWhy"));
           if (control) control.disabled = false;
           return false;
@@ -2182,7 +2180,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         shelfBulk.disabled = false;
         shelfBulk.value = "";
         const report = unmatched.length
-          ? L("shelfBulkUnmatched", { count: added, files: unmatched.map((f) => f.name).join(", ") })
+          ? L("shelfBulkUnmatched", { count: added, files: unmatched.map((f) => f.name).join(", ") }) + spreadsNote(unmatched, candidates, matched)
           : L("shelfScanDone", { count: added });
         if (added) await rebuild(report);
         else say("[data-shelf-bulk-status]", report);
@@ -2208,7 +2206,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
           const report = added
             ? L("shelfScanDone", { count: added })
             : unmatched.length
-              ? L("shelfScanNone", { skipped: unmatched.length })
+              ? L("shelfScanNone", { skipped: unmatched.length }) + spreadsNote(unmatched, Object.keys(BOOKS).filter((id) => !shelf()[id]), matched)
               : L("shelfScanHeld", { count: held.length });
           if (added) await rebuild(report);
           else say("[data-shelf-scan-status]", report);
@@ -2273,7 +2271,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
           await ingestPairs(matched, new Map(), {
             records,
             settle: (bookId, ok, err) =>
-              settle(bookId, ok, ok ? L("reconnectOpened") : err?.wrongBook ? err.message : L("reconnectFailed")),
+              settle(bookId, ok, ok ? L("reconnectOpened") : err?.said ? err.message : L("reconnectFailed")),
           })
         ).length;
         bulkInput.disabled = false;
@@ -2282,7 +2280,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         say(
           "[data-status-bulk]",
           unmatched.length
-            ? L("reconnectAllUnmatched", { files: unmatched.map((f) => f.name).join(", ") })
+            ? L("reconnectAllUnmatched", { files: unmatched.map((f) => f.name).join(", ") }) + spreadsNote(unmatched, candidates, matched)
             : L("reconnectAllDone", { count: opened }),
         );
       });
@@ -2385,8 +2383,8 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
             settle(bookId, true, L("reconnectOpened"));
           } catch (err) {
             // The wrong file is the user's pick, told on the row, and no fault to log.
-            if (!err.wrongBook) console.error(`${MODULE_ID} | connect ${bookId}`, err);
-            settle(bookId, false, err.wrongBook ? err.message : L("reconnectFailed"));
+            if (!err.said) console.error(`${MODULE_ID} | connect ${bookId}`, err);
+            settle(bookId, false, err.said ? err.message : L("reconnectFailed"));
           } finally {
             // Emptied, so picking the same file again is a change: that is how a book whose journal was deleted saves its text again.
             input.disabled = false;
@@ -2435,13 +2433,13 @@ async function reopenFromFolder(dir, records, settle) {
   const candidates = Object.keys(BOOKS).filter((id) => !(sessionDocs.has(id) && withPdf.has(id)));
   const { matched } = matchFilesToBooks([...byFile.keys()], candidates, records);
   // The per-file handle is remembered too, for the per-row Unlock. Every outcome
-  // goes to the rows, and a failure there says "failed" even for another book's file.
+  // goes to the rows, and a file refused there says why.
   return ingestPairs(matched, byFile, {
-    settle: (bookId, ok) =>
+    settle: (bookId, ok, err) =>
       settle?.(
         bookId,
         ok,
-        ok ? game.i18n.localize(`${LANG_PREFIX}.ui.reconnectOpened`) : game.i18n.localize(`${LANG_PREFIX}.ui.reconnectFailed`),
+        ok ? uiText("reconnectOpened") : failureText(err, "reconnectFailed"),
       ),
   });
 }

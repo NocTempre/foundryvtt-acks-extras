@@ -58,7 +58,7 @@ export { importBookDoors } from "./importing/door-types.mjs";
 export { cookbookImportMagicItems, magicItemData, magicItemEntries, keysByBook, cookbookItemsProvider } from "./importing/magic-items.mjs";
 export { cookbookImportBookArt, BOOK_ART_SOURCE } from "./importing/book-art.mjs";
 export { bindPatch as bindMagicItemPatch, magicItemPairs, pairStep, takeoverPatch as takeoverMagicItemPatch } from "./magic-item-pair.mjs";
-export { importAbility, cookbookFillCompanions, resolveAbilities, rebracket } from "./importing/actor-import.mjs";
+export { importAbility, cookbookFillCompanions, resolveAbilities, rebracket, specialtyIn } from "./importing/actor-import.mjs";
 export {
   cookbookImportAbilitiesDialog, cookbookImportAbilities, cookbookUpdateAbilities, danglingAbilities,
   cookbookPruneAbilities, registerAbilityDirectoryButtons,

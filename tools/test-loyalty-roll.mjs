@@ -8,7 +8,7 @@
  * every module button reach the wrapper is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 
 const warned = [];
 const warnings = { notifications: { warn: (m) => warned.push(m), info() {}, error() {} } };
@@ -90,14 +90,10 @@ await ok("with libWrapper present the wrapper is registered MIXED on the method 
 
 await ok("a system with no rollLoyalty is left alone and nothing throws", () => {
   globalThis.CONFIG = { Actor: { documentClass: class {} } };
-  const warn = console.warn;
   const said = [];
-  console.warn = (...a) => said.push(a.join(" "));
-  try {
+  holding(console, { warn: (...a) => said.push(a.join(" ")) }, () => {
     installLoyaltyRollPatch();
-  } finally {
-    console.warn = warn;
-  }
+  });
   assert.equal(said.length, 1);
 });
 

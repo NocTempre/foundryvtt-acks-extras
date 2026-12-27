@@ -10,9 +10,8 @@
  * attachment index is invalidated from that hook and nowhere else.
  */
 import assert from "node:assert/strict";
-import { Semaphore } from "./semaphore-mock.mjs";
-import { Coll, setProperty, embeddedItem, embedding } from "./foundry-mock.mjs";
-import { passed, testRound } from "./suite.mjs";
+import { Coll, embeddedItem, embedding, setProperty, stage } from "./foundry-mock.mjs";
+import { holding, passed, testRound } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -28,23 +27,11 @@ const worldActors = new Coll();
 const fire = (name, ...args) => (handlers.get(name) ?? []).map((fn) => fn(...args));
 
 globalThis.acksExtras ??= {};
-globalThis.Hooks = {
-  on: (name, fn) => handlers.set(name, [...(handlers.get(name) ?? []), fn]),
-  once() {},
-  call: () => true,
-  callAll() {},
-};
-globalThis.ui = { notifications: { info: (text) => said.info.push(text), warn: (text) => said.warn.push(text), error() {} } };
-globalThis.foundry = { utils: { Semaphore, setProperty, randomID: () => `r${++serial}`, deepClone: (v) => structuredClone(v) } };
+stage({ Hooks: { on: (name, fn) => handlers.set(name, [...(handlers.get(name) ?? []), fn]), call: () => true } });
+stage({ ui: { notifications: { info: (text) => said.info.push(text), warn: (text) => said.warn.push(text) } } });
+stage({ foundry: { utils: { setProperty, randomID: () => `r${++serial}` } } });
 const scenes = new Coll();
-globalThis.game = {
-  actors: worldActors,
-  scenes,
-  items: new Coll(),
-  packs: [],
-  user: { isGM: false, id: "player" },
-  i18n: { localize: (k) => k, format: (k) => k, has: () => true },
-};
+stage({ game: { actors: worldActors, scenes, items: new Coll(), user: { isGM: false, id: "player" }, i18n: { has: () => true } } });
 globalThis.fromUuidSync = (uuid) => {
   const [kind, actorId, , itemId] = String(uuid).split(".", 4);
   return kind === "Actor" ? (worldActors.get(actorId)?.items.get(itemId) ?? null) : null;
@@ -83,10 +70,15 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const { registerAttachmentIndex, attach, attachedTo } = await import("../scripts/lib/attachment.mjs");
 const mount = await import("../scripts/lib/mount.mjs");
+const bundles = await import("../scripts/lib/bundles.mjs");
+const [takeGear, landCoin] = /** @type {((to: unknown, item: unknown) => Promise<{landed: unknown}>)[]} */ (/** @type {unknown} */ ([bundles.takeGear, bundles.landCoin]));
+const { retrieve, registerStorageRelay } = await import("../scripts/lib/storage.mjs");
 const { mountOf, riderOf, ride, dismount, mountActor, registerMountDrop } = mount;
 
 registerAttachmentIndex();
 registerMountDrop();
+globalThis.CONFIG = { queries: {} };
+await registerStorageRelay();
 
 /** Drop `data` on `target`'s sheet: what the hook answered, once its writes have landed. */
 const drop = async (target, data) => {
@@ -240,6 +232,65 @@ await test("coin, and what is not goods, are left to the sheet", async () => {
   assert.deepEqual([names(hero), names(horse)], [["Gold", "Riding"], []]);
 });
 
+await test("gear off any other sheet that lists goods is taken from the giver, whole and with what it holds", async () => {
+  const bag = { ...goods("Sack"), _id: "sack", flags: { [MODULE]: { container: {} } } };
+  const hero = makeActor({ id: "hero", items: [goods("Rope", { system: { cost: 1, weight6: 6, quantity: 3 } }), bag, { ...goods("Rations"), flags: { [MODULE]: { containedIn: "sack" } } }, coin("Gold", 40)] });
+  const friend = makeActor({ id: "friend", items: [goods("Rope")] });
+  const { landed } = await takeGear(friend, row(hero, "Rope"));
+  assert.deepEqual([landed, row(friend, "Rope").system.quantity, row(hero, "Rope")], [row(friend, "Rope"), 4, undefined]);
+  assert.equal((await takeGear(friend, row(hero, "Sack"))).landed, row(friend, "Sack"));
+  assert.deepEqual([names(hero), names(friend)], [["Gold"], ["Rations", "Rope", "Sack"]]);
+  assert.ok(await takeGear(friend, row(hero, "Gold")), "coin is goods too");
+});
+
+await test("what is no gear, or stands on no such pair of sheets, is left to the sheet; a seat short of one owner moves nothing", async () => {
+  const bite = { name: "Bite", type: "weapon", system: { cost: 0, weight6: 0, quantity: 1 }, flags: { [MODULE]: { naturalWeapon: "bite" } } };
+  const wolf = makeActor({ id: "wolf", type: "monster", items: [bite, feature("Scent"), goods("Collar")] });
+  const hero = makeActor({ id: "hero" });
+  const crowd = makeActor({ id: "crowd", type: `${MODULE}.group` });
+  for (const name of ["Bite", "Scent"]) assert.equal(await takeGear(hero, row(wolf, name)), null, name);
+  assert.equal(await takeGear(wolf, row(wolf, "Collar")), null, "its own");
+  assert.equal(await takeGear(crowd, row(wolf, "Collar")), null, "a sheet that lists no goods");
+  wolf.pack = "world.shelf";
+  assert.equal(await takeGear(hero, row(wolf, "Collar")), null, "a compendium's");
+  wolf.pack = null;
+  wolf.isOwner = false;
+  assert.deepEqual(await takeGear(hero, row(wolf, "Collar")), { landed: null }, "answered, so nothing is copied");
+  assert.deepEqual([names(hero), said.warn.length], [[], 1]);
+});
+
+await test("gear and coin off a place leave it, and lose whose they were", async () => {
+  const kept = { [MODULE]: { storage: { ownerUuid: "Actor.friend", ownerName: "friend" } } };
+  const store = makeActor({ id: "store", type: `${MODULE}.location`, items: [{ ...goods("Rope"), flags: kept }, { ...coin("Gold", 40), flags: kept }] });
+  const hero = makeActor({ id: "hero" });
+  assert.equal((await takeGear(hero, row(store, "Rope"))).landed, row(hero, "Rope"));
+  await landCoin(hero, row(store, "Gold"));
+  assert.deepEqual([names(store), names(hero)], [[], ["Gold", "Rope"]]);
+  assert.equal(row(hero, "Rope").flags[MODULE].storage, undefined);
+});
+
+await test("a row the Judge's seat gives back crosses as its id, and the asking seat answers with its own document", async () => {
+  const store = makeActor({ id: "store", type: `${MODULE}.location`, items: [{ ...goods("Rope"), flags: { [MODULE]: { storage: { ownerUuid: "Actor.hero", ownerName: "hero" } } } }] });
+  store.flags = { [MODULE]: { storage: { provider: true } } };
+  store.isOwner = false;
+  const hero = makeActor({ id: "hero" });
+  hero.testUserPermission = () => true;
+  const player = { id: "player", isGM: false, hasPermission: () => true };
+  /** The Judge's window: it owns the place, and its answer crosses as JSON. */
+  const gm = { id: "gm", isGM: true, active: true, query: async (name, data) => {
+    store.isOwner = true;
+    const answer = await CONFIG.queries[name](data, { user: player });
+    store.isOwner = false;
+    return JSON.parse(JSON.stringify(answer));
+  } };
+  const users = new Coll([["player", player], ["gm", gm]]);
+  await holding(game, { user: player, users: Object.assign(users, { activeGM: gm }) }, async () => {
+    const answer = await retrieve(store, hero, [{ id: row(store, "Rope").id }]);
+    assert.deepEqual([answer.ok, answer.landed], [true, [row(hero, "Rope")]]);
+  });
+  assert.deepEqual(names(store), []);
+});
+
 await test("a seat that owns only one of the two moves nothing", async () => {
   const hero = makeActor({ id: "hero", items: [goods("Rope")] });
   const horse = makeActor({ id: "horse", type: ANIMAL });
@@ -384,15 +435,11 @@ await test("a deleted mount frees its token rider, on the primary GM's client", 
   const steed = makeActor({ id: "steed", type: ANIMAL });
   const token = placeToken(cavalier, { id: "t1" });
   await mountActor(token.actor, steed);
-  const users = game.users;
-  game.users = { activeGM: { isSelf: true } };
-  try {
+  await holding(game, { users: { activeGM: { isSelf: true } } }, async () => {
     worldActors.delete(steed.id);
     fire("deleteActor", steed, {}, "gm");
     await settle();
-  } finally {
-    game.users = users;
-  }
+  });
   assert.equal(token._source.delta.flags[MODULE].attachedTo, undefined);
 });
 console.log(`test-mount: ${passed} checks passed`);

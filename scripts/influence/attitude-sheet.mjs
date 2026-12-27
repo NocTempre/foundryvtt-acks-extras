@@ -13,7 +13,7 @@ const { ItemSheetV2 } = foundry.applications.sheets;
 /** Minimal sheet for a stored-attitude Item. */
 export default class AttitudeSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-influence-attitude-sheet", "acks-extras-win--slim"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-influence-attitude-sheet", "acks-extras-win--form", "acks-extras-least--page"],
     position: { height: "auto" },
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },

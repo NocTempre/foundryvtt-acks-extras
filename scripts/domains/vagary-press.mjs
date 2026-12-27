@@ -18,7 +18,7 @@ import { creatureNamed } from "../formation/creature-member.mjs";
 import { inTurn } from "../lib/record-delete.mjs";
 import * as services from "../lib/services.mjs";
 import { askBoard, asksBoard } from "../lib/throw-dialog.mjs";
-import { docOf, escape as esc, makeLoc } from "../lib/util.mjs";
+import { escape as esc, makeLoc, wholeDoc } from "../lib/util.mjs";
 
 /** @typedef {import("./month.mjs").DomainActor} DomainActor */
 /** @typedef {Record<string, string>} Data What a button carries, its figures as a hand left them. */
@@ -27,7 +27,7 @@ import { docOf, escape as esc, makeLoc } from "../lib/util.mjs";
 const loc = makeLoc(VAGARY_PREFIX);
 
 /** @type {(uuid: string | undefined) => Actor.Stored | null} */
-const actorOf = (uuid) => /** @type {Actor.Stored | null} */ (docOf(uuid ?? ""));
+const actorOf = (uuid) => /** @type {Actor.Stored | null} */ (wholeDoc(uuid ?? ""));
 
 /** @type {(uuid: string | undefined) => DomainActor | null} */
 const domainAt = (uuid) => /** @type {DomainActor | null} */ (/** @type {unknown} */ (actorOf(uuid)));

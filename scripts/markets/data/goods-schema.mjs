@@ -33,6 +33,7 @@ const demandRows = (f) => new f.ArrayField(new f.SchemaField({ category: str(), 
 /** Builds the `SchemaField` for a market's goods subtree, which `marketSchema()` composes. */
 export function goodsSchema() {
   const f = fields();
+  const word = () => str({ nullable: true, initial: null });
   return new f.SchemaField({
     // Per-party, per-distinct-item monthly ledger. Rows carry their month
     // start; stale rows are ignored on read and pruned on write. `itemKey`
@@ -109,9 +110,15 @@ export function goodsSchema() {
     tradeRoutes: new f.ArrayField(new f.SchemaField({
       id: str(), marketUuid: str(), miles: num({ min: 0 }), water: new f.BooleanField({ initial: false }),
       typed: new f.BooleanField({ initial: false }), kept: new f.BooleanField({ initial: false }),
+      // What a hand wrote over one kind of ground or water of the way, by its key (rules/caravan-trip.mjs, `kindKey`); null reads the map.
+      stretches: new f.ArrayField(new f.SchemaField({ key: str(), ground: word(), road: word(), miles: num({ min: 0 }), depth: num({ min: 0 }), current: word(), flow: word() })),
+      // The road that could be built along it: which of the page's roads, "" for the first, and a price typed over the worked one.
+      build: new f.SchemaField({ road: str(), gp: num({ min: 0 }) }),
       // What a covenant moved over it in a month, where the Judge wrote it over the ledger's figure.
       loads: new f.ArrayField(new f.SchemaField({ partyId: str(), month: int(0), stones: num({ min: 0 }) })),
     })),
+    // How far the market trades by road and by water, where the Judge wrote it over its class's range.
+    reach: new f.SchemaField({ road: num({ min: 0 }), water: num({ min: 0 }) }),
     demandDerivedTime: num(),
     demandInputsKey: str(),
     // The generator's inputs and its stored Step A and C results, so a
@@ -343,8 +350,8 @@ export function goodsSchema() {
       new f.SchemaField({ id: str(), actorUuid: str(), stones: int(0), rentedTime: int(), nextDueTime: int(), monthlyCp: int(0), owedCp: int(0) }),
     ),
     // Solicited quantities: what a venture's days of soliciting opened up,
-    // spendable until replaced by a fresh solicitation (fractions carry
-    // month-long for the sub-stone merchandise rows).
+    // spendable in its month. Less than a stone adds up past it
+    // (rules/arbitrage.mjs openedStones).
     solicitations: new f.ArrayField(
       new f.SchemaField({
         partyId: str(),
@@ -355,6 +362,9 @@ export function goodsSchema() {
         stones: num({ min: 0 }),
         // The market offers the good only at an extreme of demand, so it trades one way or not at all (rules/arbitrage.mjs scarceWays).
         scarce: new f.BooleanField({ initial: false }),
+        // Which way such a good was last solicited, and what is gathered for the opposite one (rules/arbitrage.mjs gatherStones).
+        way: str(),
+        other: num({ min: 0 }),
       }),
     ),
     // What a character's haggling over a good left standing this month
@@ -371,19 +381,23 @@ export function goodsSchema() {
       }),
     ),
     // The magic items rolled for sale: how the place stocks them, the month last
-    // rolled, the place's items they became, and the rolls that named none.
+    // and class last rolled, the place's items they became, the rolls that named
+    // none, and by type what stood for sale after the roll and what of the month had sold before it.
     magicStock: new f.SchemaField({
       mode: str({ choices: [...MAGIC_STOCK_MODES] }),
       divisor: num({ integer: true, min: 1 }),
       month: num(),
+      marketClass: num({ integer: true, min: 1, max: 6 }),
       listed: new f.ArrayField(new f.SchemaField({ type: str(), itemId: str() })),
+      counts: new f.ArrayField(new f.SchemaField({ type: str(), stood: int(0), sold: int(0) })),
       unlisted: new f.ArrayField(new f.SchemaField({ type: str(), name: str(), qty: int(1) })),
     }),
     // Spellcasting services (engine/spell-services.mjs): the castings a day each
-    // service has, rolled for the month; the days characters spend selling their
+    // service has, rolled for the month at a market class; the days characters spend selling their
     // own; and the perpetual spells the market's casters sustain for a fee.
     spells: new f.SchemaField({
       month: num(),
+      marketClass: num({ integer: true, min: 1, max: 6 }),
       stock: new f.ArrayField(new f.SchemaField({ service: str(), total: int(0), detail: str(), day: int(0), used: int(0) })),
       days: new f.ArrayField(new f.SchemaField({ id: str(), actorUuid: str(), kind: str(), resolveTime: int() })),
       perpetual: new f.ArrayField(

@@ -29,9 +29,10 @@ const fn = (head) => (new RegExp(`${head}[\\s\\S]*?\\n\\}`).exec(src + adapter))
   ok("openChecked is found", checked.length > 0);
   ok("it refuses a file that fingerprints as another book", checked.includes("actualId !== bookId") && checked.includes("err.wrongBook = actualId"));
   ok("it refuses a form with no fields", checked.includes("bookIsForm(bookId)") && checked.includes("connectNotForm"));
+  ok("it refuses the two-page-spread copy of a single-page book", checked.includes("bookIsSinglePage(bookId)") && checked.includes("connectSpreads"));
   ok("a refused file's document is released", /catch \(error\) \{\s*await releaseDoc\(doc\);\s*throw error;/.test(checked));
   ok("no importer site releases a document with doc.destroy, a silent no-op on a pdf.js proxy", !/\bdoc\??\.destroy\?\./.test(src + adapter));
-  ok("it tags the document before any page is read", checked.indexOf("useTypography(doc, bookId)") > checked.indexOf("readForm"));
+  ok("it tags the document before any page is read", checked.indexOf("useTypography(doc, bookId)") > Math.max(checked.indexOf("readForm"), checked.indexOf("isSpreads(")));
   const ingest = fn("async function ingestBook\\(");
   const connect = fn("async function connectBytes\\(");
   ok("ingestBook opens through connectBytes, and that through openChecked", ingest.includes("await connectBytes(bookId, buffer, src, bookWires)") && connect.includes("await openChecked(bookId, buffer)"));

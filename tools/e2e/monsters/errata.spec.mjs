@@ -21,6 +21,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(win: Locator, id: string) => Promise<void>} tab
  * @property {(win: Locator) => Promise<void>} shut
+ * @property {(field: Locator, want: string) => Promise<unknown>} pickFrom
  * @property {(page: Page, text: string) => Promise<Locator>} card
  * @property {(page: Page, scope: string, key: string, value: unknown) => Promise<unknown>} putSetting
  * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
@@ -30,7 +31,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, shut, card, putSetting, wholeOf, actorRows, indexRows, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, shut, pickFrom, card, putSetting, wholeOf, actorRows, indexRows, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -80,10 +81,12 @@ test("a young creature's Hit Dice and a trainer's bonus follow the errata only w
       await putSetting(judge, "acks-extras", ERRATA, on);
       const beast = await ledger.create("Actor", { name: `Errata cub ${String(on)} ${tag}`, type: "monster" });
       const win = await full(judge, beast);
-      await tab(win, "classification");
       const [count, plus] = [win.locator('[name$=".hd.count"]'), win.locator('[name$=".hd.bonus"]')];
+      await tab(win, "rating");
       await type(count, HIT_DICE);
+      await tab(win, "attributes");
       await win.locator('select[name$=".age"]').selectOption("baby");
+      await tab(win, "rating");
       await win.locator('[data-action="workOutFigures"]').click();
       await expect(await card(judge, label("ACKS-MONSTERS.growth.card"))).toBeVisible();
       await expect(count).not.toHaveValue(HIT_DICE);
@@ -108,9 +111,11 @@ test("a young creature's Hit Dice and a trainer's bonus follow the errata only w
 
       // The trainer's bonus for knowing its kind, on the board a right click opens and on the card.
       await tab(win, "training");
-      await win.locator('select[name$=".trainer"]').selectOption(trainer.uuid);
+      await pickFrom(win.locator('select[name$=".trainer"]'), trainer.uuid);
       await win.locator('select[name$=".kind"]').last().selectOption({ label: label("ACKS-MONSTERS.taming.kind.domestic") });
+      await tab(win, "trainable");
       await win.locator('input[type="checkbox"][name$=".tame"]').check();
+      await tab(win, "training");
       const hand = win.locator('[data-action="takeInHand"]');
       await hand.click({ button: "right" });
       const board = judge.locator("dialog[open]");
@@ -137,7 +142,7 @@ test("a young creature's Hit Dice and a trainer's bonus follow the errata only w
 
 test("a building's goods come from its wages or, by the errata, from its coin", { annotation: { type: "replaces", description: "hand: errata, step 4" } }, async ({ judge, ledger }) => {
   const [WAGES, COIN, TIMES] = [7, 50, 3];
-  const place = await ledger.create("Actor", { name: `Errata street ${tagOf()}`, type: "acks-extras.location" });
+  const place = await ledger.create("Actor", { name: `Errata street ${tagOf()}`, type: "acks-extras.location", system: { market: { marketClassOverride: 4 } } });
   const was = await putSetting(judge, "acks-extras", ERRATA, false);
   try {
     for (const on of [false, true]) {
@@ -147,7 +152,7 @@ test("a building's goods come from its wages or, by the errata, from its coin", 
       await sheet.locator('[data-action="buildingAdd"]').click();
       const row = sheet.locator("[data-building-id]").last();
       const field = (/** @type {string} */ name) => row.locator(`[data-building-field="${name}"]`);
-      if ((await field("worth").count()) === 0) await field("type").selectOption({ index: 1 });
+      if ((await field("worth").count()) === 0) await field("type").selectOption("shop");
       await type(field("wages"), String(WAGES));
       await type(field("coin"), String(COIN));
       await type(field("times"), String(TIMES));

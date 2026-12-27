@@ -51,13 +51,14 @@ export function withThrown(rows, weaponProfile, modes) {
  * @param {unknown} attacker  the actor that makes it
  * @param {unknown} weapon  the item it is made with
  * @param {unknown} event  the press: a right click opens the attack's board
+ * @param {boolean} [asFilled] a plain press throws with no window
  * @returns {Promise<boolean>}
  */
-export async function rollManeuver(id, attacker, weapon, event) {
+export async function rollManeuver(id, attacker, weapon, event, asFilled = false) {
   const { key = "", way } = /^man:(?<key>\w+)(?::(?<way>\w+))?$/u.exec(String(id))?.groups ?? {};
   const actor = /** @type {Actor.Implementation} */ (attacker);
   const item = /** @type {Item.Implementation} */ (weapon);
-  const { skipDialog, acksLib } = boardOptions(event);
+  const { skipDialog, acksLib } = boardOptions(event, asFilled);
   if (key === "coupDeGrace") return coupDeGrace(actor, item);
   if (key === "sweep") return sweepAttack(actor, item, { skipDialog, damageMode: heldGrip(/** @type {Actor.Stored} */ (attacker), /** @type {Item.Stored} */ (weapon)).mode });
   if (!(key in MANEUVERS)) return false;

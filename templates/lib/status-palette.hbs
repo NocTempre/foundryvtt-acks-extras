@@ -1,8 +1,8 @@
-{{!-- The palette editor's body: the statuses on the palette, in order, over the
-      ones off it, grouped by where each comes from. The part root is the
-      scroller. A tile's own buttons stay out of the tab order: the keys the
+{{!-- The palette editor's body: the statuses on the palette, in order, beside the
+      ones off it, grouped by where each comes from. Each of the two lists
+      scrolls by itself, side by side. A tile's own buttons stay out of the tab order: the keys the
       intro names do the same from the tile, which is the tab stop. --}}
-<div class="acks-extras-palette-body">
+<div class="acks-extras-palette-body acks-extras-page active">
   <p class="acks-extras-palette-intro" id="{{@root.partId}}-keys">{{localize "ACKS-LIB.statusPalette.intro"}}</p>
   <div class="acks-extras-palette-bar">
     <label class="acks-extras-palette-filter">
@@ -15,10 +15,11 @@
     </button>
   </div>
 
+  <div class="acks-extras-palette-zones">
   <section class="acks-extras-palette-on" data-zone="on">
     <h2>{{onLabel}}</h2>
     {{#if on.length}}
-    <ol class="acks-extras-palette-tiles">
+    <ol class="acks-extras-palette-tiles acks-extras-page__list" data-list="on">
       {{#each on as |s|}}
       <li class="acks-extras-palette-tile" data-status="{{s.id}}" data-key="{{s.key}}" draggable="true" tabindex="0"
           aria-label="{{s.aria}}" aria-describedby="{{@root.partId}}-keys" data-tooltip-text="{{s.name}} ({{s.sourceLabel}})">
@@ -54,8 +55,9 @@
 
   <section class="acks-extras-palette-off" data-zone="off">
     <h2>{{localize "ACKS-LIB.statusPalette.offLabel"}}</h2>
+    <ul class="acks-extras-palette-groups acks-extras-page__list" data-list="off">
     {{#each groups as |g|}}
-    <section class="acks-extras-palette-group">
+    <li class="acks-extras-palette-group">
       <header>
         <h3>{{g.label}}</h3>
         <button type="button" data-action="addAll" data-source="{{g.source}}" aria-label="{{localize 'ACKS-LIB.statusPalette.act.addAllOf' source=g.label}}">
@@ -86,9 +88,11 @@
         </li>
         {{/each}}
       </ul>
-    </section>
+    </li>
     {{else}}
-    <p class="acks-extras-palette-empty">{{localize "ACKS-LIB.statusPalette.emptyOff"}}</p>
+    <li class="acks-extras-palette-empty">{{localize "ACKS-LIB.statusPalette.emptyOff"}}</li>
     {{/each}}
+    </ul>
   </section>
+  </div>
 </div>

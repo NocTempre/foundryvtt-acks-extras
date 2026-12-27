@@ -16,7 +16,7 @@ import { postToJudges } from "../lib/roll-audience.mjs";
 import { fieldHtml } from "../lib/roll-dialog.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
 import { askBoard, asksBoard } from "../lib/throw-dialog.mjs";
-import { makeVariant } from "../lib/template-variants.mjs";
+import { loadVariantCreatures, makeVariant } from "../lib/template-variants.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
 import { ENCOUNTER_DRAWN, MODULE_ID } from "./constants.mjs";
 import { MET_FLAG, MET_PREFIX, actorOf, creaturesIn, metButtons, metFlags, metIn, metOf, rollMet, standing } from "./encounter-lines.mjs";
@@ -35,7 +35,7 @@ const loc = makeLoc(MET_PREFIX);
 const PRESSES = Object.freeze({ "acks-extras-met-keep": "kept", "acks-extras-met-place": "placed" });
 
 /**
- * The lines with the counts the Judge leaves them at, asked on a right click; null for a closed board.
+ * The lines with the counts and lair marks the Judge leaves them at, asked on a right click; null for a closed board.
  * @param {How} how
  * @param {Met} met
  * @param {unknown} event
@@ -46,9 +46,9 @@ async function askCounts(how, met, event) {
   const [button] = metButtons(met).slice(how === "kept" ? 0 : 1);
   return askBoard({
     title: loc("title"),
-    content: `<p class="hint">${loc("boardHint")}</p>${met.lines.map((l, i) => fieldHtml({ name: `count.${i}`, label: l.name, value: l.count })).join("")}`,
+    content: `<p class="hint">${loc("boardHint")}</p>${met.lines.map((l, i) => fieldHtml({ name: `count.${i}`, label: l.name, value: l.count }) + fieldHtml({ name: `lair.${i}`, label: loc("lairOf", { name: l.name }), kind: "checkbox", value: l.lair })).join("")}`,
     once: { icon: button?.icon ?? "", label: button?.label ?? "" },
-    read: (valueOf) => met.lines.map((l, i) => ({ ...l, count: Math.max(0, Math.floor(Number(valueOf(`count.${i}`)) || 0)) })),
+    read: (valueOf) => met.lines.map((l, i) => ({ ...l, count: Math.max(0, Math.floor(Number(valueOf(`count.${i}`)) || 0)), lair: valueOf(`lair.${i}`) === "1" })),
   });
 }
 
@@ -73,7 +73,7 @@ async function keepLines(met, lines) {
   if (!place) return "";
   let kept = 0;
   for (const { actor, line } of await bodiesIn(lines)) {
-    if (await addOccupant(place, actor, { quantity: line.count, formula: line.formula, hidden: true, again: true })) kept += 1;
+    if (await addOccupant(place, actor, { quantity: line.count, formula: line.formula, hidden: true, again: true, lair: line.lair })) kept += 1;
   }
   return kept ? place.name : "";
 }
@@ -91,9 +91,9 @@ async function placeLines(formation, met, lines) {
   const [first, ...rest] = await bodiesIn(lines);
   if (!at || !first) return "";
   const { scene, elevation } = at;
-  const group = await makeEncounter(first.actor, { count: first.line.count });
+  const group = await makeEncounter(first.actor, { count: first.line.count, lair: first.line.lair });
   if (!group) return "";
-  for (const { actor, line } of rest) await addStack(group, /** @type {Actor.Stored} */ (actor), { count: line.count });
+  for (const { actor, line } of rest) await addStack(group, /** @type {Actor.Stored} */ (actor), { count: line.count, lair: line.lair });
   const corner = scene.grid.getTopLeftPoint(at.point);
   const stand = { hidden: true, elevation, ...(at.level ? { level: at.level } : {}) };
   if (isHexScene(scene)) {
@@ -121,15 +121,15 @@ function sidesOf(formation, entry, message) {
 }
 
 /**
- * Mark a settled encounter's sighting and its card.
+ * Mark a settled encounter's sighting and its card, with the lines as the Judge left them.
  * @param {Formation} formation
- * @param {{row: Entry | null, card: ChatMessage | null, settled: {how: How, where: string}}} done
+ * @param {{row: Entry | null, card: ChatMessage | null, settled: {how: How, where: string}, lines: MetLine[]}} done
  */
-async function markSettled(formation, { row, card, settled }) {
-  if (row) await patchSighting(formation, row.id, { "data.met.settled": settled });
+async function markSettled(formation, { row, card, settled, lines }) {
+  if (row) await patchSighting(formation, row.id, { "data.met.settled": settled, "data.met.lines": lines });
   if (!card || !metFlag(card)) return;
   /** @type {Record<string, unknown>} */
-  const changes = { [`flags.${MODULE_ID}.${MET_FLAG}.settled`]: settled };
+  const changes = { [`flags.${MODULE_ID}.${MET_FLAG}.settled`]: settled, [`flags.${MODULE_ID}.${MET_FLAG}.lines`]: lines };
   await card.update(changes);
 }
 
@@ -148,7 +148,7 @@ export async function settleMet(how, { formation, entry = null, message = null, 
     const lines = await askCounts(how, met, event);
     if (!lines) return false;
     const where = how === "kept" ? await keepLines(met, lines) : await placeLines(formation, met, lines);
-    if (where) await markSettled(formation, { row, card, settled: { how, where } });
+    if (where) await markSettled(formation, { row, card, settled: { how, where }, lines });
     else notifyGuidance("warn", loc(how === "kept" ? "notKept" : "notPlaced"));
     return Boolean(where);
   } finally {
@@ -172,7 +172,9 @@ function metFlag(message) {
  * @param {{formation: Formation, results: TableResult[] | undefined, distance: number | null, base: string}} drawn
  */
 async function postMet({ formation, results, distance, base }) {
-  const lines = await rollMet(creaturesIn(results ?? []), "dungeon");
+  // Most of a bestiary's families are one template each, and its members are read only once it is loaded.
+  await loadVariantCreatures();
+  const lines = await rollMet(creaturesIn(results ?? []), "dungeon", standing(formation, base));
   if (!lines.length) return;
   const met = metOf(formation, lines, base);
   const message = await postToJudges({

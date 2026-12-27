@@ -36,17 +36,19 @@ export function sceneSetup(scene) {
 
 /**
  * The travel system a formation adopts on this scene, or null when the Judge
- * has not said. Null is silence, not a default: a scene nobody has declared
- * leaves a party in whatever mode it was already in.
+ * has not said. Null is silence, not a default: `systemCalledFor` says what an
+ * undeclared scene calls for.
  */
 export function sceneTravelSystem(scene) {
   return sceneSetup(scene).mapSystem;
 }
 
 /**
- * The travel system a map calls for from three facts about it, and which fact
+ * The travel system a map calls for from what is known of it, and which fact
  * said so: the one declared, else a journey where a cell is a mile or more,
- * else a settlement where a district is drawn, else nothing. Pure, so the
+ * else a settlement where its place has a market or a district is drawn, else
+ * a delve on squares, else nothing. See docs/formation/DECISIONS.md, "A market
+ * makes a map a city, and squares make it a delve". Pure, so the
  * formation (reading a scene) and the setup panel (reading a scene as an
  * Apply would leave it) answer from one rule.
  *
@@ -54,12 +56,16 @@ export function sceneTravelSystem(scene) {
  * @param {string|null} [facts.declared]  The system the Judge declared, or null.
  * @param {boolean} [facts.expedition]  Whether a cell is a mile or more.
  * @param {boolean} [facts.districts]  Whether a district is drawn on the map.
- * @returns {{system: string|null, source: "declared"|"scale"|"districts"|null}}
+ * @param {boolean} [facts.market]  Whether the place the map draws has a market.
+ * @param {boolean} [facts.squares]  Whether the map's grid is square.
+ * @returns {{system: string|null, source: "declared"|"scale"|"market"|"districts"|"squares"|null}}
  */
-export function systemCalledFor({ declared = null, expedition = false, districts = false } = {}) {
+export function systemCalledFor({ declared = null, expedition = false, districts = false, market = false, squares = false } = {}) {
   if (declared) return { system: declared, source: "declared" };
   if (expedition) return { system: "journey", source: "scale" };
+  if (market) return { system: "settlement", source: "market" };
   if (districts) return { system: "settlement", source: "districts" };
+  if (squares) return { system: "delve", source: "squares" };
   return { system: null, source: null };
 }
 

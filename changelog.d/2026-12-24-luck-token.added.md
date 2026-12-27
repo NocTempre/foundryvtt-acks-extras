@@ -1,1 +1,0 @@
-- A luck token is an item that is spent for one reroll, as a Fate Point is (JJ 395), even with the Heroic Fate setting off. Any item can be made one (Items sidebar → the item → **Details** tab).

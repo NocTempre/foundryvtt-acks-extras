@@ -27,7 +27,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  * @property {() => string} tagOf
  */
-const { expect } = fixtures;
+const { expect, reach } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, label, indexRows, wholeOf, openSheet, opens, fillSocket, tab, shut, stored, sidebarTab, tagOf } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -47,6 +47,15 @@ const once = async (/** @type {Locator} */ board) => {
   await expect(board).toHaveCount(0);
 };
 const bucket = (/** @type {Locator} */ sheet, /** @type {string} */ part) => sheet.locator(`[data-bucket="${part}"]`);
+/** Put a wound in the Effects and answer the window that asks for the harm it leaves open. */
+async function fillHurt(/** @type {Locator} */ sheet, /** @type {Doc} */ hurt, /** @type {Doc} */ spell) {
+  await fillSocket(bucket(sheet, "effect"), hurt.uuid);
+  const harm = sheet.page().locator('select[name="system.kind"]');
+  await harm.selectOption("fire");
+  await sheet.page().locator('[data-action="once"]').click();
+  await expect(harm).toHaveCount(0);
+  await stored(sheet.page(), spell.uuid, `${FLAG}.build.rows.0.kind`).toBe("fire");
+}
 const write = (/** @type {Locator} */ sheet) => sheet.locator('[data-action="buildWrite"]');
 
 /** Three pieces of the test's own and a spell, open on its Build tab as a blast. */
@@ -66,7 +75,7 @@ async function bench(/** @type {Page} */ judge, /** @type {Seats["ledger"]} */ l
 
 test("Write lists its rows on Mechanics, an edited row stays, and a row taken off goes", { annotation: { type: "replaces", description: "hand check: blast: rows and sum, an edited row stays, a row taken off goes" } }, async ({ judge, ledger }) => {
   const { hurt, blind, two, spell, sheet } = await bench(judge, ledger);
-  await fillSocket(bucket(sheet, "effect"), hurt.uuid);
+  await fillHurt(sheet, hurt, spell);
   await fillSocket(bucket(sheet, "effect"), blind.uuid);
   await fillSocket(bucket(sheet, "target"), two.uuid);
   await expect(sheet.locator(PART.points), "three and two, for two creatures").toContainText(label("ACKS-MAGIC.build.pointsTotal", { points: 10 }).trim());
@@ -83,7 +92,7 @@ test("Write lists its rows on Mechanics, an edited row stays, and a row taken of
   await tab(sheet, "mechanics");
   await expect(sheet.locator('[data-action="effectEdit"]')).toHaveCount(2);
   const editor = await opens(sheet.locator('[data-action="effectEdit"][data-index="0"]'));
-  await editor.locator('input[name="roll"]').fill("1d3");
+  await (await reach(editor, 'input[name="roll"]')).fill("1d3");
   await editor.locator('input[name="roll"]').blur();
   await stored(judge, spell.uuid, `${FLAG}.effects.0.roll`).toBe("1d3");
   await shut(editor);
@@ -104,7 +113,7 @@ test("Write lists its rows on Mechanics, an edited row stays, and a row taken of
 
 test("a right click on Write opens its board, a part left unticked stands, and a spell with rows of its own is asked about", { annotation: { type: "replaces", description: "hand check: blast: right click on Write opens the board; the spell other rows" } }, async ({ judge, ledger }) => {
   const { hurt, two, spell, sheet } = await bench(judge, ledger);
-  await fillSocket(bucket(sheet, "effect"), hurt.uuid);
+  await fillHurt(sheet, hurt, spell);
   await fillSocket(bucket(sheet, "target"), two.uuid);
   const board = await opens(write(sheet), "right");
   await expect(board.locator('input[name="clear"]'), "it has no other rows").toHaveCount(0);
@@ -117,7 +126,7 @@ test("a right click on Write opens its board, a part left unticked stands, and a
 
   await tab(sheet, "mechanics");
   const editor = await opens(sheet.locator('[data-action="effectAdd"]'));
-  await editor.locator('select[name="type"]').selectOption("transform");
+  await (await reach(editor, 'select[name="type"]')).selectOption("transform");
   await expect.poll(async () => (await rowsOf(judge, spell)).length).toBe(2);
   await shut(editor);
   await tab(sheet, "build");
@@ -134,11 +143,12 @@ test("a right click on Write opens its board, a part left unticked stands, and a
 
 test("a row typed by hand writes what a piece of the library writes", { annotation: { type: "replaces", description: "hand check: blast: a typed row works as a chart row" } }, async ({ judge, ledger }) => {
   const { tag, hurt, spell, sheet } = await bench(judge, ledger);
-  await fillSocket(bucket(sheet, "effect"), hurt.uuid);
+  await fillHurt(sheet, hurt, spell);
   const board = await opens(bucket(sheet, "effect").locator('[data-action="socketMake"]'));
   await board.locator('input[name="label"]').fill(`Typed ${tag}`);
   await board.locator('input[name="figure"]').fill("3");
   await board.locator('select[name="system.piece"]').selectOption("damageLevel");
+  await board.locator('select[name="system.kind"]').selectOption("fire");
   await board.locator('input[name="numbers.0"]').fill("1d4");
   await once(board);
   await expect(bucket(sheet, "effect").locator('[data-action="buildEdit"]')).toHaveCount(2);

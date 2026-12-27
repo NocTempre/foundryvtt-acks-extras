@@ -6,7 +6,7 @@
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { FLAG_GEAR } from "../lib/constants.mjs";
-import { setWorn, declaresSlots, slotsOf, isEquippable, gearOf, bundleSizeOf, referredName } from "../lib/item-model.mjs";
+import { setWorn, wornChange, declaresSlots, slotsOf, isEquippable, gearOf, bundleSizeOf, referredName } from "../lib/item-model.mjs";
 import { LIGHT_SOURCES } from "../lib/light.mjs";
 import { ITEM_TYPE, isWearSlot, isNaturalMark } from "../lib/vocab.mjs";
 import { specKey } from "../lib/typed-modifiers.mjs";
@@ -161,12 +161,12 @@ export const isUnarmedStrike = (item) => item !== null && typeof item === "objec
  * (`unarmed-prompt.mjs`); a closed prompt cancels the throw.
  *
  * @param {Actor} actor
- * @param {{event?: Event, skipDialog?: boolean}} [options]
+ * @param {{event?: Event, skipDialog?: boolean, asFilled?: boolean}} [options]
  */
 export function rollUnarmed(actor, options = {}) {
   const weapon = unarmedStrike(actor);
   if (!weapon) return null;
-  const { skipDialog, acksLib } = boardOptions(options.event);
+  const { skipDialog, acksLib } = boardOptions(options.event, options.asFilled);
   return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialog, acksLib });
 }
 
@@ -302,13 +302,19 @@ export async function sheatheItem(item) {
  * @returns {Promise<boolean>} false when the weapon declares slots without this one; nothing is written
  */
 export async function sheatheAt(item, slot) {
-  if (declaresSlots(item) && !slotsOf(item).includes(slot)) return false;
-  await item.update({
+  const change = sheatheChange(item, slot);
+  if (change) await item.update(change);
+  return Boolean(change);
+}
+
+/** @type {(item: Item.Stored, slot: string) => Record<string, unknown> | null} The change `sheatheAt` writes, or null where the weapon refuses the place. */
+export function sheatheChange(item, slot) {
+  if (declaresSlots(item) && !slotsOf(item).includes(slot)) return null;
+  return {
     "system.equipped": false,
     [`flags.${MODULE_ID}.${ITEM_FLAGS.WORN_HAND}`]: unset(),
     [`flags.${MODULE_ID}.${FLAG_GEAR}.wornAt`]: slot,
-  });
-  return true;
+  };
 }
 
 /**
@@ -342,8 +348,11 @@ export async function drawItem(item) {
 export async function drawInto(item, hand) {
   if (hand !== "main" && hand !== "off") return drawItem(item);
   await rowsSettled();
-  return item?.update?.({ "system.equipped": true, [`flags.${MODULE_ID}.${ITEM_FLAGS.WORN_HAND}`]: hand });
+  return item?.update?.(drawChange(hand));
 }
+
+/** @type {(hand: "main" | "off" | null) => Record<string, unknown>} The change a draw writes: into a named hand, or a plain one. */
+export const drawChange = (hand) => ({ "system.equipped": true, ...(hand ? { [`flags.${MODULE_ID}.${ITEM_FLAGS.WORN_HAND}`]: hand } : {}) });
 
 /* -------------------------------------------------------------------------- */
 /*  #3b Where gear sits — the declaration, and correcting it                  */
@@ -602,13 +611,19 @@ export async function setGearLoaded(item, value) {
  * under the flag (a capacity a Judge typed) is kept over the inference.
  */
 export async function wearItem(item, slot) {
+  const change = wearChange(item, slot);
+  if (change) await item.update(change);
+  return Boolean(change);
+}
+
+/** @type {(item: Item.Stored | null, slot: string | null) => Record<string, unknown> | null} The change `wearItem` writes, or null where the slot is refused or nothing changes. */
+export function wearChange(item, slot) {
   if (item && slot && !isEquippable(item) && !declaresSlots(item)) {
     const gear = inferredGearFlag(item);
-    if (!gear?.slots.includes(slot)) return false;
-    await item.update({ [`flags.${MODULE_ID}.${FLAG_GEAR}`]: { ...gear, ...gearOf(item), slots: gear.slots, wornAt: slot } });
-    return true;
+    if (!gear?.slots.includes(slot)) return null;
+    return { [`flags.${MODULE_ID}.${FLAG_GEAR}`]: { ...gear, ...gearOf(item), slots: gear.slots, wornAt: slot } };
   }
-  return setWorn(item, slot);
+  return wornChange(item, slot);
 }
 /** Take a worn item off. */
 export async function removeItem(item) {

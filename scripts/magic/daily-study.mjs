@@ -16,6 +16,7 @@ import { dayOfWorldTime } from "../lib/world-time.mjs";
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { classForActor } from "../classes/registry.mjs";
 import { choosesRepertoire, failKindOf } from "./cast-capacity.mjs";
+import { INHERITED } from "./held-lists.mjs";
 import { castMagicKind } from "./spell-logic.mjs";
 
 const STUDY_PREFIX = `${LANG_PREFIX}.study`;
@@ -115,13 +116,13 @@ async function figuresOf(condition) {
 }
 
 /**
- * The marks as a list's tab draws them.
+ * The marks as a list's tab draws them; none for a list its caster was born with, which asks for no study (JJ p. 378).
  * @param {unknown} holder  the caster
  * @param {CastingList} list
  */
 export function studyView(holder, list) {
   const today = todayOf();
-  if (today === null || !list.repertoire) return null;
+  if (today === null || !list.repertoire || list.repertoire === INHERITED) return null;
   const study = studyOf(/** @type {Caster} */ (holder), list.key);
   const kind = choosesRepertoire(list) ? "study" : "prayer";
   const missed = missedLately(study, today);

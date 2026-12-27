@@ -8,10 +8,10 @@
  * Run: node tools/test-carrier-load.mjs
  */
 import assert from "node:assert/strict";
-import { partyFoundry } from "./foundry-mock.mjs";
+import { partyFoundry, stage } from "./foundry-mock.mjs";
 import { passed, testRound } from "./suite.mjs";
 
-globalThis.Hooks = { callAll() {}, on: () => 0, once() {}, off() {} };
+stage();
 globalThis.foundry = partyFoundry();
 
 /** Core's movement calculation as a stand-in: an invented step read off the stub the way core reads its actor. */
@@ -28,23 +28,20 @@ globalThis.CONFIG = {
 };
 globalThis.CONST = { GRID_TYPES: { GRIDLESS: 0, SQUARE: 1 }, DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, OWNER: 3 } };
 globalThis.ChatMessage = { create: async (data) => data };
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-globalThis.fromUuid = async () => null;
-globalThis.fromUuidSync = () => null;
 globalThis.canvas = { scene: null, tokens: { controlled: [] } };
 
 const settings = { formations: {} };
 const actors = new Map();
-globalThis.game = {
+stage({ game: {
   settings: { get: (_module, key) => settings[key], set: (_module, key, value) => { settings[key] = value; return value; } },
-  i18n: { localize: (key) => key, format: (key, data = {}) => `${key} ${JSON.stringify(data)}`, has: () => false },
+  i18n: { format: (key, data = {}) => `${key} ${JSON.stringify(data)}` },
   user: { id: "gm1", isGM: true },
   users: [{ id: "gm1", isGM: true }],
   actors: { get: (id) => actors.get(id) ?? null, get contents() { return [...actors.values()]; }, [Symbol.iterator]: () => actors.values() },
   scenes: { get: () => null, [Symbol.iterator]: () => [][Symbol.iterator]() },
   tables: { get: () => null, contents: [] },
-  time: { worldTime: 1000, advance: async () => {} },
-};
+  time: { worldTime: 1000 },
+} });
 
 const T = await import("../scripts/lib/tables.mjs");
 const { registerAttachmentIndex } = await import("../scripts/lib/attachment.mjs");

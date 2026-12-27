@@ -28279,7 +28279,10 @@
       ],
       "meta": {
         "space": "jj.scenario3",
-        "group": "Scenario 3"
+        "group": "Scenario 3",
+        "roster": [
+          "jj.scenario3-npc2"
+        ]
       },
       "fields": {
         "name": {
@@ -28332,7 +28335,10 @@
       ],
       "meta": {
         "space": "jj.scenario3",
-        "group": "Scenario 3"
+        "group": "Scenario 3",
+        "roster": [
+          "jj.scenario3-npc2"
+        ]
       },
       "fields": {
         "name": {
@@ -29778,7 +29784,12 @@
       ],
       "meta": {
         "space": "jj.scenario4",
-        "group": "Scenario 4"
+        "group": "Scenario 4",
+        "roster": [
+          "jj.scenario4-npc2",
+          "jj.scenario4-npc3",
+          "jj.scenario4-npc4"
+        ]
       },
       "things": [
         {
@@ -30562,6 +30573,19 @@
         "group": "Scenario 5",
         "room": "1"
       },
+      "occupantsInText": [
+        {
+          "named": [
+            151,
+            159
+          ],
+          "index": 0,
+          "note": [
+            78,
+            170
+          ]
+        }
+      ],
       "fields": {
         "name": {
           "op": "ocr",
@@ -30625,6 +30649,20 @@
         "group": "Scenario 5",
         "room": "2"
       },
+      "occupantsInText": [
+        {
+          "of": "jj.scenario5-2-r1",
+          "named": [
+            151,
+            159
+          ],
+          "index": 0,
+          "note": [
+            78,
+            170
+          ]
+        }
+      ],
       "fields": {
         "name": {
           "op": "ocr",
@@ -30688,6 +30726,20 @@
         "group": "Scenario 5",
         "room": "3"
       },
+      "occupantsInText": [
+        {
+          "of": "jj.scenario5-2-r1",
+          "named": [
+            151,
+            159
+          ],
+          "index": 0,
+          "note": [
+            78,
+            170
+          ]
+        }
+      ],
       "fields": {
         "name": {
           "op": "ocr",
@@ -30751,6 +30803,20 @@
         "group": "Scenario 5",
         "room": "4"
       },
+      "occupantsInText": [
+        {
+          "of": "jj.scenario5-2-r1",
+          "named": [
+            151,
+            159
+          ],
+          "index": 0,
+          "note": [
+            78,
+            170
+          ]
+        }
+      ],
       "fields": {
         "name": {
           "op": "ocr",
@@ -30814,6 +30880,20 @@
         "group": "Scenario 5",
         "room": "5"
       },
+      "occupantsInText": [
+        {
+          "of": "jj.scenario5-2-r1",
+          "named": [
+            151,
+            159
+          ],
+          "index": 0,
+          "note": [
+            78,
+            170
+          ]
+        }
+      ],
       "fields": {
         "name": {
           "op": "ocr",
@@ -30877,6 +30957,20 @@
         "group": "Scenario 5",
         "room": "6"
       },
+      "occupantsInText": [
+        {
+          "of": "jj.scenario5-2-r1",
+          "named": [
+            151,
+            159
+          ],
+          "index": 0,
+          "note": [
+            78,
+            170
+          ]
+        }
+      ],
       "fields": {
         "name": {
           "op": "ocr",
@@ -34267,6 +34361,25 @@
         "space": "jj.scenario7",
         "group": "Scenario 7"
       },
+      "occupantsInText": [
+        {
+          "ref": "jj.pc5",
+          "named": [
+            129,
+            149
+          ],
+          "index": 0
+        },
+        {
+          "ref": "jj.pc6"
+        },
+        {
+          "ref": "jj.pc8"
+        },
+        {
+          "ref": "jj.pc9"
+        }
+      ],
       "fields": {
         "name": {
           "op": "ocr",
@@ -34782,6 +34895,11 @@
               }
             }
           ]
+        }
+      ],
+      "occupantsInText": [
+        {
+          "ref": "jj.pc7"
         }
       ],
       "fields": {
@@ -35546,6 +35664,19 @@
         "space": "jj.scenario8",
         "group": "Scenario 8"
       },
+      "occupantsInText": [
+        {
+          "named": [
+            343,
+            349
+          ],
+          "index": 0,
+          "note": [
+            351,
+            427
+          ]
+        }
+      ],
       "fields": {
         "name": {
           "op": "ocr",
@@ -46497,6 +46628,7 @@
               "ax3.routeKey2",
               "ax1.routeKey3"
             ],
+            "flow": "along",
             "line": [
               [
                 27.311,
@@ -46640,6 +46772,7 @@
               "ax3.routeKey2",
               "ax1.routeKey3"
             ],
+            "flow": "along",
             "line": [
               [
                 28.518,
@@ -46770,6 +46903,7 @@
               "ax6.routeKey1",
               "ax1.routeKey1"
             ],
+            "flow": "along",
             "line": [
               [
                 27.311,
@@ -46918,6 +47052,7 @@
               "ax6.routeKey1",
               "ax1.routeKey1"
             ],
+            "flow": "along",
             "line": [
               [
                 28.518,
@@ -47094,6 +47229,7 @@
               "ax3.routeKey1",
               "ax1.routeKey2"
             ],
+            "flow": "along",
             "line": [
               [
                 27.311,
@@ -47208,6 +47344,7 @@
               "ax3.routeKey1",
               "ax1.routeKey2"
             ],
+            "flow": "along",
             "line": [
               [
                 28.518,
@@ -50388,6 +50525,143 @@
                 "note": "area p30"
               },
               {
+                "cell": [
+                  8,
+                  9
+                ],
+                "keyFrom": [
+                  "jj.terrainKey1"
+                ],
+                "note": "on the escarpment's line, between its area's cells"
+              },
+              {
+                "cell": [
+                  2,
+                  16
+                ],
+                "keyFrom": [
+                  "jj.terrainKey1"
+                ],
+                "note": "on the escarpment's line, between its area's cells"
+              },
+              {
+                "cell": [
+                  17,
+                  13
+                ],
+                "terrain": "mountains",
+                "note": "the peaks drawn north of the river",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  18,
+                  14
+                ],
+                "terrain": "mountains",
+                "note": "the peaks drawn north of the river",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  19,
+                  13
+                ],
+                "terrain": "mountains",
+                "note": "the peaks drawn north of the river",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  20,
+                  14
+                ],
+                "terrain": "mountains",
+                "note": "the peaks drawn north of the river",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  21,
+                  13
+                ],
+                "terrain": "mountains",
+                "note": "the peaks drawn north of the river",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -6,
+                  -4
+                ],
+                "terrain": "grassland",
+                "note": "the lake's small island",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -7,
+                  -4
+                ],
+                "terrain": "grassland",
+                "note": "the lake's small island",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -24,
+                  13
+                ],
+                "terrain": "hills",
+                "note": "the foothills at the west edge",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -24,
+                  14
+                ],
+                "terrain": "hills",
+                "note": "the foothills at the west edge",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -24,
+                  15
+                ],
+                "terrain": "hills",
+                "note": "the foothills at the west edge",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -24,
+                  16
+                ],
+                "terrain": "hills",
+                "note": "the foothills at the west edge",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -23,
+                  14
+                ],
+                "terrain": "hills",
+                "note": "the foothills at the west edge",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -23,
+                  15
+                ],
+                "terrain": "hills",
+                "note": "the foothills at the west edge",
+                "ref": "JJ p.204"
+              },
+              {
                 "region": [
                   398.705,
                   286.803,
@@ -52720,6 +52994,240 @@
                 "note": "area p5"
               },
               {
+                "at": [
+                  297.917,
+                  125.82
+                ],
+                "terrain": "hills",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  290.632,
+                  112.72
+                ],
+                "terrain": "hills",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  284.106,
+                  125.82
+                ],
+                "terrain": "hills",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  263.315,
+                  162.036
+                ],
+                "terrain": "hills",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  268.475,
+                  175.135
+                ],
+                "terrain": "hills",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  197.299,
+                  541.917
+                ],
+                "terrain": "hills",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  82.718,
+                  420.17
+                ],
+                "terrain": "hills",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  76.648,
+                  424.023
+                ],
+                "terrain": "hills",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  48.572,
+                  412.465
+                ],
+                "terrain": "hills",
+                "reach": 0.5
+              },
+              {
+                "cell": [
+                  3,
+                  13
+                ],
+                "terrain": "hills",
+                "note": "marks beside the escarpment, too small for a seed",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  5,
+                  13
+                ],
+                "keyFrom": [
+                  "rr.terrainKey2",
+                  "jj.terrainKey2",
+                  "ax3.terrainKey6"
+                ],
+                "note": "open ground under a label or at the wood's edge"
+              },
+              {
+                "cell": [
+                  8,
+                  10
+                ],
+                "keyFrom": [
+                  "rr.terrainKey2",
+                  "jj.terrainKey2",
+                  "ax3.terrainKey6"
+                ],
+                "note": "open ground under a label or at the wood's edge"
+              },
+              {
+                "cell": [
+                  22,
+                  7
+                ],
+                "keyFrom": [
+                  "rr.terrainKey2",
+                  "jj.terrainKey2",
+                  "ax3.terrainKey6"
+                ],
+                "note": "open ground under a label or at the wood's edge"
+              },
+              {
+                "cell": [
+                  17,
+                  13
+                ],
+                "terrain": "mountains",
+                "note": "the peaks drawn north of the river",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  18,
+                  14
+                ],
+                "terrain": "mountains",
+                "note": "the peaks drawn north of the river",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  19,
+                  13
+                ],
+                "terrain": "mountains",
+                "note": "the peaks drawn north of the river",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  20,
+                  14
+                ],
+                "terrain": "mountains",
+                "note": "the peaks drawn north of the river",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  21,
+                  13
+                ],
+                "terrain": "mountains",
+                "note": "the peaks drawn north of the river",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -6,
+                  -4
+                ],
+                "terrain": "grassland",
+                "note": "the lake's small island",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -7,
+                  -4
+                ],
+                "terrain": "grassland",
+                "note": "the lake's small island",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -24,
+                  13
+                ],
+                "terrain": "hills",
+                "note": "the foothills at the west edge",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -24,
+                  14
+                ],
+                "terrain": "hills",
+                "note": "the foothills at the west edge",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -24,
+                  15
+                ],
+                "terrain": "hills",
+                "note": "the foothills at the west edge",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -24,
+                  16
+                ],
+                "terrain": "hills",
+                "note": "the foothills at the west edge",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -23,
+                  14
+                ],
+                "terrain": "hills",
+                "note": "the foothills at the west edge",
+                "ref": "JJ p.204"
+              },
+              {
+                "cell": [
+                  -23,
+                  15
+                ],
+                "terrain": "hills",
+                "note": "the foothills at the west edge",
+                "ref": "JJ p.204"
+              },
+              {
                 "region": [
                   401.445,
                   286.779,
@@ -53084,6 +53592,30 @@
           "distance": 10,
           "units": "ft"
         }
+      }
+    },
+    "jj.zone1": {
+      "kind": "kind.sceneZone",
+      "name": "Zone 1",
+      "cite": "JJ p.416",
+      "pages": [
+        418
+      ],
+      "zone": {
+        "scene": "jj.scenario2Map",
+        "table": "jj.scenario2-table2",
+        "outline": [
+          54.59,
+          294.4,
+          207.12,
+          294.4,
+          207.12,
+          500.24,
+          54.59,
+          500.24
+        ],
+        "cadence": "",
+        "fields": {}
       }
     },
     "jj.scenario3Map": {

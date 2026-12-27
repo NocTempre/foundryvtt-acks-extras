@@ -60,9 +60,11 @@ export function enteredScore(actor, key) {
  * An ability-score modifier ("cha", "wis", …), 0 when absent. A character reads
  * the sheet's own modifier. A monster or animal has no sheet scores: an entered
  * score answers with the system's modifier for it (`attributeModifier`), and a
- * blank one is the default specimen, which has none, so 0.
+ * blank one is the default specimen, which has none, so 0. The rules' "wil" is
+ * answered from the system's own key for it.
  */
-export function abilityMod(actor, key) {
+export function abilityMod(actor, attribute) {
+  const key = attribute === "wil" ? "wis" : String(attribute);
   if (isMonsterChassis(actor)) {
     const score = enteredScore(actor, key);
     return score === null ? 0 : attributeModifier(score) ?? 0;

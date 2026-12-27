@@ -8,7 +8,7 @@ you make a hiring throw against the people it found.
 
 On the sheet of a place with a market ([Add a market](location.md#add-a-market)):
 
-1. Open the **Hire → Boards** tab. Press **A board for someone else**. Type `Harbor watch` under **Whose board**. Press **Open the board**. You see **Harbor watch's board in Riverside**.
+1. Open the **Hire → Boards** tab. Press **A board for someone else**. Type `Harbor watch` under **Whose board**. Press **Open the board**. You see **Harbor watch's board in Riverside**. Open the **Wanted** tab.
 2. Open the **Actors** sidebar tab. Drag **Marcus** from the sidebar onto **Drop the character who hires**. You see **Marcus**.
 3. Open the **Henchmen** tab. Press **Any** on **Henchmen of every kind**. You see **Week 1**.
 
@@ -77,9 +77,9 @@ seat.
 Availability belongs to the town, not to you (RR 162): a market rolls a monthly
 pool and candidates arrive across weeks 1, 2 and 3 of the world clock. A clock
 that moved while no Judge was connected is settled from the location sheet's
-**Recruitment** tab, and settling twice costs nothing. On the same sheet:
+**Hire → Boards** tab, and settling twice costs nothing. On the same sheet:
 
-1. Open the **Hire → Recruitment** tab. Press **Catch up**.
+1. Open the **Hire → Boards** tab. Press **Catch up**.
 
 Whom a search for a class or a proficiency finds is for hire at once and for the
 whole month, on the boards that made it. One set to **Takes a month** throws
@@ -152,9 +152,9 @@ into one mercenary company, in the window **Hire a Unit as a Group**.
 - **Officer (optional)** offers the employer, the employer's hired characters
   who can lead, and the market's officers, never a marshal.
 - **Hire the unit** rolls the Reaction to Hiring Offer (RR 162) for every head.
-  The first answers on a hosted page and the rest from it. Acceptances join the
-  stack, élan heads on a line of their own, each paid the signing bonus;
-  refusals stay on the market. Only the Judge's seat has **No roll**.
+  The first answers on a hosted page, which then closes, and the rest from it.
+  Acceptances join the stack, élan heads on a line of their own, each paid the
+  signing bonus; refusals stay on the market. Only the Judge's seat has **No roll**.
 
 On the sheet of a place whose market has mercenaries, as the Judge:
 

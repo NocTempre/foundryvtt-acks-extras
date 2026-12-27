@@ -58,6 +58,7 @@
         "scripts/importer/importing/builder-parts.mjs",
         "scripts/importer/importing/builder-values.mjs"
       ],
+      "hand": { "look": "the Judge's own choice of a race's colour; blank goes by its key" },
       "unfed": ["description", "traits", "languages", "factored"]
     },
     "acks-extras.hazard": {
@@ -117,6 +118,9 @@
         "quarter": "what the next building is to be, kept by the Buildings tab",
         "town": "the settlement worked out from its families, kept by the Buildings tab",
         "works": "each construction project, kept by the Construction tab",
+        "returns": "who wakes again after a death and where, kept by the Who returns page; no import reads it yet",
+        "cites": "the book pages the Judge's pages name, typed there; no import writes them yet",
+        "ways": "the hidden ways out, kept by the Ways down page; no import reads them yet",
         "school": "a school from before a school was a faction, moved into its faction at load",
         "stack": "stack state, set when a place is split"
       }

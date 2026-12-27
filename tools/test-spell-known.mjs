@@ -98,8 +98,10 @@ Object.assign(globalThis, {
 });
 
 const { CLASS_TYPE } = await import("../scripts/classes/constants.mjs");
+const { formsKnown, formsRepeated } = await import("../scripts/magic/spell-forms-live.mjs");
 const { knownMarks, formulaGone, registerSpellKnown, writeRepertoire, writeStartingBook, unwrittenCount } = await import("../scripts/magic/spell-known-live.mjs");
 const { FLAG_STUDY } = await import("../scripts/magic/daily-study.mjs");
+const { formMarks, formPath, placesTaken } = await import("../scripts/magic/spell-forms.mjs");
 const { knownOf, setFrom } = await import("../scripts/magic/spell-known.mjs");
 const { spellFailThrow } = await import("../scripts/magic/cast-fail.mjs");
 const { CONDITIONS } = await import("../scripts/lib/conditions.mjs");
@@ -270,6 +272,49 @@ await t("a spell whose formula is gone makes the forgetful caster's throw, and o
   rolls = 0;
   await thrown(7, { statuses: ["forgetful"], values: row });
   assert.equal(rolls, 1, "a caster forgetful already makes one throw, not two");
+});
+
+const REVERSE = { spell: { reversible: true, reversedName: "Pale Gloom", lists: Object.values(LISTS).map(({ key }) => ({ source: key, level: 2 })) } };
+
+await t("a caster who studies or is born with magic knows the forms marked, the normal one where none is; one who prays has both", async () => {
+  const actor = caster("study", "blood", "prayer");
+  const lamp = spell(actor, "Pale Lantern", 2, LISTS.study, REVERSE);
+  const forms = () => [LISTS.study, LISTS.blood, LISTS.prayer].map((list) => formsKnown(lamp, list));
+  assert.deepEqual(forms(), [["normal"], ["normal"], null]);
+  await lamp.update({ [formPath("ink")]: "reversed", [formPath("blood")]: "both", [formPath("reed")]: "reversed" });
+  assert.deepEqual(forms(), [["reversed"], ["normal", "reversed"], null]);
+  assert.deepEqual([LISTS.study, LISTS.blood, LISTS.prayer].map((list) => knownMarks(actor)(lamp, list.key)?.form), ["Reversed", "Both forms", ""]);
+  assert.equal(formsKnown(spell(actor, "Iron Word"), LISTS.study), null, "a spell with no reverse has nothing to tell apart");
+});
+
+await t("the reverse held as a spell of its own is a form known, until it is kept in the book alone", async () => {
+  const actor = caster("study");
+  const lamp = spell(actor, "Pale Lantern", 2, LISTS.study, REVERSE);
+  const gloom = spell(actor, "Pale Gloom");
+  assert.deepEqual(formsKnown(lamp, LISTS.study), ["normal", "reversed"]);
+  const places = () => [lamp, gloom].map((one) => placesTaken(formMarks(one), "ink", formsRepeated(actor)(one)["ink"]));
+  assert.deepEqual(places(), [1, 1]);
+  await lamp.update({ [formPath("ink")]: "both" });
+  assert.deepEqual(places(), [2, 0], "a form held twice counts once");
+  await lamp.update({ [formPath("ink")]: "reversed" });
+  assert.deepEqual([formsKnown(lamp, LISTS.study), places()], [["reversed"], [1, 0]]);
+  await lamp.update({ [formPath("ink")]: "normal" });
+  await gloom.update({ [`flags.${ID}.bookOnly`]: true });
+  assert.deepEqual(formsKnown(lamp, LISTS.study), ["normal"]);
+});
+
+await t("the bed gives castings back once in a day's length, across midnight too, and a Judge may press it again (RR p. 179)", async () => {
+  const { restCastings } = await import("../scripts/classes/casting.mjs");
+  const actor = caster("study");
+  spell(actor, "Pale Lantern");
+  const DAY = 86_400;
+  const rest = async (/** @type {number} */ at, by = /** @type {"bed" | "night"} */ ("bed"), isGM = false) => {
+    Object.assign(game, { time: { worldTime: at }, user: { id: "me", isGM } });
+    const { status, again = false } = await restCastings(/** @type {never} */ (actor), { by });
+    return again ? "again" : status;
+  };
+  assert.deepEqual([await rest(DAY - 60), await rest(DAY + 60), await rest(DAY + 60, "bed", true), await rest(2 * DAY + 60)], ["restored", "already", "again", "restored"]);
+  assert.equal(await rest(3 * DAY, "night"), "restored", "a night is held to its calendar day");
 });
 
 console.log(`\n${n} spell-known tests passed`);

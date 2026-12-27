@@ -10,6 +10,7 @@
  */
 import assert from "node:assert";
 import fs from "node:fs";
+import { stage } from "./foundry-mock.mjs";
 import { passed, test } from "./suite.mjs";
 
 const lang = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
@@ -20,8 +21,7 @@ const walk = (node, path) => {
 };
 walk(lang, "");
 
-globalThis.Hooks = { on() {}, once() {}, callAll() {} };
-globalThis.game = {
+stage({ game: {
   user: { isGM: false },
   settings: { get: () => null },
   i18n: {
@@ -29,13 +29,7 @@ globalThis.game = {
     format: (k, d = {}) => String(flat[k] ?? k).replaceAll(/\{(\w+)\}/g, (_, n) => d[n] ?? ""),
     has: (k) => k in flat,
   },
-  modules: { get: () => ({ active: false }) },
-};
-globalThis.foundry = {
-  utils: {},
-  data: { fields: {} },
-  applications: { api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (B) => class extends B {}, DialogV2: class {} }, handlebars: {} },
-};
+} });
 
 const { styleGrant } = await import("../scripts/equipment/item-sheet/snapshot.mjs");
 

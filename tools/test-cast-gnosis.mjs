@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { ceremonyDoc } from "./foundry-mock.mjs";
-import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
+import { holding, passed as n, test as t, testAsync as ta } from "./suite.mjs";
 
 const G = await import("../scripts/magic/cast-gnosis.mjs");
 const W = await import("../scripts/magic/cast-gnosis-words.mjs");
@@ -347,17 +347,13 @@ await ta("a figure the world did not import writes nothing for its mark and show
 });
 
 await ta("one write that throws does not stop the next, and the undo names only what was written", async () => {
-  const quiet = console.error;
-  console.error = () => {};
-  try {
+  await holding(console, { error: () => {} }, async () => {
     const w = world({ queue: [2, 20], over: { recordStigma: async () => { throw new Error("denied"); } } });
     const out = await w.proc.perform(w.ctx(), { ...w.pick, pace: "hasty" });
     assert.equal(rowOf(out.sections, "marks", "stigma").reason, "failed");
     assert.equal(S.readItemState(w.set).damage, 2);
     assert.deepEqual(out.undo, { castId: "cast1", itemUuid: "Item.set1", stigma: 0, damage: 2, corruption: null });
-  } finally {
-    console.error = quiet;
-  }
+  });
 });
 
 /* ---------------------------------- replay and revert ---------------------------------- */
@@ -538,6 +534,12 @@ t("the band names its partial and answers the paces and the parts of the throw",
   assert.equal(need.value, 12 - (0 + 1 + 2), "what the natural roll must reach");
   assert.equal(w.proc.label, `${ROOT}.label`);
   assert.equal(w.proc.buckets(w.ctx({ moment: "free" }), {}).length, 1);
+});
+
+t("a talisman that aids the invocation leaves no implement set to ask for", () => {
+  const w = world();
+  const asked = (part) => G.makeGnosisProcedure({ readTables: () => tablesOf(), loc, bucketLoc: loc, abilityParts: () => [{ gear: true, ...part }] }).buckets(w.ctx({ moment: "free" }), {}).length;
+  assert.deepEqual([asked({ applies: true }), asked({ applies: false })], [0, 1]);
 });
 
 /* ------------------------- the words, against the real lang ------------------------- */

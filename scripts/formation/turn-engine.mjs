@@ -506,7 +506,7 @@ export function burnTurns(formation, turns, notes) {
 }
 
 /** Per-turn bookkeeping: rest, lights, spells, and the encounter throw. */
-async function onTurnCompleted(formation, notes, resting) {
+async function onTurnCompleted(formation, notes, /** @type {boolean} */ resting, /** @type {boolean} */ still) {
   if (resting) await restTheWinded(formation);
   await sludgeTurn(formation, resting);
   /* --- Rest & winded (RR p. 271) --- */
@@ -541,7 +541,7 @@ async function onTurnCompleted(formation, notes, resting) {
   // The city's tick owns the cadence and its navigation throw, so this returns
   // before the wandering-monster throw.
   if (formation.travel?.mode === "settlement") {
-    await cityTurnCompleted(formation, notes);
+    await cityTurnCompleted(formation, notes, { still: resting || still });
     return;
   }
 
@@ -567,9 +567,10 @@ async function onTurnCompleted(formation, notes, resting) {
  * @param {number} rounds                   rounds to advance
  * @param {object} [options]
  * @param {boolean} [options.resting]       the party is resting through these rounds
+ * @param {boolean} [options.still]         the party works where it stands, so a city turn covers no street
  * @param {string}  [options.reason]        display hint ("movement", "action", "combat", ...)
  */
-export async function advanceRounds(formation, rounds, { resting = false, reason = "manual" } = {}) {
+export async function advanceRounds(formation, rounds, { resting = false, still = false, reason = "manual" } = {}) {
   if (!game.user.isGM) return;
   rounds = Math.max(1, Math.floor(rounds));
   const perTurn = roundsPerTurn();
@@ -606,7 +607,7 @@ export async function advanceRounds(formation, rounds, { resting = false, reason
       formation.clock.roundsPartial = 0;
       formation.clock.turnsTotal += 1;
       completedTurns += 1;
-      await onTurnCompleted(formation, notes, resting);
+      await onTurnCompleted(formation, notes, resting, still);
     }
   }
 

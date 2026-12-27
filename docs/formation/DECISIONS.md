@@ -65,7 +65,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-17 — [A band in the content box takes no layout](DECISIONS-through-v11.14.5.md#2026-10-17--a-band-in-the-content-box-takes-no-layout)
 - 2026-10-19 — [A map's scale changing under a party is an arrival](DECISIONS-through-v11.14.5.md#2026-10-19--a-maps-scale-changing-under-a-party-is-an-arrival)
 - 2026-10-25 — [A territory a layer derives reads as its own source](DECISIONS-through-v11.14.5.md#2026-10-25--a-territory-a-layer-derives-reads-as-its-own-source)
-- 2026-10-28 — [A city's buildings are the city](DECISIONS-through-v11.14.5.md#2026-10-28--a-citys-buildings-are-the-city)
+- 2026-10-28 — [A city's buildings are the city](DECISIONS-through-v11.14.5.md#2026-10-28--a-citys-buildings-are-the-city) — extended by "2026-12-27 — A market makes a map a city, and squares make it a delve"
 - 2026-10-26 — [A fight no combat holds a body of is over](DECISIONS-through-v11.14.5.md#2026-10-26--a-fight-no-combat-holds-a-body-of-is-over) — superseded in part by "2026-10-26 — Form Up reforms a fight that is over"
 - 2026-10-26 — [Form Up reforms a fight that is over](DECISIONS-through-v11.14.5.md#2026-10-26--form-up-reforms-a-fight-that-is-over)
 - 2026-10-31 — [What carries a member is arranged, and the mode is read off it](DECISIONS-through-v11.14.5.md#2026-10-31--what-carries-a-member-is-arranged-and-the-mode-is-read-off-it) — qualified 2026-11-25 by "2026-11-25 — A member-owner arranges, reads and fills the party's form (T-0792)": `travel.movement.set` is no longer the Judge's alone; a seat that owns a member sets it
@@ -1880,3 +1880,29 @@ The owner asked for "a slick skirmish scale + abstract wilderness (combat) tool"
 - What is owed to employers who stayed away is staged in a second pot, so that the first divides among those who fought as any pot does.
 - Losses round up, those who recover and a trooper's experience round down.
 - Each optional rule has its own switch, off. Without the one roll's switch the result is set by hand.
+
+## 2026-12-25 — A skirmish is the same fight, played by platoons on the map
+
+The second part of the drawing the owner approved whole ("Yes, all of it as drawn"), on the skirmish article (SKS 2-8). "It's not errata, it's you conflating" and "specific trumps general" (the owner, of the formed horse): a formation's own line stands over the general one.
+
+**Chosen in the building, not by the owner.**
+
+- The fight's item holds both sides. A creature met is also the platoons it stands in, and a change to either count changes the other.
+- One token to a body, about a standard-bearer that carries the platoon. The tokens are the fight's own and leave with it. A group is written only by Apply.
+- An order that turns away takes the free attacks first, and an order clears disorder, which the platoon puts right as it moves.
+- A player's order goes to the Judge's seat, which works out its cost and distance. The Judge's right click may set both, and the figures of the attack.
+- The figures have a page of their own, the lines open 60 feet apart, and the formation a hired troop type starts in is ours: no page gives them.
+
+**Left out.** Hits are not split between rider and mount. A hero's withdrawal before an attack, shots at foes in contact with one's own, a monster commander's strategic ability, a leader's bonus to a platoon's morale and walls in a platoon's way are the Judge's to work.
+
+## 2026-12-27 — A market makes a map a city, and squares make it a delve
+
+**Ruled by the owner**, of a map nobody has declared: "so if the location has a market, it uses city mode by default", "else, normal "delve"", and hex maps explore. `systemCalledFor` answers, in order: the Judge's declaration, a journey where a cell is a mile or more, a settlement where the map's place has a market or a district is drawn, a delve on squares.
+
+**The session's reading, not the owner's words.**
+
+- A picture with no squares, or in hexes under a mile, still calls for nothing: neither sentence reaches it.
+- A mile-scale map stays a journey though its place has a market. The hex is what the party crosses.
+- Squares are a default and not the map's word, so a scene's encounter line goes by the mode of a party the Judge has put in another one there. Only a change of the declaration itself, not of any other setup, is an arrival for a party standing on the map.
+
+**A building is a step out of the city's count, not out of the city.** Buildings are now delved (importer DECISIONS, "2026-12-27 — A fort's buildings are delved, and only its own map is a city"), and a party coming back into settlement mode started a fresh tally and was announced as having reached the city, which asks the Judge for the fire throw. Both would have happened at every door. A delve that comes back to the city its board names now keeps the board and announces nothing (`stepsOut`); a landing on a map of any other place takes the name off the board (`leftSettlement`), so a real return is still an arrival. Extends "2026-10-28 — A city's buildings are the city".

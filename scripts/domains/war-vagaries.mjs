@@ -24,7 +24,7 @@ import { worldGroups } from "../lib/group-logic.mjs";
 import * as services from "../lib/services.mjs";
 import { withSwap } from "../lib/table-swaps.mjs";
 import { asksBoard } from "../lib/throw-dialog.mjs";
-import { docOf, makeLoc } from "../lib/util.mjs";
+import { makeLoc, wholeDoc } from "../lib/util.mjs";
 import { monthsToDays, onWorldTimeAdvanced, secondsPerDay, secondsPerWeek } from "../lib/world-time.mjs";
 
 /** @typedef {import("./month.mjs").DomainActor} DomainActor */
@@ -73,7 +73,7 @@ async function throwWar(group, said, now = game.time.worldTime) {
   const leader = leaderOf(group);
   const domain = domainOfLeader(leader);
   const realmKind = realmKindOf(domain);
-  const foeGroup = /** @type {Actor.Stored | null} */ (docOf(foe));
+  const foeGroup = /** @type {Actor.Stored | null} */ (wholeDoc(foe));
   const result = await carryOut({ kind: "war", domain, group, leader, army: armyAt(group), foe: foeGroup ? armyAt(foeGroup) : null, foeGroup, engines, figures: figuresNow(), tier: tierOf(realmKind), realmKind, now, saves: said.saves ?? 0, throwOne, rolls }, entry);
   await addForces(group, result.forces);
   return postVagary(group, { title: loc("title.war"), rows: [row], results: result.rows, lines: [text, ...result.lines, loc("card.cite.war")], buttons: result.buttons }, rolls);

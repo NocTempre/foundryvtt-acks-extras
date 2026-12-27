@@ -1,1 +1,0 @@
-- The pages behind a trap's pit damage and the Skill audit's figures are links, not only tooltips.

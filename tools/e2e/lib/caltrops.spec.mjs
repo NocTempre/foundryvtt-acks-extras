@@ -12,7 +12,7 @@ live(import.meta.url);
 
 const {
   FRIENDLY, LEFT, beast, blocked, chat, countOf, drag, faces, field, fight, holder, label, marked, openSheet, opens, packed, person, piles, posts, postsNothing, put,
-  rollRow, setDown, shut, sidebarTab, stored, switched, tab, tagOf, turn, visit,
+  rollRow, setDown, shut, sidebarTab, statuses, stored, switched, tab, tagOf, turn, visit,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: caltrops" } };
 
@@ -150,6 +150,8 @@ test("goods set down in flight ask the pursuers, and a strewn bag asks nobody", 
   await expect.poll(async () => (await piles(judge)).length).toBe(1);
   await postsNothing(judge, () => turn(judge, combat, 1, 1), bait);
   await turn(judge, combat, 2, 0);
+  // The runner's own turn lifts the mark it had, which a new one waits for.
+  await expect.poll(async () => (await statuses(judge, runner.uuid)).includes("retreating")).toBe(false);
   await marked(judge, runner.uuid, "retreating");
   await sheet.locator('[data-action="containerSetDown"]').first().click();
   await expect.poll(() => setDown(judge, runner.uuid)).toBe(true);

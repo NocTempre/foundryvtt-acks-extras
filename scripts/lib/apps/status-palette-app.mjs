@@ -40,7 +40,7 @@ const elementOf = (node) => (node?.nodeType === 1 ? node : (node?.parentElement 
 export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "acks-extras-status-palette",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-palette", "acks-extras-flush", "acks-extras-win--board", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-palette", "acks-extras-flush", "acks-extras-win--sheet", "acks-extras-win--tall", "acks-extras-least--sheet"],
     window: { title: `${LANG_PREFIX}.statusPalette.title`, icon: "fa-solid fa-table-cells", resizable: true },
     actions: {
       moveEarlier: StatusPaletteApp.#onMoveEarlier,
@@ -56,10 +56,10 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
     },
   };
 
-  // The body is its own scroller so a re-render after each move keeps its
-  // place; the footer is a second part so Save never scrolls away.
+  // The two lists scroll by themselves, and a re-render after each move keeps
+  // their places; the footer is a second part so Save never scrolls away.
   static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/lib/status-palette.hbs`, scrollable: [""] },
+    body: { template: `modules/${MODULE_ID}/templates/lib/status-palette.hbs`, scrollable: ['[data-list="on"]', '[data-list="off"]'] },
     footer: { template: `modules/${MODULE_ID}/templates/lib/status-palette-footer.hbs` },
   };
 

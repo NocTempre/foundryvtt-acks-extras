@@ -116,11 +116,12 @@ export const variantKeyOf = (template, id) => (id ? variantsOf(/** @type {Librar
 /**
  * Make a variant a world actor. Every other axis takes its default or stays unchosen.
  * @param {{uuid?: string | null | undefined, variant: string}} row
+ * @param {import("./template-generate.mjs").WriteCreature} [write] where the creature goes instead
  * @returns {Promise<Actor.Stored | null>}
  */
-export async function makeVariant({ uuid, variant }) {
+export async function makeVariant({ uuid, variant }, write) {
   const template = /** @type {Actor.Stored | null} */ (/** @type {unknown} */ (uuid ? await fromUuid(/** @type {never} */ (uuid)) : null));
   if (!template) return null;
   const others = axesOf(/** @type {TemplateDoc} */ (/** @type {unknown} */ (template))).map((axis) => axis.key).filter((key) => key !== "variant");
-  return generateFromTemplate(template, { pins: { variant }, noRoll: others });
+  return generateFromTemplate(template, { pins: { variant }, noRoll: others, write });
 }

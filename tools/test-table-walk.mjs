@@ -22,7 +22,7 @@ const user = { isGM: true };
 Object.assign(globalThis, {
   foundry: { utils: { escapeHTML: String } },
   ui: { notifications: { warn: tell, error: tell, info: tell } }, ChatMessage: { create: (/** @type {{content: string}} */ { content }) => Promise.resolve(told.push(content)) },
-  game: { user, users: [], i18n: { localize: String, format: (/** @type {string} */ key, /** @type {object} */ data) => `${key}|${JSON.stringify(data)}` } },
+  game: { user, users: [], actors: [], i18n: { localize: String, format: (/** @type {string} */ key, /** @type {object} */ data) => `${key}|${JSON.stringify(data)}` } },
   fromUuid: (/** @type {string} */ uuid) => (uuid === "RollTable.locked" ? Promise.reject(new Error("no such pack")) : Promise.resolve(docs.get(uuid) ?? null)),
 });
 /** @type {<T>(act: () => Promise<T>) => Promise<{out: T, lines: string[]}>} Run `act` with the console held, and hand back what it logged. */

@@ -107,7 +107,7 @@ libraryOf(moth, elsewhere);
 /* --- wiring the mocks do not reach --- */
 
 const source = importingSource();
-const body = source.slice(source.indexOf("export async function keyedOccupantRows"), source.indexOf("async function statLineCreature"));
+const body = source.slice(source.indexOf("export async function keyedOccupantRows"), source.indexOf("async function lineCreature"));
 check("a registered label never falls back to a same-name creature",
   body.includes("const library = replaced ?? named ?? (replacement ? null :") && body.includes("library || replacement ? null :"));
 check("the roster build never reads the row's monster: it is the lair flag's", !body.includes("meta?.of"));

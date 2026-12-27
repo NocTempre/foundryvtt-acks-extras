@@ -11,7 +11,10 @@
  */
 import { placesAround } from "../location/places-around.mjs";
 import { isCreatureStack } from "../lib/group-encounter-logic.mjs";
-import { countDice, rollCount } from "../lib/occupant-count.mjs";
+import { sceneTravelSystem } from "../battlemap/scene-setup.mjs";
+import { automationOn } from "../lib/automations.mjs";
+import { lairAt } from "../lib/lair-ground.mjs";
+import { countDice, rollCount, throwLair } from "../lib/occupant-count.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
 import { variantCreatures } from "../lib/template-variants.mjs";
 import { makeLoc } from "../lib/util.mjs";
@@ -27,8 +30,8 @@ export const MET_FLAG = "met";
 
 /** @typedef {{id: string}} Formation */
 /** @typedef {{uuid: string, variant?: string, formula: string}} Named a creature a throw named, a template's variant by its key, with the count printed beside it */
-/** @typedef {{uuid: string, variant: string, name: string, formula: string, count: number}} MetLine */
-/** @typedef {MetLine & {source: string, roll: import("../lib/occupant-count.mjs").CountRoll | null}} RolledLine */
+/** @typedef {{uuid: string, variant: string, name: string, formula: string, count: number, lair: boolean}} MetLine `lair`: met in its lair */
+/** @typedef {MetLine & {source: string, roll: import("../lib/occupant-count.mjs").CountRoll | null, lairText: string}} RolledLine `lairText`: the lair throw in words, "" for none */
 /** @typedef {"kept" | "placed"} How */
 /** @typedef {{lines: MetLine[], base: string, placeUuid: string, placeName: string, settled: {how: How, where: string} | null}} Met */
 /** @typedef {{scene: Scene, point: {x: number, y: number}, elevation: number, level?: string}} PartyPoint */
@@ -57,21 +60,41 @@ export function creaturesIn(results) {
 }
 
 /**
+ * How the ground answers for whoever is met on it: whether they are in their lair, whether that is thrown, and the words for a stated answer.
+ * @param {PartyPoint | null} at
+ */
+function groundOf(at) {
+  const says = at ? lairAt(at) : "";
+  const street = at !== null && sceneTravelSystem(at.scene) === "settlement";
+  return { home: says === "in", throws: (says === "roll" || (!says && !street)) && automationOn("automateLairThrow"), stated: says === "in" || says === "out" ? loc(`lairGround.${says}`) : "" };
+}
+
+/**
  * Throw the count of each creature named: the count printed beside it, else the creature's
- * own wandering number on that line. One that is no creature with bodies is left out.
+ * own number on that line. Whether it is in its lair comes first and says which side is read:
+ * as the ground they are met on states, else by a throw against its lair chance (JJ 42; MM 15
+ * for a dungeon), which a city's streets have no step for. A side that gives no number of bodies leaves the wandering one.
+ * One that is no creature with bodies is left out.
  * @param {Named[]} named
  * @param {import("../lib/group-encounter-logic.mjs").RollContext} context
+ * @param {PartyPoint | null} at where they are met
  * @returns {Promise<RolledLine[]>}
  */
-export async function rollMet(named, context) {
+export async function rollMet(named, context, at) {
+  const { home, throws, stated } = groundOf(at);
   /** @type {RolledLine[]} */
   const lines = [];
   for (const { uuid, variant = "", formula } of named) {
     const found = variant ? variantCreatures().find((row) => row.uuid === uuid && row.variant === variant) : await actorOf(uuid);
     if (!found || !isCreatureStack({ template: { type: found.type } })) continue;
-    const dice = countDice(/** @type {import("../lib/library.mjs").LibraryDoc} */ (/** @type {unknown} */ (found)), { formula, context });
+    const creature = /** @type {import("../lib/library.mjs").LibraryDoc} */ (/** @type {unknown} */ (found));
+    const thrown = throws ? await throwLair(creature) : null;
+    const lair = home || Boolean(thrown?.inLair);
+    const inside = lair ? countDice(creature, { formula, context, state: "lair" }) : null;
+    const dice = inside?.formula ? inside : countDice(creature, { formula, context });
+    const lairText = thrown ? loc(lair ? "lairIn" : "lairOut", { total: String(thrown.die.total), chance: String(thrown.chance) }) : stated;
     const roll = await rollCount(dice.formula);
-    lines.push({ uuid, variant, name: found.name, formula: dice.formula, count: roll?.total ?? 1, source: roll ? dice.source : loc("noDice"), roll });
+    lines.push({ uuid, variant, name: found.name, formula: dice.formula, count: roll?.total ?? 1, source: roll ? dice.source : loc("noDice"), roll, lair, lairText });
   }
   return lines;
 }
@@ -101,7 +124,7 @@ export function metOf(formation, lines, base = "") {
   const at = standing(formation, base);
   const place = at ? /** @type {Actor | undefined} */ (placesAround({ ...at.point, elevation: at.elevation }, at.scene)[0]?.place) : undefined;
   return {
-    lines: lines.map(({ uuid, variant, name, formula, count }) => ({ uuid, variant, name, formula, count })),
+    lines: lines.map(({ uuid, variant, name, formula, count, lair }) => ({ uuid, variant, name, formula, count, lair })),
     base,
     placeUuid: place?.uuid ?? "",
     placeName: place?.name ?? "",
@@ -157,7 +180,7 @@ export const metFlags = (formation, met) => ({ [MET_FLAG]: { ...met, formationId
 export async function meetOnJourney(formation, creature, results) {
   const outright = isRecord(creature) && typeof creature["uuid"] === "string" ? [{ uuid: creature["uuid"], variant: typeof creature["variant"] === "string" ? creature["variant"] : "", formula: "" }] : [];
   const drawn = creaturesIn(/** @type {TableResult[] | null | undefined} */ (results) ?? []);
-  const lines = await rollMet([...outright, ...drawn], "wilderness");
+  const lines = await rollMet([...outright, ...drawn], "wilderness", standing(formation, ""));
   if (!lines.length) return null;
   const met = metOf(formation, lines);
   return { met, flags: metFlags(formation, met), view: { lines, buttons: metButtons(met), stands: met.placeName ? loc("stands", { place: met.placeName }) : "" } };

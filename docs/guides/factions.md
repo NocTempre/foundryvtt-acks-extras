@@ -102,7 +102,8 @@ costs, and the ledger of what came and went.
 The wages run from the day the first post was filled, and the page says how many
 months are owed. What is owed is reckoned by the staff and the wages of today, so pay
 before you hire or change a wage. The Judge may pay out more than the treasury holds; a
-player may not. The dead draw nothing. A right click on the button changes the months or the sum. A
+player may not. The dead draw nothing. A right click on the button changes the months or the sum. While
+nobody draws a wage the button is grey, and the Judge's right click pays a sum anyway. A
 hireling on the leader's own payroll is not paid twice. A player who pays is not
 told of hidden staff; the Judge finds a row about them in the ledger.
 
@@ -213,11 +214,11 @@ alignment, classes or both, and a player's character who fits is refused.
 
 ### Let someone join
 
-On the faction's sheet, with the Actors sidebar tab open:
+On the faction's sheet:
 
 1. Open the **Dealings → Joining** tab. Press **Set the way in**.
 2. Type `2d6` under **Dice**. Type `7` under **Total needed**. Press **Save**.
-3. Drag **Marcus** from the sidebar onto the window. The chat shows **Marcus asks to join**.
+3. Open the **Actors** sidebar tab. Drag **Marcus** from the sidebar onto the window. The chat shows **Marcus asks to join**.
 4. Press **Face the interview**. The chat shows **Face the interview**.
 
 - **Ask to join** does the same as the drag, for a character you pick. The fee is
@@ -271,7 +272,7 @@ Any other shows it once it holds a hijink.
 The order pays the crew's fees from the treasury and rolls how long the work
 takes; the Judge alone sees the days (RR 361-362). The throw is one for each of
 the crew. A success puts its takings in the treasury, and whoever is caught
-moves to **Caught** to wait for trial (RR 362-369).
+moves to **Caught**, on the **Schemes → Trials** tab, to wait for trial (RR 362-369).
 
 - A member's throw is worked out from their sheet, and a ruffian's from the
   level. A number typed under **Throw** stands in its place.
@@ -317,8 +318,8 @@ them as ever.
 
 **It sets the hunt.** A **Wanted** row marks its subject hunted in every
 quarter the organisation controls. When the party enters the city inside one,
-or crosses into one, the party sheet's **Hunted here** ticks itself on the City tab
-([in the city](formation.md#in-the-city)) and names who is hunting; the district's hunted table then answers in place of its
+or ends a turn in one it has crossed into, the party sheet's **Hunted here** ticks itself on the City tab
+([in the city](formation.md#in-the-city)) and the Streets tab names who is hunting; the district's hunted table then answers in place of its
 ordinary one. Unticked by hand, it stays off for as long as the party stays in that
 quarter: the ledger is asked again only when they cross into another or
 come back to the city.

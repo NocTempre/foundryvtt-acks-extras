@@ -5,12 +5,13 @@
  * alone, or nothing where that group can only ever have one. A sheet names its groups in a
  * static `TAB_GROUPS`; its tabs, its panes and `changeTab` stay Foundry's. With a static
  * `TAB_PAGES` the open group's tabs stand under it in the column and the row on top goes,
- * until the column is folded to icons.
+ * until the column is folded to icons, by a press or because its rows are higher than the window;
+ * a group marked `onTop` keeps its row there all the same.
  */
 import { dressTabs } from "./compact-tabs.mjs";
 import { MODULE_ID } from "./constants.mjs";
 
-/** @typedef {{id: string, icon: string, label: string, meaning?: "magic", tabs: readonly string[]}} TabGroup `icon` is a Font Awesome glyph, `label` a language key, `meaning` one the style board has a colour for */
+/** @typedef {{id: string, icon: string, label: string, meaning?: "magic", onTop?: boolean, tabs: readonly string[]}} TabGroup `icon` is a Font Awesome glyph, `label` a language key, `meaning` one the style board has a colour for */
 
 /** @typedef {import("./frame.mjs").SheetBase} AppBase */
 
@@ -30,6 +31,7 @@ export const MISSING_ICON = `fa-solid ${MISSING}`;
 
 /** The class of a tab row whose tabs draw no icon, so they stand in one line. */
 const TIGHT_CLASS = `${MODULE_ID}-tabs-tight`;
+const ICONS_CLASS = `${MODULE_ID}-tabs-icons`;
 
 /** The button that folds a framed sheet to its card. */
 const FOLD = '[data-action="fold"]';
@@ -43,11 +45,21 @@ const isShut = (tab) => tab?.getAttribute("aria-disabled") === "true";
 /** @type {(tab: HTMLElement) => string} */
 const idOf = (tab) => tab.dataset["tab"] ?? "";
 
-/** @type {(nav: Element) => void} Leave the icons off a row whose tabs would stand in two lines. */
+/** @type {(nav: Element) => void} Leave the icons off a row whose tabs would stand in two lines, or, where that is not enough, every name but the open one's. */
 function fitRow(nav) {
-  nav.classList.remove(TIGHT_CLASS);
-  const tops = [...nav.querySelectorAll('[data-action="tab"]:not([hidden])')].map((tab) => tab.getBoundingClientRect().top);
-  nav.classList.toggle(TIGHT_CLASS, tops.some((top) => top > (tops[0] ?? top) + 1));
+  const wraps = () => {
+    const tops = [...nav.querySelectorAll('[data-action="tab"]:not([hidden])')].map((tab) => tab.getBoundingClientRect().top);
+    return tops.some((top) => top > (tops[0] ?? top) + 1);
+  };
+  nav.classList.remove(TIGHT_CLASS, ICONS_CLASS);
+  if (wraps()) nav.classList.add(TIGHT_CLASS);
+  if (wraps()) nav.classList.replace(TIGHT_CLASS, ICONS_CLASS);
+}
+
+/** @type {(rail: Element) => boolean} Is the column higher than the window? Marked, so that a column folded for it keeps the window's least width. */
+function isCrowded(rail) {
+  rail.classList.remove("is-crowded");
+  return rail.scrollHeight > rail.clientHeight + 1 && rail.classList.toggle("is-crowded", true);
 }
 
 /** @type {(rail: Element | null) => string} The group's or the page's button that holds the keyboard, as a selector. */
@@ -192,7 +204,7 @@ function railOf(doc, groups, tabs, card, paged) {
   const shut = (/** @type {TabGroup} */ group) => group.tabs.every((id) => isShut(tabs.find((tab) => idOf(tab) === id)));
   rail.append(head, ...groups.flatMap((group) => [
     Object.assign(groupButton(doc, group, group.tabs.reduce((sum, id) => sum + pendingOf(id), 0), group.tabs.some(missingIn)), { disabled: shut(group) }),
-    ...(paged && group.tabs.length > 1 ? [pagesOf(doc, group, tabs)] : []),
+    ...(paged && !group.onTop && group.tabs.length > 1 ? [pagesOf(doc, group, tabs)] : []),
   ]));
   return rail;
 }
@@ -240,13 +252,14 @@ export function TabGroupsMixin(Base) {
     /** @type {Map<string, string>} The tab last open in each group. */
     #last = new Map();
 
-    /** Is the column drawn as icons alone? */
-    #narrow = false;
+    /** @type {boolean | null} Did a press fold the column to icons, or open it? Null until one does. */
+    #folded = null;
 
     /** @type {ResizeObserver | null} Fits the row drawn last as its window changes width. */
     #fitter = null;
 
     /**
+     * Open the group's last page, or its first where that one is shut now.
      * @this {GroupedTabsSheet}
      * @param {Event} _event
      * @param {HTMLElement} target
@@ -254,13 +267,15 @@ export function TabGroupsMixin(Base) {
     static _onOpenTabGroup(_event, target) {
       const tabs = (target.dataset["tabs"] ?? "").split(" ");
       const last = this.#last.get(target.dataset["tabGroup"] ?? "");
-      const next = last && tabs.includes(last) ? last : tabs[0];
+      const shut = new Set(tabsOf(this.element).filter(isShut).map(idOf));
+      const open = tabs.filter((id) => !shut.has(id));
+      const next = last && open.includes(last) ? last : open[0];
       if (next) this.changeTab(next, "primary");
     }
 
     /** @this {GroupedTabsSheet} */
     static _onFoldTabGroups() {
-      this.#narrow = !this.#narrow;
+      this.#folded = !this.element.querySelector(`.${RAIL_CLASS}`)?.classList.contains("is-narrow");
       this.#showGroup();
     }
 
@@ -317,10 +332,18 @@ export function TabGroupsMixin(Base) {
       for (const child of host.children) child.classList.toggle(`${HOST_CLASS}__strip`, child === strip);
       this.#showGroup();
       this.#fitter = new ResizeObserver(() => {
-        fitRow(nav);
+        this.#showGroup();
       });
       this.#fitter.observe(host);
       if (held) /** @type {HTMLElement | null} */ (rail.querySelector(held))?.focus();
+    }
+
+    /**
+     * Does the group of this tab keep its row on top?
+     * @param {string} open
+     */
+    #keepsRow(open) {
+      return this._tabGroups().some(({ onTop = false, tabs }) => onTop && tabs.includes(open));
     }
 
     /** Mark the open tab's group, and show that group's tabs alone. */
@@ -345,15 +368,19 @@ export function TabGroupsMixin(Base) {
         most = Math.max(tabs.length, named?.tabs.length ?? 0);
         this.#last.set(button.dataset["tabGroup"] ?? "", open);
       }
-      const inRail = !this.#narrow && /** @type {typeof GroupedTabsSheet} */ (this.constructor).TAB_PAGES;
-      const row = tabsOf(root);
-      for (const tab of row) tab.hidden = inRail || most < 2 || !mates.includes(idOf(tab));
       showPages(rail, open);
+      const paged = /** @type {typeof GroupedTabsSheet} */ (this.constructor).TAB_PAGES;
+      const row = tabsOf(root);
+      const showRow = (/** @type {boolean} */ narrow) => {
+        rail.classList.toggle("is-narrow", narrow);
+        for (const tab of row) tab.hidden = (paged && !narrow && !this.#keepsRow(open)) || most < 2 || !mates.includes(idOf(tab));
+      };
+      showRow(this.#folded ?? false);
+      if (this.#folded === null && isCrowded(rail)) showRow(true);
       const nav = row[0]?.closest("nav");
       if (nav) fitRow(nav);
-      rail.classList.toggle("is-narrow", this.#narrow);
       const fold = rail.querySelector(`.${RAIL_CLASS}__fold`);
-      const says = game.i18n.localize(this.#narrow ? "ACKS-LIB.tabGroup.widen" : "ACKS-LIB.tabGroup.narrow");
+      const says = game.i18n.localize(rail.classList.contains("is-narrow") ? "ACKS-LIB.tabGroup.widen" : "ACKS-LIB.tabGroup.narrow");
       fold?.setAttribute("aria-label", says);
       fold?.setAttribute("data-tooltip-text", says);
     }

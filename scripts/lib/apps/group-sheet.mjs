@@ -28,6 +28,7 @@
  */
 import { GROUP_LANG_PREFIX, GROUP_TYPE, MODULE_ID, TEMPLATE_TYPE } from "../constants.mjs";
 import { GROUP_CATEGORY, GROUP_STATE } from "../data/group-data.mjs";
+import { markFor, pressStackLair, stackIn } from "../in-lair.mjs";
 import * as groups from "../group.mjs";
 import { stackBaseUuids, treeTotals } from "../group-logic.mjs";
 import { blankLoyaltyCite, schemaBounds } from "../score-bounds.mjs";
@@ -92,7 +93,7 @@ const dialogContent = (name, view) =>
  */
 export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)))) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-group-sheet", "acks-extras-win--board"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-group-sheet", "acks-extras-win--board", "acks-extras-least--page"],
     window: { resizable: true },
     form: { submitOnChange: true, closeOnSubmit: false },
     actions: {
@@ -105,6 +106,7 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
       openMember: GroupSheet.#onOpenMember,
       deleteRecord: GroupSheet.#onDeleteRecord,
       removeStack: GroupSheet.#onRemoveStack,
+      stackLair: GroupSheet.#onStackLair,
       rollEncounter: GroupSheet.#onRollEncounter,
       kitsOpen: GroupSheet.#onKitsOpen,
       kitBody: GroupSheet.#onKitBody,
@@ -342,6 +344,7 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
         img: tmpl.snapshot?.img || "",
         label: tmpl.label || "",
         type: tmpl.type || "",
+        lair: stackIn(this.actor, stack),
         hasTemplate: Boolean(tmpl.uuid || tmpl.label),
         size: { current: stack.size?.current ?? 0, initial: stack.size?.initial ?? 0, pristine: sys.pristineCountOf(stack) },
         countTip: GroupSheet.#countTip(stack, sources[i]),
@@ -547,7 +550,7 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
       await groups.setStackPrototype(this.actor, stackKey, source);
       ui.notifications.info(game.i18n.format("ACKS-LIB.group.info.stackRepointed", { name: source.name }));
     } else {
-      await groups.addStack(this.actor, source);
+      await groups.addStack(this.actor, source, { lair: markFor(source) });
       ui.notifications.info(game.i18n.format("ACKS-LIB.group.info.stackAdded", { name: source.name }));
     }
     this.render();
@@ -775,6 +778,11 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     if (!stackKey) return;
     await groups.removeStack(this.actor, stackKey);
     this.render();
+  }
+
+  /** Mark a stack's bodies as in their lair, or not. */
+  static async #onStackLair(event, target) {
+    await pressStackLair(this.actor, GroupSheet.#stackKey(target), target);
   }
 
   /** The faction line's four presses (group-faction.mjs): each writes through lib's org and the sheet redraws. */

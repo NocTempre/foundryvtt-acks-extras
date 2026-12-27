@@ -1,0 +1,65 @@
+{{!-- What kind of spell it is, and what it reverses to. --}}
+<section class="tab acks-magic-page {{tabs.kind.cssClass}}" data-tab="kind" data-group="primary">
+  <fieldset>
+    <legend>{{localize "ACKS-MAGIC.overview.kind"}}</legend>
+    <div class="acks-extras-fields">
+      <div class="form-group">
+        <label>{{localize "ACKS-MAGIC.overview.type"}}</label>
+        <div class="form-fields">
+          <select name="{{x}}.type">{{selectOptions choices.type selected=extras.type blank=none}}</select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label data-tooltip="{{localize 'ACKS-MAGIC.overview.schoolsHint'}}">{{localize "ACKS-MAGIC.overview.schools"}}</label>
+        <div class="form-fields">
+          <input type="text" name="{{x}}.schools" value="{{schoolsCSV}}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>{{localize "ACKS-MAGIC.overview.elements"}}</label>
+        <div class="form-fields">
+          <input type="text" name="{{x}}.elements" value="{{elementsCSV}}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label data-tooltip="{{localize 'ACKS-MAGIC.overview.ritualHint'}}">{{localize "ACKS-MAGIC.overview.ritual"}}</label>
+        <div class="form-fields">
+          <input type="checkbox" name="{{x}}.ritual" {{checked extras.ritual}}>
+        </div>
+      </div>
+      {{#if corruption.shown}}
+        <div class="form-group">
+          <label for="{{@root.partId}}-corruption" data-tooltip="{{localize 'ACKS-MAGIC.overview.corruptionHint'}}">{{localize "ACKS-MAGIC.overview.corruption"}}</label>
+          <div class="form-fields">
+            <select id="{{@root.partId}}-corruption" name="{{x}}.corruption" data-tooltip-text="{{corruption.tip}}">{{selectOptions choices.corruptionKind selected=corruption.kind}}</select>
+          </div>
+        </div>
+      {{/if}}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "ACKS-MAGIC.overview.reversal"}}</legend>
+    <div class="acks-extras-fields">
+      <div class="form-group">
+        <label>{{localize "ACKS-MAGIC.overview.reversible"}}</label>
+        <div class="form-fields">
+          <input type="checkbox" name="{{x}}.reversible" {{checked extras.reversible}}>
+        </div>
+      </div>
+      <div class="form-group">
+        <label data-tooltip="{{localize 'ACKS-MAGIC.overview.reversedNameHint'}}">{{localize "ACKS-MAGIC.overview.reversedName"}}</label>
+        <div class="form-fields">
+          <input type="text" name="{{x}}.reversedName" value="{{extras.reversedName}}">
+        </div>
+      </div>
+      <div class="form-group">
+        {{!-- label-ok: the socket names itself by its own heading, unseen --}}
+        <label data-tooltip="{{localize 'ACKS-MAGIC.overview.reverseOfHint'}}">{{localize "ACKS-MAGIC.overview.reverseOf"}}</label>
+        <div class="form-fields">
+          <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" reverse}}</div>
+        </div>
+      </div>
+    </div>
+  </fieldset>
+</section>

@@ -383,7 +383,7 @@ const executeRequest = formationSets.party.command(runRequest, { refuse: refuseA
 /** The request kinds whose callers say a refusal themselves (`sayPressAnswer`, the crossing's own words). */
 const SAID_BY_CALLER = new Set(["partyPress", "partyForm", "crossingRun"]);
 
-/** @type {Readonly<Record<string, (formation: unknown, user: User, payload: unknown) => Promise<object>>>} The requests a function of their own answers: the crossing's Begin, End and Throw all, a press of the party's, an edit of the defeated. */
+/** @type {Readonly<Record<string, (formation: unknown, user: User, payload: unknown) => Promise<object>>>} The requests a function of their own answers: the crossing's Begin, End and Throw all, a press of the party's or of its base, an edit of the defeated. */
 const RELAYS = Object.freeze({ crossingRun: crossingRunRelay, partyPress: partyPressRelay, foes: foesRelay, base: baseRelay });
 
 /** The request's answer, saying `tablesUnloaded` here when no caller will. */
@@ -696,12 +696,6 @@ async function runRequest(formation, user, type, payload) {
       return { ok: true };
     }
 
-    /* --- The crossing as a whole, the party's own press, and the rows of defeated creatures --- */
-    case "crossingRun":
-    case "partyPress":
-    case "foes":
-      return RELAYS[type](formation, user, payload);
-
     /* --- The party's own fields: written from a closed list, blocked where the Judge is warned --- */
     case "partyForm": {
       if (!userOwnsMember(formation, user)) return { ok: false, refused: "notOwner" };
@@ -711,6 +705,13 @@ async function runRequest(formation, user, type, payload) {
       const { ok, refused, names, warned } = out;
       return { ok, ...(refused ? { refused, names } : {}), ...(warned ? { warned } : {}) };
     }
+
+    /* --- The crossing as a whole, the party's own press, its base's, and the rows of defeated creatures --- */
+    case "crossingRun":
+    case "partyPress":
+    case "base":
+    case "foes":
+      return RELAYS[type](formation, user, payload);
 
     /* --- Consult (anchor) a map the player's character holds --- */
     case "anchorMap": {

@@ -17,7 +17,8 @@
 
 /* A fieldset is as wide as its widest content by default, so one long ladder
    widened the whole tab past the window and the frame cut every row's end. */
-.acks-abilities-mechanics fieldset {
+.acks-abilities-mechanics fieldset,
+.acks-abilities-classification fieldset {
   min-inline-size: 0;
 }
 
@@ -207,7 +208,7 @@
    in the focus colour, and a fault marker is not worth blinding the affordance
    that tells you which field you are in; the outline and the glyph carry the
    fault while the pointer is on it. */
-.acks-abilities-mechanics .acks-abilities-conflict.form-group .form-fields
+.acks-abilities-classification .acks-abilities-conflict.form-group .form-fields
   :is(input:not([type="checkbox"], [type="radio"]), select) {
   border-color: var(--acks-danger);
   outline: var(--acks-rule-hair) solid var(--acks-danger);
@@ -230,6 +231,11 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* A control keeps the width its words need: in a window dragged narrow the hint goes under it. */
+.acks-abilities-roll-editor-body .form-group > .form-fields {
+  min-width: 13.5rem;
 }
 
 /* A throw's score term: the picker takes the row, the times sign is set as a
@@ -311,6 +317,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--acks-sp-1);
+  min-height: 1.5rem;
   font-size: var(--acks-fs-label);
   white-space: nowrap;
 }
@@ -412,4 +419,27 @@
 
 .acks-abilities-active-effects {
   min-inline-size: 0;
+}
+
+/* Every field of a throw stands in one window, so its rows stand close. */
+.acks-abilities-roll-editor-body fieldset,
+.acks-extras .acks-abilities-target {
+  gap: var(--acks-sp-3);
+}
+
+.acks-abilities-roll-editor-body .form-group { margin: 0; }
+
+/* The target's fields are one box only so that a measure can lock them together. */
+.acks-extras .acks-abilities-target {
+  display: flex;
+  flex-direction: column;
+}
+
+/* A level table has no natural end: its rows scroll alone, under their heads. */
+.acks-abilities-steps .acks-abilities-step-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 20vh;
+  overflow: hidden auto;
 }

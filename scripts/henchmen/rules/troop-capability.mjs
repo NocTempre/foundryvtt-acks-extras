@@ -97,8 +97,9 @@ function officerCommand({ row, chaMod }, say) {
 
 /**
  * A character's command: his level, and Charisma plus the counted rows of the
- * powers that raise hirelings' morale. A situational row is listed and never
- * added, as is a power named with no figure imported.
+ * powers that raise hirelings' morale. A row that stands while he leads comes
+ * in unconditional (RR 436). A situational row is listed and never added, as is
+ * a power named with no figure imported.
  * @param {{level: number|null, chaMod: number|null, modifiers: {label: string, value: number, situational?: boolean, condition?: string|null}[], unvalued: string[]}} facts
  * @param {(key: string) => string} say
  */

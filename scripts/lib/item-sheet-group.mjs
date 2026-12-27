@@ -1,7 +1,7 @@
 // @ts-check
 /* global Hooks, foundry */
 /**
- * A module's own group kept at the end of an item sheet's Details tab, on a
+ * A module's own group kept at the end of an item sheet's Powers page, on a
  * sheet the module does not own. It is rebuilt on every render of the sheet, so
  * a write by an editor, the importer or a macro shows the moment it lands, and
  * goes where `findItemSheetHost` finds a Details host and nowhere else.
@@ -13,7 +13,7 @@ import { elementOf } from "./util.mjs";
 
 /**
  * @typedef {object} ItemGroup
- * @property {string} cls  the class the template's root carries
+ * @property {string} cls  the class the template's root carries, and no other group's root: it finds the copy to replace
  * @property {string} template  the template's path
  * @property {readonly string[]} types  the item types whose sheets wear the group
  * @property {(item: Item.Stored) => Record<string, unknown> | null} model  what the template draws; null draws no group

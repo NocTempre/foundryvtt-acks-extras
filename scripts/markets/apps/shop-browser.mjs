@@ -26,7 +26,7 @@ const loc = makeLoc(LANG);
  * A catalog row as the Trade tab prepares it.
  * @typedef {import("../rules/shelves.mjs").ShelvedRow & {
  *   rowKey: string, img: string, costGp: number, magicBaseGp: number, held?: boolean, heldItemId?: string, sourceUuid?: string,
- *   availability?: {status: string, band?: string}, availabilityLabel: string, canBuy: boolean,
+ *   availability?: {status: string, band?: string}, availabilityLabel: string, canBuy: boolean, canOrder: boolean,
  * }} TradeRow
  * @typedef {{shelf: string, group: string, query: string, sort: string, showOut: boolean}} ShopView
  * @typedef {import("./shop-item.mjs").ItemSheetHost & {element: HTMLElement, _shopView?: ShopView, _shopBuyer?: string, _askingScarce?: boolean, actor: {uuid: string}, render: () => unknown}} ShopSheet
@@ -213,7 +213,9 @@ function sieveRows(rows, view) {
 }
 
 /**
- * Put the drawn rows in the view's order; goods of one cost stay by name.
+ * Put the drawn rows in the view's order; goods of one cost stay by name. Rows
+ * already in order are never moved: the search field's change comes while the
+ * press that left it is down, and a moved row loses that press.
  * @param {HTMLElement[]} rows
  * @param {string} sort
  */
@@ -221,8 +223,8 @@ function orderRows(rows, sort) {
   /** @type {(row: HTMLElement, key: string) => number} */
   const figure = (row, key) => Number(row.dataset[key]);
   const way = { name: 0, priceUp: 1, priceDown: -1 }[sort] ?? 0;
-  rows.sort((a, b) => way * (figure(a, "price") - figure(b, "price")) || figure(a, "index") - figure(b, "index"));
-  rows[0]?.parentElement?.append(...rows);
+  const ordered = rows.toSorted((a, b) => way * (figure(a, "price") - figure(b, "price")) || figure(a, "index") - figure(b, "index"));
+  if (ordered.some((row, at) => row !== rows[at])) rows[0]?.parentElement?.append(...ordered);
 }
 
 /**

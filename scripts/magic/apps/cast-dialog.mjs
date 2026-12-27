@@ -35,6 +35,7 @@ import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { endBusy } from "../../lib/busy-mark.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { writeOnChange } from "../../lib/press-safe-change.mjs";
 import { otherPayList } from "../held-lists.mjs";
 
 /** The `data-bucket` key of an open Summon band, which the tradition's buckets never use. */
@@ -101,7 +102,7 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     tag: "form",
     window: { icon: "fa-solid fa-wand-sparkles", resizable: true },
     position: { height: "auto" },
-    form: { handler: CastDialog.#onForm, submitOnChange: true, closeOnSubmit: false },
+    form: { handler: CastDialog.#onForm, closeOnSubmit: false },
     actions: {
       cast: CastDialog.#onCast,
       castNow: CastDialog.#onCastNow,
@@ -173,12 +174,16 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!this.#asked || this.#ctx.ritual) return { ...context, ...view, board: this.#ctx.board === true };
     // An answer can open a question of its own (an option that takes a target): it joins what is shown.
     for (const need of castNeeds(this.#ctx, this.#answer)) this.#asked.add(need);
-    return { ...context, ...askedView(view, [...this.#asked]) };
+    return { ...context, ...askedView(view, [...this.#asked]), project: this.#ctx.project === true };
   }
 
   /** @override */
   async _onFirstRender(context, options) {
     await super._onFirstRender?.(context, options);
+    // A figure typed and Cast pressed straight after: the redraw waits for the press, or it would take the button from under it.
+    writeOnChange(this.element, () => {
+      if (!this.#settled) this.#takeChange();
+    });
     // The window is the wait's end for the sheet control that asked for it (`lib/busy-mark.mjs`).
     endBusy(this.#ctx.spell?.uuid);
     // A target of this user, changed anywhere (the canvas's T, a drop, the bucket's X), re-reads the bucket.
@@ -196,6 +201,12 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners?.(partId, element, options);
     for (const dragDrop of this.#dragDrop) dragDrop.bind(element);
+    // The menu key's right click bubbles from the row's own button; a figure's field keeps the browser's menu.
+    for (const row of element.querySelectorAll("[data-allow]")) {
+      row.addEventListener("contextmenu", (event) => {
+        this.#toggleAllowed(event, /** @type {HTMLElement} */ (row));
+      });
+    }
   }
 
   /** @override */
@@ -208,6 +219,21 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   /* -------------------------------------------- */
   /*  The answer                                  */
   /* -------------------------------------------- */
+
+  /**
+   * A Judge's right click on a target the spell leaves out: let in for this cast, or left out again.
+   * @param {Event} event
+   * @param {HTMLElement} row
+   */
+  #toggleAllowed(event, row) {
+    if (!game.user.isGM || /** @type {Element} */ (event.target).closest("input")) return;
+    event.preventDefault();
+    this.#capture();
+    const uuid = row.dataset.uuid ?? "";
+    const { allowed } = this.#answer;
+    this.#answer.allowed = allowed.includes(uuid) ? allowed.filter((one) => one !== uuid) : [...allowed, uuid];
+    void this.render();
+  }
 
   /** Settle the cast's question once; every later settle is ignored. */
   #settle(value) {
@@ -361,10 +387,15 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   /* -------------------------------------------- */
 
   /**
-   * A change in any control: keep the answer and draw it again.
+   * The form's own submit (Enter in a field): the change is taken, and nothing is cast.
    * @this {CastDialog}
    */
   static #onForm() {
+    this.#takeChange();
+  }
+
+  /** A change in any control: keep the answer and draw it again. */
+  #takeChange() {
     this.#capture();
     const picked = /** @type {HTMLInputElement | null} */ (this.element.querySelector('input[name="payList"]:checked'))?.value;
     const paid = otherPayList(this.#ctx.payLists, picked);

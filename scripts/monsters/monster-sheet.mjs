@@ -7,13 +7,12 @@
  * inherits the system's item, effect, save, reaction and encounter actions and
  * REPLACES its header and tab set with:
  *
- *   Statblock · Classification · Animal · Attacks · Abilities · Inventory ·
- *   Spoils · Defences · Ecology · Henchman · Spells (system) · Description ·
- *   Effects (system)
+ *   the pages and their groups are `TAB_LIST` and `TAB_GROUPS`; Spells and
+ *   Effects are the system's
  *
  * Statblock is the dashboard: every throw with its target and what it is made
  * of, and the readings — movement, senses, the load, the defences, the spell
- * slots. Classification is the pen for what the band, the rails and Statblock
+ * slots. The Make group is the pen for what the band, the rails and Statblock
  * read. The importer's provenance is a dialog from the tools rail.
  */
 import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
@@ -40,7 +39,7 @@ import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "
 import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSection, disguiseSection } from "../lib/actor-disguise-sheet.mjs";
 import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
 import { SAVE_KEYS, saveCells, hpCell, sheetFlag } from "../lib/frame-model.mjs";
-import { statblockColumns, rollRows, attackReading, attackRowOf, hdRating, bodyFormIcon, moveReading, sensesReading, feet, derivationTips } from "./statblock.mjs";
+import { statblockColumns, statblockPage, rollRows, attackReading, attackRowOf, hdRating, bodyFormIcon, moveReading, sensesReading, feet, derivationTips } from "./statblock.mjs";
 import { bodyFormView } from "./body-forms.mjs";
 import { importedKits } from "./kits.mjs";
 import { openHpTool } from "../lib/apps/hp-app.mjs";
@@ -92,7 +91,7 @@ const DEFENCE_MARKS = Object.freeze({ silverFlaw: "field.silverFlaw", incorporea
 /** @type {(side: unknown) => string[]} The words of the marks a defence carries. */
 const defenceMarks = (side) => Object.entries(DEFENCE_MARKS).filter(([key]) => /** @type {Record<string, unknown> | undefined} */ (side)?.[key]).map(([, word]) => loc(word));
 
-/** @typedef {{damage?: string[], effects?: string[], conditions?: string[]}} DefenseSide One column of the defences the monster stores. */
+/** @typedef {{damage?: string[], effects?: string[], conditions?: string[], note?: string, mundane?: boolean, extraordinary?: boolean, silverFlaw?: boolean, incorporeal?: boolean}} DefenseSide One column of the defences the monster stores. */
 
 /**
  * The stored extras the sheet's parts read.
@@ -150,6 +149,12 @@ export const MONSTER_SHEET_TEMPLATES = Object.freeze([
   `${T}/part-tab.hbs`,
   `${T}/tab-statblock.hbs`,
   `${T}/tab-classification.hbs`,
+  `${T}/tab-attributes.hbs`,
+  `${T}/tab-rating.hbs`,
+  `${T}/tab-saves.hbs`,
+  `${T}/tab-figures.hbs`,
+  `${T}/tab-senses.hbs`,
+  `${T}/tab-casting.hbs`,
   `${T}/tab-animal.hbs`,
   `${T}/tab-attacks.hbs`,
   `${T}/tab-abilities.hbs`,
@@ -157,9 +162,11 @@ export const MONSTER_SHEET_TEMPLATES = Object.freeze([
   `${T}/tab-spoils.hbs`,
   `${T}/tab-defenses.hbs`,
   `${T}/tab-ecology.hbs`,
+  `${T}/tab-variants.hbs`,
   `${T}/tab-lifecycle.hbs`,
   `${T}/tab-treasure.hbs`,
   `${T}/tab-training.hbs`,
+  `${T}/tab-trainable.hbs`,
   `${T}/tab-economy.hbs`,
   `${T}/tab-henchman.hbs`,
   `${T}/tab-description.hbs`,
@@ -176,21 +183,33 @@ const ANIMAL_SUBTYPE = `${MODULE_ID}.animal`;
 /** The tab strip, in order; `animal`, `spells` and `effects` are gated per actor. */
 const TAB_LIST = Object.freeze([
   { id: "statblock", label: "ACKS-MONSTERS.tab.statblock" },
+  { id: "field", label: "ACKS-MONSTERS.tab.field" },
   { id: "classification", label: "ACKS-MONSTERS.tab.classification" },
+  { id: "attributes", label: "ACKS-MONSTERS.tab.attributes" },
+  { id: "rating", label: "ACKS-MONSTERS.tab.rating" },
+  { id: "saves", label: "ACKS-MONSTERS.tab.saves" },
+  { id: "figures", label: "ACKS-MONSTERS.tab.figures" },
+  { id: "senses", label: "ACKS-MONSTERS.tab.senses" },
+  { id: "casting", label: "ACKS-MONSTERS.tab.casting" },
   { id: "animal", label: "ACKS-MONSTERS.tab.animal" },
   { id: "attacks", label: "ACKS-MONSTERS.tab.attacks" },
   { id: "abilities", label: "ACKS-MONSTERS.tab.abilities" },
   { id: "inventory", label: "ACKS-MONSTERS.tab.inventory" },
   { id: "spoils", label: "ACKS-MONSTERS.tab.spoils" },
-  { id: "defenses", label: "ACKS-MONSTERS.tab.defenses" },
+  { id: "immunities", label: "ACKS-MONSTERS.tab.immunities" },
+  { id: "resistances", label: "ACKS-MONSTERS.tab.resistances" },
+  { id: "susceptibilities", label: "ACKS-MONSTERS.tab.susceptibilities" },
   { id: "ecology", label: "ACKS-MONSTERS.tab.ecology" },
+  { id: "variants", label: "ACKS-MONSTERS.tab.variants" },
   { id: "lifecycle", label: "ACKS-MONSTERS.tab.lifecycle" },
   { id: "treasure", label: "ACKS-MONSTERS.tab.treasure" },
   { id: "training", label: "ACKS-MONSTERS.tab.training" },
+  { id: "trainable", label: "ACKS-MONSTERS.tab.trainable" },
   { id: "economy", label: "ACKS-MONSTERS.tab.economy" },
   { id: "henchman", label: "ACKS-MONSTERS.tab.henchman" },
   { id: "spells", label: "ACKS.category.spells" },
   { id: "description", label: "ACKS-MONSTERS.tab.description" },
+  { id: "disguise", label: "ACKS-MONSTERS.tab.disguise" },
   { id: "effects", label: "ACKS.category.effects" },
 ]);
 
@@ -218,18 +237,54 @@ function computeEncumbrance(actor) {
 }
 
 /**
- * The stored selections the multi-selects hold: the types, the vision, and each defence column by `imm`, `res` or `sus` and `Damage`, `Effects` or `Conditions`.
+ * The stored selections the choice sets hold: the types and the vision.
  * @param {ExtrasRead} extras
  * @returns {Record<string, string[]>}
  */
 function selectedOf(extras) {
-  const def = extras.defenses ?? {};
-  const sides = { imm: def.immunities, res: def.resistances, sus: def.susceptibilities };
-  const columns = { Damage: "damage", Effects: "effects", Conditions: "conditions" };
+  return { types: Array.from(extras.types ?? []), vision: Array.from(extras.vision ?? []) };
+}
+
+/** The pages that say what the creature is and read the same context. */
+const MAKE_PAGES = new Set(["classification", "attributes", "rating", "saves", "figures", "senses"]);
+
+/**
+ * The tick boxes of each defense page; a susceptibility names neither a silver flaw nor a bodiless form.
+ * @type {Readonly<Record<string, string[]>>}
+ */
+const DEFENSE_BOXES = Object.freeze({
+  immunities: ["mundane", "extraordinary", "silverFlaw", "incorporeal"],
+  resistances: ["mundane", "extraordinary", "silverFlaw"],
+  susceptibilities: ["mundane", "extraordinary"],
+});
+
+/**
+ * The label and the tooltip of each tick box.
+ * @type {Readonly<Record<string, { label: string, tip: string }>>}
+ */
+const DEFENSE_BOX_WORDS = Object.freeze({
+  mundane: { label: "ACKS-MONSTERS.field.mundane", tip: "" },
+  extraordinary: { label: "ACKS-MONSTERS.field.extraordinary", tip: "" },
+  silverFlaw: { label: "ACKS-MONSTERS.field.silverFlaw", tip: "ACKS-MONSTERS.hint.silverFlaw" },
+  incorporeal: { label: "ACKS-MONSTERS.enum.specialAbility.incorporeal", tip: "ACKS-MONSTERS.hint.incorporeal" },
+});
+
+/**
+ * What one defense page draws: the stored lists and note, its tick boxes, and whether it holds the two figures of a susceptibility.
+ * @param {ExtrasRead} extras
+ * @param {string} key one of `DEFENSE_BOXES`
+ */
+function defenseOf(extras, key) {
+  /** @type {Record<string, unknown> & DefenseSide} */
+  const held = extras.defenses?.[key] ?? {};
   return {
-    types: Array.from(extras.types ?? []),
-    vision: Array.from(extras.vision ?? []),
-    ...Object.fromEntries(Object.entries(sides).flatMap(([side, held]) => Object.entries(columns).map(([name, key]) => [`${side}${name}`, Array.from(held?.[key] ?? [])]))),
+    key,
+    damage: Array.from(held.damage ?? []),
+    effects: Array.from(held.effects ?? []),
+    conditions: Array.from(held.conditions ?? []),
+    note: held.note ?? "",
+    boxes: DEFENSE_BOXES[key].map((id) => ({ id, ...DEFENSE_BOX_WORDS[id], on: Boolean(held[id]) })),
+    scaled: key === "susceptibilities",
   };
 }
 
@@ -271,7 +326,7 @@ export function createFullMonsterSheet(Base) {
       // styles/lib-frame.css, which the shared contract would duplicate. The parts
       // are its siblings and a part's redraw replaces only that part, so the content
       // box keeps its scroll position through every render.
-      classes: ["acks-ui", "acks", "actor-v2", "monster-v2", "acks-extras", FRAME_CLASS, "acks-extras-monster", "acks-extras-flush", "acks-extras-win--sheet"],
+      classes: ["acks-ui", "acks", "actor-v2", "monster-v2", "acks-extras", FRAME_CLASS, "acks-extras-monster", "acks-extras-flush", "acks-extras-win--sheet", "acks-extras-least--sheet"],
       // Scalars overwrite up the chain: without this the system's opening size wins.
       position: { height: "auto" },
       window: { resizable: true, contentClasses: [`${FRAME_CLASS}__content`, "is-parted"] },
@@ -331,12 +386,12 @@ export function createFullMonsterSheet(Base) {
 
     /** The tabs' groups down the side (lib/tab-groups.mjs). */
     static TAB_GROUPS = [
-      { id: "statblock", icon: "fa-person acks-extras-gi--person", label: "ACKS-LIB.tabGroup.statblock", tabs: ["statblock", "classification", "animal"] },
-      { id: "combat", icon: "fa-shield-halved", label: "ACKS-LIB.tabGroup.combat", tabs: ["attacks", "defenses", "spells"] },
-      { id: "abilities", icon: "fa-hand-sparkles", label: "ACKS-LIB.tabGroup.abilities", tabs: ["abilities", "effects"] },
+      { id: "statblock", icon: "fa-person acks-extras-gi--person", label: "ACKS-LIB.tabGroup.statblock", tabs: ["statblock", "field", "abilities", "effects"] },
+      { id: "combat", icon: "fa-shield-halved", label: "ACKS-LIB.tabGroup.combat", tabs: ["attacks", "immunities", "resistances", "susceptibilities", "spells"] },
       { id: "gear", icon: "fa-backpack acks-extras-gi--knapsack", label: "ACKS-LIB.tabGroup.gear", tabs: ["inventory", "spoils", "treasure"] },
-      { id: "lore", icon: "fa-leaf", label: "ACKS-LIB.tabGroup.lore", tabs: ["ecology", "lifecycle", "description"] },
-      { id: "service", icon: "fa-handshake", label: "ACKS-LIB.tabGroup.service", tabs: ["henchman", "training", "economy"] },
+      { id: "lore", icon: "fa-leaf", label: "ACKS-LIB.tabGroup.lore", tabs: ["ecology", "variants", "lifecycle", "description", "disguise"] },
+      { id: "service", icon: "fa-handshake", label: "ACKS-LIB.tabGroup.service", tabs: ["henchman", "training", "trainable", "economy", "animal"] },
+      { id: "make", icon: "fa-hammer", label: "ACKS-LIB.tabGroup.make", tabs: ["classification", "attributes", "rating", "saves", "figures", "senses", "casting"] },
     ];
 
     static TABS = { primary: { tabs: [...TAB_LIST], initial: "statblock" } };
@@ -378,13 +433,14 @@ export function createFullMonsterSheet(Base) {
 
     /**
      * The tab strip for this actor: no Animal tab without the subtree, no
-     * Spells tab while the system's spellcasting is off (the base drops it),
+     * Disguise tab for a seat that may not change the actor, no Spells tab while the system's spellcasting is off (the base drops it),
      * and the active tab resolved onto one that exists.
      */
     _prepareTabs(group) {
       const tabs = super._prepareTabs(group);
       if (group !== "primary") return tabs;
       if (!this.#animalData) delete tabs.animal;
+      if (!this.actor.isOwner) delete tabs.disguise;
       const keys = Object.keys(tabs);
       if (keys.length && !tabs[this.tabGroups.primary]) {
         this.tabGroups.primary = keys[0];
@@ -592,11 +648,12 @@ export function createFullMonsterSheet(Base) {
      */
     #tabPart(partId, ctx) {
       const actor = this.actor;
+      if (MAKE_PAGES.has(partId)) return Object.assign(ctx, this.#classificationPart(ctx));
+      if (Object.hasOwn(DEFENSE_BOXES, partId)) return Object.assign(ctx, { defense: defenseOf(ctx.extras, partId) });
       switch (partId) {
         case "statblock":
-          return Object.assign(ctx, { statblock: { columns: this.#sharedFrame(ctx).statblock.columns, intro: loc("statblock.intro") } });
-        case "classification":
-          return Object.assign(ctx, this.#classificationPart(ctx));
+        case "field":
+          return Object.assign(ctx, { statblock: { columns: statblockPage(this.#sharedFrame(ctx).statblock.columns, partId === "field"), intro: loc(`statblock.${partId === "field" ? "fieldIntro" : "intro"}`) } });
         case "animal": {
           const animal = this.#animalData;
           return Object.assign(ctx, {
@@ -611,6 +668,7 @@ export function createFullMonsterSheet(Base) {
           return Object.assign(ctx, { gear });
         }
         case "training":
+        case "trainable":
           return Object.assign(ctx, { taming: trainingPanel(actor) });
         case "attacks":
           return Object.assign(ctx, { reachStrip: reachStripFor(actor), freeChip: freeChip(actor) });
@@ -624,7 +682,7 @@ export function createFullMonsterSheet(Base) {
     }
 
     /**
-     * The Classification tab's body form, the placeholder of a blank attribute and the save rows.
+     * What the pages of the Make group read: the body form, the placeholder of a blank attribute and the save rows.
      * @param {PartContext} context
      */
     #classificationPart(context) {
@@ -882,7 +940,7 @@ export function createFullMonsterSheet(Base) {
         {
           key: "hp",
           action: owner ? "hpCell" : "goTab",
-          attrs: owner ? "" : attr({ tab: "classification" }),
+          attrs: owner ? "" : attr({ tab: "figures" }),
           cls: hp.zero ? "is-bad" : hp.on ? "is-on" : "",
           fill: hp.pct,
           title: hp.zero ? loc("frame.rail.hpZero") : loc(owner ? "frame.rail.hp" : "frame.rail.hpTab", { value: num(snap.hp.value), max: num(snap.hp.max) }),
@@ -1056,7 +1114,7 @@ export function createFullMonsterSheet(Base) {
       const item = id ? this.actor.items.get(id) : null;
       if (typeof item?.use !== "function") return;
       const options = { skipDialog: skipDialogFor(event) };
-      if (item.type === "spell") void useWithBusy(item, target, { ...options, event });
+      if (item.type === "spell") void useWithBusy(item, target, { ...options, event }, { board: asksBoard(event) });
       // No other item on these lists has a board, so its right click does nothing.
       else if (!useStrike(item, event) && !asksBoard(event)) void item.use(options);
     }

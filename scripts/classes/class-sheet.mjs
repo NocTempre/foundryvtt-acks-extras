@@ -17,10 +17,11 @@
  * array row renders only some of its fields and an array update replaces its
  * rows whole, so `_processFormData` fills the rest from the stored row.
  */
-import { MAGIC_SOURCES } from "../lib/magic-vocab.mjs";
+import { LIST_LOOKS } from "../lib/magic-vocab.mjs";
+import { raceLookOf, TRAINING } from "../lib/looks.mjs";
 import { MODULE_ID, LANG_PREFIX, CHASSIS_KEYS, CASTING_KINDS, REPERTOIRE_KINDS } from "./constants.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
-import { dropBlank } from "../lib/util.mjs";
+import { dropBlank, onlyTicked } from "../lib/util.mjs";
 import ClassData from "./class-data.mjs";
 import { classByKey, classCredit, redrawClassReaders, refRow } from "./registry.mjs";
 import { setClassTraining } from "./training.mjs";
@@ -33,7 +34,7 @@ import { classesSets } from "./rules.mjs";
 import { sourceOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { levelCap } from "./level-cap.mjs";
 import { raceItems, raceDocuments, raceForClass, applyBuilder } from "./builder.mjs";
-import { builderFigures, settledFigures } from "./builder-panel.mjs";
+import { builderFigures, pricedWordsOf, settledFigures } from "./builder-panel.mjs";
 import { bindSkillLevels } from "./power-pick.mjs";
 import { ROW_FIELDS, classLists } from "./class-lists.mjs";
 import { inOrder, itemChoices, listSockets, listViews } from "./ref-sockets.mjs";
@@ -59,7 +60,7 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
 
 /** The builder's pages, each a part of its own under its tab's id; all but the first wait for the builder to be on. */
-const BUILDER_TABS = ["builder", "buildMagic", "buildSkills", "buildTrades", "buildPowers"];
+const BUILDER_TABS = ["builder", "buildRace", "buildMagic", "buildSkills", "buildTrades", "buildPowers"];
 
 const TAB_IDS = ["overview", "combat", "description", "source", ...BUILDER_TABS, "progression", "saves", "attack", "ladders", "awards", "offers", "paths", "casting", "spells", "inventory", "powers", "skills", "languages", "templates"];
 
@@ -201,6 +202,12 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
       scrollable: [""],
     },
     ...BUILDER_PARTS,
+    progression: {
+      template: `modules/${MODULE_ID}/templates/classes/class-progression.hbs`,
+      // no-scroll: a part's classes, not a window's; the pane scrolls at its own root.
+      classes: ["tab", "acks-extras-classes-tabpane", "acks-extras-classes-builder-part"],
+      scrollable: [""],
+    },
   };
 
   /** The tabs' groups down the side (lib/tab-groups.mjs). */
@@ -208,7 +215,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     { id: "overview", icon: "fa-chess-rook", label: "ACKS-LIB.tabGroup.class", tabs: ["overview", "combat", "description", "source"] },
     { id: "builder", icon: "fa-gears", label: "ACKS-LIB.tabGroup.builder", tabs: BUILDER_TABS },
     { id: "levels", icon: "fa-stairs", label: "ACKS-LIB.tabGroup.levels", tabs: ["progression", "saves", "attack", "ladders", "awards", "offers", "paths"] },
-    { id: "magic", icon: "fa-star-shooting acks-extras-gi--star-swirl", meaning: "magic", label: "ACKS-LIB.tabGroup.magic", tabs: ["casting", "spells"] },
+    { id: "magic", icon: "fa-star-shooting acks-extras-gi--star-swirl", label: "ACKS-LIB.tabGroup.magic", tabs: ["casting", "spells"] },
     { id: "choices", icon: "fa-list-check", label: "ACKS-LIB.tabGroup.choices", tabs: ["inventory", "powers", "skills", "languages", "templates"] },
   ];
 
@@ -289,17 +296,6 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     // and the sheet cannot tell the two apart, so it names both.
     const capKind = levelCap(sys) == null ? null : context.cite ? "capCiteTip" : sys.builder?.enabled ? "capBuiltTip" : "capHandTip";
     context.capTip = capKind ? game.i18n.format(`${LANG_PREFIX}.sheet.${capKind}`, { cite: context.cite }) : context.cite;
-    // An experience column the import priced from the class's build names the
-    // build it came from, while it still holds the priced figure at 2nd level.
-    const build = this.document.getFlag(MODULE_ID, "xpBuild");
-    const second = (sys.levels ?? []).find((r) => r.level === 2)?.xp;
-    context.xpTip
-      = build && second === build.base
-        ? game.i18n.format(`${LANG_PREFIX}.sheet.xpBuildTip`, {
-            ...build,
-            magic: build.magic || game.i18n.localize(`${LANG_PREFIX}.sheet.xpBuildNoMagic`),
-          })
-        : "";
     // Ladders are read through the class key; a class with ladders and no key
     // has tables nothing can reach.
     context.keyWarning = !sys.key && (sys.ladders ?? []).length > 0 ? game.i18n.localize(`${LANG_PREFIX}.sheet.keyMissing`) : "";
@@ -361,6 +357,8 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     Object.assign(context, builderFigures(b, null));
     const races = await raceDocuments();
     const boundRace = raceForClass(this.item);
+    context.raceLook = raceLookOf(/** @type {{key?: string, look?: string} | undefined} */ (boundRace?.system) ?? { key: sys.race });
+    context.trainingLooks = TRAINING;
     context.builderRaces = raceItems().map((race) => {
       const value = refOf(race);
       return { value, label: race.name, selected: race === boundRace };
@@ -417,7 +415,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
       levelCapOptions: ladderOptionsOf(sys.ladders, t.levelCap),
       kindOptions: optionsOf(CASTING_KINDS, t.kind),
       repertoireOptions: optionsOf(REPERTOIRE_KINDS, t.repertoire, { blankLabel: "—" }),
-      lookOptions: optionsOf(MAGIC_SOURCES, t.look, { blankLabel: game.i18n.localize(`${LANG_PREFIX}.sheet.casting.lookName`) }),
+      lookOptions: optionsOf(LIST_LOOKS, t.look, { blankLabel: game.i18n.localize(`${LANG_PREFIX}.sheet.casting.lookName`) }),
       costs: Object.entries(t.costs ?? {}).map(([key, value]) => ({ key, level: key.slice(1), value })),
       slots: (t.slots ?? []).map((row, rowIndex) => ({ index: rowIndex, ...row })),
       pool: (t.pool ?? []).map((row, rowIndex) => ({ index: rowIndex, ...row })),
@@ -462,7 +460,11 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
   _processFormData(event, form, formData) {
     const data = keepUnrenderedFields(super._processFormData(event, form, formData), this.item._source);
     delete data.training;
-    dropBlank(data, `flags.${MODULE_ID}.tongues.race`, this.item.getFlag(MODULE_ID, "tongues")?.race);
+    for (const path of ["system.keyAttributes", "system.magicItemsAs", "system.builder.tradeoffs"]) onlyTicked(data, path);
+    // The race is all the flag holds, so a blank one takes the flag with it.
+    const tongues = `flags.${MODULE_ID}.tongues`;
+    if (foundry.utils.getProperty(data, `${tongues}.race`) === "") foundry.utils.setProperty(data, tongues, "");
+    dropBlank(data, tongues, this.item.getFlag(MODULE_ID, "tongues"));
     return data;
   }
 
@@ -488,7 +490,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
   }
 
   /**
-   * The builder pane's figures that read the tables, once they have landed: the magic types, the tradeoffs, and the plan's summary and issues. A load that failed leaves the pane as a sheet with no tables draws it (`builderHasTables` false). Every other part is its stored data as it stands.
+   * The builder pane's figures that read the tables, once they have landed: the magic types, the tradeoffs, and the plan's summary and issues. The Progression page takes the words of a built class's experience the same way. A load that failed leaves the pane as a sheet with no tables draws it (`builderHasTables` false). Every other part is its stored data as it stands.
    * @override
    * @param {string} partId
    * @param {PartContext} context
@@ -496,6 +498,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
    */
   _prepareRulesPart(partId, context) {
     const item = /** @type {import("./builder-panel.mjs").ClassItem} */ (this.item);
+    if (partId === "progression") return Promise.resolve({ ...context, xpTip: pricedWordsOf(item) });
     if (!BUILDER_TABS.includes(partId) || !item.system.builder?.enabled) return Promise.resolve(context);
     return Promise.resolve({ ...context, ...settledFigures(item, item.system.builder) });
   }

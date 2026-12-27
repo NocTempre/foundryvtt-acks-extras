@@ -34,7 +34,7 @@ const MIN_LOOP_COORDS = 6;
 /** @typedef {WallDocument.Stored | WallDocument.Implementation} WallDoc a wall as the scene holds it, or as the canvas layer does */
 /** @typedef {Record<string, unknown>} WallLayer a layer's raw data */
 /** @typedef {WallDoc | { flags?: Record<string, Record<string, unknown> | undefined> | undefined, move?: number | undefined }} WallLike a wall as a document or as plain data */
-/** @typedef {{ key: string, cls: string, type: "select" | "checkbox" | "text", label: string, blank?: string | null | undefined, options?: [string, string][] | undefined }} LayerField */
+/** @typedef {{ key: string, cls: string, type: "select" | "checkbox" | "text" | "number", label: string, blank?: string | null | undefined, options?: [string, string][] | undefined }} LayerField */
 /** @typedef {{ label: string, hint: string, blockingHint: string, fields: LayerField[] }} LayerSpec */
 
 /**
@@ -291,6 +291,10 @@ function layerFieldMarkup(field, layer, dependent) {
     return `<input type="text" class="${field.cls}" value="${esc(typeof value === "string" ? value : null)}"${off}
              aria-label="${esc(field.label)}" placeholder="${esc(field.label)}">`;
   }
+  if (field.type === "number") {
+    return `<input type="number" min="0" step="any" class="${field.cls}" value="${typeof value === "number" ? value : ""}"${off}
+             aria-label="${esc(field.label)}" placeholder="${esc(field.label)}">`;
+  }
   const blank = field.blank == null ? "" : optionTag("", field.blank, !value);
   const options = (field.options ?? []).map(([v, label]) => optionTag(v, label, value === v)).join("");
   return `<select class="${field.cls}" aria-label="${esc(field.label)}"${off}>
@@ -359,12 +363,13 @@ export function installWallLayerRow(app, element, { flag, rowClass, resolve, spe
   };
   /**
    * @param {LayerField} field
-   * @returns {string | boolean | null}
+   * @returns {string | number | boolean | null}
    */
   const readField = (field) => {
     const el = control(field);
     if (field.type === "checkbox") return el && "checked" in el ? el.checked : false;
     const value = el?.value ?? "";
+    if (field.type === "number") return value === "" ? null : Number(value);
     return field.type === "select" ? value || null : value;
   };
   const patch = async () => {

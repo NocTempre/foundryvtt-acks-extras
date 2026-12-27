@@ -6,17 +6,15 @@
  * Every figure is INVENTED (`tools/weapon-fixture.mjs`) and read from no book;
  * a check pins the fixture's dice and never a printed one.
  */
-import { heldItems } from "./foundry-mock.mjs";
+import { heldItems, stage } from "./foundry-mock.mjs";
 import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
 const SETTINGS_STATE = { overlayShieldVariants: false, overlayManeuvers: true };
-globalThis.game = {
+stage({ game: {
   settings: { get: (_m, k) => (k === "defaultHandBudget" ? 2 : k === "enforceMode" ? "resolve" : SETTINGS_STATE[k]) },
-  i18n: { has: () => false, localize: (x) => x, format: (k) => k },
-  modules: { get: () => ({ active: false }) },
   users: { activeGM: null },
-};
+} });
 class StubApplicationV2 {
   constructor(options = {}) { this.options = options; }
   render() { return this; }
@@ -25,21 +23,14 @@ class StubApplicationV2 {
   _onFirstRender() {}
   _onClose() {}
 }
-globalThis.foundry = {
+stage({ foundry: {
   utils: {
-    deepClone: (x) => JSON.parse(JSON.stringify(x)),
     randomID: () => "rand0000",
     hasProperty: (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o) !== undefined,
-    getProperty: (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o),
     mergeObject: (a, b) => ({ ...a, ...b }),
   },
-  data: { operators: { ForcedDeletion: class ForcedDeletion {} } },
-  applications: {
-    api: { ApplicationV2: StubApplicationV2, HandlebarsApplicationMixin: (Base) => class extends Base {}, DialogV2: class { static async prompt() { return null; } } },
-    handlebars: { loadTemplates: () => {} },
-    instances: new Map(),
-  },
-};
+  applications: { api: { ApplicationV2: StubApplicationV2, DialogV2: class { static async prompt() { return null; } } } },
+} });
 globalThis.CONST = { ACTIVE_EFFECT_CHANGE_TYPES: { custom: 0, multiply: 10, add: 20, subtract: 20, downgrade: 30, upgrade: 40, override: 50 } };
 
 const { heldGrip, damageModesFor, DAMAGE_MODE } = await import("../scripts/equipment/attack-mods.mjs");

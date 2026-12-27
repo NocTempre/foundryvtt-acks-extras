@@ -233,30 +233,53 @@ export function assignmentProblems(rows) {
   return out;
 }
 
+/** @type {(id: string, block: string, spans: Record<string, unknown>) => string[]} the spans of a hint against their shape: `[from, to]`, whole numbers, from before to */
+export const spanProblems = (id, block, spans) => Object.entries(spans).filter(([key, v]) => (v !== undefined || key === "at") && !(Array.isArray(v) && v.length === 2 && v.every((n) => Number.isInteger(n) && n >= 0) && v[0] < v[1]))
+  .map(([key]) => `${id}: ${block}.${key} is [from, to], whole numbers, from before to`);
+
+/**
+ * What is wrong with the markets the trade route rows join: each `joins` lists pairs of
+ * two different markets of a demand grid of the row's own book (`mkt<n>`), and no pair twice.
+ * @param {{id: string, kind: string, book: string, meta?: {markets?: unknown}, tradeRoute?: {joins?: unknown}}[]} rows
+ * @returns {string[]}
+ */
+export function joinProblems(rows) {
+  const markets = new Set(rows.filter(({ kind }) => kind === "kind.marketGrid").flatMap(({ book, meta }) => Object.keys(meta?.markets ?? {}).map((market) => `${book} ${market}`)));
+  return rows.filter(({ kind }) => kind === "kind.tradeRoute").flatMap(({ id, book, tradeRoute }) => {
+    const joins = /** @type {string[][]} */ (Array.isArray(tradeRoute?.joins) ? tradeRoute.joins : []);
+    const pairs = joins.map((ends) => ends.toSorted((a, b) => a.localeCompare(b)).join(" "));
+    return [
+      ...(joins.length ? [] : [`${id}: tradeRoute.joins lists the pairs of markets it joins`]),
+      ...joins.filter((ends) => ends.length !== 2 || ends[0] === ends[1] || ends.some((market) => !markets.has(`${book} ${market}`))).map((ends) => `${id}: tradeRoute.joins holds ${JSON.stringify(ends)}, which is no pair of the book's markets`),
+      ...pairs.filter((pair, at) => pairs.indexOf(pair) !== at).map((pair) => `${id}: tradeRoute.joins holds ${pair} twice`),
+    ];
+  });
+}
+
 /** The kinds whose rows are named by a place, a person, a body or a table their page prints. */
 const LABELLED_KINDS = new Set([
   "location", "npc", "pregen", "prose", "rolltable", "scene", "sceneZone", "sceneLink", "organisation", "adventureItem", "strengthGrid", "settingTable",
-  "marketGrid", "marketRecord", "domainRecord", "door", "routeKey", "terrainKey",
+  "marketGrid", "marketRecord", "domainRecord", "door", "routeKey", "terrainKey", "tradeRoute",
 ].map((k) => `kind.${k}`));
 
 /** The words such a row's label may hold: words that would do their job in any book. No word that makes one thing that one is added. */
 const LABEL_WORDS = new Set(`about accompaniments acks adjusting adult adventure adventurers adventures after amateur amphitheater and animal appetizers area arena artisan assignments
   awakening background banquet beastman before behind being benefits blame blamed book borderlands bout bouts breaking bridge building buildings business
   carousing cause causes caves characteristics characters cigars city class clearance cleric cliff cloak column compromising construction content contract
-  conversion cot council councilors counting course creatures cult cultures curse daily death demand demon depots design dessert details district districts dom domain
+  conversion cot council councilors counting course creatures cult cultures curse daily death decade decades demand demon depots design dessert details district districts dom domain
   door drinks dungeon duties dynamic ecclesiastic effects encounters entering entertainer entertainment environments epic equipment essays event events
-  exploration exploring extra festival fight fighter fights files fire floor food for forces forest forgotten fort forts further gain gambling game games garrisons
-  generated generic geography gift gladiator gladiatorial gladiators goblins grave great grid ground hall history horn hosteller house how huge identity
+  exploration exploring extra female festival fight fighter fights files fire floor flute food for forces forest forgotten fort forts further gain gambling game games garrisons
+  generated generic geography gift gladiator gladiatorial gladiators goblins goods grave graves great grid ground hall history horn hosteller house how huge identity
   incapacitation information inhabitants inner inns inside inspirations interest introduction investment irritating item judge key kinds laborer ladies lady
-  lair lairs lake large legions level light link lizardman lizardmen loc location locations mage magician main map market markets mechanics meditations medium
-  members menu mercantile mercenary merchant merchants military mkt modifier modifiers monsters moorage motivations mummy musical mutations new notable note
+  lair lairs lake large legions level light link lizardman lizardmen loc location locations mage magician main male map market markets mechanics meditations medium
+  members men menu mercantile mercenary merchant merchants military mkt modifier modifiers monsters moorage motivations mummy musical mutations name new notable note
   notes npc occupant occupants old optional order ordinary org organisation organisations orphan other outcomes outer outline overview owner palace part
   parties party patron patrons people per performance petitioner pit place places placing plan plate players plaza poem poi points pool popular port powerful
   pre presentation prices priest professional prose race random reaction reason region regional research residents result rise rival river roll roof rooms
   route ruin ruined ruins rule rumor rumors sale scenario schools seat secret section selling setting settlement sewer shapechanger shows sides site sites
   size skill sludge small social special specialist sporting stabling standard starting street streets strength style summary summoned table tables tavern
-  taverns temple terrain territory the theatrical thief this timeline tolls tomb top tower town townhouse travel treasure tribe tribes truth truths type types
-  undercity underground unsettling upper using value veteran vetting victims volcanic wall walls wandering watchtowers whereabouts who wilderness woken world
+  taverns temple terrain territory the theatrical thief this timeline tolls tomb top tower town townhouse trade travel treasure tribe tribes truth truths type types
+  undercity underground unsettling upper using value veteran vetting victims volcanic wall walls wandering watchtowers whereabouts who wilderness woken women world year
   years zone`.split(/\s+/v));
 
 /**

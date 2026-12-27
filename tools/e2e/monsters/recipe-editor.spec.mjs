@@ -11,7 +11,7 @@
  * runs on a world copy of the imported entry, made by dragging it from its pack
  * window onto the Actors directory, and the pack is only read.
  */
-import { test, expect, live, label, coreLabel, openSheet, opens, tab, shut, stored, tagOf, blocked, actorRows, sidebarTab, tipPages, drawnWords } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, rightsByHand, opens, tab, shut, stored, tagOf, blocked, actorRows, sidebarTab, tipPages, drawnWords } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -40,7 +40,7 @@ async function openEditor(page, monster) {
   const card = await openSheet(page, monster.uuid);
   await card.locator(act("fcOpenFull")).last().click();
   const full = page.locator(`[id*="${monster.id}"]`).filter({ has: page.locator('[data-action="tab"][data-tab="ecology"]') });
-  await tab(full, "ecology");
+  await tab(full, "variants");
   return { full, editor: await opens(full.locator(act("organisation"))) };
 }
 
@@ -117,18 +117,6 @@ async function copyOf(judge, ledger, row) {
   await expect(directory.locator(`[data-entry-id="${made.uuid.split(".").pop()}"]`)).toHaveCount(1);
   for (const path of [RECIPE, COPY, PROSE]) expect(made.at[path], `the copy keeps ${path}`).toEqual(row.at[path]);
   return { ...made, id: made.uuid.split(".").pop(), recipe: made.at[RECIPE], copy: made.at[COPY] };
-}
-
-/** The world Actor `doc` made readable to every player, as a Judge does it: the Actors directory's context menu, Configure Ownership, the default level for all players. */
-async function observable(judge, doc) {
-  const directory = await sidebarTab(judge, "actors");
-  await directory.locator(`[data-entry-id="${doc.id}"]`).click({ button: "right" });
-  await judge.locator("#context-menu").getByText(await coreLabel(judge, "OWNERSHIP.Configure"), { exact: true }).click();
-  const config = judge.locator(`[id="DocumentOwnershipConfig-Actor-${doc.id}"]`);
-  await expect(config).toBeVisible();
-  await config.locator('select[name="default"]').selectOption(String(OBSERVER));
-  await config.locator('button[type="submit"]').click();
-  await stored(judge, doc.uuid, "ownership.default").toBe(OBSERVER);
 }
 
 test("a part added in the recipe editor is written one control at a time, and a refused value is never written", { annotation: { type: "replaces", description: "test-recipe-editor-view" } }, async ({ judge, ledger }) => {
@@ -364,7 +352,7 @@ test("a part changed on an imported recipe is marked, counted and put back by Re
 
 test("a seat that does not own an imported monster reads its prose as text, with no sentence to press @corpus", { annotation: { type: "replaces", description: "test-recipe-editor-view" } }, async ({ judge, player, ledger }) => {
   const world = await copyOf(judge, ledger, await imported(judge, { inPack: true }));
-  await observable(judge, world);
+  await rightsByHand(judge, world.uuid, OBSERVER);
   const { editor } = await openEditor(player, world);
   await expect(editor.locator("[data-keys]").first()).toBeVisible();
   await expect(editor.locator(act("sentence"))).toHaveCount(0);

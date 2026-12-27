@@ -35,7 +35,7 @@ const PEOPLES = Object.freeze({ human: 175, dwarf: 212, elf: 244, kobold: 277, g
 /** The Revised Rulebook's contribution for `battles`, `{docId: {pages, tables}}`. */
 export const battleExtractions = {
   battles: {
-    pages: "RR 430, 435, 463-471",
+    pages: "RR 127, 294, 430, 435-436, 463-471",
     tables: {
       ratingGrid: {
         ...GRID,
@@ -52,6 +52,9 @@ export const battleExtractions = {
         int("greatAt", "increased by \\d+\\.\\d+\\. at strategic ability \\+(\\d+)"),
         num("greatBr", "increased by \\d+\\.\\d+\\. at strategic ability \\+\\d+ or better, each unit.s br is increased by (\\d+\\.\\d+)"),
       ] },
+      scaleProse: { ...PROSE, printedPage: 463, locate: "Strategic Ability of Commanders", values: [int("unitsLeast", "if both armies have at least (\\d+) units")] },
+      rangeProse: { ...PROSE, printedPage: 127, locate: "Short/Medium/Long indicates", values: [int("missileMedium", "attacks at medium range suffer an? \\D?(\\d+) penalty")] },
+      moveProse: { ...PROSE, printedPage: 294, locate: "Withdraw:", values: [share("withdrawShare", "from engaging enemies at up to (\\w+) combat speed")] },
       throwProse: { ...PROSE, printedPage: 464, locate: "Fighting the Battle", values: [
         int("missile", "battle rating of the missile units? that remain in the zone\\. the target value for the attack throws is (\\d+)"),
         int("melee", "battle rating of the non-missile units? that remain in the zone\\. the target value for the attack throws is (\\d+)"),
@@ -60,6 +63,16 @@ export const battleExtractions = {
         int("unitMen", "may have up to (\\d+) man-sized creatures"),
         int("unitLarge", "man-sized creatures, (\\d+) large"),
         int("unitGigantic", "huge creatures, (\\d+) gigantic"),
+      ] },
+      officerProse: { ...PROSE, printedPage: 435, locate: "Officer Characteristics", values: [
+        int("leadershipMost", "maximum leadership ability is (\\d+)"),
+        int("leadershipBase", "calculate leadership ability as (\\d+) \\+ \\d+ per"),
+        int("leadershipPer", "calculate leadership ability as \\d+ \\+ \\d+ per (\\d+) hd"),
+      ] },
+      strategyProse: { ...PROSE, printedPage: 436, locate: "Strategic Ability:", values: [
+        int("strategicLeast", "minimum strategic ability is -(\\d+)"),
+        int("strategicMost", "maximum strategic ability is \\+(\\d+)"),
+        int("strategicPer", "their strategic ability is \\d+ \\+ \\d+ per (\\d+) hd"),
       ] },
       calamityProse: { ...PROSE, printedPage: 430, locate: "routing from a battle", column: { xMax: 300 }, values: [
         int("calamityLost", "suffering (\\d+)% or greater casualties"),

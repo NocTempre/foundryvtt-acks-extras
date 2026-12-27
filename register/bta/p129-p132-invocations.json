@@ -31,6 +31,7 @@
     "delivery": "none",
     "lasts": "instant",
     "saveEffect": "negates",
+    "extraordinary": false,
     "from": [
      {
       "into": "roll",
@@ -818,6 +819,7 @@
     "saveEffect": "passed",
     "lasts": "instant",
     "onMiss": "blank",
+    "extraordinary": false,
     "from": [
      {
       "into": "roll",
@@ -919,6 +921,7 @@
     "saveEffect": "passed",
     "lasts": "instant",
     "onMiss": "blank",
+    "extraordinary": false,
     "from": [
      {
       "into": "roll",
@@ -1026,6 +1029,7 @@
     "pick": "form",
     "pickOption": "blast",
     "onMiss": "blank",
+    "extraordinary": false,
     "from": [
      {
       "into": "roll",
@@ -1060,6 +1064,7 @@
     "pick": "form",
     "pickOption": "blast",
     "onMiss": "blank",
+    "extraordinary": false,
     "from": [
      {
       "into": "roll",
@@ -1094,6 +1099,7 @@
     "pick": "form",
     "pickOption": "blast",
     "onMiss": "blank",
+    "extraordinary": false,
     "from": [
      {
       "into": "roll",
@@ -1172,6 +1178,7 @@
      "pattern": "(cold-using.*?accustomed\\s*to\\s*cold)"
     },
     "onMiss": "blank",
+    "extraordinary": false,
     "from": [
      {
       "into": "roll",
@@ -1214,6 +1221,7 @@
      "pattern": "(cold-using.*?accustomed\\s*to\\s*cold)"
     },
     "onMiss": "blank",
+    "extraordinary": false,
     "from": [
      {
       "into": "roll",

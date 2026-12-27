@@ -33,7 +33,7 @@
 }
 
 .acks-extras-merchandise-cell {
-  flex: 0 1 7em;
+  flex: 0 1 6em;
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-1);

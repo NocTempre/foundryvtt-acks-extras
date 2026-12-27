@@ -106,7 +106,7 @@ const totalOf = (/** @type {Part[]} */ parts) => parts.reduce((sum, { value }) =
 export function stepText(/** @type {Battle} */ battle, /** @type {number} */ at) {
   const step = stepsOf(battle)[at];
   if (step?.kind !== "fight") return loc(`step.${step?.kind ?? "morale"}`);
-  if (battle.assault) return loc(`step.${step.range}Walls`);
+  if (battle.assault || step.range === "artillery") return loc(`step.${step.range}Walls`);
   return loc(`step.${step.range}`, { a: loc(`zone.${step.zone}`), b: loc(`zone.${zoneFor("b", step.zone)}`) });
 }
 

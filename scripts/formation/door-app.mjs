@@ -138,6 +138,17 @@ const SECTION_SLOT = "acks-extras-door-part";
 // no-scroll: a part's classes, not a window's; the window scrolls at its content box.
 const doorPart = (file, slot) => ({ template: `modules/${MODULE_ID}/templates/formation/${file}.hbs`, classes: [slot] });
 
+/** The two columns the sections stand in, over the pinned footer. */
+// no-scroll: a container inside the window; the window scrolls at its content box.
+const BODY = Object.freeze({ id: "body", classes: ["acks-extras-door-body"] });
+
+/**
+ * A section of the window, in its columns.
+ * @param {string} file the template's name
+ * @returns {foundry.applications.api.HandlebarsApplicationMixin.HandlebarsTemplatePart} the part
+ */
+const doorSection = (file) => ({ ...doorPart(file, SECTION_SLOT), container: BODY });
+
 /**
  * What a part of the door window draws from: the shared pass's stored fields, and what the table parts add once their figures land.
  * @typedef {import("../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown>} PartContext
@@ -146,7 +157,7 @@ const doorPart = (file, slot) => ({ template: `modules/${MODULE_ID}/templates/fo
 /** The Judge's door window. */
 export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-door-window", "acks-extras-flush", "acks-extras-win--form"],
+    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-door-window", "acks-extras-flush", "acks-extras-win--sheet", "acks-extras-least--page"],
     tag: "form",
     window: { title: `${LANG_PREFIX}.title`, icon: "fa-solid fa-door-closed" },
     form: { handler: formationSets.party.command(DoorApp.#submit), submitOnChange: true, closeOnSubmit: false },
@@ -165,10 +176,10 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
   // draw after a table lands replaces one section; the footer sticks under them so Batter
   // and Bash never scroll away.
   static PARTS = {
-    record: doorPart("door-record", SECTION_SLOT),
-    lock: doorPart("door-lock", SECTION_SLOT),
-    heave: doorPart("door-heave", SECTION_SLOT),
-    batter: doorPart("door-batter", SECTION_SLOT),
+    record: doorSection("door-record"),
+    lock: doorSection("door-lock"),
+    heave: doorSection("door-heave"),
+    batter: doorSection("door-batter"),
     footer: doorPart("door-footer", "acks-extras-door-footer-slot"),
   };
 

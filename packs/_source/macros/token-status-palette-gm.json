@@ -1,0 +1,18 @@
+{
+  "_id": "acksOpenStatuses",
+  "_key": "!macros!acksOpenStatuses",
+  "name": "Token Status Palette (GM)",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/daze.svg",
+  "command": "// Arrange the statuses the token palette offers.\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | only the Judge opens this window.\", { console: false });\nconst at = globalThis.acksExtras?.lib?.statusPalette;\nif (typeof at?.open !== \"function\") return ui.notifications.warn(\"ACKS Extras | Token Status Palette needs a newer build of this module.\", { console: false });\nawait at.open();",
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  },
+  "folder": "acksFldUpkeep000"
+}

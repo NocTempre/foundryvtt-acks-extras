@@ -14,7 +14,7 @@
       "group": "Palace District — Points of Interest",
       "role": "gate"
     },
-    "occupantsInText": [{"ref": "ax3.npc111", "count": [872, 874], "note": [924, 1040]}]
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [872, 874], "note": [924, 1040]}, {"named": [1073, 1086], "index": 0}]
   },
   {
     "id": "ax3.poi77",

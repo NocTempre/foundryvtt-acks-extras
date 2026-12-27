@@ -32,6 +32,13 @@
  * form is refused when opened, and its shelf journal is shared with every
  * player, whose exports read it too.
  *
+ * `singlePage` marks a book sold in two layouts and read from the one whose page
+ * is a single printed page: the other, two printed pages side by side, is
+ * refused when opened, and a picked file named for it is told apart.
+ *
+ * `inProgress` names what of a book does not import in full yet, the whole
+ * `"book"` or its `"scenarios"`: its row on the Books tab says so.
+ *
  * `published` is the copyright year the registered printing carries on its
  * credits page, and `laterBook` orders by it first. Only the ACKS line carries
  * it: a pair never crosses lines.
@@ -76,6 +83,7 @@ export const REGISTRY = {
     printedOffset: 2,
     chapters: Object.freeze({ 1: 11, 2: 35, 3: 97, 4: 123, 5: 179, 6: 197, 7: 213, 8: 235, 9: 245, 10: 275, 11: 281, 12: 289, 13: 333, 14: 339, 15: 365, 16: 387 }),
     judge: true,
+    inProgress: "scenarios",
   },
   bta: {
     label: "By This Axe: The Cyclopedia of Dwarven Civilization",
@@ -154,6 +162,7 @@ export const REGISTRY = {
     titleRe: /Ruined City of Cyfandir/i,
     printedOffset: 2,
     judge: true,
+    inProgress: "book",
   },
   ax5: {
     label: "AX5 Eyrie of the Dread Eye",
@@ -166,6 +175,7 @@ export const REGISTRY = {
     titleRe: /Eyri\w*\s*(?:of the\s*)?Dread\s*Eye/i,
     printedOffset: 2,
     judge: true,
+    inProgress: "book",
   },
   ax6: {
     label: "AX6 Sepulcher of the Sorceress-Queen",
@@ -176,6 +186,7 @@ export const REGISTRY = {
     titleRe: /Sepulcher of the Sorceress[\s-]*Queen/i,
     printedOffset: 2,
     judge: true,
+    inProgress: "book",
   },
   // An ACKS I supplement that prints keyed lairs and a plate for some of them.
   // Its printing carries no metadata title, so the count alone names
@@ -188,6 +199,7 @@ export const REGISTRY = {
     titleRe: /Lairs\s*(?:and|&)\s*Encounters/i,
     printedOffset: 0,
     judge: true,
+    inProgress: "book",
   },
   // An ACKS-compatible community title, authored. The printing carries no
   // metadata title, so the fingerprint gates on the page count; the pattern
@@ -233,7 +245,7 @@ export const REGISTRY = {
     typography: { figureRuns: true, cellGap: 2 },
   },
   // Its metadata title is a working one, so the pattern takes that and the filename's; the
-  // spreads printing is refused by filename and page count. Page 18 is a whole placeholder page.
+  // spreads layout is refused by its name and its page's shape (`singlePage`). Page 18 is a whole placeholder page.
   oys: {
     label: "The Shucked Oyster",
     line: "The Shucked Oyster",
@@ -241,6 +253,7 @@ export const REGISTRY = {
     pages: 274,
     titleRe: /^(?!.*Spreads).*(?:Shucked|Fixing\s*the)\s*Oyster/iu,
     judge: true,
+    singlePage: true,
     printedOffset: 9,
     typography: { bodyPt: 11, labelColon: true, splitDigits: { endings: ["st", "nd", "rd", "th"] }, strays: { page: 18, keys: ["16a95ah", "1870pat", "1ec1j66"] } },
   },
@@ -531,6 +544,9 @@ export const bookIsJudges = (bookId) => REGISTRY[bookId]?.judge === true;
 
 /** Whether a registry entry is a fillable form rather than a book (`form`). */
 export const bookIsForm = (bookId) => REGISTRY[bookId]?.form === true;
+
+/** Whether a book is also sold as two-page spreads, which are not read (`singlePage`). */
+export const bookIsSinglePage = (bookId) => REGISTRY[bookId]?.singlePage === true;
 
 /**
  * The shelved books a seat opens at join: each one the registry knows, not

@@ -12,7 +12,7 @@
  * row's source tag follows what trains it: nothing, an effect, a proficiency
  * item, or the character's own class line once training is pressed on.
  */
-import { test, editing, expect, live, label, openSheet, opens, shut, sidebarTab, stored, tab } from "../fixtures.mjs";
+import { test, editing, expect, live, label, openSheet, opens, shut, sidebarTab, stored, tab, reach } from "../fixtures.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
@@ -20,6 +20,7 @@ import { test, editing, expect, live, label, openSheet, opens, shut, sidebarTab,
 live(import.meta.url);
 
 const QUANTITY = { annotation: { type: "replaces", description: "test-item-sheet-quantity" } };
+const PAGES = { annotation: { type: "replaces", description: "hand check: a plain item's pages" } };
 const STYLE = { annotation: { type: "replaces", description: "test-item-sheet-style-grant" } };
 
 const SHEET = "ACKS-EQUIPMENT.itemSheet.";
@@ -79,6 +80,20 @@ test("a stack's count is typed in the Record field, locked until the pencil, sto
   }
 });
 
+test("a plain item of any kind shows its pages once the pencil is pressed", PAGES, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const kinds = [{ type: "item", page: "options" }, { type: "money", page: "options" }, { type: "item", system: { charges: { value: 2, max: 3 } }, page: "supply" }];
+  for (const [n, { type, system = {}, page }] of kinds.entries()) {
+    const piece = await ledger.create("Item", { name: `Plain ${String(n)} ${tag}`, type, system });
+    const sheet = await openSheet(judge, piece.uuid);
+    await editing(sheet);
+    await tab(sheet, "details");
+    await expect(sheet.locator('[name="system.quantity"]')).toBeVisible();
+    await tab(sheet, page);
+    await shut(sheet);
+  }
+});
+
 test("a container's Contents tab counts a stack above one and a coin always", QUANTITY, async ({ judge, ledger }) => {
   const tag = tagOf();
   const owner = await ledger.create("Actor", { name: `Count owner ${tag}`, type: "character", system: {} });
@@ -92,8 +107,7 @@ test("a container's Contents tab counts a stack above one and a coin always", QU
   // The box is declared a container, as a Judge does with the pencil.
   const boxSheet = await openSheet(judge, box.uuid);
   await boxSheet.locator('[data-action="edit"]').click();
-  await boxSheet.locator('[data-action="showDetails"]').click();
-  await boxSheet.locator('[data-action="toggleHolds"]').click();
+  await (await reach(boxSheet, '[data-action="toggleHolds"]')).click();
   await stored(judge, box.uuid, `${FLAGS}.gear.holds`).toBe(true);
   await shut(boxSheet);
 
@@ -162,7 +176,7 @@ test("the style row names the style by its label and its source by what trains i
   // A proficiency item that trains the style, made on its own sheet: tagged Ability, which outranks the effect.
   const ability = await ledger.create("Item", { name: `Style ability ${tag}`, type: "ability" }, { parent: owner.uuid });
   const editor = await openSheet(judge, ability.uuid);
-  await tab(editor, "mechanics");
+  await tab(editor, "classification");
   await editor.locator(`select[name="${FLAGS}.extras.category"]`).selectOption("fightingStyle");
   await stored(judge, ability.uuid, `${FLAGS}.extras.category`).toBe("fightingStyle");
   const picks = editor.locator(`input[name="${FLAGS}.extras.selections"]`);
@@ -180,7 +194,7 @@ test("a style trained by hand on the character's sheet is tagged with the class 
   for (const className of [named, ""]) {
     const { owner, weapon } = await twoWeapons(ledger, `${tag}${className ? "n" : "b"}`, { class: className });
     const sheet = await openSheet(/** @type {Page} */ (judge), owner.uuid);
-    await tab(sheet, "stats");
+    await tab(sheet, "training");
     await editing(sheet);
     await sheet.locator('[data-action="toggleTraining"][data-group="styles"][data-slot="dual"]').click();
     await shut(sheet);

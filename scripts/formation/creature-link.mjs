@@ -140,6 +140,18 @@ const WORD_AT = new RegExp(WORD, "uy");
 const NAME_SHAPE = new RegExp(`^${WORD}(?: ${WORD}){0,${MAX_NAME_WORDS - 1}}$`, "u");
 /** What may follow a name for it to be whole: the end, punctuation, or a joining word. */
 const NAME_END = /^\s*(?:$|[,;:.()*—–[/]|(?:and|or|plus)\b)/iu;
+/** A sentence's next word: any after a plural, and after one creature a verb, whose "s" no single creature's own name takes. */
+const PLURAL = /[^s]s$/iu;
+const NEXT_WORD = /^ (?<word>\p{L}+)/u;
+/**
+ * Whether a counted name is whole before the sentence that goes on: "1d6 Rattlers in …", "1 Rattler steps …", and not "1 Orc warrior".
+ * @param {string} name
+ * @param {string} rest
+ */
+const runsOn = (name, rest) => {
+  const next = NEXT_WORD.exec(rest)?.groups?.word ?? "";
+  return next !== "" && (PLURAL.test(name) || PLURAL.test(next));
+};
 const JOIN = /^\s*,?\s*(?:and|or|plus)\s+/iu;
 const PAREN_COUNT = new RegExp(String.raw`\(\s*(?:${DICE}|\d+)\s*\)`, "giu");
 /** The last word of a text, found where a word begins: not the tail of a longer one. */
@@ -178,7 +190,8 @@ function wordEnds(seg, from) {
 function nameAt(seg, from, resolve) {
   const ends = wordEnds(seg, from);
   for (let n = ends.length; n >= 1; n--) {
-    if (!NAME_END.test(seg.slice(ends[n - 1]))) continue;
+    const rest = seg.slice(ends[n - 1]);
+    if (!NAME_END.test(rest) && !runsOn(seg.slice(from, ends[n - 1]), rest)) continue;
     const found = resolve(seg.slice(from, ends[n - 1]));
     if (found?.uuid) return { end: ends[n - 1], uuid: found.uuid, variant: found.variant };
   }
@@ -334,7 +347,8 @@ export function namedCreatures(text, answer = creatureResolver()) {
  * heading, a list), each clause of it ("Name (3), Name (1)") or the paragraph
  * as one name. A longer paragraph is read only beside a count, so a name in
  * the middle of a sentence stays text. A name `answer` does not know, and a
- * name that runs into more words than a name has, link nothing.
+ * name that runs into more words than a name has, link nothing. A counted name
+ * whose sentence goes on is whole (`runsOn`).
  *
  * @param {string} text the result's name or description
  * @param {Answer} [answer]

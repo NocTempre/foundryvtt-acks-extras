@@ -4,7 +4,7 @@
  * its stack, the words of a Place of Power's form, and what the journey's speed
  * names for a wide marching order and for sure-footed beasts in mountains.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, live, play, tipPages, tipWords, travelMode } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -29,6 +29,8 @@ test("an herb used with Take one unticked heals and leaves its stack as it was @
     return;
   }
   const [hero, patient] = [await person(ledger, `Reed herbalist ${tag}`), await person(ledger, `Reed patient ${tag}`, { hp: { value: 3, max: 20, bhr: "1d6" } })];
+  // Only a hand trained in healing can use one (RR 143).
+  await ledger.create("Item", { name: "Healing", type: "ability" }, { parent: hero.uuid });
   const name = `Herb, ${herb}`;
   const stack = await ledger.create("Item", { name, type: "item", system: { quantity: 4 } }, { parent: hero.uuid });
   const { tokens } = await field(judge, ledger, `Reed sickroom ${tag}`, [{ actor: hero, column: 5, side: FRIENDLY }, { actor: patient, column: 6, side: FRIENDLY }]);
@@ -74,7 +76,7 @@ test("the journey's speed names a wide order in close country, and mountains cro
       const [first] = people;
       if (!first) return;
       const made = await party(judge, ledger, `Reed ${name} ${tag}`, people);
-      await made.sheet.locator('select[name="travel.mode"]').selectOption("journey");
+      await travelMode(made.sheet, "journey");
       await travels(judge, first, { ground, override: { ground: true } });
       if (abreast) {
         await tab(made.sheet, "order");
@@ -84,7 +86,10 @@ test("the journey's speed names a wide order in close country, and mountains cro
       }
       await tab(made.sheet, "mode");
       const tile = made.sheet.locator(PART.stat).filter({ hasText: label("ACKS-FORMATION.strip.milesPerHour") }).first();
-      await expect.poll(() => tile.getAttribute("data-tooltip-text")).toContain(label(`ACKS-VEHICLES.reason.${reason}`));
+      const said = label(`ACKS-VEHICLES.reason.${reason}`);
+      await expect.poll(() => tile.getAttribute("data-tooltip-text")).toContain(tipWords(said));
+      // The page a tooltip names stands as a link under the figures instead.
+      await expect(made.sheet.locator("[data-page-links] a").filter({ hasText: tipPages(said), visible: true }).first(), "the page it was read off").toBeVisible();
       await tile.hover();
       await picture(info, `journey-speed-${name}`, judge.locator("body"));
     });

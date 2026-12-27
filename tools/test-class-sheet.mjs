@@ -6,13 +6,10 @@
  * titles are unread, the same class priced from its build, and a stub. What this
  * pins is the document it builds: the rows and their dice, the ladder merged
  * from the recipe, the choice awards the proficiency gains make, the unread
- * experience left null, the priced experience written with the build's own
- * record, whose base is the figure standing at 2nd level (the sheet names the
- * build only while that holds), and a class with no fields holding no rows.
- * The two cases that stand on the sheet's context and the experience cell's
- * template line need an imported class's `xpBuild` record, which only the
- * importer writes and a seat cannot set up: the tooltip's no-magic wording, and
- * the tooltip leaving once a Judge types over the priced 2nd level. Every name
+ * experience left null, the priced experience written with the build it came
+ * from, and a class with no fields holding no rows. The words on the experience
+ * cells are read from that build and the race's ladder: they need a class whose
+ * price holds, which a seat sets up only by importing. Every name
  * and number is invented; the build's allocation is the shipped register row's.
  * The sheet's notices, the tooltip a priced class carries and the chassis
  * selects are `tools/e2e/classes/class-sheet.spec.mjs`'s.
@@ -73,13 +70,16 @@ globalThis.foundry = {
 
 const { default: ClassSheet } = await import("../scripts/classes/class-sheet.mjs");
 const { default: ClassData } = await import("../scripts/classes/class-data.mjs");
+const { pricedWords } = await import("../scripts/classes/builder-panel.mjs");
+const { baseXpCost } = await import("../scripts/classes/builder-logic.mjs");
+const { racialDieSteps } = await import("../scripts/classes/builder-powers.mjs");
 const { bindClass, buildXp } = await import("../scripts/importer/importing.mjs");
 
 /* --- the template line under test ------------------------------------------------------------- */
 
 const hb = Handlebars.create();
 hb.registerHelper("localize", (key, options) => format(key, options?.hash));
-const xpLine = fs.readFileSync(path.join(ROOT, "templates", "classes", "class-sheet.hbs"), "utf8").split("\n").find((l) => l.includes('name="system.levels.{{index}}.xp"'));
+const xpLine = fs.readFileSync(path.join(ROOT, "templates", "classes", "class-progression.hbs"), "utf8").split("\n").find((l) => l.includes('name="system.levels.{{index}}.xp"'));
 assert.ok(xpLine, "the sheet has an experience cell per level");
 const renderXpCells = hb.compile(`{{#each levels}}${xpLine}\n{{/each}}`);
 const decode = (s) => s.replaceAll("&#x27;", "'").replaceAll("&#x3D;", "=").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
@@ -125,6 +125,7 @@ const recipeFor = (price) => ({
 });
 const read = bindClass(entry, { fields }, "def.class.sheetWarden", { recipe: recipeFor(null) });
 const priced = bindClass(entry, { fields }, "def.class.sheetWarden", { recipe: recipeFor(priceOf) });
+const plain = bindClass({ ...entry, build: undefined }, { fields }, "def.class.sheetWarden", { recipe: recipeFor(null) });
 const stub = bindClass(entry, null, "def.class.sheetWarden");
 
 /** A class document the sheet can open: the built system on the real data model's prototype, and the built flags. */
@@ -138,7 +139,6 @@ const open = async (doc) => {
   const context = await new ClassSheet({ document: doc })._prepareContext({});
   return { context, cells: renderXpCells(context) };
 };
-const withLevels = (fn) => (system) => ({ ...system, levels: system.levels.map(fn) });
 
 await test("a class whose experience is unread has its rows, its dice, its ladder and its choice awards, and no experience figure past the page's", () => {
   const { levels, ladders, awards } = read.system;
@@ -151,15 +151,25 @@ await test("a class whose experience is unread has its rows, its dice, its ladde
   assert.equal(ladders[0].key, "damageBonus");
   assert.deepEqual(ladders[0].values.map((r) => r.value), [2, 4, 6, 8]);
   assert.equal(awards.filter((a) => a.kind === "choice").length, 6);
-  assert.equal(read.flags?.["acks-extras"]?.xpBuild, undefined, "an unpriced class records no build");
+  assert.equal(read.system.builder.enabled, true, "a class says its build whether or not the world can price it");
+  assert.equal(plain.system.builder, undefined, "a class whose row states no build leaves the builder alone");
 });
 
-await test("a class priced from its build holds every figure and the record whose base is the figure at 2nd level", () => {
-  const { levels } = priced.system;
+/** The race the build names, with an invented cost on the rung the class stands on. */
+const RACE = { values: [{ value: 2, xpCost: RACE_COST }] };
+/** @typedef {import("../scripts/classes/builder-powers.mjs").Builder & {magic: object[]}} Built */
+const { builder: BUILT } = /** @type {{builder: Built}} */ (priced.system);
+const BASE = /** @type {number} */ (priceOf?.base);
+/** The words on the experience cells of a class whose 2nd level holds a figure. */
+const wordsAt = (/** @type {number} */ second, { builder = BUILT, race = RACE, tables = TABLES } = {}) => pricedWords(builder, race, tables, second);
+
+await test("a class priced from its build holds every figure, its build and its race, and the builder's own price is the figure at 2nd level", () => {
+  const { levels, race } = priced.system;
   assert.ok(levels.every((r) => r.xp != null), "every level is priced");
-  const build = priced.flags["acks-extras"].xpBuild;
-  assert.equal(levels.find((r) => r.level === 2).xp, build.base, "the sheet names the build only while 2nd level still holds its base");
-  assert.equal(build.raceCost, RACE_COST);
+  assert.equal(race, "def.race.catgirl");
+  assert.deepEqual([BUILT.hdValue, BUILT.fighting?.value, BUILT.thievery?.value, BUILT.race?.value], [0, 2, 0, 2]);
+  assert.deepEqual([BUILT.magic, BUILT.tradeoffs], [spec.build.magic, spec.build.tradeoffs]);
+  assert.equal(baseXpCost(BUILT, TABLES, RACE), levels.find((r) => r.level === 2).xp);
 });
 
 await test("a class with no fields holds no rows and no ladder", () => {
@@ -167,22 +177,28 @@ await test("a class with no fields holds no rows and no ladder", () => {
   assert.deepEqual(stub.system.ladders, []);
 });
 
-await test("a build with no magic says none in the tooltip", async () => {
-  const doc = document(priced);
-  doc.flags["acks-extras"].xpBuild.magic = "";
-  const { context } = await open(doc);
-  assert.ok(context.xpTip.includes(`magic ${localize("ACKS-CLASSES.sheet.xpBuildNoMagic")},`));
+await test("the words on the experience cells name the race's cost, and say none for a build with no magic", () => {
+  assert.ok(wordsAt(BASE).includes(`${RACE_COST} XP`));
+  const builder = { ...BUILT, magic: [] };
+  assert.ok(wordsAt(/** @type {number} */ (baseXpCost(builder, TABLES, RACE)), { builder }).includes(`magic ${localize("ACKS-CLASSES.sheet.xpBuildNoMagic")},`));
 });
 
-await test("a Judge's figure typed over the priced 2nd level takes the tooltip away, and one beyond it leaves it standing", async () => {
-  const { context: whole, cells: tipped } = await open(document(priced));
-  assert.equal(tipsOf(tipped).length, 9, "every experience cell carries the tooltip");
-  assert.ok(tipsOf(tipped).every((t) => t === whole.xpTip));
-  const typed = await open(document(priced, withLevels((r) => (r.level === 2 ? { ...r, xp: 4321 } : r))));
-  assert.equal(typed.context.xpTip, "");
-  assert.deepEqual(tipsOf(typed.cells), []);
-  const beyond = await open(document(priced, withLevels((r) => (r.level === 5 ? { ...r, xp: 4321 } : r))));
-  assert.notEqual(beyond.context.xpTip, "", "a figure typed beyond 2nd level leaves the price's own recorded base standing");
+await test("they stand on every experience cell, leave once 2nd level is typed over, and are blank where a part of the price is missing", async () => {
+  const xpTip = wordsAt(BASE);
+  assert.ok("progression" in ClassSheet.PARTS, "a page that waits for the builder's tables is a part of its own");
+  const { context } = await open(document(priced));
+  assert.deepEqual(tipsOf(renderXpCells({ ...context, xpTip })), Array.from({ length: 9 }, () => xpTip));
+  assert.deepEqual(tipsOf(renderXpCells({ ...context, xpTip: "" })), []);
+  assert.equal(wordsAt(4321), "");
+  assert.equal(wordsAt(BASE, { race: null }), "");
+  assert.equal(wordsAt(BASE, { tables: null }), "");
+  assert.equal(wordsAt(BASE, { tables: { ...TABLES, hd: [] } }), "");
+});
+
+await test("a rung moves the hit die beside the race's own steps, for a build that reaches it alone", () => {
+  const race = { hitDieSteps: -1, values: [{ value: 0 }, { value: 4, hitDieSteps: 2 }] };
+  const stepsAt = (value) => racialDieSteps({ race: { value } }, race);
+  assert.deepEqual([stepsAt(-1), stepsAt(3), stepsAt(4)], [0, -1, 1]);
 });
 
 /* --- the inventories of a class, a race and a magic type ---------------------------------------- */
@@ -281,6 +297,17 @@ await test("an award and a custom power may stand twice, and a printed name alre
   const row = views.classProfs?.rows.findIndex((r) => r.name === "Reed Sense");
   await drop("classProfs", dropped("a"), row);
   assert.deepEqual([at("inventory.classProfs"), at("unresolvedProfs")], [["uuid:Item.a"], []]);
+});
+
+await test("a library's own ability stands on a class without a second name, a racial trait beside its text", async () => {
+  const cookbook = { flags: { "acks-extras": { cookbook: { id: "def.power.reed" } } } };
+  const { at, drop, sockets } = await inventorySheet({ inventory: { ...EMPTY }, awards: [], racialTraits: [{ name: "Reed Sense", ref: "", html: "<p>Own.</p>" }] });
+  await drop("awards", dropped("a", cookbook));
+  await drop("racialTraits", dropped("a", cookbook), 0);
+  await drop("racialTraits", dropped("b"));
+  assert.deepEqual([at("awards.0.ref"), at("awards.0.name")], ["def.power.reed", ""]);
+  assert.deepEqual(at("racialTraits"), [{ name: "", ref: "def.power.reed", html: "<p>Own.</p>" }, { name: "Ability b", ref: "uuid:Item.b", html: "" }]);
+  assert.deepEqual(["awards", "racialTraits", "classProfs", "powers"].map((key) => Boolean(sockets[key]?.make)), [true, true, true, false]);
 });
 
 await test("a spell list stands by level then name, and a cross takes the row it is drawn on", async () => {

@@ -4,9 +4,9 @@
  * the spell's own effect rows and its target, range, duration and save. A row names a piece and carries the
  * numbers its words print, so no figure stands here. Foundry-free.
  */
-import { BUILD_PARTS } from "./spell-cost.mjs";
+import { BUILD_PARTS, countedRows } from "./spell-cost.mjs";
 import { splitList } from "./spell-logic.mjs";
-import { BUILD_ORIGIN } from "../lib/magic-vocab.mjs";
+import { BUILD_ORIGIN, PRINTED_ORIGIN } from "../lib/magic-vocab.mjs";
 import { spellLevelCap, spellTypeCap } from "../lib/vocab.mjs";
 
 /** @typedef {import("./spell-cost.mjs").BuildPart} BuildPart */
@@ -595,12 +595,16 @@ export function variantsOf({ piece = "", numbers = "", kind = "" }) {
 }
 
 /**
- * The rows of one part that work on an effect: those that name it, and those that name none of the effects.
+ * The rows that work on an effect: those that name it, and those that name none. One that names it wins over one for all: of two times, ranges or saves the first holds, of two targets or changes the last.
  * @param {BuildRow[]} rows
  * @param {ReadonlySet<string>} effects
  * @param {string} key
  */
-export const workingOn = (rows, effects, key) => rows.filter(({ to }) => to === key || !effects.has(to));
+export const workingOn = (rows, effects, key) => {
+  const [own, shared] = [rows.filter(({ to }) => to === key), rows.filter(({ to }) => to !== key && !effects.has(to))];
+  const last = (/** @type {BuildRow} */ { part }) => part === "target" || part === "effect";
+  return [...own.filter((row) => !last(row)), ...shared, ...own.filter(last)];
+};
 
 /** Stands in for a part the build has no row of. */
 export const NO_ROW = Object.freeze({ key: "", part: "", label: "", figure: null, times: false, to: "", piece: "", numbers: "", kind: "" });
@@ -960,7 +964,7 @@ function rowsMade({ row, works, effect }) {
 }
 
 /**
- * The rows of an effect for the willing: where a row lets in the unwilling, the caster says at the cast which the targets are, and only the unwilling save.
+ * The rows of an effect for the willing: where a row or the save lets in the unwilling, the caster says at the cast which the targets are, and only the unwilling save.
  * @param {MadeEffect & {effect: EffectRow}} made
  * @returns {EffectRow[]}
  */
@@ -969,9 +973,17 @@ function rowsCarried({ row, works, effect }) {
   const key = keyOf(row);
   const all = [effect, ...(pieceOf(row)?.beside?.(numbersOf(row.numbers), splitList(row.kind)) ?? []).map((more, i) => ({ ...more, appliesTo, saveEffect, key: `${key}And${i + 1}` }))];
   const helped = works.reduce((left, work) => (row.piece === "betters" ? pieceOf(work)?.narrows?.(left, numbersOf(work.numbers), splitList(work.kind)) : null) ?? left, all);
-  if (appliesTo !== "target" || admits(works)) return helped;
+  const admitted = admits(works);
+  // With no save allowed the willing and the unwilling fare alike.
+  if (appliesTo !== "target" || (admitted && saveEffect !== "negates")) return helped;
+  // A change comes whole to the unwilling; of a moving they take the moving alone.
+  const forced = admitted ? helped : [effect];
+  const taken = new Set(forced.map((of) => of.key));
   // One choice stands for every effect of the spell.
-  return [{ ...effect, pick: "will", pickOption: "unwilling" }, ...helped.map((of) => ({ ...of, appliesTo: "recipient", saveEffect: "none", key: of === effect ? `${key}Or` : of.key, pick: "will", pickOption: "willing" }))];
+  return [
+    ...forced.map((of) => ({ ...of, pick: "will", pickOption: "unwilling" })),
+    ...helped.map((of) => ({ ...of, appliesTo: "recipient", saveEffect: "none", key: taken.has(of.key) ? `${String(of.key)}Or` : of.key, pick: "will", pickOption: "willing" })),
+  ];
 }
 
 /** The size a transmogrification reaches unless its build says more (JJ p. 360). */
@@ -1088,7 +1100,8 @@ const rowsHeld = ({ row, works }) => (holdsOwn(row) ? (row.effects ?? []) : []).
  * @param {import("./spell-cost.mjs").SpellBuild} build
  * @returns {ComposedSpell}
  */
-export function composeSpell({ school, rows }) {
+export function composeSpell({ school, rows: all }) {
+  const rows = countedRows(all);
   const effects = rows.filter((row) => row.part === "effect" && !row.times);
   const keys = new Set(effects.map(({ key }) => key));
   const works = effects.map(({ key }) => workingOn(rows.filter((row) => row.part !== "effect" || row.times), keys, key));
@@ -1296,36 +1309,87 @@ export const piecesOf = (/** @type {string} */ part) => (Object.hasOwn(BUILD_PAR
 export const WRITTEN = Object.freeze(/** @type {const} */ (["effects", "target", "duration", "range", "save", "castingTime"]));
 
 /** @typedef {(typeof WRITTEN)[number]} Written */
-/** @typedef {Record<string, unknown> & {type?: string | null, elements?: string[], effects?: EffectRow[], target?: object, save?: {category?: string}}} SpellFlag */
+/** @typedef {Record<string, unknown> & {type?: string | null, elements?: string[], retired?: string[], effects?: EffectRow[], target?: object, save?: {category?: string}}} SpellFlag */
+
+/** The marks of a row a build wrote, by a press or as the book prints it. */
+const BUILT = Object.freeze([BUILD_ORIGIN, PRINTED_ORIGIN]);
 
 /**
- * The spell's rows that no press of its build wrote, or that a hand has edited since.
+ * The spell's rows that no build wrote, or that a hand has edited since.
  * @param {SpellFlag} spell
  * @returns {EffectRow[]}
  */
-export const ownRows = (spell) => (spell.effects ?? []).filter((row) => row["origin"] !== BUILD_ORIGIN);
+export const ownRows = (spell) => (spell.effects ?? []).filter((row) => !BUILT.includes(String(row["origin"])));
+
+/**
+ * The rows a build writes beside those kept. A row of the book's own build has the key a repair knows it by.
+ * @param {SpellFlag} spell
+ * @param {ComposedSpell} composed
+ * @param {EffectRow[]} kept
+ * @param {string} origin
+ */
+function writtenOver({ effects = [] }, composed, kept, origin) {
+  const [held, known] = [kept, effects].map((rows) => new Set(rows.map(({ key }) => key)));
+  const keyed = (/** @type {EffectRow} */ { key }) => {
+    const bare = String(key).slice(1);
+    return origin === PRINTED_ORIGIN || known?.has(bare) ? bare : key;
+  };
+  return composed.effects.map((row) => ({ ...row, key: keyed(row), origin })).filter(({ key }) => !held?.has(key));
+}
+
+/**
+ * The spell's retired keys once `rows` stand: what the book's build gave and these no longer hold is not to come back with a repair.
+ * @param {SpellFlag} spell
+ * @param {EffectRow[]} rows
+ * @returns {{retired?: string[]}}
+ */
+function goneFrom({ effects = [], retired = [] }, rows) {
+  const gone = effects.filter(({ key, origin }) => origin === PRINTED_ORIGIN && rows.every((row) => row["key"] !== key)).map(({ key }) => String(key));
+  return gone.length > 0 ? { retired: [...new Set([...retired, ...gone])] } : {};
+}
+
+/** Rows written while the spell's save is left alone: one that stood already keeps what a save did to it. */
+function savedAsBefore(/** @type {SpellFlag} */ { effects = [] }, /** @type {EffectRow[]} */ rows, /** @type {ReadonlyArray<Written>} */ parts) {
+  if (parts.includes("save")) return rows;
+  const before = new Map(effects.map((row) => [row["key"], row["saveEffect"]]));
+  return rows.map((row) => (before.has(row["key"]) ? { ...row, saveEffect: before.get(row["key"]) } : row));
+}
+
+/** Rows in the order the spell had them, with new ones last. */
+function inPlace(/** @type {SpellFlag} */ { effects = [] }, /** @type {EffectRow[]} */ rows) {
+  const place = new Map(effects.map(({ key }, i) => [key, i]));
+  return rows.toSorted((a, b) => (place.get(a["key"]) ?? effects.length) - (place.get(b["key"]) ?? effects.length));
+}
+
+/** Whether a build's save is the spell's: a reversed effect keeps the save its page prints, which a build that asks for none does not speak of. */
+const speaks = (/** @type {{effect?: string}} */ save, /** @type {EffectRow[]} */ kept) => save.effect !== "none" || kept.every(({ reversed }) => reversed !== true);
+
+/** A spell's save with the build's over it, its category kept where the build names none. */
+function savedWith(/** @type {SpellFlag} */ { save }, /** @type {NonNullable<ComposedSpell["save"]>} */ built, /** @type {boolean} */ own) {
+  return { ...save, ...(own ? { modifier: flat(null) } : {}), ...built, category: built.category === "" ? (save?.category ?? "") : built.category };
+}
 
 /**
  * What a composed build changes on a spell. A row edited by hand stands in place of the one the build would write,
  * and the spell's other rows are kept unless `clear` takes them off; a part the build does not say is left alone.
  * @param {SpellFlag} spell
  * @param {ComposedSpell} composed
- * @param {{parts: ReadonlyArray<Written>, clear?: boolean, school?: string}} said
+ * @param {{parts: ReadonlyArray<Written>, clear?: boolean, school?: string, origin?: string, ownSave?: boolean}} said `origin` marks who wrote the rows; `ownSave`: no page printed the spell a penalty to its save, so one stands only while the build has it
  * @returns {{change: SpellFlag, wrote: EffectRow[], kept: EffectRow[]}}
  */
-export function applyBuild(spell, composed, { parts, clear = false, school = "" }) {
+export function applyBuild(spell, composed, { parts, clear = false, school = "", origin = BUILD_ORIGIN, ownSave = false }) {
   const kept = clear ? [] : ownRows(spell);
-  const held = new Set(kept.map((row) => row["key"]));
-  const wrote = parts.includes("effects") ? composed.effects.filter((row) => !held.has(row["key"])).map((row) => ({ ...row, origin: BUILD_ORIGIN })) : [];
+  const wrote = parts.includes("effects") ? savedAsBefore(spell, writtenOver(spell, composed, kept, origin), parts) : [];
   /** @type {SpellFlag} */
   const change = school ? { type: school } : {};
   if (parts.includes("effects")) {
-    change.effects = [...kept, ...wrote];
+    change.effects = inPlace(spell, [...kept, ...wrote]);
+    Object.assign(change, goneFrom(spell, change.effects));
     change.elements = [...new Set([...(spell.elements ?? []), ...composed.elements])];
   }
   if (parts.includes("target") && composed.target) change.target = { ...spell.target, ...composed.target };
   for (const part of /** @type {const} */ (["duration", "range", "castingTime"])) if (parts.includes(part) && composed[part]) change[part] = composed[part];
-  if (parts.includes("save") && composed.save) change.save = { ...spell.save, ...composed.save, category: composed.save.category === "" ? (spell.save?.category ?? "") : composed.save.category };
+  if (parts.includes("save") && composed.save && speaks(composed.save, kept)) change.save = savedWith(spell, composed.save, ownSave);
   return { change, wrote, kept };
 }
 

@@ -18,7 +18,6 @@ import { noticeWord } from "../lang-mock.mjs";
 import { readFileSync } from "node:fs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import {
-  initCookbook,
   loadCookbook,
   importSpells,
   importEquipment,
@@ -26,28 +25,15 @@ import {
   importedItemFor,
   forgetImportedIndex,
 } from "../../scripts/importer/importing.mjs";
-import { gameOver, itemClass, itemShelf, MockFolder, noticesTo } from "./world-mock.mjs";
+import { importUtils, openCookbook, serving } from "./cookbook-mock.mjs";
+import { endWorld, itemWorld } from "./world-mock.mjs";
 import { holds as ok, passed as pass } from "../suite.mjs";
 
 /* --- the world -------------------------------------------------------------------------- */
 
-const { shelf, packs } = itemShelf();
-
-const notices = [];
-globalThis.ui = noticesTo(notices);
-globalThis.game = gameOver(packs, (/** @type {string} */ k, /** @type {Record<string, unknown>} */ d) => noticeWord(k, d, (key, data) => `${key}|${JSON.stringify(data)}`));
-const MockItem = itemClass(packs);
-globalThis.Folder = MockFolder;
-globalThis.Item = MockItem;
-globalThis.foundry = {
-  utils: {
-    fetchJsonWithTimeout: async (url) => fetched(url),
-    getDocumentClass: () => MockItem,
-    escapeHTML: (x) => x,
-    deepClone: (x) => structuredClone(x),
-    mergeObject: (a, b) => ({ ...structuredClone(a), ...structuredClone(b) }),
-  },
-};
+const { shelf, notices, Item } = itemWorld({
+  format: (/** @type {string} */ k, /** @type {Record<string, unknown>} */ d) => noticeWord(k, d, (key, data) => `${key}|${JSON.stringify(data)}`),
+});
 
 /* --- the books -------------------------------------------------------------------------- */
 
@@ -56,7 +42,7 @@ const SCHEMA = "acks-cookbook/2";
 const entry = (kind, book, extra = {}) => ({ kind, name: `${kind} of ${book}`, cite: `${book.toUpperCase()} 1`, pages: [1], book, fields: {}, ...extra });
 const CONTENT = {
   // Spell entries sit in books the spell transform lists (`transforms/spell-records.mjs`); the loop imports no other.
-  spells: { schema: SCHEMA, entries: { "def.spell.alpha": entry("kind.spell", "rr"), "def.spell.beta": entry("kind.spell", "bta") } },
+  spells: { schema: SCHEMA, entries: { "def.spell.alpha": entry("kind.spell", "rr", { fields: { effects: { specs: [{ key: "a", type: "note" }] } } }), "def.spell.beta": entry("kind.spell", "bta") } },
   proficiencies: {
     schema: SCHEMA,
     entries: {
@@ -67,21 +53,12 @@ const CONTENT = {
   // The equipment entry sits in a book the equipment transform lists (`transforms/equipment-records.mjs`); the loop imports no other.
   equipment: { schema: SCHEMA, entries: { "def.equip.epsilon": entry("kind.equipment", "ax1", { meta: { group: "gear" } }) } },
 };
-function fetched(url) {
-  const name = String(url).split("/").pop().replace(/\.json$/, "");
-  if (name === "registers") return {};
-  if (name === "index") return { books: [], content: Object.keys(CONTENT) };
-  if (CONTENT[name]) return structuredClone(CONTENT[name]);
-  throw new Error(`404 ${url}`);
-}
-
-const sessions = new Map();
-initCookbook({ sessionDocs: sessions });
-ok("the invented cookbooks load", await loadCookbook());
+globalThis.foundry = { utils: importUtils(serving(CONTENT), Item) };
+const sessions = await openCookbook("the invented cookbooks load");
 
 const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook")?.id === cbId) ?? null;
 const lastNotice = () => notices.at(-1)?.[1] ?? "";
-const CLOSED = /passed over — this world holds no text of their book and its PDF is not on this seat/;
+const CLOSED = "passed over — this world holds no text of their book and its PDF is not on this seat";
 
 /* --- spells: one book open, one closed --------------------------------------------------- */
 {
@@ -89,14 +66,25 @@ const CLOSED = /passed over — this world holds no text of their book and its P
   const made = await importSpells();
   ok("the open book's spell is imported", made.length === 1 && onShelf("def.spell.alpha"), `${made.length}`);
   ok("the closed book's spell is not", !onShelf("def.spell.beta"));
-  ok("the notice counts the one passed over as its book held nowhere", /1 passed over — this world holds no text of their book/.test(lastNotice()), lastNotice());
+  ok("the notice counts the one passed over as its book held nowhere", lastNotice().includes("1 passed over — this world holds no text of their book"), lastNotice());
   ok("the shelf holds one document", shelf.docs.size === 1, `${shelf.docs.size}`);
 
   sessions.set("bta", { doc: {} });
   const again = await importSpells();
   ok("opening the book imports what was passed over", again.length === 1 && onShelf("def.spell.beta"));
-  ok("and the notice no longer counts a closed book", !CLOSED.test(lastNotice()), lastNotice());
+  ok("and the notice no longer counts a closed book", !lastNotice().includes(CLOSED), lastNotice());
   sessions.delete("bta");
+
+  // Nothing reads a page here, so the spell came in without the row its entry gives.
+  const alpha = onShelf("def.spell.alpha").flags[MODULE_ID].spell;
+  const counts = async (/** @type {object} */ held) => {
+    Object.assign(alpha, { effects: [], retired: [] }, held);
+    await importSpells();
+    return lastNotice().includes("1 hold no effects yet");
+  };
+  ok("a held spell with none of its entry's effects is counted", await counts({}));
+  ok("one that holds them is not", !(await counts({ effects: [{ key: "a", type: "note" }] })));
+  ok("nor one whose effects a Judge took off", !(await counts({ retired: ["a"] })));
 }
 
 /* --- abilities: the bulk run --------------------------------------------------------------- */
@@ -105,7 +93,7 @@ const CLOSED = /passed over — this world holds no text of their book and its P
   const result = await cookbookImportAbilities();
   ok("the open book's ability is imported and the closed book's counted", result.made === 1 && result.closed === 1, JSON.stringify(result));
   ok("no document stands for the closed book's ability", onShelf("def.prof.gamma") && !onShelf("def.prof.delta"));
-  ok("the abilities notice says one was passed over", CLOSED.test(lastNotice()), lastNotice());
+  ok("the abilities notice says one was passed over", lastNotice().includes(CLOSED), lastNotice());
 
   sessions.delete("rr");
   const none = await cookbookImportAbilities();
@@ -168,8 +156,8 @@ const CLOSED = /passed over — this world holds no text of their book and its P
     (await importSpellsNamed(["Invented Quill or Invented Nonesuch"], held)) === 1 && Boolean(onShelf("def.spell.quill")) && before() === afterTwain + 1);
 
   // One spell whose write throws leaves the rest of the call standing.
-  const create = MockItem.create;
-  MockItem.create = async (data, opts) => {
+  const create = Item.create;
+  Item.create = async (data, opts) => {
     if (data.name === "Invented Fizzle") throw new Error("the write was refused");
     return create(data, opts);
   };
@@ -177,7 +165,7 @@ const CLOSED = /passed over — this world holds no text of their book and its P
   ok("a spell whose write throws is skipped without throwing", mixed === 0 && !onShelf("def.spell.fizzle"));
   sessions.set("ax5", { doc: {} });
   const open = await importSpellsNamed(["Invented Fizzle", "Invented Murk"], held);
-  MockItem.create = create;
+  Item.create = create;
   ok("the throwing spell does not stop the next one", open === 1 && Boolean(onShelf("def.spell.murk")) && !onShelf("def.spell.fizzle"), `${open}`);
 
   ok("nothing was announced to the user", notices.length === noticed, notices.slice(noticed).map((n) => n[1]).join(" | "));
@@ -190,9 +178,5 @@ const CLOSED = /passed over — this world holds no text of their book and its P
   ok("the age effect is written before the gear brings the loadout's", /await writeAgeFirst\(target[\s\S]*await landGear\(target/u.test(readFileSync(new URL("../../scripts/character-sheet/pdf/apply.mjs", import.meta.url), "utf8")));
 }
 
-delete globalThis.foundry;
-delete globalThis.Folder;
-delete globalThis.Item;
-delete globalThis.ui;
-delete globalThis.game;
+endWorld();
 console.log(`test-bookless-import: ${pass} checks passed.`);

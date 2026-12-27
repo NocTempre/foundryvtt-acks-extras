@@ -1,1 +1,0 @@
-- **Colors with different meanings stand further apart**, for color-blind eyes too, in every window and chat card. In dark, harm words are a clearer red and success a little brighter; in light, gold words are a little darker. The weather chips on the party sheet (Actors sidebar tab → the party) show their colors in full.

@@ -18,13 +18,15 @@ import { gpText } from "../lib/figure-text.mjs";
 import { GROUP_HOOKS } from "../lib/group.mjs";
 import { worldGroups } from "../lib/group-logic.mjs";
 import { oneAtATime } from "../lib/item-model.mjs";
+import { keyedLanes } from "../lib/lanes.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { ruleSets } from "../lib/rules/rule-set.mjs";
 import * as services from "../lib/services.mjs";
+import { executeAsGM, registerHandler, senderOwns } from "../lib/sockets.mjs";
 import { optTable } from "../lib/tables.mjs";
-import { docOf, isPrimaryGM, locOr, makeLoc } from "../lib/util.mjs";
+import { isPrimaryGM, locOr, makeLoc, wholeDoc } from "../lib/util.mjs";
 import { dateLabel, onWorldTimeAdvanced } from "../lib/world-time.mjs";
 
 /** @typedef {import("./month.mjs").DomainActor} DomainActor */
@@ -33,6 +35,7 @@ import { dateLabel, onWorldTimeAdvanced } from "../lib/world-time.mjs";
 /** @typedef {import("../henchmen/engine/army.mjs").Group} Group */
 /** @typedef {import("../henchmen/engine/army.mjs").Source} Source */
 /** @typedef {import("../lib/roll-card.mjs").RollCardRow} RollCardRow */
+/** @typedef {{source: "vassal" | "follower" | "mercenary", type: string, troops: number, veteran: boolean, fanatic: boolean, from: string}} Mustered */
 
 export const LEVY_PREFIX = `${LANG_PREFIX}.levy`;
 const loc = makeLoc(LEVY_PREFIX);
@@ -47,7 +50,7 @@ const WARRIOR = "lightInfantry";
 
 const table = (/** @type {string} */ id, doc = "domain") => /** @type {import("./levies-logic.mjs").PrintedRows | null} */ (optTable(doc, id));
 export const troopName = (/** @type {string} */ type) => /** @type {string} */ (locOr(`ACKS-HENCHMEN.troop.${type}`, type));
-const rulerOf = (/** @type {DomainActor} */ domain) => /** @type {Actor.Stored | null} */ (docOf(domain.system.rulerUuid));
+const rulerOf = (/** @type {DomainActor} */ domain) => /** @type {Actor.Stored | null} */ (wholeDoc(domain.system.rulerUuid));
 
 /**
  * What the domain's mood moves its people's morale and loyalty by, once and for good (RR 350, 432).
@@ -175,7 +178,7 @@ async function companyFor(/** @type {DomainActor} */ domain, /** @type {Levy} */
 /** Those called back from home leave the body that stayed there. */
 async function comeBack(/** @type {Levy} */ { groupUuid, stackKey, troops }) {
   const service = army();
-  const group = /** @type {Group | null} */ (docOf(groupUuid));
+  const group = /** @type {Group | null} */ (wholeDoc(groupUuid));
   const here = group?.system.stackOf(stackKey)?.size.current ?? 0;
   if (!service || !group || here === 0) return;
   const key = troops >= here ? stackKey : await service.split(group, stackKey, troops);
@@ -183,6 +186,9 @@ async function comeBack(/** @type {Levy} */ { groupUuid, stackKey, troops }) {
   await service.setService(group, key, { home: false });
   await service.fold(group);
 }
+
+/** The parts of one domain join one after another, so the first has made the company the next looks for. */
+const arrivals = keyedLanes();
 
 /** New troops stand in their company, a clanhold's veterans apart. */
 async function stand(/** @type {DomainActor} */ domain, /** @type {Levy} */ levy) {
@@ -210,7 +216,7 @@ async function stand(/** @type {DomainActor} */ domain, /** @type {Levy} */ levy
 /** Mercenaries found wait on the market of the realm's largest town for an offer; answers whether there is one. */
 async function market(/** @type {DomainActor} */ domain, /** @type {Levy} */ { type, troops }) {
   const places = /** @type {{uuid: string}[]} */ (/** @type {unknown} */ (domain.system.holdings)).flatMap(({ uuid }) => {
-    const place = /** @type {(Actor.Stored & {system: {market?: {urbanFamilies?: number | null} | null}}) | null} */ (uuid ? docOf(uuid) : null);
+    const place = /** @type {(Actor.Stored & {system: {market?: {urbanFamilies?: number | null} | null}}) | null} */ (uuid ? wholeDoc(uuid) : null);
     return place?.system.market ? [place] : [];
   });
   const [town] = places.toSorted((a, b) => (b.system.market?.urbanFamilies ?? 0) - (a.system.market?.urbanFamilies ?? 0));
@@ -225,7 +231,7 @@ async function market(/** @type {DomainActor} */ domain, /** @type {Levy} */ { t
  * @param {{ids?: string[]}} [named] rows a hand brings in early
  * @returns {Promise<void>}
  */
-async function bringIn(domain, { ids } = {}) {
+async function bringInHere(domain, { ids } = {}) {
   const isDue = (/** @type {Levy} */ { id, dueAt }) => ids?.includes(id) ?? (dueAt !== null && dueAt <= game.time.worldTime);
   if (!plainLevies(domain).some(isDue)) return;
   await army()?.ready();
@@ -251,6 +257,14 @@ async function bringIn(domain, { ids } = {}) {
   await card(domain, { title: loc("arrived"), rows, total: loc("troops"), lines: ["RR 427-434"] });
 }
 
+/** A company is an actor, so a seat that may not create one has the Judge's client stand the troops up; with none connected nothing is written. */
+const onJudgesSeat = async (/** @type {DomainActor} */ domain, /** @type {{ids?: string[], muster?: Mustered}} */ ask) => {
+  await executeAsGM("domainTroops", { domainUuid: domain.uuid, ...ask });
+};
+
+/** @type {typeof bringInHere} `bringInHere` in the domain's turn, on a seat that can make the company. */
+const bringIn = (domain, named = {}) => (game.user.can("ACTOR_CREATE") ? arrivals(domain.uuid, () => bringInHere(domain, named)) : onJudgesSeat(domain, named));
+
 export const joinLevies = /** @type {typeof bringIn} */ (/** @type {unknown} */ (levySet.command(bringIn)));
 
 /* ------------------------- those who stand already ------------------------- */
@@ -258,13 +272,18 @@ export const joinLevies = /** @type {typeof bringIn} */ (/** @type {unknown} */ 
 /**
  * Stand troops nobody levied or hired in a company of their own: a vassal's, or those a name attracted (RR 433).
  * @param {DomainActor} domain
- * @param {{source: "vassal" | "follower" | "mercenary", type: string, troops: number, veteran: boolean, fanatic: boolean, from: string}} said
+ * @param {Mustered} said
  * @returns {Promise<void>}
  */
-export async function musterTroops(domain, { source, type, troops, veteran, fanatic, from }) {
+export async function musterTroops(domain, said) {
+  const { source, type, troops, veteran, fanatic, from } = said;
   const service = army();
   if (!service || troops <= 0) {
     notifyGuidance("warn", loc("none"));
+    return;
+  }
+  if (!game.user.can("ACTOR_CREATE")) {
+    await onJudgesSeat(domain, { muster: said });
     return;
   }
   await service.ready();
@@ -278,6 +297,33 @@ export async function musterTroops(domain, { source, type, troops, veteran, fana
   await card(domain, { title: loc("mustered"), rows: [{ name: group.name, detail: troopName(type), total: String(troops), outcome: loc("joined") }], total: loc("troops"), lines: ["RR 433"] });
 }
 
+/** Those who may send troops by hand, as a relayed press is held to. */
+const SENDERS = /** @type {const} */ (["vassal", "follower", "mercenary"]);
+
+/** The longest name of a sender a relayed press may leave on a company. */
+const SENDER_LENGTH = 80;
+
+/** @type {(said: unknown) => string} A relayed word, empty where it is no text. */
+const textIn = (said) => (typeof said === "string" ? said : "");
+
+/** A relayed muster as plain values, null where it names no sender or no known troop type. */
+function plainMuster(/** @type {{[key in keyof Mustered]?: unknown} | undefined} */ said) {
+  const source = SENDERS.find((each) => each === said?.source);
+  const type = textIn(said?.type);
+  if (!source || !army()?.types().includes(type)) return null;
+  return { source, type, troops: Math.trunc(Number(said?.troops) || 0), veteran: said?.veteran === true, fanatic: said?.fanatic === true, from: textIn(said?.from).slice(0, SENDER_LENGTH) };
+}
+
+// The Judge's side of a player's press: the sender must own the domain, whose owners own the company.
+registerHandler("domainTroops", async (/** @type {{domainUuid?: string, ids?: unknown, muster?: {[key in keyof Mustered]?: unknown}, requestUserId?: string | null}} */ { domainUuid = "", ids, muster, requestUserId = null }) => {
+  const domain = /** @type {DomainActor | null} */ (wholeDoc(domainUuid));
+  if (!domain || allDomains().every(({ uuid }) => uuid !== domainUuid) || !senderOwns(requestUserId, /** @type {never} */ (domain))) return;
+  if (Array.isArray(ids)) await joinLevies(domain, { ids: ids.map(String) });
+  await army()?.ready();
+  const said = plainMuster(muster);
+  if (said) await musterTroops(domain, said);
+});
+
 /** Send the domain's militia home: they keep what they learned and what they carry, and are paid nothing there (RR 432). */
 export const sendHome = (/** @type {Group} */ group, /** @type {string} */ stackKey) => army()?.setService(group, stackKey, { home: true });
 
@@ -290,7 +336,7 @@ export const release = async (/** @type {Group} */ group, /** @type {string} */ 
  * @param {number} fallen
  */
 export async function countLost({ domain: uuid = "", source = "" }, fallen) {
-  const domain = /** @type {DomainActor | null} */ (docOf(uuid));
+  const domain = /** @type {DomainActor | null} */ (wholeDoc(uuid));
   if (!domain || (source !== "conscript" && source !== "militia" && source !== "clanhold")) return;
   await inTurn(domain, () => domain.update(/** @type {never} */ ({ [`system.levyDead.${source}`]: domain.system.levyDead[source] + fallen })));
 }

@@ -114,9 +114,11 @@
   </section>
 
   {{!-- ------------------------- Draws ------------------------- --}}
+  {{#if tabs.draws}}
   <section class="tab location-tab {{tabs.draws.cssClass}}" data-group="primary" data-tab="draws">
-    {{#if pool}}{{> "modules/acks-extras/templates/location/pool.hbs"}}{{/if}}
+    {{> "modules/acks-extras/templates/location/pool.hbs"}}
   </section>
+  {{/if}}
 
   {{!-- ------------------------- Who is here ------------------------- --}}
   <section class="tab location-tab {{tabs.people.cssClass}}" data-group="primary" data-tab="people">
@@ -166,10 +168,14 @@
     {{/if}}
   </section>
 
-  {{!-- ------------------------- Carousing ------------------------- --}}
+  {{!-- ------------------------- Carousing and Lodging ------------------------- --}}
   <section class="tab location-tab {{tabs.carousing.cssClass}}" data-group="primary" data-tab="carousing">
-    {{#if carousing}}{{> "modules/acks-extras/templates/location/carousing.hbs"}}{{/if}}
+    {{#if carousing}}{{> "modules/acks-extras/templates/location/carousing.hbs" carousing}}{{/if}}
   </section>
+  <section class="tab location-tab {{tabs.lodging.cssClass}}" data-group="primary" data-tab="lodging">
+    {{#if lodging}}{{> "modules/acks-extras/templates/location/carousing.hbs" lodging}}{{/if}}
+  </section>
+  {{> "modules/acks-extras/templates/location/fire-pages.hbs" fire pane="location-tab"}}
 
   {{!-- ------------------------- The games and the fighting school ------------------------- --}}
   <section class="tab location-tab {{tabs.games.cssClass}}" data-group="primary" data-tab="games">
@@ -395,8 +401,8 @@
       </thead>
       <tbody>
         {{#each mercenaryRows}}
-        <tr data-candidate-id="{{id}}" class="status-{{status}}">
-          <td>{{name}}{{#if networkTip}} <i class="fas fa-link acks-extras-gi--linked-rings" data-tooltip-text="{{networkTip}}"></i>{{/if}}</td>
+        <tr data-candidate-id="{{id}}" class="status-{{status}}{{#if isHighlighted}} search-hit{{/if}}">
+          <td>{{#if isHighlighted}}<i class="fas fa-star" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.searchHit'}}"></i> {{/if}}{{name}}{{#if networkTip}} <i class="fas fa-link acks-extras-gi--linked-rings" data-tooltip-text="{{networkTip}}"></i>{{/if}}</td>
           <td>{{quantity}}</td>
           <td{{#if wageGp}} data-tooltip="ACKS-LOCATION.tip.wage"{{/if}}>{{#if wageGp}}{{wageGp}} {{localize "ACKS-LIB.unit.gp"}}/{{wageUnit}}{{/if}}</td>
           <td>{{statusLabel}}</td>
@@ -471,6 +477,20 @@
     {{> "modules/acks-extras/templates/markets/trade-tab.hbs"}}
   </section>
 
+  <section class="tab location-tab {{tabs.orders.cssClass}}" data-group="primary" data-tab="orders">
+    {{> "modules/acks-extras/templates/markets/orders-tab.hbs"}}
+  </section>
+  <section class="tab location-tab {{tabs.sales.cssClass}}" data-group="primary" data-tab="sales">
+    {{> "modules/acks-extras/templates/markets/sales-tab.hbs"}}
+  </section>
+
+  {{#if tabs.spells}}
+  <section class="tab location-tab {{tabs.spells.cssClass}}" data-group="primary" data-tab="spells">
+    <div class="acks-extras-markets-toolbar">{{> "modules/acks-extras/templates/markets/trade-picker.hbs"}}</div>
+    {{> "modules/acks-extras/templates/markets/spell-desk.hbs"}}
+  </section>
+  {{/if}}
+
   {{!-- ------------------------- Ventures (markets feature) ------------------------- --}}
   <section class="tab location-tab {{tabs.ventures.cssClass}}" data-group="primary" data-tab="ventures">
     {{> "modules/acks-extras/templates/markets/ventures-tab.hbs"}}
@@ -520,8 +540,13 @@
   {{#if tabs.buildings}}
   {{!-- ------------------------- Buildings (formation feature) ------------------------- --}}
   <section class="tab location-tab {{tabs.buildings.cssClass}}" data-group="primary" data-tab="buildings">
-    {{> "modules/acks-extras/templates/formation/town-block.hbs"}}
     {{> "modules/acks-extras/templates/formation/buildings-tab.hbs"}}
+  </section>
+  {{/if}}
+
+  {{#if tabs.town}}
+  <section class="tab location-tab {{tabs.town.cssClass}}" data-group="primary" data-tab="town">
+    {{> "modules/acks-extras/templates/formation/town-block.hbs"}}
   </section>
   {{/if}}
 
@@ -581,7 +606,7 @@
         <p class="acks-location-empty">{{localize "ACKS-LOCATION.storage.emptyHere"}}</p>
       {{/if}}
     {{else}}
-      <p class="acks-location-empty">{{localize "ACKS-LOCATION.storage.storageOff"}}</p>
+      <p class="acks-location-empty">{{localize (ifThen groups.length "ACKS-LOCATION.storage.storageShut" "ACKS-LOCATION.storage.storageOff")}}</p>
       {{#if editable}}
       <button type="button" class="acks-location-btn" data-action="holdGoods"
               data-tooltip="{{localize 'ACKS-LOCATION.storage.holdGoodsHint'}}">

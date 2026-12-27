@@ -7,13 +7,16 @@
  */
 import { HOOKS, TURNING_SOURCES } from "./constants.mjs";
 import { concealed, isJudge, mayCurate } from "./standing.mjs";
+import { dawnAfter } from "../lib/world-time.mjs";
+import { nightsOf, subjectKey } from "./night-logic.mjs";
 import { rowsFor } from "./standing-logic.mjs";
 
 /** @typedef {{scope: string, uuid: string, name?: string}} Subject */
 /** @typedef {{subject: Subject, value: number, reason: string, time: number, source: string, hidden: boolean}} StandingRow */
 /** @typedef {{subject?: Subject, value?: number | string, reason?: string, time?: number, source?: string, hidden?: boolean}} StatedRow */
-/** @typedef {{value: number, text: string}} Deed */
-/** @typedef {{uuid: string, name: string, system: {standing: StandingRow[], deeds: Deed[]}, toObject: () => {system: {standing: StandingRow[], deeds: Deed[]}}, update: (changes: object) => Promise<unknown>}} Ledger a faction, as its ledger's writers use it */
+/** @typedef {import("./night-logic.mjs").Night} Night */
+/** @typedef {{value: number, text: string, act?: string, offer?: string}} Deed `act` is the choice after a fire that records it (`location/fire/choices.mjs`), and `offer` when the Tracker page offers it (`apps/tracker-tab.mjs`) */
+/** @typedef {{uuid: string, name: string, system: {standing: StandingRow[], deeds: Deed[], nights: Night[], trackerLabel?: string}, toObject: () => {system: {standing: StandingRow[], deeds: Deed[], nights: Night[], trackerLabel: string, trackerCite: string}}, update: (changes: object) => Promise<unknown>}} Ledger a faction, as its ledger's writers use it */
 
 /**
  * A row as it is stored, from one a caller states. The subject's name is read
@@ -98,24 +101,57 @@ export async function removeStanding(faction, index) {
   return found ? write(faction, found.rows.toSpliced(index, 1), { removed: found.row }) : false;
 }
 
+/** @type {(faction: Ledger, asked: {subjects: object, who: string}) => Night[]} The nights a side's carouser joins (`nightsOf`), by the world's clock. */
+export const tonightFor = (faction, asked) => nightsOf(faction.toObject().system.nights, { ...asked, now: game.time.worldTime, dawnAfter });
+
+/**
+ * The nights once somebody more has rolled: the ones they join, and a new one for each subject that had none.
+ * @param {Night[]} nights
+ * @param {{held: Night[], turned: StandingRow[], who: string, own: Subject[]}} roll
+ * @returns {Night[]}
+ */
+function nightsAfter(nights, { held, turned, who, own }) {
+  const now = game.time.worldTime;
+  const joined = new Map(held.map((night) => [subjectKey(night.subject), { ...night, who: [...night.who, who] }]));
+  for (const { subject, value } of [...turned, ...own.map((one) => ({ subject: one, value: 0 }))]) {
+    const key = subjectKey(subject);
+    if (!joined.has(key)) joined.set(key, { subject, at: now, moved: value, who: [who] });
+  }
+  return [...nights.filter(({ subject, at }) => at <= now && now < dawnAfter(at) && !joined.has(subjectKey(subject))), ...joined.values()];
+}
+
+/**
+ * Write a hidden deed a roll called for, and keep it from the rolls still to come that night.
+ * @param {Ledger} faction
+ * @param {StatedRow & {subject: Subject, value: number}} row
+ */
+export async function addTonight(faction, row) {
+  const { nights } = faction.toObject().system;
+  if (await addStanding(faction, row)) await faction.update({ "system.nights": nights.map((night) => (subjectKey(night.subject) === subjectKey(row.subject) ? { ...night, moved: night.moved + row.value } : night)) });
+}
+
 /**
  * Turn a side's deeds over: for each subject they name, one more hidden row
  * that makes its sum the negative, so a row about one character stays theirs.
+ * With `who`, a subject already turned over in the same night is left.
  * @param {Ledger} faction
- * @param {{subjects: object, reason: string}} side the side's subject set
+ * @param {{subjects: object, reason: string, who?: string, own?: Subject[]}} side the side's subject set; `own` are the subjects whose rows the night may still add
  * @returns {Promise<number>} what the deeds came to before, 0 where nothing was written
  */
-export async function turnStanding(faction, { subjects, reason }) {
+export async function turnStanding(faction, { subjects, reason, who = "", own = [] }) {
   if (!mayCurate(faction)) return 0;
-  const rows = faction.toObject().system.standing;
+  const { standing: rows, nights } = faction.toObject().system;
+  const held = who ? tonightFor(faction, { subjects, who }) : [];
+  const done = new Set(held.map(({ subject }) => subjectKey(subject)));
   /** @type {unknown} */
   const named = rowsFor(rows, subjects);
-  const deeds = /** @type {StandingRow[]} */ (named).filter((row) => TURNING_SOURCES.includes(row.source));
-  const sides = Map.groupBy(deeds, ({ subject }) => `${subject.scope} ${subject.uuid}`);
+  const deeds = /** @type {StandingRow[]} */ (named).filter((row) => TURNING_SOURCES.includes(row.source) && !done.has(subjectKey(row.subject)));
+  const sides = Map.groupBy(deeds, ({ subject }) => subjectKey(subject));
   const turned = [...sides.values()].flatMap((side) => {
     const sum = side.reduce((total, row) => total + row.value, 0);
     return side[0] && sum ? [stored({ subject: side[0].subject, value: -(sum + sum), reason, source: "turned", hidden: true })] : [];
   });
+  if (who) await faction.update({ "system.nights": nightsAfter(nights, { held, turned, who, own }) });
   const [row] = turned;
   if (!row) return 0;
   await write(faction, [...rows, ...turned], { row });

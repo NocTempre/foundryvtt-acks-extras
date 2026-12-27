@@ -11,25 +11,19 @@
  * Usage: node tools/test-item-run-consume.mjs
  */
 import assert from "node:assert/strict";
-import { Semaphore } from "./semaphore-mock.mjs";
+import { bodyIn, cardKeeper, itemRunWorld, usersOf } from "./item-run-mock.mjs";
 import { judgeEdit } from "./judge-edit-mock.mjs";
 import { passed, testAsync as t } from "./suite.mjs";
 
 const hooked = {};
 const uuids = {};
-globalThis.Hooks = { once() {}, on(name, fn) { (hooked[name] ??= []).push(fn); }, off() {}, callAll() {} };
-class ForcedDeletion {}
-let rid = 0;
-globalThis.foundry = { utils: { randomID: () => `rid${++rid}`, Semaphore }, data: { operators: { ForcedDeletion } } };
-class Users extends Array {
-  get(id) { return this.find((u) => u.id === id); }
-}
+itemRunWorld({ on: (name, fn) => (hooked[name] ??= []).push(fn) });
 const gm = { id: "gm", isGM: true };
 const emitted = [];
 const notes = [];
 const gameStub = {
   i18n: { format: (key) => key, localize: (key) => key },
-  users: Users.from([{ id: "owner" }, { id: "other" }, gm]),
+  users: usersOf([{ id: "owner" }, { id: "other" }, gm]),
   user: gm, time: { worldTime: 0 }, scenes: [], actors: { get: (id) => Object.values(uuids).find((d) => d.documentName === "Actor" && d.id === id) ?? null, * [Symbol.iterator]() {} }, combat: null,
 };
 /** The active GM as a Player's seat sees it: a query records what it was sent and answers nothing. */
@@ -55,7 +49,6 @@ class RollStub {
   async toMessage() { order.push(["roll", this.formula]); }
 }
 globalThis.Roll = RollStub;
-globalThis.ChatMessage = { getSpeaker: () => ({}) };
 
 const run = await import("../scripts/lib/item-run.mjs");
 const { executeAsGM } = await import("../scripts/lib/sockets.mjs");
@@ -67,22 +60,18 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 globalThis.fromUuidSync = (uuid) => uuids[uuid] ?? null;
 const SWIG_FLAG = "flags.acks-extras.itemRun.activation";
 
-/** An actor and its one token. `types` are its creature kinds as the module reads them. */
-function bodyOf(id, { owner = "owner", types = [], hp = 10 } = {}) {
-  const actor = {
-    documentName: "Actor", id, uuid: `A.${id}`, name: `Body ${id}`, type: "monster", img: "", items: [], effects: [], created: [],
-    system: { hp: { value: hp, max: 20 }, saves: { paralysis: { value: 12 } } },
-    getFlag: (scope, key) => (key === "extras" ? { types } : undefined),
-    testUserPermission: (user) => user?.id === owner || user?.isGM === true,
+/**
+ * An actor and its one token. `types` are its creature kinds as the module reads them.
+ * @param {string} id
+ * @param {{types?: string[]} & Record<string, unknown>} [given]
+ */
+function bodyOf(id, { types = [], ...own } = {}) {
+  const created = [];
+  const { actor, token } = bodyIn(uuids, id, {
+    created, ...own, getFlag: (scope, key) => (key === "extras" ? { types } : undefined),
     async applyDamage(amount, multiplier) { actor.system.hp.value = Math.min(actor.system.hp.value - Math.ceil(amount * multiplier), actor.system.hp.max); },
-    async update() {},
-    async createEmbeddedDocuments(kind, records) { actor.created.push(...records); return records.map((_, i) => ({ id: `E${i}` })); },
-    async deleteEmbeddedDocuments() {},
-    getActiveTokens: () => [token],
-  };
-  const token = { id, uuid: `T.${id}`, name: `Tok ${id}`, actor, parent: null, flags: { "acks-extras": {} }, testUserPermission: (user) => actor.testUserPermission(user) };
-  uuids[actor.uuid] = actor;
-  uuids[token.uuid] = token;
+    async createEmbeddedDocuments(kind, records) { created.push(...records); return records.map((_, i) => ({ id: `E${i}` })); },
+  });
   return { actor, token };
 }
 
@@ -113,26 +102,12 @@ const flagsFor = ({ left = null, bearerUuid = "", uses = null, drink = {} } = {}
 
 /** The presenter stand-in: stores a posted card the way the documented shape says, and remembers what it was handed. */
 const presented = [];
-const messages = new Map();
+const { keep, messages, posted } = cardKeeper({ newCard, applyPatch, safeKey });
 globalThis.game.messages = { get: (id) => messages.get(id) };
 let seq = 0;
-const posted = [];
 run.setUsePresenter(async (result) => {
   presented.push(result);
-  if (result.kind === "consume") return;
-  const stored = {
-    ...newCard({ itemUuid: result.itemUuid, rowKey: result.rowKey, activationId: result.activationId, kind: result.kind, bearer: { uuid: result.actorUuid, name: result.actorName }, cardId: "c" }),
-    title: result.itemName, ...result.facts, saveName: result.saveName, saveMod: result.saveMod, actorUuid: result.actorUuid,
-    subjects: Object.fromEntries(result.subjects.map((s) => [safeKey(s.key), { uuid: s.key, name: s.name, state: "in", latest: "" }])), entries: {},
-  };
-  const id = `M${++seq}`;
-  const message = {
-    id, flags: { "acks-extras": { itemRunCard: stored } },
-    getFlag(scope, key) { return this.flags[scope][key]; },
-    async update(data) { this.flags["acks-extras"].itemRunCard = applyPatch(this.flags["acks-extras"].itemRunCard, Object.fromEntries(Object.entries(data).map(([path, value]) => [path.replace("flags.acks-extras.itemRunCard.", ""), value]))); },
-  };
-  messages.set(id, message);
-  posted.push(id);
+  if (result.kind !== "consume") keep(result);
 });
 const cardAt = (id) => messages.get(id).flags["acks-extras"].itemRunCard;
 const reset = () => {

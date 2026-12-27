@@ -1,4 +1,4 @@
-/* global game, Hooks, ui, console, foundry, CONFIG */
+/* global game, Hooks, ui, console, foundry */
 /**
  * A book's Adventure's import, steered: an import adds what this world is
  * missing and writes to nothing it holds. Core's own import runs; this only
@@ -9,12 +9,14 @@
  * `importing/adventure-maps.mjs` (`ensureBookAdventure`).
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { sceneThumb } from "../battlemap/scene-thumb.mjs";
 import { mirrorCreatedLinks } from "../location/scene-link.mjs";
-import { LIBRARY_TYPES, byCookbookId, cookbookId, libraryCold, loadLibrary } from "../lib/library.mjs";
+import { LIBRARY_TYPES, byCookbookId, cookbookId, libraryActors, libraryCold, loadLibrary } from "../lib/library.mjs";
 import {
-  ADVENTURE_TYPE, ADVENTURE_KINDS, BOOK_ADVENTURE_KIND, fillPlan, includedKeys, applyFill, refsOf,
+  ADVENTURE_TYPE, ADVENTURE_KINDS, BOOK_ADVENTURE_KIND, fillPlan, includedKeys, applyFill, refsOf, currentActors,
 } from "./adventure-binding.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
+import { wrapDocumentMethod } from "../lib/document-wrap.mjs";
 
 /** The cookbook kind an Adventure carries, or "". */
 const kindOf = (adventure) => String(adventure?.flags?.[MODULE_ID]?.cookbook?.kind ?? "");
@@ -24,13 +26,20 @@ export const isCookbookAdventure = (adventure) => ADVENTURE_KINDS.includes(kindO
 
 /**
  * A directory card with no picture reads as a scene that failed. Core draws
- * one at creation only when a canvas is up, so it is asked for here and
- * allowed to fail: the picture is already uploaded either way.
+ * one at creation only when a canvas is up, so it is drawn here (`sceneThumb`)
+ * and allowed to fail: the picture is already uploaded either way.
  */
 export async function ensureSceneThumb(scene) {
   if (!scene || scene.thumb) return;
-  const thumb = await scene.createThumbnail().catch(() => null);
-  if (thumb?.thumb) await scene.update({ thumb: thumb.thumb });
+  const map = /** @type {import("../battlemap/scene-thumb.mjs").SceneLike} */ (scene);
+  /** @type {string | null} */
+  let thumb = null;
+  try {
+    thumb = await sceneThumb(map);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | no preview drawn for ${scene.name}`, error);
+  }
+  if (thumb) await scene.update({ thumb });
 }
 
 /** Each import's fill report, keyed by the options object core hands to both hooks. */
@@ -81,6 +90,13 @@ function worldLookups() {
   };
 }
 
+/** The library's own document of an actor an Adventure carries: the one it was copied from, else the one of its cookbook id. */
+function shelfLookup() {
+  /** @typedef {{uuid: string, pack?: string|null, _stats?: {modifiedTime?: number|null}, toObject: () => object}} Shelved */
+  const shelved = new Map(/** @type {Shelved[]} */ (/** @type {unknown} */ (libraryActors())).filter((doc) => doc.pack).map((doc) => [doc.uuid, doc]));
+  return (/** @type {import("./adventure-binding.mjs").CarriedActor} */ actor) => shelved.get(actor._stats?.compendiumSource ?? "") ?? shelved.get(String(byCookbookId("Actor", cookbookId(actor), { original: true })?.uuid)) ?? null;
+}
+
 /**
  * The fill against this world, applied to core's lists in place. Synchronous
  * by necessity: core does not await the hook, so a promise here would leave
@@ -88,10 +104,13 @@ function worldLookups() {
  */
 function fillImport(adventure, toCreate, toUpdate, fill = null) {
   const src = adventure.toObject();
+  /** @type {Record<string, object[]>} */
   const content = {};
   for (const [field, cls] of Object.entries(foundry.utils.getDocumentClass(ADVENTURE_TYPE).contentFields)) {
     if (src[field]?.length) content[cls.documentName] = src[field];
   }
+  const written = Number(src.flags?.[MODULE_ID]?.cookbook?.writtenAt);
+  if (content.Actor && written) content.Actor = currentActors(/** @type {import("./adventure-binding.mjs").CarriedActor[]} */ (content.Actor), written, shelfLookup());
   const book = kindOf(adventure) === BOOK_ADVENTURE_KIND;
   // `struck` is the Set of Scene ids a Judge deleted since the fill was asked; an empty roots list stays a narrowed fill.
   const roots = book && Array.isArray(fill?.roots) ? fill.roots.filter((k) => !fill.struck?.has(k.slice("Scene.".length))) : null;
@@ -122,6 +141,17 @@ function settleRun(options, outcome) {
 
 /** What a run reports of an import that created nothing. */
 const NOTHING = Object.freeze({ added: 0, held: 0, shelved: 0, skipped: 0, scenes: [] });
+
+/**
+ * `Adventure#_getSheetClass`, wrapped: a cookbook Adventure's window is core's own ApplicationV2 importer, unless its own
+ * sheet was picked by hand. Core makes that window for every import, shown or not, and its default is the deprecated one.
+ * @this {Adventure}
+ * @param {() => unknown} wrapped
+ */
+function currentWindow(wrapped) {
+  if (!isCookbookAdventure(this) || this.getFlag("core", "sheetClass")) return wrapped();
+  return foundry.applications.sheets.AdventureImporterV2 ?? wrapped();
+}
 
 /**
  * One import of a book's Adventure, narrowed (`fill`: `roots`, `followHeld`;
@@ -248,26 +278,11 @@ async function warmBeforePrepare(wrapped, ...args) {
   return wrapped(...args);
 }
 
-/** Wrap `prepareImport` on the configured Adventure class, through libWrapper where it is active. */
-function wrapPrepareImport() {
-  const proto = CONFIG.Adventure?.documentClass?.prototype;
-  if (typeof proto?.prepareImport !== "function") {
-    console.warn(`${MODULE_ID} | no Adventure#prepareImport to wrap; a book Adventure's import refuses while the library is cold.`);
-    return;
-  }
-  if (globalThis.libWrapper?.register) {
-    globalThis.libWrapper.register(MODULE_ID, "CONFIG.Adventure.documentClass.prototype.prepareImport", warmBeforePrepare, "WRAPPER");
-    return;
-  }
-  const original = proto.prepareImport;
-  proto.prepareImport = function (...args) {
-    return warmBeforePrepare.call(this, (...a) => original.apply(this, a), ...args);
-  };
-}
-
-/** Register both import hooks and the wait before them; called once, at `init`. */
+/** Register both import hooks, the wait before them and the window; called once, at `init`. */
 export function registerBookAdventureHooks() {
   Hooks.on("preImportAdventure", steerImport);
   Hooks.on("importAdventure", afterImport);
-  wrapPrepareImport();
+  // Without this one, a book Adventure's import refuses while the library is cold.
+  wrapDocumentMethod("Adventure", "prepareImport", warmBeforePrepare);
+  wrapDocumentMethod("Adventure", "_getSheetClass", currentWindow, "MIXED");
 }

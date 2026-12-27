@@ -75,12 +75,12 @@ export function engages(bearer, subject, conditionsOf = heldBy) {
 
 /**
  * The bodies standing on a scene that the viewing user may know of: no place
- * or party marker, nobody down, and a hidden token on a Judge's seat alone.
+ * or party marker, no token without an actor, nobody down, and a hidden token on a Judge's seat alone.
  * @param {Scene.Implementation} scene
  * @returns {Token[]}
  */
 export const standingOn = (scene) =>
-  /** @type {Token[]} */ (/** @type {unknown} */ ([...scene.tokens])).filter((token) => (game.user.isGM || !token.hidden) && !isMarkerActor(token.actor) && !bodyDown(/** @type {Parameters<typeof bodyDown>[0]} */ (token)));
+  /** @type {Token[]} */ (/** @type {unknown} */ ([...scene.tokens])).filter((token) => token.actor && (game.user.isGM || !token.hidden) && !isMarkerActor(token.actor) && !bodyDown(/** @type {Parameters<typeof bodyDown>[0]} */ (token)));
 
 /**
  * The name of a token as core shows it to a viewer, or null where core shows

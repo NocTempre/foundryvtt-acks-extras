@@ -858,7 +858,7 @@ const SHARED_TABLE_EXTRACTIONS = {
         baseX: 72,
         step: 36,
         columns: [
-          { key: "name", xMin: 60, xMax: 320 },
+          { key: "name", xMin: 60, xMax: 320, aside: "aside" },
           { key: "counterpart", xMin: 320, xMax: 590 },
         ],
       },

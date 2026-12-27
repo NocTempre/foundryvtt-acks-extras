@@ -11,8 +11,8 @@ import { test, expect, live, play } from "../fixtures.mjs";
 live(import.meta.url);
 
 const {
-  FRIENDLY, OBSERVER, blocked, board, faces, field, fillSocket, importDoors, indexRows, label, olderDoor, openSheet, opens, party, person, picture, posts, put,
-  rollOnce, select, settingsMenus, shut, sidebarTab, stored, tab, tagOf, throughBoard, told, worked,
+  FRIENDLY, OBSERVER, blocked, board, faces, field, fillSocket, importDoors, indexRows, label, olderDoor, openSheet, opens, party, person, picture, posts, put, refusedWrite,
+  rollOnce, select, settingsMenus, shut, sidebarTab, stored, tab, tagOf, throughBoard, told, wholeOf,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: door types and the door window" } };
 
@@ -80,12 +80,12 @@ test("as many may help as the door's type says, for one leaf and for two, and th
       const type = await doorType(ledger, `Moss ${name} ${tag}`, system);
       await fillSocket(socketOf(win), type.uuid);
       await win.locator('input[name="double"]').setChecked(double);
-      for (const box of await win.locator('input[name^="helpers."]:checked').all()) await box.uncheck();
+      for (const box of await helpers.all()) await box.setChecked(false);
       for (const box of (await helpers.all()).slice(0, most)) await box.check();
       await expect(win.locator('input[name^="helpers."]:checked')).toHaveCount(most);
       await expect(win.locator('input[name^="helpers."]:disabled')).toHaveCount(4 - most);
       if (most === 0) await expect(win.getByText(D("helpersNone"))).toBeVisible();
-      for (const box of await win.locator('input[name^="helpers."]:checked').all()) await box.uncheck();
+      for (const box of await helpers.all()) await box.setChecked(false);
     });
   }
 });
@@ -135,7 +135,8 @@ test("a door type's sheet edits every field and its picture, which then fills th
   await shut(sheet);
   const { win } = await atDoor(judge, ledger, [`Reed viewer ${tag}`]);
   await fillSocket(socketOf(win), type.uuid);
-  await expect(win.locator(`img[src$="${PICTURE}"]:visible`)).toBeVisible();
+  await expect(socketOf(win)).toContainText(type.name);
+  await expect(win.getByRole("img", { name: type.name }).and(win.locator(`img[src$="${PICTURE}"]`))).toBeVisible();
   await picture(info, "door-window-picture", win);
 });
 
@@ -167,20 +168,27 @@ test("a player chooses to bash, batter or pick at a typed door for the member it
 });
 
 test("the imports file each door type once, and a second import and a repair keep a hand's edits and picture @corpus", NEW, async ({ judge }) => {
-  const rows = async () => (await indexRows(judge, DOOR)).filter(({ pack }) => pack === null).map(({ uuid, name }) => ({ uuid, name }));
+  const stamp = "flags.acks-extras.cookbook.id";
+  // Imports file into the library's compendium, or into the Items directory where the world keeps them there.
+  const rows = async () => (await indexRows(judge, DOOR, [stamp])).filter(({ at }) => at[stamp]).map(({ uuid, name, at }) => ({ uuid, name, id: String(at[stamp]) }));
   const before = await rows();
-  const [first] = before;
+  // The import pressed below makes the doors a book describes itself; the rows of the door table (`door.<n>`) come with the tables.
+  const first = before.find(({ id }) => !/^door\.\d+$/u.test(id));
   if (!first) {
-    blocked("needs import: the Judges Journal's and Revised Rulebook's tables (door types)");
+    blocked("needs import: an adventure that describes its own doors (AX2 or AX6)");
     return;
   }
   expect(new Set(before.map(({ name }) => name)).size, "no door type is filed twice").toBe(before.length);
-  const [img, chance] = [await worked(judge, first.uuid, "img"), await worked(judge, first.uuid, "system.openChance")];
+  /** @type {unknown} */
+  const whole = JSON.parse(await wholeOf(judge, first.uuid));
+  const { img, system } = /** @type {{ img: string, system: { openChance?: number | null } }} */ (whole);
   try {
-    await put(judge, first.uuid, { "img": PICTURE, "system.openChance": 37 });
-    const imports = await opens((await settingsMenus(judge)).locator('button[data-key="acks-extras.importManager"]').first());
-    const doors = imports.getByText(label("ACKS-IMPORTER.ui.reimportKindDoors")).first();
-    await expect(doors).toBeVisible();
+    expect(await refusedWrite(judge, first.uuid, { "img": PICTURE, "system.openChance": 37 })).toBe("");
+    const imports = await opens((await settingsMenus(judge)).filter({ hasText: label("ACKS-IMPORTER.manager.menuLabel") }));
+    await tab(imports, "tools");
+    const picker = await opens(imports.locator('[data-action="entries"]'));
+    await expect(picker.getByText(`${label("ACKS-IMPORTER.ui.reimportKindDoors")} (`)).toHaveCount(1);
+    await shut(picker);
     await shut(imports);
     await importDoors(judge);
     expect(new Set((await rows()).map(({ uuid }) => uuid))).toEqual(new Set(before.map(({ uuid }) => uuid)));
@@ -188,6 +196,6 @@ test("the imports file each door type once, and a second import and a repair kee
     await stored(judge, first.uuid, "img").toBe(PICTURE);
     await stored(judge, first.uuid, "system.openChance").toBe(37);
   } finally {
-    await put(judge, first.uuid, { img, "system.openChance": chance });
+    await refusedWrite(judge, first.uuid, { img, "system.openChance": system.openChance ?? null });
   }
 });

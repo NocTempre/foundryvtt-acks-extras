@@ -34,6 +34,10 @@
   --acks-extras-rail-right: calc(34px * var(--acks-extras-k));
   --acks-extras-rail-editor: calc(28px * var(--acks-extras-k));
   --acks-extras-art: calc(118px * var(--acks-extras-k));
+  --acks-extras-rail-width: 210px;
+
+  /* The room the picture and its rails take above the groups. */
+  --acks-extras-item-head: calc(var(--acks-extras-art) + var(--acks-extras-cell) + var(--acks-sp-4) * 3);
 
   /* Per-cell fill (the capacity cell writes its own percentage inline) and
      the aura ring's colour (set by the school class on the art). */
@@ -70,14 +74,11 @@
   overflow: auto;
 }
 
-/* A Judge's view of a disguised item: the striped border is the only sign. */
+/* A Judge's view of a disguised item: the striped border is the only sign, so it is drawn in the
+   border alone, since Foundry default's paper lets through what lies under it. */
 .acks-extras-item-sheet__scroll.is-striped {
   border: calc(6px * var(--acks-extras-k)) solid transparent;
-  background: repeating-linear-gradient(45deg, var(--acks-burgundy-deep) 0 calc(7px * var(--acks-extras-k)), var(--acks-extras-badge-fill) calc(7px * var(--acks-extras-k)) calc(14px * var(--acks-extras-k))) border-box;
-}
-
-.acks-extras-item-sheet__scroll.is-striped > * {
-  background: var(--acks-paper);
+  border-image: repeating-linear-gradient(45deg, var(--acks-burgundy-deep) 0 calc(7px * var(--acks-extras-k)), var(--acks-extras-badge-fill) calc(7px * var(--acks-extras-k)) calc(14px * var(--acks-extras-k))) 6;
 }
 
 /* --- Worth ---------------------------------------------------------------- */
@@ -438,7 +439,8 @@
 
 /* --- Simple mode ---------------------------------------------------------- */
 
-.acks-extras-item-sheet__simple-record {
+.acks-extras-item-sheet__simple-record,
+.acks-extras-item-sheet__simple-groups:not(:empty) {
   padding: 0 var(--acks-sp-5) var(--acks-sp-5);
 }
 
@@ -446,6 +448,54 @@
   display: flex;
   justify-content: flex-end;
   padding: 0 var(--acks-sp-5) var(--acks-sp-4);
+}
+
+/* --- The column down the side --------------------------------------------- */
+
+/* The picture and its rails head the column of groups, so the page has the window's whole height. */
+.acks-extras-tabhost > .acks-extras-item-sheet__art-row {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  place-content: start center;
+  gap: var(--acks-sp-4) var(--acks-sp-1);
+  width: calc(var(--acks-extras-rail-width) * var(--acks-extras-k));
+  padding: var(--acks-sp-4) 0;
+}
+
+.acks-extras-tabhost > .acks-extras-item-sheet__art-row > .acks-extras-item-sheet__rail {
+  margin: 0;
+}
+
+.acks-extras-tabhost > .acks-extras-item-sheet__art-row > .acks-extras-item-sheet__prose {
+  flex: 0 0 100%;
+  justify-content: center;
+  padding: 0;
+}
+
+.acks-extras-tabhost > .acks-extras-item-sheet__art-row .acks-extras-item-sheet__rail--editor {
+  grid-template-rows: var(--acks-extras-cell);
+  margin: 0;
+  direction: ltr;
+}
+
+.acks-extras-item-sheet .acks-extras-tabrail {
+  padding-block-start: var(--acks-extras-item-head);
+}
+
+.acks-extras-item-sheet .acks-extras-tabrail__head {
+  display: none;
+}
+
+.acks-extras-item-sheet__scroll.acks-extras-tabhost {
+  max-height: none;
+}
+
+.acks-extras-item-sheet__scroll.acks-extras-tabhost > .acks-extras-tabhost__strip {
+  margin-inline: var(--acks-sp-5);
 }
 
 /* --- Tabs and panels ------------------------------------------------------ */
@@ -475,6 +525,26 @@
 
 .acks-extras-item-sheet__panel.active {
   display: block;
+}
+
+.acks-extras-item-sheet__scroll.acks-extras-tabhost > .acks-extras-item-sheet__panel {
+  padding: var(--acks-sp-4) var(--acks-sp-5);
+}
+
+/* A page of prose is as high as the window lets it be, and its text alone scrolls. */
+.acks-extras-item-sheet__panel[data-tab="about"].active {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.acks-extras-item-sheet__panel[data-tab="about"] > .acks-extras-item-sheet__prose-body {
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.acks-extras-item-sheet__panel[data-tab="about"] :is(.acks-extras-item-sheet__editor, .acks-extras-item-sheet__description) {
+  min-height: 0;
+  overflow: auto;
 }
 
 .acks-extras-item-sheet__group {
@@ -633,8 +703,8 @@
 
 /* Fields: a label over a write-on line. */
 .acks-extras-item-sheet__fields {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--acks-sp-3) var(--acks-sp-5);
   padding-block: var(--acks-sp-3);
 }
@@ -685,6 +755,10 @@
   width: 14ch;
 }
 
+.acks-extras-item-sheet__fields > .acks-extras-item-sheet__field.is-whole {
+  grid-column: 1 / -1;
+}
+
 .acks-extras-item-sheet__field.is-grow {
   flex: 1;
   min-width: 0;
@@ -695,12 +769,22 @@
   min-width: 0;
 }
 
+.acks-extras-item-sheet .acks-extras-item-sheet__fields .acks-extras-item-sheet__field .acks-input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+}
+
 .acks-extras-item-sheet .acks-check {
   font-size: var(--acks-fs-label);
 }
 
 .acks-extras-item-sheet__empty--tight {
   padding: var(--acks-sp-5) var(--acks-sp-4);
+}
+
+.acks-extras-item-sheet__empty--tight:not(:only-child, .acks-extras-item-sheet__group > *) {
+  display: none;
 }
 
 /* --- Named item pips ------------------------------------------------------ */
@@ -900,7 +984,7 @@
 }
 
 .acks-extras-item-sheet__prop-label {
-  flex: 0 0 40%;
+  flex: 0 0 26%;
   font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));

@@ -6,7 +6,7 @@
  * throw, and the card that shows both.
  */
 import { GROUP_LANG_PREFIX } from "./constants.mjs";
-import { isCreatureStack, lineReading } from "./group-encounter-logic.mjs";
+import { isCreatureStack, lairChanceOf, lineReading } from "./group-encounter-logic.mjs";
 import { itemCite } from "./library.mjs";
 import { renderRollCard } from "./roll-card.mjs";
 import { traceLine } from "./roll-dialog.mjs";
@@ -17,7 +17,7 @@ import { makeLoc } from "./util.mjs";
 /** @typedef {import("./group-encounter-logic.mjs").RollState} RollState */
 /** @typedef {{formula: string, source: string}} CountDice the dice, "" for none, and the words for where they were read */
 /** @typedef {{die: Roll, total: number}} CountRoll */
-/** @typedef {{name: string, count: number, source?: string, roll?: CountRoll | null}} CountLine */
+/** @typedef {{name: string, count: number, source?: string, roll?: CountRoll | null, lairText?: string}} CountLine `lairText`: whether it is in its lair, and what says so */
 
 const THROWN_PREFIX = `${GROUP_LANG_PREFIX}.thrown`;
 const ROLL_PREFIX = `${GROUP_LANG_PREFIX}.roll`;
@@ -55,11 +55,24 @@ export async function rollCount(formula) {
 }
 
 /**
- * The card of one or more counts: each creature with where its dice were read, the throw and the number.
+ * Throw a percentile die against a creature's lair chance. Null where it states none.
+ * @param {object | null | undefined} source
+ * @param {(formula: string) => Promise<Roll.Evaluated<Roll>>} [roll]
+ * @returns {Promise<{chance: number, die: Roll.Evaluated<Roll>, inLair: boolean} | null>}
+ */
+export async function throwLair(source, roll = (formula) => new Roll(formula).evaluate()) {
+  const chance = lairChanceOf(source ?? undefined);
+  if (chance === null) return null;
+  const die = await roll("1d100");
+  return { chance, die, inLair: die.total <= chance };
+}
+
+/**
+ * The card of one or more counts: each creature with where its dice were read, the throw, the number and what is known of its lair.
  * @param {{title: string, subtitle?: string, lines: CountLine[], footnote?: string, buttons?: import("./roll-card.mjs").RollCardAction[]}} card
  * @returns {string}
  */
 export function countCard({ title, subtitle = "", lines, footnote = "", buttons = [] }) {
-  const rows = lines.map(({ name, count, source = "", roll = null }) => ({ name, total: count, detail: source, trace: roll ? traceLine(roll.die) : "" }));
+  const rows = lines.map(({ name, count, source = "", roll = null, lairText = "" }) => ({ name, total: count, detail: source, trace: roll ? traceLine(roll.die) : "", note: lairText }));
   return renderRollCard({ title, subtitle, sections: [{ rows }], footnote, buttons, labels: { name: loc("creatureHead"), total: loc("countHead") } });
 }

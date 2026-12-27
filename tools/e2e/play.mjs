@@ -31,6 +31,7 @@ import { shot } from "./shot.mjs";
  * @property {(win: Locator) => Promise<void>} shut
  * @property {(page: Page, text: string) => Promise<Locator>} card
  * @property {(page: Page, text: string) => Locator} dialog
+ * @property {(text: string) => string | RegExp} pagedText
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  * @property {(page: Page, id: string) => Promise<void>} viewScene
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
@@ -50,18 +51,20 @@ import { shot } from "./shot.mjs";
  * @property {(page: Page, uuid: string, data: object) => Promise<string>} refusedWrite
  * @property {(page: Page, tokenId: string, name: string) => Promise<number>} glyphParts
  * @property {(win: Locator) => Promise<void>} drawnOut
+ * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
+ * @property {(win: Locator, across: number) => Promise<void>} dragTitle
  */
 
 export const {
-  blocked, tagOf, playerIds, label, openSheet, tab, opens, shut, card, dialog, sidebarTab, viewScene, stored, storedSetting, putSetting, coreLabel, indexRows, actorRows,
-  tokenPoint, fillSocket, pickFrom, settingsMenus, editing, advanceDay, rejoin, select, refusedWrite, glyphParts, drawnOut,
+  blocked, tagOf, playerIds, label, openSheet, tab, opens, shut, card, dialog, pagedText, sidebarTab, viewScene, stored, storedSetting, putSetting, coreLabel, indexRows, actorRows,
+  tokenPoint, fillSocket, pickFrom, settingsMenus, editing, advanceDay, rejoin, select, refusedWrite, glyphParts, drawnOut, wholeOf, dragTitle,
 } = /** @type {Helpers} */ (/** @type {unknown} */ ({ ...clients, ...helpers, blocked: blocks }));
 
 /** Foundry's ownership levels, token dispositions and the two ways a token faces here. */
 export const [NONE, OBSERVER, OWNER] = [0, 2, 3];
 export const [HOSTILE, FRIENDLY] = [-1, 1];
 export const [LEFT, RIGHT] = [90, 270];
-/** @typedef {{ update: (data: object, options?: object) => Promise<unknown>, move: (to: object, options: object) => Promise<unknown>, toggleStatusEffect: (id: string, how: { active: boolean }) => Promise<unknown>, statuses: Set<string>, setTarget: (on: boolean, how: { releaseOthers: boolean }) => void }} Doc */
+/** @typedef {{ update: (data: object, options?: object) => Promise<unknown>, delete: () => Promise<unknown>, move: (to: object, options: object) => Promise<unknown>, toggleStatusEffect: (id: string, how: { active: boolean }) => Promise<unknown>, statuses: Set<string>, setTarget: (on: boolean, how: { releaseOthers: boolean }) => void }} Doc */
 /** @typedef {{ fromUuidSync: (uuid: string) => Doc, canvas: { ready: boolean, loading: boolean, scene?: { id: string }, tokens: { get: (id: string) => Doc | undefined } }, game: { scenes: { get: (id: string) => { view: () => Promise<unknown> } | undefined }, time: { advance: (by: number) => Promise<number> }, user: { targets: { size: number } } }, CONFIG: { Dice: { randomUniform: () => number } }, __acksUniform?: () => number, foundry: { utils: { getProperty: (of: object, at: string) => unknown } } }} World */
 
 /** @type {(page: Page, list: [number, number][]) => Promise<void>} The next dice this seat rolls show these faces, `[face, sides]` in the order they are thrown; every die after them shows its highest. The test's end puts the dice back. */
@@ -76,6 +79,11 @@ export const faces = (page, list) => page.evaluate((next) => {
 export const put = (page, uuid, change) => page.evaluate(async ([ref, data]) => {
   await /** @type {World} */ (/** @type {unknown} */ (globalThis)).fromUuidSync(ref).update(data);
 }, /** @type {[string, object]} */ ([uuid, change]));
+
+/** @type {(page: Page, uuid: string) => Promise<void>} Delete a document of the walk's own from this seat. */
+export const erase = (page, uuid) => page.evaluate(async (ref) => {
+  await /** @type {World} */ (/** @type {unknown} */ (globalThis)).fromUuidSync(ref).delete();
+}, uuid);
 
 /** @type {(page: Page, uuid: string, at: string) => Promise<unknown>} A figure of a document as this seat works it out, beside what is stored (`stored`). */
 export const worked = (page, uuid, at) => page.evaluate(([ref, key]) => {
@@ -96,6 +104,12 @@ export const target = (page, tokenId) => page.evaluate((id) => {
   const { canvas } = /** @type {World} */ (/** @type {unknown} */ (globalThis));
   canvas.tokens.get(id)?.setTarget(true, { releaseOthers: true });
 }, tokenId);
+
+/** @type {(page: Page, tokenIds: string[]) => Promise<void>} Mark these tokens, and no others, as this seat's targets. */
+export const targets = (page, tokenIds) => page.evaluate((ids) => {
+  const { canvas } = /** @type {World} */ (/** @type {unknown} */ (globalThis));
+  for (const [i, id] of ids.entries()) canvas.tokens.get(id)?.setTarget(true, { releaseOthers: i === 0 });
+}, tokenIds);
 
 /** @type {(page: Page, uuid: string, to: { x: number, y: number }, action?: string) => Promise<void>} Drag a token to a point of its scene by a kind of movement. */
 export const drag = (page, uuid, to, action = "walk") => page.evaluate(async ([ref, at, how]) => {
@@ -166,17 +180,17 @@ export async function fight(judge, ledger, { scene, tokens }, actors) {
 /** @type {(judge: Page, combat: Made, round: number, at: number) => Promise<void>} Take a fight to a round and to who is up in it. */
 export const turn = (judge, combat, round, at) => put(judge, combat.uuid, { round, turn: at });
 
-/** @type {(page: Page, text?: string | RegExp) => Locator} The chat cards of a seat, those that show `text` where it is named. */
+/** @type {(page: Page, text?: string | RegExp) => Locator} The chat cards of a seat, those that show `text` where it is named, its pages linked or not. */
 export const chat = (page, text) => {
   const all = page.locator("#chat [data-message-id]");
-  return text === undefined ? all : all.filter({ hasText: text });
+  return text === undefined ? all : all.filter({ hasText: typeof text === "string" ? pagedText(text) : text });
 };
 
-/** @type {(page: Page, text: string | RegExp, act: () => Promise<unknown>) => Promise<Locator>} Do `act` and answer the one card it adds that shows `text`. */
-export async function posts(page, text, act) {
+/** @type {(page: Page, text: string | RegExp, act: () => Promise<unknown>, cards?: number) => Promise<Locator>} Do `act` and answer the one card it adds that shows `text`, or the last where it adds `cards` of them. */
+export async function posts(page, text, act, cards = 1) {
   const before = await chat(page, text).count();
   await act();
-  await expect(chat(page, text)).toHaveCount(before + 1);
+  await expect(chat(page, text)).toHaveCount(before + cards);
   return chat(page, text).last();
 }
 
@@ -207,9 +221,18 @@ export const PRESS = Object.freeze({
 /** @type {(ledger: Ledger, actor: Made, name: string, damage: string, system?: object) => Promise<Made>} A weapon in hand. */
 export const weapon = (ledger, actor, name, damage, system = {}) => ledger.create("Item", { name, type: "weapon", system: { equipped: true, melee: true, missile: false, damage: { base: { formula: damage } }, ...system } }, { parent: actor.uuid });
 
-/** @type {(page: Page, uuid: string, id: string, on?: string) => Promise<Locator>} The row `id` of a sheet's rolls: a character's Rolls tab, a creature's Statblock, or an item's own. */
+/** @type {(page: Page, uuid: string) => Promise<Locator>} A creature's full sheet, by the press on the small card its actor opens on. */
+export async function fullSheet(page, uuid) {
+  const small = await openSheet(page, uuid);
+  await small.locator('[data-action="fcOpenFull"]').last().click();
+  const full = page.locator(`[id*="${uuid.split(".").at(-1)}"]`).filter({ has: page.locator('[data-action="tab"][data-tab="statblock"]') });
+  await expect(full).toBeVisible();
+  return full;
+}
+
+/** @type {(page: Page, uuid: string, id: string, on?: string) => Promise<Locator>} The row `id` of a sheet's rolls: a character's Rolls tab, a creature's Statblock on its full sheet, or an item's own. */
 export async function rollRow(page, uuid, id, on = "rolls") {
-  const sheet = await openSheet(page, uuid);
+  const sheet = await (on === "statblock" ? fullSheet : openSheet)(page, uuid);
   await tab(sheet, on);
   return sheet.locator(`[data-action="roll"][data-roll="${id}"]`).first();
 }
@@ -217,8 +240,9 @@ export async function rollRow(page, uuid, id, on = "rolls") {
 /** @type {(open: Locator) => Promise<number>} What the attack window adds to the die, every row counted. */
 export async function added(open) {
   const said = await open.locator(".attack-throw-preview__formula").first().innerText();
-  const { sign, n } = /1d20\s*(?<sign>[+\-\u{2212}])\s*(?<n>\d+)/u.exec(said)?.groups ?? {};
-  return Number(n ?? 0) * (sign === "+" ? 1 : -1);
+  // Each row is a sign and a figure after the die: "1d20 - 4 - 2".
+  const [, ...rows] = said.slice(said.indexOf("1d20")).replaceAll(/\s/gu, "").replaceAll("\u{2212}", "-").split(/(?=[+-])/u);
+  return rows.reduce((sum, row) => sum + Number(row), 0);
 }
 
 /** @type {(page: Page, open: Locator, list?: [number, number][]) => Promise<void>} Throw what the attack window holds, on these faces. */
@@ -257,11 +281,14 @@ export async function moveModifier(open, change, row = 0) {
 }
 /** @type {(from: number, to: number) => string} The line a card carries where a board's modifier was changed. */
 export const changedLine = (from, to) => label("ACKS-LIB.throwDialog.changedModifier", { from: signed(from), to: signed(to) });
-const signed = (/** @type {number} */ n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
+/** @type {(n: number) => string} A figure with its sign, as the module's cards print it. */
+export const signed = (/** @type {number} */ n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
 
 /** @type {(judge: Page, ledger: Ledger, name: string, people: Made[], more?: object) => Promise<Made & { sheet: Locator }>} A party filled by dragging its people on, its sheet open on the Order tab. */
 export async function party(judge, ledger, name, people, more = {}) {
   const made = await ledger.create("Actor", { name, type: "acks-extras.party", ownership: { default: OBSERVER }, ...more });
+  // The Judge's client gives a new party its record a moment after the party is made.
+  await stored(judge, made.uuid, "flags.acks-extras.formationId").not.toBe(null);
   const sheet = await openSheet(judge, made.uuid);
   await tab(sheet, "order");
   const directory = await sidebarTab(judge, "actors");
@@ -317,22 +344,22 @@ export async function menuEntry(page, post, text) {
  * names its change, Save changes posts nothing, and the next click carries the saved figure.
  * @param {Page} page
  * @param {() => Locator} control
- * @param {{ text: string, again?: () => Promise<unknown>, names?: boolean }} how  what its card shows, what puts the throw due again, and false for `names` where a card keeps its figures to itself
+ * @param {{ text: string, again?: () => Promise<unknown>, names?: boolean, cards?: number }} how  what its card shows, what puts the throw due again, false for `names` where a card keeps its figures to itself, and how many cards a throw posts, the throw's own last
  * @returns {Promise<void>}
  */
-export async function throughBoard(page, control, { text, again = () => Promise.resolve(), names = true }) {
-  await posts(page, text, () => control().click());
+export async function throughBoard(page, control, { text, again = () => Promise.resolve(), names = true, cards = 1 }) {
+  await posts(page, text, () => control().click(), cards);
   await again();
   const first = await board(control());
   const { from, to } = await moveModifier(first, 2);
-  const once = await posts(page, text, () => rollOnce(first));
+  const once = await posts(page, text, () => rollOnce(first), cards);
   if (names) await expect(once).toContainText(changedLine(from, to));
   await again();
   const second = await board(control());
   await expect(second.locator('input[name="modifier.0"]')).toHaveValue(String(from));
   const saved = await moveModifier(second, 3);
   await postsNothing(page, () => saveChanges(second), text);
-  const later = await posts(page, text, () => control().click());
+  const later = await posts(page, text, () => control().click(), cards);
   if (names) await expect(later).toContainText(changedLine(saved.from, saved.to));
   await again();
   const third = await board(control());
@@ -358,7 +385,10 @@ export async function crossing(page, { uuid, sheet }, kind, setup = {}) {
 }
 
 /** @type {(page: Page, group: Made, actor: Made) => Promise<void>} Take a member's place in a crossing back to where nobody has thrown yet. */
-export const backToStart = (page, group, actor) => put(page, group.uuid, { [`flags.acks-extras.crossing.members.-=${actor.id}`]: null });
+export const backToStart = (page, group, actor) => page.evaluate(async ([ref, id]) => {
+  const { fromUuidSync, foundry } = /** @type {World & { foundry: { data: { operators: { ForcedDeletion: new () => object } } } }} */ (/** @type {unknown} */ (globalThis));
+  await fromUuidSync(ref).update({ [`flags.acks-extras.crossing.members.${id}`]: new foundry.data.operators.ForcedDeletion() });
+}, /** @type {const} */ ([group.uuid, actor.id]));
 
 /** @type {(page: Page, control: Locator) => Promise<void>} A control whose throw has no figures to change: a right click opens nothing and posts nothing. */
 export async function noBoard(page, control) {
@@ -377,13 +407,23 @@ export const printed = (page, doc, table) => page.evaluate(async ([from, id]) =>
   return optTable(from, id);
 }, /** @type {const} */ ([doc, table]));
 
+/** @type {(page: Page, doc: string, table: string, data: unknown) => Promise<unknown>} Write a table of the rules compendium as the Judge does by hand, blank where `data` is null, and answer what it held. */
+export const setRulesTable = (page, doc, table, data) => page.evaluate(async ([to, id, now]) => {
+  /** @type {unknown} */
+  const tables = await import("/modules/acks-extras/scripts/location/table-import.mjs");
+  const { readTable, setTable } = /** @type {{ readTable: (doc: string, table: string) => Promise<unknown>, setTable: (doc: string, table: string, data: unknown) => Promise<boolean> }} */ (tables);
+  const was = await readTable(to, id);
+  await setTable(to, id, now);
+  return was;
+}, /** @type {const} */ ([doc, table, data]));
+
 /** @type {(page: Page, member: Made, travel: Record<string, unknown>) => Promise<void>} Set where and how the party of `member` travels, each group of settings over the one it has. */
 export const travels = (page, member, travel) => page.evaluate(async ([ref, change]) => {
   /** @type {unknown} */
   const held = await import("/modules/acks-extras/scripts/formation/formation-model.mjs");
   /** @typedef {{ travel?: Record<string, unknown> }} Way */
-  const { getFormationForActor, patchFormation } = /** @type {{ getFormationForActor: (actor: unknown) => { id: string }, patchFormation: (id: string, run: (way: Way) => void) => Promise<unknown> }} */ (held);
-  const { id } = getFormationForActor(/** @type {World} */ (/** @type {unknown} */ (globalThis)).fromUuidSync(ref));
+  const { getFormationForActor, patchFormation } = /** @type {{ getFormationForActor: (actorId: string) => { id: string }, patchFormation: (id: string, run: (way: Way) => void) => Promise<unknown> }} */ (held);
+  const { id } = getFormationForActor(/** @type {{ fromUuidSync: (uuid: string) => { id: string } }} */ (/** @type {unknown} */ (globalThis)).fromUuidSync(ref).id);
   await patchFormation(id, (way) => {
     const now = way.travel ?? {};
     way.travel = { ...now, ...Object.fromEntries(Object.entries(change).map(([key, value]) => [key, typeof value === "object" ? { .../** @type {object | undefined} */ (now[key]), ...value } : value])) };
@@ -392,6 +432,18 @@ export const travels = (page, member, travel) => page.evaluate(async ([ref, chan
 
 /** @typedef {{ name: string, type: string, system: { quantity?: number, weight6?: number }, flags: Record<string, { provision?: Provision, uses?: number, strike?: object } | undefined> }} Item */
 /** @typedef {{ kind?: string, perUnit?: number, left?: number }} Provision */
+/** @type {(page: Page, type: string, id: string) => Promise<object | null>} The data of an imported item, to be made again on an actor; null where the book is not imported. */
+export async function fromLibrary(page, type, id) {
+  const at = "flags.acks-extras.cookbook.id";
+  const row = (await indexRows(page, type, [at])).find((entry) => entry.at[at] === id);
+  return row ? /** @type {object} */ (JSON.parse(await wholeOf(page, row.uuid))) : null;
+}
+/** @type {(left: Locator, right: Locator) => Promise<void>} Drag two windows apart by their title bars, one to each side of the screen, so that a thing can be dragged from either onto the other. The left one ends ahead. */
+export async function dragApart(left, right) {
+  const across = left.page().viewportSize()?.width ?? 0;
+  await dragTitle(right, across);
+  await dragTitle(left, -across);
+}
 /** @type {(page: Page, uuid: string) => Promise<Item[]>} What an actor holds, its flags with it. */
 export const itemsOf = async (page, uuid) => /** @type {Item[]} */ (await worked(page, uuid, "items"));
 /** @type {(select: Locator) => Promise<string[]>} The values a list offers now. */
@@ -411,8 +463,8 @@ export const windowWith = (page, holds) => page.locator(".application").filter({
 
 /** What a window draws with nothing but its class to be found by. */
 export const PART = Object.freeze({
-  total: ".dice-total", cleave: ".acks-extras-cleave", charge: ".acks-extras-charge", shotNearMelee: ".acks-extras-melee-shot", longWeapon: ".acks-extras-long-weapon", clamber: ".acks-extras-clamber",
-  crossingRow: ".acks-extras-crossing-row", vessels: ".acks-extras-formation-camp-vessel-list", stat: ".stat[data-tooltip-text]", heading: ".acks-extras-party-sheet__head-title:visible",
+  total: ".dice-total, .message-content:not(:has(.dice-total)) td.acks-nums", cleave: ".acks-extras-cleave", charge: ".acks-extras-charge", shotNearMelee: ".acks-extras-melee-shot", longWeapon: ".acks-extras-long-weapon", clamber: ".acks-extras-clamber",
+  crossingRow: ".acks-extras-crossing-row", vessels: ".acks-extras-formation-camp-vessel-list", hourBox: ".acks-extras-day-box", stat: ".stat[data-tooltip-text]", heading: ".acks-extras-party-sheet__head-title:visible",
   formField: ".form-group:has([name^='system.'])", hint: ".hint", regard: ".acks-extras-regard", repaid: ".acks-extras-regard__repaid", scale: ".acks-extras-scale:visible",
   step: ".acks-extras-scale__step:is(.is-on, [aria-pressed='true'], :has(input:checked))",
 });
@@ -426,7 +478,7 @@ export const holder = (name, capacity) => ({ name, type: "item", system: { subty
 /** @type {(data: object, id: string) => object} The same thing, packed in the container `id`. */
 export const packed = (data, id) => ({ ...data, flags: { "acks-extras": { containedIn: id } } });
 /** @type {(name: string, looks?: string) => object} A magic item, passed off as something plainer where `looks` says so. */
-export const enchanted = (name, looks) => ({ name, type: "item", system: { subtype: "item" }, flags: { "acks-extras": { magic: { isMagic: true }, ...(looks ? { disguise: { name: looks, cost: 1 } } : {}) } } });
+export const enchanted = (name, looks) => ({ name, type: "item", system: { subtype: "item" }, flags: { "acks-extras": { markets: { magic: true }, ...(looks ? { disguise: { name: looks, cost: 1 } } : {}) } } });
 /** @type {(name: string) => object} Grog a beastman's own kind drinks. */
 export const grogOf = (name) => ({ name, type: "item", flags: { "acks-extras": { drink: { ownKind: "beastman" } } }, system: { quantity: 1 } });
 /** @type {(name: string, damage: string, strike?: object) => object} A creature's own attack, and what it forces. */
@@ -446,6 +498,10 @@ export async function begrudging(page) {
 }
 /** @type {(page: Page, actor: Made, vehicle: Made, role?: "passenger" | "crew") => Promise<void>} Put somebody aboard a vehicle, or among its crew. */
 export const aboard = (page, actor, vehicle, role = "passenger") => put(page, actor.uuid, { "flags.acks-extras.attachedTo": { uuid: vehicle.uuid, role, station: role === "crew" ? "crew" : null, kind: null } });
+/** @type {(page: Page, actor: Made, mount: Made) => Promise<void>} Set somebody on a mount's back. */
+export const astride = (page, actor, mount) => put(page, actor.uuid, { "flags.acks-extras.attachedTo": { uuid: mount.uuid, role: "rider", station: null, kind: null } });
+/** @type {(page: Page, actor: Made) => Promise<void>} Take somebody off whatever carries them. */
+export const ashore = (page, actor) => put(page, actor.uuid, { "flags.acks-extras.attachedTo": null });
 /** @type {(page: Page, uuid: string) => Promise<void>} Break a weapon's shaft. */
 export const snapped = (page, uuid) => put(page, uuid, { "flags.acks-extras.brokenShaft": true });
 /** @type {(page: Page, uuid: string, left: number) => Promise<void>} Leave so many days of water in a stack of vessels. */
@@ -499,6 +555,42 @@ export async function influence(page, actor, about) {
   await expect(win).toBeVisible();
   return win;
 }
+/**
+ * Hire troops as a group from the Mercenaries page of a place's open sheet, up to the press that hires.
+ * @param {Page} page
+ * @param {Locator} place
+ * @param {{ employer: string, heads: Record<string, number | null>, rolls?: boolean, joins?: boolean, meanwhile?: (win: Locator) => Promise<void> }} hire the employer's name, how many of every row of a name (null for all it holds), what to look at before the press, and whether anybody is to join: the company's window then opens, once all is written
+ */
+export async function hireUnit(page, place, { employer, heads, rolls = false, joins = true, meanwhile = () => Promise.resolve() }) {
+  await tab(place, "mercenaries");
+  await place.locator('[data-tab="mercenaries"] [data-action="hireGroup"]').click();
+  const who = page.locator("dialog").filter({ has: page.locator('select[name="employerId"]') });
+  const win = page.locator("dialog").filter({ has: page.locator('select[name="company"]') });
+  // A seat with one character to hire for is not asked which.
+  await expect(who.or(win)).toBeVisible();
+  if (await who.count() > 0) {
+    await pickFrom(who.locator('select[name="employerId"]'), { label: employer });
+    await who.locator('[data-action="ok"]').click();
+  }
+  await expect(win).toContainText(label("ACKS-HENCHMEN.group.forEmployer", { name: employer }).replaceAll(/<[^>]+>/gu, ""));
+  for (const [name, count] of Object.entries(heads)) {
+    const boxes = win.getByLabel(`${label("ACKS-HENCHMEN.group.colCount")}: ${name}`, { exact: true });
+    await expect(boxes.first()).toBeVisible();
+    for (const box of await boxes.all()) await box.fill(count === null ? await box.getAttribute("max") ?? "" : String(count));
+  }
+  await meanwhile(win);
+  if (!rolls) await win.locator('input[name="noRoll"]').check();
+  await win.locator('[data-action="ok"]').click();
+  await expect(win).toHaveCount(0);
+  if (rolls) {
+    const offer = windowWith(page, '[name="finalTotal"]');
+    await offer.locator('[data-action="roll"]').click();
+    // One offer has one answer, and its window goes with it.
+    await expect(offer).toHaveCount(0);
+  }
+  if (joins) await expect(windowWith(page, '[data-tab="unit"]')).toBeVisible();
+}
+
 /** @type {(page: Page, actor: Made) => Promise<Locator>} A priest's Sacrifice window. */
 export async function sacrifice(page, actor) {
   await page.evaluate((uuid) => {
@@ -524,7 +616,8 @@ export async function byKeyboard(page, sheet, spot, want) {
   const choices = list.locator('input[name="choice"]');
   const named = await choices.evaluateAll((all, name) => all.findIndex((one) => one.closest("li, label, .acks-extras-bucket__row")?.textContent.includes(name)), want);
   expect(named, `${want} is offered`).toBeGreaterThanOrEqual(0);
-  // Tab reaches the list of choices from wherever the dialog opened.
+  // The dialog opens the keyboard on its filter or its choices, a moment after it shows; Tab goes on from the filter.
+  await expect(list.locator("input:focus"), "the dialog takes the focus").toHaveCount(1);
   const inList = () => choices.evaluateAll((all) => all.indexOf(/** @type {HTMLInputElement} */ (document.activeElement)));
   for (let press = 0; press < 10 && (await inList()) < 0; press += 1) await page.keyboard.press("Tab");
   expect(await inList(), "the choices take the focus").toBeGreaterThanOrEqual(0);

@@ -8,7 +8,7 @@
  * Usage: node tools/test-cast-instances.mjs
  */
 import assert from "node:assert/strict";
-import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
+import { passed as n, test as t, testAsync as ta, until } from "./suite.mjs";
 import { FakeItem, castDeps, sevens } from "./foundry-mock.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
@@ -281,7 +281,7 @@ const THREE = [{ state: "pending", rolled: 5, critical: false, throw: { hit: tru
 
 await ta("each hit rounds and meets the target's defenses alone, the amounts are summed, and one hit-point write carries them", async () => {
   importResistance();
-  try {
+  await until(forgetResistance, async () => {
     const { entry, hp } = await strike(defended("Quillback", { resist: { damage: ["fire"] } }), THREE);
     // 5 times 0.7 is 3.5, to the even 4, for each hit: 8. Summed first, 10 times 0.7 is 7.
     assert.deepEqual(entry.instances.map((i) => [i.state, i.applied]), [["applied", 4], ["missed", undefined], ["applied", 4]]);
@@ -294,9 +294,7 @@ await ta("each hit rounds and meets the target's defenses alone, the amounts are
     const undone = await undoEntry(entry, { uuid: "Scene.s.Token.k1" }, { resolve: async () => ({ actor: {}, hpTarget: { key: "k" } }), restoreHp: async (r) => restored.push(...r), deleteRecords: async () => {} });
     assert.equal(undone.state, "undone");
     assert.deepEqual(restored.map((r) => [r.before, r.after]), [[30, 22]], "one Undo restores the whole entry");
-  } finally {
-    forgetResistance();
-  }
+  });
 });
 
 await ta("an immune target takes nothing from any hit and writes nothing; an unpriced defense makes the whole entry the Judge's", async () => {

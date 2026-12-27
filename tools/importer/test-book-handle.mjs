@@ -8,38 +8,27 @@
  * is gone answers `book-closed`; and a handle that has not been verified never
  * licenses a delete. The books are invented. No PDFs, no Foundry.
  */
-import assert from "node:assert";
 import { BookHandle, IDLE_MS, holdingLive, liveDoc, verifiedDoc, verifyDoc } from "../../scripts/importer/book-handle.mjs";
 import { rebuildVerdict } from "../../scripts/importer/rebuild-guard.mjs";
-import { initCookbook, loadCookbook } from "../../scripts/importer/importing.mjs";
+import { initCookbook } from "../../scripts/importer/importing.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { readForImport, repairFromEntry, holdingReads } from "../../scripts/importer/importing/read.mjs";
 import { bookVerified, verifyBooks, verifiedBook } from "../../scripts/importer/open-books.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { importUtils, openCookbook, serving } from "./cookbook-mock.mjs";
+import { bookDoc, bookPage, textRun } from "./page-mock.mjs";
+import { holds as ok, passed as pass, refuses } from "../suite.mjs";
 
 /* --- the fakes ------------------------------------------------------------------------------- */
 
-const H = 792;
-/** An invented one-run-per-page document that counts how often it is destroyed. */
+/**
+ * An invented one-run-per-page document that counts how often it is destroyed.
+ * @param {number} numPages
+ */
 function fakeDoc(numPages) {
   const doc = {
-    numPages,
+    ...bookDoc(numPages, (n) => bookPage([textRun(`page ${n}`, 100, 100, 40, 10)])),
     destroyed: 0,
-    async getPage(n) {
-      return {
-        getViewport: () => ({ width: 612, height: H }),
-        getTextContent: async () => ({ items: [{ str: `page ${n}`, transform: [1, 0, 0, 1, 100, H - 100], width: 40, height: 10, fontName: "F1" }] }),
-        getOperatorList: async () => ({ fnArray: [], argsArray: [] }),
-      };
-    },
-    async getData() {
-      return new Uint8Array([1, 2, 3]);
-    },
+    getData: async () => new Uint8Array([1, 2, 3]),
     async destroy() {
       doc.destroyed++;
     },
@@ -128,8 +117,7 @@ const quiet = console.warn;
   console.warn = () => {};
   ok("verify answers false for a file the server no longer holds", (await handle.verify()) === false);
   ok("the handle is still unverified and holds nothing", handle.verified === false && handle.isLive === false && srv.log.opens === 0);
-  await assert.rejects(() => handle.getPage(1), /404/);
-  pass++;
+  await refuses(() => handle.getPage(1), /404/);
   ok("a failed open is not remembered: each call fetches again", srv.log.fetches.length === 2, `${srv.log.fetches.length}`);
 
   const back = handleOn(srv, { src: "books/back.pdf" });
@@ -139,8 +127,7 @@ const quiet = console.warn;
 
   const wrong = handleOn(server(FILES, { wrongBook: true }));
   ok("a file that fingerprints as another book does not verify", (await wrong.verify()) === false && wrong.verified === false);
-  await assert.rejects(() => wrong.getPage(1), /another book/);
-  pass++;
+  await refuses(() => wrong.getPage(1), /another book/);
   console.warn = quiet;
 }
 
@@ -154,8 +141,7 @@ const quiet = console.warn;
   await new Promise((r) => setTimeout(r, 40));
   ok("a handle with no path keeps its document past the idle grace", picked.isLive && doc.destroyed === 0);
   ok("its bytes come from the live document", (await picked.getData()).length === 3);
-  await assert.rejects(() => handleOn(srv, { src: null }).live(), /no file to open/);
-  pass++;
+  await refuses(() => handleOn(srv, { src: null }).live(), /no file to open/);
 }
 
 /* --- the idle grace and the hold ------------------------------------------------------------- */
@@ -197,8 +183,7 @@ const quiet = console.warn;
   const bytes = await handle.getData();
   ok("getData fetches the file's bytes and opens nothing", bytes.length === 3 && srv.log.fetches.length === 1 && srv.log.opens === 0);
   const gone = handleOn(srv, { src: "books/missing.pdf" });
-  await assert.rejects(() => gone.getData(), /404/);
-  pass++;
+  await refuses(() => gone.getData(), /404/);
 }
 
 /* --- a delete asks verified ------------------------------------------------------------------ */
@@ -240,20 +225,8 @@ const quiet = console.warn;
   const CONTENT = { proficiencies: { schema: SCHEMA, entries: { "def.prof.gamma": entry("Gamma") } } };
   globalThis.game = { i18n: { localize: (k) => k, format: (k) => k }, settings: { get: () => undefined } };
   globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-  globalThis.foundry = {
-    utils: {
-      fetchJsonWithTimeout: async (url) => {
-        const name = String(url).split("/").pop().replace(/\.json$/, "");
-        if (name === "registers") return {};
-        if (name === "index") return { books: [], content: Object.keys(CONTENT) };
-        if (CONTENT[name]) return structuredClone(CONTENT[name]);
-        throw new Error(`404 ${url}`);
-      },
-    },
-  };
-  const sessions = new Map();
-  initCookbook({ sessionDocs: sessions });
-  ok("the invented cookbook loads", await loadCookbook());
+  globalThis.foundry = { utils: importUtils(serving(CONTENT)) };
+  const sessions = await openCookbook("the invented cookbook loads");
 
   const ID = "def.prof.gamma";
   const present = server(FILES, { pages: 4 });

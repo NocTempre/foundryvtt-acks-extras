@@ -453,6 +453,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -514,6 +518,23 @@
         "appliesTo": "target",
         "saveEffect": "negates",
         "lasts": "instant",
+        "pick": "will",
+        "pickOption": "unwilling",
+        "onMiss": "blank",
+        "from": [
+          {
+            "pattern": "to\\s*a\\s*destination\\s*within\\s*(\\d+)"
+          }
+        ]
+      },
+      {
+        "key": "shiftOr",
+        "type": "teleport",
+        "appliesTo": "recipient",
+        "saveEffect": "none",
+        "lasts": "instant",
+        "pick": "will",
+        "pickOption": "willing",
         "onMiss": "blank",
         "from": [
           {
@@ -1271,6 +1292,10 @@
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
           },
           {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
+          },
+          {
             "as": "perLevel",
             "pattern": "suffers\\s*(\\d+)\\s*d\\s*\\d+\\s*(?:extraordinary\\s*)?\\w+\\s*damage\\s*per\\s*caster\\s*level"
           },
@@ -1854,7 +1879,7 @@
           },
           {
             "into": "extraordinary",
-            "pattern": "extraordinary\\s*\\w+\\s*damage"
+            "pattern": "(extraordinary|mundane)\\s*\\w+\\s*damage"
           }
         ]
       },
@@ -1956,6 +1981,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -2025,6 +2054,24 @@
         "appliesTo": "target",
         "saveEffect": "negates",
         "lasts": "duration",
+        "pick": "will",
+        "pickOption": "unwilling",
+        "onMiss": "blank",
+        "from": [
+          {
+            "into": "exemptSizeOver",
+            "pattern": "targets\\s*of\\s*(\\w+)-size\\s*or\\s*smaller"
+          }
+        ]
+      },
+      {
+        "key": "swapOr",
+        "type": "transform",
+        "appliesTo": "recipient",
+        "saveEffect": "none",
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "willing",
         "onMiss": "blank",
         "from": [
           {
@@ -2143,6 +2190,10 @@
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(\\w+)\\s*damage"
           },
           {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(extraordinary|mundane)\\s*\\w+"
+          },
+          {
             "as": "perLevel",
             "pattern": "suffers\\s*(\\d+)\\s*d\\s*\\d+\\s*(?:points\\s*of\\s*)?\\w+\\s*damage\\s*per\\s*caster\\s*level"
           },
@@ -2192,6 +2243,14 @@
       "columns": [
         72,
         329
+      ],
+      "effectsFrames": [
+        {
+          "x0": 180,
+          "x1": 190,
+          "y0": 411,
+          "y1": 420
+        }
       ]
     },
     "values": [
@@ -2228,6 +2287,10 @@
           {
             "into": "damage",
             "pattern": "an\\s*existing\\s*(\\w+)\\s*within\\s*range"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "(extraordinary|mundane)\\s*fire"
           }
         ],
         "noteFrom": {
@@ -2252,6 +2315,10 @@
           {
             "into": "damage",
             "pattern": "an\\s*existing\\s*(\\w+)\\s*within\\s*range"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "(extraordinary|mundane)\\s*fire"
           }
         ]
       },
@@ -2273,6 +2340,10 @@
           {
             "into": "damage",
             "pattern": "an\\s*existing\\s*(\\w+)\\s*within\\s*range"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "(extraordinary|mundane)\\s*fire"
           }
         ]
       },
@@ -2294,6 +2365,10 @@
           {
             "into": "damage",
             "pattern": "an\\s*existing\\s*(\\w+)\\s*within\\s*range"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "(extraordinary|mundane)\\s*fire"
           }
         ]
       },
@@ -2315,6 +2390,10 @@
           {
             "into": "damage",
             "pattern": "an\\s*existing\\s*(\\w+)\\s*within\\s*range"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "(extraordinary|mundane)\\s*fire"
           }
         ]
       }
@@ -3022,6 +3101,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -3374,7 +3457,7 @@
           },
           {
             "into": "extraordinary",
-            "pattern": "extraordinary\\s*\\w+\\s*damage"
+            "pattern": "(extraordinary|mundane)\\s*\\w+\\s*damage"
           }
         ]
       },
@@ -3497,6 +3580,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       }
@@ -4094,6 +4181,10 @@
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(\\w+)\\s*damage"
           },
           {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(extraordinary|mundane)\\s*\\w+"
+          },
+          {
             "as": "perLevel",
             "pattern": "suffers\\s*(\\d+)\\s*d\\s*\\d+\\s*(?:points\\s*of\\s*)?\\w+\\s*damage\\s*per\\s*caster\\s*level"
           }
@@ -4258,6 +4349,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -5096,7 +5191,20 @@
         "type": "dispel",
         "appliesTo": "target",
         "lasts": "instant",
-        "target": "one"
+        "target": "one",
+        "saveEffect": "negates",
+        "pick": "will",
+        "pickOption": "unwilling"
+      },
+      {
+        "key": "extinguishOr",
+        "type": "dispel",
+        "appliesTo": "recipient",
+        "lasts": "instant",
+        "target": "one",
+        "saveEffect": "none",
+        "pick": "will",
+        "pickOption": "willing"
       }
     ],
     "values": [
@@ -5235,6 +5343,10 @@
           {
             "into": "damage",
             "pattern": "suffering\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffering\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -5550,6 +5662,10 @@
           {
             "into": "damage",
             "pattern": "caster\\s*level\\s*(\\w+)\\s*damage\\s*to"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "caster\\s*level\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       }
@@ -5718,7 +5834,7 @@
           },
           {
             "into": "extraordinary",
-            "pattern": "deals\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*extraordinary"
+            "pattern": "deals\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)"
           }
         ]
       }
@@ -5820,6 +5936,10 @@
           {
             "into": "damage",
             "pattern": "caster\\s*level\\s*(\\w+)\\s*damage\\s*to"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "caster\\s*level\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       }
@@ -5895,6 +6015,10 @@
           {
             "into": "damage",
             "pattern": "deals\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "deals\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       }
@@ -5982,6 +6106,10 @@
           {
             "into": "damage",
             "pattern": "caster\\s*level\\s*(\\w+)\\s*damage\\s*to"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "caster\\s*level\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       }
@@ -6600,7 +6728,7 @@
           },
           {
             "into": "extraordinary",
-            "pattern": "extraordinary\\s*\\w+\\s*damage"
+            "pattern": "(extraordinary|mundane)\\s*\\w+\\s*damage"
           }
         ]
       },
@@ -7147,6 +7275,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -8032,7 +8164,7 @@
           },
           {
             "into": "extraordinary",
-            "pattern": "extraordinary\\s*\\w+\\s*damage"
+            "pattern": "(extraordinary|mundane)\\s*\\w+\\s*damage"
           },
           {
             "into": "value",
@@ -8158,6 +8290,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -8315,6 +8451,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -8396,6 +8536,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -8507,6 +8651,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -8941,7 +9089,7 @@
           },
           {
             "into": "extraordinary",
-            "pattern": "extraordinary\\s*\\w+\\s*damage"
+            "pattern": "(extraordinary|mundane)\\s*\\w+\\s*damage"
           }
         ]
       },
@@ -9176,6 +9324,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(\\w+\\s*\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -9359,6 +9511,10 @@
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(\\w+)\\s*damage"
           },
           {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(extraordinary|mundane)\\s*\\w+"
+          },
+          {
             "as": "perLevel",
             "pattern": "suffers\\s*(\\d+)\\s*d\\s*\\d+\\s*(?:points\\s*of\\s*)?\\w+\\s*damage\\s*per\\s*caster\\s*level"
           }
@@ -9457,6 +9613,10 @@
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(\\w+)\\s*damage"
           },
           {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(extraordinary|mundane)\\s*\\w+"
+          },
+          {
             "as": "perLevel",
             "pattern": "suffers\\s*(\\d+)\\s*d\\s*\\d+\\s*(?:points\\s*of\\s*)?\\w+\\s*damage\\s*per\\s*caster\\s*level"
           }
@@ -9487,6 +9647,10 @@
           {
             "into": "damage",
             "pattern": "additional\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "additional\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -9767,6 +9931,10 @@
           {
             "into": "damage",
             "pattern": "\\)\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(\\w+)"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "\\)\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)"
           }
         ],
         "each": {
@@ -10205,6 +10373,10 @@
           {
             "into": "damage",
             "pattern": "immediately\\s*suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "immediately\\s*suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -10392,6 +10564,8 @@
         "appliesTo": "target",
         "saveEffect": "negates",
         "lasts": "duration",
+        "pick": "will",
+        "pickOption": "unwilling",
         "onMiss": "blank",
         "from": [
           {
@@ -10401,13 +10575,20 @@
         ]
       },
       {
-        "key": "willing",
-        "type": "limitation",
-        "appliesTo": "target",
+        "key": "gasOr",
+        "type": "transform",
+        "appliesTo": "recipient",
         "saveEffect": "none",
-        "noteFrom": {
-          "pattern": "(If\\s*the\\s*creature\\s*is\\s*a\\s*willing\\s*recipient[^.]*)"
-        }
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "willing",
+        "onMiss": "blank",
+        "from": [
+          {
+            "into": "exemptSizeOver",
+            "pattern": "target\\s*creature\\s*of\\s*(man)-size\\s*or\\s*smaller"
+          }
+        ]
       },
       {
         "key": "limits",
@@ -10807,6 +10988,8 @@
         ],
         "saveEffect": "negates",
         "lasts": "duration",
+        "pick": "will",
+        "pickOption": "unwilling",
         "onMiss": "blank",
         "from": [
           {
@@ -10816,13 +10999,23 @@
         ]
       },
       {
-        "key": "refuse",
-        "type": "limitation",
-        "appliesTo": "target",
+        "key": "enlargeOr",
+        "type": "conditionGrant",
+        "appliesTo": "recipient",
+        "conditions": [
+          "enlarged"
+        ],
         "saveEffect": "none",
-        "noteFrom": {
-          "pattern": "(The\\s*animal\\s*can,\\s*but\\s*does\\s*not\\s*have\\s*to[^.]*)"
-        }
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "willing",
+        "onMiss": "blank",
+        "from": [
+          {
+            "into": "exemptSizeOver",
+            "pattern": "animal\\s*of\\s*([\\w-]+)\\s*size\\s*or\\s*smaller"
+          }
+        ]
       },
       {
         "key": "panic",
@@ -12217,6 +12410,10 @@
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(\\w+)\\s*damage"
           },
           {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(extraordinary|mundane)\\s*\\w+"
+          },
+          {
             "as": "perLevel",
             "pattern": "suffers\\s*(\\d+)\\s*d\\s*\\d+\\s*(?:points\\s*of\\s*)?\\w+\\s*damage\\s*per\\s*caster\\s*level"
           }
@@ -12845,6 +13042,10 @@
           {
             "into": "damage",
             "pattern": "deals\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "deals\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -13372,6 +13573,10 @@
           {
             "into": "damage",
             "pattern": "iron\\s*maiden\\.\\s*It\\s*suffers\\s*\\d+\\s*d\\s*\\d+\\s*(\\w+)"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "iron\\s*maiden\\.\\s*It\\s*suffers\\s*\\d+\\s*d\\s*\\d+\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -13459,7 +13664,7 @@
           },
           {
             "into": "extraordinary",
-            "pattern": "suffer\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*extraordinary"
+            "pattern": "suffer\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)"
           }
         ]
       },
@@ -13774,6 +13979,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -14049,6 +14258,10 @@
           {
             "into": "damage",
             "pattern": "take\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "take\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(extraordinary|mundane)\\s*\\w+"
           },
           {
             "as": "perLevel",
@@ -14529,7 +14742,7 @@
           },
           {
             "into": "extraordinary",
-            "pattern": "extraordinary\\s*\\w+\\s*damage"
+            "pattern": "(extraordinary|mundane)\\s*\\w+\\s*damage"
           }
         ]
       }
@@ -15689,6 +15902,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -15709,6 +15926,10 @@
           {
             "into": "damage",
             "pattern": "the\\s*creature\\s*suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "the\\s*creature\\s*suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -16311,16 +16532,18 @@
         "type": "curse",
         "appliesTo": "target",
         "saveEffect": "negates",
-        "lasts": "duration"
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "unwilling"
       },
       {
-        "key": "waives",
-        "type": "limitation",
-        "appliesTo": "target",
+        "key": "questOr",
+        "type": "curse",
+        "appliesTo": "recipient",
         "saveEffect": "none",
-        "noteFrom": {
-          "pattern": "(can,\\s*but\\s*does\\s*not\\s*have\\s*to,\\s*make[^.]*)"
-        }
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "willing"
       },
       {
         "key": "never",
@@ -16434,6 +16657,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -17410,6 +17637,10 @@
           {
             "into": "damage",
             "pattern": "suffer\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffer\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -17605,6 +17836,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -18138,7 +18373,7 @@
           },
           {
             "into": "extraordinary",
-            "pattern": "extraordinary\\s*\\w+\\s*damage"
+            "pattern": "(extraordinary|mundane)\\s*\\w+\\s*damage"
           },
           {
             "into": "value",
@@ -18310,7 +18545,7 @@
           },
           {
             "into": "extraordinary",
-            "pattern": "deals\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*extraordinary"
+            "pattern": "deals\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)"
           },
           {
             "into": "value",
@@ -19816,6 +20051,10 @@
             "pattern": "deals\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
           },
           {
+            "into": "extraordinary",
+            "pattern": "deals\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
+          },
+          {
             "into": "rollBonus",
             "as": "perLevel",
             "everyGroup": 2,
@@ -20795,6 +21034,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:extraordinary\\s*)?(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -20892,6 +21135,10 @@
           {
             "into": "damage",
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*((?:\\w+\\s+)?\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },
@@ -21193,7 +21440,19 @@
         "appliesTo": "target",
         "movementMode": "fly",
         "saveEffect": "negates",
-        "lasts": "duration"
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "unwilling"
+      },
+      {
+        "key": "moveOr",
+        "type": "movement",
+        "appliesTo": "recipient",
+        "movementMode": "fly",
+        "saveEffect": "none",
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "willing"
       },
       {
         "key": "load",
@@ -21283,7 +21542,18 @@
         "type": "detect",
         "appliesTo": "target",
         "saveEffect": "negates",
-        "lasts": "duration"
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "unwilling"
+      },
+      {
+        "key": "linkOr",
+        "type": "detect",
+        "appliesTo": "recipient",
+        "saveEffect": "none",
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "willing"
       },
       {
         "key": "again",
@@ -21342,7 +21612,18 @@
         "type": "teleport",
         "appliesTo": "target",
         "saveEffect": "negates",
-        "lasts": "instant"
+        "lasts": "instant",
+        "pick": "will",
+        "pickOption": "unwilling"
+      },
+      {
+        "key": "shiftOr",
+        "type": "teleport",
+        "appliesTo": "recipient",
+        "saveEffect": "none",
+        "lasts": "instant",
+        "pick": "will",
+        "pickOption": "willing"
       },
       {
         "key": "roll",
@@ -21453,6 +21734,10 @@
             "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(\\w+)\\s*damage"
           },
           {
+            "into": "extraordinary",
+            "pattern": "suffers\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(?:points\\s*of\\s*)?(extraordinary|mundane)\\s*\\w+"
+          },
+          {
             "as": "perLevel",
             "pattern": "suffers\\s*(\\d+)\\s*d\\s*\\d+\\s*(?:points\\s*of\\s*)?\\w+\\s*damage\\s*per\\s*caster\\s*level"
           }
@@ -21523,7 +21808,7 @@
           },
           {
             "into": "extraordinary",
-            "pattern": "extraordinary\\s*\\w+\\s*damage"
+            "pattern": "(extraordinary|mundane)\\s*\\w+\\s*damage"
           }
         ]
       },
@@ -21670,7 +21955,21 @@
           "slumbering"
         ],
         "saveEffect": "negates",
-        "lasts": "duration"
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "unwilling"
+      },
+      {
+        "key": "torporOr",
+        "type": "conditionGrant",
+        "appliesTo": "recipient",
+        "conditions": [
+          "slumbering"
+        ],
+        "saveEffect": "none",
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "willing"
       },
       {
         "key": "rest",
@@ -21679,15 +21978,6 @@
         "saveEffect": "none",
         "noteFrom": {
           "pattern": "(the\\s*creature\\s*must\\s*be\\s*in\\s*its\\s*tomb[^.]*)"
-        }
-      },
-      {
-        "key": "willing",
-        "type": "limitation",
-        "appliesTo": "target",
-        "saveEffect": "none",
-        "noteFrom": {
-          "pattern": "(If\\s*the\\s*target\\s*creature\\s*is\\s*a\\s*willing[^,]*,[^.]*)"
         }
       },
       {
@@ -21752,6 +22042,8 @@
         "appliesTo": "target",
         "saveEffect": "negates",
         "lasts": "duration",
+        "pick": "will",
+        "pickOption": "unwilling",
         "onMiss": "blank",
         "from": [
           {
@@ -21761,13 +22053,20 @@
         ]
       },
       {
-        "key": "willing",
-        "type": "limitation",
-        "appliesTo": "target",
+        "key": "shapeOr",
+        "type": "transform",
+        "appliesTo": "recipient",
         "saveEffect": "none",
-        "noteFrom": {
-          "pattern": "(If\\s*the\\s*target\\s*animal\\s*is\\s*a\\s*willing\\s*recipient[^.]*)"
-        }
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "willing",
+        "onMiss": "blank",
+        "from": [
+          {
+            "into": "exemptSizeOver",
+            "pattern": "larger\\s*than\\s*([\\w-]+)\\."
+          }
+        ]
       },
       {
         "key": "hitPoints",
@@ -21831,6 +22130,24 @@
         "appliesTo": "target",
         "saveEffect": "negates",
         "lasts": "duration",
+        "pick": "will",
+        "pickOption": "unwilling",
+        "onMiss": "blank",
+        "from": [
+          {
+            "into": "exemptSizeOver",
+            "pattern": "larger\\s*than\\s*([\\w-]+)"
+          }
+        ]
+      },
+      {
+        "key": "formOr",
+        "type": "transform",
+        "appliesTo": "recipient",
+        "saveEffect": "none",
+        "lasts": "duration",
+        "pick": "will",
+        "pickOption": "willing",
         "onMiss": "blank",
         "from": [
           {

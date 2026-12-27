@@ -6,7 +6,7 @@
  * classes, invocations and tables are the imported ones, and every figure
  * asserted is read back from them or is the test's own.
  */
-import { test, expect, live, label, openSheet, opens, tab, shut, stored, rig, sidebarTab, viewScene, card, cardsHolding, pickFrom, indexRows, wholeOf, coreLabel, blocked, tagOf, casts, play } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, opens, tab, shut, stored, rig, sidebarTab, viewScene, card, cardsHolding, pickFrom, indexRows, wholeOf, coreLabel, blocked, tagOf, casts, play, rulesTable } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -90,7 +90,9 @@ async function invoke(/** @type {Page} */ page, /** @type {Made} */ hero, /** @t
   const dialog = await openBy(sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`), "right");
   const needs = dialog.locator(PART.throwPart).filter({ has: page.getByText(label("ACKS-MAGIC.gnosis.part.target"), { exact: true }) });
   await expect(needs).toHaveCount(1);
-  if ((await needs.locator("span").last().innerText()).trim() === DASH) blocked("needs import: the By This Axe invocation throw and trinket tables");
+  // With the tables in the world, the window shows the figure from its first opening on.
+  if (!(await rulesTable(page, "gnosis.performanceGrid"))) blocked("needs import: the By This Axe invocation throw and trinket tables");
+  await expect(needs.locator("span").last()).not.toHaveText(DASH);
   return { sheet, dialog, spell };
 }
 
@@ -156,6 +158,8 @@ test("each invocation casts at a low and a high level, the card naming the level
   for (const [i, actor] of [hero, foe].entries()) await make(ledger, "Token", { name: actor.name, actorId: actor.id, x: 300 + 300 * i, y: 300, actorLink: true }, { parent: scene.uuid });
   await viewScene(judge, scene.id);
 
+  const stigmaOf = async () => /** @type {{stigma?: unknown[]} | null} */ (await worked(judge, hero.uuid, "flags.acks-extras.ceremony"))?.stigma?.length ?? 0;
+
   for (const id of spells) {
     const first = await invoke(judge, hero, id);
     const offered = await valuesOf(first.dialog.locator('select[name="invocationLevel"] option:not([disabled])'));
@@ -168,12 +172,43 @@ test("each invocation casts at a low and a high level, the card naming the level
       const actors = await sidebar(judge, "actors");
       await actors.locator(`[data-entry-id="${foe.id}"]`).dragTo(dialog.getByText(label("ACKS-MAGIC.cast.dialog.drop")));
       const was = await stateOf(judge, [hero, foe]);
-      await cast(judge, dialog, 0);
+      // A die in the middle makes the invocation throw and fails the foe's save, so what the cast does lands.
+      await cast(judge, dialog, 0.5);
+      const named = label("ACKS-MAGIC.cast.note.invocation", { value: level });
       const posted = await newestCard(judge, spell.name);
-      await expect(posted).toContainText(label("ACKS-MAGIC.cast.note.invocation", { value: level }));
-      await posted.locator('[data-action="magicCastRevert"]').click();
+      await expect(posted).toContainText(named);
+      const undo = posted.locator('[data-action="magicCastUndo"]');
+      if (id === BONES) {
+        await expect.poll(() => stateOf(judge, [hero, foe])).not.toEqual(was);
+        await expect(undo.first()).toBeVisible();
+        // The wall's strike harms whoever it is aimed at (BTA p. 129).
+        expect((await stateOf(judge, [foe]))[0]?.hp ?? 0).toBeLessThan(30);
+      } else {
+        // The forge makes an object, which no creature bears: the card says what, with its figure, and nobody is changed.
+        await expect(posted).toContainText(new RegExp(String.raw`${RegExp.escape(label("ACKS-LIB.enum.effectType.createObject"))}: \D*\d`, "u"));
+        expect(await stateOf(judge, [hero, foe])).toEqual(was);
+      }
+      for (let left = await undo.count(); left > 0; left -= 1) {
+        await undo.first().click();
+        await expect(undo).toHaveCount(left - 1);
+      }
       await expect.poll(() => stateOf(judge, [hero, foe])).toEqual(was);
       await close(sheet);
+
+      // A failed throw leaves stigma, which Revert takes back.
+      const again = await invoke(judge, hero, id);
+      await again.dialog.locator('select[name="invocationLevel"]').selectOption(String(level));
+      await again.dialog.locator('input[name="procedure.situational"]').fill("-30");
+      await again.dialog.locator('input[name="procedure.situational"]').blur();
+      const marks = await stigmaOf();
+      await cast(judge, again.dialog, 0.5);
+      await expect.poll(stigmaOf).toBeGreaterThan(marks);
+      const failed = await newestCard(judge, spell.name);
+      await expect(failed).toContainText(named);
+      await failed.locator('[data-action="magicCastRevert"]').click();
+      await expect.poll(stigmaOf).toBe(marks);
+      expect(await stateOf(judge, [hero, foe])).toEqual(was);
+      await close(again.sheet);
     }
   }
 });
@@ -217,7 +252,7 @@ test("the window offers the extemporaneous tick only to a caster with the power,
   const hero = await invoker(judge, ledger, tag, { spells: [BONES, FORGE] });
   const talisman = await make(ledger, "Item", await dataOf(judge, talismanEntry.uuid), { parent: hero.uuid });
   const power = await openSheet(judge, talisman.uuid);
-  await turnTo(power, "mechanics");
+  await turnTo(power, "classification");
   await power.locator('input[name$=".selections"]').first().fill("earth");
   await power.locator('input[name$=".selections"]').first().blur();
   await close(power);
@@ -344,20 +379,43 @@ test("a declared trinket use is lost with the trinket when its user is struck", 
   }
   const scene = await make(ledger, "Scene", { name: `Struck scene ${tag}`, width: 2000, height: 2000 });
   const combat = await make(ledger, "Combat", { scene: scene.id, active: true });
-  for (const [i, { hero }] of users.entries()) {
-    const token = await make(ledger, "Token", { name: hero.name, actorId: hero.id, x: 300 + 300 * i, y: 300, actorLink: true }, { parent: scene.uuid });
-    await make(ledger, "Combatant", { tokenId: token.id, sceneId: scene.id, actorId: hero.id }, { parent: combat.uuid });
+  // The system throws surprise for both sides, so each has somebody on it. The foe is up first, so each use still waits on its user's turn when they are struck.
+  const foe = await make(ledger, "Actor", { name: `Struck foe ${tag}`, type: "monster", system: { hp: { value: 30, max: 30 }, initiative: { mod: 20 } } });
+  /** @type {string[]} */
+  const rows = [];
+  for (const [i, actor] of [...users.map(({ hero }) => hero), foe].entries()) {
+    const token = await make(ledger, "Token", { name: actor.name, actorId: actor.id, x: 300 + 300 * i, y: 300, actorLink: true, disposition: actor === foe ? play.HOSTILE : play.FRIENDLY }, { parent: scene.uuid });
+    rows.push((await make(ledger, "Combatant", { tokenId: token.id, sceneId: scene.id, actorId: actor.id }, { parent: combat.uuid })).uuid);
   }
   await viewScene(judge, scene.id);
-  await (await sidebar(judge, "combat")).getByRole("button", { name: await coreWord(judge, "COMBAT.Begin"), exact: true }).click();
+  const tracker = await sidebar(judge, "combat");
+  const press = async (/** @type {string} */ key) => tracker.getByRole("button", { name: await coreWord(judge, key), exact: true }).click();
+  await press("COMBAT.Begin");
+  // The Judge answers how the sides meet, with nobody surprised.
+  for (const side of ["friendlyGlobalMod", "hostileGlobalMod"]) await judge.locator(`input[name="${side}"]`).fill("20");
+  await judge.locator('[data-action="rollSurprise"][data-adventurer-status="fore"][data-monster-status="fore"]').click();
+  // The system asks whether everybody has declared: the uses are announced then, before initiative (BTA p. 125).
+  const declared = judge.locator('button[data-action="yes"]');
+  await expect(declared).toBeVisible();
+  for (const [i, { page, item }] of users.entries()) {
+    await close(await useTrinket(page, item));
+    await stored(judge, rows[i] ?? "", "flags.acks.prepareSpell").toBe(true);
+  }
+  await declared.click();
+  await stored(judge, combat.uuid, "round").toBe(1);
+  await expect.poll(() => worked(judge, combat.uuid, "combatant.actorId")).toBe(foe.id);
 
   const struck = label("ACKS-MAGIC.gnosis.trinket.struck", { name: "|" }).split("|", 2)[1]?.split("(", 1)[0]?.trim() ?? "";
-  for (const { page, hero, item } of users) {
-    await close(await useTrinket(page, item));
+  for (const { hero, item } of users) {
+    expect((await heldBy(judge, hero)).filter((held) => held.id === item.id)).toHaveLength(1);
     await put(judge, hero.uuid, { "system.hp.value": 29 });
     await expect.poll(async () => (await heldBy(judge, hero)).filter((held) => held.id === item.id)).toHaveLength(0);
     await expect.poll(() => cardsHolding(judge, `${hero.name} ${struck}`)).toBe(1);
   }
+  await sidebar(judge, "combat");
+  await press("COMBAT.End");
+  await judge.locator('button[data-action="yes"]').click();
+  await expect(judge.getByRole("dialog")).toHaveCount(0);
 });
 
 test("Purify destroys a disposable trinket and empties a rechargeable one, and its Undo restores both @corpus", { annotation: { type: "replaces", description: "hand check: Purify destroys disposable and empties rechargeable, Undo restores" } }, async ({ judge, ledger }) => {
@@ -366,6 +424,9 @@ test("Purify destroys a disposable trinket and empties a rechargeable one, and i
   const once = await trinket(ledger, hero, `Purified once ${tag}`, BONES, "item");
   const again = await trinket(ledger, hero, `Purified again ${tag}`, BONES, "charges");
   const sheet = await openSheet(judge, hero.uuid);
+  await turnTo(sheet, "casting");
+  await expect(sheet.locator("[data-ceremony-purify]")).toHaveCount(1);
+  await expect(sheet.locator("[data-ceremony-step]").first()).toBeHidden();
   await turnTo(sheet, "magic");
   await sheet.locator('[data-ceremony-step="stigma"][data-by="1"]').click();
   await sheet.locator("[data-ceremony-purify]").click();

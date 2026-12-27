@@ -30,7 +30,7 @@ import {
   HELD, advanceSurvival, advanceExposureHour, survivalOf, freshSurvival, setRung,
   EXPOSURE, HYDRATION, NOURISHMENT, heatBurden, thirstDie, coldDie, isDiceExpression,
 } from "../lib/survival.mjs";
-import { SURVIVAL_FLAG, writeSurvival } from "./survival-marks.mjs";
+import { SURVIVAL_FLAG, changeSurvival, writeSurvival } from "./survival-marks.mjs";
 import { shelterOf } from "./shelter.mjs";
 import { travelOf, underRoof } from "./travel.mjs";
 import { standingWaterOf } from "./foraging.mjs";
@@ -615,9 +615,8 @@ export function survivalStateOf(actor) {
  *   or the rung is unknown and nothing was written.
  */
 export async function setBodyRung(actor, ladder, rung) {
-  const next = setRung(survivalStateOf(actor), ladder, rung);
+  const next = await changeSurvival(actor, (state) => setRung(state, ladder, rung));
   if (!next) return null;
-  await writeSurvival(actor, next);
   if (actor.type === VEHICLE_TYPE) await writeCrewState(actor, next);
   return next;
 }

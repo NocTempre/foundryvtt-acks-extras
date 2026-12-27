@@ -7,7 +7,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { classItems, classDocuments, classForActor, byBookOrder, refsReady, withoutAlternates } from "./registry.mjs";
-import { applyClass, rebindsHeldClass } from "./apply.mjs";
+import { PACKAGE_MARK, applyClass, rebindsHeldClass } from "./apply.mjs";
 import { clampLevel, levelCap } from "./level-cap.mjs";
 import { applyTemplate, netBonusPicks, templateShortfall } from "./chargen.mjs";
 import { awardsThrough, choiceLists, choosableGenerals, grantAbility, grantDependents, refOf } from "./grants.mjs";
@@ -18,7 +18,8 @@ import { unmetRequirements } from "./attributes.mjs";
 import { keyAttributeFloor } from "./xp-bonus.mjs";
 import { heldProficiencies, isZeroLevel, settleAdvance } from "./zero-level.mjs";
 import { classesSets } from "./rules.mjs";
-import { escape as esc, makeLoc } from "../lib/util.mjs";
+import { escape as esc, makeLoc, perfMark } from "../lib/util.mjs";
+import { drawnOnce } from "../lib/press-safe-change.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -83,7 +84,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-classes-assign", "acks-extras-win--sheet"],
+    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-classes-assign", "acks-extras-win--sheet", "acks-extras-least--page"],
     position: { height: "auto" },
     window: { icon: "fa-solid fa-staff acks-extras-gi--spears", contentClasses: ["standard-form"], resizable: true },
     form: { handler: ClassAssignApp.#onSubmit, submitOnChange: true, closeOnSubmit: false },
@@ -189,16 +190,16 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.binding.offeredBonus = bonusCount;
 
     context.levelColumn = this.#levelColumnHtml(cls, level, ladder);
-    context.classColumn = classPanelHtml({
+    const classPanel = classPanelHtml({
       offered: offeredClasses(actor, this.binding.showAll),
       selectedUuid: this.binding.classUuid,
       unmet: cls ? unmetRequirements(cls, this.#scores(), keyAttributeFloor()) : [],
-      controls: `<div class="form-group">
+    });
+    context.classColumn = `${classPanel}<div class="form-group">
           <label class="checkbox"><input type="checkbox" name="acks-showall"${
             this.binding.showAll ? " checked" : ""
           } /> ${esc(loc("pick.showAll"))}</label>
-        </div>`,
-    });
+        </div>`;
     context.templateColumn = templatePanelHtml({
       legal,
       selectedMin: this.binding.templateMin,
@@ -287,7 +288,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     if (event.type !== "submit") return this.render();
     // Refused, the window stays with every answer in it.
-    if (await this.#apply()) await this.close();
+    if (await drawnOnce(this.actor, async () => (await this.#apply()) === true)) await this.close();
   }
 
   /**
@@ -323,12 +324,13 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
       await applyTemplate(this.actor, cls, template, { generalRefs: bonus, intScore });
       // A rung may rest on an ability the package handed over.
       await grantDependents(this.actor, cls, this.binding.level, []);
+      perfMark(`${PACKAGE_MARK}dependent awards written`);
     } else if (bonus.length) {
       // No package, so the Intellect picks land on their own. Deduped by ref
       // like every other grant, so one the character already holds costs
       // nothing.
       const stray = [];
-      for (const ref of bonus) await grantAbility(this.actor, ref, stray);
+      for (const ref of bonus) await grantAbility(this.actor, String(ref), stray);
     }
     if (fromZero) await settleAdvance(this.actor, cls, fromZero);
     ui.notifications?.info(loc("assign.done", { name: this.actor.name, class: cls.name, level: this.binding.level }));

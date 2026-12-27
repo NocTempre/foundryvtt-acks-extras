@@ -68,8 +68,10 @@ imported value is a field to type, marked with a book badge.
 
 ## Attitudes
 
-An **attitude** item records how somebody feels about somebody else. Roll results
-can move it, and the current attitude feeds later rolls.
+An **attitude** item records how somebody feels about somebody else. It lies on
+the sheet of the one they feel it about, and its **Whose attitude** socket holds
+the one who feels it. Roll results can move it, and the current attitude feeds
+later rolls.
 
 The **Relationship modifier** under the attitude ladder is blank until the
 tone's attitude table is imported, and its tooltip gives that table's page; once

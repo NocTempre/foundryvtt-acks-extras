@@ -212,15 +212,30 @@ function unready({ matches, coin, plan }, said) {
 }
 
 /**
- * Take a plan's cost and put its contests on the card.
+ * Take the coin for contests already on the card, or take them off again and give the plan back. True where it was paid.
+ * @param {GamesPlace} place
+ * @param {Games} before the games as they stood without the contests
+ * @param {{card: Bout[], purse: Actor.Stored, coin: number}} owed
+ */
+async function charge(place, before, { card, purse, coin }) {
+  let paid = false;
+  try {
+    paid = await spendGold(/** @type {never} */ (purse), coin, loc("note", { place: place.name }), { chat: false, gate: false });
+  } finally {
+    const { held, sponsoring } = before;
+    if (!paid) await writeGames(place, { card: storedGames(place).card.filter(({ id }) => card.every((bout) => bout.id !== id)), held, sponsoring });
+  }
+  return paid;
+}
+
+/**
+ * Put a plan's contests on the card and take its cost.
  * @param {GamesPlace} place
  * @param {number | null} said the coin a Judge named
  * @returns {Promise<Answer>}
  */
-async function hold(place, said) {
-  /** @type {{match: PricedMatch, bout: string}[]} */
-  const made = [];
-  const answer = await act(place, async (games) => {
+function hold(place, said) {
+  return act(place, async (games) => {
     const priced = pricedPlan(place);
     const { plan, matches } = priced;
     const refused = unready(priced, said !== null);
@@ -229,18 +244,19 @@ async function hold(place, said) {
     const purse = fighterAt(plan.who);
     const moves = automationOn("automateSponsoring") && purse !== null && coin > 0;
     if (moves && spendableGp(/** @type {never} */ (purse)) < coin) return no("purse");
-    if (moves && !(await spendGold(/** @type {never} */ (purse), coin, loc("note", { place: place.name }), { chat: false, gate: false }))) return no("purse");
     // A sum a Judge named is spread over the contests as their own prices stand to one another.
     const part = (/** @type {number | null} */ own) => (priced.coin ? ((own ?? 0) * coin) / priced.coin : coin / matches.length);
     const card = matches.map((match) => {
       const [a, b] = [sideOf(match.a, match.values.a), sideOf(match.b, match.values.b)];
       const paid = part(match.coin);
-      const bout = { ...unfought(match.ends), id: foundry.utils.randomID(), kind: games.lists.find(({ ends, name }) => ends === match.ends && name)?.name ?? loc(`ends.${match.ends || "none"}`), a, b, ...openingOdds(a, b, games), value: null, prize: null, fix: 0, winner: "", sponsor: plan.who, cost: paid + (match.cost ?? 0) - (match.coin ?? 0), paid: moves ? paid : 0 };
-      made.push({ match, bout: bout.id });
-      return bout;
+      return { ...unfought(match.ends), id: foundry.utils.randomID(), kind: games.lists.find(({ ends, name }) => ends === match.ends && name)?.name ?? loc(`ends.${match.ends || "none"}`), a, b, ...openingOdds(a, b, games), value: null, prize: null, fix: 0, winner: "", sponsor: plan.who, cost: paid + (match.cost ?? 0) - (match.coin ?? 0), paid: moves ? paid : 0 };
     });
     const cost = card.reduce((sum, bout) => sum + bout.cost, 0);
+    // The marks first, since one whose contest is not on the card counts for nothing, and the coin last: a reload in between
+    // costs the sponsor nothing and no school its rent. Each school's turn is taken inside the games', as a decided contest takes it.
+    await bookAll(place, matches, card);
     await writeGames(place, { card: [...games.card, ...card], held: [...games.held, { time: Math.floor(game.time.worldTime), gp: cost }], sponsoring: { ...games.sponsoring, plan: { ...plan, matches: [] } } });
+    if (moves && !(await charge(place, games, { card, purse, coin }))) return no("purse");
     const domain = domainOf(/** @type {never} */ (place));
     const lines = [
       loc("costLine", { gp: gpText(cost), coin: gpText(coin) }),
@@ -255,9 +271,6 @@ async function hold(place, said) {
     }));
     return DONE;
   });
-  // The games' turn is given back before each school's: a decided contest takes them the other way round.
-  for (const { match, bout } of made) for (const one of [...match.a, ...match.b]) await book(place, one, { bout, death: match.ends === "death" });
-  return answer;
 }
 
 /**
@@ -272,6 +285,18 @@ async function book(place, entrant, { bout, death }) {
   const { prize } = contestTerms(from.school, from.fighter, death);
   const booked = { place: place.uuid, bout, rent: entrant.coin ? (entrant.price ?? 0) : 0, prize: prize ?? 0, death };
   await atSchool(from.house, (now) => writeSchool(from.house, { fighters: withFighter(now, from.fighter.id, { booked }) }));
+}
+
+/**
+ * Mark every school's fighter of some contests, each contest with the bout it will be on the card.
+ * @param {GamesPlace} place
+ * @param {PricedMatch[]} matches
+ * @param {{id: string}[]} card
+ */
+async function bookAll(place, matches, card) {
+  for (const [i, { a, b, ends }] of matches.entries()) {
+    for (const one of [...a, ...b]) await book(place, one, { bout: card[i]?.id ?? "", death: ends === "death" });
+  }
 }
 
 /**

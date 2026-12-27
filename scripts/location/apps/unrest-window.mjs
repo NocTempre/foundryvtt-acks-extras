@@ -16,6 +16,7 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 import { pickPoint } from "../../lib/point-pick.mjs";
 import { SCALE_TEMPLATE, scaleOf } from "../../lib/scale.mjs";
 import { rollAction } from "../../lib/throw-dialog.mjs";
+import { ensure } from "../../lib/tables.mjs";
 import { docOf, makeLoc } from "../../lib/util.mjs";
 import { untilNextDawn } from "../../lib/world-time.mjs";
 import { SECONDS_PER_HOUR } from "../../lib/time-unit.mjs";
@@ -135,7 +136,7 @@ class UnrestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-panes", "acks-extras-flush", "acks-extras-unrest", "acks-extras-win--wide"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-panes", "acks-extras-flush", "acks-extras-unrest", "acks-extras-win--wide", "acks-extras-least--wide"],
     window: { icon: "fa-solid fa-bell", resizable: true },
     form: { handler: UnrestWindow.#onSubmit, submitOnChange: true, closeOnSubmit: false },
     actions: {
@@ -247,7 +248,7 @@ class UnrestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {RenderOptions} options
    */
   async _prepareContext(options) {
-    const context = await super._prepareContext(options);
+    const [context] = await Promise.all([super._prepareContext(options), ensure("delveEncounters")]);
     const place = this.#place;
     const unrest = storedUnrest(place);
     return Object.assign(context, { tabs: this._prepareTabs("primary"), unrest, cites: unrest.cites, pictures: unrest.pictures, ...this.#noiseContext(unrest), ...encounterContext(place, unrest), ...sleeperContext(place, unrest), ...clearingContext(place, unrest), ...warbandContext(place, unrest), ...altarsContext(place, unrest, this.picks), ...setupContext(unrest) });

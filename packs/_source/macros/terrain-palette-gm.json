@@ -1,0 +1,18 @@
+{
+  "_id": "acksOpenTerrain0",
+  "_key": "!macros!acksOpenTerrain0",
+  "name": "Terrain Palette (GM)",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/mountain.svg",
+  "command": "// Open the hex map's terrain brush.\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | only the Judge opens this window.\", { console: false });\nconst at = globalThis.acksExtras?.battlemap?.terrain;\nif (typeof at?.openTerrainPalette !== \"function\") return ui.notifications.warn(\"ACKS Extras | Terrain Palette needs a newer build of this module.\", { console: false });\nawait at.openTerrainPalette();",
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  },
+  "folder": "acksFldMaps00000"
+}

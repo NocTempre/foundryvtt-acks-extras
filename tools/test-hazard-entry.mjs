@@ -21,34 +21,22 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { langText } from "./lang-mock.mjs";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { stage } from "./foundry-mock.mjs";
+import { holding, passed, testAsync as ok, until } from "./suite.mjs";
 
 /* --- stand-ins -------------------------------------------------------------- */
-class Stub {}
 const field = (kind) => class { constructor(options = {}) { this.kind = kind; this.options = options; } };
 const format = (key, data = {}) => String(langText(key) ?? key).replaceAll(/\{(\w+)\}/g, (_, name) => data[name] ?? `{${name}}`);
 
-globalThis.foundry = {
-  abstract: { DataModel: class {}, TypeDataModel: class { static defineSchema() { return {}; } } },
-  data: {
-    regionBehaviors: { RegionBehaviorType: class { static defineSchema() { return {}; } } },
-    fields: { StringField: field("string"), HTMLField: field("html") },
-    operators: { ForcedReplacement: { create: (value) => value }, ForcedDeletion: class {} },
-  },
+stage({ foundry: {
+  data: { fields: { StringField: field("string"), HTMLField: field("html") }, operators: { ForcedReplacement: { create: (value) => value } } },
   utils: {
-    deepClone: (v) => JSON.parse(JSON.stringify(v)),
     randomID: () => "id",
     escapeHTML: (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;"),
   },
-  applications: {
-    api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub },
-    sheets: { ItemSheetV2: Stub },
-    handlebars: {},
-  },
-};
+} });
 globalThis.game = { i18n: { localize: (key) => String(langText(key) ?? key), format, has: (key) => langText(key) !== undefined }, user: { isGM: true } };
 globalThis.CONFIG = { RegionBehavior: { dataModels: {}, typeIcons: {} } };
-globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
 
 const logic = await import("../scripts/formation/hazard-entry-logic.mjs");
 const { newlyEntered, moveHalted, entryModel, seedForThing, figureKeysOf, refsOf } = logic;
@@ -358,7 +346,7 @@ await ok("Begin opens a squeeze in the shape the place states and a swim at the 
   assert.equal(unlisted.crossing().penaltyPick, "none", "with no steps imported a step pick is no valid pick");
 
   registerTable({ id: FORMATION_DOC, source: "invented", tables: { swimWaterPenaltySteps: [7, 12.5] } }, { priority: PRIORITY.WORLD, source: "test" });
-  try {
+  await until(resetTables, async () => {
     const listed = press();
     listed.placeA.flags["acks-extras.things"] = [raw("thing-1", "obstacle", "swim", { penaltyPick: "12.5" })];
     assert.deepEqual(await pressBegin(listed.ids), { ok: true });
@@ -368,7 +356,7 @@ await ok("Begin opens a squeeze in the shape the place states and a swim at the 
     gone.placeA.flags["acks-extras.things"] = [raw("thing-1", "obstacle", "swim", { penaltyPick: "9" })];
     assert.deepEqual(await pressBegin(gone.ids), { ok: true });
     assert.equal(gone.crossing().penaltyPick, "none", "a step the world does not import is not");
-  } finally { resetTables(); }
+  });
 });
 
 await ok("Begin refuses a player's seat, a place the party has left and a thing that is gone, and writes nothing", async () => {
@@ -424,9 +412,7 @@ await ok("journey and settlement begin nothing, no location feature means no pla
   assert.equal(bare.posted.length, 0);
   const broken = stand();
   globalThis.fromUuid = async () => { throw new Error("gone"); };
-  const quiet = console.error;
-  console.error = () => {};
-  try { assert.equal(await runEntryStep(broken.formation, null), false); } finally { console.error = quiet; }
+  await holding(console, { error: () => {} }, async () => { assert.equal(await runEntryStep(broken.formation, null), false); });
   assert.equal(broken.posted.length, 0);
 });
 

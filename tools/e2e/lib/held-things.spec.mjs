@@ -10,7 +10,7 @@ import * as fixtures from "../fixtures.mjs";
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
 /** @typedef {{ create: (kind: string, data: object) => Promise<{ uuid: string, name: string }>, track: (uuid: string, kind: string) => void }} Ledger */
-const { expect } = fixtures;
+const { expect, reach } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<{ judge: Page, ledger: Ledger }, object> }} */ (/** @type {unknown} */ (fixtures));
 /**
  * @typedef {object} Helpers
@@ -75,7 +75,7 @@ test("a place's rooms, armies and wilderness fights hold their creatures", NEW, 
   await list.locator("li").filter({ hasText: newt.name }).locator('input[name="choice"]').check();
   const board = await opens(list.locator('[data-action="ok"]'));
   await expect(board.locator('input[name="ac"]')).toHaveValue("4");
-  await board.locator('[data-action="ok"]').click();
+  await board.locator('[data-action="once"]').click();
   await stored(judge, place.uuid, "system.battles.0.units.0.uuid").toBe(newt.uuid);
 });
 
@@ -87,14 +87,14 @@ test("a monster's related stat lines and a spell's reverse hold their documents"
   const card = await openSheet(judge, newt.uuid);
   await card.locator('[data-action="fcOpenFull"]').last().click();
   const beast = judge.locator(`[id*="${newt.uuid.split(".").pop()}"]`).filter({ has: judge.locator('[data-action="tab"][data-tab="ecology"]') });
-  await tab(beast, "ecology");
+  await tab(beast, "variants");
   const lines = beast.locator('[data-bucket="variants"]');
   await take(lines, whelp.name);
   await stored(judge, newt.uuid, "flags.acks-extras.extras.variants.0.uuid").toBe(whelp.uuid);
   await expect(lines.getByText(whelp.name)).toBeVisible();
 
   const spell = await openSheet(judge, glimmer.uuid);
-  const reverse = spell.locator('[data-bucket="reverse-of"]');
+  const reverse = await reach(spell, '[data-bucket="reverse-of"]');
   await take(reverse, gloom.name);
   await stored(judge, glimmer.uuid, "flags.acks-extras.spell.reverseOf.uuid").toBe(gloom.uuid);
   await expect(reverse.getByText(gloom.name), label("ACKS-MAGIC.overview.reverseOf")).toBeVisible();

@@ -7,8 +7,10 @@
  * the window while it is open, and takes the hooks off when it closes.
  *
  * A window watching only its own document needs none of this: core redraws a
- * document sheet through the document's `apps`.
+ * document sheet through the document's `apps`, and `installOpeningWatched`
+ * covers the moment before the sheet stands there.
  */
+import { isModuleWindow } from "./window-resize.mjs";
 
 /** How long a burst of watched changes settles before the one render, in milliseconds. A window with its own figure sets `static WATCH_SETTLE_MS`. */
 export const WATCH_SETTLE_MS = 60;
@@ -118,4 +120,30 @@ export function WatchMixin(Base) {
       await super._onClose(options);
     }
   };
+}
+
+/** @typedef {{_sheet?: foundry.applications.api.ApplicationV2.Any | null, apps?: Record<string, unknown>, parent?: SheetHolder | null}} SheetHolder  A document as this file reads it. */
+
+/**
+ * Draw a sheet of this module again when its document changed while it was
+ * opening. Core lists a sheet in its document's `apps` at the end of the first
+ * draw, so a change that lands after that draw read the document reaches no
+ * window. The render waits for the one under way, and does nothing on a sheet
+ * that is closed or was never opened.
+ * @param {SheetHolder | null | undefined} changed
+ */
+export function redrawOpening(changed) {
+  for (let doc = changed; doc; doc = doc.parent) {
+    const sheet = doc._sheet;
+    if (sheet && isModuleWindow(sheet) && doc.apps?.[sheet.id] !== sheet) void sheet.render();
+  }
+}
+
+/** Keep every sheet of this module true to a change made while it opens. Called once, at `init`. */
+export function installOpeningWatched() {
+  for (const hook of /** @type {const} */ (["updateActor", "updateItem", "createItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"])) {
+    Hooks.on(hook, (/** @type {unknown} */ doc) => {
+      redrawOpening(/** @type {SheetHolder} */ (doc));
+    });
+  }
 }

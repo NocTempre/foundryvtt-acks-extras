@@ -14,61 +14,30 @@
         <p class="hint">{{localize "ACKS-CLASSES.builder.deriveHint"}}</p>
     </div>
     {{> "modules/acks-extras/templates/classes/class-builder-sum.hbs"}}
-    <fieldset>
+    <fieldset class="acks-extras-page__wide">
       <legend>{{localize "ACKS-CLASSES.builder.categories"}}</legend>
+      <div class="acks-extras-page__pairs">
       <div class="form-group">
-        <label>{{localize "ACKS-CLASSES.builder.hdValue"}}</label>
+        <label><i class="fa-solid fa-heart acks-extras-blood" inert></i> {{localize "ACKS-CLASSES.builder.hdValue"}}</label>
         <input name="system.builder.hdValue" type="number" value="{{builderState.hdValue}}" min="0" step="1">
       </div>
       <div class="form-group">
-        <label>{{localize "ACKS-CLASSES.builder.fightingValue"}}</label>
+        <label><span class="acks-extras-source" data-training="fighting" inert><i class="fa-solid {{trainingLooks.fighting.icon}}"></i></span> {{localize "ACKS-CLASSES.builder.fightingValue"}}</label>
         <div class="form-fields">
           <input name="system.builder.fighting.value" type="number" value="{{builderState.fighting.value}}" min="0" step="1">
           <input name="system.builder.fighting.sub" type="text" value="{{builderState.fighting.sub}}" maxlength="1" placeholder="a/b" aria-label="{{localize "ACKS-CLASSES.builder.fightingSub"}}" data-tooltip="{{localize "ACKS-CLASSES.builder.fightingSub"}}" class="acks-extras-classes-subinput">
         </div>
       </div>
       <div class="form-group">
-        <label>{{localize "ACKS-CLASSES.builder.thieveryValue"}}</label>
+        <label><span class="acks-extras-source" data-training="thievery" inert><i class="fa-solid {{trainingLooks.thievery.icon}}"></i></span> {{localize "ACKS-CLASSES.builder.thieveryValue"}}</label>
         <input name="system.builder.thievery.value" type="number" value="{{builderState.thievery.value}}" min="0" step="1">
       </div>
       <div class="form-group">
         <label data-tooltip="{{localize "ACKS-CLASSES.builder.damageBonusHint"}}">{{localize "ACKS-CLASSES.builder.damageBonus"}}</label>
         <input name="system.builder.fighting.damageBonus" type="text" value="{{builderState.fighting.damageBonus}}">
-        <p class="hint">{{localize "ACKS-CLASSES.builder.damageBonusHint"}}</p>
       </div>
+      </div>
+      <p class="hint">{{localize "ACKS-CLASSES.builder.damageBonusHint"}}</p>
     </fieldset>
-    <div class="acks-extras-page__column">
-    <fieldset>
-      <legend>{{localize "ACKS-CLASSES.builder.race"}}</legend>
-      <div class="form-group">
-        <label>{{localize "ACKS-CLASSES.builder.raceDoc"}}</label>
-        <select name="system.race">
-          <option value="" {{#unless system.race}}selected{{/unless}}>—</option>
-          {{#each builderRaces}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-      </div>
-      <div class="form-group">
-        <label>{{localize "ACKS-CLASSES.builder.racialValue"}}</label>
-        <input name="system.builder.race.value" type="number" value="{{builderState.race.value}}" min="-1" step="1" aria-describedby="{{@root.partId}}-racial-value-hint">
-        <p class="hint" id="{{@root.partId}}-racial-value-hint">{{localize "ACKS-CLASSES.builder.racialValueHint"}}</p>
-      </div>
-      {{#if raceUnresolved}}<p class="notification warning">{{localize "ACKS-CLASSES.builder.raceUnresolved"}}</p>{{/if}}
-    </fieldset>
-    <div class="form-group">
-      <label>{{localize "ACKS-CLASSES.builder.stronghold"}}</label>
-      <select name="system.builder.stronghold">
-        {{#each builderStrongholds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-      </select>
-      <p class="hint">{{localize "ACKS-CLASSES.builder.strongholdHint"}}</p>
-    </div>
-
-    <div class="form-group">
-      <label data-tooltip="{{localize "ACKS-CLASSES.builder.xpAdjustmentHint"}}">{{localize "ACKS-CLASSES.builder.xpAdjustment"}}</label>
-      <div class="form-fields">
-        <input name="system.builder.xpAdjustment" type="number" value="{{builderState.xpAdjustment}}" step="1">
-        <input name="system.builder.notes" type="text" placeholder="{{localize "ACKS-CLASSES.sheet.note"}}" aria-label="{{localize "ACKS-CLASSES.sheet.note"}}" value="{{builderState.notes}}">
-      </div>
-    </div>
-    </div>
     {{/if}}
 </section>

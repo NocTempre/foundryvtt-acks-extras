@@ -44,7 +44,9 @@
   --acks-extras-cell: calc(32px * var(--acks-extras-k));
   --acks-extras-rail-left: calc(38px * var(--acks-extras-k));
   --acks-extras-rail-right: calc(40px * var(--acks-extras-k));
-  --acks-extras-art: calc(100px * var(--acks-extras-k));
+
+  /* Three cells high; where the letters are large for the screen, as many rows as a share of it holds, side by side. */
+  --acks-extras-art: min(calc(100px * var(--acks-extras-k)), 17vh);
   --acks-extras-fill: 0%;
 }
 
@@ -146,27 +148,28 @@
 .acks-extras-frame__rail {
   position: relative;
   display: grid;
-  grid-template-rows: repeat(3, var(--acks-extras-cell));
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, var(--acks-extras-cell));
   gap: var(--acks-sp-1);
   flex: none;
+  height: calc(var(--acks-extras-art) + 2 * var(--acks-sp-1));
   align-content: start;
 }
 
 .acks-extras-frame__rail--saves {
-  grid-auto-flow: column;
-  grid-template-columns: repeat(2, var(--acks-extras-rail-left));
+  grid-auto-columns: var(--acks-extras-rail-left);
 }
 
 .acks-extras-frame__rail--figures {
-  grid-template-columns: repeat(2, var(--acks-extras-rail-right));
+  grid-auto-columns: var(--acks-extras-rail-right);
 }
 
 .acks-extras-frame__rail--cast {
-  grid-template-columns: var(--acks-extras-rail-right);
+  grid-auto-columns: var(--acks-extras-rail-right);
 }
 
 .acks-extras-frame__cell.is-wide {
-  grid-column: 1 / -1;
+  grid-column: span 2;
 }
 
 .acks-extras-frame__art {
@@ -828,6 +831,70 @@
   min-width: 0;
 }
 
+/* A page of short groups: they run down up to three columns, so none leaves a gap. */
+.acks-extras-frame__cols.is-flow {
+  display: block;
+  columns: 3 14em;
+  column-gap: var(--acks-sp-6);
+}
+
+.acks-extras .is-flow > .acks-extras-frame__col { display: contents; }
+
+.acks-extras .is-flow > .acks-extras-frame__col > * {
+  display: block;
+  margin-block: 0 var(--acks-sp-4);
+}
+
+.acks-extras .is-flow :is(.acks-extras-frame__row, .acks-extras-frame__fact, .acks-extras-frame__rule, .acks-extras-frame__pill) { break-inside: avoid; }
+.acks-extras .is-flow :is(.acks-extras-frame__rule, .acks-extras-frame__subhead) { break-after: avoid; }
+
+/* A page of lists side by side fills its window, and each list scrolls alone. */
+.acks-extras-frame__panel.active:has(> .acks-extras-frame__stack > .is-lists) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.acks-extras-frame__stack:has(> .is-lists) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.acks-extras-frame__cols.is-lists {
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1 1 auto;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.acks-extras .is-lists > .acks-extras-frame__col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.acks-extras-frame__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  list-style: none;
+}
+
+.acks-extras .is-lists > .acks-extras-frame__col > .is-list {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.acks-extras-frame__list > li {
+  margin: 0;
+}
+
 .acks-extras-frame__group {
   display: grid;
   gap: 0;
@@ -922,6 +989,7 @@
 }
 
 .acks-extras-frame__row.is-head {
+  flex-wrap: wrap;
   border-block-end: var(--acks-rule-hair) solid var(--acks-spot);
   padding-block-end: var(--acks-sp-3);
 }
@@ -944,6 +1012,8 @@
   min-width: 0;
   flex: 1;
 }
+
+.acks-extras .is-head > .acks-extras-frame__row-text { flex-basis: 14em; }
 
 .acks-extras-frame__row-label {
   font-family: var(--acks-font-ui);
@@ -1746,7 +1816,7 @@ button.acks-extras-frame__pill:not(:disabled) {
 }
 
 .acks-extras-frame__fact-label {
-  flex: 1;
+  flex: 1 0 min-content;
   min-width: 0;
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-label);
@@ -1759,6 +1829,7 @@ button.acks-extras-frame__pill:not(:disabled) {
 }
 
 .acks-extras-frame__fact-value {
+  min-width: 0;
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
@@ -1782,8 +1853,9 @@ button.acks-extras-frame__pill:not(:disabled) {
 .acks-extras-frame .acks-input.acks-extras-frame__fact-input.acks-extras-frame__fact-input {
   flex: none;
   width: 5ch;
+  min-width: calc(24px * var(--acks-extras-k));
   min-height: 0;
-  height: calc(22px * var(--acks-extras-k));
+  height: calc(24px * var(--acks-extras-k));
   padding: var(--acks-sp-1);
   font-size: var(--acks-fs-label);
   text-align: center;
@@ -2090,8 +2162,8 @@ button.acks-extras-frame__pinchip {
 }
 
 @container (max-width: 50em) {
-  .acks-extras-frame__cols.is-2,
-  .acks-extras-frame__cols.is-3 {
+  .acks-extras-frame__cols.is-2:not(.is-lists),
+  .acks-extras-frame__cols.is-3:not(.is-lists) {
     grid-template-columns: 1fr;
   }
 }

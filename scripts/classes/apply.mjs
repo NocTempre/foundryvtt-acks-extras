@@ -24,7 +24,7 @@ import { HP_ROLLS_KEY, closeHpRolls, importedZeroLevelCarry, maximumAfter, norma
 import { clampLevel } from "./level-cap.mjs";
 import { grantLanguages } from "./languages.mjs";
 import { slotGridSource, slotRowAt } from "./casting.mjs";
-import { adventuringDoc, awardsThrough, choiceLists, grantAbility, grantAdventuring, grantDependents, grantFixed, learnedBy, rungsTaken, ownsRef, refOf, rungProficiencyType } from "./grants.mjs";
+import { adventuringDoc, awardsThrough, choiceLists, grantAbility, grantAdventuring, grantDependents, grantFixed, learnedBy, rungsTaken, ownsRef, refOf, roundPicks, rungProficiencyType } from "./grants.mjs";
 import { grantRepertoire, owedRepertoire, repertoireHtml } from "./order-repertoire.mjs";
 import { closesRung, comingWith, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -32,6 +32,10 @@ import { ATTRIBUTES } from "../lib/vocab.mjs";
 import { requirementsLine, unmetRequirements } from "./attributes.mjs";
 import { keyAttributeFloor } from "./xp-bonus.mjs";
 import { classesSets, refuseUnloaded } from "./rules.mjs";
+import { perfMark } from "../lib/util.mjs";
+
+/** What the timing marks of a class or a package handed over begin with; a live walk reads them back (`perfMark`). */
+export const PACKAGE_MARK = "acks-extras package: ";
 
 export { normalizeHd };
 
@@ -587,6 +591,7 @@ async function applyClassNow(
   ];
   // Experience is not the class's: every award moves it, so a ledger entry
   // would mark it hand-edited on the next apply.
+  perfMark(`${PACKAGE_MARK}class read`);
   const applied = {};
   for (const [path, value] of Object.entries(update)) if (path !== XP_PATH) applied[path] = value;
   await actor.update({
@@ -604,7 +609,9 @@ async function applyClassNow(
       ...(closed.length || grantAwards || !sameClass ? { awardsTaken: [...new Set([...takenAlready, ...closed])] } : {}),
     },
   });
+  perfMark(`${PACKAGE_MARK}level written`);
   await syncClassTraining(actor, classItem, pathPicks);
+  perfMark(`${PACKAGE_MARK}training written`);
   if (missing.length) {
     notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.apply.missing`, { parts: missing.join(", ") }));
   }
@@ -615,7 +622,9 @@ async function applyClassNow(
   const grants = [];
   if (grantAwards) {
     await grantAdventuring(actor, grants, { unattended });
-    await grantFixed(actor, owed.fixed, grants, { unattended });
+    const { before, after } = roundPicks(owed.fixed, Object.values(given));
+    await grantFixed(actor, before, grants, { unattended });
+    perfMark(`${PACKAGE_MARK}fixed awards written`);
     // "Already on the sheet" closes its rung without materializing anything,
     // and a ref the character already holds materializes nothing either —
     // `grantAbility` declines it — so a rung answered truthfully costs no item.
@@ -624,13 +633,18 @@ async function applyClassNow(
     for (const [key, ref] of Object.entries(given)) {
       if (grantsFrom(ref)) await grantAbility(actor, ref, grants, { proficiencyType: rungProficiencyType(rungOf.get(key)), again: rungOf.get(key)?.repeats === true, learned: learnedBy(classItem, rungOf.get(key)), unattended });
     }
+    perfMark(`${PACKAGE_MARK}picks written`);
+    await grantFixed(actor, after, grants, { unattended });
     await grantDependents(actor, classItem, clamped, grants, { unattended });
+    perfMark(`${PACKAGE_MARK}later awards written`);
     // Tongues ride the same path: the class's list and the bound race's ADD,
     // Intellect buys the open slots, and re-applying refreshes the carriers
     // rather than making a second pair (a character whose Intellect rose owes
     // more slots; one who already filled some keeps every entry).
     await grantLanguages(actor, classItem, grants);
+    perfMark(`${PACKAGE_MARK}languages written`);
     if (repertoire) await grantRepertoire(actor, repertoire, { unattended });
+    perfMark(`${PACKAGE_MARK}repertoire written`);
     const repertoireLines = repertoire ? repertoireHtml(repertoire) : "";
     if (announce && (grants.length || repertoireLines)) {
       // What a character was handed is a record, not a toast — the same place
@@ -643,7 +657,7 @@ async function applyClassNow(
           class: classItem.name,
           level: clamped,
         })}</p><p>${grants
-          .map((g) => foundry.utils.escapeHTML(g.missing ? `${g.name} (?)` : g.name))
+          .map((g) => foundry.utils.escapeHTML(g.missing ? `${g.name} (?)` : String(g.name)))
           .join(", ")}</p>${repertoireLines}`),
       });
     }

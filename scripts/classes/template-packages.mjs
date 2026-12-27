@@ -37,7 +37,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_STARTING_TEMPLATE, FLAG_TEMPLATE_PART } from "./constants.mjs";
 import { findByRef, templatePartOf as partOf } from "./registry.mjs";
-import { rankedCopies, refOf } from "./grants.mjs";
+import { admitsSpell, rankedCopies, refOf, spellLanes, studiedLists } from "./grants.mjs";
 import { ITEM_TYPE, SELECTION_VOCAB_SET, SLOT, nameVariants, singularsOf } from "../lib/vocab.mjs";
 import { libraryItems, libraryDocs, libraryPacks, loadLibrary, cookbookId, pickCarrier, isLibraryPack, lineOfPack, openPacks } from "../lib/library.mjs";
 import { ensureLibraryPack, ensureFolderIn } from "../lib/library-target.mjs";
@@ -561,7 +561,7 @@ async function dressed(state, docs) {
   return out;
 }
 
-/** How the printed cells of one row read as entries: its abilities, gear, spells and coin, each marked where the class's assumed Intellect bonus pays for it (the last proficiencies, the spells after the first; RR p. 23). */
+/** How the printed cells of one row read as entries: its abilities, gear, spells and coin. The proficiencies the class's assumed Intellect bonus pays for, the last ones, are marked (RR p. 23); `markBonusSpells` marks the spells. */
 function printedEntries(row, assumed) {
   const abilities = row.abilities ?? [];
   const coins = Object.entries(COIN_NAMES).filter(([key]) => Number(row[key]) > 0);
@@ -578,9 +578,32 @@ function printedEntries(row, assumed) {
   return [
     ...abilities.map((entry, i) => ({ entry, kind: "ability", qty: ranks[i], extra: i >= abilities.length - assumed })),
     ...(row.items ?? []).map((entry) => ({ entry, kind: "gear", qty: entry.qty || 1, extra: false })),
-    ...(row.spells ?? []).map((entry, i) => ({ entry, kind: "spell", qty: 1, extra: i > 0 && i <= assumed })),
+    ...(row.spells ?? []).map((entry) => ({ entry, kind: "spell", qty: 1, extra: false })),
     ...coins.map(([key, name]) => ({ entry: { name: name.replace(/^\w/, (c) => c.toUpperCase()) }, kind: "coin", qty: Number(row[key]), extra: false })),
   ];
+}
+
+/**
+ * Mark the spells the assumed Intellect bonus pays for: of each list the class studies, those after its first (RR p. 23).
+ * A spell on several lists, or that no document stands for yet, counts for the first of them not yet at its share.
+ * @param {Item} classItem
+ * @param {{kind: string, entry: {choice?: {list?: string}}, doc?: Item, extra: boolean}[]} plans one row's entries, their documents found
+ * @param {number} assumed
+ */
+function markBonusSpells(classItem, plans, assumed) {
+  const spells = plans.filter(({ kind }) => kind === "spell");
+  const lists = spellLanes(classItem, { casting: studiedLists(classItem.system) }).map((lane) => ({ lane, count: 0 }));
+  if (lists.length === 0) lists.push({ lane: null, count: 0 });
+  const share = Math.ceil(spells.length / lists.length);
+  for (const plan of spells) {
+    const { doc } = plan;
+    const wanted = plan.entry.choice?.list;
+    const on = lists.filter(({ lane }) => lane && (doc ? admitsSpell([lane], doc) : wanted && lane.tradition.key === wanted));
+    const open = on.length ? on : lists;
+    const list = open.find(({ count }) => count < share) ?? open[0];
+    plan.extra = list.count > 0 && list.count <= assumed;
+    list.count++;
+  }
 }
 
 /** An entry no document stands for, as the bundle keeps it. */
@@ -839,6 +862,7 @@ export async function materializeTemplates(classItem, rows, { stamp = null, fold
       plans.push({ ...one, ...(isOffer(one.entry) ? {} : await plan(one.kind, one.entry)) });
     }
     await writeRow(plans);
+    markBonusSpells(classItem, plans, classItem.system.templatesAssumeIntBonus ?? 0);
     let state = { ...kitOf(null), classUuid: classItem.uuid, path: row.annotation || row.caste || "" };
     for (const one of plans) {
       if (one.doc) state = withRow(state, one.doc, one);

@@ -5,7 +5,7 @@
  * hand. Every document but the made party and trap is the ledger's.
  */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, actorRows, coreLabel, editView, indexRows, label, live, opens, openSheet, rig, sceneScale, select, shut, sidebarTab, stored, storedSetting, tokenPoint, viewScene, walkGuide } from "../fixtures.mjs";
+import { test, expect, actorRows, coreLabel, editView, indexRows, label, live, opens, openSheet, rig, sceneScale, select, shut, sidebarTab, stored, storedSetting, tab, tokenPoint, viewScene, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -145,6 +145,7 @@ async function march(judge, party, token) {
 
 test("When the day has been walked", { annotation: { type: "replaces", description: "guide:formation#when-the-day-has-been-walked" } }, async ({ judge, ledger }) => {
   const { fid, party, token } = await onTheRoad({ judge, ledger });
+  await tab(await openSheet(judge, party.uuid), "sky");
   await judge.getByRole("button", { name: label("ACKS-FORMATION.travel.clock.set"), exact: true }).click();
   await judge.getByLabel(label("ACKS-FORMATION.travel.clock.hour"), { exact: true }).fill("23");
   await judge.getByRole("button", { name: label("ACKS-FORMATION.travel.clock.setTitle"), exact: true }).click();

@@ -27,6 +27,7 @@ import { saveKindOf } from "../lib/actor-compat.mjs";
 import { makeLoc, tenths } from "../lib/util.mjs";
 import { lightCite } from "../lib/light.mjs";
 import { timeUnitCite, turnSeconds } from "../lib/time-unit.mjs";
+import { BLOOD_ICON, SETTING_LOOKS } from "../lib/looks.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.frame";
 const loc = makeLoc(LANG_PREFIX);
@@ -72,10 +73,10 @@ const JUDGE_IDS = Object.freeze([...JOURNEY_JUDGE_IDS, "judge"]);
 
 /**
  * Every tab the frame can show, in row order; the Judge's are a GM seat's only and
- * `camp` is there only while a camp stands (`campTabStands`), and a journey's
- * `night` only while none does.
+ * `camp` is there only while a camp stands (`campTabStands`); `night` is a
+ * journey's, and any camp's.
  */
-export const TAB_IDS = Object.freeze(["mode", ...MODE_PAGE_IDS, "camp", "sightings", "order", "skills", "standing", "about", "kit", ...JUDGE_IDS]);
+export const TAB_IDS = Object.freeze(["mode", ...MODE_PAGE_IDS, "camp", "sightings", "order", "skills", "standing", "about", "key", "kit", "maps", ...JUDGE_IDS]);
 
 /**
  * What a seat's tab row is chosen by. `without` names the mode's pages that
@@ -90,18 +91,18 @@ export const TAB_IDS = Object.freeze(["mode", ...MODE_PAGE_IDS, "camp", "sightin
  */
 function seatTabIds({ mode, isGM, atSea = false, camp = false, without = [] }) {
   const pages = new Set(MODE_PAGES[modeTabOf(modeOf(mode), atSea)]?.filter((id) => !without.includes(id)));
-  return TAB_IDS.filter((id) => (isGM || !JUDGE_IDS.includes(id)) && (modeOf(mode) === "journey" || !JOURNEY_JUDGE_IDS.includes(id)) && (id !== "camp" || camp) && (id !== "night" || !camp) && (!MODE_PAGE_IDS.includes(id) || pages.has(id)));
+  return TAB_IDS.filter((id) => (isGM || !JUDGE_IDS.includes(id)) && (modeOf(mode) === "journey" || !JOURNEY_JUDGE_IDS.includes(id)) && (id !== "camp" || camp) && (!MODE_PAGE_IDS.includes(id) || pages.has(id) || (id === "night" && camp && !without.includes(id))));
 }
 
 /**
  * The mode tab's label and its head glyph, by travel mode.
- * @type {Readonly<Record<string, {label: string, icon: string}>>}
+ * @type {Readonly<Record<string, {label: string, icon: string, setting: string}>>}
  */
 const MODE_TAB = Object.freeze({
-  delve: { label: "ACKS-FORMATION.tab.dungeon", icon: "fa-solid fa-dungeon" },
-  journey: { label: "ACKS-FORMATION.tab.wilderness", icon: "fa-solid fa-mountain-sun" },
-  settlement: { label: "ACKS-FORMATION.tab.city", icon: "fa-solid fa-city" },
-  sea: { label: "ACKS-FORMATION.tab.sea", icon: "fa-solid fa-sailboat" },
+  delve: { label: "ACKS-FORMATION.tab.dungeon", icon: `fa-solid ${SETTING_LOOKS.delve.icon}`, setting: "delve" },
+  journey: { label: "ACKS-FORMATION.tab.wilderness", icon: `fa-solid ${SETTING_LOOKS.journey.icon}`, setting: "journey" },
+  settlement: { label: "ACKS-FORMATION.tab.city", icon: `fa-solid ${SETTING_LOOKS.settlement.icon}`, setting: "settlement" },
+  sea: { label: "ACKS-FORMATION.tab.sea", icon: `fa-solid ${SETTING_LOOKS.sea.icon}`, setting: "sea" },
 });
 
 /**
@@ -231,7 +232,7 @@ function figureCells(view, { seat, headcount, hitPoints, clockTime }) {
   const hurt = hurtCount(hitPoints);
   const hp = railCell({
     key: "hp",
-    icon: "fa-solid fa-heart",
+    icon: `fa-solid ${BLOOD_ICON}`,
     name: loc("figure.hp"),
     reading: hurt ? loc("figure.hurt", { n: hurt }) : loc("figure.noneHurt"),
     sub: hurt ? loc("figure.hurt", { n: hurt }) : DASH,
@@ -418,7 +419,7 @@ function sheetCells({ seat, panelHidden }) {
     seat.isGM && { key: "tweaks", action: "tweaks", icon: "fa-solid fa-sliders", title: loc("sheet.tweaks") },
   ].filter(Boolean);
   tools.push(
-    { key: "key", action: "goTab", tab: "about", icon: "fa-solid fa-circle-question", title: loc("sheet.key") },
+    { key: "key", action: "goTab", tab: "key", icon: "fa-solid fa-circle-question", title: loc("sheet.key") },
     { key: "panel", action: "togglePanel", icon: `fa-solid ${panelHidden ? "fa-chevron-down" : "fa-chevron-up"}`, title: panelHidden ? loc("chevron.show") : loc("chevron.hide") },
   );
   return tools.map((t) => ({ cls: "", ...t, keyLabel: t.title }));
@@ -508,7 +509,7 @@ function headsOf(view, { headcount, seat = {} }) {
   }[mode];
   const sea = /** @type {{sub: string}|null|undefined} */ (view.travel?.sea);
   return {
-    mode: { icon: MODE_TAB[modeTabOf(mode, Boolean(sea))]?.icon, ...modeHead, ...(sea ? { title: game.i18n.localize("ACKS-FORMATION.tab.sea"), sub: sea.sub } : {}) },
+    mode: { icon: MODE_TAB[modeTabOf(mode, Boolean(sea))]?.icon, setting: MODE_TAB[modeTabOf(mode, Boolean(sea))]?.setting, ...modeHead, ...(sea ? { title: game.i18n.localize("ACKS-FORMATION.tab.sea"), sub: sea.sub } : {}) },
     order: { icon: "fa-solid fa-people-line", title: loc("head.order", { heads: headcount, frontage: view.frontage ?? 1 }), sub: loc("head.orderSub"), tip: `${headsParts(view, headcount)} · ${loc("head.orderTip", { frontage: view.frontage ?? 1 })}` },
     skills: { icon: "fa-solid fa-dice-d20", title: loc("head.skills"), sub: loc("head.skillsSub") },
     standing: { icon: "fa-solid fa-handshake", title: loc("head.standing"), sub: loc("head.standingSub") },

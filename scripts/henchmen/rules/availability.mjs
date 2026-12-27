@@ -69,6 +69,13 @@ export function searchFeeFormula(marketClass) {
   return mc == null ? null : (getTable("availability", "searchFees").byMarketClass[String(mc)] ?? null);
 }
 
+/**
+ * The same formula for a window to show: "" where the market class is unknown or the fees are not imported.
+ * @param {number | null} marketClass
+ * @returns {string}
+ */
+export const shownSearchFee = (marketClass) => (optTable("availability", "searchFees") ? (searchFeeFormula(marketClass) ?? "") : "");
+
 /** The availability cell of a class-indexed row, or null for an unknown class. */
 function classCell(row, marketClass) {
   const mc = clampMarketClass(marketClass);

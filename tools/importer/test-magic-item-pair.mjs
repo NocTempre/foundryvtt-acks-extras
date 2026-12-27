@@ -11,19 +11,8 @@ import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import { claimIds } from "../../scripts/importer/place-pair.mjs";
 import fs from "node:fs";
 import { bindPatch, magicItemPairs, pairStep, takeoverPatch, writesOver } from "../../scripts/importer/magic-item-pair.mjs";
+import { applied } from "./update-mock.mjs";
 import { passed as n, test as t } from "../suite.mjs";
-
-/** Stored data with an update payload written over it, dotted keys and all. */
-function applied(source, patch) {
-  const out = structuredClone(source);
-  for (const [key, value] of Object.entries(patch)) {
-    const keys = key.split(".");
-    let node = out;
-    for (const k of keys.slice(0, -1)) node = node[k] ??= {};
-    node[keys.at(-1)] = structuredClone(value);
-  }
-  return out;
-}
 
 const EARLIER = { id: "ea.item3", book: "ea" };
 const LATER = { id: "lb.item8", book: "lb" };

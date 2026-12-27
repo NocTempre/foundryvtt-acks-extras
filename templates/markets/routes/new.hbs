@@ -26,17 +26,17 @@
     {{#if after}}
     <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.after"}}</h3>{{#if after.more}}<span class="acks-extras-frame__rule-note">{{after.more}}</span>{{/if}}</div>
     {{#if after.count}}
-    <table class="acks-table acks-table--compact">
+    <div class="acks-extras-routes__list"><table class="acks-table acks-table--compact">
       <thead><tr><th scope="col">{{localize "ACKS-MARKETS.routes.goods"}}</th>{{#each after.places}}<th scope="col" class="acks-nums">{{name}}</th>{{/each}}</tr></thead>
       <tbody>{{#each after.rows}}<tr><th scope="row">{{label}}</th>{{#each cells}}<td class="acks-nums">{{#if will}}{{localize "ACKS-MARKETS.routes.becomes" was=was will=will}}{{else}}{{was}}{{/if}}</td>{{/each}}</tr>{{/each}}</tbody>
-    </table>
+    </table></div>
     {{else}}<p class="acks-extras-frame__hint">{{localize (ifThen after.unset "ACKS-MARKETS.routes.needsDemand" "ACKS-MARKETS.routes.movesNone")}}</p>{{/if}}
     {{/if}}
     {{else}}<p class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.routes.pickTwo"}}</p>{{/if}}
   </div>
   <footer class="form-footer">
     {{#if held}}<span class="acks-extras-frame__chip is-warn">{{localize "ACKS-MARKETS.routes.alreadyThere"}}</span><button type="button" class="acks-btn acks-btn--secondary" data-action="pickRoute" data-key="{{held.id}}"><i class="fa-solid fa-pen" inert></i> {{localize "ACKS-MARKETS.routes.openIt"}}</button>{{/if}}
-    <button type="button" class="acks-btn" data-action="ok" {{#unless can}}disabled{{/unless}}><i class="fa-solid fa-plus" inert></i> {{add}}</button>
+    <button type="button" class="acks-btn" data-action="ok" {{#unless can}}disabled{{/unless}}><i class="fa-solid fa-plus" inert></i> {{this.add}}</button>
   </footer>
   {{/if}}
 </section>

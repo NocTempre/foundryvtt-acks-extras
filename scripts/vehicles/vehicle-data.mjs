@@ -115,7 +115,7 @@ export default class VehicleData extends TypeDataModel {
         // rate lets an abstract complement charge the hold the way named
         // occupants' real inventories do. Filled from the Judge's own book;
         // null = unstated, charges nothing.
-        gearStone: new foundry.data.fields.NumberField({ required: false, nullable: true, initial: null, min: 0 }),
+        gearStone: num({ min: 0 }),
       });
 
     /** One row of unnamed animals in the team; a named animal is an attachment. */
@@ -190,6 +190,9 @@ export default class VehicleData extends TypeDataModel {
         voyageOar: num({ min: 0 }),
         voyageSail: num({ min: 0 }),
       }),
+
+      /** Sea: feet of water it draws, blank where nobody knows (RR 331). */
+      draft: num({ min: 0 }),
 
       /** Structural hit points: at 0 the vessel begins sinking (see startSinkingClock). */
       ac: num({ integer: true }),

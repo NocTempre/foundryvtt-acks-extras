@@ -1,0 +1,43 @@
+{{!-- Its Hit Dice and its load. Every field submits on change. --}}
+<div class="acks-extras-frame__stack">
+  <div class="acks-extras-frame__group">
+    <div class="acks-extras-frame__rule">
+      <span class="acks-extras-frame__rule-title">{{localize "ACKS-MONSTERS.section.rating"}}</span>
+      {{#if editable}}
+      <button type="button" class="acks-extras-frame__chip" data-action="workOutFigures" data-tooltip="ACKS-MONSTERS.growth.workTip"><i class="fa-solid fa-calculator" inert></i>{{localize "ACKS-MONSTERS.growth.work"}}</button>
+      <button type="button" class="acks-extras-frame__chip acks-btn--roll" data-action="rollHitPoints" data-tooltip="{{localize 'ACKS-MONSTERS.action.rollHitPointsHint'}}"><i class="fa-solid fa-dice-d20" inert></i>{{localize "ACKS-MONSTERS.action.rollHitPoints"}}</button>
+      <button type="button" class="acks-extras-frame__chip" data-action="workOutXp" data-tooltip-text="{{localize 'ACKS-MONSTERS.xp.workTip'}}"><i class="fa-solid fa-calculator" inert></i>{{localize "ACKS-MONSTERS.xp.work"}}</button>
+      {{/if}}
+    </div>
+    <div class="acks-extras-monster__facts is-many">
+      <div class="acks-extras-frame__fact acks-extras-monster__editrow">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.HitDice"}} {{{diceMark}}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{x}}.hd.count" value="{{extras.hd.count}}" aria-label="{{localize 'ACKS.HitDice'}}">
+        <span class="acks-extras-frame__fact-of">–</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{x}}.hd.countMax" value="{{extras.hd.countMax}}" aria-label="{{localize 'ACKS-MONSTERS.field.hdCountMax'}}">
+      </div>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.hdBonus"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{x}}.hd.bonus" value="{{extras.hd.bonus}}">
+      </label>
+      <div class="acks-extras-frame__fact acks-extras-monster__editrow">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.load"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{x}}.load.normal" value="{{extras.load.normal}}" aria-label="{{localize 'ACKS-MONSTERS.field.loadNormal'}}">
+        <span class="acks-extras-frame__fact-of">/</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{x}}.load.capacity" value="{{extras.load.capacity}}" aria-label="{{localize 'ACKS-MONSTERS.field.loadCapacity'}}">
+      </div>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.hdAsterisks"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{x}}.hd.asterisks" value="{{extras.hd.asterisks}}">
+      </label>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.hdDie"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{x}}.hd.dieType" value="{{extras.hd.dieType}}">
+      </label>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.hdFormula"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="system.hp.hd" value="{{system.hp.hd}}">
+      </label>
+    </div>
+  </div>
+</div>

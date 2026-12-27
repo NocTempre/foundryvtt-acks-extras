@@ -50,6 +50,14 @@ const SKILL_REFS = Object.freeze({
 const isSlotColumn = (key) => key.length === 2 && "sad".includes(key[0]) && key[1] >= "1" && key[1] <= "6";
 
 /**
+ * A title with the space after its raised ordinal, a figure and two letters: the picture's reader runs those into the next word.
+ *
+ * @param {unknown} title
+ * @returns {string}
+ */
+const spacedOrdinal = (title) => (typeof title === "string" ? title.replace(/(?<=\d\p{L}{2})(?=\p{L})/u, " ") : "");
+
+/**
  * The facts of one class from its executed tables and its spans.
  * @param {object} c
  * @param {object} c.entry the class's cookbook entry (`classTables`, `reads`, `build`, `meta.chassis`)
@@ -95,7 +103,7 @@ export function catClassRecipe({ entry, node, tables, helpers, surfaces, builder
     levels.push({
       level,
       xp: past ? printed : (priced?.xp[level - 1] ?? null),
-      title: capFirst(row.cells?.title),
+      title: capFirst(spacedOrdinal(row.cells?.title)),
       hd: String(row.cells?.hd ?? "").replaceAll("*", "").trim(),
     });
   }

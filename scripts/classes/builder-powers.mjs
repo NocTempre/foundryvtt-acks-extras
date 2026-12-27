@@ -16,7 +16,7 @@ import { abilityModifiers } from "../lib/effect-scan.mjs";
 /** @typedef {{type: string, value?: number, label?: string, delayed?: boolean}} MagicEntry one of a build's magic values */
 /** @typedef {{value: number, sub?: string, cost?: number | null}} ValueRow a rung of a table a build value picks from */
 /** @typedef {{label?: string, kind?: string, repertoire?: string, savesAs?: string, progenitor?: string, progenitorTradition?: string, values?: ValueRow[]}} MagicType */
-/** @typedef {{value: number, label?: string, xpCost?: number | null, powers?: string[]}} RaceRung */
+/** @typedef {{value: number, label?: string, xpCost?: number | null, hitDieSteps?: number | null, powers?: string[]}} RaceRung */
 /**
  * @typedef {object} RaceSystem the race document's data, as a build reads it
  * @property {string} [key]
@@ -247,6 +247,18 @@ export function racialStacking(builder, race) {
   const rung = value >= 0 ? (race?.values?.find((row) => row.value === value) ?? null) : null;
   const stacksWith = race?.stacksWith ?? "";
   return { rung, stacksWith, stackValue: stacksWith && rung ? value : 0 };
+}
+
+/**
+ * How many sizes a build's hit die moves for its race: the race's own steps and those of each rung up to its value.
+ * @param {Builder | null | undefined} builder
+ * @param {RaceSystem | null | undefined} race
+ * @returns {number}
+ */
+export function racialDieSteps(builder, race) {
+  const value = builder?.race?.value ?? -1;
+  if (value < 0) return 0;
+  return (race?.values ?? []).filter((rung) => rung.value <= value).reduce((sum, rung) => sum + (rung.hitDieSteps ?? 0), race?.hitDieSteps ?? 0);
 }
 
 /**

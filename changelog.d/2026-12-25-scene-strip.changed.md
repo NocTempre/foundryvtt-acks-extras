@@ -1,1 +1,0 @@
-- The name on a header scene stands on a solid strip in the window's own color, a faction's included: open a party, a place, a faction or a domain from the Actors sidebar tab.

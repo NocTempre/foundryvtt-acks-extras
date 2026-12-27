@@ -17,7 +17,9 @@
  */
 import { LANG } from "../constants.mjs";
 import { countKey, makeLoc } from "../../lib/util.mjs";
+import { formsRepeated } from "../../magic/spell-forms-live.mjs";
 import { deityView, knownMarks } from "../../magic/spell-known-live.mjs";
+import { automationOn } from "../../lib/automations.mjs";
 import { sourcePageOf } from "../../lib/source-stamp.mjs";
 import { poolState } from "../../classes/casting.mjs";
 import { repertoireParts } from "../../magic/repertoire-parts.mjs";
@@ -34,6 +36,7 @@ import { declarationShown, fightPhrase } from "../../magic/declared-fight.mjs";
 import { storedSystem, standingBySpell } from "../view-model.mjs";
 import { summonsOnScene, currentScene } from "../snapshot.mjs";
 import { magicPages } from "./magic-pages.mjs";
+import { listsWaiting } from "../../magic/lists-waiting.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -136,6 +139,7 @@ export function magicStanding(actor, { isGM = false } = {}) {
   const cite = classItem ? sourcePageOf(classItem) : "";
   const pools = poolState(actor);
   const places = repertoireParts(actor);
+  const repeatedOf = automationOn("automateReversedForms") ? formsRepeated(actor) : null;
   const stands = spellStanding({
     casting: classItem?.system?.casting ?? [],
     pools,
@@ -144,6 +148,7 @@ export function magicStanding(actor, { isGM = false } = {}) {
       name: spell.name,
       cast: spell.system?.cast,
       ...spellRead(spell),
+      ...(repeatedOf ? { repeated: repeatedOf(spell) } : { forms: {} }),
     })),
     coreSpells: stored.spells,
     ...repertoireMods(sys.scores),
@@ -197,6 +202,7 @@ export function magicStanding(actor, { isGM = false } = {}) {
     classLevel,
     className,
     pools,
+    waiting: listsWaiting(actor),
     places,
     stands,
     gateOf,

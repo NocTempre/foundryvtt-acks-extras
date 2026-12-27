@@ -23,9 +23,9 @@ const loc = makeLoc(LANG);
 
 /**
  * @typedef {import("../engine/spell-services.mjs").SpellState} SpellState
- * @typedef {{uuid: string, name: string, isOwner: boolean, system: {market: {goods: {spells: SpellState}}}}} Market
+ * @typedef {{uuid: string, name: string, isOwner: boolean, system: {marketClass: number | null, market: {goods: {spells: SpellState}}}}} Market
  * @typedef {{uuid: string, name: string, isOwner: boolean, system: {spells?: object}}} Trader
- * @typedef {{element: HTMLElement, actor: Market, render: () => unknown, _spellMonth?: number, _spellBusy?: boolean}} SpellSheet
+ * @typedef {{element: HTMLElement, actor: Market, render: () => unknown, _spellsAsked?: string, _spellBusy?: boolean}} SpellSheet
  * @typedef {ReturnType<typeof servicesAt>[number]} Service
  */
 
@@ -179,7 +179,7 @@ async function sell(sheet, trader) {
 }
 
 /**
- * Wire the section after a render, and roll the month's castings once they are due.
+ * Wire the section after a render, and roll the month's castings once they are due, asked for once a month and market class.
  * @param {SpellSheet} sheet
  * @param {Trader | null} trader
  */
@@ -193,9 +193,9 @@ export function bindSpellDesk(sheet, trader) {
   };
   const desk = element.querySelector("[data-spell-desk]");
   if (!desk) return;
-  const month = marketMonthStart();
-  if (sheet._spellMonth !== month && servicesDue(place)) {
-    sheet._spellMonth = month;
+  const asked = `${marketMonthStart()} ${place.system.marketClass}`;
+  if (sheet._spellsAsked !== asked && servicesDue(place)) {
+    sheet._spellsAsked = asked;
     run(roll(sheet));
   }
   /** @type {(selector: string, act: (data: DOMStringMap) => Promise<unknown> | undefined) => void} */

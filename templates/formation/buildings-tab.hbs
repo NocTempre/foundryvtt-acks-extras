@@ -33,7 +33,7 @@
       <label data-tooltip="ACKS-FORMATION.building.field.wagesTip">{{localize "ACKS-FORMATION.building.field.wages"}}<input type="number" class="acks-input" min="0" step="1" data-building-field="wages" value="{{wages}}" placeholder="—"></label>
       <label data-tooltip="ACKS-FORMATION.building.field.coinTip">{{localize "ACKS-FORMATION.building.field.coin"}}<input type="number" class="acks-input" min="0" step="1" data-building-field="coin" value="{{coin}}" placeholder="{{#if worked.coin}}{{worked.coin}}{{else}}—{{/if}}"></label>
       {{#if trades}}
-      <label data-tooltip="ACKS-FORMATION.building.field.timesTip">{{#if ../buildings.byCoin}}{{localize "ACKS-FORMATION.building.field.timesCoin"}}{{else}}{{localize "ACKS-FORMATION.building.field.times"}}{{/if}}<input type="number" class="acks-input" min="0" step="1" data-building-field="times" value="{{times}}" placeholder="—"></label>
+      <label data-tooltip="ACKS-FORMATION.building.field.timesTip">{{#if ../buildings.byCoin}}{{localize "ACKS-FORMATION.building.field.timesCoin"}}{{else}}{{localize "ACKS-FORMATION.building.field.times"}}{{/if}}<input type="number" class="acks-input" min="0" step="1" data-building-field="times" value="{{this.times}}" placeholder="—"></label>
       <label data-tooltip="{{#if ../buildings.byCoin}}ACKS-FORMATION.building.field.worthTipCoin{{else}}ACKS-FORMATION.building.field.worthTip{{/if}}">{{localize "ACKS-FORMATION.building.field.worth"}} {{{worthMark}}}<input type="number" class="acks-input" min="0" step="1" data-building-field="worth" value="{{worth}}" placeholder="{{#if worked.worth}}{{worked.worth}}{{else}}—{{/if}}"></label>
       {{/if}}
     </div>

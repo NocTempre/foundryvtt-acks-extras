@@ -10,8 +10,8 @@ import { LANG_PREFIX, LOCATION_TYPE } from "../constants.mjs";
 import { fighterAt, recordOf } from "../games/record.mjs";
 import { askingPrice, contestTerms, owing } from "../school/acts.mjs";
 import { ROLES } from "../school/fields.mjs";
-import { WAGES, kept, throwsFate } from "../school/logic.mjs";
-import { act, awaits, movesCoin, nowTime, withFighter, writeSchool } from "../school/store.mjs";
+import { WAGES, fightsOf, kept, throwsFate } from "../school/logic.mjs";
+import { act, awaits, living, movesCoin, nowTime, withFighter, writeSchool } from "../school/store.mjs";
 import { isBeing } from "../../lib/actor-socket.mjs";
 import { drawSocket, socketView } from "../../lib/document-socket.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
@@ -19,7 +19,7 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 import { fieldHtml } from "../../lib/roll-dialog.mjs";
 import { askBoard } from "../../lib/throw-dialog.mjs";
 import { makeLoc, numOrNull } from "../../lib/util.mjs";
-import { daysUntil, secondsPerDay } from "../../lib/world-time.mjs";
+import { daysUntil, monthsBetween, monthsPerYear, secondsPerDay } from "../../lib/world-time.mjs";
 import { whatText } from "../../factions/money.mjs";
 import { reputeOptions } from "./crowd-boards.mjs";
 
@@ -29,9 +29,13 @@ import { reputeOptions } from "./crowd-boards.mjs";
 /** @typedef {import("../school/fields.mjs").Staff} Staff */
 /** @typedef {import("../games/fields.mjs").GamesPlace} GamesPlace */
 /** @typedef {(name: string) => string | null} ValueOf */
+/** @typedef {{title: string, hidden: boolean}} MemberSaid */
 
 const SCHOOL_PREFIX = `${LANG_PREFIX}.school`;
 const loc = makeLoc(SCHOOL_PREFIX);
+const SHEET_PREFIX = "ACKS-FACTIONS.sheet";
+const factionLoc = makeLoc(SHEET_PREFIX);
+const YEAR = 12;
 const once = (/** @type {string} */ key, icon = "fa-check") => ({ icon: `fa-solid ${icon}`, label: loc(key) });
 
 /** @param {number | null} gp */
@@ -247,12 +251,37 @@ export async function askSend(school, chosen = "") {
  */
 const endIn = (days) => (days === null ? null : nowTime() + days * secondsPerDay());
 
+/** @param {Fighter} fighter the contests fought in the last year */
+export const inYear = ({ fights }) => {
+  const now = nowTime();
+  return fights.filter((time) => monthsBetween(time, now) < (monthsPerYear() ?? YEAR));
+};
+
+/**
+ * The fields of a person's own row on the roster, which no other page draws for the yard's and the staff's; none for somebody without a row.
+ * @param {SchoolHouse} house
+ * @param {string} uuid
+ * @returns {{html: string[], read: (valueOf: ValueOf) => MemberSaid | null}}
+ */
+function memberFields(house, uuid) {
+  const { members } = /** @type {{members: (MemberSaid & {uuid: string})[]}} */ (/** @type {unknown} */ (house.system));
+  const row = game.user.isGM && uuid ? members.find((one) => one.uuid === uuid) : null;
+  if (!row) return { html: [], read: () => null };
+  return {
+    html: [fieldHtml({ name: "title", kind: "text", label: factionLoc("memberTitle"), value: row.title }), fieldHtml({ name: "hidden", kind: "checkbox", label: factionLoc("hideHint"), value: row.hidden })],
+    read: (valueOf) => ({ title: (valueOf("title") ?? "").trim(), hidden: Boolean(valueOf("hidden")) }),
+  };
+}
+
 /**
  * A fighter's row and record, by hand.
+ * @param {SchoolHouse} house
  * @param {Fighter} fighter
- * @returns {Promise<{record: import("../games/record.mjs").RingRecord, row: Partial<Fighter>} | null>}
+ * @returns {Promise<{record: import("../games/record.mjs").RingRecord, row: Partial<Fighter>, member: MemberSaid | null} | null>}
  */
-export function askFighter(fighter) {
+export function askFighter(house, fighter) {
+  const roster = memberFields(house, fighter.uuid);
+  const year = inYear(fighter);
   const actor = fighterAt(fighter.uuid);
   const record = recordOf(actor);
   const days = fighter.ready === null ? null : Math.max(0, daysUntil(fighter.ready));
@@ -264,6 +293,8 @@ export function askFighter(fighter) {
       fieldHtml({ name: "repute", kind: "select", label: game.i18n.localize(`${LANG_PREFIX}.games.repute`), value: record.repute, options: reputeOptions() }),
       fieldHtml({ name: "won", label: loc("won"), value: record.won }),
       fieldHtml({ name: "lost", label: loc("lost"), value: record.lost }),
+      fieldHtml({ name: "year", label: loc("figure.year"), value: year.length }),
+      ...roster.html,
       fieldHtml({ name: "style", kind: "text", label: loc("style"), value: fighter.style }),
       fieldHtml({ name: "state", kind: "select", label: loc("col.state"), value: fighter.state, options: ["training", "ready", "out", "dead"].map((state) => ({ value: state, label: loc(`state.${state}`) })) }),
       fieldHtml({ name: "days", label: loc("daysLeft"), value: days ?? "", hint: loc("daysLeftHint") }),
@@ -280,8 +311,10 @@ export function askFighter(fighter) {
           style: (valueOf("style") ?? "").trim(), state: valueOf("state") ?? fighter.state, unfit: Boolean(valueOf("unfit")),
           // Days nobody changed keep the hour the training ends at.
           ready: left === days ? fighter.ready : endIn(left),
+          fights: fightsOf([...fighter.fights], year, count(valueOf, "year"), nowTime()),
           worth: sum(valueOf, "worth"), rent: sum(valueOf, "rent"), prize: sum(valueOf, "prize"),
         }),
+        member: roster.read(valueOf),
       };
     },
     once: once("keep"),
@@ -291,11 +324,13 @@ export function askFighter(fighter) {
 
 /**
  * Somebody of the staff.
+ * @param {SchoolHouse} house
  * @param {School} school
  * @param {Staff} member
- * @returns {Promise<Staff | null>}
+ * @returns {Promise<{staff: Staff, member: MemberSaid | null} | null>}
  */
-export function askStaff(school, member) {
+export function askStaff(house, school, member) {
+  const roster = memberFields(house, member.uuid);
   const judge = game.user.isGM;
   const held = { uuid: member.uuid };
   const wageOf = (/** @type {string | null | undefined} */ role) => school.terms[/** @type {"wageTrainer"} */ (WAGES[/** @type {"trainer"} */ (role)])] ?? null;
@@ -309,8 +344,9 @@ export function askStaff(school, member) {
       fieldHtml({ name: "count", label: loc("count"), value: member.count }),
       ...(judge ? [fieldHtml({ name: "wage", label: loc("wage"), value: member.wage ?? "", hint: loc("wageHint") })] : []),
       fieldHtml({ name: "note", kind: "text", label: loc("note"), value: member.note }),
+      ...roster.html,
     ].join(""),
-    read: (valueOf) => ({ id: member.id, role: valueOf("role") ?? "trainer", uuid: held.uuid, name: (valueOf("name") ?? "").trim(), count: Math.max(1, Math.round(sum(valueOf, "count") ?? 1)), wage: sum(valueOf, "wage"), note: (valueOf("note") ?? "").trim() }),
+    read: (valueOf) => ({ member: roster.read(valueOf), staff: { id: member.id, role: valueOf("role") ?? "trainer", uuid: held.uuid, name: (valueOf("name") ?? "").trim(), count: Math.max(1, Math.round(sum(valueOf, "count") ?? 1)), wage: sum(valueOf, "wage"), note: (valueOf("note") ?? "").trim() } }),
     once: once("keep"),
     cancel: true,
     render: (_event, { element }) => {
@@ -331,7 +367,7 @@ export function askMonth(house, school) {
   const parts = /** @type {const} */ (["upkeep", "wages", "healer"]);
   return askBoard({
     title: loc("payTitle", { n: due.months }),
-    content: `<p>${loc("payFrom", { fighters: kept(school.fighters).length, gp: gpText(due.monthly) })}</p>${parts.map((key) => fieldHtml({ name: key, label: whatText(key), value: due[key] })).join("")}`,
+    content: `<p>${loc("payFrom", { fighters: kept(living(school.fighters)).length, gp: gpText(due.monthly) })}</p>${parts.map((key) => fieldHtml({ name: key, label: whatText(key), value: due[key] })).join("")}`,
     read: (valueOf) => Object.fromEntries(parts.map((key) => [key, sum(valueOf, key) ?? 0])),
     once: once("pay", "fa-coins"),
     cancel: true,

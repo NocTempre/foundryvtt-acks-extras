@@ -58,7 +58,7 @@ async function ground(judge, ledger) {
   const directory = await sidebarTab(judge, "actors");
   for (const member of [fighter, hand]) {
     await directory.locator(`[data-entry-id="${member.id}"]`).dragTo(sheet);
-    await expect(sheet.getByText(member.name).first()).toBeVisible();
+    await expect(sheet.getByText(member.name).filter({ visible: true }).first()).toBeVisible();
   }
   await tab(sheet, "mode");
   return { tag, figure, level, fighter, hand, party, zone, sheet };

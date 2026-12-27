@@ -29,23 +29,24 @@
  * the recipe that serves it: a decode saved under the inputs it was read from is
  * used as it stands, and a GM seat with none reads the pixels and saves one.
  */
+import { ART_DIR } from "../battlemap/constants.mjs";
+import { carryStrip, stripOf } from "../battlemap/map-cover-logic.mjs";
+import { drawCovers } from "../battlemap/map-covers.mjs";
 import { OPS, version as PDFJS_VERSION } from "../../vendor/pdfjs/pdf.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { filePicker, makeDirectory } from "./world-write.mjs";
 import { ctx, data, bookOfCookbookId } from "./importing/state.mjs";
 import { executeEntry, isPixelMiss } from "./executor.mjs";
-import { pageArtPlacements, extractPageMap, pageObject, sceneWallTrace } from "./extract.mjs";
+import { cropBox, cropScale, pageArtPlacements, extractPageMap, pageObject, sceneWallTrace } from "./extract.mjs";
 import { liveDoc } from "./book-handle.mjs";
 import { hash36 } from "./printed-name.mjs";
-import { placementMatches, sceneFrame, turnMatrix, pictureKey, regionRasterEntry, inputPlacement } from "./scene-binding.mjs";
+import { placementMatches, sceneFrame, turnMatrix, pictureKey, ringToScene, regionRasterEntry, inputPlacement } from "./scene-binding.mjs";
 import { isMadePictureName, worldRasterShelf } from "./raster-shelf.mjs";
 import { registration } from "./raster-align.mjs";
 import { RASTERS } from "./books.mjs";
 import { pictureOf, texturePlacement, outputFacts, servingRecipe } from "./transforms/region-scene.mjs";
+import { hintIn } from "./transforms/terrain-keys.mjs";
 import { HEX_DECODE_VERSION, cutGray, decodeHexMap, grayOf, hexFrame, regionDecodeInputs } from "./transforms/hex-decode.mjs";
-
-/** The world data directory a map's picture is uploaded into; art must render on every client's canvas. */
-const ART_DIR = "acks-extras-art";
 
 /** A file smaller than this is a corrupt or aborted upload, not a picture. */
 const MIN_PICTURE_BYTES = 1024;
@@ -259,6 +260,50 @@ export async function pressRegionPicture({ bookId, id, extraction, pixelsPerPoin
 }
 
 /**
+ * Press one map's covers (`battlemap/map-covers.mjs`): the pictures laid over
+ * its printed keys and secret marks and over the page round it, drawn from the
+ * map's own uploaded picture and held beside it. Null for a map that states
+ * none, and where they could not be made, which is logged: the map is then made
+ * without them.
+ *
+ * @param {unknown} id the map's cookbook id
+ * @param {unknown} extraction its extraction, `covers` and `edge` in page points
+ * @param {{src: string, pixelsPerPoint?: number}} picture its picture (`pressRegionPicture`) and the scale it was cut at
+ * @param {unknown} listing the art directory's listing, as `pressRegionPicture`
+ * @param {(id: string) => Promise<{src: string, extraction: object}>} otherMap another map of the book a cover is copied from: its picture and its extraction
+ * @returns {Promise<import("../battlemap/map-covers.mjs").CoverPicture[]|null>}
+ */
+export async function pressMapCovers(id, extraction, { src, pixelsPerPoint }, listing, otherMap) {
+  const { covers = [], edge = [] } = /** @type {{covers?: import("../battlemap/map-cover-logic.mjs").Cover[], edge?: number[][]}} */ (extraction);
+  if (!covers.length && !edge.length) return null;
+  const { toScene, scale, ...frame } = /** @type {{toScene: (x: number, y: number) => [number, number], scale: number}} */ (sceneFrame(extraction, { pixelsPerPoint }));
+  const names = /** @type {Map<string, string>|null} */ (await listing);
+  try {
+    /** @type {Record<string, string>} */
+    const others = {};
+    /** @type {Record<string, (x: number, y: number) => [number, number]>} */
+    const frames = {};
+    for (const of of new Set(covers.map((cover) => cover.of ?? ""))) {
+      if (!of) continue;
+      const other = await otherMap(of);
+      others[of] = other.src;
+      frames[of] = sceneFrame(other.extraction).toScene;
+    }
+    return await drawCovers({
+      src,
+      others,
+      name: `${pictureStem(id, extraction)}-${hash36(JSON.stringify([covers, edge]))}`,
+      strips: covers.map((cover) => carryStrip(stripOf(cover), toScene, scale, frames[cover.of ?? ""])),
+      edge: edge.map((ring) => /** @type {number[]} */ (ringToScene(ring, { ...frame, toScene, scale }))),
+      held: (name) => heldPicture(`${name}.webp`, names),
+    });
+  } catch (error) {
+    console.warn(`${MODULE_ID} | map ${String(id)}: its covers could not be made; players see its keys.`, error);
+    return null;
+  }
+}
+
+/**
  * Press one map's walls: the walls saved with the book's text where its handle
  * holds a trace of the same inputs, else a live trace of the page
  * (`sceneWallTrace`), as one `walls` record whose value is the walls in page
@@ -321,7 +366,7 @@ export async function pressRegionZone({ bookId, id, row }) {
 
 /**
  * Press one hint row's printed lines (`kind.terrainKey` in the book's
- * `terrainKeys`, `kind.routeKey` in its `routeKeys`): the row's box read through
+ * `terrainKeys`, `kind.routeKey` in its `routeKeys`, `kind.tradeRoute` in its `tradeRoutes`): the row's box read through
  * the executor as the one entry of a view of its own book, a record for each
  * field it read (`text`). None where the book is not open, the row is not one the
  * book holds or the read did not run. The caller proves the text against the
@@ -335,12 +380,12 @@ export async function pressRegionZone({ bookId, id, row }) {
 export async function pressRegionKey({ bookId, id }) {
   const session = ctx.sessionDocs.get(bookId);
   const cookbook = data.books.get(bookId);
-  const row = cookbook?.terrainKeys?.[id] ?? cookbook?.routeKeys?.[id];
-  if (!session || !row?.key?.fields) return [];
+  const row = hintIn(cookbook, id)?.row;
+  if (!session || !row?.key.fields) return [];
   const view = { ...cookbook, entries: { [id]: { kind: row.kind, name: row.name, cite: row.cite, pages: row.pages, fields: row.key.fields } } };
   const node = await executeEntry(session.doc, view, data.registers, id).catch(() => null);
   if (!node?.ok) return [];
-  return Object.entries(node.fields ?? {}).map(([field, value]) => ({ source: bookId, entry: id, field, value, in: { pages: row.pages ?? [] } }));
+  return Object.entries(node.fields ?? {}).map(([field, value]) => ({ source: bookId, entry: id, field, value, in: { pages: row.pages } }));
 }
 
 /**
@@ -727,4 +772,18 @@ export async function regionDecode({ outputId, row }, io = seat()) {
   } catch (error) {
     return fail("unread", String(error?.message ?? error));
   }
+}
+
+/**
+ * A crop of a page as a picture, unturned, at the scale its size asks for (`cropScale`).
+ * @param {object} doc
+ * @param {number} pageNo
+ * @param {{x0: number, y0: number, x1: number, y1: number}} crop
+ * @returns {Promise<{blob: Blob, ext: string}|{reason: string}>}
+ */
+export async function pressCrop(doc, pageNo, crop) {
+  const box = cropBox(crop);
+  const scale = cropScale(crop);
+  const cut = { w: Math.round(box.w * scale), h: Math.round(box.h * scale) };
+  return (await extractPageMap(doc, pageNo, box, { scale, cut, width: cut.w, height: cut.h }, [1, 0, 0, 1, 0, 0])) ?? { reason: "render" };
 }

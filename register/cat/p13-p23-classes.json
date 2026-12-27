@@ -86,7 +86,7 @@
         "hdValue": 0,
         "fighting": { "value": 2 },
         "magic": [{ "type": "arcane", "value": 1 }, { "type": "divine", "value": 1 }],
-        "race": { "value": 2, "pages": [8, 9] },
+        "race": { "key": "catgirl", "value": 2, "pages": [8, 9] },
         "tradeoffs": ["weapons.unrestrictedBroad", "weapons.broadNarrow", "weapons.narrowRestricted", "armor.heavyMedium", "armor.mediumLight", "armor.lightVeryLight", "armor.veryLightNone"]
       }
     },
@@ -178,7 +178,7 @@
         "hdValue": 1,
         "fighting": { "value": 2 },
         "thievery": { "value": 1 },
-        "race": { "value": 4, "pages": [8, 9] },
+        "race": { "key": "catgirl", "value": 4, "pages": [8, 9] },
         "tradeoffs": []
       }
     },
@@ -274,7 +274,7 @@
         "hdValue": 1,
         "fighting": { "value": 2 },
         "thievery": { "value": 1 },
-        "race": { "value": 3, "pages": [8, 9] },
+        "race": { "key": "catgirl", "value": 3, "pages": [8, 9] },
         "tradeoffs": ["weapons.unrestrictedBroad", "weapons.broadNarrow", "weapons.narrowRestricted", "armor.heavyMedium", "armor.mediumLight"]
       }
     },

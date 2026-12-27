@@ -1,1 +1,0 @@
-- **Mercenaries and specialists keep a loyalty score**, with its ledger, throws and penalties (character sheet → **Followers** → **Roster**, and the hireling's own **Service** tab; RR 166).

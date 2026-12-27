@@ -60,9 +60,10 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 const TEMPLATES = `modules/${MODULE_ID}/templates/vehicles`;
 
-/** The tabs only a piece of artillery has, and the ones it does without. */
-const ENGINE_TABS = Object.freeze(["engine"]);
-const CARRIER_TABS = Object.freeze(["travel", "aboard", "hold"]);
+/** The page a piece of artillery alone has. */
+const ENGINE_TAB = Object.freeze({ id: "engine", icon: "fa-solid fa-bullseye" });
+/** The pages it does without. */
+const CARRIER_TABS = Object.freeze(["travel", "aboard", "crew", "hold"]);
 
 /** The parent select's value for "wherever the party stands when it deploys". */
 const SITE_PARENT = "@site";
@@ -90,7 +91,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
   static DEFAULT_OPTIONS = {
     // acks-extras-scroll is the family's scroll contract (lib.css); the tab
     // panels scroll inside it, so it is the backstop rather than the scroller.
-    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-vehicle", "acks-extras-win--board", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-vehicle", "acks-extras-win--board", "acks-extras-win--tall", "acks-extras-least--page"],
     window: { icon: "fa-solid fa-wagon-covered", resizable: true },
     form: { submitOnChange: true, closeOnSubmit: false },
     actions: {
@@ -130,19 +131,22 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
     engine: { template: `${TEMPLATES}/vehicle-tab-engine.hbs`, scrollable: [""] },
     travel: { template: `${TEMPLATES}/vehicle-tab-travel.hbs`, scrollable: [""] },
     aboard: { template: `${TEMPLATES}/vehicle-tab-aboard.hbs`, scrollable: [""] },
-    hold: { template: `${TEMPLATES}/vehicle-tab-hold.hbs`, scrollable: [""] },
+    crew: { template: `${TEMPLATES}/vehicle-tab-crew.hbs`, scrollable: ["", ".acks-extras-page__list"] },
+    hold: { template: `${TEMPLATES}/vehicle-tab-hold.hbs`, scrollable: ["", ".acks-extras-page__list"] },
     place: { template: `${TEMPLATES}/vehicle-tab-place.hbs`, scrollable: [""] },
+    figures: { template: `${TEMPLATES}/vehicle-tab-figures.hbs`, templates: [`${TEMPLATES}/vehicle-engine-figures.hbs`], scrollable: [""] },
     details: { template: `${TEMPLATES}/vehicle-tab-details.hbs`, scrollable: [""] },
   };
 
   static TABS = {
     primary: {
       tabs: [
-        { id: "engine", icon: "fa-solid fa-bullseye" },
         { id: "travel", icon: "fa-solid fa-route" },
-        { id: "aboard", icon: "fa-solid fa-people-group" },
+        { id: "aboard", icon: "fa-solid fa-user-gear" },
+        { id: "crew", icon: "fa-solid fa-user-gear" },
         { id: "hold", icon: "fa-solid fa-boxes-stacked" },
         { id: "place", icon: "fa-solid fa-campground" },
+        { id: "figures", icon: "fa-solid fa-sliders" },
         { id: "details", icon: "fa-solid fa-book" },
       ],
       initial: "travel",
@@ -172,14 +176,15 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
 
   /**
    * The tabs of this vehicle: a piece of artillery has its own and no travel, seats or hold,
-   * and any other vehicle has no artillery tab. The open tab falls back to one that is there.
+   * any other vehicle has no artillery tab. The open tab falls back to one that is there.
    * @override
    * @param {string} group
    */
   _prepareTabs(group) {
     const all = /** @type {Record<string, {id: string, active: boolean, cssClass: string}>} */ (super._prepareTabs(group));
-    const without = isEngine(this.actor) ? CARRIER_TABS : ENGINE_TABS;
-    const tabs = Object.fromEntries(Object.entries(all).filter(([id]) => !without.includes(id)));
+    if (!isEngine(this.actor)) return all;
+    const own = { ...ENGINE_TAB, group, label: `${LANG_PREFIX}.tab.${ENGINE_TAB.id}`, active: this.tabGroups[group] === ENGINE_TAB.id, cssClass: this.tabGroups[group] === ENGINE_TAB.id ? "active" : "" };
+    const tabs = { [ENGINE_TAB.id]: own, ...Object.fromEntries(Object.entries(all).filter(([id]) => !CARRIER_TABS.includes(id))) };
     const [first] = Object.keys(tabs);
     if (first && !tabs[this.tabGroups[group] ?? ""]) {
       this.tabGroups[group] = first;
@@ -501,7 +506,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
         ?? (isEngine(this.actor) ? ENGINE_CREW : null)
         ?? (event.target?.closest?.(".acks-extras-vehicle-hold")
           ? "passengers"
-          : event.target?.closest?.(".acks-extras-vehicle-team")
+          : event.target?.closest?.("[data-team]")
             ? "team"
             : null);
     const pick = await routeActorDrop(this.actor, doc, { preselect, auto: Boolean(seat) || isEngine(this.actor) });

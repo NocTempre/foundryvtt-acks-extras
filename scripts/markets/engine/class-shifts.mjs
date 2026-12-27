@@ -2,17 +2,16 @@
 /**
  * An event that moves a market's class for some months (JJ p. 112): the button
  * a card offers for it, the shift it writes on the place, and its end when its
- * months are over. Routes between markets are worked out again at both.
+ * months are over.
  */
-import { LANG, MODULE_ID } from "../constants.mjs";
+import { LANG } from "../constants.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { bindCardButtons } from "../../lib/card-buttons.mjs";
 import { askBoard, asksBoard } from "../../lib/throw-dialog.mjs";
-import { docOf, makeLoc } from "../../lib/util.mjs";
+import { makeLoc, wholeDoc } from "../../lib/util.mjs";
 import { shiftEnds } from "../../location/class-shifts.mjs";
 import { err, logged, marketWriter } from "./caster-market.mjs";
 import { postCard } from "./receipt.mjs";
-import { afterDemandWrite } from "./trade-routes.mjs";
 
 /**
  * @typedef {import("../../location/class-shifts.mjs").ClassShift} ClassShift
@@ -77,7 +76,7 @@ const write = marketWriter("marketsClassShift", { begin: writeShift });
  * @returns {Promise<boolean>} whether the button is used up
  */
 async function pressShift({ dataset }, event) {
-  const place = /** @type {Market | null} */ (docOf(dataset["market"] ?? ""));
+  const place = /** @type {Market | null} */ (wholeDoc(dataset["market"] ?? ""));
   const said = { steps: Number(dataset["steps"]), months: Number(dataset["months"]) };
   const shift = asksBoard(event) ? await askShift(said) : said;
   if (!place?.system.market || !shift) return false;
@@ -100,15 +99,9 @@ export async function endShifts(location, t) {
   return over.length;
 }
 
-/** Bind the card's press on the Judges' seats, and work the routes out again when a place's shifts change. Called once, at init. */
+/** Bind the card's press on the Judges' seats. Called once, at init. */
 export function installClassShifts() {
   Hooks.on("renderChatMessageHTML", (_message, html) => {
     if (game.user.isGM) bindCardButtons(html, { [`[data-action="${PRESS}"]`]: pressShift }, { failed: "a market's class could not be moved", board: true, spent: Boolean });
-  });
-  Hooks.on("updateActor", (_place, changes, _options, userId) => {
-    if (userId !== game.userId || !game.user.isGM || !foundry.utils.hasProperty(changes, "system.market.classShifts")) return;
-    afterDemandWrite().catch((/** @type {unknown} */ error) => {
-      console.error(`${MODULE_ID} | trade routes could not be worked out again`, error);
-    });
   });
 }

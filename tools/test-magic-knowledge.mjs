@@ -9,20 +9,10 @@
  * Run: npm test
  */
 import assert from "node:assert";
-import { passed, testAsync as test } from "./suite.mjs";
+import { stage } from "./foundry-mock.mjs";
+import { holding, passed, testAsync as test, until } from "./suite.mjs";
 
-globalThis.Hooks = { on() {}, once() {}, callAll() {} };
-globalThis.game = {
-  user: { isGM: false },
-  settings: { get: () => null },
-  i18n: { localize: (x) => x, format: (k) => k, has: () => false },
-  modules: { get: () => ({ active: false }) },
-};
-globalThis.foundry = {
-  utils: {},
-  data: { fields: {} },
-  applications: { api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (B) => class extends B {}, DialogV2: class {} }, handlebars: {} },
-};
+stage({ game: { user: { isGM: false }, settings: { get: () => null } } });
 
 const { magicKnowledge, curseKnowledge, markIdentified, toggleDetected, toggleCursed, toggleCurseKnown, slotUse, isMagical } = await import("../scripts/lib/item-model.mjs");
 const T = await import("../scripts/lib/tables.mjs");
@@ -246,7 +236,7 @@ const ring = (markets) => mockItem({ type: "item", markets });
 /** Give the ring place an invented capacity as an import would, run `fn`, withdraw it. */
 const withRingCapacity = (capacity, fn) => {
   T.registerTable({ id: vocab.WEAR_SLOTS_DOC, tables: { [vocab.RING_CAPACITY_TABLE]: { capacity } } }, { priority: T.PRIORITY.WORLD, source: "import" });
-  try { return fn(); } finally { T.unregisterTable(vocab.WEAR_SLOTS_DOC, { priority: T.PRIORITY.WORLD }); }
+  return until(() => T.unregisterTable(vocab.WEAR_SLOTS_DOC, { priority: T.PRIORITY.WORLD }), () => { return fn(); });
 };
 
 await test("a player's count and full mark both leave an undetected item out; a Judge's keep the truth", () => {
@@ -550,10 +540,10 @@ await test("a client that cannot write the item writes nothing", async () => {
 console.log("who may try to identify what (JJ 130)");
 
 await test("each method answers to its own kind of item, its own training, and one failure for each level", () => {
-  const extras = globalThis.acksExtras;
   T.registerTable({ id: "magicItems", tables: { identifyProse: { researchCasterLevel: 4, engineeringTiers: "common and uncommon", dabblingBackfire: [1, 2] } } }, { priority: T.PRIORITY.WORLD, source: "test" });
-  globalThis.acksExtras = { ...extras, abilities: { rollsOf: () => [{ key: "identify", target: 12 }], targetOf: () => 12 } };
-  try {
+  holding(globalThis, { acksExtras: { ...globalThis.acksExtras, abilities: { rollsOf: () => [{ key: "identify", target: 12 }], targetOf: () => 12 } } }, () => until(() => {
+    T.resetTables();
+  }, () => {
     const who = (/** @type {string[]} */ abilities, level = 1) => /** @type {never} */ ({ id: "sage", system: { details: { level } }, items: abilities.map((name) => ({ name, type: "ability", system: {}, effects: [], getFlag: () => null })) });
     const ways = (/** @type {Record<string, unknown>} */ markets, /** @type {string[]} */ abilities = [], type = "item") => availableMethods(/** @type {never} */ (mockItem({ markets: magicFlag(markets), type })), who(abilities)).filter((key) => key !== "trialUse");
     assert.deepEqual([ways({ kind: "potion" }), ways({ kind: "ring" }), ways({}, [], "weapon")], [["sipPotion"], [], ["weaponBonus"]]);
@@ -563,10 +553,7 @@ await test("each method answers to its own kind of item, its own training, and o
     assert.deepEqual(ways({ kind: "potion", triedAt: { "alchemy:sage": 1 } }, ["Alchemy"]), ["sipPotion"], "a failure stands until the next level");
     const later = availableMethods(/** @type {never} */ (mockItem({ markets: magicFlag({ kind: "potion", triedAt: { "alchemy:sage": 1 } }), type: "item" })), who(["Alchemy"], 2));
     assert.ok(later.includes("alchemy"));
-  } finally {
-    globalThis.acksExtras = extras;
-    T.resetTables();
-  }
+  }));
 });
 
 console.log(`magic knowledge: ${passed} checks passed`);

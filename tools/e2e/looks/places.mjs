@@ -1,6 +1,6 @@
 // @ts-check
 /** The windows about places, factions and domains, and what is opened from a place. Every name and figure is the walk's own. */
-import { openRow, pressed, sheetRow } from "./windows.mjs";
+import { eachLook, openRow, pressed, sheetRow } from "./windows.mjs";
 
 /** @typedef {import("./windows.mjs").WindowRow} WindowRow */
 const PLACE = "acks-extras.location";
@@ -21,7 +21,7 @@ const SCHOOL = { type: "acks-extras.faction", system: { kind: "school", school: 
 
 /** @type {WindowRow[]} */
 export const PLACES = [
-  sheetRow("place", "LocationSheet", "Actor", TOWN),
+  ...eachLook(sheetRow("place", "LocationSheet", "Actor", TOWN)),
   sheetRow("domain", "DomainSheet", "Actor", { type: "acks-extras.domain" }),
   sheetRow("faction", "FactionSheet", "Actor", { type: "acks-extras.faction" }),
   sheetRow("school", "FactionSheet", "Actor", SCHOOL),

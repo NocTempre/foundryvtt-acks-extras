@@ -17,6 +17,7 @@ import { faultText, stepRows, walkChoice } from "../lib/table-rows.mjs";
 import { isJudge } from "../lib/throw-dialog.mjs";
 import { loadVariantCreatures } from "../lib/template-variants.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { encounterTableDue } from "../location/fire/store.mjs";
 import { TERRAIN } from "../vehicles/vehicle-speed.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { TERRITORY_KEYS } from "./country-keys.mjs";
@@ -76,23 +77,26 @@ export function encounterUse(formation, layers, { places = true } = {}) {
   const answer = /** @type {{layer: Layer, tableUuid: string, placeUuid: string, noRoll: boolean, rows: string} | null} */ (zoneAnswers(layers, { places }));
   if (answer) {
     const { layer, tableUuid, noRoll, rows, placeUuid } = answer;
-    return { choice: { uuid: tableUuid, noRoll, rows }, from: layer.scene ? "scene" : "zone", name: layer.region.name, place: placeUuid };
+    return { choice: { uuid: encounterTableDue(tableUuid), noRoll, rows }, from: layer.scene ? "scene" : "zone", name: layer.region.name, place: placeUuid };
   }
-  const uuid = encounterTableUuid(formation.tableId);
+  const uuid = encounterTableDue(encounterTableUuid(formation.tableId));
   return { choice: { uuid, noRoll: false, rows: "" }, from: uuid ? "party" : "book", name: "", place: "" };
 }
 
 /** Where the table in use comes from, in words. */
 export const sourceText = (/** @type {EncounterUse} */ { from, name }) => loc(`from.${from}`, { name });
 
+/** Whether a zone is a lair and states nothing of the encounters rolled in it. */
+const onlyLair = (/** @type {Layer} */ { fields, behavior }) => behavior !== null && Boolean(/** @type {{system?: {lair?: string}}} */ (/** @type {unknown} */ (behavior)).system?.lair) && !Object.values(fields).some(Boolean);
+
 /**
- * Where a changed table is kept: the smallest zone the party stands in, else its scene; null where it stands on neither.
+ * Where a changed table is kept: the smallest zone the party stands in that is more than a lair, else its scene; null where it stands on neither.
  * @param {Layer[]} layers
  * @param {Holder | null | undefined} scene
  * @returns {{name: string, write: (choice: TableChoice) => Promise<unknown>} | null}
  */
 export function holderHere(layers, scene) {
-  const [zone] = layers.filter(({ behavior }) => behavior).toSorted((a, b) => Number(a.area) - Number(b.area));
+  const [zone] = layers.filter((layer) => layer.behavior && !onlyLair(layer)).toSorted((a, b) => Number(a.area) - Number(b.area));
   const { behavior } = zone ?? {};
   if (zone && behavior) return { name: loc("holder.zone", { name: zone.region.name }), write: ({ uuid, noRoll, rows }) => behavior.update({ system: { tableUuid: uuid || null, noRoll, tableRows: rows } }) };
   if (!scene) return null;
@@ -131,12 +135,12 @@ export function cityQuietBy({ answer, district = null, scene }) {
   return map ? `${loc("noRoll")} ${loc("setBy.scene", { name: scene.name })}` : "";
 }
 
-/** Tell the Judges that nothing is rolled here, and who says so. */
-export const postNoRoll = (/** @type {{name: string}} */ formation, /** @type {EncounterUse} */ use) => postToJudges({
+/** Tell the Judges that nothing is rolled here, and who says so: only a zone or a map ever does. */
+export const postNoRoll = (/** @type {{name: string}} */ formation, /** @type {{from: EncounterUse["from"], name: string}} */ use) => postToJudges({
   speaker: { alias: formation.name },
   content: renderRollCard({
     title: loc("title"),
-    sections: [{ rows: [{ name: formation.name, detail: loc(`setBy.${use.from}`, { name: use.name }), total: "—", outcome: loc("noRoll"), emphasis: "neutral" }] }],
+    sections: [{ rows: [{ name: formation.name, detail: loc(use.from === "zone" ? "setBy.zone" : "setBy.scene", { name: use.name }), total: "—", outcome: loc("noRoll"), emphasis: "neutral" }] }],
   }),
 });
 

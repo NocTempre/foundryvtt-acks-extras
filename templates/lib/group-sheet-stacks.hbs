@@ -66,6 +66,8 @@
             </button>
           {{/if}}
           {{#if @root.editable}}
+            <button type="button" class="icon{{#if this.lair}} is-on{{/if}}" data-action="stackLair" aria-pressed="{{#if this.lair}}true{{else}}false{{/if}}" data-tooltip="ACKS-LIB.inLair.stackTip"
+                    aria-label="{{localize 'ACKS-LIB.inLair.label'}}"><i class="fa-solid fa-mound acks-extras-gi--cave-entrance" inert></i></button>
             <button type="button" class="icon" data-action="removeStack" data-tooltip
                     aria-label="{{localize 'ACKS-LIB.group.removeStack'}}"><i class="fa-solid fa-xmark" inert></i></button>
           {{/if}}

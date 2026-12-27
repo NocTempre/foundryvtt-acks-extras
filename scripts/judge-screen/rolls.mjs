@@ -6,17 +6,19 @@
  * the next throw. Every throw has its board on a right click, and its card says
  * what went into it.
  */
-import { askOne } from "../lib/ask.mjs";
+import { clampedAt } from "../influence/reaction-result.mjs";
+import { askOne, pickOne } from "../lib/ask.mjs";
 import { sinkCoin } from "../lib/money.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { postInChatMode } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { traceLine } from "../lib/roll-dialog.mjs";
+import { autoVerdict, d20Natural, naturalDecidedLine, throwsSet } from "../lib/throws.mjs";
 import { askThrow, asksBoard, editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { blocksOn, folioOf, isHeading, pageOf, spotKey } from "./blocks.mjs";
 import { linesOf } from "./pages.mjs";
-import { cellThrow, crossOf, headOf, landOn, modifierOf, throwOf, wordsOf } from "./press.mjs";
+import { crossOf, headOf, landOn, modifierOf, pressedThrow, throwOf, wordsOf } from "./press.mjs";
 import { LANG, screenHolder } from "./state.mjs";
 
 /** @typedef {import("./blocks.mjs").Block} Block */
@@ -127,6 +129,20 @@ async function throwDice({ title, die, target = null, id, event, picked }) {
 const rowOf = ({ roll, total, changed }, more = {}) => ({ name: roll.formula.replaceAll(/\[[^\]]*\]/gu, ""), total, trace: traceLine(roll), changed, ...more });
 
 /**
+ * The line a natural 2 or 12 holds a throw to, on a table that has such a rule.
+ * @param {Block} block
+ * @param {{at: number}[]} bands
+ * @param {number} reached the line the total landed on
+ * @param {number} natural
+ * @returns {number}
+ */
+function heldTo({ holds }, bands, reached, natural) {
+  const lines = bands.map(({ at }) => ({ key: String(at) }));
+  const at = holds ? clampedAt(lines, bands.findIndex((band) => band.at === reached), natural, { natural2: String(holds[0]), natural12: String(holds[1]) }) : -1;
+  return bands[at]?.at ?? reached;
+}
+
+/**
  * Throw a table and post the line it lands on.
  * @param {Spot} spot
  * @param {Lines} lines
@@ -142,12 +158,14 @@ async function throwTable(spot, lines, event) {
   const thrown = await throwDice({ title, die, id: byColumn === null ? block.id : `${block.id}-${byColumn}`, event, picked });
   if (!thrown) return;
   takeHeld();
-  const row = landOn(bands, thrown.total);
+  const reached = landOn(bands, thrown.total);
+  const natural = thrown.roll.dice[0]?.total ?? 0;
+  const row = reached === null ? null : heldTo(block, bands, reached, natural);
   const only = block.multi === true || block.mode === "any" ? Math.max(anyLine, col) : null;
   /** @type {string[]} */
-  let words = [loc("noLine")];
+  let words = [loc("noLine", { total: thrown.total })];
   if (row !== null) words = byColumn === null ? wordsOf(block, lines, row, only) : [lines[row]?.[0]?.text ?? ""];
-  await post(block, { title, rows: [rowOf(thrown)], lines: [...words, heldLine(picked)].filter(Boolean), rolls: [thrown.roll] });
+  await post(block, { title, rows: [rowOf(thrown)], lines: [...words, row === reached ? "" : loc("heldTo", { natural }), heldLine(picked)].filter(Boolean), rolls: [thrown.roll] });
 }
 
 /**
@@ -165,7 +183,60 @@ async function throwCross(block, lines, event) {
   const row = landOn(down.bands, first.total);
   const col = landOn(across.bands, second.total);
   const found = row === null || col === null ? "" : lines[row]?.[col]?.text ?? "";
-  await post(block, { rows: [rowOf(first, { detail: loc("line") }), rowOf(second, { detail: loc("column") })], lines: [found === "" ? loc("noLine") : found], rolls: [first.roll, second.roll] });
+  await post(block, { rows: [rowOf(first, { detail: loc("line") }), rowOf(second, { detail: loc("column") })], lines: [found === "" ? loc("noLine", { total: `${first.total}, ${second.total}` }) : found], rolls: [first.roll, second.roll] });
+}
+
+/**
+ * Throw a printed target, the held modifiers with it.
+ * @param {Spot} spot
+ * @param {{title: string, id: string, event: unknown, die: string, said: string, printed: number | null}} what `printed` is null where none was picked
+ */
+async function throwAt({ block }, { title, id, event, die, said, printed }) {
+  if (printed === null) return;
+  const picked = heldModifiers();
+  await throwsSet.load();
+  const thrown = await throwDice({ title, die, target: printed, id, event, picked });
+  if (!thrown) return;
+  takeHeld();
+  const { roll, total, target } = thrown;
+  const natural = d20Natural(roll);
+  const made = target !== null && (autoVerdict(natural, { proficient: block.own }) ?? total >= target);
+  const decided = target === null ? null : naturalDecidedLine({ natural, total, target, success: made });
+  const outcome = made ? "success" : "failure";
+  await post(block, {
+    title,
+    rows: [rowOf(thrown, { ...(target === null ? {} : { target }), ...(decided ? { decided } : {}), outcome: loc(outcome), emphasis: outcome })],
+    lines: [said, heldLine(picked)].filter(Boolean),
+    rolls: [roll],
+  });
+}
+
+/**
+ * Which of a cell's printed throws is meant.
+ * @param {string} title
+ * @param {string} words the cell as printed
+ * @param {number[]} targets
+ * @returns {Promise<number | null>}
+ */
+async function pickTarget(title, words, targets) {
+  const said = await pickOne({ title, lead: words, options: targets.map((one) => ({ value: String(one), label: `${one}+` })) });
+  return said === null ? null : Number(said);
+}
+
+/**
+ * Throw every die a cell prints, on one card.
+ * @param {string[]} dice
+ * @param {{block: Block, title: string, id: string, event: unknown, said: string[]}} what
+ */
+async function throwEach(dice, { block, title, id, event, said }) {
+  /** @type {Thrown[]} */
+  const made = [];
+  // One after the other: a right press opens a board for each.
+  for (const [i, die] of dice.entries()) {
+    const one = await throwDice({ title, die, id: `${id}-${i}`, event, picked: [] });
+    if (one) made.push(one);
+  }
+  if (made.length > 0) await post(block, { title, rows: made.map((one) => rowOf(one)), lines: said.filter(Boolean), rolls: made.map(({ roll }) => roll) });
 }
 
 /**
@@ -175,35 +246,16 @@ async function throwCross(block, lines, event) {
  * @param {unknown} event
  */
 async function throwCell(spot, lines, event) {
-  const { block, row, col } = spot;
+  const { block, row } = spot;
   const cells = lines[row] ?? [];
-  const throwing = cells.flatMap((cell, at) => (cellThrow(cell) ? [at] : []));
-  // A press on the name of a line that prints one throw makes that throw.
-  const only = throwing.length === 1 ? Number(throwing[0]) : null;
-  const at = cellThrow(cells[col]) ? col : only;
-  const printed = at === null ? null : cellThrow(cells[at]);
-  if (at === null || !printed) return postLine(spot, lines);
+  const pressed = pressedThrow(spot, lines);
+  if (!pressed) return postLine(spot, lines);
+  const { at, printed } = pressed;
   const title = [blockLabel(block), headOf(block, lines, at)].filter(Boolean).join(": ");
   const named = at === 0 ? "" : cells[0]?.text ?? "";
   const id = spotKey({ block, row, col: at }).replaceAll(".", "-");
-  if ("dice" in printed) {
-    const rolls = await Promise.all(printed.dice.map((dice, i) => throwDice({ title, die: dice, id: `${id}-${i}`, event, picked: [] })));
-    const made = rolls.filter((one) => one !== null);
-    if (made.length > 0) await post(block, { title, rows: made.map((one) => rowOf(one)), lines: [named, cells[at]?.text ?? ""].filter(Boolean), rolls: made.map(({ roll }) => roll) });
-    return undefined;
-  }
-  const picked = heldModifiers();
-  const thrown = await throwDice({ title, die: printed.die, target: printed.target, id, event, picked });
-  if (!thrown) return undefined;
-  takeHeld();
-  const made = thrown.target !== null && thrown.total >= thrown.target;
-  await post(block, {
-    title,
-    rows: [rowOf(thrown, { ...(thrown.target === null ? {} : { target: thrown.target }), outcome: loc(made ? "success" : "failure"), emphasis: made ? "success" : "failure" })],
-    lines: [named, heldLine(picked)].filter(Boolean),
-    rolls: [thrown.roll],
-  });
-  return undefined;
+  if ("dice" in printed) return throwEach(printed.dice, { block, title, id, event, said: [named, cells[at]?.text ?? ""] });
+  return throwAt(spot, { title, id, event, die: printed.die, said: named, printed: "target" in printed ? printed.target : await pickTarget(title, cells[at]?.text ?? "", printed.targets) });
 }
 
 /**
@@ -247,16 +299,14 @@ async function holdModifier(spot, lines, event) {
  * @param {Spot} spot
  * @param {Lines} lines
  * @param {unknown} event
- * @param {Actor.Stored | null} payer
+ * @param {() => Promise<Actor.Stored | null>} payerOf
  */
-async function payPrice(spot, lines, event, payer) {
+async function payPrice(spot, lines, event, payerOf) {
   const cells = lines[spot.row] ?? [];
   const printed = cells.find((cell) => typeof cell.cp === "number")?.cp ?? null;
   const name = cells[0]?.text ?? "";
-  if (!payer) {
-    notifyGuidance("info", loc("choosePayer"));
-    return postLine(spot, lines);
-  }
+  const payer = await payerOf();
+  if (!payer) return postLine(spot, lines);
   let gp = printed === null ? null : printed / CP_PER_GP;
   if (gp === null || asksBoard(event)) {
     const said = await askOne({ title: name, label: loc("price"), hint: loc("priceHint", { name: payer.name, printed: cells.at(-1)?.text ?? "" }), type: "number", value: gp === null ? "" : String(gp), attrs: { min: 0, step: "any" } });
@@ -284,7 +334,7 @@ async function throwPage(block, event) {
  * Run a press the module's own tools leave to the screen.
  * @param {Spot} spot
  * @param {unknown} event
- * @param {{payer: Actor.Stored | null}} who
+ * @param {{payer: () => Promise<Actor.Stored | null>}} who asked only where a price is pressed
  * @returns {Promise<void>}
  */
 export async function runSpot(spot, event, { payer }) {

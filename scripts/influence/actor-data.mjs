@@ -16,6 +16,8 @@ import { optionalRuleEnabled, parseKindList } from "./racial.mjs";
 import { abilityMod, actorAlignment, hitDiceOrLevel, inService } from "../lib/actor-read.mjs";
 import { activeNumericChanges, appliedEffects } from "../lib/effect-scan.mjs";
 import { abilityRank, answersTo } from "../lib/capabilities.mjs";
+import { automationOn } from "../lib/automations.mjs";
+import { inLair } from "../lib/in-lair.mjs";
 import { CAPABILITY_PREFIX, ITEM_TYPE, alignmentKey, slug } from "../lib/vocab.mjs";
 
 const GENERIC_IMG = "icons/svg/mystery-man.svg";
@@ -222,6 +224,8 @@ function buildContext(actor, targetActor) {
       return /** @type {{moraleOf: (actor: unknown) => number} | null} */ (/** @type {unknown} */ (services.get("foray-vagaries")))?.moraleOf(targetActor) ?? 0;
     },
     alignment: alignmentModifier(actor, targetActor),
+    // 1 for a character in their own lair, -1 for one in the target's (JJ 85-86).
+    lair: automationOn("automateLairReaction") ? Number(inLair(actor)) - Number(inLair(targetActor)) : 0,
     levelGap: levelGapOf(actor, targetActor),
     age: ageModifier(actor, targetActor),
     favors: favorsBetween(actor, targetActor),
@@ -321,23 +325,20 @@ export function bribeCrimeMark() {
   return printedFigure(BRIBE_CRIME_PAGE.table, "natural", INFLUENCE_DOC);
 }
 
+/** The sources a row takes as the context holds them. */
+const READ_AS_IS = /** @type {Set<unknown>} */ (new Set(["cha", "targetWill", "targetMorale", "alignment", "lair", "age", "favors", "socialRank"]));
+
 /**
  * Resolve a single `auto` source string to its value. `levelGap` answers a
  * direction by the page's threshold (`tableId`, the tone's table of the
  * `influence` document, through the row's `autoThreshold`).
  */
 function resolveAutoValue(source, ctx, mod = {}, tableId = null) {
-  if (source === "cha") return ctx.cha;
-  if (source === "targetWill") return ctx.targetWill;
-  if (source === "targetMorale") return ctx.targetMorale;
-  if (source === "alignment") return ctx.alignment;
+  if (READ_AS_IS.has(source)) return ctx[source];
   if (source === "vagary") return Number(ctx.vagary);
   if (source === "levelGap") {
     return levelGapDirection(ctx.levelGap, tableId && mod.autoThreshold ? printedQuantity(tableId, mod.autoThreshold, INFLUENCE_DOC) : null);
   }
-  if (source === "age") return ctx.age;
-  if (source === "favors") return ctx.favors;
-  if (source === "socialRank") return ctx.socialRank;
   if (source.startsWith("prof:")) return Boolean(ctx.profs[source.slice(5)]);
   const fought = rungOption(source, ctx, mod);
   if (fought !== null) return fought;

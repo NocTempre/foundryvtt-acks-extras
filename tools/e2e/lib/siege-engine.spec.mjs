@@ -43,7 +43,7 @@ test("each kind of engine fills its figures grey, and a typed one stands over th
   await tab(sheet, "details");
   await sheet.locator('select[name="system.kind"]').selectOption("engine");
   await stored(judge, made.uuid, "system.kind").toBe("engine");
-  await tab(sheet, "engine");
+  await tab(sheet, "figures");
   const grey = (/** @type {string} */ name) => sheet.locator(`input[name="${name}"]`).getAttribute("placeholder");
   /** @type {string[]} */
   const seen = [];
@@ -160,7 +160,7 @@ test("with no artillerist the throw is worse and the engine is longer loading @c
 test("a vehicle's cover fills grey by what it is built as, and an imported special attack's fields can be changed @corpus", NEW, async ({ judge, ledger }) => {
   const cart = await ledger.create("Actor", { name: `Reed cart ${tagOf()}`, type: VEHICLE, system: { kind: "land" } });
   const sheet = await openSheet(judge, cart.uuid);
-  await tab(sheet, "details");
+  await tab(sheet, "figures");
   const kinds = sheet.locator('select[name="system.cover.kind"]');
   const values = (await offered(kinds)).filter(Boolean);
   expect(values.length).toBeGreaterThan(0);
@@ -190,7 +190,7 @@ test("a vehicle's cover fills grey by what it is built as, and an imported speci
   const own = await beast(ledger, `Moss copy ${tagOf()}`);
   const item = await ledger.create("Item", copied, { parent: own.uuid });
   const attack = await openSheet(judge, item.uuid);
-  await tab(attack, copied.type === "ability" ? "rolls" : "details");
+  await tab(attack, copied.type === "ability" ? "rolls" : "strike");
   const fields = attack.locator('[name*=".strike."]:visible');
   await expect(fields.first()).toBeVisible();
   await expect(attack.locator('[name*=".strike."]:visible:disabled')).toHaveCount(0);

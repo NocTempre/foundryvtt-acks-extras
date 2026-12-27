@@ -15,6 +15,7 @@ const catalog = {
     wideMarch: { shape: "record", columns: ["freeFeet:number", "speed:number", "surprise:integer", "evade:integer"] },
     sureFoot: { shape: "record", columns: ["mountains:number"] },
     roads: { shape: "jsonMap" },
+    roadLimits: { shape: "record", columns: ["earth:number", "gravel:number"] },
     encounterFrequency: { shape: "jsonMap" },
   },
 };

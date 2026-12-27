@@ -6,16 +6,10 @@
  * included. Every page, class, heading and title here is invented: no PDF, no
  * book.
  */
-import assert from "node:assert/strict";
 import { invocationReads } from "./compile-cookbook.mjs";
 import { bindClass, classInvocationsFor, classRepertoireFor, keyedTitleIndex } from "../../scripts/importer/importing.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
-
-let n = 0;
-const check = (label, got, want) => {
-  assert.deepEqual(got, want, `${label}: got ${JSON.stringify(got)}`);
-  n++;
-};
+import { passed as n, same as check } from "../suite.mjs";
 
 const run = (str, x, y, h = 10) => ({ str, x, y, h, w: str.length * 4, alias: "f1" });
 const COLS = [54, 324];

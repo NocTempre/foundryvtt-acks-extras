@@ -21,7 +21,7 @@ import { BOOK_ART_DOC, artRowProblems } from "../../scripts/lib/book-art.mjs";
 import { citeFor, parseCite, BOOKS } from "../../scripts/importer/books.mjs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
 import { POOL, BAND_COUNT } from "../../scripts/treasure/constants.mjs";
-import { placementAt, cropBox, pictureBlob, extractPageArt } from "../../scripts/importer/extract.mjs";
+import { placementAt, cropBox, cropScale, pictureBlob, extractPageArt } from "../../scripts/importer/extract.mjs";
 import { OPS } from "../../vendor/pdfjs/pdf.mjs";
 import { passed, test as ok, testAsync as okAsync } from "../suite.mjs";
 
@@ -346,6 +346,11 @@ ok("placementAt: none within slack, no placements, or no box is refused", () => 
 ok("placementAt selects a saved box, which carries no name", () => {
   const { name, ...saved } = placed(0.5);
   assert.deepEqual(placementAt([saved], BOX), saved);
+});
+
+ok("a small crop is drawn sharper, a wide strip no wider than it needs, and a large one at two", () => {
+  const scale = (/** @type {number} */ w, /** @type {number} */ h) => cropScale({ x0: 0, y0: 0, x1: w, y1: h });
+  assert.deepEqual([scale(40, 50), scale(128, 200), scale(512, 64), scale(400, 600)], [8, 4, 4, 2]);
 });
 
 ok("cropBox turns a crop's corners into the renderers' box", () => {

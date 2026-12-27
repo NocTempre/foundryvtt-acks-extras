@@ -5,17 +5,9 @@
  * drop's point, onto a bare Region makes the place first, and a sheet drop has
  * no point. Every name here is this file's own invention.
  */
+import { ForcedReplacement, stage } from "./foundry-mock.mjs";
 import { passed as checks, sameAs as eq } from "./suite.mjs";
 
-class ForcedReplacement {
-  constructor(value) {
-    this.value = value;
-  }
-
-  static create(value) {
-    return new ForcedReplacement(value);
-  }
-}
 class Values extends Map {
   [Symbol.iterator]() {
     return this.values();
@@ -55,17 +47,13 @@ const region = (id, shape, extra = {}) => ({ id, documentName: "Region", uuid: `
 const r1 = region("r1", { x0: 0, y0: 0, x1: 200, y1: 200 }, { getFlag: () => regionPlace.uuid });
 scene.regions.set("r1", r1);
 scene.tokens.set("tok1", { id: "tok1", actorId: "rp", hidden: false, x: 5000, y: 5000, width: 1, height: 1, elevation: 0, parent: scene, actor: regionPlace });
-scene.tokens.set("tok2", { id: "tok2", actorId: "tp", hidden: false, x: 1000, y: 1000, width: 1, height: 1, elevation: 0, parent: scene, actor: tokenPlace });
+const tokenPin = { id: "tok2", actorId: "tp", hidden: false, x: 1000, y: 1000, width: 1, height: 1, elevation: 0, parent: scene, actor: tokenPlace };
+scene.tokens.set("tok2", tokenPin);
+const seatUser = { isGM: true };
 
 const asked = [];
-globalThis.game = {
-  user: { isGM: true },
-  i18n: { localize: (k) => k, format: (k) => k },
-  actors: { filter: (fn) => actors.filter(fn), get: (id) => actors.find((a) => a.id === id) },
-};
-globalThis.ui = { notifications: { warn: (m) => asked.push(m), info() {} } };
-globalThis.Hooks = { on() {}, once() {} };
-globalThis.foundry = { data: { operators: { ForcedReplacement } }, utils: { deepClone: (v) => structuredClone(v) } };
+stage({ game: { user: seatUser, actors: { filter: (fn) => actors.filter(fn), get: (id) => actors.find((a) => a.id === id) } } });
+stage({ ui: { notifications: { warn: (m) => asked.push(m) } }, foundry: { data: { operators: { ForcedReplacement } } } });
 const docs = { "Region.r1": r1, "Scene.s1": scene };
 globalThis.fromUuidSync = (uuid) => docs[uuid] ?? null;
 const items = {
@@ -93,6 +81,21 @@ eq(holds({ x: 300, y: 300 }).some(([id]) => id === "rp"), false, "a point outsid
 eq(holds({ x: Number.NaN, y: 1 }), [], "a point that is not a point holds nothing");
 eq(placesAround({ x: 1, y: 1 }, null), [], "no scene holds nothing");
 eq(placesAround({ id: "t", x: 0, y: 0, width: 1, height: 1, parent: scene }, scene).map((p) => p.place.id), ["rp", "mp"], "a token is asked by its centre");
+
+/* --- a pin the players do not see --- */
+{
+  /** @type {(pinHidden: boolean, isGM: boolean) => void} */
+  const seen = (pinHidden, isGM) => {
+    tokenPin.hidden = pinHidden;
+    seatUser.isGM = isGM;
+  };
+  seen(true, true);
+  eq(holds({ x: 1100, y: 1100 }), [["tp", "token"], ["mp", "map"]], "the Judge's seat finds a place at its hidden pin");
+  eq(holds({ x: 3000, y: 3000 }), [["mp", "map"]], "and nowhere else on the map");
+  seen(true, false);
+  eq(holds({ x: 1100, y: 1100 }), [["mp", "map"]], "a player's seat is told of no hidden pin");
+  seen(false, true);
+}
 
 /* --- a drop onto a place --- */
 const around = (point, sc) => placesAround(point, sc);

@@ -3,6 +3,7 @@
 <div class="acks-extras-page__wide">
   <p>
     {{localize "ACKS-CLASSES.builder.points"}}: <span data-tooltip="ACKS-CLASSES.tip.points">{{builderSummary.points.spent}}{{#if builderSummary.points.base}} / {{builderSummary.points.base}}{{/if}}</span>
+    {{#if builderSummary.points.race}}&nbsp;·&nbsp; {{localize "ACKS-CLASSES.race.value"}}: <span data-tooltip="ACKS-CLASSES.tip.racePoints">{{builderSummary.points.race}}</span>{{/if}}
     &nbsp;·&nbsp; {{localize "ACKS-CLASSES.builder.powersLeft"}}: <span data-tooltip="ACKS-CLASSES.tip.powersLeft">{{builderSummary.powers.left}}</span>
     &nbsp;·&nbsp; {{localize "ACKS-CLASSES.builder.baseXp"}}: <span data-tooltip="ACKS-CLASSES.tip.baseXp">{{builderSummary.baseXp}}</span>
     &nbsp;·&nbsp; {{localize "ACKS-CLASSES.sheet.maximumLevel"}}: <span data-tooltip="ACKS-CLASSES.tip.maxLevel">{{#if builderSummary.maxLevel}}{{builderSummary.maxLevel}}{{else}}{{localize "ACKS-CLASSES.sheet.capNone"}}{{/if}}</span>

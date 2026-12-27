@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { clone, partyFoundry, marchActor, marchWorld, seatParty } from "./foundry-mock.mjs";
-import { passed, testRound } from "./suite.mjs";
+import { holding, passed, testRound } from "./suite.mjs";
 
 globalThis.Hooks = { callAll() {}, on: () => 0, once() {}, off() {} };
 globalThis.foundry = partyFoundry({ utils: { randomID: (() => { let n = 0; return () => `rnd${++n}`; })() } });
@@ -42,7 +42,7 @@ T.registerTable({ id: "capacity", tables: { riderBody: { stone: 11 } } });
 const services = await import("../scripts/lib/services.mjs");
 const { registerAttachmentIndex } = await import("../scripts/lib/attachment.mjs");
 const { VEHICLE_TYPE } = await import("../scripts/vehicles/constants.mjs");
-const { carriedLoad, getFormation, memberPace } = await import("../scripts/formation/formation-model.mjs");
+const { carriedLoad, explorationSpeedOf, getFormation, memberPace } = await import("../scripts/formation/formation-model.mjs");
 const { chooseConveyance } = await import("../scripts/formation/conveyance.mjs");
 const { ROLES } = await import("../scripts/formation/constants.mjs");
 const { registerPartyRoster } = await import("../scripts/formation/party-roster.mjs");
@@ -116,6 +116,18 @@ await t("a missing adding6 is zero, and a negative or odd one is never less than
   assert.equal(roster.pace(id, "a").speed, 113);
   assert.equal(roster.pace(id, "a", { adding6: -50 }).speed, 113);
   assert.equal(roster.pace(id, "a", { adding6: "x" }).speed, 113);
+});
+
+await t("a creature past its normal load keeps the share its stored load rule gives", () => {
+  const mule = makeActor("mule", `${SCOPE}.animal`, { movement: { base: 101 } });
+  mule.flags[SCOPE] = { ...mule.flags[SCOPE], extras: { load: { normal: 5, capacity: 9 } }, monsterLoad: { maxMultiple: 3, speedShare: 0.25 } };
+  const paceWith = (stone) => {
+    mule.items = [{ type: "item", system: { cost: 0, weight6: stone * STONE }, flags: {} }];
+    return explorationSpeedOf(mule);
+  };
+  assert.deepEqual([5, 6, 9, 10].map(paceWith), [101, 25, 25, 0], "its own up to the normal load, the share past it, and nothing past what it can carry");
+  mule.flags[SCOPE].monsterLoad = { maxMultiple: null, speedShare: null };
+  assert.equal(paceWith(6), 101, "with no rule imported it keeps its own");
 });
 
 await t("a larger rank is slower", () => {
@@ -283,13 +295,9 @@ await t("amendSummons writes nothing for a stash that carries no summon record",
 
 await t("a seat that is no GM amends nothing", async () => {
   const id = party([summonMember("s1")]);
-  const user = game.user;
-  game.user = { id: "p1", isGM: false };
-  try {
+  await holding(game, { user: { id: "p1", isGM: false } }, async () => {
     assert.deepEqual(await roster.amendSummons(id, ["s1"], stamp), { amended: [] });
-  } finally {
-    game.user = user;
-  }
+  });
   assert.equal(stashOf(id, "s1").delta.flags[SCOPE].summon.lost, undefined);
 });
 
@@ -371,14 +379,10 @@ await t("ejectSummons keeps the row when the scene refuses the token, so the cre
   sceneMap.clear();
   const scene = makeScene("sc", { failCreate: true });
   const id = partyOnScene([summonMember("s1")], scene);
-  const quiet = console.error;
-  console.error = () => {};
   let answer;
-  try {
+  await holding(console, { error: () => {} }, async () => {
     answer = await roster.ejectSummons(id, ["s1"], turn);
-  } finally {
-    console.error = quiet;
-  }
+  });
   assert.deepEqual([answer.left, answer.kept.map((k) => k.actorId)], [[], ["s1"]]);
   assert.deepEqual(rows(id), ["s1"]);
 });
@@ -412,13 +416,9 @@ await t("a seat that is no GM ejects nothing", async () => {
   sceneMap.clear();
   const scene = makeScene("sc");
   const id = partyOnScene([summonMember("s1")], scene);
-  const user = game.user;
-  game.user = { id: "p1", isGM: false };
-  try {
+  await holding(game, { user: { id: "p1", isGM: false } }, async () => {
     assert.deepEqual(await roster.ejectSummons(id, ["s1"], turn), { left: [], kept: [], amended: [] });
-  } finally {
-    game.user = user;
-  }
+  });
   assert.deepEqual(rows(id), ["s1"]);
   assert.equal(scene.created.length, 0);
 });

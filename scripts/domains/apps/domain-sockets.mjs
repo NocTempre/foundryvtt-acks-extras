@@ -12,8 +12,9 @@ import { charterSockets } from "./charter-board.mjs";
 import { structureSocket } from "./structure-list.mjs";
 import { joinVassal, placeRow, putLiege, putPlace, putRuler, writeRow } from "./domain-writers.mjs";
 import { actorSocket, makeActorLabel } from "../../lib/actor-socket.mjs";
-import { GROUP_TYPE } from "../../lib/constants.mjs";
+import { GROUP_TYPE, TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { bindSockets, socketView } from "../../lib/document-socket.mjs";
+import { creatureOrGroupChoices, creatureOrVariantChoices, variantAt } from "../../lib/library-choices.mjs";
 import { isLocation } from "../../lib/place.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { LOCATION_TYPE } from "../../location/constants.mjs";
@@ -26,7 +27,7 @@ import { LOCATION_TYPE } from "../../location/constants.mjs";
 /** @typedef {import("./domain-writers.mjs").Sheet} Sheet */
 
 const loc = makeLoc(LANG_PREFIX);
-/** What may come at a domain: one creature, or a group of them. */
+/** What the plus makes of what comes at a domain: one creature, or a group of them. */
 const RAIDER_TYPES = Object.freeze(["monster", GROUP_TYPE]);
 
 /** The key a row's socket is wired by. */
@@ -76,13 +77,14 @@ function vassalSockets(row, editable) {
 }
 
 /**
- * The socket of a group that has come.
+ * The socket of a group that has come. One of a family's variants shows its own name, not the family's.
  * @param {Named} row
  * @param {boolean} editable
  */
 function raiderSocket(row, editable) {
   const legend = loc("incursion.field.name");
-  return socketView({ key: keyOf("raider", row.id), legend, uuid: row.uuid, word: row.name, editable, removable: false, listed: true, makeLabel: makeActorLabel(legend) });
+  const { type } = /** @type {{type?: string}} */ (fromUuidSync(/** @type {never} */ (row.uuid)) ?? {});
+  return socketView({ key: keyOf("raider", row.id), legend, uuid: row.uuid, word: row.name, name: type === TEMPLATE_TYPE ? row.name : "", editable, removable: false, listed: true, makeLabel: makeActorLabel(legend) });
 }
 
 /**
@@ -143,6 +145,23 @@ function placeSocketOf(write, make) {
 }
 
 /**
+ * The socket a group that has come is put in: its list offers the world's and the library's creatures and groups, and the variants of a family.
+ * @param {Sheet} sheet
+ * @param {Named} row
+ * @returns {Socket}
+ */
+function raiderPut(sheet, { id, name }) {
+  const socket = actorSocket({
+    types: RAIDER_TYPES, name,
+    write: async (key, doc) => {
+      const variant = key && !key.includes(".") ? await variantAt(key) : null;
+      await writeRow(sheet, "encounters", id, variant ? { uuid: variant.uuid, name: variant.name } : { uuid: key, name: doc?.name ?? "" });
+    },
+  });
+  return { ...socket, choices: () => creatureOrVariantChoices(creatureOrGroupChoices) };
+}
+
+/**
  * The sockets of the domain's rows, each by its row's id.
  * @param {Sheet} sheet
  * @returns {Record<string, Socket>}
@@ -156,9 +175,7 @@ function ofRows(sheet) {
     return null;
   })]);
   /** @type {[string, Socket][]} */
-  const raiders = encounters.map(({ id, name }) => [keyOf("raider", id), actorSocket({
-    types: RAIDER_TYPES, name, write: (uuid, doc) => writeRow(sheet, "encounters", id, { uuid, name: doc?.name ?? "" }),
-  })]);
+  const raiders = encounters.map((row) => [keyOf("raider", row.id), raiderPut(sheet, row)]);
   /** @type {[string, Socket][]} */
   const vassals = vassalRows.flatMap(({ id, rulerName }) => [
     [keyOf("vassal", id), domainSocket((domain) => domain.uuid !== actor.uuid && domain.isOwner && !wouldCycle(domain, actor), (_uuid, doc) => joinVassal(sheet, id, doc))],

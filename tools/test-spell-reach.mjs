@@ -19,7 +19,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { passed, testAsync as ok, until } from "./suite.mjs";
 import { sheetWorld, spellRecords } from "./foundry-mock.mjs";
 
 const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
@@ -351,8 +351,7 @@ const proficiencies = (a) => rollInventory(a).groups.find((g) => g.key === "prof
 
 await ok("a spell the character can cast on itself and has not cast is a pale row: latent, display only, named with its page", async () => {
   shelf();
-  const off = register([{ name: "Hush Ward", cite: "XX p.3" }]);
-  try {
+  await until(register([{ name: "Hush Ward", cite: "XX p.3" }]), async () => {
     const a = actor([], []);
     const row = rowOf(a, `grant:${LURKING}:throw1`);
     assert.deepEqual([row.label, row.value, row.latent, row.granted ?? false, row.rollable, row.pinned, row.line], ["Lurking", "12+", true, false, false, false, "Hush Ward"]);
@@ -365,9 +364,7 @@ await ok("a spell the character can cast on itself and has not cast is a pale ro
     chat.length = 0;
     assert.equal(await rollById(a, row.id, { event: CLICK }), false, "it rolls nothing");
     assert.equal(posted.length + chat.length, 0, "and posts nothing");
-  } finally {
-    off();
-  }
+  });
 });
 
 await ok("a spell it cannot cast on itself, or cannot cast at all, shows no row", async () => {
@@ -377,29 +374,22 @@ await ok("a spell it cannot cast on itself, or cannot cast at all, shows no row"
     ["cannot be told", [{ name: "Far Ward", onSelf: null }]],
     ["known to no source", []],
   ]) {
-    const off = register(known);
-    try {
+    until(register(known), () => {
       assert.deepEqual(proficiencies(actor([], [])), [], label);
-    } finally {
-      off();
-    }
+    });
   }
 });
 
 await ok("a spell with no slot left still shows pale", async () => {
   shelf();
-  const off = register([{ name: "Hush Ward", capacity: "none" }]);
-  try {
+  until(register([{ name: "Hush Ward", capacity: "none" }]), () => {
     assert.equal(rowOf(actor([], []), `grant:${LURKING}:throw1`).latent, true);
-  } finally {
-    off();
-  }
+  });
 });
 
 await ok("a record on the character is a gold row whoever cast it, and it takes the id the pale row had", async () => {
   shelf();
-  const off = register([{ name: "Hush Ward" }]);
-  try {
+  until(register([{ name: "Hush Ward" }]), () => {
     const a = actor([], []);
     const pale = rowOf(a, `grant:${LURKING}:throw1`);
     assert.equal(pale.latent, true);
@@ -409,46 +399,35 @@ await ok("a record on the character is a gold row whoever cast it, and it takes 
     assert.deepEqual([gold.id, gold.granted, gold.latent ?? false, gold.rollable, gold.line], [pale.id, true, false, true, "Hush Ward"]);
     assert.ok(gold.tip.includes("Hush Ward (XX p.3)"), "its tooltip lists its parts");
     assert.equal(proficiencies(a).filter((r) => r.id === gold.id).length, 1, "one row for the ref and key, not a gold and a pale");
-  } finally {
-    off();
-  }
+  });
 });
 
 await ok("gold suppresses pale for its own ref and key only", async () => {
   shelf();
   // The castable spell would grant a better figure on both skills; the record grants the first alone.
-  const off = register([{ name: "Hush Ward", parts: [grant(9), grant(9, { ref: OTHER })] }]);
-  try {
+  until(register([{ name: "Hush Ward", parts: [grant(9), grant(9, { ref: OTHER })] }]), () => {
     const a = actor([], [record("Cast Edge", [grant(12)], "XX p.1")]);
     const rows = proficiencies(a);
     assert.deepEqual(rows.map((r) => [r.id, r.latent ?? false]), [[`grant:${LURKING}:throw1`, false], [`grant:${OTHER}:throw1`, true]]);
     assert.equal(rows[0].value, "12+", "the recorded figure, not the cast's better one");
-  } finally {
-    off();
-  }
+  });
 });
 
 await ok("two spells that give one throw make one pale row naming both", async () => {
   shelf();
-  const off = register([{ name: "Hush Ward", cite: "XX p.3", parts: [grant(12)] }, { name: "Quiet Veil", cite: "XX p.4", parts: [grant(11)] }]);
-  try {
+  until(register([{ name: "Hush Ward", cite: "XX p.3", parts: [grant(12)] }, { name: "Quiet Veil", cite: "XX p.4", parts: [grant(11)] }]), () => {
     const rows = proficiencies(actor([], []));
     assert.equal(rows.length, 1);
     assert.deepEqual(rows[0].line.split(", ").sort(), ["Hush Ward", "Quiet Veil"]);
     assert.ok(rows[0].tip.includes("Hush Ward (XX p.3)") && rows[0].tip.includes("Quiet Veil (XX p.4)"), rows[0].tip);
-  } finally {
-    off();
-  }
+  });
 });
 
 await ok("a skill the character holds needs no pale row", async () => {
   shelf();
-  const off = register([{ name: "Hush Ward" }]);
-  try {
+  until(register([{ name: "Hush Ward" }]), () => {
     assert.deepEqual(proficiencies(actor([lurking()], [])).filter((r) => r.id.startsWith("grant:")), []);
-  } finally {
-    off();
-  }
+  });
 });
 
 /** The rows of a card's body, its header row left out. */

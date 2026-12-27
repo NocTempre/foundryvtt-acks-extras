@@ -161,6 +161,6 @@ export const STANDING_TAB_ACTIONS = {
   standingWrite(_event, target) {
     const faction = docOf(target.dataset["uuid"]);
     if (!mayCurate(faction)) return null;
-    return recordAbout(/** @type {Parameters<typeof recordAbout>[0]} */ (/** @type {unknown} */ (faction)), { uuid: this.actor.uuid, name: this.actor.name, type: "" });
+    return recordAbout(/** @type {Parameters<typeof recordAbout>[0]} */ (/** @type {unknown} */ (faction)), { uuid: this.actor.uuid, name: this.actor.name });
   },
 };

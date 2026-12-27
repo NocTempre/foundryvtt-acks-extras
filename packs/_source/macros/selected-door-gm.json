@@ -1,0 +1,18 @@
+{
+  "_id": "acksOpenDoor0000",
+  "_key": "!macros!acksOpenDoor0000",
+  "name": "Selected Door (GM)",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/door-closed.svg",
+  "command": "// Open the window of the door selected on the Walls layer.\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | only the Judge opens this window.\", { console: false });\nconst at = globalThis.acksExtras?.formation?.doors;\nif (typeof at?.openDoorApp !== \"function\") return ui.notifications.warn(\"ACKS Extras | Selected Door needs a newer build of this module.\", { console: false });\nawait at.openDoorApp();",
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  },
+  "folder": "acksFldFights000"
+}

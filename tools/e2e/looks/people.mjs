@@ -21,7 +21,7 @@ const PERSON = {
   type: "character",
   system: { hp: { value: 6, max: 9 }, spells: { enabled: true }, details: { level: 2 } },
   items: [
-    { name: "Eel spear", type: "weapon", system: { damage: "1d6" } }, { name: "Reed coat", type: "armor" }, { name: "Rope", type: "item" },
+    { name: "Eel spear", type: "weapon", system: { damage: { base: { formula: "1d6" } } } }, { name: "Reed coat", type: "armor" }, { name: "Rope", type: "item" },
     { name: "Gold Pieces", type: "money", system: { coppervalue: 100, quantity: 30 } }, { name: "Reed Sense", type: "ability", system: { rollTarget: 11, rollType: "above" } },
     { name: "Still water", type: "spell", system: { lvl: 1 } },
   ],
@@ -42,7 +42,7 @@ export const PEOPLE = [
   sheetRow("group sheet", "GroupSheet", "Actor", BAND),
   sheetRow("creature template", "TemplateSheet", "Actor", { type: "acks-extras.template" }),
   sheetRow("attitude", "AttitudeSheet", "Item", { type: "acks-extras.attitude" }),
-  sheetRow("class", "ClassSheet", "Item", WARDEN),
+  sheetRow("class", "ClassSheet", "Item", { ...WARDEN, system: { ...WARDEN.system, builder: { enabled: true } } }),
   sheetRow("race", "RaceSheet", "Item", { type: "acks-extras.race" }),
   sheetRow("magic type", "MagicTypeSheet", "Item", { type: "acks-extras.magicType" }),
   sheetRow("starting template", "StartingTemplateSheet", "Item", { type: "bundle", flags: { core: { sheetClass: "acks-extras.StartingTemplateSheet" } } }),

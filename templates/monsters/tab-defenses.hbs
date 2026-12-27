@@ -1,127 +1,50 @@
-  <div class="content flexcol acksm-content">
-
-    <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.section.immunities"}}</legend>
-      <div class="form-group stacked">
-        <label>{{localize "ACKS-MONSTERS.field.dmgTypes"}}</label>
-        <multi-checkbox name="{{x}}.defenses.immunities.damage" class="acksm-chips">
-          {{#each choices.damage as |label key|}}
-          <option value="{{key}}" {{#if (acksExtrasHas @root.selected.immDamage key)}}selected{{/if}}>{{localize label}}</option>
-          {{/each}}
-        </multi-checkbox>
-      </div>
-      <div class="flexrow">
-        <label class="checkbox acksm-cb"><input type="checkbox" name="{{x}}.defenses.immunities.mundane" {{#if extras.defenses.immunities.mundane}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.mundane"}}</label>
-        <label class="checkbox acksm-cb"><input type="checkbox" name="{{x}}.defenses.immunities.extraordinary" {{#if extras.defenses.immunities.extraordinary}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.extraordinary"}}</label>
-        <label class="checkbox acksm-cb" data-tooltip="{{localize 'ACKS-MONSTERS.hint.silverFlaw'}}"><input type="checkbox" name="{{x}}.defenses.immunities.silverFlaw" {{#if extras.defenses.immunities.silverFlaw}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.silverFlaw"}}</label>
-        <label class="checkbox acksm-cb" data-tooltip="{{localize 'ACKS-MONSTERS.hint.incorporeal'}}"><input type="checkbox" name="{{x}}.defenses.immunities.incorporeal" {{#if extras.defenses.immunities.incorporeal}}checked{{/if}}> {{localize "ACKS-MONSTERS.enum.specialAbility.incorporeal"}}</label>
-      </div>
-      <div class="flexrow">
-        <div class="form-group stacked flex-2"><label>{{localize "ACKS-MONSTERS.field.effectKeywords"}}</label>
-          <multi-checkbox name="{{x}}.defenses.immunities.effects" class="acksm-chips">
-            {{#each choices.effect as |label key|}}
-            <option value="{{key}}" {{#if (acksExtrasHas @root.selected.immEffects key)}}selected{{/if}}>{{localize label}}</option>
-            {{/each}}
-          </multi-checkbox>
-        </div>
-        <div class="form-group stacked flex-2"><label>{{localize "ACKS-MONSTERS.field.conditions"}}</label>
-          <multi-checkbox name="{{x}}.defenses.immunities.conditions" class="acksm-chips">
-            {{#each choices.condition as |label key|}}
-            <option value="{{key}}" {{#if (acksExtrasHas @root.selected.immConditions key)}}selected{{/if}}>{{localize label}}</option>
-            {{/each}}
-          </multi-checkbox>
-        </div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.note"}}</label>
-          <div class="form-fields"><input type="text" name="{{x}}.defenses.immunities.note" value="{{extras.defenses.immunities.note}}"></div></div>
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.section.resistances"}}</legend>
-      <div class="form-group stacked">
-        <label>{{localize "ACKS-MONSTERS.field.dmgTypes"}}</label>
-        <multi-checkbox name="{{x}}.defenses.resistances.damage" class="acksm-chips">
-          {{#each choices.damage as |label key|}}
-          <option value="{{key}}" {{#if (acksExtrasHas @root.selected.resDamage key)}}selected{{/if}}>{{localize label}}</option>
-          {{/each}}
-        </multi-checkbox>
-      </div>
-      <div class="flexrow">
-        <label class="checkbox acksm-cb"><input type="checkbox" name="{{x}}.defenses.resistances.mundane" {{#if extras.defenses.resistances.mundane}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.mundane"}}</label>
-        <label class="checkbox acksm-cb"><input type="checkbox" name="{{x}}.defenses.resistances.extraordinary" {{#if extras.defenses.resistances.extraordinary}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.extraordinary"}}</label>
-        <label class="checkbox acksm-cb" data-tooltip="{{localize 'ACKS-MONSTERS.hint.silverFlaw'}}"><input type="checkbox" name="{{x}}.defenses.resistances.silverFlaw" {{#if extras.defenses.resistances.silverFlaw}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.silverFlaw"}}</label>
-      </div>
-      <div class="flexrow">
-        <div class="form-group stacked flex-2"><label>{{localize "ACKS-MONSTERS.field.effectKeywords"}}</label>
-          <multi-checkbox name="{{x}}.defenses.resistances.effects" class="acksm-chips">
-            {{#each choices.effect as |label key|}}
-            <option value="{{key}}" {{#if (acksExtrasHas @root.selected.resEffects key)}}selected{{/if}}>{{localize label}}</option>
-            {{/each}}
-          </multi-checkbox>
-        </div>
-        <div class="form-group stacked flex-2"><label>{{localize "ACKS-MONSTERS.field.conditions"}}</label>
-          <multi-checkbox name="{{x}}.defenses.resistances.conditions" class="acksm-chips">
-            {{#each choices.condition as |label key|}}
-            <option value="{{key}}" {{#if (acksExtrasHas @root.selected.resConditions key)}}selected{{/if}}>{{localize label}}</option>
-            {{/each}}
-          </multi-checkbox>
-        </div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.note"}}</label>
-          <div class="form-fields"><input type="text" name="{{x}}.defenses.resistances.note" value="{{extras.defenses.resistances.note}}"></div></div>
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.section.susceptibilities"}}</legend>
-      <div class="form-group stacked">
-        <label>{{localize "ACKS-MONSTERS.field.dmgTypes"}}</label>
-        <multi-checkbox name="{{x}}.defenses.susceptibilities.damage" class="acksm-chips">
-          {{#each choices.damage as |label key|}}
-          <option value="{{key}}" {{#if (acksExtrasHas @root.selected.susDamage key)}}selected{{/if}}>{{localize label}}</option>
-          {{/each}}
-        </multi-checkbox>
-      </div>
-      <div class="flexrow">
-        <label class="checkbox acksm-cb"><input type="checkbox" name="{{x}}.defenses.susceptibilities.mundane" {{#if extras.defenses.susceptibilities.mundane}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.mundane"}}</label>
-        <label class="checkbox acksm-cb"><input type="checkbox" name="{{x}}.defenses.susceptibilities.extraordinary" {{#if extras.defenses.susceptibilities.extraordinary}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.extraordinary"}}</label>
-      </div>
-      <div class="flexrow">
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.susFactor"}}</label>
-          <div class="form-fields"><input data-cited="{{susCite}}" type="number" min="0" step="any" name="{{x}}.defenses.susceptibilities.factor" value="{{extras.defenses.susceptibilities.factor}}" {{#if susCite}}data-tooltip-text="{{susCite}}"{{else}}data-tooltip="ACKS-MONSTERS.hint.susFactor"{{/if}}></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.susSave"}}</label>
-          <div class="form-fields"><input data-cited="{{susCite}}" type="number" step="1" name="{{x}}.defenses.susceptibilities.save" value="{{extras.defenses.susceptibilities.save}}" {{#if susCite}}data-tooltip-text="{{susCite}}"{{else}}data-tooltip="ACKS-MONSTERS.hint.susSave"{{/if}}></div></div>
-      </div>
-      <div class="flexrow">
-        <div class="form-group stacked flex-2"><label>{{localize "ACKS-MONSTERS.field.effectKeywords"}}</label>
-          <multi-checkbox name="{{x}}.defenses.susceptibilities.effects" class="acksm-chips">
-            {{#each choices.effect as |label key|}}
-            <option value="{{key}}" {{#if (acksExtrasHas @root.selected.susEffects key)}}selected{{/if}}>{{localize label}}</option>
-            {{/each}}
-          </multi-checkbox>
-        </div>
-        <div class="form-group stacked flex-2"><label>{{localize "ACKS-MONSTERS.field.conditions"}}</label>
-          <multi-checkbox name="{{x}}.defenses.susceptibilities.conditions" class="acksm-chips">
-            {{#each choices.condition as |label key|}}
-            <option value="{{key}}" {{#if (acksExtrasHas @root.selected.susConditions key)}}selected{{/if}}>{{localize label}}</option>
-            {{/each}}
-          </multi-checkbox>
-        </div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.note"}}</label>
-          <div class="form-fields"><input type="text" name="{{x}}.defenses.susceptibilities.note" value="{{extras.defenses.susceptibilities.note}}"></div></div>
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.section.spellcasting"}}</legend>
-      <div class="flexrow">
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.casterClass"}}</label>
-          <div class="form-fields"><input type="text" name="{{x}}.spellcasting.class" value="{{extras.spellcasting.class}}"></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.casterLevel"}}</label>
-          <div class="form-fields"><input type="number" name="{{x}}.spellcasting.level" value="{{extras.spellcasting.level}}"></div></div>
-        <div class="form-group flex-2"><label>{{localize "ACKS-MONSTERS.field.note"}}</label>
-          <div class="form-fields"><input type="text" name="{{x}}.spellcasting.note" value="{{extras.spellcasting.note}}" placeholder="{{localize 'ACKS-MONSTERS.hint.spellcasting'}}"></div></div>
-      </div>
-      <p class="acksm-hint">{{localize "ACKS-MONSTERS.hint.spellItems"}}</p>
-    </fieldset>
-
+{{!-- One kind of defense: the harm it is of, and the effects and conditions. The three pages share it. Every field submits on change. --}}
+{{#with defense}}
+<div class="acks-extras-frame__stack">
+  <div class="acks-extras-monster__facts">
+    <div class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.dmgTypes"}}</span>
+      <multi-select aria-label="{{localize 'ACKS-MONSTERS.field.dmgTypes'}}" class="acks-extras-monster__picks" name="{{@root.x}}.defenses.{{key}}.damage">
+        {{#each @root.choices.damage as |label id|}}
+        <option value="{{id}}" {{#if (acksExtrasHas ../damage id)}}selected{{/if}}>{{localize label}}</option>
+        {{/each}}
+      </multi-select>
+    </div>
+    <div class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.effectKeywords"}}</span>
+      <multi-select aria-label="{{localize 'ACKS-MONSTERS.field.effectKeywords'}}" class="acks-extras-monster__picks" name="{{@root.x}}.defenses.{{key}}.effects">
+        {{#each @root.choices.effect as |label id|}}
+        <option value="{{id}}" {{#if (acksExtrasHas ../effects id)}}selected{{/if}}>{{localize label}}</option>
+        {{/each}}
+      </multi-select>
+    </div>
+    <div class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.conditions"}}</span>
+      <multi-select aria-label="{{localize 'ACKS-MONSTERS.field.conditions'}}" class="acks-extras-monster__picks" name="{{@root.x}}.defenses.{{key}}.conditions">
+        {{#each @root.choices.condition as |label id|}}
+        <option value="{{id}}" {{#if (acksExtrasHas ../conditions id)}}selected{{/if}}>{{localize label}}</option>
+        {{/each}}
+      </multi-select>
+    </div>
+    <label class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.note"}}</span>
+      <input class="acks-input acks-extras-frame__fact-input is-words" type="text" name="{{@root.x}}.defenses.{{key}}.note" value="{{note}}">
+    </label>
+    {{#if scaled}}
+    <label class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.susFactor"}}</span>
+      <input class="acks-input acks-extras-frame__fact-input" data-cited="{{@root.susCite}}" type="number" min="0" step="any" name="{{@root.x}}.defenses.susceptibilities.factor" value="{{@root.extras.defenses.susceptibilities.factor}}" {{#if @root.susCite}}data-tooltip-text="{{@root.susCite}}"{{else}}data-tooltip="ACKS-MONSTERS.hint.susFactor"{{/if}}>
+    </label>
+    <label class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.susSave"}}</span>
+      <input class="acks-input acks-extras-frame__fact-input" data-cited="{{@root.susCite}}" type="number" step="1" name="{{@root.x}}.defenses.susceptibilities.save" value="{{@root.extras.defenses.susceptibilities.save}}" {{#if @root.susCite}}data-tooltip-text="{{@root.susCite}}"{{else}}data-tooltip="ACKS-MONSTERS.hint.susSave"{{/if}}>
+    </label>
+    {{/if}}
+    <div class="acks-extras-monster__checks is-row">
+      {{#each boxes as |box|}}
+      <label class="acks-extras-monster__cb"{{#if box.tip}} data-tooltip="{{localize box.tip}}"{{/if}}><input type="checkbox" name="{{@root.x}}.defenses.{{../key}}.{{box.id}}" {{#if box.on}}checked{{/if}}> {{localize box.label}}</label>
+      {{/each}}
+    </div>
   </div>
+</div>
+{{/with}}

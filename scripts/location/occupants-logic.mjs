@@ -97,21 +97,30 @@ export function planCreature(row, { count = 0, hp = null } = {}) {
 }
 
 /**
+ * What the stack a creature's row becomes is made with.
+ * @param {unknown} row
+ * @param {{stack: number, fixedHp: number | null}} plan as `planCreature` answers
+ */
+export const stackTerms = (row, { stack, fixedHp }) => ({ count: stack, fixedHp, lair: /** @type {{lair?: boolean | null}} */ (row).lair ?? null });
+
+/**
  * Whether a group row is hidden and what its notes say. A stack has no note field, so the
  * rows it replaced hand theirs over, one "Label: note" line each; a row with no note adds
  * none. The row is hidden unless every row it replaced was visible, and a group row that
- * already stands keeps what it hid and said. It is the lair's where any of them was.
- * @param {{hidden?: boolean, notes?: string, lair?: boolean}|null} existing the group's row on the roster, if any
- * @param {{name?: string, hidden?: boolean, notes?: string, lair?: boolean}[]} replaced the rows that became stacks
- * @returns {{hidden: boolean, notes: string, lair: boolean}}
+ * already stands keeps what it hid and said. It is the lair's where any of them was,
+ * and as the map says where none was marked either way.
+ * @param {{hidden?: boolean, notes?: string, lair?: boolean|null}|null} existing the group's row on the roster, if any
+ * @param {{name?: string, hidden?: boolean, notes?: string, lair?: boolean|null}[]} replaced the rows that became stacks
+ * @returns {{hidden: boolean, notes: string, lair: boolean|null}}
  */
 export function groupRowTerms(existing, replaced) {
   const rows = replaced ?? [];
+  const marks = [existing, ...rows].map((r) => r?.lair ?? null).filter((lair) => lair !== null);
   const lines = rows.filter((r) => String(r?.notes ?? "").trim()).map((r) => `${r.name ?? ""}: ${String(r.notes).trim()}`);
   return {
     hidden: Boolean(existing?.hidden) || rows.some((r) => r?.hidden),
     notes: [String(existing?.notes ?? "").trim(), ...lines].filter(Boolean).join("\n"),
-    lair: [existing, ...rows].some((r) => r?.lair),
+    lair: marks.length > 0 ? marks.includes(true) : null,
   };
 }
 

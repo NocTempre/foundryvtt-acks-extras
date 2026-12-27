@@ -120,6 +120,12 @@ export class PartWaits {
   /** Whether a write of a held document is owed a redraw of the whole window. */
   #rewrite = false;
 
+  /**
+   * Who waits for the window to be drawn whole, each told whether it is still open.
+   * @type {((isOpen: boolean) => void)[]}
+   */
+  #watchers = [];
+
   /** @param {PartHost} host */
   constructor(host) {
     this.#host = host;
@@ -144,6 +150,27 @@ export class PartWaits {
    */
   busy() {
     return this.#shown.size > 0 || [...this.waits(), ...[...this.#discovered.values()].flat()].some((wait) => wait.loading());
+  }
+
+  /**
+   * Wait until the open window is not busy.
+   * @returns {Promise<boolean>} false where it closed first
+   */
+  async whole() {
+    if (!this.busy()) return true;
+    /** @type {boolean} */
+    const isOpen = await new Promise((resolve) => {
+      this.#watchers.push(resolve);
+    });
+    return isOpen && this.whole();
+  }
+
+  /**
+   * Have those who wait for the window look again: a render or a load has ended, or the window has closed.
+   * @param {boolean} isOpen
+   */
+  tell(isOpen) {
+    for (const heard of this.#watchers.splice(0)) heard(isOpen);
   }
 
   /**
@@ -405,6 +432,7 @@ export class PartWaits {
     this.#landed.clear();
     this.#rewrite = false;
     this.#descriptors = {};
+    this.tell(false);
   }
 
   /**
@@ -431,6 +459,7 @@ export class PartWaits {
       if (!this.#host.rendered()) return;
       const parts = this.#landing();
       if (parts?.length !== 0) this.#host.draw(parts);
+      this.tell(true);
     }, this.#host.settleMs() ?? RULES_SETTLE_MS);
   }
 

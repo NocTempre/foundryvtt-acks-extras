@@ -444,9 +444,9 @@ export const standsAgain = (/** @type {unknown} */ actor) => occupantKindOf(acto
  * One stored roster row from a live actor. Denormalised so it survives deletion.
  * `hp` is the printed hit points per body, `formula` the printed dice of the
  * count and `lair` whether they are in their lair (`occupantField`).
- * @typedef {{ownerUuid?: string, quantity?: number|null, notes?: string, hidden?: boolean, hp?: number[], formula?: string, lair?: boolean}} RowTerms
+ * @typedef {{ownerUuid?: string, quantity?: number|null, notes?: string, hidden?: boolean, hp?: number[], formula?: string, lair?: boolean | null}} RowTerms
  */
-export function occupantRow(actor, /** @type {RowTerms} */ { ownerUuid = "", quantity = null, notes = "", hidden = false, hp = [], formula = "", lair = false } = {}) {
+export function occupantRow(actor, /** @type {RowTerms} */ { ownerUuid = "", quantity = null, notes = "", hidden = false, hp = [], formula = "", lair = null } = {}) {
   return {
     uuid: actor.uuid,
     name: actor.name ?? "",
@@ -486,7 +486,7 @@ export function sceneOccupants(scene) {
     if (isMarkerActor(actor) || isDeployed(actor)) continue;
     if (seen.has(actor.uuid)) continue;
     seen.add(actor.uuid);
-    rows.push(occupantRow(actor));
+    rows.push(occupantRow(actor, { lair: isMarked(actor) }));
   }
   return rows;
 }
@@ -502,16 +502,26 @@ export function rosterFor(doc, { scene = null, isGM = false, ownedUuids = [] } =
 }
 
 /**
+ * Is an actor marked itself as in its lair (`in-lair.mjs`)? Null for no mark either way.
+ * @param {unknown} actor
+ * @returns {boolean | null}
+ */
+const isMarked = (actor) => {
+  const held = /** @type {{getFlag?: (scope: string, key: string) => unknown}} */ (actor).getFlag?.(MODULE_ID, "inLair");
+  return typeof held === "boolean" ? held : null;
+};
+
+/**
  * Put an actor on a place's roster. A second add is a no-op, not a duplicate, unless `again`
  * is set and the actor is a creature with no life of its own (`standsAgain`): six more of the
- * same creature are a second line.
+ * same creature are a second line. An actor marked as in its lair is listed so.
  */
 export async function addOccupant(place, actor, /** @type {RowTerms & {again?: boolean}} */ { again = false, ...options } = {}) {
   if (!place || !actor || !place.isOwner) return false;
   if (place.uuid === actor.uuid) return false;
   const rows = (place.system?.roster ?? []).map((r) => r.toObject?.() ?? r);
   if (!(again && standsAgain(actor)) && rows.some((r) => r.uuid === actor.uuid)) return false;
-  await place.update({ "system.roster": [...rows, occupantRow(actor, options)] });
+  await place.update({ "system.roster": [...rows, occupantRow(actor, { lair: isMarked(actor), ...options })] });
   Hooks.callAll(PLACE_HOOKS.OCCUPANT_ADDED, { place: place.uuid, occupant: actor.uuid });
   return true;
 }

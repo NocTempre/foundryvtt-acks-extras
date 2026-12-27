@@ -55,10 +55,10 @@ async function arm(sheet) {
 }
 
 /**
- * What a Judge presses to make an item magic: Magic on the Details tab, then
+ * What a Judge presses to make an item magic: Magic on the Options tab, then
  * on the Appearance tab the aura and, for `hidden`, the Detected box unticked
  * (an absent mark reads as detected, so one click writes it false). `disguise`
- * is `{ name, cost }`: Can be disguised on the Details tab and both typed
+ * is `{ name, cost }`: Can be disguised on the Options tab and both typed
  * fields on the Appearance tab. Each press is read back from the stored item.
  * @param {Page} judge
  * @param {Doc} item
@@ -67,11 +67,11 @@ async function arm(sheet) {
 async function declare(judge, item, { aura = false, hidden = false, disguise = null } = {}) {
   const sheet = await openSheet(judge, item.uuid);
   await arm(sheet);
-  await tab(sheet, "details");
-  await pane(sheet, "details").locator('[data-action="toggleMagic"]').click();
+  await tab(sheet, "options");
+  await pane(sheet, "options").locator('[data-action="toggleMagic"]').click();
   await stored(judge, item.uuid, `${FLAGS}.markets.magic`).toBe(true);
   if (disguise) {
-    await pane(sheet, "details").locator('[data-action="toggleDisguisable"]').click();
+    await pane(sheet, "options").locator('[data-action="toggleDisguisable"]').click();
     await stored(judge, item.uuid, `${FLAGS}.disguisable`).toBe(true);
   }
   if (aura || hidden || disguise) await tab(sheet, "appearance");
@@ -116,7 +116,8 @@ test("a magic item the players are not told of shows its player no panel, no hid
   await expect(VALUE_TIP(asJudge).first()).toBeVisible();
   await tab(asJudge, "effects");
   await expect(pane(asJudge, "effects").getByText(effect.name)).toBeVisible();
-  await expect(appearanceTab(asJudge)).toBeVisible();
+  // Appearance is the Judge group's one page, so its group is what stands in view.
+  await expect(asJudge.locator('[data-action="openTabGroup"][data-tabs~="appearance"]')).toBeVisible();
   await tab(asJudge, "appearance");
   await expect(heading(asJudge, `${MARKETS}magic.header`)).toBeVisible();
   await expect(detectedBox(asJudge)).not.toBeChecked();
@@ -133,7 +134,7 @@ test("a magic item the players are not told of shows its player no panel, no hid
   await expect(pane(asPlayer, "effects").getByText(label(`${SHEET}effects.unidentified`), { exact: true })).toHaveCount(0);
   await tab(asPlayer, "details");
   // The mounts fill after the tab draws: wait for the construction panel's, then the magic one is absent.
-  await expect(pane(asPlayer, "details").locator('[data-mount="construction"] > *').first()).toBeAttached();
+  await expect(pane(asPlayer, "kind").locator('[data-mount="construction"] > *').first()).toBeAttached();
   await expect(asPlayer.locator('[data-mount="magic"]')).toHaveCount(0);
   await expect(heading(asPlayer, `${MARKETS}magic.header`)).toHaveCount(0);
   await expect(heading(asPlayer, `${MARKETS}identify.header`)).toHaveCount(0);
@@ -146,7 +147,7 @@ test("the Judge's Detected tick shows the player's open sheet the panel and the 
   await arm(asJudge);
   await tab(asJudge, "appearance");
   await tab(asPlayer, "details");
-  await expect(pane(asPlayer, "details").locator('[data-mount="construction"] > *').first()).toBeAttached();
+  await expect(pane(asPlayer, "kind").locator('[data-mount="construction"] > *').first()).toBeAttached();
   await expect(asPlayer.locator('[data-mount="magic"]')).toHaveCount(0);
 
   // Ticked: the panel, the apparent-worth tooltip and the hidden note appear; the effect, the aura and the Judge's controls stay away.

@@ -15,8 +15,8 @@ import {
 import { CORRECTION_CEILING, CORRECTION_SHARE } from "../../scripts/importer/wall-trace.mjs";
 import { frameCells } from "../../scripts/importer/transforms/hex-decode.mjs";
 import { countryProblems, keyedOverlaps, weighedCells } from "../../scripts/importer/transforms/hex-terrain.mjs";
-import { roomRowProblems } from "./scenario-rules.mjs";
-import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transforms/hex-lines.mjs";
+import { joinProblems, roomRowProblems, spanProblems } from "./scenario-rules.mjs";
+import { ROUTE_KEY_KIND, TRADE_ROUTE_KIND, routesProblems } from "../../scripts/importer/transforms/hex-lines.mjs";
 
 /** @typedef {{[key: string]: unknown}} Bag an authored block, read key by key */
 /** @typedef {{x0: number, x1: number, y0: number, y1: number}} Box a box in page points */
@@ -234,14 +234,14 @@ function pairOrderProblems(id, book, other, out) {
   else if (later !== other) out.push(`${id}: meta.sameAs is declared on the earlier book's row, and ${other} is earlier than ${book}`);
 }
 
-/** @type {(r: Row, sameAs: string, t: Row|undefined, out: string[]) => void} The row a `meta.sameAs` names, against the row that names it. */
-function pairTargetProblems(r, sameAs, t, out) {
+/** @type {(r: Row, sameAs: string, rows: Map<string, Row>, out: string[]) => void} The row a `meta.sameAs` names, against the row that names it: a place, or a market's record where the later book seats its site on the market, whose id is then the place's claim. */
+function pairTargetProblems(r, sameAs, rows, out) {
   const { id } = r;
   const meta = r.meta ?? {};
-  if (!t) {
-    out.push(`${id}: meta.sameAs names ${sameAs}, which no row defines`);
-    return;
-  }
+  const t = rows.get(sameAs);
+  const problem = !t || t.kind === "kind.marketRecord" ? pairTargetProblem(rows, sameAs) ?? (t ? null : "which no row defines") : null;
+  if (problem) out.push(`${id}: meta.sameAs names ${sameAs}, ${problem}`);
+  if (!t || t.kind === "kind.marketRecord") return;
   if (t.kind !== r.kind) out.push(`${id}: meta.sameAs names ${sameAs}, a row of another kind`);
   if ((t.meta?.role ?? null) !== (meta.role ?? null)) out.push(`${id}: meta.sameAs names ${sameAs}, a place of another role`);
   if (t.meta?.market !== undefined || t.meta?.place !== undefined) out.push(`${id}: meta.sameAs names ${sameAs}, which binds onto a market or an adventure and builds no place to pair`);
@@ -271,7 +271,7 @@ function pairRowProblems(r, rows, claimed, out) {
   const other = bookOf(sameAs);
   if (other === r.book) out.push(`${id}: meta.sameAs pairs with another book's row, never one of ${r.book}`);
   else pairOrderProblems(id, r.book, other, out);
-  pairTargetProblems(r, sameAs, rows.get(sameAs), out);
+  pairTargetProblems(r, sameAs, rows, out);
   if (meta.market !== undefined || meta.place !== undefined) out.push(`${id}: a row bound onto a market or an adventure builds no place to pair`);
   const key = `${r.book} ${sameAs}`;
   if (claimed.has(key)) out.push(`${id}: ${sameAs} is already paired with ${claimed.get(key)}; one place is one row per book`);
@@ -284,7 +284,7 @@ function pairRowProblems(r, rows, claimed, out) {
  *
  * The pair is declared once, as `meta.sameAs` on the EARLIER book's location
  * row, naming a row of a later book (`laterBook`) of the same kind and place
- * role. Declaring it on the earlier side is what keeps it from being declared
+ * role, or a later book's market by its record's id (`pairTargetProblem`). Declaring it on the earlier side is what keeps it from being declared
  * from both. Books whose years tie, or that carry none, cannot be paired. Every
  * pair carries the reviewer's `meta.unique`: the 1-based ordinals of the
  * earlier printing's paragraphs that the later one lacks, positive and
@@ -616,6 +616,7 @@ export const ORDINAL_KINDS = Object.freeze({
   "kind.sceneLink": { label: "Link", stem: "link", anchor: "none" },
   "kind.terrainKey": { label: "Terrain key", stem: "terrainKey", anchor: "none" },
   "kind.routeKey": { label: "Route key", stem: "routeKey", anchor: "none" },
+  "kind.tradeRoute": { label: "Trade route", stem: "tradeRoute", anchor: "none" },
   "kind.domainRecord": { label: "Domain", stem: "dom", anchor: "hash" },
 });
 
@@ -1221,8 +1222,8 @@ export function regionShares(rows, rasters = {}) {
   return result;
 }
 
-/** The keys a hint row's block (`terrainKey`, `routeKey`) may carry. */
-const HINT_KEYS = Object.freeze(["box", "hash", "at", "name"]);
+/** The keys the block of each kind of hint row may carry. */
+const HINT_KEYS = Object.freeze({ terrainKey: ["box", "hash", "at", "name"], routeKey: ["box", "hash", "at", "name", "depth", "current"], tradeRoute: ["box", "hash", "at", "name", "joins"] });
 
 /**
  * Hint rows of one kind against their shape: one page and a `block` (`terrainKey`
@@ -1245,22 +1246,18 @@ function hintRowProblems(rows, kind, block, what) {
     if (!Array.isArray(r.pages) || r.pages.length !== 1) out.push(`${id}: a ${what} reads one page`);
     const t = r[block];
     if (!t || typeof t !== "object" || Array.isArray(t)) { out.push(`${id}: a ${what} needs a "${block}" block`); continue; }
-    for (const k of Object.keys(t)) if (!HINT_KEYS.includes(k)) out.push(`${id}: ${block} has an unknown key "${k}"`);
+    for (const k of Object.keys(t)) if (!HINT_KEYS[block].includes(k)) out.push(`${id}: ${block} has an unknown key "${k}"`);
     if (!isBox(t.box)) out.push(`${id}: ${block}.box is {x0, x1, y0, y1} over the lines`);
     if (!printKey(t.hash)) out.push(`${id}: ${block}.hash is a hash of the box's text (base 36)`);
     if (t.name !== undefined && !printKey(t.name)) out.push(`${id}: ${block}.name is the key of the area's name word (base 36), or absent`);
-    if (!Array.isArray(t.at) || t.at.length !== 2 || t.at.some((n) => !(Number.isInteger(n) && n >= 0)) || t.at[0] >= t.at[1]) out.push(`${id}: ${block}.at is [from, to], whole numbers, from before to`);
+    out.push(...spanProblems(id, block, { at: t.at, depth: t.depth, current: t.current }));
   }
   return out;
 }
 
 /**
  * The hint rows (`kind.terrainKey`) against their shape, and every `keyFrom` of a
- * region output's recipe against the rows. A hint row reads one page, has a
- * `terrainKey` block of `box` (a box over whole lines), `hash` and `name` (each a
- * `printKey`, the name omitted for an area with none) and `at` (`[from, to]`, whole
- * numbers, from before to), and no other key: a hint ships positions and hashes,
- * never a word. A recipe point's `keyFrom` names only hint rows, and no two of
+ * region output's recipe against the rows (`hintRowProblems`). A recipe point's `keyFrom` names only hint rows, and no two of
  * them from one book, since a book states its one hint for an area.
  * @param {Map<string, Row>} rows
  * @returns {string[]}
@@ -1314,6 +1311,9 @@ export function routeKeyProblems(rows) {
   }
   return out;
 }
+
+/** @type {(rows: Map<string, Row>) => string[]} the trade route rows (`kind.tradeRoute`) against their shape: a hint row with the pairs of markets it joins */
+export const tradeRouteProblems = (rows) => [...hintRowProblems(rows, TRADE_ROUTE_KIND, "tradeRoute", "trade route"), ...joinProblems([...rows.values()])];
 
 /**
  * An ACKS adventure's rows (a row of a book whose registry entry has an integer

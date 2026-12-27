@@ -9,6 +9,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { drawSocket, isRollTable, socketView } from "./document-socket.mjs";
 import { notifyFault } from "./notify.mjs";
+import { afterPress } from "./press-safe-change.mjs";
 import { drawQuietly } from "./roll-audience.mjs";
 import { assignmentFor, BY_FIXED, BY_THROW, idOf, isTableLink, placedRows, placeValue, readSaved, rowsAt, rowText, startingRows, tablesReached, walkTable, withAssignment, writeSaved } from "./table-walk.mjs";
 import { escape as esc, makeLoc } from "./util.mjs";
@@ -311,11 +312,16 @@ async function askRows(table, saved, facts) {
   const draw = (/** @type {HTMLElement} */ body) => {
     body.replaceChildren(.../** @type {HTMLElement} */ (foundry.utils.parseHTML(`<div>${rowsHtml(shown)}</div>`)).childNodes);
   };
-  const changed = (/** @type {HTMLElement} */ body, /** @type {HTMLInputElement | HTMLSelectElement} */ field) => {
+  const changed = (/** @type {HTMLElement} */ body, /** @type {HTMLInputElement | HTMLSelectElement} */ field, /** @type {ReturnType<typeof afterPress>} */ calm) => {
     const { name, value } = field;
     if (name === "by") redraw(body, { how: begun(table, value, facts) }, '[name="by"]');
-    else if (name === "fixed") redraw(body, { how: { ...shown.how, fixed: Math.trunc(Number(value)) || 0 } }, '[name="fixed"]');
-    else if (value) {
+    else if (name === "fixed") {
+      // Taken at once, for the press that ended the typing; the rows are drawn once it is over.
+      shown.how = { ...shown.how, fixed: Math.trunc(Number(value)) || 0 };
+      calm(() => {
+        redraw(body, {}, '[name="fixed"]');
+      });
+    } else if (value) {
       const id = field.closest("tr")?.dataset["row"] ?? "";
       redraw(body, { how: placeValue(table, shown.how, value, id) }, `[data-row="${CSS.escape(id)}"] [data-add]`);
     }
@@ -347,9 +353,10 @@ async function askRows(table, saved, facts) {
       guarded(() => {
         draw(body);
       })();
+      const calm = afterPress(body);
       body.addEventListener("change", ({ target }) => {
         guarded(() => {
-          changed(body, /** @type {HTMLSelectElement} */ (target));
+          changed(body, /** @type {HTMLSelectElement} */ (target), calm);
         })();
       });
       body.addEventListener("click", ({ target }) => {

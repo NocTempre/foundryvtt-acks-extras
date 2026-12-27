@@ -282,7 +282,7 @@
     "book": "jj",
     "name": "Scenario 4 7",
     "pages": [420],
-    "meta": { "space": "jj.scenario4", "group": "Scenario 4" },
+    "meta": { "space": "jj.scenario4", "group": "Scenario 4", "roster": ["jj.scenario4-npc2", "jj.scenario4-npc3", "jj.scenario4-npc4"] },
     "ocr": {
       "name": { "op": "heading", "box": { "x0": 462, "x1": 895, "y0": 612, "y1": 641 }, "number": "7" },
       "description": {

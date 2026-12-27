@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { isRuntimePath } from "../walk-results.mjs";
 import { blocked, commonGitDir, machine, ROOT } from "./env.mjs";
+import { watchFaults } from "./import-faults.mjs";
 
 /** How long a world may take to load. A node reads the module through a share, so a busy machine slows it. */
 const LOAD_MS = 180_000;
@@ -170,7 +171,7 @@ export async function routeFault(context, commit, paths = process.env.E2E_FAULT_
 /**
  * Join the world as `user`, or as the first user of `role` (a key of
  * `CONST.USER_ROLES`), and return the seat once its page has settled:
- * `{ name, user, page, errors, console, close }`. Blocks where no such user is
+ * `{ name, user, page, errors, console, faults, close }`. Blocks where no such user is
  * on the join form, where that user is already seated, and where the world
  * refuses the join or does not load.
  *
@@ -186,6 +187,9 @@ export async function routeFault(context, commit, paths = process.env.E2E_FAULT_
  * `console-<seat>` when the test ends other than expected, leaves something
  * wrong or runs under `E2E_DRAFT`, and the reporter appends them to the details
  * log it prints.
+ *
+ * `faults` is what the seat's pages say went wrong in an import, every one kept
+ * (`watchFaults`, import-faults.mjs).
  * @param {import("@playwright/test").Browser} browser
  * @param {{name: string, user?: string, role?: string, fault?: string|null}} seat `name` is what the seat's record and messages call it.
  */
@@ -203,7 +207,15 @@ export async function openSeat(browser, { name, user, role, fault = process.env.
     else if (process.env.E2E_SERVE_TREE) await routeTree(context);
     // The importer's first-run window opens at `ready` on a profile that has dismissed nothing, and how long after
     // depends on the node's speed, so settling cannot catch it; the seat's own client setting keeps it from opening.
-    await context.addInitScript(() => localStorage.setItem("acks-extras.gettingStartedDismissed", "true"));
+    await context.addInitScript(() => {
+      // A new page's first, blank document has no origin, and so no storage: reaching for it throws.
+      if (globalThis.origin === "null") return;
+      localStorage.setItem("acks-extras.gettingStartedDismissed", "true");
+      // The canvas draws at the lowest frame rate Foundry's own settings offer: without a graphics card each frame is
+      // processor time taken from the server beside it.
+      localStorage.setItem("core.maxFPS", "10");
+    });
+    const faults = watchFaults(context);
     const page = await context.newPage();
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
@@ -233,7 +245,7 @@ export async function openSeat(browser, { name, user, role, fault = process.env.
       if (globalThis.__acksWindows?.count !== count) globalThis.__acksWindows = { count, at: performance.now() };
       return performance.now() - globalThis.__acksWindows.at > ms;
     }, SETTLE_MS, { polling: 250, timeout: 30_000 });
-    return { name, user: found.name, page, errors, console: ring, close };
+    return { name, user: found.name, page, errors, console: ring, faults, close };
   } catch (error) {
     await close();
     if (errors.length) error.message += `; its page's first error: ${errors[0]}`;

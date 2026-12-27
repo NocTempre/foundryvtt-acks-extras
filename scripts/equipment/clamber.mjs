@@ -27,7 +27,7 @@ import { makeLoc } from "../lib/util.mjs";
  * @property {Actor.Implementation | null} targetActor
  * @property {string | null} targetName
  * @property {string | null} maneuver
- * @property {{skipDialog?: boolean}} options
+ * @property {{acksLib?: {board?: unknown}}} options
  * @property {boolean} [climbed]  whether the Climbing throw was made; absent for one who does not hold it
  */
 
@@ -53,10 +53,10 @@ const isClamber = (ctx) => ctx.maneuver === CLAMBER && overlayEnabled();
  * Roll the attacker's Climbing throw and post it. Null where they do not hold
  * it or its figure is not known, "closed" where its board was.
  * @param {Actor.Implementation} actor
- * @param {boolean} board  whether the throw's own board is asked first
+ * @param {unknown} event  the press: a right click opens the throw's own board first
  * @returns {Promise<boolean | "closed" | null>}
  */
-async function climbFirst(actor, board) {
+async function climbFirst(actor, event) {
   const { CLIMB_CHECK } = await import("../formation/crossing-logic.mjs");
   const check = { ...CLIMB_CHECK, label: `${CLAMBER_PREFIX}.climb` };
   if (!holdsAbility(actor, CLIMB_CHECK.capability, CLIMB_CHECK.pattern)) return null;
@@ -64,10 +64,10 @@ async function climbFirst(actor, board) {
   const { renderRollCard } = await import("../lib/roll-card.mjs");
   const { postInChatMode } = await import("../lib/roll-audience.mjs");
   const thrower = /** @type {Actor.Stored} */ (actor);
-  const asked = board ? checkThrowRow(CLAMBER, thrower, check) : null;
-  const edits = asked && (await askThrows({ title: loc("climb"), rows: [asked] }));
-  if (asked && !edits) return "closed";
-  const rolled = await rollCheckFor(thrower, check, { edit: edits?.[CLAMBER] ?? null });
+  const asked = checkThrowRow(CLAMBER, thrower, check);
+  const edits = await askThrows({ title: loc("climb"), rows: asked ? [asked] : [], event });
+  if (!edits) return "closed";
+  const rolled = await rollCheckFor(thrower, check, { edit: edits[CLAMBER] ?? null });
   const row = rolled?.row;
   if (!row) return null;
   const content = renderRollCard({
@@ -101,7 +101,7 @@ const contributor = Object.freeze({
    * @returns {Promise<boolean>}  false where the Climbing throw's board was closed, which makes no attack
    */
   async prepare(ctx) {
-    const climbed = isClamber(ctx) && ctx.climbed === undefined ? await climbFirst(ctx.actor, ctx.options.skipDialog !== true) : null;
+    const climbed = isClamber(ctx) && ctx.climbed === undefined ? await climbFirst(ctx.actor, ctx.options.acksLib?.board) : null;
     if (typeof climbed === "boolean") ctx.climbed = climbed;
     return climbed !== "closed";
   },

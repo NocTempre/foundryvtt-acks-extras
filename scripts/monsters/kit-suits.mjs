@@ -4,7 +4,7 @@
  * the bundle is offered as a kit, its page reference, and the variants, ranks
  * and troop types it suits (`flags.acks-extras.kit`, `kit-logic.mjs`). It is
  * added the way `item-annotations.mjs` adds the monster group to an item sheet
- * (the generic `renderApplicationV2` hook, the group last in the Details host
+ * (the generic `renderApplicationV2` hook, the group last in the Powers host
  * where the sheet has one), and rebuilt on every render so a write by the
  * importer or a macro shows at once. A list left empty suits anything; a kit
  * that lists nothing in any group says nothing of what it suits.

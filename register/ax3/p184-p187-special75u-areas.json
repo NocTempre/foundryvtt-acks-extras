@@ -149,7 +149,8 @@
       "space": "ax3.special75u",
       "parent": "ax3.special75u"
     },
-    "occupantsInText": [{"of": "ax3.special75u-3", "index": 0, "count": [155, 158], "note": [155, 246]}]
+    "occupantsInText": [{"of": "ax3.special75u-3", "index": 0, "count": [155, 158], "note": [155, 246]}],
+    "things": [{"kind": "floor", "hidden": true, "holds": [{"good": [1002, 1023]}]}]
   },
   {
     "id": "ax3.special75u-8",
@@ -211,6 +212,7 @@
       "space": "ax3.special75u",
       "parent": "ax3.special75u"
     },
-    "occupantNotes": {"0": [346, 432], "2": [346, 432]}, "occupantRefs": {"0": null, "1": null, "2": null, "3": null, "4": null, "5": null}
+    "occupantNotes": {"0": [346, 432], "2": [346, 432]}, "occupantRefs": {"0": "ax3.npc47", "1": null, "2": "ax3.npc46", "3": "ax3.npc102", "4": null, "5": "ax3.npc103"},
+    "occupantsInText": [{"named": [191, 198], "index": 6, "note": [182, 273]}]
   }
 ]

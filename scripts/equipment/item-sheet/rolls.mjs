@@ -301,9 +301,9 @@ export const rollIds = (groups) => groups.flatMap((g) => g.rows.map((r) => r.id)
  * manoeuvre is a melee attack, or a thrown one where its row ends `:thrown`,
  * with the manoeuvre declared, which the
  * equipment contributor puts on the throw as its own row. The lock rows call
- * the lock actions. Returns false when the id names nothing rollable.
+ * the lock actions. `asFilled` throws an attack with no window. Returns false when the id names nothing rollable.
  */
-export async function rollById(item, id, /** @type {{event?: Event|null}} */ { event = null } = {}) {
+export async function rollById(item, id, /** @type {{event?: Event|null, asFilled?: boolean}} */ { event = null, asFilled = false } = {}) {
   if (id === "poison:apply" || id === "strike:apply") return applyPoison(item, { event, strike: id === "strike:apply" });
   if (id === "herb:use") return useHerb(item, { event });
   if (id === "mirror:use" || id === "garlic:use") return useHeld(item, { event });
@@ -314,7 +314,7 @@ export async function rollById(item, id, /** @type {{event?: Event|null}} */ { e
     return false;
   }
   const [kind, key] = String(id).split(":", 2);
-  const { skipDialog, acksLib: board } = boardOptions(event);
+  const { skipDialog, acksLib: board } = boardOptions(event, asFilled);
   if (kind === "atk") {
     const attackType = attackTypeOfRow(item, key);
     // The melee row sends the mode its die was shown in.
@@ -323,7 +323,7 @@ export async function rollById(item, id, /** @type {{event?: Event|null}} */ { e
     return true;
   }
   if (kind === "man") {
-    return rollManeuver(id, actor, item, event);
+    return rollManeuver(id, actor, item, event, asFilled);
   }
   if (kind === "lock") {
     if (key === "pick") return (await pickLock(actor, item)).ok;

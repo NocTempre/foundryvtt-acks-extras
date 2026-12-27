@@ -11,7 +11,7 @@
  * Run: node tools/test-market-write-chain.mjs
  */
 import assert from "node:assert";
-import { marketFoundry, statedTables } from "./foundry-mock.mjs";
+import { marketFoundry, stage, statedTables } from "./foundry-mock.mjs";
 
 const clone = (v) => structuredClone(v);
 globalThis.foundry = marketFoundry();
@@ -20,24 +20,18 @@ globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
 const GM = { id: "gm", isGM: true };
 const PLAYER = { id: "player", isGM: false };
 const cards = [];
-globalThis.game = {
-  i18n: { localize: (k) => k, format: (k) => k },
+stage({ game: {
   // A calendar that names its day and month list and nothing that bounds a month: a
   // commission's wage divides by its average month, and the market month stays one span.
-  time: {
-    worldTime: 0,
-    calendar: {
-      days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60, daysPerYear: 366 },
-      months: { values: Array.from({ length: 12 }, (_, i) => ({ days: i % 2 ? 30 : 31 })) },
-    },
-  },
+  time: { calendar: {
+    days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60, daysPerYear: 366 },
+    months: { values: Array.from({ length: 12 }, (_, i) => ({ days: i % 2 ? 30 : 31 })) },
+  } },
   settings: { get: () => null },
   users: { filter: () => [], get: () => null, activeGM: null },
   user: GM,
   actors: [],
-};
-globalThis.Hooks = { once() {}, on() {}, off() {}, callAll() {} };
-globalThis.ui = { notifications: { warn() {}, info() {} } };
+} });
 globalThis.ChatMessage = { create: async (m) => void cards.push(m), getSpeaker: () => ({}) };
 
 // One invented construction rate and one coin transfer that always lands.

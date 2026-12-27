@@ -26,7 +26,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-23 — [The gate assesses the book's fees on what the party brings, and nothing else](DECISIONS-through-v11.14.5.md#2026-10-23--the-gate-assesses-the-books-fees-on-what-the-party-brings-and-nothing-else) — superseded in part by "2026-10-23 — A party's characters may enter separately, each with a share of the maximum impact"
 - 2026-10-23 — [A party's characters may enter separately, each with a share of the maximum impact](DECISIONS-through-v11.14.5.md#2026-10-23--a-partys-characters-may-enter-separately-each-with-a-share-of-the-maximum-impact)
 - 2026-10-23 — [The stay is a daily fee the gate figures and the visit's end charges](DECISIONS-through-v11.14.5.md#2026-10-23--the-stay-is-a-daily-fee-the-gate-figures-and-the-visits-end-charges)
-- 2026-10-28 — [A later printing's demand replaces an earlier one's, and a sideways grid's columns say which market they are](DECISIONS-through-v11.14.5.md#2026-10-28--a-later-printings-demand-replaces-an-earlier-ones-and-a-sideways-grids-columns-say-which-market-they-are) — superseded in part by "2026-10-28 — AX3's demand grid is corrected as printing errata"; "2026-10-28 — AX1's demand columns 3 to 6 pair with AX3's places by their names"
+- 2026-10-28 — [A later printing's demand replaces an earlier one's, and a sideways grid's columns say which market they are](DECISIONS-through-v11.14.5.md#2026-10-28--a-later-printings-demand-replaces-an-earlier-ones-and-a-sideways-grids-columns-say-which-market-they-are) — superseded in part by "2026-10-28 — AX3's demand grid is corrected as printing errata"; "2026-10-28 — AX1's demand columns 3 to 6 pair with AX3's places by their names"; "2026-12-26 — AX1's fort and AX3's site 28 are one place" (docs/importer/DECISIONS.md)
 - 2026-10-28 — [AX3's demand grid is corrected as printing errata](DECISIONS-through-v11.14.5.md#2026-10-28--ax3s-demand-grid-is-corrected-as-printing-errata) — superseded in part by "2026-10-28 — AX1's demand columns 3 to 6 pair with AX3's places by their names"
 - 2026-10-28 — [AX1's demand columns 3 to 6 pair with AX3's places by their names](DECISIONS-through-v11.14.5.md#2026-10-28--ax1s-demand-columns-3-to-6-pair-with-ax3s-places-by-their-names)
 - 2026-10-28 — [The Judge chooses the shop's sources, a row is bought as its own document, and ventures get a tab](DECISIONS-through-v11.14.5.md#2026-10-28--the-judge-chooses-the-shops-sources-a-row-is-bought-as-its-own-document-and-ventures-get-a-tab)
@@ -593,3 +593,53 @@ The owner, approving the board: "Show both a view on the scene and the menu to c
 **Rejected.** A straight line for every route: a direct line now says that no way is drawn. Carrying the summed figure over from before: no release held it.
 
 *Cost.* The Revised Rulebook's tables are imported again before the number of routes is known. A way by road and water together is not worked out.
+
+## 2026-12-25 — Trade routes are worked out again whenever a market changes, and a second steady route with other goods is no overlap
+
+Supersedes one line of the entry above, "one trader's same two markets" is an overlap. New evidence: RR 41 lets a venturer hold a second route between two markets in other goods, which that entry had not read.
+
+**Ruled** (the session's reading, for the owner to overturn). One seat listens to what a route is worked from: the class, the families, the demand, and a market made, copied or deleted. A copy keeps none of the routes it was copied with. A market without a class ranks below every other. A route whose market is gone stays on the Judge's list until dropped.
+
+## 2026-12-25 — A caravan is a travel party on a route, and the journey engine walks its days
+
+**Ruled** (the session's reading, for the owner to overturn). A trip is a record on the party's own actor, one to a party, and holds no copy of what the party, its wagons or the market already keep. Next day goes through the journey engine, so the clock, the encounter throws and the day's close are the party's own, and it stops where something is met. That it was stopped is told to the Judge alone. A pace typed for the whole caravan carries to every ground in proportion. Turning a trip round plans it afresh.
+
+*Cost.* Two caravans share the world's one clock: each Next day moves it for both.
+
+## 2026-12-25 — An assessment tells where a good stands, not what it is made up of
+
+Narrows the two entries above for a player's window. New evidence: RR 373 has the Judge reveal the market's demand modifiers and nothing of what moved them, and a report that stored the market's own figure beside it gave away the route's shift, so which way a market not yet assessed lies.
+
+**Ruled** (the session's reading, for the owner to overturn). A report made by an assessment stores that figure alone, so the player's window never says what a route moved.
+
+## 2026-12-25 — A caravan's slowest member is found on each ground, and a day walked twice moves the clock once
+
+Supersedes two lines of the entry above: turning a trip round, and what two caravans do to the clock. New evidence: a tester's cases worked from RR 150, RR 161, RR 272 and RR 275, which that entry had not been tried against.
+
+**Ruled** (the session's reading, for the owner to overturn). Each mover's miles are worked out on the ground at hand, its driver, its sure feet and the road's limit on wheels with them, and only then compared. A caravan turned round under way goes back the miles it came and keeps its log. A second caravan walks a day the clock has already passed without moving it. Ground typed on the Journey page is what losing the way and the encounters are read from, and the way is thrown for once a day, when a road is first left. A wagon at roadless ground it cannot cross stops, and the Judge may go past.
+
+*Cost.* The Revised Rulebook's tables are imported again before a road's limit is known.
+
+## 2026-12-25 — A route's way is read off the map by kind of ground, and a printed route is written without miles
+
+**Ruled** (the session's reading, for the owner to overturn). The Way page has a row for each kind of ground, or each named river, not for each leg: a figure typed on a row holds wherever the way crosses that kind. Ground and depth never change a route's range or whether it exists; the book gives them no such part. A new road is priced over the whole way (RR 133).
+
+A page that states a trade route prints no miles, so the import writes none, and the route moves nothing until the map or the Judge gives them. It is then the row a Judge's own route is, kept where it is past the range, since the book says it is traded. "Trade route" with no water in its words goes by road, and so do the routes to the forts along the river: the traders there are said to come and go by road (AX1 p. 8). A caravan met on its way once (AX3 p. 140) is no steady route.
+
+The printed demand tables stand before any route is counted. Two markets AX1 joins differ by one step on many goods (AX1 p. 26), which could not be once the smaller had been moved toward the larger (JJ 203). So an imported route moves the printed figures.
+
+Where one of a way's waters has no depth, the page names only the ships another of them stops. A world whose markets were taken out earlier gets the routes when they are taken out again.
+
+**Rejected.** Miles worked from the page's own map picture: the drawn road already gives them. Routes to places the demand tables do not list: they have no demand to move.
+
+## 2026-12-26 — With no availability imported, a trade has no monthly limit and goes through
+
+**Ruled** (the session's reading, for the owner to overturn). The month's limit on a good comes from the imported availability table. A world that holds none has no limit to keep: a purchase or a sale is written, and nothing is counted against the month. Before, the trade was turned down with no word said. A market whose class nobody has given still refuses.
+
+## 2026-12-26 — Less than a stone is not traded but gathers, past the month and the visit
+
+Narrows "solicitations lapse" in the entry on visits that outlast their month. New evidence: at the smallest markets' printed amounts a month of soliciting gems opens less than a stone, so with every part dropped at the month's end they could never be traded.
+
+**Ruled** (the session's reading of RR 373, for the owner to overturn). The page bars a trade of less than a stone and has the fraction add up over the days the trader solicits, naming nothing that resets it. So the part under a stone stays with the trader's venture at that market through a new month and a departure; whole stones left untraded still lapse with either. Goods move in whole stones, since the page counts up to a stone and the system counts a load in whole ones, and what is over goes on gathering. A good offered only at an extreme of demand gathers for buying and for selling apart, as supply and demand.
+
+**Rejected.** Selling hundredths of a stone, which the page's amounts seem to invite and its text forbids.

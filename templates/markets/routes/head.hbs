@@ -2,11 +2,9 @@
 <div class="acks-extras-routes__title">
   <i class="fa-solid {{icon}} fa-fw" role="img" aria-label="{{way}}" data-tooltip=""></i>
   <h3>{{#each ends}}{{#if @index}} {{localize "ACKS-MARKETS.routes.to"}} {{/if}}<button type="button" class="acks-extras-bucket__open" data-action="openUuid" data-uuid="{{uuid}}">{{name}}</button>{{/each}}</h3>
-  {{#if judge}}
-  {{#if typed}}<span class="acks-extras-frame__chip is-gold">{{localize "ACKS-MARKETS.routes.byHand"}}</span>{{/if}}
-  <label><input type="number" min="0" step="1" value="{{miles}}" data-figure="miles" aria-label="{{localize 'ACKS-MARKETS.routes.milesLabel'}}"> {{localize "ACKS-MARKETS.routes.mi"}}</label>
-  <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="dropRoute" aria-label="{{localize 'ACKS-MARKETS.routes.drop'}}" data-tooltip=""><i class="fa-solid fa-trash" inert></i></button>
-  {{else}}<span class="acks-nums">{{milesText}}</span>{{/if}}
+  {{#if (and judge typed)}}<span class="acks-extras-frame__chip is-gold">{{localize "ACKS-MARKETS.routes.byHand"}}</span>{{/if}}
+  <label><input type="number" min="0" step="1" value="{{miles}}" data-figure="miles" aria-label="{{localize 'ACKS-MARKETS.routes.milesLabel'}}"{{#unless judge}} disabled{{/unless}}> {{localize "ACKS-MARKETS.routes.mi"}}</label>
+  {{#if judge}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="dropRoute" aria-label="{{localize 'ACKS-MARKETS.routes.drop'}}" data-tooltip=""><i class="fa-solid fa-trash" inert></i></button>{{/if}}
 </div>
 {{#if (or warn kept undrawn)}}
 <div class="acks-extras-routes__line">

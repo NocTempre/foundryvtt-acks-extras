@@ -1,0 +1,78 @@
+{{!-- Price: the ledger that makes the price up, and the variations on the item. --}}
+<div class="acks-extras-frame__stack">
+  <div class="acks-extras-item-sheet__two-col">
+    <div class="acks-extras-item-sheet__group">
+      <div class="acks-extras-item-sheet__rule">
+        <span class="acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.price.title'}}</span>
+        <span class="acks-spacer"></span>
+        {{#if (and editing details.valueModes.length)}}
+        <span class="acks-extras-item-sheet__segmented">
+          {{#each details.valueModes}}
+          <button type="button" class="acks-extras-item-sheet__seg{{#if on}} is-on{{/if}}" data-action="valueMode" data-mode="{{key}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"
+                  data-tooltip="{{localize (concat 'ACKS-EQUIPMENT.itemSheet.value.hint.' key)}}">{{localize (concat 'ACKS-EQUIPMENT.itemSheet.value.mode.' key)}}</button>
+          {{/each}}
+        </span>
+        {{/if}}
+      </div>
+      {{#each details.price.lines}}
+      <div class="acks-extras-item-sheet__fact">
+        <span class="acks-extras-item-sheet__fact-label is-plain"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{label}}{{#if op}} <span class="acks-nums">{{#if (eq op "mul")}}× {{amount}}{{else if (eq op "add")}}+ {{amount}}{{/if}}</span>{{/if}}</span>
+        <span class="acks-spacer"></span>
+        {{#if (and @root.editing (eq key "listed"))}}
+        <input class="acks-input acks-input--line acks-nums is-xs" type="number" name="acksListedPrice" value="{{amount}}" min="0" step="any" aria-label="{{label}}">
+        {{else}}
+        <span class="acks-extras-item-sheet__fact-value acks-nums">{{runningLabel}}</span>
+        {{/if}}
+      </div>
+      {{/each}}
+      <div class="acks-extras-item-sheet__fact is-final">
+        <span class="acks-extras-item-sheet__fact-label">{{localize 'ACKS-EQUIPMENT.itemSheet.price.final'}}</span>
+        <span class="acks-spacer"></span>
+        <span class="acks-extras-item-sheet__fact-value acks-nums">{{details.price.finalLabel}}</span>
+      </div>
+    </div>
+
+    <div class="acks-extras-item-sheet__group">
+      <div class="acks-extras-item-sheet__rule">
+        <span class="acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.variations.title'}}</span>
+        <span class="acks-spacer"></span>
+        {{#if editing}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="addVariation" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.variations.addHint'}}"><i class="fa-solid fa-plus" inert></i>{{localize 'ACKS-EQUIPMENT.itemSheet.variations.add'}}</button>{{/if}}
+      </div>
+      <div class="acks-tag-group acks-extras-item-sheet__variations">
+        {{#each details.variations}}
+        <span class="acks-tag{{#if hidden}} is-hidden{{/if}}">
+          {{name}}
+          {{#if (and @root.gm @root.editing)}}<button type="button" class="acks-extras-ctl" data-action="toggleVariationHidden" data-variation="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.variations.concealHint'}}" aria-label="{{localize 'ACKS-EQUIPMENT.variations.concealHint'}}"><i class="fa-solid {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}" inert></i></button>{{/if}}
+          {{#if @root.editing}}<button type="button" class="acks-extras-ctl" data-action="removeVariation" data-variation="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.variations.removeHint'}}" aria-label="{{localize 'ACKS-EQUIPMENT.variations.removeHint'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+        </span>
+        {{else}}
+        <span class="acks-tag acks-tag--ghost">{{localize 'ACKS-EQUIPMENT.itemSheet.variations.none'}}</span>
+        {{/each}}
+      </div>
+      {{#if (and details.displayName (or editing details.displayName.own))}}
+      <label class="acks-extras-item-sheet__field">
+        <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.variations.displayName'}}</span>
+        <input class="acks-input acks-input--line" type="text" name="flags.acks-extras.displayName" value="{{details.displayName.own}}" placeholder="{{details.displayName.made}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.variations.displayNameHint'}}" {{disabled (not editing)}}>
+      </label>
+      {{/if}}
+      {{#if details.examine}}
+      <div class="acks-row acks-row--wrap acks-extras-item-sheet__examine">
+        <label class="acks-extras-item-sheet__field is-grow">
+          <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.examine.examiner'}}</span>
+          <select class="acks-input acks-input--line" data-pick="craftExaminer" aria-label="{{localize 'ACKS-EQUIPMENT.examine.examiner'}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.examine.examinerHint'}}" {{disabled (not details.examine.ready)}}>
+            {{#each details.examine.options}}
+            <option value="{{value}}"{{#if on}} selected{{/if}}{{#unless ready}} disabled{{/unless}}>{{label}}</option>
+            {{/each}}
+          </select>
+        </label>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="examineCraft" data-tooltip="{{localize 'ACKS-EQUIPMENT.examine.buttonHint'}} {{localize 'ACKS-LIB.throwDialog.boardTip'}}" {{disabled (not details.examine.ready)}}><i class="fa-solid fa-magnifying-glass" inert></i>{{localize 'ACKS-EQUIPMENT.examine.button'}}</button>
+      </div>
+      {{#if (eq details.examine.state "none")}}
+      <div class="acks-row"><span class="acks-extras-item-sheet__rule-note">{{localize 'ACKS-EQUIPMENT.examine.none'}}</span></div>
+      {{else if (eq details.examine.state "blank")}}
+      <div class="acks-row"><span class="acks-extras-item-sheet__rule-note" data-tooltip="{{localize 'ACKS-EQUIPMENT.examine.cite'}}">{{localize 'ACKS-EQUIPMENT.examine.notImportedLine'}}</span></div>
+      {{/if}}
+      {{/if}}
+    </div>
+  </div>
+</div>

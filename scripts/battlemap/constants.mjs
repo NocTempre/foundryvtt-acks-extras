@@ -77,6 +77,12 @@ export const GRID_TYPE = Object.freeze({
  */
 export const GRID_FAMILIES = Object.freeze(["square", "hexRows", "hexCols", "scale"]);
 
+/** The world data directory map pictures and their covers are uploaded into; art must render on every client's canvas. */
+export const ART_DIR = "acks-extras-art";
+
+/** Tile flag saying what a tile covers: `keys`, `key`, or `secret<n>` (`map-covers.mjs`). */
+export const FLAG_COVER = "cover";
+
 /** Whether a family writes hexes, and which pair of Foundry types it picks from. */
 export const HEX_TYPES = Object.freeze({
   hexRows: { odd: GRID_TYPE.HEXODDR, even: GRID_TYPE.HEXEVENR, columns: false },

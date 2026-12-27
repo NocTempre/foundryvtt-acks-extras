@@ -12,6 +12,9 @@ import { plainGrid } from "../../scripts/importer/plain-grids.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { parseMiles } from "../../scripts/markets/rules/routes.mjs";
 import { assembleBuilderTables } from "../../scripts/importer/builder-binding.mjs";
+import { catalogRowOf } from "../../scripts/importer/derived-catalog.mjs";
+import { codecFor, decodeTable, toDocsOf } from "../../scripts/lib/table-codecs.mjs";
+import "../../scripts/importer/raw-tables.mjs";
 import { holds as check, passed as pass } from "../suite.mjs";
 
 const run = (str, x, y, w = str.length * 5) => ({ str, x, y, w, h: 9 });
@@ -447,6 +450,21 @@ check("the other print column never joins a cell", ranges.every((r) => !/across/
   check("a label with no number keeps none, and one word inside another is no number", numbersIn("Halved doubletree") === "");
   const [first, second] = plainGrid({ page: 1, locate: "Q", column: { xMin: 0, xMax: 9, yMin: 0, yMax: 9 }, label: 5, rows: 2, cells: {}, pieces: ["conditionHeld:prone, dazed", ""] }).rows;
   check("a row's piece and what it names are set on it, and a heading has none", JSON.stringify([first?.set, second?.set]) === '[{"piece":"conditionHeld","kind":"prone, dazed"},{"piece":"","kind":""}]');
+}
+
+{
+  // A cell cut into figures is stored a figure to a column: the shipped war machine ratings, written and read back on invented figures.
+  const [sorted = [], keyed = []] = /** @type {string[][]} */ ([
+    { ...extraction({}), cellColumns: [{ key: "whole", x: 44, w: 30, row: true, split: { at: "/", parts: [{ key: "left", pattern: "int" }, { key: "right" }] } }] },
+    { ...extraction({ cellsKey: "cells" }), cellColumns: [{ key: "whole", x: 44, w: 30, split: { at: "/", parts: [{ key: "left", pattern: "int" }] } }] },
+  ].map((grid) => catalogRowOf(grid).row.columns));
+  check("each part of a cut cell is a column of its own type, and the uncut cell none",
+    sorted.includes("left:integer") && sorted.includes("right:string") && keyed.includes("cells_left:integer") && [...sorted, ...keyed].every((column) => !column.startsWith("whole")));
+  const RATINGS = "warMachines.artilleryRatings";
+  const row = { label: "Reed engine", ac: 1, shp: 7, weightStone: 90, costGp: 11, ammoStone: 1, ammoStoneIn: 4, rangeMinFt: 15, rangeMaxFt: 95, damage: "3d2", areaFt: 9, areaShape: "round", wood: 1, stone: 1, stoneIn: 6, crew1: 2, shots1: 1, rounds1: 8 };
+  const docs = toDocsOf(codecFor(RATINGS), { lightBallista: row }, { idFor: (subKey) => subKey });
+  const back = decodeTable(RATINGS, structuredClone(docs).map(({ subKey, data }) => ({ subKey, doc: data }))).table.lightBallista;
+  check("a war machine's range, crew, damage, area and shot weight come back from the store", Object.entries(row).every(([key, value]) => back[key] === value));
 }
 
 console.log(`test-grid-rows: all ${pass} checks passed`);

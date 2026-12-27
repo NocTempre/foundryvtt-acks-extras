@@ -6,6 +6,7 @@
   <section class="tab acks-extras-classes-tabpane {{tabs.factors.cssClass}}" data-group="primary" data-tab="factors">
       {{#if total}}<p>{{localize "ACKS-CLASSES.magicType.sum" total=total cost=baseXp}}</p>{{/if}}
       {{#each warnings}}<p class="acks-extras-classes-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</p>{{/each}}
+      <div class="acks-extras-page__list acks-table-scroll">
       <table class="acks-table acks-table--compact acks-extras-classes-table acks-extras-classes-table--tight">
         <thead><tr>
           <th>{{localize "ACKS-CLASSES.magicType.spellType"}}</th>
@@ -24,10 +25,12 @@
           {{/each}}
         </tbody>
       </table>
+      </div>
   </section>
   <section class="tab acks-extras-page--columns acks-extras-classes-tabpane {{tabs.casting.cssClass}}" data-group="primary" data-tab="casting">
     <fieldset>
       <legend>{{localize "ACKS-CLASSES.magicType.casting"}}</legend>
+      <div class="acks-extras-page__pairs">
       <div class="form-group">
         <label>{{localize "ACKS-CLASSES.magicType.progression"}}</label>
         <select name="system.progression">{{selectOptions options.progression selected=system.progression}}</select>
@@ -47,16 +50,9 @@
         <label>{{localize "ACKS-CLASSES.magicType.kind"}}</label>
         <select name="system.kind">{{selectOptions options.kind selected=system.kind}}</select>
       </div>
-      <div class="form-group">
-        <label>{{localize "ACKS-CLASSES.sheet.casting.look"}}</label>
-        <select name="system.look">{{selectOptions options.look selected=system.look blank=(localize "ACKS-CLASSES.sheet.casting.lookAny")}}</select>
-        <p class="hint">{{localize "ACKS-CLASSES.sheet.casting.lookHint"}}</p>
       </div>
-      <label class="checkbox">
-        <input type="checkbox" name="system.code" {{checked system.code}}>
-        {{localize "ACKS-CLASSES.magicType.code"}}
-      </label>
     </fieldset>
+    <div class="acks-extras-page__column">
     <fieldset>
       <legend>{{localize "ACKS-CLASSES.magicType.classes"}}</legend>
       <div class="form-group">
@@ -66,7 +62,16 @@
       </div>
       {{#each lines as |line|}}<p><strong>{{line.label}}</strong> {{line.text}}</p>{{/each}}
     </fieldset>
-    {{> "modules/acks-extras/templates/classes/source-fields.hbs" keyHint=(localize "ACKS-CLASSES.magicType.keyHint") keyWarning=(ifThen system.key "" (localize "ACKS-CLASSES.magicType.keyMissing"))}}
+      <div class="form-group">
+        <label>{{localize "ACKS-CLASSES.sheet.casting.look"}}</label>
+        <select name="system.look">{{selectOptions options.look selected=system.look blank=(localize "ACKS-CLASSES.sheet.casting.lookAny")}}</select>
+        <p class="hint">{{localize "ACKS-CLASSES.sheet.casting.lookHint"}}</p>
+      </div>
+      <label class="checkbox">
+        <input type="checkbox" name="system.code" {{checked system.code}}>
+        {{localize "ACKS-CLASSES.magicType.code"}}
+      </label>
+    </div>
   </section>
   <section class="tab acks-extras-classes-tabpane {{tabs.values.cssClass}}" data-group="primary" data-tab="values">
     <fieldset>
@@ -96,8 +101,8 @@
     </fieldset>
   </section>
   <section class="tab acks-extras-classes-tabpane {{tabs.research.cssClass}}" data-group="primary" data-tab="research">
-    <fieldset>
-      <legend data-tooltip="{{localize "ACKS-CLASSES.magicType.researchHint"}}">{{localize "ACKS-CLASSES.magicType.researchHead"}}</legend>
+    <h3 class="acks-extras-frame__rule-title" data-tooltip="{{localize "ACKS-CLASSES.magicType.researchHint"}}">{{localize "ACKS-CLASSES.magicType.researchHead"}}</h3>
+    <div class="acks-extras-page__list acks-table-scroll">
       <table class="acks-table acks-table--compact">
         <thead><tr>
           <th>{{localize "ACKS-CLASSES.magicType.researchHead"}}</th>
@@ -116,13 +121,14 @@
           {{/each}}
         </tbody>
       </table>
-    </fieldset>
+    </div>
   </section>
   <section class="tab acks-extras-classes-tabpane {{tabs.spells.cssClass}}" data-group="primary" data-tab="spells">
     <p class="hint">{{localize "ACKS-CLASSES.magicType.spellsHint"}}</p>
     {{> "modules/acks-extras/templates/lib/bucket.hbs" lists.spells}}
   </section>
-  <section class="tab acks-extras-classes-tabpane {{tabs.description.cssClass}}" data-group="primary" data-tab="description">
+  <section class="tab acks-extras-page--columns acks-extras-classes-tabpane {{tabs.description.cssClass}}" data-group="primary" data-tab="description">
+    {{> "modules/acks-extras/templates/classes/source-fields.hbs" keyHint=(localize "ACKS-CLASSES.magicType.keyHint") keyWarning=(ifThen system.key "" (localize "ACKS-CLASSES.magicType.keyMissing"))}}
     <div class="form-group stacked">
       <label>{{localize "ACKS-CLASSES.sheet.description"}}</label>
       <prose-mirror name="system.description" value="{{system.description}}" document-uuid="{{item.uuid}}" compact toggled>{{{descriptionHtml}}}</prose-mirror>

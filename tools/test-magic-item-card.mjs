@@ -6,6 +6,7 @@
  * says, what is posted and to whom). Every caption, cite and item is invented.
  */
 import fs from "node:fs";
+import { fileWords } from "./lang-mock.mjs";
 import { chainCard, rollText, stepTooltip } from "../scripts/magic-items/card-model.mjs";
 import { appliesTo, rollable, rollArgs, rollerContext } from "../scripts/magic-items/roller-options.mjs";
 import { LANG_PREFIX } from "../scripts/magic-items/constants.mjs";
@@ -132,11 +133,6 @@ check("every label wraps its control", (template.match(/<label>/g) ?? []).length
 const notes = [];
 const posted = [];
 let failPost = false;
-const format = (key, data = {}) => {
-  const text = lang[key];
-  if (typeof text !== "string") throw new Error(`no lang key ${key}`);
-  return text.replaceAll(/\{(\w+)\}/g, (_m, name) => String(data[name] ?? ""));
-};
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replaceAll(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) } };
 globalThis.ui = { notifications: { warn: (m) => notes.push(m) } };
 globalThis.ChatMessage = { create: async (data) => { if (failPost) throw new Error("refused"); posted.push(data); return { id: "m1", ...data }; } };
@@ -144,7 +140,7 @@ const seat = { isGM: true };
 globalThis.game = {
   user: seat,
   users: [{ id: "g1", isGM: true }, { id: "p1", isGM: false }, { id: "g2", isGM: true }],
-  i18n: { format },
+  i18n: fileWords,
   modules: { get: () => null },
 };
 const { rollAndPost, refusalNotice } = await import("../scripts/magic-items/chat-card.mjs");

@@ -26,7 +26,7 @@ import { openBook, pageItems as extractPageItems, colOf, glyphColorRuns, pageArt
 import { detectColumns, listHeadings } from "./page-anchors.mjs";
 import { runsIn, joinRuns, readPerUnit, executeEntry } from "../../scripts/importer/executor.mjs";
 import { rowsByY, slugLabel } from "../../scripts/importer/table-extract.mjs";
-import { hasMarks, marksOf, strikeColors } from "../../scripts/importer/transforms/attack-records.mjs";
+import { hasMarks, inksOf, marksOf, strikeColors } from "../../scripts/importer/transforms/attack-records.mjs";
 import { shipGroupDefenses, shipStated, stagedFields, statedAttacks, statedCells } from "./stated-cells.mjs";
 import { proveWings } from "../../scripts/importer/template-wings.mjs";
 import { RASTERS, REGISTRY, citeFor, fingerprintWarning } from "../../scripts/importer/books.mjs";
@@ -35,14 +35,15 @@ import { SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, isRegionOutput, outputP
 import { wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { countryProblems } from "../../scripts/importer/transforms/hex-terrain.mjs";
 import { TERRAIN_KEY_KIND, hintProblems } from "../../scripts/importer/transforms/terrain-keys.mjs";
-import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transforms/hex-lines.mjs";
+import { ROUTE_KEY_KIND, TRADE_ROUTE_KIND, routesProblems } from "../../scripts/importer/transforms/hex-lines.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { citeSpecs } from "./cookbook-inputs.mjs";
 import { readProblems, trainingRowText } from "../../scripts/importer/training-terms.mjs";
-import { ATTRIBUTE_TOKENS, KEY_ATTRIBUTE_TOKENS, REQUIREMENT_TOKENS, classTexts, readsProblems, awardsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, statedFiguresProblems, crewCellProblems, crewCellText, PRICE_COLUMNS, priceCellProblems, priceCellText, descriptionText, figureTexts, probeOf, FIGURE_FIELDS, profNameResolver } from "../../scripts/importer/text-spans.mjs";
+import { statedSpellsProblems, ATTRIBUTE_TOKENS, KEY_ATTRIBUTE_TOKENS, REQUIREMENT_TOKENS, classTexts, readsProblems, awardsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, statedFiguresProblems, crewCellProblems, crewCellText, PRICE_COLUMNS, priceCellProblems, priceCellText, descriptionText, figureTexts, probeOf, FIGURE_FIELDS, profNameResolver } from "../../scripts/importer/text-spans.mjs";
 import { doorFiguresProblems } from "../../scripts/importer/transforms/door-figures.mjs";
 import { mapDoorsProblems } from "../../scripts/importer/door-dots.mjs";
-import { LINE, lineOwed, lineProblems } from "../../scripts/importer/transforms/line-figures.mjs";
+import { LINE, lineOwed, unlined, lineProblems } from "../../scripts/importer/transforms/line-figures.mjs";
+import { cutProblems } from "../../scripts/importer/text-cuts.mjs";
 import { thingsProblems } from "../../scripts/importer/transforms/place-things.mjs";
 import { listedSpellProblems } from "../../scripts/importer/transforms/listed-spells.mjs";
 import { lineCreatureOf, occupantCountProblems, occupantNoteProblems, occupantRefProblems, textOccupants } from "../../scripts/importer/transforms/place-occupants.mjs";
@@ -57,7 +58,7 @@ import { entriesOf as poolEntries, poolProblems } from "../../scripts/importer/t
 import { PICTURE_KIND, compilePictureRow, readPictureRooms } from "./compile-picture.mjs";
 import { useTypography } from "../../scripts/importer/extract.mjs";
 import { isMapPlace } from "../../scripts/importer/poi-binding.mjs";
-import { nameSpanProblems } from "../../scripts/importer/text-spans.mjs";
+import { COUNT_WORDS, nameSpanProblems } from "../../scripts/importer/text-spans.mjs";
 import { powerSpecs } from "./item-powers.mjs";
 
 /** How a stat label continues on the line below: same left edge, one line down, within its column. */
@@ -349,7 +350,7 @@ const onEdge = (edge, x) => Math.abs(x - edge.colX) < 15 && (edge.x == null || x
 /** @typedef {{excludeBoxes?: PageBox[]}} Excluding */
 /** @typedef {{x: number, y: number, w?: number, h: number, str: string, alias?: string, sp?: boolean}} Run */
 /** @typedef {{y: number, x0: number, items: Run[]}} Line */
-/** @typedef {{items: Run[], width: number, axPage?: number, axBands?: {hang?: number, columns?: object, splitLabels?: boolean, restatedGap?: number}}} Page */
+/** @typedef {{items: Run[], width: number, axPage?: number, axBands?: {hang?: number, columns?: object, splitLabels?: boolean, restatedGap?: number, glueTurns?: boolean}}} Page */
 /** @typedef {{page: number, pd: Page, x0: number, x1: number, items: Run[], paraGap?: number, box?: Box}} Seg */
 /** @typedef {{box?: Box, boxes?: Box[], parts?: object[], page?: number, section?: string, continues?: boolean, fixes?: object}} Para */
 /** @typedef {{label: Run, runs: Run[], para: Para, page: number, pd: Page, after: Line[], last: boolean, clause?: Run, strip?: number, counted?: boolean, turn?: {page: number, lines: Line[]}}} StatLabel */
@@ -381,11 +382,11 @@ function excludedOn(assists, page) {
  * frames the flow model cannot reach, such as an ending set ABOVE the
  * block's own foot beside the grid its column narrowed for (RR p88). Each is
  * on the anchor's page; the executor joins one to the paragraph it continues
- * when it opens mid-sentence.
+ * when it opens mid-sentence, or when it is stated as `continues` or `glue`.
  */
 function appendFrames(paras, assists, pd, tabs) {
   for (const b of assists?.descAppend ?? []) {
-    paras.push(withFixes({ box: { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 } }, pd, tabs));
+    paras.push({ ...withFixes({ box: { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 } }, pd, tabs), ...(b.continues && { continues: true }), ...(b.glue && { glue: true }) });
   }
   return paras;
 }
@@ -808,6 +809,9 @@ export function displayHeadByHash(pd, heads, boxesOf, hash, page) {
   }
   return null;
 }
+
+/** The gap, in points, that is a word space in a class progression: a title's "10th level" sets its word 1.9pt after the raised ordinal. */
+const TITLE_WORD_GAP = 1.5;
 
 /**
  * Paragraph boxes from body lines: break where the line gap opens up — past
@@ -1320,7 +1324,7 @@ async function compileMonster(doc, entry, kindRow, glyphChars, registers) {
     // Smallcaps runs join WITHOUT spaces ("secondarycharacteristics"), so
     // compare space-stripped.
     const lineText = line.items.map((i) => i.str).join("").replaceAll(/\s+/g, "").toLowerCase();
-    if (/(secondarycharacteristics|primarycharacteristics|encounters)$/.test(lineText) && !lineText.includes(":")) {
+    if (/(?:secondarycharacteristics|primarycharacteristics|encounters)$/.test(lineText) && !lineText.includes(":")) {
       for (const it of line.items) dividerItems.add(it);
     }
   }
@@ -1411,20 +1415,12 @@ async function compileMonster(doc, entry, kindRow, glyphChars, registers) {
         .filter((it) => Array.from(it.str).some((ch) => glyphChars.has(ch)))
         .sort((a, b) => storyRank(a) - storyRank(b) || a.y - b.y || a.x - b.x);
       const runs = await glyphColorRuns(doc, statPage, [...glyphChars].map((ch) => ch.codePointAt(0)));
-      const aligned
-        = pageGlyphItems.length === runs.length
-          && pageGlyphItems.every((it, j) => {
-            const g = Array.from(it.str).find((ch) => glyphChars.has(ch));
-            return g && runs[j].text.includes(g);
-          });
-      if (aligned) {
-        const inDamage = pageGlyphItems
-          .map((it, j) => ({ it, j }))
-          .filter(({ it }) => inBoxRaw(it, damageInstr.box));
-        const marks = new Set(Array.from(glyphChars, String));
+      const marks = new Set(Array.from(glyphChars, String));
+      const inkOf = inksOf(pageGlyphItems, runs, marks);
+      if (inkOf) {
         // One item may hold several marks, set side by side; each takes the item's colour.
         /** @type {(string|null)[]} */
-        const inks = inDamage.flatMap(({ it, j }) => marksOf(it.str, marks).map(() => runs[j]?.fill ?? null));
+        const inks = pageGlyphItems.filter((it) => inBoxRaw(it, damageInstr.box)).flatMap((it) => marksOf(it.str, marks).map(() => inkOf.get(it) ?? null));
         const inked = strikeColors(modes, damageRaw, marks, inks);
         colors = inked.colors;
         if (inked.short) {
@@ -1661,7 +1657,7 @@ async function compileConstants(doc, entry, _kindRow) {
   // Confirm the value box resolves to an integer on THIS printing. The result
   // is asserted and discarded; only the box ships.
   const valueText = joinRuns(runsIn(pd, { box: value.box }));
-  if (!/(-?[\d,]+)/.test(valueText)) {
+  if (!/-?[\d,]+/.test(valueText)) {
     throw new Error(`value box reads no integer: ${JSON.stringify(valueText)}`);
   }
 
@@ -1782,7 +1778,7 @@ async function compileMonsterTemplate(doc, entry, kindRow, bookCtx) {
     for (const line of above) {
       if (top - line.y > 22) break;
       const text = line.items.map((i) => i.str).join("").replaceAll(/\s+/g, "").toLowerCase();
-      if (!/(primary|secondary)characteristics$|encounters$/.test(text)) break;
+      if (!/(?:primary|secondary)characteristics$|encounters$/.test(text)) break;
       top = line.y - 3;
     }
     statBox = { x0, x1, y0: top, y1: end };
@@ -1798,7 +1794,7 @@ async function compileMonsterTemplate(doc, entry, kindRow, bookCtx) {
         .sort((a, b) => a.y - b.y);
       for (const line of toLines(colItems)) {
         const lineText = line.items.map((i) => i.str).join("").replaceAll(/\s+/g, "").toLowerCase();
-        if (/(secondarycharacteristics|primarycharacteristics|encounters)$/.test(lineText) && !lineText.includes(":")) {
+        if (/(?:secondarycharacteristics|primarycharacteristics|encounters)$/.test(lineText) && !lineText.includes(":")) {
           for (const it of line.items) dividerItems.add(it);
         }
       }
@@ -2160,7 +2156,7 @@ const AX_ICON_SECTIONS = {
 };
 // A tag run may carry SEVERAL tags ("[MONSTER] [GRAVES]"); the run is all-tag
 // either way, and the first tag names the section.
-const AX_TAG_RE = /^(?:\[([A-Z][A-Z /&-]{1,20})\]\s*)+$/;
+const AX_TAG_RE = /^(?:\[[A-Z][A-Z /&-]{1,20}\]\s*)+$/;
 const AX_FIRST_TAG = /\[([A-Z][A-Z /&-]{1,20})\]/;
 // Keys hang their headings ~9pt left of the body column edge; classify a
 // heading's column with that tolerance, and widen body boxes to cover the
@@ -2175,7 +2171,7 @@ const AX_HEAD_LIFT = 4;
 const AX_DIE_RE = /^\d+(?:\s*[-–]\s*\d+)?(?:\s*,\s*\d+(?:\s*[-–]\s*\d+)?)*$/;
 // A die the printer fused with the first run of its cell: the die, then the
 // space before the text ("15 The members…" -> "15", 3 characters to strip).
-const AX_DIE_FUSED = /^(\s*\d+(?:\s*[-–]\s*\d+)?(?:\s*,\s*\d+(?:\s*[-–]\s*\d+)?)*)(\s+)(?=\S)/;
+const AX_DIE_FUSED = /^(\s*\d+(?:\s*[-–]\s*\d+)?(?:\s*,\s*\d+(?:\s*[-–]\s*\d+)?)*)\s+(?=\S)/;
 // A die cell that bounds its row on one side only ("1 or less", "12 or more", "1-", "12+"):
 // the whole run is the die, read as its number, so its words never open the
 // row's text the way a fused die's do. The side it leaves open (`less` is
@@ -2275,7 +2271,7 @@ function axHeadingLines(pd, geom = {}) {
 }
 
 /** The opening figures of a stat clause (movement, armor class, hit dice, hit points). */
-const AX_STAT_CLAUSE = /\b(MV|AC|HD|hp)\s*-?\d/;
+const AX_STAT_CLAUSE = /\b(?:MV|AC|HD|hp)\s*-?\d/;
 
 /** Any labelled figure of a quick-stat line, so that its continuation lines (damage, morale, experience) are met as well as its first: a line that holds one is set in the abbreviations' capitals and is never a heading. */
 const AX_STAT_FIGURE = /(?:\b(?:MV|AC|HD|hp|Dmg|ML|XP)|#AT)\s*[-+]?\d/;
@@ -2593,7 +2589,7 @@ function axStatLabelRuns(items, split) {
   for (const it of items.slice(0, split ? 5 : 1)) {
     const opening = runs.length ? /^\s*(?:(?<count>\([^)]*\))\s*)?:\s*(?=\S)/u.exec(it.str) : null;
     if (opening) return { runs, clause: it, strip: opening[0].length, counted: opening.groups.count !== undefined };
-    if (/\b(MV|AC|HD|hp)\s*-?\d/.test(it.str)) return null;
+    if (/\b(?:MV|AC|HD|hp)\s*-?\d/.test(it.str)) return null;
     runs.push(it);
     if (/:\s*$/.test(it.str.trim())) return runs.map((r) => r.str.trim()).join(" ").length > (split ? 60 : 40) ? null : { runs };
   }
@@ -2684,6 +2680,11 @@ function axParas(segs, anchorPage, opts = {}) {
       const next = axBoxText(seg.pd, opening);
       const last = axBoxText(prevSeg.pd, paras[opened - 1]);
       if (next && last && !/^[a-z]/.test(next) && !AX_TERMINAL.test(last)) opening.continues = true;
+    }
+    if (seg.pd.axBands?.glueTurns && opening && !opening.section) {
+      const { broken } = /(?<broken>\p{L}+)-$/u.exec(prevSeg ? axBoxText(prevSeg.pd, paras[opened - 1]) : "")?.groups ?? {};
+      // A count and its measure keep their hyphen.
+      if (broken && !COUNT_WORDS.has(printKey(broken)) && /^\p{Ll}/u.test(axBoxText(seg.pd, opening))) opening.glue = true;
     }
     prevSeg = seg;
   }
@@ -3319,14 +3320,19 @@ export async function axOpen(doc, entry) {
  * as flow segments, with its heading's box as a recorded skip. Its heading runs
  * across the page and its text is set in columns under it, so each column is
  * read from the heading down to the next heading of the page, and on over the
- * row's pages where none stops it.
+ * row's pages where none stops it. `assists.bodyBoxes` states the text instead,
+ * where the heading stands over one column alone.
+ * @param {object} doc
+ * @param {Parameters<typeof axOpen>[1]} entry
  */
 async function axRestated(doc, entry) {
+  /** @type {{assists?: Assists & {bodyBoxes?: PageBox[], flowColumns?: Record<string, number[]>}, pages: number[]}} */
   const { assists = {}, pages, ...again } = entry.assists.restated;
+  /** @type {{page: number, pd: Page, cols: number[], a: {endY: number}, name: object}} */
   const { page, pd, cols, a, name } = await axOpen(doc, { ...entry, ...again, pages, assists });
-  /** @type {Seg[]} */
-  const segs = [];
-  for (const p of pages) {
+  const { bodyBoxes } = assists;
+  const segs = await boxSegs(doc, bodyBoxes ?? []);
+  for (const p of bodyBoxes ? [] : pages) {
     const at = p === page ? pd : /** @type {Page} */ (await pageItems(doc, p));
     const starts = p === page ? cols : axColumns(at, { columns: assists.flowColumns?.[String(p)] });
     const { found, stopped } = columnsUnder(at, p, { starts, top: p === page ? a.endY + 2 : axTop(at), assists });
@@ -3781,16 +3787,55 @@ function provenBouts(bouts, { rows }) {
   return bouts;
 }
 
+/** What a row states that ships as it stands, read by position at import. */
+const STATED_AS_IS = /** @type {const} */ (["fire", "luck", "award", "burns", "standing", "judge", "acts", "stands", "offers", "tracker", "secrets"]);
+
+/**
+ * Ship on the description the stretches its row leaves out (`assists.cuts`, `text-cuts.mjs`), proven against the text the page reads.
+ * @param {object} doc the open reference book
+ * @param {{id: string, assists?: Record<string, unknown>}} entry the register row
+ * @param {Record<string, object|undefined>} fields the entry's compiled instructions, written to
+ */
+async function leaveOut(doc, entry, fields) {
+  const cuts = /** @type {import("../../scripts/importer/text-cuts.mjs").Cut[]|undefined} */ (entry.assists?.cuts);
+  if (!cuts) return;
+  /** @type {{fields: {description?: {text?: string}[]}}} */
+  const read = await executeEntry(doc, probeOf(entry.id, entry, fields, ["description"]), { tables: {} }, entry.id, {});
+  const problems = cutProblems(cuts, read.fields.description ?? []);
+  if (problems.length) throw new Error(problems.join("; "));
+  fields.description = { ...fields.description, cuts };
+}
+
+/** @typedef {{pages: number[], fields: {description?: {op: string, page: number, paras: {page?: number}[], cuts?: unknown}}}} Aboutable an entry a passage may close */
+
+/**
+ * Close a person's own text with the passage about them, which another entry of the book reads (`about`).
+ * @param {unknown} entry the register row
+ * @param {unknown} ship the person's compiled entry (`Aboutable`), written to
+ * @param {unknown} before the book's entries compiled before this one
+ */
+function addAbout(entry, ship, before) {
+  const { id, about } = /** @type {{id: string, about: string}} */ (entry);
+  const { pages: [page = 0], fields } = /** @type {Aboutable} */ (ship);
+  const compiled = /** @type {Record<string, Aboutable>} */ (before);
+  const passage = compiled[about]?.fields.description;
+  if (!passage || passage.cuts) throw new Error(`${id}: ${about} is no passage compiled whole before it`);
+  const paras = passage.paras.map((para) => ({ page: passage.page, ...para }));
+  fields.description = { op: "text", page, ...fields.description, paras: [...(fields.description?.paras ?? []), ...paras] };
+}
+
 /**
  * Ship what a row states by position beside its fields, each part proven first.
  * @param {object} doc the open reference book
- * @param {Parameters<typeof provenLines>[1] & Parameters<typeof provenThings>[1] & {assists?: Record<string, unknown>, carousing?: object, games?: object, unrest?: object, portraits?: object, scenery?: object[], school?: object, rooms?: object[], terms?: object, bouts?: object[], pool?: object, luck?: number[], award?: number, judge?: Record<string, number>}} entry the register row
- * @param {{fields: Record<string, object|undefined>, pages: number[], lines?: object, things?: object, carousing?: object, games?: object, unrest?: object, portraits?: object, scenery?: object[], school?: object, rooms?: object[], terms?: object, bouts?: object[], pool?: object, luck?: number[], award?: number, judge?: Record<string, number>}} ship the compiled entry, written to
+ * @param {Parameters<typeof provenLines>[1] & Parameters<typeof provenThings>[1] & {assists?: Record<string, unknown>, carousing?: object, lodging?: object, fire?: object, games?: object, unrest?: object, portraits?: object, scenery?: object[], school?: object, rooms?: object[], terms?: object, bouts?: object[], pool?: object, luck?: number[], award?: number, burns?: number[], standing?: Record<string, number>, judge?: Record<string, number>, acts?: Record<string, string>, stands?: Record<string, string>, offers?: Record<string, string>, tracker?: object, secrets?: object}} entry the register row
+ * @param {{fields: Record<string, object|undefined>, pages: number[], lines?: object, things?: object, carousing?: object, lodging?: object, fire?: object, games?: object, unrest?: object, portraits?: object, scenery?: object[], school?: object, rooms?: object[], terms?: object, bouts?: object[], pool?: object, luck?: number[], award?: number, burns?: number[], standing?: Record<string, number>, judge?: Record<string, number>, acts?: Record<string, string>, stands?: Record<string, string>, offers?: Record<string, string>, tracker?: object, secrets?: object}} ship the compiled entry, written to
  */
 async function proveStated(doc, entry, ship) {
+  await leaveOut(doc, entry, ship.fields);
   if (entry.lines) ship.lines = await provenLines(doc, entry, ship.fields);
   if (entry.things || entry.occupantsInText || entry.occupantCounts || entry.occupantNotes) Object.assign(ship, await provenThings(doc, entry, ship.fields));
   if (entry.carousing) ship.carousing = entry.carousing;
+  if (entry.lodging) ship.lodging = entry.lodging;
   if (entry.games) ship.games = entry.games;
   if (entry.unrest) ship.unrest = entry.unrest;
   if (entry.portraits) ship.portraits = entry.portraits;
@@ -3800,9 +3845,7 @@ async function proveStated(doc, entry, ship) {
   if (entry.terms) ship.terms = entry.terms;
   if (entry.bouts) ship.bouts = provenBouts(entry.bouts, ship.fields);
   if (entry.pool) ship.pool = entry.pool;
-  if (entry.luck) ship.luck = entry.luck;
-  if (entry.award) ship.award = entry.award;
-  if (entry.judge) ship.judge = entry.judge;
+  for (const key of STATED_AS_IS) if (entry[key]) Object.assign(ship, { [key]: entry[key] });
   const cells = await boxedCells(doc, { pages: ship.pages, assists: entry.assists });
   Object.assign(ship.fields, cells.fields);
   ship.pages = cells.pages;
@@ -3879,6 +3922,19 @@ function proveCounted(entries) {
       if (!of) continue;
       if (named && !entries[of]?.occupantsInText?.some((row) => row.named && !row.of && row.index === index)) throw new Error(`${id}: ${of} names nobody at ${index}`);
       if (!named && !entries[of]?.fields[`occupants.${index}.name`]) throw new Error(`${id}: ${of} prints no stat line ${index}`);
+    }
+  }
+}
+
+/**
+ * Refuse a trap whose page points at another entry's (`like`) where that entry states no trap of its own there.
+ * @param {Record<string, {things?: import("../../scripts/importer/transforms/place-things.mjs").ThingRow[]}>} entries the compiled entries
+ */
+function proveLikeTraps(entries) {
+  for (const [id, { things = [] }] of Object.entries(entries)) {
+    for (const { trap } of things) {
+      const other = trap?.like && entries[trap.like.of]?.things;
+      if (trap?.like && (!other?.[trap.like.thing]?.trap || other[trap.like.thing].trap.like || other.slice(0, trap.like.thing).some((row) => row.copies))) throw new Error(`${id}: ${trap.like.of} states no trap ${trap.like.thing}`);
     }
   }
 }
@@ -3964,7 +4020,7 @@ async function compilePregen(doc, entry, _kindRow, bookCtx) {
   const blockItems = new Set(block.flatMap((r) => r.items));
   const hs = [...blockItems].map((i) => i.h).sort((p, q) => p - q);
   const bodyH = hs[Math.floor(hs.length / 2)];
-  const drop = new Set([...blockItems].filter((it) => it.h < bodyH * 0.75 && !(keepOrdinals && /^(st|nd|rd|th)$/i.test(it.str.trim()))));
+  const drop = new Set([...blockItems].filter((it) => it.h < bodyH * 0.75 && !(keepOrdinals && /^(?:st|nd|rd|th)$/i.test(it.str.trim()))));
   // The class line's paragraph runs to the first paragraph gap; past its
   // title's closing bracket, a run is dropped, or cut where it carries both.
   const keep = new Map();
@@ -4037,11 +4093,38 @@ async function compilePregen(doc, entry, _kindRow, bookCtx) {
 }
 
 /**
+ * A person's heading without the number it is listed under and without a last run that holds no letter, a footnote's mark.
+ * @param {{items: object[]}} pd the page
+ * @param {{op: string, page: number, box: object, hash: string, fixes?: {drop?: number[], [fix: string]: unknown}}} instr a compiled `heading`
+ */
+function bareName(pd, instr) {
+  const runs = /** @type {{str: string}[]} */ (runsIn(pd, instr));
+  const listed = /^\d+\.\s*/u.exec(runs[0]?.str ?? "")?.[0].length ?? 0;
+  const marked = !/\p{L}/u.test(runs.at(-1)?.str ?? "");
+  const fixes = { ...instr.fixes, ...(listed && { stripPrefix: { 0: listed } }), ...(marked && { drop: [runs.length - 1] }) };
+  return { ...instr, hash: printKey(joinRuns(runs, fixes)), ...(Object.keys(fixes).length && { fixes }) };
+}
+
+/**
+ * A person the book gives no stat block, read as the passage about them.
+ * @param {object} doc
+ * @param {object} entry
+ * @param {unknown} kindRow
+ * @param {unknown} bookCtx
+ */
+async function compilePassagePerson(doc, entry, kindRow, bookCtx) {
+  const out = await compileProse(doc, entry, kindRow, bookCtx);
+  const name = /** @type {Parameters<typeof bareName>[1]} */ (out.fields.name);
+  return { ...out, fields: { ...out.fields, name: bareName(await pageItems(doc, name.page), name) } };
+}
+
+/**
  * kind.npc — prose plus ONE quick-stat block parsed by the statline pattern.
  * The block may sit on a different page than the prose (quick vs full
  * presentation); assists.statlineAt names it, assists.statLabel overrides the
  * label text when it differs from "<name>:". A row written out as labelled
- * lines (`assists.writeup`) is `compileWriteup`'s.
+ * lines (`assists.writeup`) is `compileWriteup`'s, and a person the book gives
+ * no block (`unlined`) is `compilePassagePerson`'s.
  */
 async function compileNpc(doc, entry, kindRow, bookCtx) {
   const assists = entry.assists ?? {};
@@ -4634,7 +4717,8 @@ export async function compileRollTable(doc, entry, kindRow) {
       }));
       for (const ln of lines) {
         const first = ln.items[0];
-        const m = /^(\d+(?:\s*[-–]\s*\d+)?)\s*:$/.exec(first.str.trim());
+        // "80+:" is a row open above, as a grid's "<n>+" die is.
+        const m = /^(\d+(?:\s*[-–]\s*\d+)?)(?<plus>\+)?\s*:$/.exec(first.str.trim());
         // The printer sometimes fuses the anchor with its text ("8: A frail…"
         // in one run) — a fused anchor still starts a row; its digits strip by
         // CHARACTER COUNT instead of a whole-run drop.
@@ -4643,6 +4727,7 @@ export async function compileRollTable(doc, entry, kindRow) {
           const g = m ?? fused;
           rows.push({
             range: g[1].replace(/\s*[-–]\s*/, "-"),
+            open: Boolean(m?.groups?.plus),
             anchor: first,
             fusedLen: fused ? g[1].length + g[2].length : 0,
             portions: [{ seg, lines: [ln] }],
@@ -4683,6 +4768,7 @@ export async function compileRollTable(doc, entry, kindRow) {
               y0: portion.lines[0].y - 3, y1: portion.lines.at(-1).y + 3,
             },
             section: `r${r.range}`,
+            ...(r.open && { open: "above" }),
           };
           if (portion.seg.page !== page) para.page = portion.seg.page;
           const strip = pi === 0 && r.fusedLen ? new Map([[r.anchor, r.fusedLen]]) : null;
@@ -4719,6 +4805,9 @@ export async function compileRollTable(doc, entry, kindRow) {
   if (Object.keys(skipsOut).length) out._skips = skipsOut;
   return out;
 }
+
+/** Where a stat value's turned line stands under its label, in points: past half a line, within a line and its lead; then the clear space the row's box leaves below it and the next row's above. */
+const TURN = { off: 9, reach: 16, foot: 2, above: 3 };
 
 /**
  * kind.monsterLegacy — the ACKS I appendix block: a label column with one
@@ -4780,6 +4869,15 @@ async function compileLegacyMonster(doc, entry, kindRow) {
     bandX0 = (valueXs.length ? Math.min(...valueXs) : labels[0].x + 60) - 4;
   }
 
+  // A value's own lines are set wider than the rows are, so a line between two
+  // labels is the farther one's: under the upper label it is that value turned.
+  const turned = labels.map((l, i) => {
+    const next = labels[i + 1]?.y ?? Infinity;
+    const foot = Math.min(l.y + TURN.reach, next - TURN.off);
+    const under = pd.items.filter((it) => axBody(pd, it) && it.x >= bandX0 && it.x <= bX1 && it.y > l.y + TURN.off && it.y < foot && (next === Infinity || it.y - l.y > next - it.y));
+    return under.length ? Math.max(...under.map((it) => it.y)) : null;
+  });
+
   labels.forEach((l, i) => {
     const [, printed, welded] = labelRe.exec(collapse(l.str));
     const spec = rowsMapLower[printed.toLowerCase()];
@@ -4797,8 +4895,8 @@ async function compileLegacyMonster(doc, entry, kindRow) {
       box: {
         x0: claimLabels ? l.x - 2 : bandX0,
         x1: bandX1,
-        y0: (prev != null ? (prev + l.y) / 2 : l.y - pitch / 2) + 0.5,
-        y1: (next != null ? (l.y + next) / 2 : l.y + pitch / 2) - 0.5,
+        y0: turned[i - 1] != null ? turned[i - 1] + TURN.above : (prev != null ? (prev + l.y) / 2 : l.y - pitch / 2) + 0.5,
+        y1: turned[i] != null ? turned[i] + TURN.foot : (next != null ? (l.y + next) / 2 : l.y + pitch / 2) - 0.5,
       },
     };
     if (claimLabels && !welded) instr.dropText = collapse(l.str);
@@ -4812,7 +4910,7 @@ async function compileLegacyMonster(doc, entry, kindRow) {
     // band instead — they are column captions, not content.
   }
 
-  const segs = await axFlow(doc, entry, { ...assists, descStopY: assists.descStopY }, { page, pd, cols, col: a.col, endY: (assists.descStartY ?? blockY1) + 4 });
+  const segs = await axFlow(doc, entry, { ...assists, descStopY: assists.descStopY }, { page, pd, cols, col: a.col, endY: (assists.descStartY ?? turned.at(-1) ?? blockY1) + 4 });
   const { paras } = axParas(segs, page, {});
   if (paras.length) fields.description = { op: "text", page, paras };
 
@@ -5301,10 +5399,26 @@ async function compileAdventureItem(doc, entry, kindRow, bookCtx) {
   const specs = [...citeSpecs(entry.effects ?? [], citeFor(entry.book, page)), ...powerSpecs({ row: entry, rows: bookCtx?.rows, kindRow }).specs];
   if (specs.length) fields.effects = { op: "effects", specs };
   const statedFigures = await provedStatedFigures(doc, entry, fields, {});
+  const spells = await provedSpells(doc, entry, fields);
   return {
     kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages,
-    ...(entry.meta ? { meta: entry.meta } : {}), ...(statedFigures ? { statedFigures } : {}), fields,
+    ...(entry.meta ? { meta: entry.meta } : {}), ...(statedFigures ? { statedFigures } : {}), ...(spells ? { spells } : {}), fields,
   };
+}
+
+/**
+ * The spells a row says a spell book holds, by position (`repertoireProblems`), proved over the description; null where it states none.
+ * @param {unknown} doc
+ * @param {unknown} row
+ * @param {object} fields
+ */
+async function provedSpells(doc, row, fields) {
+  const entry = /** @type {{id: string, spells?: import("../../scripts/importer/text-spans.mjs").SpellSpans["repertoire"]}} */ (row);
+  if (!entry.spells) return null;
+  const read = await executeEntry(doc, probeOf(entry.id, entry, fields, FIGURE_FIELDS), {}, entry.id, { skipOps: ["art"] });
+  const problems = statedSpellsProblems({ repertoire: entry.spells }, figureTexts(read.fields)[0]);
+  if (problems.length) throw new Error(`spells: ${problems.join("; ")}`);
+  return entry.spells;
 }
 
 /**
@@ -5337,7 +5451,8 @@ async function compileDoor(doc, row, kindRow, bookCtx) {
  * prints paragraphs and paragraphs are what ship. A passage is the text no
  * row of its page reads, so a sibling passage's first line ends its flow
  * (`bookCtx.proseStops`), and so does any other row's opening line on its
- * pages (`bookCtx.rowStops`).
+ * pages (`bookCtx.rowStops`). A row that opens on this row's own line, as a
+ * person and the passage about them do, ends nothing.
  *
  * A passage anchored on a display heading flows from under all of its lines.
  *
@@ -5351,7 +5466,7 @@ async function compileDoor(doc, row, kindRow, bookCtx) {
  */
 async function compileProse(doc, entry, kindRow, bookCtx) {
   const { assists, page, pd, cols, a, name } = await axOpen(doc, entry);
-  const stops = [...(bookCtx?.proseStops ?? []), ...(bookCtx?.rowStops ?? [])].filter((s) => s.id !== entry.id);
+  const stops = [...(bookCtx?.proseStops ?? []), ...(bookCtx?.rowStops ?? [])].filter((s) => s.id !== entry.id && !(s.page === page && s.y === a.line.y && s.x0 === a.line.x0));
   // `axFlow` reads from `endY + 2` down, so the anchor line's own y has to
   // clear it by less than a line pitch: the line above stays out.
   const readFlow = () => (assists.aside
@@ -5427,6 +5542,9 @@ async function compileMagicItem(doc, entry, kindRow, bookCtx) {
   return out;
 }
 
+/** @type {(doc: object, entry: {id: string}, kindRow: unknown, bookCtx: unknown) => Promise<object>} kind.npc: a person with a stat block, or one the book gives none (`unlined`) */
+const compilePerson = (doc, entry, kindRow, bookCtx) => (unlined(entry.id) ? compilePassagePerson : compileNpc)(doc, entry, kindRow, bookCtx);
+
 const AX_COMPILERS = {
   "kind.adventureItem": compileAdventureItem,
   "kind.door": compileDoor,
@@ -5435,7 +5553,7 @@ const AX_COMPILERS = {
   "kind.location": compileLocation,
   "kind.marketGrid": (doc, entry, kindRow) => compileVehicleTable(doc, entry, kindRow),
   "kind.marketRecord": compileMarketRecord,
-  "kind.npc": compileNpc,
+  "kind.npc": compilePerson,
   "kind.pregen": compilePregen,
   "kind.rolltable": compileRollTable,
   "kind.settingTable": compileSettingTable,
@@ -5556,7 +5674,7 @@ function compileSceneLink(entry) {
  * @param {Record<string, string>} words `registers.tables.terrainWord`
  */
 export async function compileTerrainKey(doc, entry, words) {
-  return compileHint(doc, entry, words, "terrainKey", "terrain key");
+  return compileHint(doc, entry, { words }, "terrainKey", "terrain key");
 }
 
 /**
@@ -5565,24 +5683,37 @@ export async function compileTerrainKey(doc, entry, words) {
  * THROWS where the hint does not prove.
  * @param {object} doc the open book
  * @param {object} entry the register row
- * @param {Record<string, string>} words `registers.tables.routeWord`
+ * @param {{routeWord: Record<string, string>, currentWord: Record<string, string>}} tables `registers.tables`; a river's hint may give its depth and its current too
  */
-export async function compileRouteKey(doc, entry, words) {
-  return compileHint(doc, entry, words, "routeKey", "route key");
+export async function compileRouteKey(doc, entry, { routeWord, currentWord }) {
+  return compileHint(doc, entry, { words: routeWord, currents: currentWord }, "routeKey", "route key");
+}
+
+/**
+ * kind.tradeRoute — a passage that says trade runs between markets, proved as a
+ * route key is, with the `tradeWord` table for its way, and the pairs of the
+ * book's markets it joins. It THROWS where the passage does not prove.
+ * @param {object} doc the open book
+ * @param {object} entry the register row
+ * @param {Record<string, string>} words `registers.tables.tradeWord`
+ */
+export async function compileTradeRoute(doc, entry, words) {
+  return { ...await compileHint(doc, entry, { words }, "tradeRoute", "trade route"), joins: entry.tradeRoute.joins };
 }
 
 /** One hint row proved against its printing: `block` is the row's key for the hint, `what` its name in a refusal. */
-async function compileHint(doc, entry, words, block, what) {
-  const { box, hash, at, name } = entry[block] ?? {};
+async function compileHint(doc, entry, { words, currents = {} }, block, what) {
+  const { box, hash, at, name, ...held } = entry[block] ?? {};
+  const water = Object.fromEntries(["depth", "current"].flatMap((key) => (held[key] ? [[key, held[key]]] : [])));
   const page = entry.pages[0];
   const pd = await pageItems(doc, page);
   const instr = withFixes({ op: "value", page, box: { x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1 }, pattern: "raw" }, pd);
   const text = joinRuns(runsIn(pd, instr), instr.fixes).replaceAll(/[\uE000-\uF8FF]/g, "").replaceAll(/\s+/g, " ").trim();
-  const bad = hintProblems(text, { hash, at, name }, words);
+  const bad = hintProblems(text, { hash, at, name, ...water }, words, currents);
   if (bad.length) throw new Error(`${entry.id}: ${what} on p.${page}: ${bad.join("; ")}`);
   return {
     kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages,
-    key: { hash, at, ...(name !== undefined ? { name } : {}), fields: { text: instr } },
+    key: { hash, at, ...(name !== undefined ? { name } : {}), ...water, fields: { text: instr } },
   };
 }
 
@@ -6040,6 +6171,11 @@ async function compileClass(doc, entry, kindRow) {
       return { headerCells, dataRows };
     };
     let { headerCells, dataRows } = walk(rows, titleIdx);
+    /** @type {(column: unknown) => {str: string, x: number} | undefined} The header cell that prints exactly a column's header, the nth from the left where the column names one. */
+    const exactHeader = (column) => {
+      const { header, occurrence = 1 } = /** @type {{header: string, occurrence?: number}} */ (column);
+      return /** @type {{str: string, x: number}[]} */ (headerCells).filter((c) => fold(c.str) === fold(header)).sort((a, b) => a.x - b.x)[occurrence - 1];
+    };
     // A narrow table beside a prose column collects the prose into its rows,
     // so the walk breaks on the first interleaved line. The declared headers
     // say how wide the table really is — re-clip to their extent and re-walk.
@@ -6050,7 +6186,8 @@ async function compileClass(doc, entry, kindRow) {
         .map(
           (c) =>
             (
-              headerCells.find((h) => fold(h.str) === fold(c.header) || fold(h.str).startsWith(fold(c.header)))
+              (c.occurrence ? exactHeader(c) : null)
+              ?? headerCells.find((h) => fold(h.str) === fold(c.header) || fold(h.str).startsWith(fold(c.header)))
               ?? headerCells.find((h) => fold(h.str).length >= 4 && fold(c.header).startsWith(fold(h.str)))
             )?.x,
         )
@@ -6122,19 +6259,20 @@ async function compileClass(doc, entry, kindRow) {
     for (const w of discovered ? [] : declared) {
       // `occurrence` picks the nth exact header match in x order — the
       // two-tradition class prints "1".."6" twice (arcane and divine spell groups).
-      const exact = headerCells.filter((c) => fold(c.str) === fold(w.header)).sort((a, b) => a.x - b.x);
+      // One that is not found is a miss: any looser match is another column's header.
+      const near = w.occurrence ? [] : headerCells;
       const cell
-        = (w.occurrence ? exact[w.occurrence - 1] : exact[0])
-          ?? headerCells.find((c) => fold(c.str).startsWith(fold(w.header)))
+        = exactHeader(w)
+          ?? near.find((c) => fold(c.str).startsWith(fold(w.header)))
         // A wrapped header prints only its first line on the header row
         // ("Damage" for "Damage Bonus") — match the authored name's prefix.
         // The length gate admits "Hit" (for "Hit Dice") but still refuses
         // one- and two-glyph fragments that would prefix half the register.
-          ?? headerCells.find((c) => fold(c.str).length >= 3 && fold(w.header).startsWith(fold(c.str)))
+          ?? near.find((c) => fold(c.str).length >= 3 && fold(w.header).startsWith(fold(c.str)))
         // Tight settings can still glue a header to its neighbour into one
         // rebuilt cell, which no prefix rule reaches — as a last resort take
         // a cell that CONTAINS the authored name whole.
-          ?? headerCells.find((c) => fold(w.header).length >= 4 && fold(c.str).includes(fold(w.header)));
+          ?? near.find((c) => fold(w.header).length >= 4 && fold(c.str).includes(fold(w.header)));
       if (!cell) {
         warn(`${entry.id}: table "${t.title}" missing header "${w.header}"`);
         unmatched = true;
@@ -6208,7 +6346,7 @@ async function compileClass(doc, entry, kindRow) {
       box: { x0: tableX0 - 6, x1: tableX1 + 10, y0, y1 },
       label: labelSpan,
       cols: gridCols,
-      gapMin: 2,
+      gapMin: tname === "progression" ? TITLE_WORD_GAP : 2,
       ...(rowBands ? { rowBands } : {}),
       // A table whose rows hold a raised run (a superscript ordinal, set a little over 3pt above its baseline)
       // states the tolerance its rows bucket by (`rowTol`), so the run reads in its own row.
@@ -6872,7 +7010,7 @@ function proveTemplateProfs(classes, entryById) {
 const TEMPLATE_GEAR_CELLS = new Map();
 
 /** The ids a book's own grids mint at import (`def.weapon.`, `def.armor.`, `def.priced.`): no cookbook entry holds them. */
-const GRID_GEAR_REF = /^def\.(weapon|armor|priced)\./;
+const GRID_GEAR_REF = /^def\.(?:weapon|armor|priced)\./;
 
 /**
  * Proves that each compiled class's gear refs name the library: a ref is a
@@ -7430,6 +7568,34 @@ async function listedSpell(doc, entry) {
   const stats = await boxSegs(doc, assists.statBoxes ?? []);
   const { paras } = axParas(await boxSegs(doc, assists.bodyBoxes ?? []), page);
   return { name, stat: { op: "value", page, pattern: "raw", parts: stats.map(({ page: on, box, pd }) => withFixes({ page: on, box }, pd)) }, description: { op: "text", page, paras } };
+}
+
+/**
+ * The colour of each damage mark in a paragraph (`inks`, in print order), for an
+ * entry whose effects ask whether its damage is extraordinary. The page tells
+ * its text column by column.
+ * @param {unknown} doc
+ * @param {unknown} entry the register row
+ * @param {{page: number, paras: {page?: number, inks?: (string|null)[]}[]}|undefined} description
+ * @param {{tables?: Record<string, Record<string, unknown>>}|null} registers
+ */
+async function stateInks(doc, entry, description, registers) {
+  const { id, effects } = /** @type {{id: string, effects?: {from?: unknown}[]}} */ (entry);
+  const asks = (effects ?? []).some(({ from }) => [from].flat().some((l) => /** @type {{into?: string}|undefined} */ (l)?.into === "extraordinary"));
+  if (!asks || !description) return;
+  const marks = new Set(Object.keys(registers?.tables?.["damageGlyph"] ?? {}));
+  const marked = (/** @type {{str: string}} */ it) => marksOf(it.str, marks).length > 0;
+  for (const para of description.paras) {
+    const page = para.page ?? description.page;
+    const pd = await pageItems(doc, page);
+    const own = /** @type {AxRun[]} */ (runsIn(pd, para)).filter(marked);
+    if (!own.length) continue;
+    const cols = defColumns(pd);
+    const told = /** @type {AxRun[]} */ (pd.items).filter(marked).sort((a, b) => colOf(a.x, cols) - colOf(b.x, cols) || a.y - b.y || a.x - b.x);
+    const inkOf = inksOf(told, await glyphColorRuns(doc, page, [...marks]), marks);
+    if (inkOf) para.inks = own.flatMap((it) => marksOf(it.str, marks).map(() => inkOf.get(it) ?? null));
+    else warn(`${id}: the damage marks of p.${page} do not pair with their colours, so whether its damage is extraordinary stays unread`);
+  }
 }
 
 /**
@@ -8334,6 +8500,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
   metaCandidates(entry.id, entry, bodyText);
 
   const statedFigures = await provedStatedFigures(doc, entry, fields, registers);
+  await stateInks(doc, entry, fields.description, registers);
 
   return {
     id: entry.id,
@@ -8750,7 +8917,7 @@ async function main() {
         }
         continue;
       }
-      if (entry.kind === "kind.scene" || entry.kind === SCENE_ZONE_KIND || entry.kind === SCENE_LINK_KIND || entry.kind === TERRAIN_KEY_KIND || entry.kind === ROUTE_KEY_KIND) {
+      if (entry.kind === "kind.scene" || entry.kind === SCENE_ZONE_KIND || entry.kind === SCENE_LINK_KIND || entry.kind === TERRAIN_KEY_KIND || entry.kind === ROUTE_KEY_KIND || entry.kind === TRADE_ROUTE_KIND) {
         // Compiled last, over what the rest of the book compiled to.
         pendingScenes.push(entry);
         continue;
@@ -8794,6 +8961,7 @@ async function main() {
         const unstated = [...(lineOwed(entry.id, entry) ? ["the entry states no line"] : []), ...(occupantRefProblems(entry.id, entry, ship.fields) ?? []), ...(itemShapeProblems(entry.id, entry) ?? [])];
         if (unstated.length) throw new Error(unstated.join("; "));
         await proveStated(doc, entry, ship);
+        if (entry.about) addAbout(entry, ship, out.entries);
         if (entry.occupantRefs) ship.occupantRefs = entry.occupantRefs;
         if (entry.occupantNames) ship.occupantNames = entry.occupantNames;
         if (_skips) {
@@ -8819,6 +8987,7 @@ async function main() {
       Object.assign(out.entries, await compileRoom(doc, entry, out.entries));
     }
     proveCounted(out.entries);
+    proveLikeTraps(out.entries);
     await provePools(doc, out.entries);
     // FAMILIES, from the book's own comma naming ("Cat, Lion"; "Golem, Amber"):
     // monster entries sharing a comma base are one creature statted several
@@ -8972,9 +9141,14 @@ async function main() {
       }
       if (entry.kind === ROUTE_KEY_KIND) {
         // Proved as a terrain key is, and filed apart from `scenes` and `terrainKeys`.
-        const key = await compileRouteKey(doc, entry, registers.tables.routeWord);
+        const key = await compileRouteKey(doc, entry, registers.tables);
         (out.routeKeys ??= {})[entry.id] = key;
         console.error(`OK   ${entry.id}: route key`);
+        continue;
+      }
+      if (entry.kind === TRADE_ROUTE_KIND) {
+        Object.assign(out, { tradeRoutes: { ...out.tradeRoutes, [entry.id]: await compileTradeRoute(doc, entry, registers.tables.tradeWord) } });
+        console.error(`OK   ${entry.id}: trade route`);
         continue;
       }
       try {

@@ -138,13 +138,14 @@ export async function askCast(ctx, { visibility = "public", open }) {
  * @template {{header: {hasModes: boolean}, spell: {show: boolean}, summon?: {show: boolean}, invocation: {show: boolean}, saves: {show: boolean}, bucket: object}} View
  * @param {View} view
  * @param {string[]} asked
- * @returns {View & {asked: boolean}}
+ * @returns {View & {asked: boolean, otherForm: boolean}} `otherForm`: the cut hides the choice of a reversed form
  */
 export function askedView(view, asked) {
   const has = new Set(asked);
   return {
     ...view,
     asked: true,
+    otherForm: view.header.hasModes,
     header: { ...view.header, hasModes: false },
     spell: { ...view.spell, show: view.spell.show && has.has(NEED.spell) },
     summon: { ...view.summon, show: view.summon?.show === true && has.has(NEED.summon) },

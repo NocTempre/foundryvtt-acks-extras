@@ -17,7 +17,7 @@ import { abilityMod, classLevel } from "../lib/actor-read.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import * as services from "../lib/services.mjs";
 import { bracketRow, optTable } from "../lib/tables.mjs";
-import { docOf, makeLoc } from "../lib/util.mjs";
+import { makeLoc, wholeDoc } from "../lib/util.mjs";
 import { dateLabel } from "../lib/world-time.mjs";
 import { troopRow } from "../henchmen/rules/troops.mjs";
 
@@ -406,7 +406,7 @@ async function caravan(ctx) {
 /* ------------------------- vassals ------------------------- */
 
 /** @type {(ctx: PeaceCtx) => Actor.Stored[]} the rulers of the realm's vassal domains */
-const vassalRulers = ({ domain }) => vassalsUnder(domain).flatMap(({ system: { rulerUuid } }) => /** @type {Actor.Stored | null} */ (docOf(rulerUuid)) ?? []);
+const vassalRulers = ({ domain }) => vassalsUnder(domain).flatMap(({ system: { rulerUuid } }) => /** @type {Actor.Stored | null} */ (wholeDoc(rulerUuid)) ?? []);
 
 /** @type {(ctx: PeaceCtx) => Outcome} */
 const noVassals = (ctx) => ({ passes: true, lines: [loc("peace.fewVassals")], buttons: [again(ctx)] });

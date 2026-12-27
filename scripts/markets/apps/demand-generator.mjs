@@ -99,7 +99,7 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
   static DEFAULT_OPTIONS = {
     id: "acks-extras-markets-demand-generator-{id}",
     tag: "form",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-generator", "acks-extras-win--board", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-generator", "acks-extras-win--board", "acks-extras-win--tall", "acks-extras-least--page"],
     window: { resizable: true, icon: "fas fa-dice" },
     form: { handler: DemandGenerator.#onForm, submitOnChange: true, closeOnSubmit: false },
     actions: {

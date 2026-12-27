@@ -2,7 +2,8 @@
 import { MODULE_ID } from "./constants.mjs";
 import { getPartyToken } from "./formation-model.mjs";
 import { truePartyPoint } from "./zones.mjs";
-import { regionArea, regionsUnder } from "../lib/regions.mjs";
+import { behaviorsUnder, regionArea } from "../lib/regions.mjs";
+import { LAIR_SAYS } from "../lib/lair-ground.mjs";
 import { itemCite } from "../lib/library.mjs";
 import { sceneLayer } from "./scene-layer.mjs";
 import { DELVE_ZONE_DEFAULTS, GROUND_ZONE_DEFAULTS, TRAVEL_ZONE_DEFAULTS, ZONE_LAYER_KEYS, atHour, composeZones, entryCadence, outwardFrom, sourceLayers, zoneAnswers } from "./zone-layers.mjs";
@@ -48,6 +49,13 @@ function journeyCadenceChoices() {
   return Object.fromEntries(JOURNEY_CADENCES.map((c) => [c, say(`ACKS-FORMATION.ENCOUNTER_ZONE.CADENCE.${c}`)]));
 }
 
+/** What a zone may state of lairs, as a select; labelled as `journeyCadenceChoices` is. */
+function lairChoices() {
+  /** @type {{i18n?: {localize: (key: string) => string}}} */
+  const { i18n } = typeof game === "undefined" ? {} : game;
+  return Object.fromEntries(LAIR_SAYS.map((key) => [key, i18n ? i18n.localize(`ACKS-FORMATION.ENCOUNTER_ZONE.LAIR.${key}`) : key]));
+}
+
 /** The behavior's data model: the table or the place a hit names, the throw's figures, and the journey's. */
 export class EncounterZoneBehavior extends foundry.data.regionBehaviors.RegionBehaviorType {
   static LOCALIZATION_PREFIXES = ["ACKS-FORMATION.ENCOUNTER_ZONE"];
@@ -70,6 +78,8 @@ export class EncounterZoneBehavior extends foundry.data.regionBehaviors.RegionBe
       encounterTarget: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
       // The target after dark; 0 keeps the one above.
       encounterTargetNight: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
+      // Whether whoever is met or lives inside is in their lair (`lib/lair-ground.mjs`); blank says nothing.
+      lair: new fields.StringField({ required: true, blank: true, initial: "", choices: lairChoices }),
       // Which floor this is. Compared against the monster level of the table
       // that named the monster (JJ p. 36); 0 means "do not scale".
       dungeonLevel: new fields.NumberField({ required: true, initial: 0, min: 0, max: 20, integer: true }),
@@ -122,7 +132,7 @@ const asLayers = (/** @type {{region: RegionDocument, behavior: {system?: Record
  *   zone, gets every field at its default.
  */
 export function delveZones(formation, { night = false, token = /** @type {TokenDocument|null} */ (/** @type {unknown} */ (getPartyToken(formation))) } = {}) {
-  const layers = asLayers(token ? regionsUnder(token, ENCOUNTER_ZONE_TYPE) : [], { night, scene: token?.parent });
+  const layers = asLayers(token ? behaviorsUnder(token, ENCOUNTER_ZONE_TYPE) : [], { night, scene: token?.parent });
   const composed = composeZones(layers, DELVE_ZONE_DEFAULTS);
   const rhythm = { sources: { encounterEvery: composed.sources.encounterEvery, encounterTarget: composed.sources.encounterTarget } };
   const regions = sourceLayers(rhythm)
@@ -130,6 +140,9 @@ export function delveZones(formation, { night = false, token = /** @type {TokenD
     .map((layer) => layer.region);
   return { ...composed, layers, regions, name: regions.map((region) => region.name).join(", "), cadence: entryCadence(layers) };
 }
+
+/** Every encounter zone in force on one region, which may carry several; none for no region. */
+const zonesOf = (/** @type {RegionDocument | undefined} */ region) => Array.from(region?.behaviors ?? []).filter((b) => b.type === ENCOUNTER_ZONE_TYPE && !b.disabled).map((behavior) => ({ region, behavior }));
 
 /**
  * The throw a party's crossing into one zone owes: the zones named by `ids`
@@ -150,11 +163,10 @@ export function entryZones(scene, ids, enteredId, { night = false } = {}) {
   const hits = [...new Set([enteredId, ...ids])]
     .map((id) => scene?.regions?.get?.(id))
     .filter((region) => region && !region.hidden)
-    .map((region) => ({ region, behavior: region.behaviors?.find?.((b) => b.type === ENCOUNTER_ZONE_TYPE && !b.disabled) }))
-    .filter((hit) => hit.behavior);
+    .flatMap(zonesOf);
   const layers = asLayers(hits, { night, scene });
-  const entry = layers.find((layer) => layer.region.id === enteredId);
-  if (entry?.fields.journeyCadence !== "entry") return null;
+  const entry = layers.find((layer) => layer.region.id === enteredId && layer.fields.journeyCadence === "entry");
+  if (!entry) return null;
   const outward = outwardFrom(layers, entry);
   if (zoneAnswers(outward)?.noRoll) return null;
   return { ...composeZones(outward, DELVE_ZONE_DEFAULTS), layers: outward, regions: [entry.region], name: entry.region.name ?? "", cadence: { entry, only: false } };
@@ -176,7 +188,7 @@ export function entryZones(scene, ids, enteredId, { night = false } = {}) {
  */
 export function journeyZones(formation, { night = false } = {}) {
   const at = truePartyPoint(formation);
-  const layers = asLayers(at ? regionsUnder(at.token, ENCOUNTER_ZONE_TYPE) : [], { night, scene: at?.token.parent });
+  const layers = asLayers(at ? behaviorsUnder(at.token, ENCOUNTER_ZONE_TYPE) : [], { night, scene: at?.token.parent });
   const composed = composeZones(layers);
   return { ...composed, layers, regions: sourceLayers(composed).map((layer) => layer.region) };
 }
@@ -204,9 +216,8 @@ export function journeyTravel(formation, { zoneIds = null } = {}) {
   const hits = Array.isArray(zoneIds)
     ? zoneIds
         .map((id) => at.token.parent?.regions?.get?.(id))
-        .map((region) => ({ region, behavior: region?.behaviors?.find?.((b) => b.type === ENCOUNTER_ZONE_TYPE && !b.disabled) }))
-        .filter((hit) => hit.behavior)
-    : regionsUnder(at.token, ENCOUNTER_ZONE_TYPE);
+        .flatMap(zonesOf)
+    : behaviorsUnder(at.token, ENCOUNTER_ZONE_TYPE);
   const composed = composeZones(asLayers(hits), TRAVEL_ZONE_DEFAULTS);
   const layer = composed.sources.travelFactor;
   if (!layer) return null;
@@ -224,7 +235,7 @@ export function journeyTravel(formation, { zoneIds = null } = {}) {
 export function journeyGround(formation) {
   const at = truePartyPoint(formation);
   /** @type {unknown} */
-  const composed = composeZones(asLayers(at ? regionsUnder(at.token, ENCOUNTER_ZONE_TYPE) : []), GROUND_ZONE_DEFAULTS);
+  const composed = composeZones(asLayers(at ? behaviorsUnder(at.token, ENCOUNTER_ZONE_TYPE) : []), GROUND_ZONE_DEFAULTS);
   const { fields: { sightFactor }, sources } = /** @type {{fields: {sightFactor: number}, sources: Record<string, {region: {name: string}} | null>}} */ (composed);
   return { sight: sightFactor > 0 ? sightFactor : 1, sightName: sources["sightFactor"]?.region.name ?? "", haven: sources["restSafe"]?.region.name ?? "" };
 }

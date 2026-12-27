@@ -90,12 +90,12 @@ installImportManager({
   },
 });
 
-/* --- a GM sees five tabs and the panel -------------------------------------------------- */
+/* --- a GM sees six tabs and the panel -------------------------------------------------- */
 {
   const app = new ImportManagerApp();
   await app.render();
   const ctx = app.context;
-  ok("a GM has the five tabs, Books first", Object.keys(ctx.tabs).join() === "books,import,rebuild,adventures,tools", Object.keys(ctx.tabs).join());
+  ok("a GM has the six tabs, Books first", Object.keys(ctx.tabs).join() === "books,files,import,rebuild,adventures,tools", Object.keys(ctx.tabs).join());
   ok("and the importer's panel markup is handed to the template", ctx.booksHtml === "<div data-books-panel>built 1</div>", ctx.booksHtml);
   ok("the panel is built with no walkthrough forced and no notice", JSON.stringify(built[0]) === JSON.stringify({ firstRun: false, notice: "" }), JSON.stringify(built[0]));
   ok("a GM's rebuild options and adventure shelf are read", reads.rebuild === 1 && reads.adventures === 1);
@@ -188,7 +188,7 @@ installImportManager({
   const app = new ImportManagerApp();
   await app.render();
   const ctx = app.context;
-  ok("a player has the Books and Tools tabs and no other", Object.keys(ctx.tabs).join() === "books,tools", Object.keys(ctx.tabs).join());
+  ok("a player has the Books, Files and Tools tabs and no other", Object.keys(ctx.tabs).join() === "books,files,tools", Object.keys(ctx.tabs).join());
   ok("the template is told so", ctx.isGM === false);
   ok("the world-writing lists are not read for it", reads.rebuild === 0 && reads.adventures === 0 && ctx.steps.length === 0 && ctx.rebuild.length === 0 && ctx.adventures.length === 0);
   ok("the panel is still built and wired for it", ctx.booksHtml.includes("data-books-panel"));

@@ -35,3 +35,25 @@ export function monthlyCount(row, marketClass, divisor = 1) {
   const percent = ((cell.n ?? 0) * 100 + (cell.chance ?? 0)) / Math.max(1, divisor ?? 1);
   return { whole: Math.floor(percent / 100), chance: percent % 100 };
 }
+
+/** @typedef {{type: string, stood: number, sold: number}} StockCount what stood for sale of a type after a roll, and what of its month had sold before it */
+
+/**
+ * Counts by type, added up.
+ * @param {[string, number][][]} lists
+ * @returns {Map<string, number>}
+ */
+export function tally(...lists) {
+  /** @type {Map<string, number>} */
+  const sums = new Map();
+  for (const [type, count] of lists.flat()) sums.set(type, (sums.get(type) ?? 0) + count);
+  return sums;
+}
+
+/**
+ * What a month has sold of each type: what it had before its last roll, and what is gone since.
+ * @param {StockCount[]} counts
+ * @param {Map<string, number>} standing
+ * @returns {Map<string, number>}
+ */
+export const soldOf = (counts, standing) => new Map(counts.map(({ type, stood, sold }) => [type, sold + Math.max(0, stood - (standing.get(type) ?? 0))]));

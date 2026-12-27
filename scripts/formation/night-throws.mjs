@@ -50,7 +50,7 @@ function nightRows(formation) {
     if (save) rows.push({ ...save, source: [loc("toll.title"), save.source].filter(Boolean).join(": ") });
     if (headOf(t.camp.heads[actorId]).armour) {
       rows.push({
-        key: keyOf(SLEEP, actorId), name: actor.name, source: loc("camp.heads.col.armour"), modifier: 0,
+        key: keyOf(SLEEP, actorId), name: actor.name, source: loc("camp.heads.whole.armour"), modifier: 0,
         target: isJudge(game.user) ? leastOver(borneWeight6(actor) / STONE) : null, holder: actor, id: SLEEP,
       });
     }

@@ -31,6 +31,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string, name: string) => Promise<string>} heldItem
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
  * @property {() => string} tagOf
+ * @property {() => string} moduleVersion
  * @property {(why: string) => never} blocked
  * @property {(win: Locator) => Promise<void>} drawnOut
  * @property {(page: Page, text: string) => Promise<Locator>} card
@@ -42,14 +43,15 @@ import * as fixtures from "../fixtures.mjs";
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, label, coreLabel, indexRows, wholeOf, openSheet, opens, tab, shut, shownPage, editing, chooseClass, heldItem, stored, tagOf, blocked, drawnOut, card, cardsHolding, sidebarTab, viewScene, rig, walkGuide } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, label, coreLabel, indexRows, wholeOf, openSheet, opens, tab, shut, shownPage, editing, chooseClass, heldItem, stored, tagOf, moduleVersion, blocked, drawnOut, card, cardsHolding, sidebarTab, viewScene, rig, walkGuide } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
 const { PART } = fixtures.casts;
+const { printed, provision } = fixtures.play;
 
 /** @typedef {{type: string, target?: string, value?: {flat?: number | null}}} Row an effect row */
-/** @typedef {{name: string, _id?: string, flags: {"acks-extras": {languageGrant?: number, extras: {effects: Row[]}}}}} Power an imported ability's data */
+/** @typedef {{name: string, _id?: string, flags: {"acks-extras": {languageGrant?: number, cookbook?: {run?: string}, extras: {effects: Row[], provides?: string[]}}}}} Power an imported ability's data */
 /** @typedef {{system: {hp: {value: number}}, items: {type: string, flags?: {"acks-extras"?: {languageSlots?: {capacity: number}}}}[]}} Held */
 
 /** @type {(text: string) => Power} */
@@ -76,12 +78,25 @@ async function imported(judge, id) {
   return data;
 }
 
-/** The figure the imported data's modifier row on `target` holds; the test is blocked where the import read none. */
+/** What the import of `data` left out: a fault where the module that stands now wrote it, and the test is blocked where an older one did. */
+/** @type {(data: Power, what: string) => never} */
+function leftOut(data, what) {
+  if (data.flags["acks-extras"].cookbook?.run === moduleVersion()) throw new Error(`the import of this version left out ${what} of ${data.name}`);
+  return blocked(`needs import: ${what} of ${data.name}`);
+}
+
+/** The figure the imported data's modifier row on `target` holds. */
 /** @type {(data: Power, target: string) => number} */
 function figureOf(data, target) {
   const flat = data.flags["acks-extras"].extras.effects.find((row) => row.type === "modifier" && row.target === target)?.value?.flat;
-  if (typeof flat !== "number") return blocked(`needs import: the figure of ${data.name} on ${target}`);
+  if (typeof flat !== "number") return leftOut(data, `the figure on ${target}`);
   return flat;
+}
+
+/** The imported data says it gives this capability. */
+/** @type {(data: Power, capability: string) => void} */
+function gives(data, capability) {
+  if (!data.flags["acks-extras"].extras.provides?.includes(capability)) leftOut(data, capability);
 }
 
 /** @type {(ledger: Ledger, name: string, system?: object) => Promise<Doc>} */
@@ -109,8 +124,8 @@ async function rollTexts(/** @type {Locator} */ sheet, /** @type {string[]} */ i
 
 /** The note beside a Stats figure: what is in force, by the field's name. */
 async function inForce(/** @type {Locator} */ sheet, /** @type {string} */ field) {
-  await tab(sheet, "stats");
   await editing(sheet);
+  await tab(sheet, "targets");
   await drawnOut(sheet);
   const note = shownPage(sheet).locator(PART.fact).filter({ has: sheet.page().locator(`[name="${field}"]`) }).locator(PART.factNote);
   return Number((await note.innerText()).replaceAll(/[^\d+-]/gu, ""));
@@ -245,6 +260,7 @@ test("holders of Divine Health and Fungal Humors open unticked on the disease bo
   const safe = [];
   for (const id of ["def.power.divineHealth", "def.power.fungalHumors"]) {
     const data = await imported(judge, id);
+    gives(data, "kw:divinehealth");
     const hero = await character(ledger, `Hale ${tag} ${data.name}`);
     await give(ledger, hero, data);
     safe.push(hero);
@@ -254,6 +270,7 @@ test("holders of Divine Health and Fungal Humors open unticked on the disease bo
   const board = await opens(sheet.locator('[data-action="exposeDisease"]'), "right");
   await expect(board.locator(`input[name="who-${plain.id}"]`)).toBeChecked();
   for (const hero of safe) await expect(board.locator(`input[name="who-${hero.id}"]`), hero.name).not.toBeChecked();
+  await shut(board);
 });
 
 test("Accuracy changes the missile attack throw and no other @corpus", { annotation: { type: "replaces", description: "hand check: Accuracy changes missile attack throws only" } }, async ({ judge, ledger }) => {
@@ -290,11 +307,12 @@ test("Multilingual and Bestial Tongues raise the count of languages to choose @c
   const tag = tagOf();
   const cls = await ledger.create("Item", { name: `Tongue class ${tag}`, type: "acks-extras.class", system: { key: `tongue${tag}`, levels: [{ level: 1, hd: "1d4" }] } });
   /** The open slots a character is left with once the class is chosen. */
-  const slots = async (/** @type {string} */ name, /** @type {Power | null} */ power) => {
+  const slots = async (/** @type {string} */ name, /** @type {Power | null} */ power, late = false) => {
     const hero = await character(ledger, `${name} ${tag}`);
-    if (power) await give(ledger, hero, power);
+    if (power && !late) await give(ledger, hero, power);
     const sheet = await openSheet(judge, hero.uuid);
     await chooseClass(sheet, cls.uuid);
+    if (power && late) await give(ledger, hero, power);
     if (power) await heldItem(judge, hero.uuid, label("ACKS-CLASSES.languages.openName"));
     await drawnOut(sheet);
     const actor = parseHeld(await wholeOf(judge, hero.uuid));
@@ -307,12 +325,14 @@ test("Multilingual and Bestial Tongues raise the count of languages to choose @c
     const grant = data.flags["acks-extras"].languageGrant;
     if (!grant) blocked(`needs import: the language count of ${data.name}`);
     expect(await slots(data.name, data), data.name).toBe(bare + (grant ?? 0));
+    expect(await slots(`${data.name} later`, data, true), `${data.name} given after the class`).toBe(bare + (grant ?? 0));
   }
 });
 
 test("an orc's Subterranean power lets its token see in the dark @corpus", { annotation: { type: "replaces", description: "hand check: an AXC orc sees in the dark on its token" } }, async ({ judge, ledger }) => {
   const tag = tagOf();
   const data = await imported(judge, "def.power.axcOrcSubterranean");
+  gives(data, "kw:lightlessvision");
   const orc = await character(ledger, `Tunneller ${tag}`);
   const scene = await ledger.create("Scene", { name: `Burrow ${tag}`, width: 2000, height: 2000 });
   await viewScene(judge, scene.id);
@@ -324,6 +344,7 @@ test("an orc's Subterranean power lets its token see in the dark @corpus", { ann
 test("Consolation heals more for those of the consoler's alignment or none, and the day's card says who consoled them @corpus", { annotation: { type: "replaces", description: "hand check: Consolation: a camp day with a priestess" } }, async ({ judge, ledger }) => {
   const tag = tagOf();
   const power = await imported(judge, "def.power.consolation");
+  if (!(await printed(judge, "survival", "healing"))?.["restDay"]) blocked("needs import: the natural healing of a day's rest");
   /** @type {(name: string, alignment: string) => Promise<Doc>} */
   const hurt = (name, alignment) => character(ledger, `${name} ${tag}`, { details: { level: 1, alignment }, hp: { value: 1, max: 40 } });
   const priest = await hurt("Priestess", "Lawful");
@@ -331,6 +352,11 @@ test("Consolation heals more for those of the consoler's alignment or none, and 
   const same = await hurt("Fellow", "Lawful");
   const unset = await hurt("Stranger", "");
   const other = await hurt("Rival", "Chaotic");
+  // A day without water ends in dehydration, which bars natural healing (RR p. 276).
+  for (const { uuid } of [priest, same, unset, other]) {
+    await ledger.create("Item", provision(`Bread ${tag}`, "food", 3), { parent: uuid });
+    await ledger.create("Item", provision(`Skin ${tag}`, "water", 3), { parent: uuid });
+  }
   const { party, sheet } = await partyOf(judge, ledger, [priest, same, unset, other]);
   await shut(sheet);
   const scene = await ledger.create("Scene", { name: `Camp ${tag}`, width: 3000, height: 3000, grid: { type: 2, size: 100, distance: 6, units: "mi" }, tokenVision: false });
@@ -341,14 +367,16 @@ test("Consolation heals more for those of the consoler's alignment or none, and 
   await rig(judge, 0.5);
   await tab(road, "day");
   await road.locator('[data-action="dayKind"][data-kind="camp"]').click();
-  await tab(road, "camp");
-  await road.locator('[data-action="travelEndDay"]').click();
+  await tab(road, "mode");
+  await shownPage(road).locator('[data-action="travelEndDay"]').click();
 
   /** @type {(doc: Doc) => Promise<number>} */
   const gained = async (doc) => parseHeld(await wholeOf(judge, doc.uuid)).system.hp.value - 1;
   const rest = await card(judge, same.name);
+  // The card goes out once everyone is healed; the press answers before it.
+  await expect(rest).toContainText(label("ACKS-FORMATION.rest.title"));
   const plain = await gained(other);
-  if (plain <= 0) blocked("needs import: the natural healing of a day's rest");
+  expect(plain, `a day's rest: ${await rest.innerText()}`).toBeGreaterThan(0);
   expect(await gained(priest), "the consoler").toBe(plain);
   expect(await gained(same), "the same alignment").toBeGreaterThan(plain);
   expect(await gained(unset), "no alignment").toBeGreaterThan(plain);
@@ -359,6 +387,7 @@ test("Consolation heals more for those of the consoler's alignment or none, and 
 test("Magical Music's throw falls with each level, and its board offers the Performance bonus @corpus", { annotation: { type: "replaces", description: "hand check: Magical Music: its throw falls by level and the board offers the Performance bonus" } }, async ({ judge, ledger }) => {
   const tag = tagOf();
   const data = await imported(judge, "def.prof.magicalMusic");
+  figureOf(data, "proficiencyThrow");
   /** @type {number[]} */
   const targets = [];
   for (const level of [1, 2, 3]) {
@@ -372,7 +401,9 @@ test("Magical Music's throw falls with each level, and its board offers the Perf
     if (level === 3) {
       const board = await opens(rollRow(sheet, `abl:${held.id}:`), "right");
       await expect(board.getByRole("checkbox", { name: new RegExp(data.name, "u") })).toBeVisible();
-    } else await shut(sheet);
+      await shut(board);
+    }
+    await shut(sheet);
   }
   const [first = 0, second = 0, third = 0] = targets;
   expect(first - second, "it falls").toBeGreaterThan(0);

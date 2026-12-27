@@ -2,9 +2,10 @@
 /**
  * The Revised Rulebook's table extraction map for a vessel's day at sea: the
  * wind's rolls, the points of sail, the gale and the sea's weather (RR pp.
- * 318-322). Anchors only: every figure is read from the Judge's own copy at
- * import, and `transforms/sea-voyage.mjs` assembles them. The document's
- * other extractions are in the shared `table-extractions.mjs`.
+ * 318-322), and how deep a river must be (RR p. 331). Anchors only: every
+ * figure is read from the Judge's own copy at import, and
+ * `transforms/sea-voyage.mjs` and `transforms/river-depth.mjs` assemble them.
+ * The document's other extractions are in the shared `table-extractions.mjs`.
  */
 
 /** The compass rows of the wind direction table, in the order the page prints them. */
@@ -16,7 +17,7 @@ const COMPASS_ROWS = [
 /** The voyages document's extractions. */
 export const voyagesExtractions = {
   voyages: {
-    pages: "RR 315, 318-322",
+    pages: "RR 315, 318-322, 331",
     tables: {
       // The part of her sailors a vessel keeps her day's sailing speed with (RR
       // p. 322). `vehicles/vehicle-speed.mjs` reads it as the page gives it.
@@ -40,6 +41,14 @@ export const voyagesExtractions = {
           { key: "usual", labelRe: "^\\d+.*locale$", labelPattern: "spreadBand" },
         ],
         cellColumns: [],
+      },
+      // How much deeper than a vessel's draft a river must be to be safe (RR p. 331), for `transforms/river-depth.mjs`.
+      riverProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 331,
+        locate: "deeper than the vessel",
+        values: [{ key: "safeFeet", findRe: "depth\\s*is\\s*at\\s*least", take: "int", span: 10 }],
       },
       seaDayProse: {
         shape: "proseValues",

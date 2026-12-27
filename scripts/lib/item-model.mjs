@@ -906,12 +906,26 @@ export function sheathedSlotOf(item) {
  * @returns {Promise<boolean>} whether anything was written
  */
 export async function setWorn(item, slot = null) {
-  if (!item) return false;
+  const update = wornChange(item, slot);
+  if (!update) return false;
+  await item.update(update);
+  return true;
+}
+
+/**
+ * The change `setWorn` writes, for a caller that writes several items at once.
+ * @param {Item.Stored | null | undefined} item
+ * @param {string | null} slot
+ * @returns {Record<string, unknown> | null} null where the slot is refused or nothing changes
+ */
+export function wornChange(item, slot) {
+  if (!item) return null;
   // Core-equippable types are never refused for an undeclared slot: they have
   // no slot to be wrong about, and every imported one arrives undeclared.
-  if (slot !== null && slotsOf(item).length && !slotsOf(item).includes(slot)) return false;
-  if (slot !== null && !slotsOf(item).length && !isEquippable(item)) return false;
+  if (slot !== null && slotsOf(item).length && !slotsOf(item).includes(slot)) return null;
+  if (slot !== null && !slotsOf(item).length && !isEquippable(item)) return null;
 
+  /** @type {Record<string, unknown>} */
   const update = {};
   if (isEquippable(item) && Boolean(item.system.equipped) !== (slot !== null)) update["system.equipped"] = slot !== null;
   // A core-equippable item with no declared slots has no place to record, but
@@ -920,9 +934,7 @@ export async function setWorn(item, slot = null) {
   if ((slotsOf(item).length || (slot === null && isEquippable(item))) && current !== (slot ?? "")) {
     update[`flags.${MODULE_ID}.${FLAG_GEAR}.wornAt`] = slot ?? "";
   }
-  if (!Object.keys(update).length) return false;
-  await item.update(update);
-  return true;
+  return Object.keys(update).length ? update : null;
 }
 
 /* -------------------------------------------- */

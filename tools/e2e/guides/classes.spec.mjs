@@ -155,7 +155,7 @@ test("Answer a pick a package left", { annotation: { type: "replaces", descripti
   const spellList = [];
   for (const name of ["Ember", "Eel light"]) {
     const { uuid } = await ledger.create("Item", { name, type: "spell", system: { lvl: 1, class: "Arcane" } });
-    spellList.push(uuid);
+    spellList.push(`uuid:${uuid}`);
   }
   const cls = await warden(ledger, { spellList });
   // The template offers a spell beside the one it names.

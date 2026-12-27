@@ -1,8 +1,8 @@
 // @ts-check
 /* global foundry, game */
 /**
- * A magic item's powers on its item sheet: one group at the end of the Details
- * tab with a line for each power, its Use, and for a seat that may write the
+ * A magic item's powers on its item sheet: one group at the end of the Powers
+ * page with a line for each power, its Use, and for a seat that may write the
  * item the fields of the power's record (`item-power.mjs`). The spell is a drop
  * of any spell; what a power does of its own is edited on a spell's own sheet,
  * a copy of what the power casts now that Edit makes and points the power at.

@@ -6961,6 +6961,7 @@
             {
               "type": "modifier",
               "target": "proficiencyThrow",
+              "forWhat": "Magical Music",
               "mode": "add",
               "condition": "situational (RR p.114)",
               "conditionFrom": {
@@ -7421,6 +7422,9 @@
       "id": "def.prof.masteryOfEnchantmentsIllusions",
       "kind": "kind.proficiency",
       "name": "Mastery of Enchantments & Illusions",
+      "aliases": [
+        "Mastery of Enchant. & Illusion"
+      ],
       "book": "rr",
       "cite": "RR p.115",
       "pages": [

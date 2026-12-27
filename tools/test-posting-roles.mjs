@@ -15,23 +15,16 @@
  */
 import assert from "node:assert";
 import { Semaphore } from "./semaphore-mock.mjs";
-import { statedTables } from "./foundry-mock.mjs";
+import { flatDice, stage, statedTables } from "./foundry-mock.mjs";
 
 class Field {
   constructor(options = {}) {
     this.options = options;
   }
 }
-const fieldsProxy = new Proxy({}, { get: () => Field });
-globalThis.foundry = { abstract: { TypeDataModel: class {} }, data: { fields: fieldsProxy }, utils: { Semaphore } };
+stage({ foundry: { data: { fields: new Proxy({}, { get: () => Field }) } } });
 const USERS = { player: { id: "p1", isGM: false } };
-globalThis.game = {
-  i18n: { localize: (k) => k, format: (k) => k },
-  time: { worldTime: 0 },
-  settings: { get: () => null },
-  users: { get: (id) => Object.values(USERS).find((u) => u.id === id) },
-};
-globalThis.Hooks = { once() {}, on() {}, callAll() {} };
+stage({ game: { settings: { get: () => null }, users: { get: (id) => Object.values(USERS).find((u) => u.id === id) } } });
 
 // The arrival shares are the one table a generic post reads before the sender checks.
 const TABLES = { "availability.arrivalProse": { firstShare: 0.5, secondShare: 0.5, secondMin: 1 } };
@@ -113,22 +106,7 @@ assert.deepStrictEqual(await post({ kind: "henchmanByProficiency", proficiencyNa
 // ---- a level-only post is a paid search: the owner is charged and the posting joins henchman:<level> ----
 {
   const paid = [];
-  const cards = [];
-  globalThis.Roll = class {
-    constructor(formula) {
-      this.formula = formula;
-    }
-
-    async evaluate() {
-      this.total = Number(this.formula);
-      return this;
-    }
-
-    async render() {
-      return "";
-    }
-  };
-  globalThis.ChatMessage = { create: async (m) => void cards.push(m), getSpeaker: () => ({}) };
+  const cards = flatDice();
   globalThis.foundry.utils = { Semaphore, randomID: () => `post-${paid.length}-${cards.length}`, deepClone: (v) => structuredClone(v) };
   game.users.filter = () => [];
   TABLES["availability.searchFees"] = { byMarketClass: { 4: "7" } };

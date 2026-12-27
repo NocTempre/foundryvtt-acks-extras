@@ -17,7 +17,7 @@ import { gpText } from "../../lib/figure-text.mjs";
 import { inTurn } from "../../lib/record-delete.mjs";
 import { askBoard, askThrow, askThrows, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
 import { withSwap } from "../../lib/table-swaps.mjs";
-import { docOf, escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
+import { docOf, escape as esc, makeLoc, numOrNull, wholeDoc } from "../../lib/util.mjs";
 import { monthStart, secondsPerDay } from "../../lib/world-time.mjs";
 
 /** @typedef {import("../hijinks.mjs").Syndicate} Syndicate */
@@ -328,7 +328,7 @@ export const HIJINK_ACTIONS = {
     const hijink = hijinkAt(sheet, target);
     if (!hijink) return null;
     const uuid = pickOf(sheet, `crew-${hijink.id}`);
-    const actor = uuid === UNNAMED ? null : /** @type {Actor.Stored | null} */ (docOf(uuid));
+    const actor = uuid === UNNAMED ? null : /** @type {Actor.Stored | null} */ (wholeDoc(uuid));
     return storeHijinks(sheet.actor, (rows) => rows.map((row) => (row.id === hijink.id ? { ...row, crew: [...plain(row.crew), handOf(actor)] } : row)));
   }),
   hijinkCrewDrop: owned((sheet, target) => {

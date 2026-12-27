@@ -504,7 +504,7 @@ export function engagedStateOf(token, item, row) {
   const engaging = [...(region.tokens ?? [])].filter((other) => {
     if (other.id === token.id) return false;
     const subject = bodyOf(other);
-    return reachAdmits(bearer, subject, reach.filter, { isMarker: isMarkerActor }) === true && engagementHolds(bearer, subject, { conditionsOf: conditionsOfActor });
+    return Boolean(subject.actor) && reachAdmits(bearer, subject, reach.filter, { isMarker: isMarkerActor }) === true && engagementHolds(bearer, subject, { conditionsOf: conditionsOfActor });
   });
   return { stands: true, count: engaging.length };
 }

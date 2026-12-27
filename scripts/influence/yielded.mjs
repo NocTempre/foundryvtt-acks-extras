@@ -40,9 +40,9 @@ export async function toggleYielded(combatant, status) {
   await actor.toggleStatusEffect(status, { active });
 }
 
-/** Add the marks to the tracker's menu. Called once at init. */
+/** Add the marks to the tracker's menu, whose hook Foundry names after the window and not the document. Called once at init. */
 export function registerYieldedMenu() {
-  /** @type {{on: (hook: string, add: (tracker: unknown, options: object[]) => void) => void}} */ (/** @type {unknown} */ (Hooks)).on("getCombatantContextOptions", unswitched((/** @type {unknown} */ _tracker, /** @type {object[]} */ options) => {
+  /** @type {{on: (hook: string, add: (tracker: unknown, options: object[]) => void) => void}} */ (/** @type {unknown} */ (Hooks)).on("getCombatTrackerContextOptions", unswitched((/** @type {unknown} */ _tracker, /** @type {object[]} */ options) => {
     for (const status of YIELDED) {
       options.push({
         label: conditionNameKey(status),

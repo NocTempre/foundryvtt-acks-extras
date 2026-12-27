@@ -10,7 +10,7 @@
 import { LANG_PREFIX, MODULE_ID } from "../constants.mjs";
 import { bet, callOff, decide, enter, rollDay, storedGames, takeOff, versus, writeGames } from "../games/acts.mjs";
 import { fighter } from "../games/draw.mjs";
-import { fighterAt, recordLine, recordOf, writeRecord } from "../games/record.mjs";
+import { fighterAt, isFallen, recordLine, recordOf, writeRecord } from "../games/record.mjs";
 import { isOpen } from "../games/crowd-logic.mjs";
 import { judge, playerSponsor, sponsorSays } from "../games/crowd.mjs";
 import { learnersOf, worthOfBeating } from "../games/ring-xp.mjs";
@@ -128,7 +128,7 @@ function boutView(games, bout) {
 class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-flush", "acks-extras-games", "acks-extras-win--sheet"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-flush", "acks-extras-games", "acks-extras-win--sheet", "acks-extras-least--page"],
     window: { icon: "fa-solid fa-scroll", resizable: true, controls: [{ icon: "fa-solid fa-gear", label: `${GAMES_PREFIX}.setUp`, action: "setUpGames", visible: () => game.user.isGM }] },
     actions: {
       setUpGames: GamesWindow.#setUp,
@@ -271,7 +271,9 @@ class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #decide(event, target) {
     const bout = this.#boutOf(target);
     if (!bout || !game.user.isGM) return;
-    const auto = automationOn("automateBouts");
+    // Dice could name the dead the winner.
+    const fallen = SIDES.some((side) => isFallen(bout[side].uuid));
+    const auto = automationOn("automateBouts") && !fallen;
     const ruling = asksBoard(event) || !auto || !hasOdds(bout) ? await askRuling(this.#place, bout, auto) : {};
     if (ruling) await askNickname(await decide(this.#place, bout.id, ruling));
   }
@@ -417,6 +419,8 @@ async function who() {
 function askRuling(place, bout, auto) {
   const winners = [...(auto ? [{ value: "", label: storedGames(place).shiftUuid && roundsToWin(bout, null) ? loc("byFigures") : loc("byDie", { die: chanceOf(bout).die }) }] : []), ...SIDES.map((side) => ({ value: side, label: bout[side].name || loc(side) }))];
   const { xpBy } = storedGames(place);
+  const fallen = SIDES.some((side) => isFallen(bout[side].uuid));
+  const standing = SIDES.find((side) => !isFallen(bout[side].uuid)) ?? "a";
   const taught = SIDES.filter((side) => learnersOf(bout[side]).length > 0);
   const worked = (/** @type {"a" | "b"} */ side) => (automationOn("automateBoutXp") ? worthOfBeating(bout[/** @type {"a" | "b"} */ (otherSide(side))], xpBy) : null);
   const typedXp = (/** @type {ValueOf} */ valueOf, /** @type {"a" | "b"} */ side) => (taught.includes(side) ? Math.max(0, Math.round(numOrNull(valueOf(`xp.${side}`)) ?? 0)) : 0);
@@ -427,7 +431,7 @@ function askRuling(place, bout, auto) {
       fieldHtml({ name: "oddsA", label: loc("chancesFor", { name: bout.a.name }), value: bout.oddsA || "" }),
       fieldHtml({ name: "oddsB", label: loc("chancesFor", { name: bout.b.name }), value: bout.oddsB || "", hint: loc("chancesHint") }),
       fieldHtml({ name: "fix", label: loc("fixLabel"), value: bout.fix, hint: loc("fixHint") }),
-      fieldHtml({ name: "winner", kind: "select", label: loc("winner"), value: winners[0]?.value ?? "", options: winners, hint: loc("winnerHint") }),
+      fieldHtml({ name: "winner", kind: "select", label: loc("winner"), value: auto ? "" : standing, options: winners, hint: loc(fallen ? "winnerFallen" : "winnerHint") }),
       ...taught.map((side) => fieldHtml({ name: `xp.${side}`, label: loc("xpFor", { name: bout[side].name }), value: worked(side) ?? "", hint: loc("xpForHint") })),
       fieldHtml({ name: "famed", kind: "checkbox", label: loc("famed"), value: false, hint: loc("famedHint") }),
     ].join(""),

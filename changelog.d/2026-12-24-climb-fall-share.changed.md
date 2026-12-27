@@ -1,1 +1,0 @@
-- **How far along a failed climb a character falls from is read from the Revised Rulebook** (RR 269; Actors tab → a party's sheet → **Dungeon** tab → The crossing). With no import the fall's distance stays blank.

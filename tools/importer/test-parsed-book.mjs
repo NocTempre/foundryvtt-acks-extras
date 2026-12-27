@@ -27,16 +27,7 @@ import { pageArtPlacements, pageItems, placementsOfPage, sceneWallTrace } from "
 import { WALL_TRACE_VERSION, wallTraceInputs } from "../../scripts/importer/wall-trace.mjs";
 import { placementMatches } from "../../scripts/importer/scene-binding.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
-const same = (label, a, b) => {
-  assert.deepStrictEqual(a, b, label);
-  pass++;
-};
+import { holds as ok, passed as pass, refuses, same, throwsAs } from "../suite.mjs";
 
 /* --- the fakes ------------------------------------------------------------------------------- */
 
@@ -225,15 +216,12 @@ const digest = (text) => createHash("sha256").update(text).digest("hex");
   ok("one font id per font, in load order", saved.fonts.join() === "g_f2,g_f1");
   for (let n = 1; n <= 7; n++) same(`page ${n}: pageItems of the saved form equal the live document's`, await pageItems(book, n), normalised(await pageItems(fakeDoc(7, 5), n)));
   const flat = await pageItems(book, 1);
-  ok("the tight word space survives", flat.items.some((it) => it.str === "second" && it.sp === true));
+  same("the tight word space survives", flat.items.find((it) => it.str === "second")?.sp, true);
   same("a second parse of the same file from another open is the same file", JSON.stringify(saved), JSON.stringify(await parseDocument(fakeDoc(7, 12), { book: "rr", src: PDF, bytes: PDF_BYTES, title: "T" })));
-  await assert.rejects(() => book.getPage(8), /not in the saved book/);
-  pass++;
+  await refuses(() => book.getPage(8), /not in the saved book/);
   const page = await book.getPage(1);
-  assert.throws(() => page.getOperatorList(), /no operator list/);
-  pass++;
-  assert.throws(() => new SavedBook({ ...saved, numPages: 9 }), /page count/);
-  pass++;
+  throwsAs(() => page.getOperatorList(), /no operator list/);
+  throwsAs(() => new SavedBook({ ...saved, numPages: 9 }), /page count/);
 }
 
 /* --- the first read makes the text, and every later read finds it ---------------------------- */
@@ -339,8 +327,7 @@ function stub(w) {
   w.headLength = "999";
   const wrongSize = w.seat().handle();
   ok("a HEAD answering another size refuses the book", (await wrongSize.verify()) === false && wrongSize.verified === false);
-  await assert.rejects(() => pageItems(wrongSize, 1), /999 bytes/);
-  pass++;
+  await refuses(() => pageItems(wrongSize, 1), /999 bytes/);
   ok("a refused book is not opened live as a way round", w.opens === 0 && w.gets(".pdf") === 0 && w.gets(".json") === 0, w.log.join(" | "));
 
   w.headLength = "";
@@ -382,8 +369,7 @@ function stub(w) {
   const w = world();
   const player = w.seat({ isGM: false });
   ok("a player seat may not parse", player.parsed.canParse("rr") === false);
-  await assert.rejects(() => player.parsed.prepare("rr"), /does not make saved text/);
-  pass++;
+  await refuses(() => player.parsed.prepare("rr"), /does not make saved text/);
   const handle = player.handle();
   const live = await pageItems(handle, 1);
   ok("with no saved text a player reads the PDF live", live.items.length > 0 && w.gets(".pdf") === 1 && w.opens === 1);
@@ -430,8 +416,7 @@ function stub(w) {
       return new ArrayBuffer(PDF_BYTES);
     },
   });
-  await assert.rejects(() => wait, /changed while it was parsed/);
-  pass++;
+  await refuses(() => wait, /changed while it was parsed/);
   ok("a parse of a replaced file writes no pointer", s.pointerWrites === 0 && s.journals.rr.pointer === null);
 }
 
@@ -475,8 +460,7 @@ function stub(w) {
   // A handle with no src, no document and no local source has no PDF to open, and it never parses.
   const p = world();
   const picked = p.seat().handle(null);
-  await assert.rejects(() => picked.getPage(1), /no file to open/);
-  pass++;
+  await refuses(() => picked.getPage(1), /no file to open/);
   ok("a picked file is never parsed", p.uploads.length === 0 && p.pointerWrites === 0);
 }
 
@@ -517,8 +501,7 @@ const ANCHOR_3 = { x: 20, y: H - 350, w: 100, h: 50 };
     console.warn = warn;
   }
   ok("a page whose operators cannot be read is left out and the rest are kept", Object.keys(partial.placements).join() === "3" && partial.pages.length === 7);
-  assert.throws(() => new SavedBook({ ...saved, stamp: "p1-x" }, { stamp: PARSE_STAMP }), /stamp/);
-  pass++;
+  throwsAs(() => new SavedBook({ ...saved, stamp: "p1-x" }, { stamp: PARSE_STAMP }), /stamp/);
 }
 
 /* --- a rebuild with its pictures cached opens no PDF ------------------------------------------ */
@@ -593,8 +576,7 @@ const ANCHOR_3 = { x: 20, y: H - 350, w: 100, h: 50 };
   g.opens = 0;
   const gone = g.seat().handle();
   same("a gone PDF's placements come from the saved text", boxes(await pageArtPlacements(gone, 3)), await liveBoxes(3));
-  await assert.rejects(() => pageArtPlacements(gone, 4), (err) => err.kind === "nopdf");
-  pass++;
+  await refuses(() => pageArtPlacements(gone, 4), (err) => err.kind === "nopdf");
   ok("none of it opened a PDF", g.opens === 0);
 }
 
@@ -670,6 +652,24 @@ const said = async (handle, n) => JSON.stringify(await pageItems(handle, n));
 }
 
 {
+  // One request cut off costs a player's seat, which has no PDF, nothing of the saved text.
+  /** @typedef {(path: string, init?: object) => Promise<unknown>} Fetching */
+  /** @typedef {{verify: () => Promise<unknown>, destroy: () => Promise<void>}} Handled */
+  /** @type {unknown} */
+  const made = world();
+  const w = /** @type {{fetchImpl: Fetching, files: Map<string, unknown>, seat: (o?: object) => {handle: () => Handled}}} */ (made);
+  await w.seat().handle().verify();
+  const { fetchImpl } = w;
+  let cut = 1;
+  w.fetchImpl = (path, init) => (path !== PDF && cut-- > 0 ? Promise.reject(new TypeError("Failed to fetch")) : fetchImpl(path, init));
+  w.files.delete(PDF);
+  const player = w.seat({ isGM: false }).handle();
+  const { items } = /** @type {{items: object[]}} */ (await pageItems(/** @type {never} */ (player), 1));
+  ok("a saved text whose first request was cut off is asked for once more", items.length > 0 && cut < 0);
+  await player.destroy();
+}
+
+{
   // A file this seat connected on purpose is its own until the journal moves.
   const w = world();
   const handle = w.seat().handle();
@@ -692,8 +692,7 @@ const said = async (handle, n) => JSON.stringify(await pageItems(handle, n));
   // Bytes of one file are never recorded as another's text.
   const w = world();
   w.journals.rr.src = "books/rr-2.pdf";
-  await assert.rejects(() => w.seat().parsed.prepare("rr", { getBytes: async () => new ArrayBuffer(PDF_BYTES), src: PDF }), /not of the shelf/);
-  pass++;
+  await refuses(() => w.seat().parsed.prepare("rr", { getBytes: async () => new ArrayBuffer(PDF_BYTES), src: PDF }), /not of the shelf/);
   ok("a parse of the old path's bytes writes neither a file nor a pointer", w.uploads.length === 0 && w.pointerWrites === 0);
 }
 

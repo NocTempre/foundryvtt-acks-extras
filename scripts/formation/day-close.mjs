@@ -13,6 +13,7 @@ import { runRestNight } from "./rest.mjs";
 import { restTheWinded } from "./running.mjs";
 import { sailDay } from "./sea-day.mjs";
 import { formationSets } from "./rules.mjs";
+import { afterTheDay } from "./day-turn.mjs";
 import { campRefusal, campStands, makeCamp } from "./camp.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { makeLoc, tenths } from "../lib/util.mjs";
@@ -44,11 +45,21 @@ async function daySpent(begun, { edits, sea }) {
  * offer both go through it. `edits` is what a hand changed on the night's
  * board (`askNight`), and `sea` what the Judge said of a day at sea
  * (`askEndDay`). A day aboard is sailed first, so its wind and its miles are
- * the ones logged, and it tires nobody.
+ * the ones logged, and it tires nobody. Days of one party close one after another.
  * @param {unknown} begun
- * @param {Partial<import("./sea-day.mjs").DayWord>} [said]
+ * @param {Partial<import("./sea-day.mjs").DayWord> & {clock?: boolean}} [said] `clock` false leaves the world's clock where it is
  */
-export async function closeDay(begun, { edits = {}, sea = {} } = {}) {
+export function closeDay(begun, said = {}) {
+  const { id } = /** @type {{id: string}} */ (begun);
+  return afterTheDay(id, () => closeInTurn(getFormation(id) ?? begun, said));
+}
+
+/**
+ * The day's close, on the party's turn.
+ * @param {unknown} begun
+ * @param {Partial<import("./sea-day.mjs").DayWord> & {clock?: boolean}} said
+ */
+async function closeInTurn(begun, { edits = {}, sea = {}, clock = true }) {
   const { formation, sailed } = await daySpent(begun, { edits, sea });
   // The night is the closing day's: its sky, kind and each head's answers are
   // captured before the end of the day advances them (and ends the night's
@@ -61,6 +72,7 @@ export async function closeDay(begun, { edits = {}, sea = {} } = {}) {
     miles: Math.round((sailed?.miles ?? day.miles) * 100) / 100,
     hexes: day.hexesEntered,
     edits,
+    clock,
     rations: { food: sea.food, water: sea.water },
   })));
   await sailed?.tell(entry?.provisions?.stores ?? null);

@@ -20,8 +20,8 @@ import { signed } from "../../lib/frame-model.mjs";
 import { physicalItems, stackCountOf } from "../../lib/item-model.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { fieldHtml } from "../../lib/roll-dialog.mjs";
-import { askBoard, askThrow, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
-import { docOf, escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
+import { askBoard, askThrow, askThrowUnder, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
+import { docOf, escape as esc, makeLoc, numOrNull, wholeDoc } from "../../lib/util.mjs";
 import { ALIGNMENTS, ATTRIBUTES } from "../../lib/vocab.mjs";
 import { daysUntil, secondsPerDay, spanSeconds } from "../../lib/world-time.mjs";
 
@@ -74,11 +74,12 @@ function applicantView(dealings, applicant) {
   const { uuid, name, gift, readyAt, passed } = applicant;
   const actor = actorOf(uuid);
   const judge = game.user.isGM;
-  const { parts } = actor ? throwParts(dealings, actor, applicant) : { parts: [] };
+  const whole = /** @type {Actor.Stored | null} */ (wholeDoc(uuid));
+  const { parts } = whole ? throwParts(dealings, whole, applicant) : { parts: [] };
   const days = readyAt === null ? null : Math.max(0, daysUntil(readyAt));
   const state = passed || !isThrownFor(dealings.joining) ? "answer" : "interview";
   const early = !judge && Boolean(days);
-  const thrown = isThrownFor(dealings.joining) && !passed && Boolean(actor);
+  const thrown = isThrownFor(dealings.joining) && !passed && whole !== null;
   return {
     uuid, gift, days, passed,
     name: actor?.name ?? name, img: actor?.img ?? "",
@@ -297,7 +298,7 @@ export async function pressAsk(faction, actor, event = null) {
 }
 
 /**
- * Face the throw for one applicant; a right click opens its modifier and target first, and so does a Judge's press before the day has come.
+ * Face the throw for one applicant; a right click opens its modifier and target first. Before the day has come any press of a Judge's does, with the warning over them, and a player's is refused.
  * @param {Dealer} faction
  * @param {string} uuid
  * @param {Event} event
@@ -305,17 +306,17 @@ export async function pressAsk(faction, actor, event = null) {
 async function pressFace(faction, uuid, event) {
   const dealings = storedDealings(faction);
   const applicant = dealings.applicants.find((one) => one.uuid === uuid);
-  const actor = actorOf(uuid);
+  const actor = /** @type {Actor.Stored | null} */ (wholeDoc(uuid));
   if (!applicant || !actor) return false;
   const ask = { factionUuid: faction.uuid, actorUuid: uuid };
   const early = (applicant.readyAt ?? 0) > game.time.worldTime;
-  if (!asksBoard(event) && !(early && game.user.isGM)) return faceThrow(ask);
+  if (early ? !game.user.isGM : !asksBoard(event)) return faceThrow(ask);
   const { modifier, source } = throwParts(dealings, actor, applicant);
   const { joining } = dealings;
-  const edit = await askThrow({
-    title: joining.call || loc("face"), name: actor.name, source: [early ? loc("early") : "", source].filter(Boolean).join(" "),
-    modifier, target: joining.tableUuid ? null : joining.target, holder: actor, id: joiningId(faction), event,
-  });
+  const title = joining.call || loc("face");
+  const row = { name: actor.name, source, modifier, target: joining.tableUuid ? null : joining.target, holder: actor, id: joiningId(faction) };
+  // `askThrow` opens for a right click alone, and an early press is warned on either button.
+  const edit = early ? (await askThrowUnder({ title, row, boxes: [], hint: loc("early") }))?.edit : await askThrow({ ...row, title, event });
   return edit ? faceThrow({ ...ask, edit }) : false;
 }
 

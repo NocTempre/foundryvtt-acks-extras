@@ -44,6 +44,7 @@ import { inferBaseType } from "../base-type-infer.mjs";
 import { declaresSlots, slotsOf, gearOf, reliefOf } from "../../lib/item-model.mjs";
 import { ACCESS_COSTS, retrievalAccessSource, slotCapacity, slotCapacitySource, ITEM_TYPE, DAMAGE_TYPES } from "../../lib/vocab.mjs";
 import { LABELABLE } from "../../lib/a11y.mjs";
+import { CONSTRUCTION_PAGES } from "./view-model.mjs";
 import { helmetType } from "../overlays/enclosing-helm.mjs";
 import { materialVocabulary, itemLossMaterials, isVulnerable, setMaterial, materialOf } from "../overlays/item-loss.mjs";
 import { tableFor, scavengedSource } from "../overlays/scavenged.mjs";
@@ -110,12 +111,16 @@ async function postScavengeCard(item, { rolls, cond }) {
  */
 function damageRows(item, { row, select, chip }) {
   const types = Object.keys(DAMAGE_TYPES).filter((value) => coreDamageKey(value)).map((value) => ({ value, label: damageTypeLabel(value) }));
-  row("ACKS-EQUIPMENT.props.damageType", select([{ value: "", label: loc("props.damageTypeNone") }, ...types], ownDamageType(item) ?? "", (value) => item.update(damageTypeUpdate(value))));
   const extraordinary = extraordinaryOf(item);
-  row("ACKS-EQUIPMENT.props.damageKind", chip({
-    label: loc("props.extraordinary"), state: extraordinary ? CHIP.ON : CHIP.OFF, tooltip: loc("props.extraordinaryHint"),
-    handler: () => item.update({ "system.damage.base.extraordinary": !extraordinary }),
-  }));
+  const both = el("div", "acks-extras-item-sheet__prop-group");
+  both.append(
+    select([{ value: "", label: loc("props.damageTypeNone") }, ...types], ownDamageType(item) ?? "", (value) => item.update(damageTypeUpdate(value))),
+    chip({
+      label: loc("props.extraordinary"), state: extraordinary ? CHIP.ON : CHIP.OFF, tooltip: loc("props.extraordinaryHint"),
+      handler: () => item.update({ "system.damage.base.extraordinary": !extraordinary }),
+    }),
+  );
+  row("ACKS-EQUIPMENT.props.damageType", both);
 }
 
 /**
@@ -141,16 +146,19 @@ function deviceRows(item, carries, { row, select, onChange, editing }) {
 }
 
 /**
- * Build the panel. `editing` is the sheet's armed state: every control is
+ * Build the panel, a section for each of its pages. `editing` is the sheet's armed state: every control is
  * rendered either way, so the reading stays on screen, and is disabled until
  * the sheet is armed. `redraw` is the sheet, re-rendered when the library's
  * variations load, which is what says whether a masterwork tier or the silver
  * plating can be put on.
  * @param {Item} item
  * @param {{editing?: boolean, redraw?: object | null}} [options]
+ * @returns {Record<string, HTMLElement>} by `CONSTRUCTION_PAGES`
  */
 export function buildConstructionPanel(item, { editing = false, redraw = null } = {}) {
-  const section = el("section", "acks-extras-item-sheet__props");
+  const pages = Object.fromEntries(CONSTRUCTION_PAGES.map((key) => [key, el("section", "acks-extras-item-sheet__props")]));
+  /** The page the next row goes on. */
+  let section = pages.kind;
   /** @param {() => unknown} fn */
   const guard = (fn) => Promise.resolve(fn()).catch((error) => console.error(`${MODULE_ID} | item property`, error));
 
@@ -292,7 +300,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     // declares; naming the consequence here connects this control to the badge
     // that sent the reader.
     // With no weapon table the note is left out: nothing can name the weapon.
-    if (identity.key) {
+    if (identity.key && identity.source) {
       note(loc("props.weaponTypeNote", {
         weapon: weaponName(identity.key),
         category: classLabel(profile.cat),
@@ -318,6 +326,9 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     onChange(heading, () => setWeaponHeading(item, heading.value));
     row("ACKS-EQUIPMENT.props.weaponHeading", heading).dataset.tooltipText = loc("props.weaponHeadingHint");
 
+    damageRows(item, { row, select, chip });
+
+    section = pages.handling;
     const sizeDeclared = statedSizeOf(item);
     withTip(row("ACKS-EQUIPMENT.props.weaponSize", select(
       [{ value: SLOT_AUTO, label: autoLabel("props.weaponSizeAuto", figures.size ? game.i18n.localize(`ACKS-EQUIPMENT.size.${figures.size}`) : "") },
@@ -325,8 +336,6 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
       String(sizeDeclared ?? SLOT_AUTO),
       (v) => setWeaponSize(item, v),
     )), "size", sizeDeclared, "ACKS-EQUIPMENT.props.weaponSize");
-
-    damageRows(item, { row, select, chip });
 
     // GRIPS — the hands the weapon may be held in, as two chips because that
     // is what the answer is: one of them, or both (versatile). The size table's
@@ -395,6 +404,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     row("ACKS-EQUIPMENT.props.otherTags", others);
   }
 
+  section = pages.quality;
   if (item.type === ITEM_TYPE.weapon || item.type === ITEM_TYPE.armor) {
     // MASTERWORK — a bucket of the RR p159 tiers. A pick puts the library's
     // variation for the tier on the item, so a tier whose variation is not
@@ -510,6 +520,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   const harms = lossTable ? Object.keys(lossTable).filter((dt) => isVulnerable(mat, dt, lossTable)) : null;
   if (lossTable) note(harms.length ? loc("props.materialNote", { types: harms.join(", ") }) : loc("props.materialNoneNote"));
 
+  section = pages.kind;
   if (item.type === ITEM_TYPE.armor && item.system.type === "shield") {
     // The forms are the imported table's rows; a form the item holds that the
     // table lacks stays listed so the control shows what is set. With nothing
@@ -537,6 +548,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     ));
   }
 
+  section = pages.places;
   // WHERE IT MAY SIT — every place the character sheet knows, lit where this
   // item may go. The annotate pass infers the set and is sometimes wrong, so
   // the strip is the correction: a click declares the inferred set with that
@@ -605,5 +617,5 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     accessRow.dataset.tooltipText = source.state === "override" ? loc("props.slotCapacityJudge") : (source.state === "imported" && source.cite) || loc("props.accessCite");
   }
 
-  return section;
+  return pages;
 }

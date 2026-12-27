@@ -105,6 +105,7 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
         const row = target.closest("[data-ability-key]");
         if (!formation || !row) return;
         const ability = { key: row.dataset.abilityKey, name: row.dataset.abilityName };
+        await ensure(FORMATION_DOC);
         const edits = await askAbilityForParty(formation, ability, event);
         if (edits) await rollForParty(formation, { ...ability, edits });
       }),

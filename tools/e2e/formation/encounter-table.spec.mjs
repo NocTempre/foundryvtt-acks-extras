@@ -269,6 +269,8 @@ test("a city's check opens the board on the city's own list, and its creature is
   await first.locator('select[name="met"]').selectOption("1");
   await first.locator('button[data-action="save"]').click();
   await stored(judge, scene.uuid, `${FLAG}.incidents.tableUuid`).toBe(list.uuid);
+  // Save changes keeps the table and throws nothing.
+  await meet(sheet);
   await expect((await card(judge, thief.name)).locator('[data-action="acks-extras-met-place"]')).toBeVisible();
 
   // The street's card opens the board again; another table answers once and is not kept.

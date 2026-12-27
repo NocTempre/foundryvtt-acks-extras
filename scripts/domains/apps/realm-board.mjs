@@ -18,7 +18,7 @@ import { pressThrow } from "./incursion-board.mjs";
 import { pressMonth } from "./month-board.mjs";
 import { openVagaries } from "./vagaries-window.mjs";
 import { rollAction } from "../../lib/throw-dialog.mjs";
-import { docOf, makeLoc } from "../../lib/util.mjs";
+import { docOf, makeLoc, wholeDoc } from "../../lib/util.mjs";
 
 /** @typedef {import("../month.mjs").DomainActor} DomainActor */
 
@@ -112,7 +112,7 @@ const onColumn = (column) => rollAction(/** @type {(this: {actor: DomainActor, s
   await this.submit();
   const { uuid } = target.dataset;
   if (!uuid) await COLUMNS[column](realmOf(this.actor));
-  const row = uuid ? /** @type {DomainActor | null} */ (docOf(uuid)) : null;
+  const row = uuid ? /** @type {DomainActor | null} */ (wholeDoc(uuid)) : null;
   if (row) await ROWS[column](row, event);
 }));
 
@@ -138,7 +138,7 @@ export const REALM_ACTIONS = {
    * @param {HTMLElement} target
    */
   async realmRecruiting(_event, target) {
-    const row = game.user.isGM && target.dataset["uuid"] ? /** @type {DomainActor | null} */ (docOf(target.dataset["uuid"])) : null;
+    const row = game.user.isGM && target.dataset["uuid"] ? /** @type {DomainActor | null} */ (wholeDoc(target.dataset["uuid"])) : null;
     await row?.update(/** @type {never} */ ({ "system.month.recruiting": !row.system.month.recruiting }));
   },
 };

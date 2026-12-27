@@ -11,7 +11,7 @@
   </header>
   {{#if fights.length}}
   <section class="acks-extras-foray__fights" aria-label="{{localize 'ACKS-FORMATION.foray.wilds'}}">
-    {{#each fights}}<button type="button" class="acks-extras-frame__chip" data-action="forayOpenFight" data-uuid="{{uuid}}" data-tooltip="ACKS-FORMATION.foray.wildsTip">{{name}} <small>{{state}}</small></button>{{/each}}
+    {{#each fights}}<button type="button" class="acks-extras-frame__chip" data-action="forayOpenFight" data-uuid="{{uuid}}" data-tooltip="ACKS-FORMATION.foray.wildsTip"><i class="fa-solid fa-mountain-sun" inert></i>{{name}} <small>{{state}}</small></button>{{/each}}
   </section>
   {{/if}}
   {{#if forays.blank}}<p class="hint">{{forays.blank}}</p>{{/if}}

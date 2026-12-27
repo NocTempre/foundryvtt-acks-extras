@@ -5,7 +5,7 @@
  */
 import { isDeepStrictEqual } from "node:util";
 import assert from "node:assert/strict";
-import { passed, test, testAsync as atest } from "./suite.mjs";
+import { holding, passed, putBack, test, testAsync as atest, until } from "./suite.mjs";
 import { Semaphore } from "./semaphore-mock.mjs";
 import {
   BUILDER_DOC_ID,
@@ -35,7 +35,7 @@ import { powerSwitchOf } from "../scripts/classes/power-chip.mjs";
 import { casterLevel as resolveCasterLevel } from "../scripts/magic/cast-level.mjs";
 import { CLASS_TYPE, LANG_PREFIX } from "../scripts/classes/constants.mjs";
 import { builderUpdate } from "../scripts/importer/builder-binding.mjs";
-import { awardsAt, awardsThrough, choosableGenerals, spellLanes, admitsSpell, choosableSpells } from "../scripts/classes/grants.mjs";
+import { awardsAt, awardsThrough, choosableGenerals, spellLanes, admitsSpell, choosableSpells, roundPicks } from "../scripts/classes/grants.mjs";
 import { ANSWERED, closesRung, comingWith, grantableRefs, grantsFrom } from "../scripts/classes/picks.mjs";
 import {
   rebuildHitPoints,
@@ -745,10 +745,15 @@ test("racial value -1 is no racial category and 0 or more is one: the racial row
   // A build that stores no racial value at all is -1.
   assert.equal(planWith(BUILD({ race: undefined }), TABLES.budget).update.maximumLevel, TABLES.budget.humanMaxLevel);
   assert.equal(derivePlan({ builder: { hdValue: 1 }, tables: { ...TABLES, budget: { basePoints: 4, humanMaxLevel: 9 } }, race: null }).update.maximumLevel, 9);
-  // A racial class may spend more than the base budget without a points report; a -1 one may not.
+  // A racial value is extra and the categories keep the base budget: a build past it is named, whatever its race, and so is a racial one short of it in all.
   const over = (value) => BUILD({ hdValue: 2, race: { value } });
   assert.equal(pointsSpent(over(0)), 5);
-  assert.ok(!hasIssue(planWith(over(0), TABLES.budget), "pointsOff"));
+  assert.ok(hasIssue(planWith(over(0), TABLES.budget), "pointsOff"));
+  const two = planWith(BUILD({ race: { value: 2 } }), TABLES.budget);
+  assert.deepEqual(two.summary.points, { spent: 4, base: 4, race: 2 });
+  assert.equal(two.update.maximumLevel, racialMaxLevel(6, TABLES.budget), "the level is read off both together");
+  assert.ok(!hasIssue(two, "pointsOff"));
+  assert.ok(hasIssue(planWith(BUILD({ hdValue: 0, race: { value: 0 } }), TABLES.budget), "pointsOff"));
   assert.ok(hasIssue(planWith(over(-1), TABLES.budget), "pointsOff"));
   // The gate is the value, never a race's name, species or document: an invented folk that calls
   // itself human, spending racial value, takes the racial row on its total; the same document
@@ -943,19 +948,15 @@ test("the general list offers definitions, never a class's specialized copy", ()
     system: { proficiencytype: "general" },
     flags: part ? { "acks-extras": { templatePart: { classKey: part, kind: "ability" } } } : {},
   });
-  const items = globalThis.game.items;
-  globalThis.game.items = [
+  holding(globalThis.game, { items: [
     general("Performance"),
     general("Performance (singing)", "bard"),
     general("Performance (singing)", "witch"),
     general("Adventuring"),
-  ];
-  try {
+  ] }, () => {
     // Adventuring is never on offer; the two copies are not two more options.
     assert.deepEqual(choosableGenerals(globalThis.game.items).map((i) => i.name), ["Performance"]);
-  } finally {
-    globalThis.game.items = items;
-  }
+  });
 });
 
 test("a class with an empty ladder owes nothing at any level", () => {
@@ -1074,21 +1075,19 @@ await atest("a campaign's other ways to make 1st level's hit points", async () =
   const full = await first("full", 1, []);
   assert.deepEqual([full.max - 1, full.steps[0].rule], [full.steps[0].faces[0], "full"], "the die's own maximum, nothing rolled");
   registerTable({ id: HITPOINTS_DOC, tables: { firstLevel: { dieMinimum: 3 }, zeroLevel: { die: "1d7", carry: 2 } } }, { priority: PRIORITY.WORLD });
-  try {
+  await until(() => unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD }), async () => {
     assert.equal((await first("standard", 0, [1])).max, 3);
     assert.equal((await first("plain", 0, [1])).max, 1, "no floor");
     const held = await first("zeroth", 0, [2, 6]);
     assert.deepEqual([held.max, held.steps[0].total, held.steps[0].prior, held.steps[0].before.faces], [8, 2, 6, [6]], "held above the 0th-level roll by the carry");
     assert.equal((await first("zeroth", 0, [5, 1])).max, 5, "a better 1st-level roll stands");
-  } finally {
-    unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD });
-  }
+  });
   assert.equal((await first("zeroth", 0, [2])).steps[0].rule, undefined, "no die imported: the printed roll");
 });
 
 test("scores are changed only within the imported figures, and each change can be taken back", () => {
   registerTable({ id: "chargen", tables: { scoreChanges: { bonusPool: "2d5", cap: 14, give: 3, gain: 2, floor: 6 } } }, { priority: PRIORITY.WORLD });
-  try {
+  until(() => unregisterTable("chargen", { priority: PRIORITY.WORLD }), () => {
     const scores = { str: 13, int: 9, wis: 8, dex: 10, con: 10, cha: 10 };
     const held = { ...newAdjusting(), faces: [4, 1], placed: [] };
     const one = adjusted("die:0:str", held, scores, []);
@@ -1107,9 +1106,7 @@ test("scores are changed only within the imported figures, and each change can b
     held.placed = ["str"];
     freeScore(held, "str");
     assert.deepEqual(held.placed, [null], "a score cleared gives its die back");
-  } finally {
-    unregisterTable("chargen", { priority: PRIORITY.WORLD });
-  }
+  });
 });
 
 // The floor is an invented fixture, deliberately NOT the printed one: what the
@@ -1120,7 +1117,7 @@ await atest("the first-level die floor is read from the world, and absent means 
   assert.equal(firstLevelDieMinimum(), 1, "unregistered");
   const register = (dieMinimum) =>
     registerTable({ id: HITPOINTS_DOC, tables: { firstLevel: { dieMinimum } } }, { priority: PRIORITY.WORLD });
-  try {
+  until(() => unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD }), () => {
     register(3);
     assert.equal(firstLevelDieMinimum(), 3);
     unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD });
@@ -1129,15 +1126,13 @@ await atest("the first-level die floor is read from the world, and absent means 
     unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD });
     register(undefined);
     assert.equal(firstLevelDieMinimum(), 1, "an empty table is not a floor");
-  } finally {
-    unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD });
-  }
+  });
   assert.equal(firstLevelDieMinimum(), 1, "unregistered again");
 });
 
 await atest("the floor raises the DIE, and Constitution lands after it", async () => {
   registerTable({ id: HITPOINTS_DOC, tables: { firstLevel: { dieMinimum: 3 }, levelGain: { minimum: 2 } } }, { priority: PRIORITY.WORLD });
-  try {
+  await until(() => unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD }), async () => {
     // A face under the floor is read at the floor, THEN takes Constitution.
     assert.equal(await atLevelOne(2, [1]), 5);
     // A face above it is untouched.
@@ -1158,14 +1153,12 @@ await atest("the floor raises the DIE, and Constitution lands after it", async (
     // Constitution still lands on every die, after the floor: (3 + 1) + (1 + 1).
     globalThis.Roll = scriptDie([1, 1]);
     assert.equal((await rebuildHitPoints({ system: { scores: { con: { mod: 1 } } } }, twoAtFirst, 1)).max, 6);
-  } finally {
-    unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD });
-  }
+  });
 });
 
 await atest("the sheet's full reroll: a class rebuilds level by level, any other formula takes Constitution and the floor once", async () => {
   registerTable({ id: HITPOINTS_DOC, tables: { firstLevel: { dieMinimum: 3 }, levelGain: { minimum: 2 } } }, { priority: PRIORITY.WORLD });
-  try {
+  await until(() => unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD }), async () => {
     const cls = diceClass();
     const actor = (level, con, hd) => ({ system: { details: { level }, scores: { con: { mod: con } }, hp: { hd } } });
     // 1st level: 1 floored to 3, +1 = 4. 2nd: two 1s +1 each = 4, held at the gain over: 6.
@@ -1189,9 +1182,7 @@ await atest("the sheet's full reroll: a class rebuilds level by level, any other
     const bare = { system: { maximumLevel: 6, levels: [], levelRow: () => null } };
     assert.equal(await rollFullHitPoints(actor(2, 1, "2d7"), bare), null, "no printed hit dice: nothing is guessed");
     assert.equal(await rebuildHitPoints(actor(2, 1, "2d7"), bare, 2), null);
-  } finally {
-    unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD });
-  }
+  });
 });
 
 await atest("the sheet's full reroll applies Constitution on every branch and never reaches the system's own roll", async () => {
@@ -1374,21 +1365,17 @@ await atest("a tradition's list narrows the spell offer and its grid caps it by 
   // The picker's own walk of the library follows the same lanes, resolving
   // the list through the registry, and offers a spell once however many
   // copies the library holds.
-  const items = globalThis.game.items;
-  globalThis.game.items = [
+  holding(globalThis.game, { items: [
     docs["def.spell.a"],
     docs["def.spell.b"],
     spell("Loud Bang", "Item.b2", 2, "divine"),
     spell("Dim Lantern", "Item.c", 1, "divine"),
-  ];
-  try {
+  ] }, () => {
     assert.deepEqual(choosableSpells(classItem, { level: 3 }).map((i) => i.uuid), ["Item.a", "Item.b"]);
     assert.deepEqual(choosableSpells(classItem, { level: 1 }).map((i) => i.uuid), ["Item.a"]);
     assert.deepEqual(choosableSpells(classItem).map((i) => i.uuid), ["Item.a", "Item.b"]);
     assert.deepEqual(choosableSpells({ system: { casting: [] } }, { level: 1 }), []);
-  } finally {
-    globalThis.game.items = items;
-  }
+  });
 });
 
 /* ---------------------- template packages ------------------------- */
@@ -1473,14 +1460,12 @@ test("templateItemName keeps a bracketed price out of nothing it owns", () => {
 });
 
 await atest("a kit entry is a copy of its base under the base's name, with the printed wording inside", async () => {
-  const saved = globalThis.foundry;
-  globalThis.foundry = { utils: { Semaphore, setProperty: setPath } };
   const stamp = { cookbook: { id: "def.test", read: { days: 3 } } };
   const base = {
     name: "Loaf", uuid: "Item.loaf", flags: { "acks-extras": stamp }, system: { cost: 2 },
     toObject: () => ({ _id: "x", name: "Loaf", type: "item", system: { quantity: 1, cost: 2 }, flags: { "acks-extras": structuredClone(stamp) } }),
   };
-  try {
+  await holding(globalThis, { foundry: { utils: { Semaphore, setProperty: setPath } } }, async () => {
     const made = await buildGearData({ name: "2 mossy loaves", qty: 2, cost: 5, ref: "def.test" }, { base });
     assert.equal(made.data.name, "Loaf", "named by what it is");
     assert.deepEqual([made.data.system.quantity, made.data.system.cost], [2, 5], "the printed count and price");
@@ -1490,9 +1475,7 @@ await atest("a kit entry is a copy of its base under the base's name, with the p
     const priced = await buildGearData({ name: "loaf", qty: 1, cost: 5, ref: "def.test" }, { base });
     assert.deepEqual(priced.variations, [], "a wording that only repeats the name is left out");
     assert.equal(priced.data.system.cost, 5);
-  } finally {
-    globalThis.foundry = saved;
-  }
+  });
 });
 
 test("an Intellect shortfall takes the last proficiency and the first spell the bonus pays for", () => {
@@ -1749,7 +1732,7 @@ const trainingActor = (weapons, { from = "Item.class1", extra = [] } = {}) => {
 };
 const weaponGrant = (a) => a.effect.changes.find((c) => c.key === "flags.acks-extras.weaponProf")?.value ?? "";
 
-try {
+await until(restoreWeapons, async () => {
   test("every weapon is one unit, placed exactly once by every organisation", () => {
     assert.equal(weaponUnits().length, Object.keys(FIXTURE_ROWS).length);
     for (const view of TRAINING_VIEWS) {
@@ -1892,16 +1875,13 @@ try {
       system: {},
       type: "acks-extras.class",
     };
-    globalThis.fromUuidSync = (uuid) => (uuid === "Item.class1" ? printed : null);
-    try {
+    holding(globalThis, { fromUuidSync: (uuid) => (uuid === "Item.class1" ? printed : null) }, () => {
       const edited = editedSlots(trainingActor("battleaxe,greataxe,twohandedsword"));
       assert.ok(edited.known);
       assert.deepEqual([...edited.weapons].sort(), ["handaxe", "twohandedsword"]);
       assert.equal(editedSlots(trainingActor("axe")).weapons.size, 0);
       assert.equal(editedSlots(trainingActor("axe", { from: "manual" })).known, false);
-    } finally {
-      delete globalThis.fromUuidSync;
-    }
+    });
   });
 
   // See docs/classes/DECISIONS.md, "A class answer is a document or nothing".
@@ -1909,15 +1889,12 @@ try {
     const bound = (uuid) => ({ getFlag: (m, k) => (m === "acks-extras" && k === "classes" ? { uuid } : undefined), system: { details: { class: "" } } });
     const row = { _id: "c1", uuid: "Compendium.world.shelf.Item.c1", name: "Paladin", type: "acks-extras.class", img: "" };
     const doc = { ...row, uuid: "Item.c2", documentName: "Item", system: { casting: [] } };
-    globalThis.fromUuidSync = (uuid) => (uuid === row.uuid ? row : uuid === "Item.c2" ? doc : null);
-    try {
+    holding(globalThis, { fromUuidSync: (uuid) => (uuid === row.uuid ? row : uuid === "Item.c2" ? doc : null) }, () => {
       assert.equal(classForActor(bound(row.uuid)), null);
       assert.equal(classForActor(bound("Item.c2")), doc);
       assert.equal(findByRef(`uuid:${row.uuid}`), null);
       assert.equal(findByRef("uuid:Item.c2"), doc);
-    } finally {
-      delete globalThis.fromUuidSync;
-    }
+    });
   });
 
   // See docs/classes/DECISIONS.md, "A casting row's level cap is its own key".
@@ -1929,7 +1906,7 @@ try {
       return { doc, actor: { getFlag: (m, k) => (m === "acks-extras" && k === "classes" ? { uuid: "Item.cap1" } : undefined), system: { details: { level, class: "" } } } };
     };
     const row = (extra) => ({ key: "reach", label: "Reach", kind: "gnosis", slots: [], pool: [], casterLevel: "", levelCap: "", ...extra });
-    try {
+    holding(globalThis, { fromUuidSync: globalThis.fromUuidSync }, () => {
       const capped = held([row({ levelCap: "reachLadder" })], 5);
       assert.deepEqual(poolState(capped.actor), [
         { key: "reach", label: "Reach", kind: "gnosis", capacity: "2", ladder: "reachLadder", level: 5, className: "Invented Seer", cite: "" },
@@ -1948,16 +1925,10 @@ try {
       assert.deepEqual([viaCap.value, viaCap.source], [5, "class"]);
       const viaLadder = resolveCasterLevel({ matched: true, classLevel: 5, ladder: ladderOf(row({ casterLevel: "reachLadder" })) });
       assert.deepEqual([viaLadder.value, viaLadder.source], [2, "ladder"]);
-    } finally {
-      globalThis.fromUuidSync = () => null;
-    }
+    });
   });
 
   test("a ladder capacity's tooltip names the ladder, rung, class, level and the class's page; a slot or pool tradition is unchanged", () => {
-    const savedGame = globalThis.game;
-    const savedFoundry = globalThis.foundry;
-    globalThis.game = { ...savedGame, user: { isGM: false }, time: { worldTime: 0 }, i18n: { localize: (k) => k, format: (k, d) => `${k.slice(k.lastIndexOf(".") + 1)} ${JSON.stringify(d)}` } };
-    globalThis.foundry = { ...savedFoundry, utils: { ...savedFoundry?.utils, escapeHTML: (s) => String(s).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;") } };
     const held = (cite) => {
       const doc = {
         documentName: "Item", uuid: "Item.tip1", type: CLASS_TYPE, name: 'Seer "Q"',
@@ -1974,7 +1945,11 @@ try {
       globalThis.fromUuidSync = (uuid) => (uuid === "Item.tip1" ? doc : null);
       return { getFlag: (m, k) => (m === "acks-extras" && k === "classes" ? { uuid: "Item.tip1" } : undefined), isOwner: false, system: { details: { level: 5, class: "" } } };
     };
-    try {
+    holding(globalThis, {
+      game: { ...globalThis.game, user: { isGM: false }, time: { worldTime: 0 }, i18n: { localize: (k) => k, format: (k, d) => `${k.slice(k.lastIndexOf(".") + 1)} ${JSON.stringify(d)}` } },
+      foundry: { ...globalThis.foundry, utils: { ...globalThis.foundry?.utils, escapeHTML: (s) => String(s).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;") } },
+      fromUuidSync: globalThis.fromUuidSync,
+    }, () => {
       const withCite = held("RR p.1");
       const entry = poolState(withCite).find((t) => t.key === "reach");
       assert.deepEqual(entry, { key: "reach", label: "Reach", kind: "gnosis", capacity: "two", ladder: "Reach Ladder", level: 5, className: 'Seer "Q"', cite: "RR p.1" });
@@ -1989,12 +1964,7 @@ try {
       // Only the ladder tradition carries a capacity tooltip; the gnostic row's ceremony section draws tooltips of its own.
       assert.equal(html.split('data-tooltip-text="capacityTip').length - 1, 1);
       assert.ok(html.includes("0/3") && html.includes("data-slot=\"s1\""));
-    } finally {
-      globalThis.fromUuidSync = () => null;
-      globalThis.game = savedGame;
-      if (savedFoundry === undefined) delete globalThis.foundry;
-      else globalThis.foundry = savedFoundry;
-    }
+    });
   });
 
   test("traditionCapAt is the number at the class level on the ladder the row's levelCap names", () => {
@@ -2036,6 +2006,14 @@ try {
     }
   });
 
+  test("a class table that prints two lists reads each list's slot columns side by side, no list's between another's", () => {
+    const { entries } = /** @type {{entries: Record<string, {fields?: {progression?: {cols?: {key: string, x0: number}[]}}}>}} */ (JSON.parse(readFileSync(new URL("../cookbook/classes.json", import.meta.url), "utf8")));
+    const grids = Object.values(entries).map((e) => (e.fields?.progression?.cols ?? []).filter((c) => /^[ad][1-6]$/u.test(c.key)).toSorted((x, y) => x.x0 - y.x0).map((c) => c.key));
+    const two = grids.filter((keys) => new Set(keys.map((key) => key[0])).size > 1);
+    assert.ok(two.length > 0, "the compiled cookbook holds such a table");
+    for (const keys of two) assert.deepEqual(keys, keys.toSorted((x, y) => x.localeCompare(y)), "columns in printed order");
+  });
+
   test("a class's bands, ladders and cite are read off its Item, and a homebrew class cites none", () => {
     const cls = (key, cite) => ({
       type: CLASS_TYPE,
@@ -2048,9 +2026,7 @@ try {
         ladders: [{ key: "sneak", values: [{ atLevel: 1, value: 7 }] }],
       },
     });
-    const items = globalThis.game.items;
-    globalThis.game.items = [cls("fighter", "RR p.9"), cls("tinkerer", "")];
-    try {
+    holding(globalThis.game, { items: [cls("fighter", "RR p.9"), cls("tinkerer", "")] }, () => {
       assert.equal(chassisBands("fighter", "saves").cite, "RR p.9");
       assert.equal(chassisBands("fighter", "attack").rows[0].throw, 9);
       assert.deepEqual(laddersOf("fighter"), ["sneak"]);
@@ -2059,13 +2035,9 @@ try {
       assert.equal(chassisBands("tinkerer", "saves").rows.length, 1, "though its bands are read");
       assert.deepEqual(chassisBands("absent", "saves"), { rows: [], cite: null });
       assert.deepEqual(laddersOf("absent"), []);
-    } finally {
-      globalThis.game.items = items;
-    }
+    });
   });
-} finally {
-  restoreWeapons();
-}
+});
 
 test("normalizeTraining splits CSV text, keeps arrays, and never keeps an empty token", () => {
   assert.deepEqual(normalizeTraining({ weapons: "sword, dagger ,, ", armour: " chain ", styles: "" }), { weapons: ["sword", "dagger"], armour: "chain", styles: [] });
@@ -2125,9 +2097,7 @@ await atest("an edit of a class's training rewrites its effect and takes the min
   // `unset()` builds core's deletion operator when it is called, so a stand-in
   // class is enough to tell the operator from a stored null.
   class ForcedDeletion {}
-  const saved = globalThis.foundry;
-  globalThis.foundry = { data: { operators: { ForcedDeletion } } };
-  try {
+  await holding(globalThis, { foundry: { data: { operators: { ForcedDeletion } } } }, async () => {
     const writes = [];
     const effect = {
       changes: [
@@ -2147,10 +2117,7 @@ await atest("an edit of a class's training rewrites its effect and takes the min
       { key: "flags.acks-extras.other", type: "add", value: "x", priority: 5 },
       { key: TRAINING_KEYS.weapons, type: "add", value: "bow", priority: 20 },
     ]);
-  } finally {
-    if (saved === undefined) delete globalThis.foundry;
-    else globalThis.foundry = saved;
-  }
+  });
 });
 
 /* A class document whose one effect states `training`, and the copy an apply
@@ -2206,20 +2173,13 @@ const syncedActor = (held) => {
     },
   };
 };
-const withTrainingStubs = async (fn) => {
-  const saved = globalThis.foundry;
+const withTrainingStubs = async (/** @type {() => unknown} */ fn) => {
   const merge = (a, b) => {
     const out = { ...a };
     for (const [k, v] of Object.entries(b)) out[k] = v && typeof v === "object" && !Array.isArray(v) ? merge(out[k] ?? {}, v) : v;
     return out;
   };
-  globalThis.foundry = { utils: { mergeObject: merge }, data: { operators: { ForcedReplacement: { create: (value) => ({ replaced: value }) } } } };
-  try {
-    await fn();
-  } finally {
-    if (saved === undefined) delete globalThis.foundry;
-    else globalThis.foundry = saved;
-  }
+  await holding(globalThis, { foundry: { utils: { mergeObject: merge }, data: { operators: { ForcedReplacement: { create: (value) => ({ replaced: value }) } } } } }, fn);
 };
 const FIGHTER_TRAINING = { weapons: "all", armour: "heavy", styles: "dual,twohanded,weaponshield" };
 
@@ -2330,7 +2290,7 @@ const poolActor = (spent) => {
 const POOLS_PATH = "flags.acks-extras.classes.pools";
 
 await atest("adjustPool spends up to the slot maximum and no further, and writes nothing at the ceiling", async () => {
-  try {
+  await holding(globalThis, { fromUuidSync: globalThis.fromUuidSync }, async () => {
     const full = poolActor({ arc: { s1: 2 } });
     await adjustPool(full, "arc", "s1", 1);
     assert.deepEqual(full.writes, [], "a spend past the maximum changes nothing, so it writes nothing");
@@ -2338,13 +2298,11 @@ await atest("adjustPool spends up to the slot maximum and no further, and writes
     const one = poolActor({ arc: { s1: 1 } });
     await adjustPool(one, "arc", "s1", 1);
     assert.equal(one.writes[0][POOLS_PATH].arc.s1, 2);
-  } finally {
-    globalThis.fromUuidSync = () => null;
-  }
+  });
 });
 
 await atest("adjustPool refunds from the maximum when an older write stored a count above it", async () => {
-  try {
+  await holding(globalThis, { fromUuidSync: globalThis.fromUuidSync }, async () => {
     const over = poolActor({ arc: { s1: 3 } });
     await adjustPool(over, "arc", "s1", -1);
     assert.equal(over.writes[0][POOLS_PATH].arc.s1, 1, "the refund counts from the figure shown (2), not the stored 3");
@@ -2355,13 +2313,11 @@ await atest("adjustPool refunds from the maximum when an older write stored a co
     const empty = poolActor({ arc: { s1: 0 } });
     await adjustPool(empty, "arc", "s1", -1);
     assert.deepEqual(empty.writes, [], "a refund at zero writes nothing");
-  } finally {
-    globalThis.fromUuidSync = () => null;
-  }
+  });
 });
 
 await atest("adjustPool clamps a points pool at its maximum the same way", async () => {
-  try {
+  await holding(globalThis, { fromUuidSync: globalThis.fromUuidSync }, async () => {
     const full = poolActor({ pts: { points: 3 } });
     await adjustPool(full, "pts", "points", 2);
     assert.deepEqual(full.writes, []);
@@ -2371,13 +2327,11 @@ await atest("adjustPool clamps a points pool at its maximum the same way", async
     const near = poolActor({ pts: { points: 2 } });
     await adjustPool(near, "pts", "points", 4);
     assert.equal(near.writes[0][POOLS_PATH].pts.points, 3, "a bigger spend still stops at the maximum");
-  } finally {
-    globalThis.fromUuidSync = () => null;
-  }
+  });
 });
 
 await atest("adjustPool keeps the floor-only behaviour where no maximum is known", async () => {
-  try {
+  await holding(globalThis, { fromUuidSync: globalThis.fromUuidSync }, async () => {
     const ladder = poolActor({ cap: { s1: 4 } });
     await adjustPool(ladder, "cap", "s1", 1);
     assert.equal(ladder.writes[0][POOLS_PATH].cap.s1, 5, "a capacity-only tradition has no ceiling");
@@ -2388,9 +2342,7 @@ await atest("adjustPool keeps the floor-only behaviour where no maximum is known
     assert.equal(unknown.writes[1][POOLS_PATH].arc.s9, 0, "the floor is zero");
     const unbound = { getFlag: () => undefined, system: { details: { level: 1, class: "" } }, update: async () => { throw new Error("no write expected"); } };
     await adjustPool(unbound, "arc", "s1", -1);
-  } finally {
-    globalThis.fromUuidSync = () => null;
-  }
+  });
 });
 
 /* ------------- level-up safety: the one-level cap, level down ------------- */
@@ -2507,21 +2459,9 @@ const GUARD_CLASS = {
   },
 };
 const toasts = [];
-const guarded = (fn) => {
-  const lookup = globalThis.fromUuidSync;
-  const savedUi = globalThis.ui;
-  const savedI18n = globalThis.game.i18n;
-  globalThis.fromUuidSync = (uuid) => (uuid === "Item.probeClass" ? GUARD_CLASS : null);
-  globalThis.ui = { notifications: { info: (m) => toasts.push(m) } };
-  globalThis.game.i18n = { format: (key, data) => `${key} ${JSON.stringify(data)}` };
+const guarded = (/** @type {() => unknown} */ fn) => {
   toasts.length = 0;
-  try {
-    fn();
-  } finally {
-    globalThis.fromUuidSync = lookup;
-    globalThis.ui = savedUi;
-    globalThis.game.i18n = savedI18n;
-  }
+  holding(globalThis, { fromUuidSync: (uuid) => (uuid === "Item.probeClass" ? GUARD_CLASS : null), ui: { notifications: { info: (m) => toasts.push(m) } } }, () => holding(globalThis.game, { i18n: { format: (key, data) => `${key} ${JSON.stringify(data)}` } }, fn));
 };
 const boundAt = (level, xp, flag = {}, hp = { max: 14, value: 10 }) => ({
   type: "character",
@@ -2680,9 +2620,7 @@ test("a value the write sets itself outranks the row, and a submitted one gives 
 });
 
 test("a typed level carries the damage bonus only under the character's standing election", () => {
-  const saved = GUARD_CLASS.system.ladders;
-  GUARD_CLASS.system.ladders = [{ key: "electedDamageBonus", values: [{ atLevel: 1, value: 1 }, { atLevel: 3, value: 2 }] }];
-  try {
+  holding(GUARD_CLASS.system, { ladders: [{ key: "electedDamageBonus", values: [{ atLevel: 1, value: 1 }, { atLevel: 3, value: 2 }] }] }, () => {
     guarded(() => {
       const elected = { system: { details: { level: 3 } } };
       guardLevelWrite(boundAt(1, 0, { damageBonus: { class: "probe", applies: "melee" } }), elected, {});
@@ -2693,13 +2631,11 @@ test("a typed level carries the damage bonus only under the character's standing
       guardLevelWrite(boundAt(1, 0, { damageBonus: { class: "elsewhere", applies: "melee" } }), other, {});
       assert.equal(other.system.damage, undefined);
     });
-  } finally {
-    GUARD_CLASS.system.ladders = saved;
-  }
+  });
 });
 
 // A grant reads its definition through the awaited reader, which resolves a uuid ref with `fromUuid`.
-globalThis.fromUuid = async (uuid) => globalThis.fromUuidSync?.(uuid) ?? null;
+globalThis.fromUuid = (uuid) => Promise.resolve(globalThis.fromUuidSync?.(uuid) ?? null);
 
 await atest("a rung's pick is granted as the type of the list it was picked from", async () => {
   const { rungProficiencyType, grantAbility } = await import("../scripts/classes/grants.mjs");
@@ -2715,9 +2651,7 @@ await atest("a rung's pick is granted as the type of the list it was picked from
     type: "ability",
     toObject: () => ({ _id: "src", name: "Both Lists", type: "ability", system: { proficiencytype: "general" }, flags: {} }),
   };
-  const prior = globalThis.fromUuidSync;
-  globalThis.fromUuidSync = (uuid) => (uuid === "Item.bothLists" ? source : null);
-  try {
+  await holding(globalThis, { fromUuidSync: (uuid) => (uuid === "Item.bothLists" ? source : null) }, async () => {
     const grantTo = async (options) => {
       const made = [];
       const actor = { items: [], createEmbeddedDocuments: async (_type, data) => made.push(...data) };
@@ -2733,9 +2667,7 @@ await atest("a rung's pick is granted as the type of the list it was picked from
     await grantAbility(actor, "uuid:Item.bothLists", grants, { upTo: 2 });
     assert.equal(made.length, 2);
     assert.equal(grants.length, 2);
-  } finally {
-    globalThis.fromUuidSync = prior;
-  }
+  });
 });
 
 await atest("a caster who studies one list and prays for another is given each spell for its own list", async () => {
@@ -2762,7 +2694,7 @@ await atest("a caster who studies one list and prays for another is given each s
   const heldFor = (item) => item.flags["acks-extras"].heldFor;
   /** @type {(item: DualItem, patch: Record<string, string[]>) => Promise<void>} */
   const change = (item, patch) => {
-    item.flags["acks-extras"].heldFor = patch["flags.acks-extras.heldFor"];
+    for (const [path, value] of Object.entries(patch)) foundry.utils.setProperty(item, path, value);
     return Promise.resolve();
   };
   /** @type {() => Holder} */
@@ -2783,9 +2715,7 @@ await atest("a caster who studies one list and prays for another is given each s
       },
     };
   };
-  const prior = globalThis.fromUuidSync;
-  globalThis.fromUuidSync = (uuid) => world[uuid] ?? null;
-  try {
+  await holding(globalThis, { fromUuidSync: (uuid) => world[uuid] ?? null }, async () => {
     /** @type {(choice: {from: string, list?: string}) => string[]} */
     const offered = (choice) => choosableSpells(cls, { level: 1, spells: Object.values(world), casting: learnedBy(cls, choice).keys.map((key) => casting.find((list) => list.key === key)) }).map((s) => String(s.name));
     assert.deepEqual(offered({ from: "spellList" }), ["Ash Veil", "Cold Lamp"], "a free pick never offers the prayed list");
@@ -2817,9 +2747,16 @@ await atest("a caster who studies one list and prays for another is given each s
     await keepSpell(project("Cold Lamp"), world["Item.Cold Lamp"]);
     assert.deepEqual(heldFor(researcher.items[0]).toSorted((a, b) => a.localeCompare(b)), ["arcane", "divine"], "researched, a prayed spell is studied as well");
     assert.deepEqual(replaceable(project("Ash Veil")).map((s) => s.name), ["Cold Lamp"]);
-  } finally {
-    globalThis.fromUuidSync = prior;
-  }
+    const { formMarks } = await import("../scripts/magic/spell-forms.mjs");
+    const lamp = Object.assign(researcher.items[0], { parent: researcher });
+    await change(lamp, { "flags.acks-extras.bookOnly": ["arcane"] });
+    lamp.flags["acks-extras"].spell = { ...lamp.flags["acks-extras"].spell, reversible: true };
+    assert.equal((await keepSpell(project("Cold Lamp"), world["Item.Cold Lamp"])).both, false, "taken from the book alone, it is learned in one form");
+    const again = await keepSpell(project("Cold Lamp"), world["Item.Cold Lamp"]);
+    assert.deepEqual([formMarks(lamp), again.both, again.learned], [{ arcane: "both" }, true, true], "practised again, its other form is learned");
+    const third = await keepSpell(project("Cold Lamp"), world["Item.Cold Lamp"]);
+    assert.deepEqual([third.both, third.learned], [false, false], "and there is no third");
+  });
 });
 
 await atest("a bonus past the assumed one owes a spell a point on each list studied from 1st level", async () => {
@@ -2857,9 +2794,7 @@ await atest("fixed awards through the held level are granted at the copies owed,
     { atLevel: 0, kind: "fixed", ref: "uuid:Item.parked", name: "Parked Light" },
     { atLevel: 2, kind: "fixed", ref: "uuid:Item.absent", name: "Gone" },
   ] } };
-  const prior = globalThis.fromUuidSync;
-  globalThis.fromUuidSync = (uuid) => docs[uuid] ?? null;
-  try {
+  await holding(globalThis, { fromUuidSync: (uuid) => docs[uuid] ?? null }, async () => {
     const mine = (items) => {
       const made = [];
       let updated = 0;
@@ -2889,9 +2824,7 @@ await atest("fixed awards through the held level are granted at the copies owed,
     const picked = mine([{ name: "Lantern Ward (steady)", type: "ability", flags: { "acks-extras": { grantedFrom: "uuid:Item.ward" } } }]);
     await grantFixedAwards(picked.actor, lampwright, 1);
     assert.deepEqual(picked.made.map((d) => d.name), [], "the picked copy blocks the bare one");
-  } finally {
-    globalThis.fromUuidSync = prior;
-  }
+  });
 });
 
 /* A spell on the ladder is held under the list its row names, though the spell names another. */
@@ -2903,14 +2836,10 @@ await atest("an awarded spell is held under the row's list at the row's level, o
   /** @type {{flags: {"acks-extras": {spell: {lists: object[]}}}}[]} */
   const items = [];
   const actor = { items, createEmbeddedDocuments: (/** @type {string} */ _type, /** @type {typeof items} */ data) => Promise.resolve(items.push(...data)) };
-  const prior = globalThis.fromUuidSync;
-  globalThis.fromUuidSync = /** @type {typeof prior} */ (/** @type {unknown} */ ((/** @type {string} */ uuid) => (uuid === "Item.whisper" ? source : null)));
-  try {
+  await holding(globalThis, { fromUuidSync: (/** @type {string} */ uuid) => (uuid === "Item.whisper" ? source : null) }, async () => {
     await grantFixedAwards(actor, cls, 1);
     await grantFixedAwards(actor, cls, 1);
-  } finally {
-    globalThis.fromUuidSync = prior;
-  }
+  });
   assert.equal(items.length, 1);
   const [held] = items;
   assert.ok(held);
@@ -2930,9 +2859,7 @@ await atest("several same-level rungs of one ref grant that many copies, a re-ap
     { atLevel: 1, kind: "fixed", ref: "uuid:Item.ranked", name: "" },
     { atLevel: 1, kind: "fixed", ref: "uuid:Item.ranked", name: "" },
   ] } };
-  const prior = globalThis.fromUuidSync;
-  globalThis.fromUuidSync = (uuid) => (uuid === "Item.ranked" ? source : null);
-  try {
+  await holding(globalThis, { fromUuidSync: (uuid) => (uuid === "Item.ranked" ? source : null) }, async () => {
     const seat = (items) => {
       const actor = {
         items,
@@ -2953,9 +2880,7 @@ await atest("several same-level rungs of one ref grant that many copies, a re-ap
     const single = seat([]);
     await grantFixedAwards(single, /** @type {never} */ ({ system: { awards: ranked.system.awards.slice(0, 1) } }), 1);
     assert.equal(single.items.length, 1, "one rung stays one copy");
-  } finally {
-    globalThis.fromUuidSync = prior;
-  }
+  });
 });
 
 test("a henchman's page import grants no class awards, and the fixed-award grant writes no record, tongue, card or dialog", () => {
@@ -2995,13 +2920,9 @@ await atest("a class printing no hit-dice cell answers null, and nothing is gues
 
 await atest("the Intellect bonus picks are the system's modifier for the score, never below zero", async () => {
   // An invented modifier, so no printed band figure sits in the suite.
-  const priorConfig = globalThis.CONFIG;
-  const priorHooks = globalThis.Hooks;
-  globalThis.Hooks = { once() {}, on() {} };
   const { netBonusPicks, templateShortfall } = await import("../scripts/classes/chargen.mjs");
   const { intBonusPicks } = await import("../scripts/classes/chargen-values.mjs");
-  globalThis.CONFIG = { Actor: { dataModels: { character: { getAttributeModifier: (score) => Math.trunc((score - 10) / 4) } } } };
-  try {
+  holding(globalThis, { Hooks: { once() {}, on() {} }, CONFIG: { Actor: { dataModels: { character: { getAttributeModifier: (score) => Math.trunc((score - 10) / 4) } } } } }, () => {
     assert.equal(intBonusPicks(10), 0);
     assert.equal(intBonusPicks(14), 1);
     assert.equal(intBonusPicks(30), 5, "the modifier keeps rising where a table would have stopped");
@@ -3021,10 +2942,7 @@ await atest("the Intellect bonus picks are the system's modifier for the score, 
     // A system with no modifier function yields no picks rather than a guess.
     globalThis.CONFIG = { Actor: { dataModels: {} } };
     assert.equal(intBonusPicks(30), 0);
-  } finally {
-    globalThis.CONFIG = priorConfig;
-    globalThis.Hooks = priorHooks;
-  }
+  });
 });
 
 /**
@@ -3138,11 +3056,9 @@ await atest("a kept roll recorded without its faces counts only for the modifier
 // no assertion here takes from the page.
 const withGain = async (minimum, fn) => {
   registerTable({ id: HITPOINTS_DOC, tables: { levelGain: { minimum } } }, { priority: PRIORITY.WORLD });
-  try {
+  await until(() => unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD }), async () => {
     await fn();
-  } finally {
-    unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD });
-  }
+  });
 };
 
 await atest("past the last die level a climb rolls the whole pool, and keeps the better of it and the old maximum plus the gain", () => withGain(2, async () => {
@@ -3198,7 +3114,7 @@ await atest("a rebuild records every level it rolls: dice, faces, Constitution, 
   assert.equal(built.steps[0].floor, null, "the 1st-level step says no floor was imported");
   assert.equal("floor" in built.steps[1], false, "the floor is a 1st-level part only");
   registerTable({ id: HITPOINTS_DOC, tables: { firstLevel: { dieMinimum: 3 }, levelGain: { minimum: 2 } } }, { priority: PRIORITY.WORLD });
-  try {
+  await until(() => unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD }), async () => {
     assert.equal(importedDieMinimum(), 3);
     // 1st: a 1 floored to 3, +1 = 4. 2nd: 4 and 2, +1 each = 8, over 4 + 2.
     globalThis.Roll = scriptDie([1, 4, 2]);
@@ -3239,9 +3155,7 @@ await atest("a rebuild records every level it rolls: dice, faces, Constitution, 
     classless.system.hp.max = built.max;
     const audit = hitPointAudit(classless);
     assert.deepEqual([audit.state, audit.missing], ["recorded", []], "one roll of the whole formula stands for every level up to its own");
-  } finally {
-    unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD });
-  }
+  });
 });
 
 test("a rebuilt record closes on the maximum written, and a level's step replaces that level and everything above", () => {
@@ -3268,16 +3182,8 @@ const STEPS = [
   { level: 1, mode: "full", kind: "roll", formula: "1d7", faces: [1], con: 1, flat: 0, floor: 3, total: 4, max: 4 },
   { level: 2, mode: "full", kind: "roll", formula: "2d7", faces: [4, 2], con: 1, flat: 0, total: 7, max: 7 },
 ];
-/** The audit text with each lang key read as its last segment and its data. */
-const auditText = (actor) => {
-  const saved = globalThis.game.i18n;
-  globalThis.game.i18n = { format: (key, data) => `${key.slice(key.lastIndexOf(".") + 1)}${data ? JSON.stringify(data) : ""}` };
-  try {
-    return hitPointAuditText(actor);
-  } finally {
-    globalThis.game.i18n = saved;
-  }
-};
+/** @type {(actor: object) => {tip: string, line: string}} The audit text with each lang key read as its last segment and its data. */
+const auditText = (actor) => /** @type {never} */ (holding(globalThis.game, { i18n: { format: (key, data) => `${key.slice(key.lastIndexOf(".") + 1)}${data ? JSON.stringify(data) : ""}` } }, () => hitPointAuditText(actor)));
 
 test("the sheet reads the record against the stored maximum, and says what it does not account for", () => {
   assert.equal(hitPointAudit(recorded({ steps: STEPS })).state, "recorded");
@@ -3393,30 +3299,29 @@ test("an imported build naming no race stores -1, and one naming a race stores i
 });
 
 await atest("a score rolled before the library arrives is counted against the dice allowance", async () => {
-  const savedGame = globalThis.game;
-  const savedHooks = globalThis.Hooks;
-  const savedError = console.error;
   const errors = [];
-  console.error = (...args) => errors.push(args);
   const handlers = {};
   let release;
   const gate = new Promise((resolve) => {
     release = resolve;
   });
-  globalThis.Hooks = { on: (name, fn) => (handlers[name] = fn), once() {} };
-  // The page module registers hooks at load, so it is imported once a Hooks stand-in exists.
-  const { chargenStateOf, registerChargenPage } = await import("../scripts/classes/stat-page.mjs");
   // A cold shelf: its index holds more rows than are loaded, so the library wait stays pending until released.
-  globalThis.game = {
-    system: { id: "acks" },
-    user: { isGM: false, getFlag: () => false },
-    settings: { get: () => "standard" },
-    items: [],
-    packs: [
-      { metadata: { packageType: "world", label: libraryPackLabel("Item") }, documentName: "Item", index: new Map([["c1", { type: "class" }], ["c2", { type: "class" }]]), size: 1, contents: [], get: () => null, getIndex: async () => new Map([["c1", { _id: "c1", type: "class" }], ["c2", { _id: "c2", type: "class" }]]), getDocuments: () => gate },
-    ],
-  };
-  try {
+  await holding(globalThis, {
+    Hooks: { on: (name, fn) => (handlers[name] = fn), once() {} },
+    game: {
+      system: { id: "acks" },
+      user: { isGM: false, getFlag: () => false },
+      settings: { get: () => "standard" },
+      items: [],
+      packs: [
+        { metadata: { packageType: "world", label: libraryPackLabel("Item") }, documentName: "Item", index: new Map([["c1", { type: "class" }], ["c2", { type: "class" }]]), size: 1, contents: [], get: () => null, getIndex: async () => new Map([["c1", { _id: "c1", type: "class" }], ["c2", { _id: "c2", type: "class" }]]), getDocuments: () => gate },
+      ],
+    },
+  }, () => holding(console, { error: (...args) => errors.push(args) }, () => until(() => {
+    unregisterTable("chargen", { priority: PRIORITY.WORLD });
+  }, async () => {
+    // The page module registers hooks at load, so it is imported once a Hooks stand-in exists.
+    const { chargenStateOf, registerChargenPage } = await import("../scripts/classes/stat-page.mjs");
     registerChargenPage();
     // Invented figures, none of them the printed ones: the rule is what a world imported.
     const floor = 11;
@@ -3459,12 +3364,7 @@ await atest("a score rolled before the library arrives is counted against the di
     await render;
     assert.deepEqual(chargenStateOf(app).rolledWith, { str: formula }, "the late injection keeps the record");
     assert.deepEqual(errors, []);
-  } finally {
-    unregisterTable("chargen", { priority: PRIORITY.WORLD });
-    console.error = savedError;
-    globalThis.game = savedGame;
-    globalThis.Hooks = savedHooks;
-  }
+  })));
 });
 
 await atest("the Scores Generator's dice are read from core's own buttons, and an absent button yields none", async () => {
@@ -3478,14 +3378,15 @@ await atest("the Scores Generator's dice are read from core's own buttons, and a
 });
 
 await atest("a legacy ledger write re-renders the open sheets of that player's characters, and only those", async () => {
-  const saved = { game: globalThis.game, foundry: globalThis.foundry, CONST: globalThis.CONST, Hooks: globalThis.Hooks };
-  globalThis.Hooks = { on() {}, once() {} };
-  globalThis.foundry = {
-    applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class {} }, instances: new Map() },
-    utils: { Semaphore },
-  };
-  globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
-  try {
+  await holding(globalThis, {
+    Hooks: { on() {}, once() {} },
+    foundry: {
+      applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class {} }, instances: new Map() },
+      utils: { Semaphore },
+    },
+    CONST: { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } },
+    game: globalThis.game,
+  }, async () => {
     const { rerenderLegacySheets } = await import("../scripts/classes/legacy.mjs");
     const alice = { id: "u1", isGM: false };
     const bob = { id: "u2", isGM: false };
@@ -3512,14 +3413,7 @@ await atest("a legacy ledger write re-renders the open sheets of that player's c
     assert.deepEqual(renders, [], "a change to anything else redraws nothing");
     const wired = readFileSync(new URL("../scripts/classes/module.mjs", import.meta.url), "utf8");
     assert.match(wired, /Hooks\.on\("updateUser", legacy\.rerenderLegacySheets\)/, "the hook is registered");
-  } finally {
-    globalThis.game = saved.game;
-    globalThis.Hooks = saved.Hooks;
-    if (saved.foundry === undefined) delete globalThis.foundry;
-    else globalThis.foundry = saved.foundry;
-    if (saved.CONST === undefined) delete globalThis.CONST;
-    else globalThis.CONST = saved.CONST;
-  }
+  });
 });
 
 await atest("a legacy ledger is written by the seat Foundry lets write that User on a character it owns; a funeral stays the Judge's press", async () => {
@@ -3642,14 +3536,9 @@ await atest("a legacy ledger is written by the seat Foundry lets write that User
     assert.equal(await startFromLegacy(mine, null), null, "no prior, no start");
   } finally {
     unregisterTable("experience", { priority: PRIORITY.WORLD });
-    globalThis.game = saved.game;
-    globalThis.Hooks = saved.Hooks;
+    putBack(saved);
     if (savedLib === undefined) delete ns.lib;
     else ns.lib = savedLib;
-    for (const key of ["foundry", "CONST", "ui", "ChatMessage"]) {
-      if (saved[key] === undefined) delete globalThis[key];
-      else globalThis[key] = saved[key];
-    }
   }
 });
 
@@ -3659,9 +3548,7 @@ await atest("a class with no bands of its own takes its throws from the chassis 
   const chassis = { type: CLASS_TYPE, name: "Chassis Class", system: { key: "fighter", saves: [save(1, 3, 12), save(4, 6, 10)], attack: [{ minLevel: 1, maxLevel: 3, throw: 10 }, { minLevel: 4, maxLevel: 6, throw: 8 }] } };
   const borrower = { type: CLASS_TYPE, name: "Borrowing Class", system: { key: "borrower", saveChassis: "fighter", attackChassis: "fighter", saves: [], attack: [] } };
   const own = { type: CLASS_TYPE, name: "Own Class", system: { key: "own", saveChassis: "fighter", attackChassis: "fighter", saves: [save(1, 9, 5)], attack: [{ minLevel: 1, maxLevel: 9, throw: 6 }] } };
-  const items = globalThis.game.items;
-  globalThis.game.items = [chassis, borrower, own];
-  try {
+  holding(globalThis.game, { items: [chassis, borrower, own] }, () => {
     for (const level of [1, 3, 4, 6]) {
       assert.deepEqual(saveBandAt(borrower, level), saveBandAt(chassis, level), `level ${level} save band`);
       assert.equal(attackBandAt(borrower, level).throw, attackBandAt(chassis, level).throw, `level ${level} attack throw`);
@@ -3675,13 +3562,10 @@ await atest("a class with no bands of its own takes its throws from the chassis 
     assert.deepEqual([effectiveSaves(borrower), effectiveAttack(borrower)], [[], []], "no chassis class held, nothing is lent");
     assert.equal(saveBandAt(borrower, 1), null);
     assert.equal(attackBandAt(borrower, 1), null);
-  } finally {
-    globalThis.game.items = items;
-  }
+  });
 });
 
 await atest("a class's templates are read from its table, the lowest band first, and a link whose template is gone still stands", async () => {
-  const saved = { fromUuid: globalThis.fromUuid, fromUuidSync: globalThis.fromUuidSync, foundry: globalThis.foundry };
   const kit = { uuid: "Item.kit", name: "Eel catcher", img: "k.png", system: { itemList: [{ type: "ability", name: "Lantern Ward", quantity: 1, uuid: "Item.w" }] } };
   const results = [
     { id: "r2", range: [5, 9], name: "Gone kit", documentUuid: "Item.gone" },
@@ -3689,21 +3573,20 @@ await atest("a class's templates are read from its table, the lowest band first,
     { id: "r3", range: [10, 10], name: "Plain words" },
   ];
   const docs = { "RollTable.t": { uuid: "RollTable.t", results }, "Item.kit": kit };
-  globalThis.foundry = { ...saved.foundry, utils: { ...saved.foundry?.utils, parseUuid: () => ({}) } };
-  globalThis.fromUuidSync = (uuid) => docs[uuid] ?? null;
-  globalThis.fromUuid = async (uuid) => {
-    if (uuid === "Item.gone") throw new Error("no such shelf");
-    return docs[uuid] ?? null;
-  };
-  try {
+  await holding(globalThis, {
+    foundry: { ...globalThis.foundry, utils: { ...globalThis.foundry?.utils, parseUuid: () => ({}) } },
+    fromUuidSync: (uuid) => docs[uuid] ?? null,
+    fromUuid: async (uuid) => {
+      if (uuid === "Item.gone") throw new Error("no such shelf");
+      return docs[uuid] ?? null;
+    },
+  }, async () => {
     const read = await kits.readTemplates({ system: { templateTable: "RollTable.t" } });
     assert.deepEqual(read.map(({ id, name, rollMin, rollMax }) => [id, name, rollMin, rollMax]), [["r1", "Eel catcher", 3, 4], ["r2", "Gone kit", 5, 9]]);
     assert.deepEqual([read[0].abilities[0].name, read[1].bundle], ["Lantern Ward", null]);
     assert.deepEqual(kits.legalTemplates(read, 4).map(({ id }) => id), ["r1"], "the rolled band and every lower one");
     assert.deepEqual(await kits.readTemplates({ system: { templateTable: "" } }), []);
-  } finally {
-    Object.assign(globalThis, saved);
-  }
+  });
 });
 
 await atest("two classes printing one kit link one shared library: the plain base itself, one minted skin", async () => {
@@ -3811,6 +3694,19 @@ await atest("two classes printing one kit link one shared library: the plain bas
     const senses = ranked.filter(({ type }) => type === "ability");
     assert.deepEqual(senses.map(({ quantity, extra }) => [quantity, extra]), [[1, false], [1, true]], "listed again one rank higher it is one rank more, and only that one is the bonus's");
     assert.deepEqual(kits.applyShortfall(senses, { profs: 1, spells: 0 }).kept.map(({ quantity }) => quantity), [1], "a character without the bonus keeps the first rank");
+    // The bonus's spell is the second of each list the class studies.
+    const spellsOf = async (/** @type {string} */ key, /** @type {string[]} */ lists, /** @type {string[]} */ names) => {
+      const studied = klass(`Kitshare ${key}`, key, 1);
+      Object.assign(studied.system, { casting: lists.map((list) => ({ key: list, label: list, repertoire: "studious" })) });
+      await materializeTemplates(/** @type {never} */ (studied), [{ ...rows([])[0], abilities: [], gp: 0, spells: names.map((name) => ({ name })) }], opts(key));
+      const { rows: printed, waiting } = await kits.expandTemplate({ bundle: /** @type {never} */ (bundleOf(studied)) });
+      return kits.applyShortfall([...printed, ...waiting], { profs: 0, spells: lists.length }).dropped;
+    };
+    const printed = ["Reedlight", "Eel charm", "Fen shroud", "Mudstep"];
+    assert.deepEqual(await spellsOf("one", ["marsh"], printed), ["Eel charm"]);
+    assert.deepEqual(await spellsOf("two", ["marsh", "tide"], printed), ["Eel charm", "Mudstep"], "names no spell stands for are shared out in their printed order");
+    for (const [at, name] of printed.entries()) make({ name, type: "spell", system: { class: at % 2 ? "tide" : "marsh" }, flags: {} }, `Item.spell${at}`);
+    assert.deepEqual(await spellsOf("three", ["marsh", "tide"], printed), ["Fen shroud", "Mudstep"], "a spell counts for the list it is on");
     const again = await materializeTemplates(/** @type {never} */ (classA), rowsA, opts("A"));
     assert.deepEqual(again.created, [], "a second pass makes nothing");
     assert.equal(again.relinked.length, 1, "it writes the template nobody edited again");
@@ -3883,18 +3779,14 @@ await atest("package building loads the roll table shelf itself: the ready warm 
 const { raceOfCharacterClass } = await import("../scripts/classes/builder.mjs");
 
 test("raceOfCharacterClass answers the race a class is bound to, human for a library class bound to none, and null for a name no class answers to", () => {
-  const items = globalThis.game.items;
   const cls = (name, key, race) => ({ type: CLASS_TYPE, name, system: { key, race: "" }, flags: race ? { "acks-extras": { tongues: { race } } } : {} });
-  globalThis.game.items = [cls("Axeman", "axeman", "Dwarf"), cls("Wanderer", "wanderer", "")];
-  try {
+  holding(globalThis.game, { items: [cls("Axeman", "axeman", "Dwarf"), cls("Wanderer", "wanderer", "")] }, () => {
     assert.equal(raceOfCharacterClass("Axeman"), "dwarf", "the class's race key, lowercase");
     assert.equal(raceOfCharacterClass("axeman"), "dwarf", "by key as well as by name");
     assert.equal(raceOfCharacterClass("Wanderer"), "human", "a class bound to no race is a human one");
     assert.equal(raceOfCharacterClass("Stranger"), null, "a name no class answers to");
     assert.equal(raceOfCharacterClass(""), null);
-  } finally {
-    globalThis.game.items = items;
-  }
+  });
 });
 
 test("the tongues a character is owed: class, race, a bonus of Intellect, and abilities", () => {
@@ -3907,6 +3799,11 @@ test("the tongues a character is owed: class, race, a bonus of Intellect, and ab
   const ability = (/** @type {number} */ count) => ({ flags: { "acks-extras": { languageGrant: count } } });
   assert.equal(languagesFromAbilities(/** @type {never} */ ({ items: [ability(2), ability(2), ability(-1), {}] })), 4, "each rank buys its own");
   assert.deepEqual([wordPrefixMatch("Umber", ["Umber Low", "Umberic"]), wordPrefixMatch("Umber", ["Umber Low", "Umber High"])], ["Umber Low", null], "two that fit are not guessed between");
+});
+
+test("an added rank to an ability picked in the same window lands after the pick", () => {
+  const [other, added, plain] = [{ ref: "b", adds: true }, { ref: "a", adds: true }, { ref: "a", adds: false }];
+  assert.deepEqual(roundPicks([other, added, plain], ["a", null]), { before: [other, plain], after: [added] });
 });
 
 console.log(`test-classes: ${passed} assertion groups passed.`);

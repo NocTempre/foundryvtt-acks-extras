@@ -406,6 +406,15 @@ export function unitCostFor(entry, requestUserId = null) {
   return costSeenFrom(entry.data, entry.variations ?? [], { gm: judgeDeclares(requestUserId) });
 }
 
+/**
+ * The month's state a trade counts against (`resolveMonthlyAvailability`), or null where no availability is imported: there is no limit to keep then.
+ * @param {unknown} location
+ * @param {unknown} goods
+ * @param {{magic?: boolean, itemData: unknown, bandValueGp: unknown, trader: unknown, direction: string, claimDedicated?: boolean}} asked
+ * @returns {Promise<Awaited<ReturnType<typeof resolveMonthlyAvailability>> | null>}
+ */
+const monthsLimit = async (location, goods, { magic = false, ...item }) => (bandGridFor(magic) ? resolveMonthlyAvailability(location, goods, { magic, ...item }) : null);
+
 /** `purchase` run inside the market's write chain. */
 async function writePurchase(location, payload) {
   const {
@@ -459,7 +468,7 @@ async function writePurchase(location, payload) {
   let monthState = null;
   let capWaived = null;
   if (!held) {
-    monthState = await resolveMonthlyAvailability(location, goods, {
+    monthState = await monthsLimit(location, goods, {
       itemData,
       bandValueGp: magic ? magicBaseGp : costGp,
       magic,
@@ -467,8 +476,8 @@ async function writePurchase(location, payload) {
       direction: "bought",
       claimDedicated: dedicated,
     });
-    if (monthState.error) return monthState;
-    const { remaining } = monthState.room;
+    if (monthState?.error) return monthState;
+    const remaining = monthState?.room.remaining ?? Infinity;
     const verdict = capVerdict({ qty, remaining, enforce: Boolean(getSetting("marketsEnforceCaps")) });
     if (verdict === "exceeded") return err("capExceeded", { remaining });
     if (verdict === "waived") capWaived = remaining;
@@ -494,7 +503,7 @@ async function writePurchase(location, payload) {
 
   await deliverGoods(buyer, { entry, qty });
   if (held) await takeHeld(held, qty);
-  else {
+  else if (monthState) {
     monthState.ledgerRow.bought += qty;
     monthState.totalsRow.bought += qty;
   }
@@ -592,8 +601,8 @@ export const resolveMonthlyAvailability = marketSets.trade.command(async (locati
   // bigger market.
   const trueClass = location.system.marketClass;
   const marketClass = effectiveMarketClass(location, trader);
-  // The market is here (its goods are read), so a null class is an unknown one: a refusal that shows nothing.
-  if (marketClass == null) return err("tablesMissing");
+  // The market is here (its goods are read) and the tables are in hand, so a null class is one nobody set.
+  if (marketClass == null) return err("noClass", { market: location.name });
   const cell = cellFor(band, marketClass);
   const marketCell = cellFor(band, trueClass ?? marketClass);
   if (cell.kind === "none") return err("unavailable");
@@ -834,18 +843,19 @@ async function writeSale(location, payload) {
   if (plan.missing) return printedError(plan.missing);
   if (!(plan.unitCp > 0) || !(plan.bandValueGp > 0)) return err("untradeable");
 
-  const monthState = await resolveMonthlyAvailability(location, goods, {
+  const monthState = await monthsLimit(location, goods, {
     itemData,
     bandValueGp: plan.bandValueGp,
     magic: plan.magic,
     trader: seller,
     direction: "sold",
   });
-  if (monthState.error) return monthState;
-  const { existRow, ledgerRow, totalsRow, room, gridFallback } = monthState;
-  const verdict = capVerdict({ qty, remaining: room.remaining, enforce: Boolean(getSetting("marketsEnforceCaps")) });
-  if (verdict === "exceeded") return err("capExceeded", { remaining: room.remaining });
-  const capWaived = verdict === "waived" ? room.remaining : null;
+  if (monthState?.error) return monthState;
+  const { existRow, ledgerRow, totalsRow, gridFallback } = monthState ?? {};
+  const remaining = monthState?.room.remaining ?? Infinity;
+  const verdict = capVerdict({ qty, remaining, enforce: Boolean(getSetting("marketsEnforceCaps")) });
+  if (verdict === "exceeded") return err("capExceeded", { remaining });
+  const capWaived = verdict === "waived" ? remaining : null;
 
   const totalGp = toGp(plan.unitCp * qty);
   // The proceeds are paid out here: onto the seller, or into coin this market keeps for them.
@@ -870,8 +880,10 @@ async function writeSale(location, payload) {
     await item.delete();
   }
 
-  ledgerRow.sold += qty;
-  totalsRow.sold += qty;
+  if (monthState) {
+    ledgerRow.sold += qty;
+    totalsRow.sold += qty;
+  }
   const newLog = appendLog(log, {
     time: now(),
     type: "sale",

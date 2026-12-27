@@ -28,7 +28,7 @@ import { ruleSets } from "../lib/rules/rule-set.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { autoVerdict, rollThrow } from "../lib/throws.mjs";
-import { docOf, makeLoc } from "../lib/util.mjs";
+import { docOf, makeLoc, wholeDoc } from "../lib/util.mjs";
 import { slug } from "../lib/vocab.mjs";
 import { monthStart, secondsPerDay, spanDays } from "../lib/world-time.mjs";
 
@@ -168,7 +168,7 @@ function aidOf(kind, hand, actor, figures) {
 export function crewOf(kind, hijink) {
   const { figures } = tablesNow();
   return hijink.crew.map((hand, index) => {
-    const actor = /** @type {Actor.Stored | null} */ (docOf(hand.uuid));
+    const actor = /** @type {Actor.Stored | null} */ (wholeDoc(hand.uuid));
     const own = skillOf(kind, hand, actor);
     const parts = [
       ...own.parts,
@@ -544,7 +544,7 @@ export function hijinkIncome({ uuid }) {
 export function trialOf(arrest) {
   const { crimes, figures } = tablesNow();
   const crime = crimes.find((row) => row.id === arrest.crime) ?? null;
-  const actor = /** @type {Actor.Stored | null} */ (docOf(arrest.uuid));
+  const actor = /** @type {Actor.Stored | null} */ (wholeDoc(arrest.uuid));
   return { crime, actor, parts: trialParts(arrest, { cha: actor ? abilityMod(actor, "cha") : 0, severity: crime?.severity ?? null, figures }), costGp: defenceCost(arrest, figures) };
 }
 
@@ -626,7 +626,7 @@ export async function standTrial(syndicate, arrest, edit = null) {
  */
 export function rosterOf({ system }) {
   const named = system.affiliation.filter((row) => (game.user.isGM || !row.hidden) && row.uuid !== system.leaderUuid).flatMap((row) => {
-    const actor = /** @type {Actor.Stored | null} */ (docOf(row.uuid));
+    const actor = /** @type {Actor.Stored | null} */ (wholeDoc(row.uuid));
     return actor?.system && "details" in actor.system ? [{ name: actor.name, uuid: row.uuid, level: Math.floor(hitDiceOrLevel(actor) || 0) }] : [];
   });
   const counted = system.strength.rows.map((row) => ({ level: row.level ?? 0, label: row.label, count: row.counts.reduce((n, count) => n + count, 0) })).filter((row) => row.count > 0);
@@ -669,7 +669,7 @@ export async function collectTribute(syndicate, typed = null) {
 
 /** What each member's answer to a new boss is rolled with. */
 export function takeoverOf(/** @type {Syndicate} */ { system }) {
-  const boss = /** @type {Actor.Stored | null} */ (docOf(system.leaderUuid));
+  const boss = /** @type {Actor.Stored | null} */ (wholeDoc(system.leaderUuid));
   const { formerCha, formerLevel, takeoverModifier } = system.syndicate;
   return { boss, parts: takeoverParts({ cha: boss ? abilityMod(boss, "cha") : 0, level: boss ? hitDiceOrLevel(boss) || 0 : 0 }, { formerCha, formerLevel: boss ? formerLevel : null, modifier: takeoverModifier }, tablesNow().figures) };
 }

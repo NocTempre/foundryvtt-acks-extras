@@ -17,12 +17,13 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
-  SCENE_KIND, PLACE_TOKEN_SIZE, isSceneExtraction, sceneFrame, ringToScene, pointInRing, bandOfSection, formulaMax,
+  SCENE_KIND, PLACE_TOKEN_SIZE, isSceneExtraction, sceneFrame, ringToScene, pointInRing, bandOfSection, rangesOfSection, formulaMax,
   afterDarkShift, OPEN_REACH, placementMatches, placementHolding, extractionContext, extractionProblems, sceneData, districtRegionData,
   placeTokenAt, worldCopySource, turnMatrix, pictureKey, storeyCrops, storeyLevelId, cellScale,
   SCENE_ZONE_KIND, isZoneRow, gridScale, extractionFeetPerPoint, offsetsInside, zoneProblems, zoneRegionData, coversCrop, inCropOf,
   GRID_SCENE_PADDING, SCENE_LINK_KIND, isLinkRow, linkBoxOnFirstStorey, linkEndKey, linkRect, compassOf, spanOf, COMPASS, linkRegionData, LINK_ASK, linkQuestion,
 } from "../../scripts/importer/scene-binding.mjs";
+import { carryStrip, coverProblems, wallPart } from "../../scripts/battlemap/map-cover-logic.mjs";
 import { isWorldCopy } from "../../scripts/lib/library.mjs";
 import { readCountWord } from "../../scripts/importer/executor.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
@@ -80,6 +81,7 @@ ok("an empty ring holds nothing", !pointInRing(1, 1, []));
 check("a band is read off the row section that names it", bandOfSection("r89-100"), { from: 89, to: 100 });
 check("a padded single row is a band of one", bandOfSection("r07"), { from: 7, to: 7 });
 check("zero is no row", bandOfSection("r0"), null);
+check("a face printed 00 is the hundredth, alone or as a row's end", [rangesOfSection("r00"), rangesOfSection("r96-00,03")], [[{ from: 100, to: 100 }], [{ from: 96, to: 100 }, { from: 3, to: 3 }]]);
 check("a band that runs backwards is none", bandOfSection("r10-5"), null);
 check("a word is no band", bandOfSection("rows"), null);
 
@@ -404,6 +406,29 @@ says("a cell that spans nothing", gridBroken({ distance: 0 }), "grid.distance");
 says("a unit the module cannot convert", gridBroken({ units: "leagues" }), "grid.units");
 says("a cell too small to draw", gridBroken({ pixels: 40 }), "grid.pixels");
 says("a cell of part of a pixel", gridBroken({ pixels: 80.5 }), "grid.pixels");
+/** @type {(shade: number) => string[]} */
+const borrowed = (shade) => coverProblems([{ line: [2, 5, 9, 5], wide: 4, from: [900, 5, 914, 5], of: "zz.clean", shade }], (x) => x < 100);
+check("a cover may copy from anywhere on another map of the book", borrowed(1.4), []);
+/** How far off a wall at this turn, in pixels, the piece copied from it for a level door lies. The wall has a gray band on one side, so it fits one way round alone. */
+const pieceOff = (/** @type {number} */ degrees) => {
+  const [side, midX, midY, angle] = [600, 300, 420, (degrees * Math.PI) / 180];
+  const [ux, uy] = [Math.cos(angle), Math.sin(angle)];
+  const shade = (/** @type {number} */ n) => {
+    if (Math.abs(n) < 3) return 10;
+    return n >= 3 && n < 6 ? 150 : 220;
+  };
+  const gray = Uint8Array.from({ length: side * side }, (_, i) => {
+    const [x, y] = [(i % side) + 0.5, Math.floor(i / side) + 0.5];
+    return shade(y < 250 ? y - 150 : (y - midY) * ux - (x - midX) * uy);
+  });
+  const wall = [midX - 100 * ux, midY - 100 * uy, midX + 100 * ux, midY + 100 * uy];
+  const { from: [fromX, fromY] } = /** @type {{ from: [number, number, number, number] }} */ (wallPart({ gray, width: side, height: side }, { line: [280, 150, 320, 150], wide: 10 }, "line", [wall], { cell: 50, own: { x: 270, y: 140, w: 60, h: 20 } }));
+  return Math.round(Math.abs((fromY - midY) * ux - (fromX - midX) * uy) * 10) / 10;
+};
+check("a piece of wall copied over a door lies on its wall's middle, whichever way it is turned", [0, 37, 90, 120, 180, 217, 270].map(pieceOff), [0, 0, 0, 0, 0, 0, 0]);
+says("a cover shaded to black", borrowed(0), "shade must lie between");
+check("a borrowed piece is found on its own map and laid on this one", carryStrip({ line: [0, 0, 4, 0], wide: 2, from: [1, 1, 9, 1], of: "zz.clean" }, (x, y) => [x * 2, y * 2], 2, (x, y) => [x + 100, y]),
+  { of: "zz.clean", line: [0, 0, 8, 0], wide: 4, from: [101, 1, 109, 1] });
 says("a grid that is a word", extractionProblems({ ...hexExtraction(), grid: "hex" }, regionBook), "grid must be an object");
 says("a stated feetPerPoint must still be one", extractionProblems({ ...hexExtraction(), feetPerPoint: 0 }, regionBook), "feetPerPoint");
 says("a region's overview is no site", extractionProblems({ ...hexExtraction(), places: [{ id: "zz.regionOverview", at: [60, 50] }] }, regionBook), "is not a keyed place");
@@ -492,6 +517,8 @@ says("a cell with no scale to tie it to the page", extractionProblems({ ...celle
 check("a part with a place has nothing wrong with it", celledBroken({ part: 2 }), []);
 says("a part with no place", celledBroken({ part: 1, place: undefined }), "part needs a place");
 says("a part that is not a whole number", celledBroken({ part: 1.5 }), "part must be a whole number");
+says("a letter on no part", celledBroken({ letter: 7 }), "letter must be a whole number");
+says("a letter past the last", celledBroken({ part: 1, letter: 27 }), "letter must be a whole number");
 says("a part that is zero", celledBroken({ part: 0 }), "part must be a whole number");
 
 // An invented plate of three storeys printed side by side on one 10 pt grid.

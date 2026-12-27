@@ -23,10 +23,12 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(win: Locator, id: string) => Promise<void>} tab
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
+ * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  * @property {(socket: Locator, uuid: string) => Promise<void>} fillSocket
  * @property {(page: Page, uuid: string, at: string) => { toBe: (want: unknown) => Promise<void>, toEqual: (want: unknown) => Promise<void>, toHaveLength: (n: number) => Promise<void>, toBeTruthy: () => Promise<void> }} stored
  * @property {(page: Page, scope: string, key: string, value: unknown) => Promise<unknown>} putSetting
  * @property {(page: Page, id: string) => Promise<void>} viewScene
+ * @property {(page: Page, act: () => Promise<unknown>) => Promise<void>} redrawn
  * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
  * @property {(page: Page, uuid: string) => Promise<void>} removeDoc
  * @property {(page: Page) => Promise<Record<string, string>>} wallInks
@@ -37,7 +39,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, opens, fillSocket, stored, putSetting, viewScene, wholeOf, removeDoc, wallInks, reparent, reshape, copyScene, levelsOf } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, opens, sidebarTab, fillSocket, stored, putSetting, viewScene, wholeOf, removeDoc, redrawn, wallInks, reparent, reshape, copyScene, levelsOf } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -83,7 +85,8 @@ test("a place's Held by socket takes a faction by drop or from its list, opens i
   await hold(judge, place, watch.name);
   await stored(judge, watch.uuid, "system.holdings.0.uuid").toBe(place.uuid);
   await stored(judge, guild.uuid, "system.holdings").toHaveLength(0);
-  await fillSocket(socket, place.uuid);
+  // The list offers no place, so one can only be dropped.
+  await (await sidebarTab(judge, "actors")).locator(`[data-entry-id="${place.id}"]`).dragTo(socket);
   await expect(socket, "a place is no holder").toContainText(watch.name);
 
   await hold(judge, place, G("nobody"));
@@ -110,7 +113,7 @@ async function mapped(/** @type {Page} */ judge, /** @type {Ledger} */ ledger) {
   const far = await place("Moss area");
   const hall = await place("Reed hall", { parentUuid: area.uuid });
   const cell = await place("Reed cell", { parentUuid: area.uuid });
-  const scene = await ledger.create("Scene", { name: `Reed walls ${tag}`, width: 2000, height: 2000, padding: 0, ownership: { default: OBSERVER } });
+  const scene = await ledger.create("Scene", { name: `Reed walls ${tag}`, width: 2000, height: 2000, padding: 0, tokenVision: false, ownership: { default: OBSERVER } });
   const ground = (/** @type {Made} */ of, /** @type {number[]} */ [x = 0, y = 0, width = 0, height = 0]) => ledger.create("Region", {
     name: of.name, flags: { [SPACE]: { location: of.uuid } }, shapes: [{ type: "rectangle", x, y, width, height, rotation: 0, hole: false }],
   }, { parent: scene.uuid });
@@ -150,7 +153,7 @@ test("rooms follow the area that holds them, their own faction or Nobody wins, a
 
   // A new color is on the walls at once.
   const sheet = await openSheet(judge, at.reed.uuid);
-  await tab(sheet, "profile");
+  await tab(sheet, "identity");
   const field = sheet.locator('color-picker[name="system.color"] input[type="text"]');
   await field.fill(INK.sedge);
   await field.press("Tab");
@@ -200,8 +203,11 @@ test("the walls follow a deleted faction, a deleted, reshaped or moved room, a n
   await expect.poll(async () => Object.values(await wallInks(judge)).filter((one) => one === INK.moss).length, { message: "the copy's walls" }).toBeGreaterThan(0);
 
   await viewScene(judge, at.scene.id);
+  await ink(walls.between).toBe(INK.moss);
   await removeDoc(judge, at.moss.uuid);
-  await ink(walls.hall).toBe(plain);
+  await ink(walls.between).toBe(plain);
+  // The hall is nobody's now, and its wall still lies on the reed area's ground.
+  await ink(walls.hall).toBe(INK.reed);
 });
 
 test("on a map of several levels a wall is colored by the ground of its own level", NEW, async ({ judge, ledger }) => {
@@ -215,5 +221,7 @@ test("on a map of several levels a wall is colored by the ground of its own leve
   const below = await ledger.create("Wall", { c: [150, 350, 450, 350], levels }, { parent: at.scene.uuid });
   const above = await ledger.create("Wall", { c: [150, 450, 450, 450], levels: [upper.id] }, { parent: at.scene.uuid });
   await expect.poll(async () => (await wallInks(judge))[below.uuid]).toBe(INK.reed);
+  // Foundry draws the walls of the level in view alone.
+  await redrawn(judge, () => judge.locator('#scene-navigation-levels [data-action="viewLevel"]').filter({ hasText: upper.name }).click());
   await expect.poll(async () => (await wallInks(judge))[above.uuid]).toBe(INK.moss);
 });

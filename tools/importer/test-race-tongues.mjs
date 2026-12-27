@@ -13,13 +13,13 @@
  */
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import { CLASS_TYPE, RACE_TYPE } from "../../scripts/classes/constants.mjs";
-import { initCookbook, loadCookbook, importClasses, syncHeldRaceTongues, forgetImportedIndex } from "../../scripts/importer/importing.mjs";
-import { gameOver, itemClass, itemShelf, MockFolder } from "./world-mock.mjs";
+import { importClasses, syncHeldRaceTongues, forgetImportedIndex } from "../../scripts/importer/importing.mjs";
+import { importUtils, openCookbook, serving } from "./cookbook-mock.mjs";
+import { applyPatch } from "./update-mock.mjs";
+import { endWorld, itemWorld } from "./world-mock.mjs";
 import { holds as ok, passed as pass } from "../suite.mjs";
 
 /* --- the world -------------------------------------------------------------------------- */
-
-const { shelf, packs } = itemShelf();
 
 /** Every write a document takes, so "writes nothing" is a count. */
 const updates = [];
@@ -27,22 +27,13 @@ const updates = [];
 const own = {
   async update(patch) {
     updates.push({ id: this.id, keys: Object.keys(patch) });
-    for (const [path, value] of Object.entries(patch)) {
-      const parts = path.split(".");
-      let at = this;
-      for (const p of parts.slice(0, -1)) at = at[p] ??= {};
-      at[parts.at(-1)] = structuredClone(value);
-    }
+    applyPatch(this, structuredClone(patch));
     return this;
   },
 };
 
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-globalThis.game = gameOver(packs);
-const MockItem = itemClass(packs, own);
+const { shelf, Item: MockItem } = itemWorld({ own });
 globalThis.CONFIG = { Item: { dataModels: { [CLASS_TYPE]: {} } } };
-globalThis.Folder = MockFolder;
-globalThis.Item = MockItem;
 
 /* --- the book --------------------------------------------------------------------------- */
 
@@ -60,25 +51,8 @@ const CONTENT = {
     },
   },
 };
-globalThis.foundry = {
-  utils: {
-    fetchJsonWithTimeout: async (url) => {
-      const name = String(url).split("/").pop().replace(/\.json$/, "");
-      if (name === "registers") return {};
-      if (name === "index") return { books: [], content: Object.keys(CONTENT) };
-      if (CONTENT[name]) return structuredClone(CONTENT[name]);
-      throw new Error(`404 ${url}`);
-    },
-    getDocumentClass: () => MockItem,
-    escapeHTML: (x) => x,
-    deepClone: (x) => structuredClone(x),
-    mergeObject: (a, b) => ({ ...structuredClone(a), ...structuredClone(b) }),
-  },
-};
-
-const sessions = new Map();
-initCookbook({ sessionDocs: sessions });
-ok("the invented cookbook loads", await loadCookbook());
+globalThis.foundry = { utils: importUtils(serving(CONTENT), MockItem) };
+const sessions = await openCookbook("the invented cookbook loads");
 
 /* --- fixtures: held documents ------------------------------------------------------------ */
 
@@ -144,10 +118,5 @@ const run = async () => {
   ok("the run wrote to no held class", updates.slice(before.length).every((u) => u.id === fresh.id), JSON.stringify(updates.slice(before.length)));
 }
 
-delete globalThis.foundry;
-delete globalThis.Folder;
-delete globalThis.Item;
-delete globalThis.CONFIG;
-delete globalThis.ui;
-delete globalThis.game;
+endWorld();
 console.log(`test-race-tongues: ${pass} checks passed.`);

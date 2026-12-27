@@ -13,7 +13,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 import { throwWorld } from "./foundry-mock.mjs";
 
 const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
@@ -101,15 +101,12 @@ await ok("a replace row, an enemy-side row and a row for another throw are left 
 });
 
 await ok("a bonus value is read at the character's level where it is a ladder", async () => {
-  globalThis.acksExtras = { lib: { resolveLevelValue: (value, level) => (value?.breakpoints ? [...value.breakpoints].reverse().find((b) => level >= b.atLevel)?.value ?? null : (value?.flat ?? null)) } };
-  try {
+  holding(globalThis, { acksExtras: { lib: { resolveLevelValue: (value, level) => (value?.breakpoints ? [...value.breakpoints].reverse().find((b) => level >= b.atLevel)?.value ?? null : (value?.flat ?? null)) } } }, () => {
     const grows = item("Keen Eyes", { effects: [{ ...row(["kw:searching"], 0), value: { breakpoints: [{ atLevel: 1, value: 1 }, { atLevel: 5, value: 2 }] } }] });
     const searching = SEARCHING();
     assert.equal(throwModifiers(actor([grows, searching], 3), searching).bonus, 1);
     assert.equal(throwModifiers(actor([grows, searching], 6), searching).bonus, 2);
-  } finally {
-    delete globalThis.acksExtras;
-  }
+  });
 });
 
 await ok("a second copy of an ability is rank, not a second bonus", async () => {
@@ -139,18 +136,14 @@ await ok("a conditioned modifier that names the activity is pending, an uncondit
 
 await ok("the fallback throw die is core's own ability default, read from its model", async () => {
   const { coreThrowDie } = await import("../scripts/abilities/ability-rolls.mjs");
-  const had = globalThis.CONFIG;
-  try {
-    globalThis.CONFIG = { Item: { dataModels: { ability: { schema: { fields: { roll: { initial: "1d6" } } } } } } };
+  holding(globalThis, { CONFIG: { Item: { dataModels: { ability: { schema: { fields: { roll: { initial: "1d6" } } } } } } } }, () => {
     assert.equal(coreThrowDie(), "1d6", "a string initial value");
     globalThis.CONFIG = { Item: { dataModels: { ability: { schema: { fields: { roll: { initial: () => " 2d4 " } } } } } } };
     assert.equal(coreThrowDie(), "2d4", "a function initial value, trimmed");
     globalThis.CONFIG = { Item: { dataModels: {} } };
     assert.equal(typeof coreThrowDie(), "string", "an unregistered model still yields a die");
     assert.ok(coreThrowDie().length > 0);
-  } finally {
-    globalThis.CONFIG = had;
-  }
+  });
   assert.match(format("ACKS-ABILITIES.roll.badFormula", { name: "X", formula: "zz", fallback: "1d6" }), /Rolling 1d6 for now/, "the message names the die it rolls");
 });
 

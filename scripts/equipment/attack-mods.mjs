@@ -25,6 +25,8 @@
  *     (`attackNatural`, `damageNatural`, `attackThrown`, `damageThrown`): one
  *     labelled row per effect, on any actor that has the effect, a monster
  *     included (`scopedRows`);
+ *   - a bonus an effect writes for the weapon that holds it (`attackWeapon`,
+ *     `damageWeapon`), read on that weapon's attacks alone;
  *   - the extraordinary mark of a natural or a thrown attack, a question of
  *     the seam rather than a row (`dealsExtraordinaryDamage`).
  *
@@ -207,7 +209,8 @@ function weaponContext(actor, item, attackType = null) {
  * the name of the effect that wrote it: the natural domains on a natural attack
  * (`isNaturalAttack`, so a weapon marked as the wielded kind takes nothing) and
  * the thrown domains on an attack of the system's kind `thrown` (a weapon that
- * can be thrown and is swung takes nothing). An effect that carries a condition
+ * can be thrown and is swung takes nothing); the weapon domains from the effects
+ * the attacking weapon itself holds. An effect that carries a condition
  * is an election no automation makes: its row joins only when `elected` holds
  * the effect's id, as `sumEffectModifiers` leaves it out of an always-on sum.
  * Not tied to a character: an NPC wearing the item gets the rows too.
@@ -224,8 +227,8 @@ export function scopedRows(actor, item, attackType, side, elected = new Set()) {
   const domains = [];
   if (isNaturalAttack(item)) domains.push(damage ? EFFECT_DOMAINS.DAMAGE_NATURAL : EFFECT_DOMAINS.ATTACK_NATURAL);
   if (attackType === ATTACK_TYPE.thrown) domains.push(damage ? EFFECT_DOMAINS.DAMAGE_THROWN : EFFECT_DOMAINS.ATTACK_THROWN);
-  return domains
-    .flatMap((domain) => collectEffectModifiers(actor, domain))
+  const own = item?.id ? collectEffectModifiers(actor, damage ? EFFECT_DOMAINS.DAMAGE_WEAPON : EFFECT_DOMAINS.ATTACK_WEAPON).filter((m) => m.itemId === item.id) : [];
+  return [...domains.flatMap((domain) => collectEffectModifiers(actor, domain)), ...own]
     .filter((m) => m.value && (!m.situational || elected.has(m.effectId)))
     .map((m) => ({ label: m.label, value: m.value }));
 }
@@ -234,7 +237,8 @@ export function scopedRows(actor, item, attackType, side, elected = new Set()) {
  * The conditional effects an attack can be offered for election: those that
  * write a natural domain or mark where the weapon is a natural attack, and
  * those that write a thrown one where the attack is thrown, or where its kind is
- * not yet chosen (the system's dialog chooses it) and the weapon offers a throw.
+ * not yet chosen (the system's dialog chooses it) and the weapon offers a throw;
+ * then the weapon's own that write a weapon domain.
  * @param {Actor} actor
  * @param {Item|null} item  the weapon
  * @param {string|null} attackType  the kind the attack was asked with, or null
@@ -247,7 +251,8 @@ export function electableEffects(actor, item, attackType) {
   if (isNaturalAttack(item)) domains.push(D.ATTACK_NATURAL, D.DAMAGE_NATURAL, D.EXTRAORDINARY_NATURAL);
   const thrown = attackType == null ? (item.system?.getAttackTypes?.() ?? []).includes(ATTACK_TYPE.thrown) : attackType === ATTACK_TYPE.thrown;
   if (thrown) domains.push(D.ATTACK_THROWN, D.DAMAGE_THROWN, D.EXTRAORDINARY_THROWN);
-  return domains.length ? conditionalEffects(actor, domains) : [];
+  const own = item.id ? conditionalEffects(actor, [D.ATTACK_WEAPON, D.DAMAGE_WEAPON], item) : [];
+  return [...(domains.length ? conditionalEffects(actor, domains) : []), ...own];
 }
 
 /**

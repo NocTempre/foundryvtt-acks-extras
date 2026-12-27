@@ -5,7 +5,9 @@
  * are in hand. The pane is its own part of the sheet, so the first draws
  * at once and the second fills when the tables land.
  */
-import { builderTables, issueLabels, planFor } from "./builder.mjs";
+import { builderTables, issueLabels, planFor, raceForClass } from "./builder.mjs";
+import { baseXpCost } from "./builder-logic.mjs";
+import { racialStacking } from "./builder-powers.mjs";
 import { LANG_PREFIX } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 
@@ -21,7 +23,7 @@ import { makeLoc } from "../lib/util.mjs";
 
 /**
  * The class document, as far as the pane reads it.
- * @typedef {{system: {builder?: BuilderState}}} ClassItem
+ * @typedef {{system: {builder?: BuilderState, levels?: {level: number, xp?: number | null}[]}}} ClassItem
  */
 
 /**
@@ -109,4 +111,40 @@ export function builderFigures(builder, tables) {
 export function settledFigures(item, builder) {
   const plan = /** @type {{summary: unknown, issues: {key: string}[]}} */ (planFor(item));
   return { ...builderFigures(builder, /** @type {PanelTables | null} */ (builderTables())), builderSummary: plan.summary, builderIssues: issueLabels(plan.issues) };
+}
+
+/**
+ * Where a class's experience comes from, in words: its build with the race's cost, while the build's price is the
+ * figure 2nd level holds. Blank for a build of no race, and where a part of the price is not in the world.
+ * @param {import("./builder-powers.mjs").Builder | undefined} builder
+ * @param {import("./builder-powers.mjs").RaceSystem | null | undefined} race
+ * @param {object | null} tables
+ * @param {number | null | undefined} second the experience of 2nd level
+ * @returns {string}
+ */
+export function pricedWords(builder, race, tables, second) {
+  const raceCost = racialStacking(builder, race).rung?.xpCost;
+  if (!builder || !tables || typeof raceCost !== "number") return "";
+  /** @type {object[]} */
+  const unread = [];
+  const base = /** @type {number} */ (baseXpCost(builder, tables, race, unread));
+  if (unread.length > 0 || base !== second) return "";
+  const { hdValue = 0, fighting, thievery, magic = [], tradeoffs = [] } = builder;
+  const parts = {
+    base, raceCost, hd: hdValue, fighting: `${fighting?.value ?? 0}${fighting?.sub ?? ""}`, thievery: thievery?.value ?? 0,
+    magic: magic.map(({ type, value }) => `${type} ${value}`).join(", ") || game.i18n.localize(`${LANG_PREFIX}.sheet.xpBuildNoMagic`), race: builder.race?.value, tradeoffs: tradeoffs.length,
+  };
+  return game.i18n.format(`${LANG_PREFIX}.sheet.xpBuildTip`, Object.fromEntries(Object.entries(parts).map(([key, part]) => [key, String(part)])));
+}
+
+/**
+ * `pricedWords` of a class document, blank for one that is not built.
+ * @param {ClassItem} item
+ * @returns {string}
+ */
+export function pricedWordsOf(item) {
+  const { builder, levels = [] } = item.system;
+  if (!builder?.enabled) return "";
+  const race = /** @type {{system: import("./builder-powers.mjs").RaceSystem} | null} */ (raceForClass(item));
+  return pricedWords(builder, race?.system, /** @type {object | null} */ (builderTables()), levels.find((row) => row.level === 2)?.xp);
 }

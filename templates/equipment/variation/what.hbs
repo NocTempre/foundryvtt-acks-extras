@@ -1,0 +1,69 @@
+<section class="tab standard-form acks-extras-page acks-extras-variation-body acks-extras-page--columns acks-extras-hints-under {{tabs.what.cssClass}}" data-tab="what" data-group="primary">
+  <fieldset>
+    <legend>{{localize 'ACKS-EQUIPMENT.variations.legendWhat'}}</legend>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.key'}}</label>
+      <input type="text" name="system.key" value="{{system.key}}"
+             data-dtype="String" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-EQUIPMENT.variations.hint.key'}}</p>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.kind'}}</label>
+      <select name="system.kind" {{#unless editable}}disabled{{/unless}}>
+        {{#each kindChoices}}
+          <option value="{{this.value}}" {{#if (eq this.value ../system.kind)}}selected{{/if}}>{{this.label}}</option>
+        {{/each}}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.affix'}}</label>
+      <select name="system.affix" {{#unless editable}}disabled{{/unless}}>
+        {{#each affixChoices}}
+          <option value="{{this.value}}" {{#if (eq this.value ../system.affix)}}selected{{/if}}>{{this.label}}</option>
+        {{/each}}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.appliesTo'}}</label>
+      <string-tags name="system.appliesTo" value="{{appliesToValue}}"
+                   {{#unless editable}}disabled{{/unless}}></string-tags>
+      <p class="hint">{{localize 'ACKS-EQUIPMENT.variations.hint.appliesTo' kinds=baseTypeHint}}</p>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.supersedes'}}</label>
+      <string-tags name="system.supersedes" value="{{supersedesValue}}"
+                   {{#unless editable}}disabled{{/unless}}></string-tags>
+      <p class="hint">{{localize 'ACKS-EQUIPMENT.variations.hint.supersedes'}}</p>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize 'ACKS-EQUIPMENT.variations.legendKnown'}}</legend>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.hidden'}}</label>
+      <input type="checkbox" name="system.hidden" {{checked system.hidden}}
+             {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-EQUIPMENT.variations.hint.hidden'}}</p>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.read'}}</label>
+      <input type="checkbox" name="system.read" {{checked system.read}}
+             {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-EQUIPMENT.variations.hint.read'}}</p>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.language'}}</label>
+      <input type="text" name="system.language" value="{{system.language}}"
+             data-dtype="String" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-EQUIPMENT.variations.hint.language'}}</p>
+    </div>
+  </fieldset>
+</section>

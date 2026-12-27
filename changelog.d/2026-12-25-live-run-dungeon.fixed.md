@@ -1,1 +1,0 @@
-- A party's **Expedition → Dungeon** tab (Actors sidebar tab, a Party) no longer squeezes its heading and hint to one word a line.

@@ -40,20 +40,24 @@ export async function settleArt() {
 }
 
 /**
- * Draw the art on a player's window, or take it down.
+ * Draw the art on a window that shows the players' side, or take it down.
+ * @param {number} beside how much of the window's right side the sidebar takes, in pixels
+ * @param {boolean} [isSeen] whether this window shows it: a player's does, and a Judge's while turned round
  * @returns {number} the height it takes, in pixels
  */
-export function drawArt() {
+export function drawArt(beside, isSeen = !game.user.isGM) {
   document.getElementById(ID)?.remove();
   const { shown, height } = artState();
-  if (game.user.isGM || !screenUp() || !shown) return 0;
+  if (!isSeen || !screenUp() || !shown) return 0;
   const tall = Math.round(window.innerHeight * (SHARE[height] ?? 0));
   const art = document.createElement("div");
   art.id = ID;
   art.className = "acks-extras-judge-screen-art";
   art.setAttribute("aria-hidden", "true");
   art.style.height = `${tall}px`;
-  for (const side of ["left", "middle", "right"]) {
+  standArt(beside, art);
+  // The picture whole, over itself out of focus.
+  for (const side of ["behind", "whole"]) {
     const panel = document.createElement("div");
     panel.dataset["side"] = side;
     panel.style.backgroundImage = `url("${CSS.escape(foundry.utils.getRoute(shown)).replaceAll("\\", "")}")`;
@@ -61,6 +65,15 @@ export function drawArt() {
   }
   document.body.append(art);
   return tall;
+}
+
+/**
+ * End the art where the sidebar starts.
+ * @param {number} beside how much of the window's right side the sidebar takes, in pixels
+ * @param {HTMLElement | null} [art]
+ */
+export function standArt(beside, art = document.getElementById(ID)) {
+  art?.style.setProperty("right", `${beside}px`);
 }
 
 /** What the picker holds for the adventure's cover, and for a file of the Judge's own; any other value is a picture's path. */

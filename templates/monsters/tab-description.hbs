@@ -1,25 +1,25 @@
-  <div class="content flexcol acksm-content acksm-lore">
-    {{> "modules/acks-extras/templates/lib/frame/about.hbs"}}
-    {{> "modules/acks-extras/templates/lib/disguise-section.hbs"}}
-    {{!-- A toggled <prose-mirror> displays its innerHTML while not editing, so
-          the ENRICHED HTML renders inside each element (running the links,
-          rolls and other enrichers written beside the imported book text),
-          while `value` keeps the raw stored text for editing. --}}
-    <label class="acksm-lore-label">{{localize "ACKS-MONSTERS.desc.combat"}}</label>
-    <prose-mirror name="{{x}}.description.combat" value="{{extras.description.combat}}" toggled data-document-uuid="{{actor.uuid}}">{{{enrichedDesc.combat}}}</prose-mirror>
+{{!-- What the books and the Judge write of the creature. The texts have no natural end, so they alone scroll. --}}
+<div class="acks-extras-monster__lore">
+  {{> "modules/acks-extras/templates/lib/frame/about.hbs"}}
+  {{!-- A toggled <prose-mirror> displays its innerHTML while not editing, so
+        the ENRICHED HTML renders inside each element (running the links,
+        rolls and other enrichers written beside the imported book text),
+        while `value` keeps the raw stored text for editing. --}}
+  <label class="acksm-lore-label">{{localize "ACKS-MONSTERS.desc.combat"}}</label>
+  <prose-mirror name="{{x}}.description.combat" value="{{extras.description.combat}}" toggled data-document-uuid="{{actor.uuid}}">{{{enrichedDesc.combat}}}</prose-mirror>
 
-    <label class="acksm-lore-label">{{localize "ACKS-MONSTERS.desc.ecology"}}</label>
-    <prose-mirror name="{{x}}.description.ecology" value="{{extras.description.ecology}}" toggled data-document-uuid="{{actor.uuid}}">{{{enrichedDesc.ecology}}}</prose-mirror>
+  <label class="acksm-lore-label">{{localize "ACKS-MONSTERS.desc.ecology"}}</label>
+  <prose-mirror name="{{x}}.description.ecology" value="{{extras.description.ecology}}" toggled data-document-uuid="{{actor.uuid}}">{{{enrichedDesc.ecology}}}</prose-mirror>
 
-    <label class="acksm-lore-label">{{localize "ACKS-MONSTERS.desc.encounterText"}}</label>
-    <prose-mirror name="{{x}}.description.encounterText" value="{{extras.description.encounterText}}" toggled data-document-uuid="{{actor.uuid}}">{{{enrichedDesc.encounterText}}}</prose-mirror>
+  <label class="acksm-lore-label">{{localize "ACKS-MONSTERS.desc.encounterText"}}</label>
+  <prose-mirror name="{{x}}.description.encounterText" value="{{extras.description.encounterText}}" toggled data-document-uuid="{{actor.uuid}}">{{{enrichedDesc.encounterText}}}</prose-mirror>
 
-    <label class="acksm-lore-label">{{localize "ACKS-MONSTERS.desc.lore"}}</label>
-    <prose-mirror name="{{x}}.description.lore" value="{{extras.description.lore}}" toggled data-document-uuid="{{actor.uuid}}">{{{enrichedDesc.lore}}}</prose-mirror>
+  <label class="acksm-lore-label">{{localize "ACKS-MONSTERS.desc.lore"}}</label>
+  <prose-mirror name="{{x}}.description.lore" value="{{extras.description.lore}}" toggled data-document-uuid="{{actor.uuid}}">{{{enrichedDesc.lore}}}</prose-mirror>
 
-    <label class="acksm-lore-label">{{localize "ACKS-MONSTERS.desc.notes"}}</label>
-    <prose-mirror name="{{x}}.description.notes" value="{{extras.description.notes}}" toggled data-document-uuid="{{actor.uuid}}">{{{enrichedDesc.notes}}}</prose-mirror>
+  <label class="acksm-lore-label">{{localize "ACKS-MONSTERS.desc.notes"}}</label>
+  <prose-mirror name="{{x}}.description.notes" value="{{extras.description.notes}}" toggled data-document-uuid="{{actor.uuid}}">{{{enrichedDesc.notes}}}</prose-mirror>
 
-    <label class="acksm-lore-label">{{localize "ACKS-MONSTERS.desc.biography"}}</label>
-    <prose-mirror name="system.details.biography" value="{{system.details.biography}}" toggled data-document-uuid="{{actor.uuid}}">{{{enriched.biography}}}</prose-mirror>
-  </div>
+  <label class="acksm-lore-label">{{localize "ACKS-MONSTERS.desc.biography"}}</label>
+  <prose-mirror name="system.details.biography" value="{{system.details.biography}}" toggled data-document-uuid="{{actor.uuid}}">{{{enriched.biography}}}</prose-mirror>
+</div>

@@ -592,7 +592,7 @@
       "both": false,
       "ends": [
         { "scene": "ax2.sectionHMap", "box": { "x0": 361.2, "x1": 372.8, "y0": 451.2, "y1": 462.8 }, "place": "ax2.locH19" },
-        { "scene": "ax2.sectionGMap", "box": { "x0": 339.4, "x1": 351.8, "y0": 209.3, "y1": 221.7 }, "place": "ax2.locG19", "level": 1 }
+        { "scene": "ax2.sectionGMap", "box": { "x0": 338.9, "x1": 351.3, "y0": 203.3, "y1": 215.7 }, "place": "ax2.locG19", "level": 1 }
       ],
       "note": "The way out of key H19, past its door, to inside key G19."
     }
@@ -608,7 +608,7 @@
       "confirm": true,
       "ends": [
         { "scene": "ax2.sectionHMap", "box": { "x0": 295.2, "x1": 306.7, "y0": 455.7, "y1": 467.2 }, "place": "ax2.locH24" },
-        { "scene": "ax2.sectionPMap", "box": { "x0": 84.3, "x1": 91.2, "y0": 442.9, "y1": 449.8 }, "place": "ax2.locP7" }
+        { "scene": "ax2.sectionPMap", "box": { "x0": 72.3, "x1": 79.2, "y0": 435.5, "y1": 442.4 }, "place": "ax2.locP7" }
       ],
       "note": "The way between keys H24 and P7."
     }
@@ -814,9 +814,9 @@
       "both": false,
       "ends": [
         { "scene": "ax2.sectionLMap", "box": { "x0": 115.1, "x1": 128.7, "y0": 281.0, "y1": 294.5 }, "place": "ax2.locL13" },
-        { "scene": "ax2.sectionNMap", "box": { "x0": 399.0, "x1": 409.7, "y0": 683.4, "y1": 694.1 }, "place": "ax2.locN8b" }
+        { "scene": "ax2.sectionNMap", "box": { "x0": 387.1, "x1": 397.8, "y0": 695.3, "y1": 706.0 }, "place": "ax2.locN8c" }
       ],
-      "note": "The way out of key L13, past its door, to inside key N8b."
+      "note": "The way out of key L13, past its door, to inside key N8c."
     }
   },
   {
@@ -829,10 +829,10 @@
       "mode": "teleport",
       "both": false,
       "ends": [
-        { "scene": "ax2.sectionNMap", "box": { "x0": 397.1, "x1": 409.0, "y0": 715.2, "y1": 727.0 }, "place": "ax2.locN8b" },
+        { "scene": "ax2.sectionNMap", "box": { "x0": 397.1, "x1": 409.0, "y0": 715.2, "y1": 727.0 }, "place": "ax2.locN8c" },
         { "scene": "ax2.sectionLMap", "box": { "x0": 122.7, "x1": 134.9, "y0": 316.6, "y1": 328.8 }, "place": "ax2.locL13" }
       ],
-      "note": "The way out of key N8b, past its door, to inside key L13."
+      "note": "The way out of key N8c, past its door, to inside key L13."
     }
   },
   {
@@ -941,7 +941,7 @@
       "both": false,
       "ends": [
         { "scene": "ax2.sectionRMap", "box": { "x0": 219.1, "x1": 241.2, "y0": 337.8, "y1": 359.8 }, "place": "ax2.locR4" },
-        { "scene": "ax2.sectionPMap", "box": { "x0": 138.1, "x1": 145.1, "y0": 742.7, "y1": 749.6 }, "place": "ax2.locP13" }
+        { "scene": "ax2.sectionPMap", "box": { "x0": 138.1, "x1": 145.1, "y0": 745.0, "y1": 751.9 }, "place": "ax2.locP13" }
       ],
       "note": "The way out of key R4, past its door, to inside key P13."
     }

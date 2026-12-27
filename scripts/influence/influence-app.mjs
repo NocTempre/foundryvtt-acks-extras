@@ -69,7 +69,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const ATTITUDE_COUNT = INFLUENCE_RESULTS.length; // one ladder rung per result
 // Modifier keys whose value depends on the (possibly hidden) target's stats.
-const TARGET_AUTO_SOURCES = new Set(["targetWill", "alignment", "levelGap", "age"]);
+const TARGET_AUTO_SOURCES = new Set(["targetWill", "alignment", "levelGap", "age", "lair"]);
 const TARGET_KEYS = new Set(["targetMorale", "bribeFee"]);
 
 /** A row's wording with the figure it is worth beside it, always signed. */
@@ -213,7 +213,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-influence-dialog", "acks-extras-win--form"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-influence-dialog", "acks-extras-win--form", "acks-extras-least--page"],
     sheetConfig: false,
     window: { resizable: true, title: "ACKS-INFLUENCE.app.title" },
     position: { height: "auto" },
@@ -1159,7 +1159,8 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
       context.isContinuing = false;
       context.parties = resolveParties(this.#actor, this.#targetActor);
       if (!this.#targetActor && this.#ctx.targetName) {
-        context.parties.target = { name: this.#ctx.targetName, img: this.#ctx.targetImg ?? "icons/svg/mystery-man.svg" };
+        const isPictured = Boolean(this.#ctx.targetImg);
+        context.parties.target = { name: this.#ctx.targetName, img: isPictured ? this.#ctx.targetImg : "icons/svg/mystery-man.svg" };
         context.hasTarget = true;
       }
       // A check the creature makes alone has no second party to show.
@@ -1182,30 +1183,18 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
   static async #onChangeForm(event, form, formData) {
     const data = foundry.utils.expandObject(formData.object);
 
-    // Detect a GM-bucket / total override against the CURRENTLY RENDERED values,
-    // before any modifier change shifts the subtotal. Only one field changes per
-    // submit event, so a mismatch pinpoints which the user edited; editing the
-    // total overrides it as a generic GM bucket (its delta from the subtotal).
-    const renderedGm = Number(this.#system.gmAdjustment) || 0;
-    const renderedTotal = this.#subtotal + renderedGm;
-    let totalOverride = null;
-    let gmOverride = null;
-    if (data.finalTotal !== undefined && Number(data.finalTotal) !== renderedTotal) {
-      totalOverride = Number(data.finalTotal);
-    } else if (data.gmAdjustment !== undefined && Number(data.gmAdjustment) !== renderedGm) {
-      gmOverride = Number(data.gmAdjustment) || 0;
-    }
-
-    // A hand-edited bribe fee (vs. the rendered auto value) latches an override.
-    const renderedBribeFee = Number(this.#modifiers[INFLUENCE_TONE.DIPLOMACY].bribeFee) || 0;
-    if (data.mod?.bribeFee !== undefined && Number(data.mod.bribeFee) !== renderedBribeFee) {
-      this.#system.bribeFeeOverridden = true;
-    }
+    // A worked figure is taken as typed only where its own field is the one that
+    // changed: a second change can come before the first is drawn, and the form
+    // then still holds the figures of the draw before. A typed total is kept as
+    // a generic GM bucket (its delta from the subtotal).
+    const { name: typed = "" } = /** @type {HTMLInputElement} */ (event.target);
+    const totalOverride = typed === "finalTotal" ? Number(data.finalTotal) : null;
+    if (typed === "mod.bribeFee") this.#system.bribeFeeOverridden = true;
 
     // An edited target kind re-gates `vs`-scoped effects and the relations row.
     // Opposed is a plain toggle: no defaults to reconcile, no override state.
     if (data.opposed !== undefined) this.#system.opposed = Boolean(data.opposed);
-    if (data.opposedModifier !== undefined) this.#system.opposedAdjustment = (Number(data.opposedModifier) || 0) - this.#targetStack().modifier;
+    if (typed === "opposedModifier") this.#system.opposedAdjustment = (Number(data.opposedModifier) || 0) - this.#targetStack().modifier;
 
     if (data.targetKind !== undefined && String(data.targetKind) !== this.#system.targetKind) {
       this.#system.targetKind = String(data.targetKind);
@@ -1240,7 +1229,6 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
 
     this.#subtotal = this.#computeSubtotal();
     if (totalOverride !== null) this.#system.gmAdjustment = totalOverride - this.#subtotal;
-    else if (gmOverride !== null) this.#system.gmAdjustment = gmOverride;
 
     this.#recalculate();
     this.render();
@@ -1306,8 +1294,8 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
   }
 
   /** @override */
-  _onRender(context, options) {
-    super._onRender?.(context, options);
+  async _onRender(context, options) {
+    await super._onRender(context, options);
     for (const dragDrop of this.#dragDrop) dragDrop.bind(this.element);
   }
 
@@ -1710,7 +1698,10 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
       context: this.#extContext,
       hidden: Boolean(this.#mode.secret),
     });
-    if (this.rendered) this.render();
+    if (!this.rendered) return;
+    // An offer made for an opener is answered once: a second roll of the same page would offer again.
+    if (this.#mode.oneAnswer && this.#extContext && outcome) await this.close();
+    else this.render();
   }
 
   /** Roll the page as it opened, with nobody at its controls: what each row was filled with stands. */
@@ -1849,7 +1840,9 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     // (the initial reaction rolls into the 1st attempt to influence). A roll
     // that named no result moves neither: it is not an attempt the page scored.
     if (band) {
-      this.#setAttitude(newIndex);
+      // Someone bewitched acts as a friend while the character is by, and the lasting attitude stays (RR 115); a hidden target's is the Judge's to mark.
+      const near = result.bewitched && !hidden ? { near: INFLUENCE_FRIEND_INDEX, nearWhy: game.i18n.localize("ACKS-INFLUENCE.chat.bewitchedLabel") } : null;
+      if (!near) this.#setAttitude(newIndex);
       // Capped only where a book said where the ladder ends; with nothing
       // imported the module does not invent a printed limit.
       const cap = influenceTimeLadder(this.#system.attempt).maxAttempt;
@@ -1857,9 +1850,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
       const nextAttempt = cap == null ? raised : Math.min(cap, raised);
       this.#system.attempt = nextAttempt;
       // Persist the updated relationship (auto save/load).
-      // Someone bewitched acts as a friend while the character is by; a hidden target's is the Judge's to mark.
-      const near = result.bewitched && !hidden ? { near: INFLUENCE_FRIEND_INDEX, nearWhy: game.i18n.localize("ACKS-INFLUENCE.chat.bewitchedLabel") } : {};
-      void this.#saveAttitude(newIndex, nextAttempt, near);
+      void this.#saveAttitude(/** @type {number} */ (this.#system.currentAttitude), nextAttempt, near ?? {});
     }
     this.#recalculate();
 

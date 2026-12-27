@@ -60,7 +60,7 @@ test("a trap's save counts the member's condition @corpus", { annotation: { type
   const directory = await sidebarTab(judge, "actors");
   for (const actor of [tired, fresh]) {
     await directory.locator(`[data-entry-id="${actor.id}"]`).dragTo(sheet);
-    await expect(sheet.getByText(actor.name).first()).toBeVisible();
+    await expect(sheet.getByText(actor.name).filter({ visible: true }).first()).toBeVisible();
   }
   await shut(sheet);
 

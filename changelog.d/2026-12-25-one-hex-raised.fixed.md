@@ -1,1 +1,0 @@
-- **A structure keeps the place it was built at** when another field of the domain is edited (Actors tab → a domain → Holdings → Stronghold).

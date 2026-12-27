@@ -4,7 +4,7 @@
  * the keyboard alone: the list opens on Enter, the arrows pick, Enter takes,
  * and the focus is back on the list button.
  */
-import { test, live, play } from "../fixtures.mjs";
+import { test, live, play, reach } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -26,7 +26,9 @@ test("the party sheet, a troop's roster and a weapon set are filled by keyboard,
   });
   await test.step("a troop's employer", async () => {
     const troop = await ledger.create("Actor", { name: `Reed troop ${tag}`, type: "acks-extras.group" });
-    await byKeyboard(judge, await openSheet(judge, troop.uuid), '[name="system.unit.employerUuid"]', first.name);
+    const sheet = await openSheet(judge, troop.uuid);
+    await reach(sheet, '[name="system.unit.employerUuid"]');
+    await byKeyboard(judge, sheet, '[name="system.unit.employerUuid"]', first.name);
   });
   await test.step("a weapon set", async () => {
     const blade = await weapon(ledger, first, `Reed blade ${tag}`, "1d6");

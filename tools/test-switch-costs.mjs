@@ -14,17 +14,12 @@
  * Run: npm test
  */
 import fs from "node:fs";
-import { echoWords } from "./foundry-mock.mjs";
+import { echoWords, stage } from "./foundry-mock.mjs";
 import { judgeEdit } from "./judge-edit-mock.mjs";
 import { holds as check, passed as pass } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
-globalThis.game = {
-  settings: { get: () => undefined },
-  i18n: echoWords,
-  modules: { get: () => ({ active: false }) },
-  users: { activeGM: null },
-};
+stage({ game: { i18n: echoWords, users: { activeGM: null } } });
 
 const S = new URL("../scripts/", import.meta.url);
 const { switchCost, switchCostSource, switchWaivers, waiverEntitlement, WAIVER_ABILITY_ID, SWAP_WAIVER_TARGET, WAIVER_KINDS, SWITCH_STEPS, SWITCH_TABLE } = await import("../scripts/equipment/switch-costs.mjs");

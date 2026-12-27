@@ -15,7 +15,7 @@ import { signed } from "../../lib/frame-model.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { askBoard, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
-import { docOf, escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
+import { escape as esc, makeLoc, numOrNull, wholeDoc } from "../../lib/util.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 
 /** @typedef {import("../month.mjs").DomainActor} DomainActor */
@@ -44,7 +44,7 @@ export async function levyView(domain) {
   const pools = poolsOf(domain);
   const answering = kindsOf(domain.system.land.kind);
   const shown = /** @type {LevyKind[]} */ (Object.keys(pools)).filter((kind) => answering.includes(kind) || pools[kind].serving + pools[kind].coming + pools[kind].home + pools[kind].dead > 0);
-  const units = troopsOf(domain, /** @type {Actor.Stored | null} */ (docOf(domain.system.rulerUuid)));
+  const units = troopsOf(domain, /** @type {Actor.Stored | null} */ (wholeDoc(domain.system.rulerUuid)));
   const out = units.filter(({ home }) => !home);
   const wages = summed(out.map(({ wage }) => wage));
   const garrison = garrisonWages(domain);
@@ -153,7 +153,7 @@ const onDomain = (press) => {
 
 /** A press on one body of troops. */
 const onUnit = (/** @type {(group: Group, stackKey: string, domain: DomainActor) => unknown} */ press) => onDomain(async (domain, { target }) => {
-  const group = /** @type {Group | null} */ (docOf(target.dataset["uuid"] ?? ""));
+  const group = /** @type {Group | null} */ (wholeDoc(target.dataset["uuid"] ?? ""));
   if (group?.isOwner) await press(group, target.dataset["stack"] ?? "", domain);
   else notifyGuidance("warn", loc("notYours"));
 });

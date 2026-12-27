@@ -488,9 +488,9 @@ export function settlePoison({ actor, item, ctx, outcome }, { send = post } = {}
 }
 
 /**
- * The clock an onset runs on. Rounds in a fight count the bearer's own turns to
- * the end of the last (JJ p. 92), its turn under way not counted; anything else
- * is on the world's clock.
+ * The clock an onset runs on. Rounds in a fight count the bearer's own turns, to
+ * the end of the round the last is in (JJ p. 92), its turn under way not counted: a record counts
+ * only turns that begin after it is made. Anything else is on the world's clock.
  * @param {number} count
  * @param {string} unit
  * @param {TokenDocument|null} token
@@ -498,10 +498,7 @@ export function settlePoison({ actor, item, ctx, outcome }, { send = post } = {}
  */
 function clockOf(count, unit, token, from) {
   const fight = unit === "round" && token ? fightOf(token) : null;
-  if (fight) {
-    const acting = Object.is(fight.combat.combatant?.id, fight.combatant.id);
-    return { combatId: fight.combat.id ?? "", combatantId: fight.combatant.id ?? "", edge: "end", count: count + (acting ? 1 : 0) };
-  }
+  if (fight) return { combatId: fight.combat.id ?? "", combatantId: fight.combatant.id ?? "", edge: "round", count };
   const seconds = lengthSeconds(count, unit);
   return seconds === null ? null : { dueAt: from + seconds };
 }

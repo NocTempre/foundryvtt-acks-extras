@@ -15,7 +15,7 @@ import { rowsOf } from "../lib/sheet-rows.mjs";
 import * as services from "../lib/services.mjs";
 import { asksBoard } from "../lib/throw-dialog.mjs";
 import { withSwap } from "../lib/table-swaps.mjs";
-import { docOf, makeLoc, replaced } from "../lib/util.mjs";
+import { docOf, makeLoc, replaced, wholeDoc } from "../lib/util.mjs";
 import { dateLabel, monthStart, nextMonthStart, secondsPerDay } from "../lib/world-time.mjs";
 
 /** @typedef {import("./month.mjs").DomainActor} DomainActor */
@@ -109,7 +109,7 @@ async function throwVagary(domain, said, now) {
   const end = beyond(entriesOf("recruitment"), drawn.total);
   const when = await dayOf(now, said.day, throwOne);
   const realmKind = realmKindOf(domain);
-  const ctx = { kind: /** @type {const} */ ("recruitment"), domain, group: null, leader: /** @type {Actor.Stored | null} */ (docOf(domain.system.rulerUuid)), army: armyOfDomain(domain), foe: null, foeGroup: null, engines: recordOf(actor).engines, figures: figuresNow(), tier: tierOf(realmKind), realmKind, now, saves: said.saves ?? 0, throwOne, rolls };
+  const ctx = { kind: /** @type {const} */ ("recruitment"), domain, group: null, leader: /** @type {Actor.Stored | null} */ (wholeDoc(domain.system.rulerUuid)), army: armyOfDomain(domain), foe: null, foeGroup: null, engines: recordOf(actor).engines, figures: figuresNow(), tier: tierOf(realmKind), realmKind, now, saves: said.saves ?? 0, throwOne, rolls };
   const result = await carryOut(ctx, entry);
   await domain.update(/** @type {never} */ ({ "system.month.vagary": when ? loc("kept", { name: entry.name, when }) : entry.name }));
   await addForces(actor, result.forces);

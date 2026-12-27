@@ -16,45 +16,26 @@
  * a held skill that prints no throw each get; and the pure rules around them.
  * What it does not reach: the screen's picker and the Judges' card.
  */
-import assert from "node:assert/strict";
-import { langText } from "./lang-mock.mjs";
+import { fileWords } from "./lang-mock.mjs";
+import { stage } from "./foundry-mock.mjs";
 import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
-/* --- the real strings, so a key that does not exist fails here ------------- */
-const format = (key, data = {}) => {
-  const text = langText(key);
-  assert.equal(typeof text, "string", `lang key ${key} exists`);
-  return text.replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
-};
-
 /* --- stand-ins -------------------------------------------------------------- */
-class Stub {}
 const dice = [];
-globalThis.game = {
+stage({ game: {
   user: { id: "gm1", isGM: true },
   users: [],
-  i18n: { localize: (k) => (typeof langText(k) === "string" ? langText(k) : k), format, has: (k) => typeof langText(k) === "string" },
+  i18n: fileWords,
   settings: { get: () => ({}) },
   actors: new Map(),
-  items: [],
-};
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
+} });
 globalThis.Roll = class {
   static validate() { return true; }
   constructor(formula) { this.formula = formula; }
   async evaluate() { this.total = dice.shift() ?? 10; this.dice = [{ results: [{ result: this.total }] }]; return this; }
 };
 globalThis.ChatMessage = { getSpeaker: ({ actor }) => ({ alias: actor?.name }), create: async (data) => data };
-globalThis.foundry = {
-  abstract: { DataModel: class {}, TypeDataModel: class {} },
-  data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
-  utils: { escapeHTML: (s) => String(s), deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))) },
-  applications: {
-    api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub },
-    handlebars: { renderTemplate: async () => "<section>card</section>" },
-  },
-};
+stage({ foundry: { applications: { handlebars: { renderTemplate: async () => "<section>card</section>" } } } });
 
 const { PARTY_CHECKS, resolveCheck, rollCheckFor } = await import("../scripts/formation/party-rolls.mjs");
 const { citeOf } = await import("../scripts/abilities/ability-rolls.mjs");

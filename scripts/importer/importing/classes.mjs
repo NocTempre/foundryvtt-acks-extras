@@ -29,6 +29,7 @@ import {
 } from "./state.mjs";
 import { readableHere, verifyClaims } from "../open-books.mjs";
 import { readForImport, passedOver } from "./read.mjs";
+import { inListOrder } from "./build-terms.mjs";
 import { listed, pressedNode, wanted as wantedRows } from "./entry-import.mjs";
 import { counted, countedDocs } from "../progress.mjs";
 import * as classRecords from "../transforms/class-records.mjs";
@@ -215,17 +216,21 @@ export function buildXp(build, raceCost, tables, maximumLevel, chassis) {
 /** The class-builder tables the world imported from the Judge's JJ, or null. */
 const worldBuilderTables = () => (hasDoc(BUILDER_DOC_ID) ? (getDoc(BUILDER_DOC_ID).tables ?? null) : null);
 
-/** The allocation and figures a priced class's experience came from. */
-const buildProvenance = (build, priced) => ({
-  base: priced.base,
-  hd: build.hdValue ?? 0,
-  fighting: `${build.fighting?.value ?? 0}${build.fighting?.sub ?? ""}`,
-  thievery: build.thievery?.value ?? 0,
-  magic: (build.magic ?? []).map((m) => `${m.type} ${m.value}`).join(", "),
-  race: build.race?.value ?? 0,
-  raceCost: priced.raceCost,
-  tradeoffs: (build.tradeoffs ?? []).length,
-});
+/** @typedef {{hdValue?: number, fighting?: {value?: number, sub?: string}, thievery?: {value?: number}, magic?: {type: string, value: number}[], race?: {key?: string, value?: number}, tradeoffs?: string[]}} StatedBuild the register's allocation of a class's build */
+
+/**
+ * What a class's stated build sets in its class builder, with the race it is built on.
+ * @param {unknown} build a `StatedBuild`, or nothing for a class that states none
+ * @returns {{race?: string, builder?: object}} the class's `system` fields
+ */
+const builtOn = (build) => {
+  if (!build) return {};
+  const { hdValue = 0, fighting = {}, thievery = {}, magic = [], race = {}, tradeoffs = [] } = /** @type {StatedBuild} */ (build);
+  return {
+    ...(race.key ? { race: `def.race.${race.key}` } : {}),
+    builder: { enabled: true, hdValue, fighting: { value: fighting.value ?? 0, sub: fighting.sub ?? "" }, thievery: { value: thievery.value ?? 0 }, magic, race: { value: race.value ?? -1 }, tradeoffs: inListOrder(tradeoffs, worldBuilderTables()?.tradeoffs) },
+  };
+};
 
 /**
  * The ladders a `fromLadders` spec expands over, read from the class entry
@@ -340,8 +345,6 @@ export function bindClass(
     if (level != null && levels.some((r) => r.level === level)) pushSlots(level, row.cells);
   }
   levels.sort((a, b) => a.level - b.level);
-  // What priced a recipe's experience column, for the provenance flag.
-  const priced = facts.priced;
   const ladders = facts.ladders.map(({ key, values }) => ({
     key,
     label: key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()),
@@ -465,10 +468,11 @@ export function bindClass(
     };
   });
 
+  // The class heading's read name, else the entry's label; a class printed in
+  // an earlier edition carries that edition in its name.
+  const name = editionName(printedNameOf(node, entry.name), edition);
   return {
-    // The class heading's read name, else the entry's label; a class printed in
-    // an earlier edition carries that edition in its name.
-    name: editionName(printedNameOf(node, entry.name), edition),
+    name,
     type: CLASS_ITEM_TYPE,
     ...(entry.icon ? { img: entry.icon } : {}),
     system: {
@@ -479,6 +483,7 @@ export function bindClass(
       ...(typeof f.maximumLevel === "number" ? { maximumLevel: f.maximumLevel } : {}),
       hitDie: String(f.hitDie ?? "").trim(),
       levels,
+      ...builtOn(entry.build),
       ladders,
       saveChassis: entry.meta?.chassis?.saves ?? "",
       attackChassis: entry.meta?.chassis?.attack ?? "",
@@ -494,7 +499,7 @@ export function bindClass(
       casting,
       inventory: {
         classProfs: [...facts.classProfs],
-        powers: awards.filter((a) => a.ref.startsWith("def.power.")).map((a) => a.ref),
+        powers: [...new Set(awards.map((a) => a.ref).filter((ref) => ref.startsWith("def.power.")))],
         skills: facts.skills,
       },
       unresolvedProfs: [...facts.unresolvedProfs],
@@ -505,7 +510,7 @@ export function bindClass(
       // the spread prints one.
       paths: facts.paths,
     },
-    ...(training ? { effects: [trainingEffect(entry, training)] } : {}),
+    ...(training ? { effects: [trainingEffect({ name }, training)] } : {}),
     flags: {
       [MODULE_ID]: {
         cookbook: sourceStamp({
@@ -516,8 +521,6 @@ export function bindClass(
         }, { run: false, require: ["id", "cite"] }),
         // Which race these tongues belong to, so the race document is brought in step.
         ...(raceKey ? { tongues: { race: raceKey } } : {}),
-        // What priced the experience column, for the sheet's provenance.
-        ...(priced ? { xpBuild: buildProvenance(entry.build, priced) } : {}),
         minted: true,
       },
     },
@@ -566,8 +569,8 @@ function guardPaths(paths, id) {
  * weapon, armour and style proficiency together; `training-logic.mjs` builds
  * the changes, so what the importer writes is what the class sheet edits.
  */
-export function trainingEffect(entry, training) {
-  const name = game.i18n?.format ? game.i18n.format("ACKS-CLASSES.training.classEffect", { class: entry.name }) : `${entry.name} Combat Training`;
+export function trainingEffect({ name: called }, training) {
+  const name = game.i18n?.format ? game.i18n.format("ACKS-CLASSES.training.classEffect", { class: called }) : `${called} Combat Training`;
   return { ...classTrainingData(name, training), flags: { [MODULE_ID]: { minted: true } } };
 }
 

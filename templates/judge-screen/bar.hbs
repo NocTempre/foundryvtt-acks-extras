@@ -1,6 +1,6 @@
-{{!-- The drawer's tab: the raise or lower press, the players' side, and the modifiers picked on a page. --}}
-<div class="acks-extras-judge-screen__bar">
-  <button type="button" class="acks-btn acks-btn--sm" data-action="raise" aria-expanded="{{#if up}}true{{else}}false{{/if}}">
+{{!-- The drawer's tab: the raise or lower press, the players' side to choose and to look at, and the modifiers picked on a page. --}}
+<div class="acks-extras-judge-screen__bar" data-part-bar>
+  <button type="button" class="acks-btn acks-btn--sm" data-action="raise" aria-expanded="{{#if up}}true{{else}}false{{/if}}" data-tooltip-text="{{localize 'ACKS-JUDGESCREEN.tabTip'}}">
     {{#if up}}{{localize "ACKS-JUDGESCREEN.lower"}}{{else}}{{localize "ACKS-JUDGESCREEN.raise"}}{{/if}}
   </button>
   {{#if up}}
@@ -10,6 +10,12 @@
   </button>
   {{/if}}
   {{#if up}}
+  <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="round" data-tooltip-text="{{localize 'ACKS-JUDGESCREEN.roundTip'}}">
+    <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+    {{#if isTurned}}{{localize "ACKS-JUDGESCREEN.turnBack"}}{{else}}{{localize "ACKS-JUDGESCREEN.turnRound"}}{{/if}}
+  </button>
+  {{/if}}
+  {{#if panels}}
   <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="open">
     <i class="fa-solid fa-plus" aria-hidden="true"></i>
     {{localize "ACKS-JUDGESCREEN.open"}}

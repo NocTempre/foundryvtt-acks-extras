@@ -4882,6 +4882,9 @@
               "target": "henchmanMorale",
               "mode": "add",
               "condition": "while leading (BTA p.79)",
+              "gate": {
+                "kind": "leading"
+              },
               "conditionFrom": {
                 "pattern": "morale\\s*score\\s*((?:whenever|when|while)\\b[^.]*)"
               },
@@ -8670,6 +8673,9 @@
               "target": "henchmanMorale",
               "mode": "add",
               "condition": "while leading (RR p.24)",
+              "gate": {
+                "kind": "leading"
+              },
               "conditionFrom": {
                 "pattern": "morale\\s*score\\s*((?:whenever|when|while)\\b[^.]*)"
               },
@@ -15418,6 +15424,9 @@
               "target": "henchmanMorale",
               "mode": "add",
               "condition": "while leading (RR p.24)",
+              "gate": {
+                "kind": "leading"
+              },
               "conditionFrom": {
                 "pattern": "morale\\s*score\\s*((?:whenever|when|while)\\b[^.]*)"
               },
@@ -17214,6 +17223,9 @@
               "target": "henchmanMorale",
               "mode": "add",
               "condition": "while leading (RR p.24)",
+              "gate": {
+                "kind": "leading"
+              },
               "conditionFrom": {
                 "pattern": "morale\\s*score\\s*((?:whenever|when|while)\\b[^.]*)"
               },
@@ -21895,6 +21907,9 @@
               "target": "henchmanMorale",
               "mode": "add",
               "condition": "while leading (JJ p.321)",
+              "gate": {
+                "kind": "leading"
+              },
               "conditionFrom": {
                 "pattern": "morale\\s*modifier\\s*(when\\s*[^.]*)"
               },
@@ -28044,6 +28059,9 @@
               "target": "henchmanMorale",
               "mode": "add",
               "condition": "while leading (RR p.24)",
+              "gate": {
+                "kind": "leading"
+              },
               "conditionFrom": {
                 "pattern": "morale\\s*score\\s*((?:whenever|when|while)\\b[^.]*)"
               },
@@ -29000,6 +29018,9 @@
               "target": "henchmanMorale",
               "mode": "add",
               "condition": "while leading (RR p.24)",
+              "gate": {
+                "kind": "leading"
+              },
               "conditionFrom": {
                 "pattern": "morale\\s*score\\s*((?:whenever|when|while)\\b[^.]*)"
               },
@@ -31779,6 +31800,9 @@
               "target": "henchmanMorale",
               "mode": "add",
               "condition": "while leading (RR p.49)",
+              "gate": {
+                "kind": "leading"
+              },
               "conditionFrom": {
                 "pattern": "morale\\s*score\\s*((?:whenever|when|while)\\b[^.]*)"
               },
@@ -32272,6 +32296,9 @@
               "target": "henchmanMorale",
               "mode": "add",
               "condition": "while present (RR p.53)",
+              "gate": {
+                "kind": "leading"
+              },
               "conditionFrom": {
                 "pattern": "morale\\s*score\\s*((?:whenever|when|while)\\b[^.]*)"
               },

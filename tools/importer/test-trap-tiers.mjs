@@ -11,7 +11,7 @@
  * ones — same ordinals, same colon, same flow into one paragraph — with
  * invented effects.
  */
-import { trapTiers } from "../../scripts/importer/transforms/trap-records.mjs";
+import { tierShapes, trapTiers } from "../../scripts/importer/transforms/trap-records.mjs";
 import { holds as check, passed as pass } from "../suite.mjs";
 
 /* The shape the executor hands over: block 0 the description, block 1 the
@@ -63,6 +63,22 @@ check("a repeated level takes the last word", twice.levels[0].damageFormula === 
 /* A printing whose words stand elsewhere is not cut at all: no sentence lands on a level it was not printed for. */
 const shifted = trapTiers(["A long snare.", " 1st level: It deals 1d2  damage."], [2]);
 check("a stated place that prints no marker leaves the whole passage as the description", !shifted.read && shifted.description.endsWith("damage.") && shifted.levels.every((l) => l.text === ""));
+
+/* The page raises an ordinal's ending as a run of its own, so the press hands "1 st level:". The places read the same
+   whether they were counted with the ending joined or apart, and where a damage mark has since become a word. */
+const RAISED = BLOCKS.map((block) => block.replaceAll(/(?<=\d)(?=(?:st|nd|rd|th) level)/gu, " "));
+const joined = trapTiers(BLOCKS, [15, 22, 29, 36, 43, 53]);
+for (const { counted, at } of [{ counted: "joined", at: [15, 22, 29, 36, 43, 53] }, { counted: "apart", at: [15, 23, 31, 39, 47, 58] }]) {
+  const raised = trapTiers(RAISED, at);
+  check(`a raised ordinal's levels read at places counted ${counted}`, raised.read && JSON.stringify(raised) === JSON.stringify(joined));
+}
+const worded = trapTiers(RAISED.map((block) => block.replaceAll("  damage", " fire damage")), [15, 22, 29, 36, 43, 53]);
+check("a damage mark read as a word moves no level", worded.read && worded.levels.every(({ text, damageFormula }) => damageFormula && text.includes("fire")) && worded.description === joined.description);
+const short = trapTiers(RAISED.map((block) => block.replace(" 4 th level:", "")), [15, 22, 29, 36, 43, 53]);
+check("a passage missing one of its markers is not cut", !short.read && short.levels.every((l) => l.text === ""));
+check("another numbered word with a colon starts no level", trapTiers(["Within 5 feet: a wire is strung.", RAISED[1]], [6, 13, 20, 27, 34, 44]).levels[0].damageFormula === "1d6");
+const shapes = tierShapes(["A long snare.", " 1 st level: It deals 1d2  damage."], [2]);
+check("what stands in a marker's place is told by shape and never by a word", shapes === '10 words; 1 at 2 "aaaaa. 9 aa", nearest 1 words off "9 aa aaaaa:"');
 
 /* Degenerate input must not throw: the executor returns nothing for a book the
    seat has not connected, and the binding still has to build a document. */

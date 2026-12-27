@@ -19,7 +19,7 @@ import * as services from "../lib/services.mjs";
 import { clampScore, loyaltyBounds } from "../lib/score-bounds.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
-import { docOf } from "../lib/util.mjs";
+import { docOf, wholeDoc } from "../lib/util.mjs";
 import { mapsOf, worldScenes } from "../markets/engine/route-ways.mjs";
 import { reachOf, routesJoining } from "../markets/engine/trade-routes.mjs";
 
@@ -46,7 +46,7 @@ const holdingsOf = ({ system }) => /** @type {Holding[]} */ (/** @type {{holding
 export function seatOf(lord) {
   const own = [lord, .../** @type {DomainActor[]} */ (/** @type {unknown} */ (domainsRuledBy(lord.system.rulerUuid))).filter(({ uuid }) => uuid !== lord.uuid)];
   const seats = own.flatMap(holdingsOf).flatMap(({ uuid, name, families, marketClass }) => {
-    const place = /** @type {Place | null} */ (/** @type {unknown} */ (docOf(uuid)));
+    const place = /** @type {Place | null} */ (/** @type {unknown} */ (wholeDoc(uuid)));
     const count = place ? Number(placeFamilies(uuid) ?? 0) : families ?? 0;
     const held = place ? place.system.marketClass ?? null : marketClass;
     return count > 0 || held !== null ? [{ name: place?.name ?? name, families: count, marketClass: held, place }] : [];
@@ -99,7 +99,7 @@ function waysTo(seat, domain) {
  * @param {DomainActor | null} lord
  */
 export function servesLord(domain, lord) {
-  const [ruler, over] = [domain, lord].map((held) => (held ? /** @type {Actor.Stored | null} */ (docOf(held.system.rulerUuid)) : null));
+  const [ruler, over] = [domain, lord].map((held) => (held ? /** @type {Actor.Stored | null} */ (wholeDoc(held.system.rulerUuid)) : null));
   return Boolean(ruler && over && inService(ruler) && /** @type {{system: {retainer?: {managerid?: string}}}} */ (/** @type {unknown} */ (ruler)).system.retainer?.managerid === over.id);
 }
 
@@ -130,6 +130,6 @@ export function standingOf(domain, lord, typed = domain.system.fealty) {
     typed, printed: /** @type {{near?: number, far?: number}} */ (optTable("domain", "strangerVassal") ?? {}), senate: vassalLoyalty,
   });
   const lordMods = loyalty()?.lordMods(docOf(lord.system.rulerUuid)) ?? 0;
-  const ruler = /** @type {Actor.Stored | null} */ (docOf(domain.system.rulerUuid));
+  const ruler = /** @type {Actor.Stored | null} */ (wholeDoc(domain.system.rulerUuid));
   return { ...fealty, henchman, seat, senate: vassalLoyalty !== null, lordMods, score: henchman ? loyalty()?.of(ruler) ?? null : heldScore(fealty.loyalty, lordMods, ruler) };
 }

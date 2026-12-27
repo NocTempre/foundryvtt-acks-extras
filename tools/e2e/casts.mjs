@@ -19,7 +19,7 @@ import { put } from "./play.mjs";
 /**
  * @typedef {object} World
  * @property {(uuid: string) => Promise<RawActor>} fromUuid
- * @property {{ messages: { contents: { id: string }[] } }} game
+ * @property {{ messages: { contents: { id: string, flags: Record<string, { castCard?: object } | undefined> }[] } }} game
  * @property {{ tokens: { activate: () => void, get: (id: string) => { control: (how: object) => void } } }} canvas
  * @property {{ lib: { worldTime: { clockReading: () => { dawn: number, hoursPerDay: number } } } }} acksExtras
  * @property {{ documents: { collections: { CompendiumCollection: { createCompendium: (data: object) => Promise<Pack> } } } }} foundry
@@ -35,7 +35,7 @@ export const PART = Object.freeze({
   modifier: ".influence-mod", figure: "td.acks-nums", group: ".form-group", bucketTotal: ".acks-extras-bucket__total", bucketRow: ".acks-extras-bucket__row", regain: ".acks-extras-classes-regain",
   throwPart: ".acks-extras-gnosis__parts li", blocks: ".acks-extras-cast-verdicts li[data-severity='block']", warns: ".acks-extras-cast-verdicts li[data-severity='warn']",
   power: ".acks-extras-item-powers__power", powerName: ".acks-extras-gear-rows__name", points: ".acks-magic-build__level", summonCap: ".acks-extras-cast-summon .acks-extras-cast-invlevel .acks-extras-cast-cap",
-  waiting: ".acks-extras-research__awaiting-row",
+  attackWindow: ".application:has(.attack-throw-preview__formula)", waiting: ".acks-extras-research__awaiting-row", card: ".acks-extras-roll-card", warned: ".is-warn",
 });
 
 /** @type {<T extends object>(data: T, record: object) => T & { flags: Record<string, object> }} A document's data with a record of the module's on it, as its own window or an import leaves one. */
@@ -50,6 +50,9 @@ export const valuesOf = (options) => options.evaluateAll((all) => all.map((one) 
 
 /** @type {(page: Page) => Promise<string>} The id of the newest chat message. */
 export const newestMessage = (page) => page.evaluate(() => /** @type {World} */ (/** @type {unknown} */ (globalThis)).game.messages.contents.at(-1)?.id ?? "");
+
+/** @type {(page: Page) => Promise<string[]>} The ids of the chat messages that are the card of a cast, oldest first: a card of notes alone holds no table to be known by. */
+export const castCards = (page) => page.evaluate(() => /** @type {World} */ (/** @type {unknown} */ (globalThis)).game.messages.contents.filter((message) => message.flags["acks-extras"]?.castCard).map(({ id }) => id));
 
 /** @type {(page: Page) => Promise<{ dawn: number, hoursPerDay: number }>} The hour of dawn and the hours of a day, on the world's calendar. */
 export const dayOf = (page) => page.evaluate(() => {
@@ -98,13 +101,13 @@ export const throwParts = (dialog) => dialog.locator(PART.throwPart).evaluateAll
 /** @type {(items: Locator) => Promise<string[]>} What each list item draws as its bullet: its own mark and any drawn before it. */
 export const bulletsOf = (items) => items.evaluateAll((all) => all.flatMap((li) => [getComputedStyle(li).listStyleType, getComputedStyle(li, "::before").content.replace("normal", "none")]));
 
-/** @type {(zone: Locator, uuid: string) => Promise<void>} Drop an item on a place that takes one, as a drag from a sheet under another window does. */
-export async function dropItem(zone, uuid) {
-  const dataTransfer = await zone.page().evaluateHandle((at) => {
+/** @type {(zone: Locator, uuid: string, type?: string) => Promise<void>} Drop an item, or a document of the kind named, on a place that takes one, as a drag from a sheet under another window does. */
+export async function dropItem(zone, uuid, type = "Item") {
+  const dataTransfer = await zone.page().evaluateHandle(([at, kind]) => {
     const data = new DataTransfer();
-    data.setData("text/plain", JSON.stringify({ type: "Item", uuid: at }));
+    data.setData("text/plain", JSON.stringify({ type: kind, uuid: at }));
     return data;
-  }, uuid);
+  }, [uuid, type]);
   await zone.dispatchEvent("drop", { dataTransfer });
 }
 

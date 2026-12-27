@@ -13,7 +13,7 @@
  * walk's.
  */
 import assert from "node:assert/strict";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { holding, passed, testAsync as ok, until } from "./suite.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key) => key, localize: (key) => key }, user: { targets: new Set() }, items: [], packs: [] };
@@ -74,7 +74,7 @@ await ok("a caster with a grant spell in its repertoire gets an onSelf entry car
   const boon = spellItem("Test Boon", { rows: [grant("g1")] });
   const caster = actorOf({ items: [boon] });
   arm();
-  try {
+  until(disarm, () => {
     const list = castableSpells(caster, { viewer: null });
     assert.equal(list.length, 1);
     const [entry] = list;
@@ -89,9 +89,7 @@ await ok("a caster with a grant spell in its repertoire gets an onSelf entry car
     const mods = availableRollMods(caster, { viewer: null });
     assert.equal(mods.length, 1);
     assert.deepEqual([mods[0].effect, mods[0].id, mods[0].label, mods[0].cite, mods[0].source, mods[0].part.on], [null, "def.spell.Test Boon", "Test Boon", "Test p. 1", "repertoire", "grant"]);
-  } finally {
-    disarm();
-  }
+  });
 });
 
 await ok("a non-caster carrying the spell, an unflagged spell item and a spell with no slot at its level give none; a spent slot still lists, as none", () => {
@@ -102,16 +100,14 @@ await ok("a non-caster carrying the spell, an unflagged spell item and a spell w
   const lowCaster = actorOf({ items: [attack, high] });
   const spent = actorOf({ items: [spellItem("Test Spent", { rows: [grant("g1")] })], pools: [slots("arcane", [[1, 2, 2]])] });
   arm();
-  try {
+  until(disarm, () => {
     assert.deepEqual(castableSpells(fighter), [], "no tradition and no core count");
     assert.deepEqual(castableSpells(lowCaster), [], "a level-3 spell has no slot to cast with");
     const monster = actorOf({ type: "monster", items: [spellItem("Test Bite", { flagged: false, stamp: false, lists: [] })], cls: null, pools: [], spells: { enabled: true, 1: { max: 1 } } });
     assert.deepEqual(castableSpells(monster), [], "an unflagged spell item is core's monster attack, and no spell, whatever core's count says");
     const [entry] = castableSpells(spent);
     assert.deepEqual([entry.capacity, entry.onSelf], ["none", true], "carried and castable once a slot returns");
-  } finally {
-    disarm();
-  }
+  });
 });
 
 await ok("a spell the caster has no tradition for gives none, and core's own count admits it only with the block on and a max at that level", () => {
@@ -119,25 +115,21 @@ await ok("a spell the caster has no tradition for gives none, and core's own cou
   const caster = actorOf({ items: [foreign] });
   const monster = (spells) => actorOf({ type: "monster", items: [spellItem("Test Core", { rows: [grant("g1")], lists: [], lvl: 1 })], cls: null, pools: [], spells });
   arm();
-  try {
+  until(disarm, () => {
     assert.deepEqual(castableSpells(caster), [], "the class casts another tradition's list");
     assert.equal(castableSpells(monster({ enabled: true, 1: { max: 1 } })).length, 1);
     assert.deepEqual(castableSpells(monster({ enabled: false, 1: { max: 1 } })), [], "core's block is off");
     assert.deepEqual(castableSpells(monster({ enabled: true, 2: { max: 1 } })), [], "no max at the spell's level");
-  } finally {
-    disarm();
-  }
+  });
 });
 
 await ok("a matched tradition whose slot grid keeps no count is listed with its capacity unknown, never hidden", () => {
   const boon = spellItem("Test Boon", { rows: [grant("g1")] });
   const caster = actorOf({ items: [boon], pools: [] });
   arm();
-  try {
+  until(disarm, () => {
     assert.deepEqual(castableSpells(caster).map((e) => [e.spellRef.name, e.capacity, e.onSelf]), [["Test Boon", "unknown", true]]);
-  } finally {
-    disarm();
-  }
+  });
 });
 
 /* --- The reach -------------------------------------------------------------- */
@@ -193,13 +185,12 @@ await ok("a copy with no rows reads its twin's, through one lazily built cookboo
   const copy = spellItem("Test Twin", { id: "def.spell.testTwin", rows: [] });
   let reads = 0;
   const docs = [spellItem("Test Other", { id: "def.spell.other" }), twin];
-  globalThis.game.items = {
+  holding(globalThis.game, { items: {
     * [Symbol.iterator]() {
       reads++;
       yield* docs;
     },
-  };
-  try {
+  } }, () => {
     const call = {};
     const first = makeSelfReach()(actorOf(), { spell: copy, casterLevel: { value: 3 } }, call);
     const again = makeSelfReach()(actorOf(), { spell: copy, casterLevel: { value: 3 } }, call);
@@ -207,9 +198,7 @@ await ok("a copy with no rows reads its twin's, through one lazily built cookboo
     assert.equal(reads, 1, "the library is read once for the call");
     assert.equal(twinLookups(call).byCookbookId("Item", "def.spell.testTwin"), twin);
     assert.equal(twinLookups(call).byCookbookId("Item", "def.spell.absent"), null);
-  } finally {
-    globalThis.game.items = [];
-  }
+  });
 });
 
 /* --- The merge and the identity --------------------------------------------- */
@@ -263,17 +252,14 @@ await ok("two different spells do not merge, and a source or a reach that throws
   const a = spellItem("Test Alpha", { rows: [grant("g1")] });
   const b = spellItem("Test Beta", { rows: [grant("g1")] });
   const caster = actorOf({ items: [a, b] });
-  const quiet = console.error;
-  console.error = () => {};
   const off = [registerSpellSource("repertoire", repertoire), registerSpellSource("broken", () => { throw new Error("nope"); }), registerSpellReach(() => { throw new Error("nope"); })];
-  try {
+  holding(console, { error: () => {} }, () => until(() => {
+    off.forEach((f) => f());
+  }, () => {
     const list = castableSpells(caster);
     assert.deepEqual(list.map((e) => e.spellRef.name), ["Test Alpha", "Test Beta"]);
     assert.deepEqual(list.map((e) => [e.onSelf, e.selfParts]), [[null, []], [null, []]], "a reach that throws tells nothing");
-  } finally {
-    console.error = quiet;
-    off.forEach((f) => f());
-  }
+  }));
 });
 
 await ok("spellRefOf reads identity in a row's order: the cookbook id (own, else the twin's), the uuids, the folded name; spellFacts reads through it", () => {
@@ -296,7 +282,7 @@ await ok("recordParts with entries stacks an available grant beside a recorded o
   const rec = record("Given", "def.prof.testSwimming");
   const caster = actorOf({ items: [boon, other], effects: [rec] });
   arm();
-  try {
+  until(disarm, () => {
     const recorded = recordParts(caster, "grant", {});
     assert.deepEqual(recorded.kept.map((p) => p.refTo), ["def.prof.testSwimming"]);
     const available = availableRollMods(caster);
@@ -305,9 +291,7 @@ await ok("recordParts with entries stacks an available grant beside a recorded o
     assert.deepEqual(both.kept.map((p) => [p.refTo, p.spell]), [["def.prof.testSwimming", "Given"], ["def.prof.testClimbing", "Test Boon"]]);
     assert.deepEqual(both.kept.map((p) => p.effect === null), [false, true], "the recorded part has its effect, the available one none: pale from gold");
     assert.deepEqual(both.dropped.map((p) => [p.spell, p.yieldsTo]), [["Test Other", "Given (Rec)"]], "the available part of a ref a record holds yields to the record");
-  } finally {
-    disarm();
-  }
+  });
 });
 
 console.log(`\n${passed} spell-sources checks passed.`);

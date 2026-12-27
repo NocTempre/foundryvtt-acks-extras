@@ -24,6 +24,7 @@ const catalog = {
     mast: { shape: "record", columns: ["stowedFeet:number"] },
     day: { shape: "record", columns: ["hours:number"] },
     hazardThrow: { shape: "record", columns: ["captain:number", "masterMariner:number", "halfSpeed:number", "shallowDraft:number", "speedShare:number", "damageShare:number"] },
+    river: { shape: "record", columns: ["safeFeet:number"] },
     repair: { shape: "record", columns: ["crewPerPoint:number", "seaFraction:number"] },
     rounding: { shape: "record", columns: ["voyageMiles:number", "combatFeet:number"] },
     damageShares: { shape: "record", columns: ["lightBallista:number", "heavyThird:number", "spells:number", "aoeDivisor:number", "sinkDice:string"] },

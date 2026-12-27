@@ -18,11 +18,13 @@ import { foldName } from "../lib/spell-sources.mjs";
 import { ensure } from "../lib/tables.mjs";
 import { creatorOwns, escape, makeLoc, unset } from "../lib/util.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
-import { listsHeldUnder, spellRead } from "./cast-capacity.mjs";
+import { listsHeldUnder } from "./cast-capacity.mjs";
 import { LANG_PREFIX } from "./constants.mjs";
 import { FLAG_STUDY } from "./daily-study.mjs";
 import { recordedFormulas } from "./research-formulas.mjs";
 import { FLAG_DEITY, FLAG_KNOWN, formulaMissing, knownMark, knownOf, PLACES, setFrom, WAYS, wayOfList } from "./spell-known.mjs";
+import { formPath, FORMS } from "./spell-forms.mjs";
+import { castingOf, formOn, readOf, spellsIn } from "./spell-forms-live.mjs";
 import { foldKey } from "./spell-logic.mjs";
 import { levelUnder } from "./spell-names.mjs";
 
@@ -30,9 +32,9 @@ import { levelUnder } from "./spell-names.mjs";
 /** @typedef {import("./spell-known.mjs").KnownSet} KnownSet */
 /** @typedef {import("./spell-known.mjs").Thing} Thing */
 /** @typedef {import("./spell-known.mjs").Found} Found */
-/** @typedef {{key: string, label?: string, repertoire?: string}} CastingList */
-/** @typedef {{id: string, uuid: string, name: string, type: string, img: string, system: {lvl?: number | string, class?: string}, flags: Record<string, Record<string, unknown>>, _stats?: {compendiumSource?: string | null}, parent: Caster | null, update: (changes: object) => Promise<unknown>, testUserPermission: (user: unknown, level: string) => boolean}} Held an item, as these readers see it */
-/** @typedef {{uuid: string, isOwner: boolean, items: Iterable<Held> & {has: (id: string) => boolean}, getFlag: (scope: string, key: string) => unknown, update: (changes: object) => Promise<unknown>, updateEmbeddedDocuments: (type: string, changes: object[]) => Promise<unknown>}} Caster */
+/** @typedef {import("./spell-forms-live.mjs").CastingList} CastingList */
+/** @typedef {import("./spell-forms-live.mjs").Held} Held */
+/** @typedef {import("./spell-forms-live.mjs").Caster} Caster */
 /** @typedef {{name: string, lvl: number, uuid?: string}} BookRow */
 
 const PREFIX = `${LANG_PREFIX}.known`;
@@ -43,8 +45,6 @@ const TORN = "acksExtrasTorn";
 
 const rowsOf = /** @type {(book: unknown) => BookRow[]} */ (spellbookSpells);
 const booksIn = (/** @type {Iterable<Held>} */ items) => [...items].filter((item) => isSpellbook(item));
-const spellsIn = (/** @type {Caster} */ actor) => [...actor.items].filter((item) => item.type === ITEM_TYPE.spell);
-const castingOf = (/** @type {Caster} */ actor) => /** @type {CastingList[]} */ (/** @type {{system?: {casting?: unknown}} | null} */ (/** @type {unknown} */ (classForActor(/** @type {never} */ (actor))))?.system?.casting ?? []);
 const flagOf = (/** @type {Held} */ spell) => /** @type {{set?: KnownSet, last?: Thing & {key?: string}}} */ (spell.flags[MODULE_ID]?.[FLAG_KNOWN] ?? {});
 
 /** The name a document goes by now, or "" where it is gone. */
@@ -92,8 +92,6 @@ function elsewhereOf(/** @type {Held} */ spell, /** @type {(Thing & {key?: strin
   const all = [...held, .../** @type {Iterable<Held>} */ (/** @type {unknown} */ (game.items))];
   return foundAmong(all.filter((item) => (last.key ? keyOf(item) === last.key : item.name === last.name) && isSpellbook(item) && item.testUserPermission(game.user, "OBSERVER")), spell);
 }
-
-const readOf = /** @type {(spell: Held) => {extras: object}} */ (/** @type {unknown} */ (spellRead));
 
 /** A spell's level on a list. */
 const levelOn = (/** @type {Held} */ spell, /** @type {CastingList | null | undefined} */ list) => levelUnder(readOf(spell).extras, spell.system.lvl, new Set([foldKey(list?.key), foldKey(list?.label)].filter(Boolean))) ?? 0;
@@ -144,9 +142,9 @@ export function knownMarks(holder, { editing = false } = {}) {
   return (/** @type {unknown} */ spell, /** @type {unknown} */ key = null) => {
     const list = listOf(actor, key);
     const { name } = /** @type {Held} */ (spell);
-    const mark = knownMark(read(spell, list), { loc, spell: name, deity: list ? (deityOf(actor, list.key)?.uuid ?? "") : "", waived: Boolean(list) && isWaived(actor, String(list?.key)) });
+    const mark = knownMark(read(spell, list), { loc, spell: name, deity: list ? (deityOf(actor, list.key)?.uuid ?? "") : "", waived: Boolean(list) && isWaived(actor, String(list?.key)), form: formOn(/** @type {Held} */ (spell), list) });
     if (mark) return { ...mark, opens: nameOf(mark.opens) ? mark.opens : "", asks: actor.isOwner };
-    return editing ? { tone: "", icon: "fa-book", word: loc("unset"), tail: "", quiet: true, opens: "", loose: false, label: loc("tip.unset", { spell: name }), asks: true } : null;
+    return editing ? { tone: "", icon: "fa-book", word: loc("unset"), tail: "", form: "", quiet: true, opens: "", loose: false, label: loc("tip.unset", { spell: name }), asks: true } : null;
   };
 }
 
@@ -230,12 +228,14 @@ export async function askKnown(doc, list) {
   const read = knownReader(actor);
   const now = read(spell, list);
   const base = read(spell, list, { bare: true });
-  /** @type {{way: import("./spell-known.mjs").Way, at: import("./spell-known.mjs").Place | "", held: Thing}} */
-  const state = { way: now.way || "book", at: now.at, held: { uuid: now.uuid, name: now.name } };
+  /** @type {{way: import("./spell-known.mjs").Way, at: import("./spell-known.mjs").Place | "", held: Thing, form: import("./spell-forms.mjs").Form | ""}} */
+  const state = { way: now.way || "book", at: now.at, form: formOn(spell, list), held: { uuid: now.uuid, name: now.name } };
+  const formed = state.form;
+  const forms = formed ? `<div class="form-group"><label>${escape(loc("ask.form"))}</label><div class="form-fields">${choiceHtml("form", FORMS, formed, "form")}</div></div>` : "";
   const content = `${choiceHtml("way", WAYS, state.way, "way")}<div data-known-thing></div><div class="acks-extras-known__fields" data-known-book>
     <div class="form-group"><label for="acks-extras-known-pages">${escape(loc("ask.pages"))}</label><div class="form-fields"><input id="acks-extras-known-pages" class="acks-input" type="number" name="pages" min="0" step="1" value="${now.way === "book" ? now.pages : base.pages || levelOn(spell, list)}"></div></div>
-    <div class="form-group"><label>${escape(loc("ask.at"))}</label><div class="form-fields">${choiceHtml("at", PLACES, state.at, "place")}</div></div></div>
-    <p class="hint">${escape(loc("ask.hint"))}</p>`;
+    <div class="form-group"><label>${escape(loc("ask.at"))}</label><div class="form-fields">${choiceHtml("at", PLACES, state.at, "place")}</div></div></div>${forms}
+    <p class="hint">${escape(loc("ask.hint"))}${formed ? ` ${escape(loc("ask.formHint"))}` : ""}</p>`;
   const { DialogV2 } = /** @type {{DialogV2: {wait: (config: object) => Promise<unknown>}}} */ (/** @type {unknown} */ (foundry.applications.api));
   const answer = await DialogV2.wait({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-win--slim"],
@@ -253,11 +253,12 @@ export async function askKnown(doc, list) {
   if (!answer || typeof answer !== "object") return;
   const { pages } = /** @type {{pages: number}} */ (answer);
   const set = setFrom({ way: state.way, ...state.held, pages: Number.isFinite(pages) ? Math.max(0, pages) : null, at: state.at }, base);
-  await spell.update({ [`${KNOWN_PATH}.set`]: set ?? unset() });
+  const { form } = state;
+  await spell.update({ [`${KNOWN_PATH}.set`]: set ?? unset(), ...(list && form !== formed ? { [formPath(list.key)]: form === "normal" ? unset() : form } : {}) });
 }
 
 /** Wire the by-hand window: the way picked shows its own socket and fields. */
-function wireAsk(/** @type {HTMLElement} */ root, /** @type {{way: string, at: string, held: Thing}} */ state, /** @type {Caster} */ actor, /** @type {CastingList | null} */ list) {
+function wireAsk(/** @type {HTMLElement} */ root, /** @type {{way: string, at: string, held: Thing, form: string}} */ state, /** @type {Caster} */ actor, /** @type {CastingList | null} */ list) {
   const place = /** @type {HTMLElement} */ (root.querySelector("[data-known-thing]"));
   const book = /** @type {HTMLElement} */ (root.querySelector("[data-known-book]"));
   const draw = async () => {
@@ -277,14 +278,15 @@ function wireAsk(/** @type {HTMLElement} */ root, /** @type {{way: string, at: s
       },
     });
   };
-  const press = (/** @type {"way" | "at"} */ name, /** @type {string} */ value) => {
+  const press = (/** @type {"way" | "at" | "form"} */ name, /** @type {string} */ value) => {
     state[name] = value;
     for (const button of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(`[data-${name}]`))) button.setAttribute("aria-pressed", String(button.dataset[name] === value));
   };
-  for (const button of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-way], [data-at]"))) {
+  for (const button of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-way], [data-at], [data-form]"))) {
     button.addEventListener("click", () => {
-      const { way, at } = button.dataset;
+      const { way, at, form } = button.dataset;
       if (at) press("at", at);
+      if (form) press("form", form);
       if (!way || way === state.way) return;
       state.held = way === "prayer" ? (deityOf(actor, list?.key ?? "") ?? { uuid: "", name: "" }) : { uuid: "", name: "" };
       press("way", way);

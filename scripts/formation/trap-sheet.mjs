@@ -145,7 +145,7 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
     // frame the scroller, which is not a part, and ApplicationV2 restores
     // scroll per part, so the part's `scrollable: [""]` below would stop
     // working. The scroller lives in styles/formation.css, in the trap sheet's block.
-    classes: ["acks-ui", "acks-extras", "acks-extras-trap-sheet", "acks-extras-panes", "acks-extras-win--form", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-trap-sheet", "acks-extras-panes", "acks-extras-win--form", "acks-extras-win--tall", "acks-extras-least--page"],
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
   };

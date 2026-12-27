@@ -170,10 +170,11 @@ export const say = (page, words) => page.evaluate(async (line) => {
   const { ui } = /** @type {{ ui: { chat: { processMessage: (text: string) => Promise<unknown> } } }} */ (/** @type {unknown} */ (globalThis));
   await ui.chat.processMessage(line);
 }, words);
-/** @type {(page: Page, uuid: string) => Promise<void>} An actor saves against death. */
+/** @type {(page: Page, uuid: string) => Promise<void>} An actor saves against death, the system's skip key held so that no window asks. */
 export const savesAgainstDeath = (page, uuid) => page.evaluate(async (at) => {
   const { fromUuid } = /** @type {{ fromUuid: (at: string) => Promise<{ rollSave: (save: string, options: object) => Promise<unknown> }> }} */ (/** @type {unknown} */ (globalThis));
-  await (await fromUuid(at)).rollSave("death", { fastForward: true });
+  const { skipDialogKey } = /** @type {{ skipDialogKey: () => string }} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/lib/roll-dialog.mjs")));
+  await (await fromUuid(at)).rollSave("death", { event: { [skipDialogKey()]: true } });
 }, uuid);
 /** @type {(page: Page, uuid: string) => Promise<number>} What an actor's coins come to, in copper. */
 export const purse = (page, uuid) => page.evaluate(async (at) => {

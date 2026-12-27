@@ -272,6 +272,13 @@ body.acks-lib-sheet-theme :is(.acks, .acks-ui) .window-content input:not([type="
   color: var(--acks-ink);
 }
 
+/* A field that cannot be typed in now, greyed as a list that cannot be picked from is. */
+body.acks-lib-sheet-theme .acks-ui .window-content input:not([type="checkbox"], [type="radio"]):disabled {
+  background: var(--acks-neutral);
+  border-color: var(--acks-neutral-2);
+  color: var(--acks-ink-soft);
+}
+
 /* Hover and focus are drawn in the INK role, not the surface role: a
    surface-dark burgundy here is what audited at 1.46:1 against a dark ground.
    --acks-spot lifts to rose there. */

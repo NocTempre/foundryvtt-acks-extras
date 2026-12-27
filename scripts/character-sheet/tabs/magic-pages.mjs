@@ -11,6 +11,7 @@ import { sourceOf, spellMark } from "../../lib/magic-sources.mjs";
 import { casterLevel } from "../../magic/cast-level.mjs";
 import { MODULE_ID, FLAG_SPELL } from "../../magic/constants.mjs";
 import { studyView } from "../../magic/daily-study.mjs";
+import { ceremonyRowOf } from "../../magic/ceremony-tables.mjs";
 import { nextList, spellRead } from "../../magic/held-lists.mjs";
 
 const loc = makeLoc(LANG);
@@ -38,6 +39,7 @@ const SPELL_ROW = `modules/${MODULE_ID}/templates/character-sheet/spell-row.hbs`
  * @property {number} classLevel
  * @property {string} className
  * @property {unknown[]} pools
+ * @property {boolean[]} waiting  which of the lists start at a later level
  * @property {{value: number, label: string, cite: string}[]} places
  * @property {(entry: Entry, tradition: string | null, declared: unknown) => {key: string, text: string} | null} gateFor
  * @property {(spell: Spell) => unknown} declaredOf
@@ -51,7 +53,7 @@ const SPELL_ROW = `modules/${MODULE_ID}/templates/character-sheet/spell-row.hbs`
  * @property {(spell: Spell) => unknown} signatureOf
  * @property {(entry: Entry, cite: string) => {text: string, tip: string} | null} listsLineOf
  * @property {unknown} formulas
- * @property {(spell: Spell, listKey: string | null) => unknown} knownAs  how a spell is known, as its row marks it
+ * @property {(spell: Spell, listKey: string | null) => {form?: string} | null} knownAs  how a spell is known, as its row marks it
  * @property {(listKey: string) => unknown} deityOf  the deity a list prays to
  */
 
@@ -135,6 +137,7 @@ function repertoireToggle(entry, chooses) {
 function rowOf(b, entry, { tradition = null, chooses = false, several = false } = {}) {
   const spell = entry.ref;
   const declared = b.declaredOf(spell);
+  const known = b.words.knownAs(spell, tradition);
   return {
     id: spell.id,
     name: spell.name,
@@ -143,14 +146,14 @@ function rowOf(b, entry, { tradition = null, chooses = false, several = false } 
     editable: b.editable,
     editing: b.editing,
     mark: markOf(b, entry, tradition),
-    known: b.words.knownAs(spell, tradition),
+    known,
     cycle: b.editing ? cycleOf(b, spell, tradition) : "",
     moves: Boolean(tradition) && b.casting.length > 1,
     counts: b.stands.mode === "levels",
     forget: several ? loc("magic.forget", { spell: spell.name, list: entry.own?.label ?? "" }) : "",
     cast: num(spell.system?.cast),
     memorized: num(spell.system?.memorized),
-    line: lineOf(b, spell),
+    line: [known?.form, lineOf(b, spell)].filter(Boolean).join(" · "),
     save: spell.system?.save ?? "",
     summon: b.words.summonOf(spell),
     declared,
@@ -304,8 +307,11 @@ function listPage(b, g) {
     ...casterOf(b, row),
     // A list that needs no study says so in edit mode alone, where it is set.
     study: study?.waived && !b.editing ? null : study,
+    // The list whose casts leave stigma: its page takes the section that keeps it.
+    ceremony: Boolean(row) && ceremonyRowOf(b.classItem) === row,
     deity: row ? b.words.deityOf(row.key) : null,
-    buckets: g.levels.length ? listBuckets(b, g, open, picks) : [],
+    // A list whose slots come at a later level still has its place to drop a spell on.
+    buckets: g.levels.length || b.editing ? listBuckets(b, g, open, picks) : [],
   };
 }
 
@@ -334,11 +340,13 @@ export function magicPages(actor, standing, seat, words) {
   const byList = b.stands.mode === "lists";
   const pages = byList ? b.stands.groups.map((g) => listPage(b, g)) : [plainPage(b)];
   const last = LIST_TABS.length - 1;
+  // Past the last tab's own list, one that starts at a later level is drawn in edit mode alone, as a tab of its own is.
+  const lastly = pages.slice(last).filter((_page, n) => b.editing || !b.waiting[last + n]);
   const other = inOrder(b.stands.other.flatMap((l) => l.spells)).map((entry) => rowOf(b, entry));
   const tab = { editable: b.editable, owns: b.actor.isOwner, emptyHint: loc("magic.empty") };
   return {
     byList,
-    lists: Object.fromEntries(LIST_TABS.map((key, i) => /** @type {const} */ ([key, { ...tab, pages: i === last ? pages.slice(last) : pages.slice(i, i + 1) }]))),
+    lists: Object.fromEntries(LIST_TABS.map((key, i) => /** @type {const} */ ([key, { ...tab, pages: i === last ? lastly : pages.slice(i, i + 1) }]))),
     casting: {
       byList,
       owns: b.actor.isOwner,

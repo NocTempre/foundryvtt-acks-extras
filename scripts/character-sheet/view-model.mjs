@@ -30,7 +30,7 @@
  *   party     {formation: {name, onScene, membersOnScene}|null, henchmen: [{onScene}],
  *              summons: [{}] on the scene, calamity: number}
  *   cast      {owner, spells: [{id, name, level, summon}], records: [{id, name, img, clock, remaining, total, created, ended}]}
- *   caster, spellLists (their names), trader (set by the sheet), pending, followers, timers, hasClass, unansweredPaths, tracked
+ *   caster, spellLists (their names), listsWaiting (which start at a later level), trader (set by the sheet), pending, followers, timers, hasClass, unansweredPaths, tracked
  *   pins      string[]
  */
 import { LIGHT_ICONS, LIST_TABS, TAB_ORDER } from "./constants.mjs";
@@ -315,18 +315,22 @@ const wordsOf = (list) => (Array.isArray(list) ? list.map(String) : []);
 
 /**
  * Which tabs exist and what each badges. The Magic group's appear for a caster only,
- * one for each list the class casts from (`lists`), each named for its list,
- * Trade for a trader, Service for a hireling in service;
+ * one for each list the class casts from (`lists`), each named for its list and, outside edit mode, not before the
+ * list starts (`waiting`); edit mode shows the group for any class that names a list,
+ * Trade for a trader, Service for a hireling in service, Disguise for its owner, Throws in edit mode;
  * a count sits on Followers and Effects (how many is the reason to open
  * them), and on Service while a calamity's loyalty throw is owed; a gold
  * pending badge on Abilities and Class is a choice waiting, on Trade a market that needs its trader;
  * Class goes gold (`dyn`) while the XP bar is full.
- * @param {{caster?: boolean, lists?: string[], trader?: boolean, retainer?: boolean, calamity?: number, pending?: number,
- *   followers?: number, timers?: number, full?: boolean, hasClass?: boolean, unansweredPaths?: number, tradeWaiting?: number}} shown
+ * @param {{caster?: boolean, lists?: string[], waiting?: boolean[], trader?: boolean, retainer?: boolean, calamity?: number, pending?: number,
+ *   followers?: number, timers?: number, full?: boolean, hasClass?: boolean, unansweredPaths?: number, tradeWaiting?: number, owner?: boolean, editing?: boolean}} shown
  */
-export function tabList({ caster = false, lists = [], trader = false, retainer = false, calamity = 0, pending = 0, followers = 0, timers = 0, full = false, hasClass = false, unansweredPaths = 0, tradeWaiting = 0 }) {
-  const absent = new Set(caster ? LIST_TABS.slice(Math.max(1, lists.length)) : [...LIST_TABS, "casting", "spellbook"]);
-  return TAB_ORDER.filter((k) => !absent.has(k) && (k !== "trade" || trader) && (k !== "service" || retainer)).map((key) => {
+export function tabList({ caster = false, lists = [], waiting = [], trader = false, retainer = false, calamity = 0, pending = 0, followers = 0, timers = 0, full = false, hasClass = false, unansweredPaths = 0, tradeWaiting = 0, owner = false, editing = false }) {
+  const last = LIST_TABS.length - 1;
+  // The last tab holds every list past it, so it waits for the first of them.
+  const waits = (/** @type {number} */ i) => !editing && i < lists.length && (i === last ? lists.slice(last).every((_list, n) => waiting[last + n]) : waiting[i]);
+  const absent = new Set(caster || (editing && lists.length) ? LIST_TABS.filter((_tab, i) => i >= Math.max(1, lists.length) || waits(i)) : [...LIST_TABS, "casting", "spellbook"]);
+  return TAB_ORDER.filter((k) => !absent.has(k) && (k !== "trade" || trader) && (k !== "service" || retainer) && (k !== "disguise" || owner) && (k !== "targets" || editing)).map((key) => {
     const tab = { key };
     const list = lists[LIST_TABS.indexOf(key)];
     if (list) tab.label = list;
@@ -351,13 +355,14 @@ export function tabList({ caster = false, lists = [], trader = false, retainer =
  * Build the render context for the frame — band, rails, tabs, folded bar.
  * The tab panels are built by their own modules; this decides the chrome.
  * @param {object} snap the snapshot (shape above)
- * @param {object} viewer {editable, folded, activeTab, acMode, moveMode}
+ * @param {object} viewer {editable, folded, activeTab, acMode, moveMode, owner, editing}
  */
 export function buildFrameModel(snap, viewer = {}) {
   const xp = xpBar(snap.xp ?? {});
   const tabs = tabList({
     caster: Boolean(snap.caster),
     lists: wordsOf(snap.spellLists),
+    waiting: Array.isArray(snap.listsWaiting) ? snap.listsWaiting : [],
     trader: Boolean(snap.trader),
     tradeWaiting: num(snap.tradeWaiting),
     retainer: Boolean(snap.retainer),
@@ -368,6 +373,8 @@ export function buildFrameModel(snap, viewer = {}) {
     full: xp.full && snap.tracked !== false,
     hasClass: Boolean(snap.hasClass),
     unansweredPaths: num(snap.unansweredPaths),
+    owner: Boolean(viewer.owner),
+    editing: Boolean(viewer.editing),
   });
   const keys = tabs.map((t) => t.key);
   const active = resolveTab(viewer.activeTab ?? "rolls", keys);

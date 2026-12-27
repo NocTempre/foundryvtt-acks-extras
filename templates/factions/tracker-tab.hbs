@@ -1,0 +1,110 @@
+{{!-- The Tracker of a faction, a Judge's page (scripts/factions/apps/tracker-tab.mjs `trackerView`): each party with its hidden total, and
+      beside them the deeds to record for the one picked. In edit mode it is the tracker's name and the list of deeds. A field writes by its
+      own listener (`data-tracker-field`), so the sheet's submit-on-change never sees it. --}}
+{{#if @root.tabs.tracker}}
+<section class="tab faction-tab {{@root.tabs.tracker.cssClass}}" data-group="primary" data-tab="tracker">
+  <div class="acks-extras-tracker{{#if editing}} is-editing{{/if}}">
+    {{#if editing}}
+    <label class="acks-extras-tracker__name">{{localize "ACKS-FACTIONS.tracker.rename"}} <input type="text" class="acks-input acks-extras-tracker__rename" data-tracker-field="trackerLabel" value="{{typed}}" placeholder="{{name}}"></label>
+    <label class="acks-extras-tracker__name">{{localize "ACKS-LOCATION.returns.cite"}} <input type="text" class="acks-input acks-extras-tracker__rename" data-tracker-field="trackerCite" value="{{cite}}"></label>
+    <div class="acks-extras-tracker__list">
+      <table class="acks-table acks-table--compact">
+        <thead>
+          <tr>
+            <th scope="col" class="acks-nums">{{localize "ACKS-FACTIONS.standing.value"}}</th>
+            <th scope="col">{{localize "ACKS-FACTIONS.deeds.deed"}}</th>
+            <th scope="col">{{localize "ACKS-FACTIONS.tracker.offered"}}</th>
+            <th scope="col"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each deeds}}
+          <tr data-index="{{index}}">
+            <td class="acks-nums"><input type="number" class="acks-input" step="1" data-tracker-field="value" value="{{value}}" aria-label="{{localize 'ACKS-FACTIONS.standing.value'}}"></td>
+            <td><input type="text" class="acks-input" data-tracker-field="text" value="{{text}}" aria-label="{{localize 'ACKS-FACTIONS.deeds.deed'}}" data-tooltip-text="{{text}}"></td>
+            <td><select class="acks-input" data-tracker-field="offer" aria-label="{{localize 'ACKS-FACTIONS.tracker.offered'}}">{{#each offers}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+            <td class="row-actions"><button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="trackRemove" data-tooltip="" aria-label="{{localize 'ACKS-FACTIONS.deeds.remove'}}"><i class="fa-solid fa-trash" inert></i></button></td>
+          </tr>
+          {{else}}
+          <tr><td colspan="4" class="acks-empty">{{localize "ACKS-FACTIONS.deeds.empty"}}</td></tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="trackAdd"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FACTIONS.deeds.deed"}}</button>
+    {{else}}
+    <div class="acks-extras-tracker__side">
+      <h3 class="acks-extras-frame__rule-title"><i class="fa-solid fa-eye-slash" inert></i> {{name}}</h3>
+      <div class="acks-extras-tracker__list">
+        {{#each subjects}}
+        <button type="button" class="acks-extras-tracker__who acks-extras-pick{{#if on}} is-on{{/if}}" data-action="trackSubject" data-key="{{key}}"{{#if on}} aria-current="true"{{/if}} data-tooltip="ACKS-FACTIONS.tracker.whoTip">
+          <img class="acks-extras-figure acks-extras-tracker__face" src="{{img}}" alt="">
+          <span class="acks-extras-tracker__text"><strong>{{name}}</strong> <small class="acks-extras-tracker__line">{{line}}</small></span>
+          <strong class="acks-extras-tracker__total acks-nums">{{signed}}</strong>
+        </button>
+        {{else}}
+        <p class="acks-empty">{{localize "ACKS-FACTIONS.tracker.noParty"}}</p>
+        {{/each}}
+      </div>
+      <div class="acks-extras-bucket__drop"><i class="fa-solid fa-hand" inert></i> {{localize "ACKS-FACTIONS.tracker.drop"}}</div>
+    </div>
+    <div class="acks-extras-tracker__side">
+      {{#if tabs}}{{> "templates/generic/tab-navigation.hbs" tabs=tabs verticalTabs=false}}{{/if}}
+      {{#each pages}}
+      <div class="acks-extras-tracker__list tab {{tab.cssClass}}" data-group="trackerPages" data-tab="{{id}}">
+        <table class="acks-table acks-table--compact">
+          <thead>
+            <tr>
+              <th scope="col" class="acks-nums">{{localize "ACKS-FACTIONS.standing.value"}}</th>
+              <th scope="col">{{localize "ACKS-FACTIONS.tracker.did"}}</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each rows}}
+            <tr data-index="{{index}}">
+              <td class="acks-nums"><strong>{{signed}}</strong></td>
+              <td data-prose>{{text}}{{#if times}} <span class="acks-nums acks-extras-fire__lead">{{this.times}}</span>{{/if}}</td>
+              <td class="row-actions"><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="trackDeed" data-page="{{../id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" data-tooltip-text="{{tip}}">{{#if on}}<i class="fa-solid fa-check" inert></i> {{localize "ACKS-FACTIONS.tracker.recorded"}}{{else}}{{localize "ACKS-FACTIONS.deeds.record"}}{{/if}}</button></td>
+            </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="acks-empty">{{localize "ACKS-FACTIONS.tracker.noDeeds"}}</p>
+      {{/each}}
+      {{#if recorded}}
+      <div class="acks-extras-tracker__list tab {{recorded.tab.cssClass}}" data-group="trackerPages" data-tab="recorded">
+        <table class="acks-table acks-table--compact">
+          <thead>
+            <tr>
+              <th scope="col" class="acks-nums">{{localize "ACKS-FACTIONS.standing.value"}}</th>
+              <th scope="col">{{localize "ACKS-FACTIONS.standing.reason"}}</th>
+              <th scope="col">{{localize "ACKS-FACTIONS.standing.day"}}</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each recorded.rows}}
+            <tr data-index="{{index}}">
+              <td class="acks-nums"><strong>{{signed}}</strong></td>
+              <td data-prose>{{#if reason}}{{reason}}{{else}}{{sourceLabel}}{{/if}}</td>
+              <td>{{day}}</td>
+              <td class="row-actions"><span class="acks-extras-ctls">
+                <button type="button" class="acks-extras-ctl" data-action="editStanding" data-tooltip="" aria-label="{{localize 'ACKS-FACTIONS.standing.edit'}}"><i class="fa-solid fa-pen" inert></i></button>
+                <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeStanding" data-tooltip="" aria-label="{{localize 'ACKS-FACTIONS.sheet.removeStandingHint'}}"><i class="fa-solid fa-trash" inert></i></button>
+              </span></td>
+            </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+      {{/if}}
+      {{#if blamed}}<p data-prose><i class="fa-solid fa-comment" inert></i> {{localize "ACKS-LOCATION.fire.townBlames"}} <strong>{{blamed}}</strong></p>{{/if}}
+      {{#if cite}}<p class="acks-extras-pages" data-cited="{{cite}}">{{cite}}</p>{{/if}}
+    </div>
+    {{/if}}
+  </div>
+</section>
+{{/if}}

@@ -1,0 +1,27 @@
+{{!-- What it takes to train the creature, and how it stands to people. Every field submits on change. --}}
+<div class="acks-extras-frame__stack">
+  <div class="acks-extras-monster__facts">
+    <label class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.trainingMonths"}}</span>
+      <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{x}}.secondary.trainingMonths" value="{{extras.secondary.trainingMonths}}">
+    </label>
+    <label class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.trainingModifier"}}</span>
+      <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{x}}.secondary.trainingModifier" value="{{extras.secondary.trainingModifier}}">
+    </label>
+    <label class="acks-extras-frame__fact" data-tooltip="ACKS-MONSTERS.taming.field.limitHint">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.taming.field.limit"}}</span>
+      <input class="acks-input acks-extras-frame__fact-input" type="number" step="1" min="0" name="{{taming.path}}.limit" value="{{taming.record.limit}}" data-dtype="Number">
+    </label>
+    <label class="acks-extras-frame__fact" data-tooltip="ACKS-MONSTERS.taming.field.tricksHint">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.taming.field.tricks"}}</span>
+      <input class="acks-input acks-extras-frame__fact-input is-words" type="text" name="{{taming.path}}.tricks" value="{{taming.record.tricks}}">
+    </label>
+    <div class="acks-extras-monster__checks is-row">
+      <label class="acks-extras-monster__cb"><input type="checkbox" name="{{x}}.secondary.untrainable" {{#if extras.secondary.untrainable}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.untrainable"}}</label>
+      <label class="acks-extras-monster__cb"><input type="checkbox" name="{{taming.path}}.tame" {{#if taming.record.tame}}checked{{/if}}> {{localize "ACKS-MONSTERS.taming.field.tame"}}</label>
+      <label class="acks-extras-monster__cb"><input type="checkbox" name="{{taming.path}}.alone" {{#if taming.record.alone}}checked{{/if}}> {{localize "ACKS-MONSTERS.taming.field.alone"}}</label>
+      <label class="acks-extras-monster__cb"><input type="checkbox" name="{{taming.path}}.charmed" {{#if taming.record.charmed}}checked{{/if}}> {{localize "ACKS-MONSTERS.taming.field.charmed"}}</label>
+    </div>
+  </div>
+</div>

@@ -65,6 +65,7 @@ async function ground(judge, ledger) {
   await tab(sheet, "trade");
   const trader = sheet.locator("select").filter({ has: judge.locator(`option[value="${seller.uuid}"]`) });
   if (await trader.count() > 0) await pickFrom(trader.first(), seller.uuid);
+  await tab(sheet, "sales");
   return { market, seller, idols, sheet };
 }
 

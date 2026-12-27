@@ -1,0 +1,9 @@
+{{!-- Purse: the coin and its order, what the character's proficiencies earn, and what the month costs. --}}
+{{#with panels.purse as |money|}}
+<div class="acks-extras-frame__stack">
+  {{#if money.purse}}<div>{{> "modules/acks-extras/templates/equipment/purse.hbs" money.purse}}</div>
+  {{else}}<div class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.equipment.noCoin"}}</div>{{/if}}
+  {{#if money.earnings}}<div>{{> "modules/acks-extras/templates/henchmen/earnings-section.hbs" money.earnings}}</div>{{/if}}
+  {{#if money.living}}<div>{{> "modules/acks-extras/templates/henchmen/living-section.hbs" money.living}}</div>{{/if}}
+</div>
+{{/with}}

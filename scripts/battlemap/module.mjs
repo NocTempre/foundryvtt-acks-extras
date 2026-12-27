@@ -70,6 +70,7 @@ import {
   wallRoad,
 } from "./roads.mjs";
 import { installFactionWalls } from "./faction-walls.mjs";
+import { coverBox, installMapCovers } from "./map-covers.mjs";
 import { installRoadMarkers } from "./road-markers.mjs";
 import { installSceneNavigation, sessionFollowsScene } from "./scene-nav.mjs";
 import { installMapModes, mapModes, mapView, openMapModes, registerMapMode, registerMapViewSetting, setMapView } from "./map-modes.mjs";
@@ -91,6 +92,7 @@ Hooks.once("init", () => {
   registerWaterHooks();
   installWaterControls();
   installRoadMarkers();
+  installMapCovers();
   installFactionWalls();
   registerMapViewSetting();
   installMapModes();
@@ -188,6 +190,8 @@ Hooks.once("ready", () => {
       setMapView,
       openMapModes,
     },
+    /** Cover a mark printed on the scene in view: a box in canvas pixels, `{x, y, w, h}`. */
+    coverBox,
     /** Rivers and coasts as walls (water.mjs): the layer and its preset. */
     water: {
       WATER_KINDS,
@@ -310,7 +314,7 @@ export function installSceneControls() {
     // canvas modes — the "one is live" pip belongs to the wall tool, not here.
     // Each surface wears a glyph of its own, so no preset shares the walls
     // control's mark tool's.
-    const roadIcon = { earth: "fa-mound", gravel: "fa-braille", paved: "fa-road" };
+    const roadIcon = { earth: "fa-shovel", gravel: "fa-braille", paved: "fa-road" };
     ROAD_SURFACES.forEach((kind, i) => {
       tools[`route-${kind}`] = {
         name: `route-${kind}`,

@@ -6,126 +6,119 @@
   There is no Save button: fields apply as they are made, the way an item sheet
   applies them.
 }}
-<div class="acks-abilities-roll-editor-body">
+<div class="acks-abilities-roll-editor-body acks-extras-columns">
 
-  <fieldset>
-    <legend>{{localize "ACKS-ABILITIES.roll.section.throw"}}</legend>
+  <div class="acks-extras-page__column">
+    <fieldset>
+      <legend>{{localize "ACKS-ABILITIES.roll.section.throw"}}</legend>
 
-    <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.label"}}</label>
-      <div class="form-fields">
-        <input type="text" name="label" value="{{roll.label}}"
-               placeholder="{{localize 'ACKS-ABILITIES.roll.field.labelPlaceholder'}}">
+      <div class="form-group">
+        <label data-tooltip="ACKS-ABILITIES.roll.field.labelHint">{{localize "ACKS-ABILITIES.roll.field.label"}}</label>
+        <div class="form-fields">
+          <input type="text" name="label" value="{{roll.label}}"
+                 placeholder="{{localize 'ACKS-ABILITIES.roll.field.labelPlaceholder'}}">
+        </div>
       </div>
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.labelHint"}}</p>
-    </div>
 
-    <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.key"}}</label>
-      <div class="form-fields">
-        <input type="text" name="key" value="{{roll.key}}">
+      <div class="form-group">
+        <label data-tooltip="ACKS-ABILITIES.roll.field.keyHint">{{localize "ACKS-ABILITIES.roll.field.key"}}</label>
+        <div class="form-fields">
+          <input type="text" name="key" value="{{roll.key}}">
+        </div>
       </div>
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.keyHint"}}</p>
-    </div>
 
-    <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.formula"}}</label>
-      <div class="form-fields">
-        <input type="text" name="formula" value="{{roll.formula}}" placeholder="1d20">
+      <div class="form-group">
+        <label>{{localize "ACKS-ABILITIES.roll.field.formula"}}</label>
+        <div class="form-fields">
+          <input type="text" name="formula" value="{{roll.formula}}" placeholder="1d20">
+        </div>
       </div>
-    </div>
 
-    {{! An ability score the character adds to this throw. The multiplier is
-        shown only once a score is named — a lone times sign beside an empty
-        picker is a field asking to be filled in about nothing. }}
-    <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.score"}}</label>
-      <div class="form-fields acks-abilities-score">
-        <select name="score.key">
-          {{selectOptions choices.score selected=roll.score.key blank=(localize "ACKS-ABILITIES.roll.field.scoreNone")}}
-        </select>
-        {{#if hasScore}}
-        <span class="acks-abilities-score-times" aria-hidden="true">&times;</span>
-        <input type="number" step="any" name="score.times" value="{{roll.score.times}}" placeholder="1"
-               aria-label="{{localize 'ACKS-ABILITIES.roll.field.scoreTimes'}}">
-        {{/if}}
+      {{! An ability score the character adds to this throw. The multiplier is
+          locked until a score is named. }}
+      <div class="form-group">
+        <label data-tooltip="ACKS-ABILITIES.roll.field.scoreHint">{{localize "ACKS-ABILITIES.roll.field.score"}}</label>
+        <div class="form-fields acks-abilities-score">
+          <select name="score.key">
+            {{selectOptions choices.score selected=roll.score.key blank=(localize "ACKS-ABILITIES.roll.field.scoreNone")}}
+          </select>
+          <span class="acks-abilities-score-times" aria-hidden="true">&times;</span>
+          <input type="number" step="any" name="score.times" value="{{roll.score.times}}" placeholder="1"
+                 aria-label="{{localize 'ACKS-ABILITIES.roll.field.scoreTimes'}}" {{disabled (not hasScore)}}>
+        </div>
       </div>
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.scoreHint"}}</p>
-    </div>
 
-    <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.rollType"}}</label>
-      <div class="form-fields">
-        <select name="rollType">{{selectOptions choices.rollType selected=roll.rollType}}</select>
+      <div class="form-group">
+        <label data-tooltip="ACKS-ABILITIES.roll.field.conditionHint">{{localize "ACKS-ABILITIES.roll.field.condition"}}</label>
+        <div class="form-fields">
+          <input type="text" name="condition" value="{{roll.condition}}"
+                 placeholder="{{localize 'ACKS-ABILITIES.roll.field.conditionPlaceholder'}}">
+        </div>
       </div>
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.rollTypeHint"}}</p>
-    </div>
 
-    <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.condition"}}</label>
-      <div class="form-fields">
-        <input type="text" name="condition" value="{{roll.condition}}"
-               placeholder="{{localize 'ACKS-ABILITIES.roll.field.conditionPlaceholder'}}">
+      {{! Who reads the result: blank follows the ability's Blind roll, so one
+          throw of a blind ability can be opened and one of an open ability closed. }}
+      <div class="form-group">
+        <label data-tooltip="ACKS-ABILITIES.roll.field.secrecyHint">{{localize "ACKS-ABILITIES.roll.field.secrecy"}}</label>
+        <div class="form-fields">
+          <select name="secrecy" aria-label="{{localize 'ACKS-ABILITIES.roll.field.secrecy'}}">
+            {{selectOptions choices.secrecy selected=roll.secrecy blank=secrecyDefault}}
+          </select>
+        </div>
       </div>
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.conditionHint"}}</p>
-    </div>
 
-    {{! Who reads the result: blank follows the ability's Blind roll, so one
-        throw of a blind ability can be opened and one of an open ability closed. }}
-    <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.secrecy"}}</label>
-      <div class="form-fields">
-        <select name="secrecy" aria-label="{{localize 'ACKS-ABILITIES.roll.field.secrecy'}}">
-          {{selectOptions choices.secrecy selected=roll.secrecy blank=secrecyDefault}}
-        </select>
+      {{! The time the throw takes, printed on the card. A blank row carries the
+          page the ability's card cites, and no figure. }}
+      <div class="form-group">
+        <label data-tooltip="ACKS-ABILITIES.roll.field.durationHint">{{localize "ACKS-ABILITIES.roll.field.duration"}}</label>
+        <div class="form-fields"{{#if timeTip}} data-tooltip-text="{{timeTip}}"{{/if}}>
+          <input type="number" step="any" min="0" name="duration.amount" value="{{roll.duration.amount}}" placeholder="—"
+                 aria-label="{{localize 'ACKS-ABILITIES.roll.field.durationAmount'}}">
+          <select name="duration.unit" aria-label="{{localize 'ACKS-ABILITIES.roll.field.durationUnit'}}">
+            {{selectOptions choices.unit selected=roll.duration.unit blank=(localize "ACKS-ABILITIES.roll.field.durationNone")}}
+          </select>
+        </div>
       </div>
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.secrecyHint"}}</p>
-    </div>
 
-    {{! The time the throw takes, printed on the card. A blank row carries the
-        page the ability's card cites, and no figure. }}
-    <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.duration"}}</label>
-      <div class="form-fields"{{#if timeTip}} data-tooltip-text="{{timeTip}}"{{/if}}>
-        <input type="number" step="any" min="0" name="duration.amount" value="{{roll.duration.amount}}" placeholder="—"
-               aria-label="{{localize 'ACKS-ABILITIES.roll.field.durationAmount'}}">
-        <select name="duration.unit" aria-label="{{localize 'ACKS-ABILITIES.roll.field.durationUnit'}}">
-          {{selectOptions choices.unit selected=roll.duration.unit blank=(localize "ACKS-ABILITIES.roll.field.durationNone")}}
-        </select>
+      <div class="form-group">
+        <label>{{localize "ACKS-ABILITIES.roll.field.note"}}</label>
+        <div class="form-fields">
+          <input type="text" name="note" value="{{roll.note}}">
+        </div>
       </div>
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.durationHint"}}</p>
-    </div>
+    </fieldset>
+    <p class="acks-abilities-roll-preview">
+      <i class="fa-solid fa-dice-d20" aria-hidden="true"></i> {{preview}}
+    </p>
+    <p class="hint">{{localize "ACKS-ABILITIES.roll.editorHint"}}</p>
+  </div>
 
-    <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.note"}}</label>
-      <div class="form-fields">
-        <input type="text" name="note" value="{{roll.note}}">
-      </div>
-    </div>
-  </fieldset>
-
-  {{! A measure is not rolled AGAINST anything, so the whole section is absent
-      rather than shown empty — a target picker over a throw that has no target
-      is what made a quantity roll read as misconfigured. }}
-  {{#unless isMeasure}}
+  {{! A measure is not rolled AGAINST anything, so its target stands greyed and
+      says why; a Judge's right click opens it. }}
   <fieldset>
     <legend>{{localize "ACKS-ABILITIES.roll.section.target"}}</legend>
 
     <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.kind"}}</label>
+      <label data-tooltip="ACKS-ABILITIES.roll.field.rollTypeHint">{{localize "ACKS-ABILITIES.roll.field.rollType"}}</label>
+      <div class="form-fields">
+        <select name="rollType">{{selectOptions choices.rollType selected=roll.rollType}}</select>
+      </div>
+    </div>
+
+    <div class="acks-abilities-target" data-target-fields{{#if isMeasure}} data-tooltip="ACKS-ABILITIES.roll.field.measureLocked"{{/if}}>
+    <div class="form-group">
+      <label data-tooltip="ACKS-ABILITIES.roll.field.kindHint">{{localize "ACKS-ABILITIES.roll.field.kind"}}</label>
       <div class="form-fields">
         <select name="target.kind">{{selectOptions choices.kind selected=kind}}</select>
       </div>
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.kindHint"}}</p>
     </div>
 
     {{#unless isFlat}}
     <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.scale"}}</label>
+      <label data-tooltip="ACKS-ABILITIES.roll.field.scaleHint">{{localize "ACKS-ABILITIES.roll.field.scale"}}</label>
       <div class="form-fields">
         <select name="scale">{{selectOptions choices.scale selected=roll.scale}}</select>
       </div>
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.scaleHint"}}</p>
     </div>
     {{/unless}}
 
@@ -163,7 +156,7 @@
         rule uses is printed, so it is typed (or imported), not chosen from a
         set this module decided on. Blank is the whole level. }}
     <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.atLevel"}}</label>
+      <label data-tooltip="ACKS-ABILITIES.roll.field.asHint">{{localize "ACKS-ABILITIES.roll.field.atLevel"}}</label>
       <div class="form-fields acks-abilities-fraction">
         <input type="number" step="1" min="1" name="target.atLevelNum" value="{{roll.target.atLevelNum}}"
                placeholder="1" aria-label="{{localize 'ACKS-ABILITIES.roll.field.atLevelNum'}}">
@@ -171,19 +164,17 @@
         <input type="number" step="1" min="1" name="target.atLevelDen" value="{{roll.target.atLevelDen}}"
                placeholder="1" aria-label="{{localize 'ACKS-ABILITIES.roll.field.atLevelDen'}}">
       </div>
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.asHint"}}</p>
     </div>
     {{! Only offered when the named class actually publishes a ladder; blank
         keeps the attack bands, which is what a progression has always meant. }}
     {{#if choices.table}}
     <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.table"}}</label>
+      <label data-tooltip="ACKS-ABILITIES.roll.field.tableHint">{{localize "ACKS-ABILITIES.roll.field.table"}}</label>
       <div class="form-fields">
         <select name="target.table">
           {{selectOptions choices.table selected=roll.target.table blank=(localize "ACKS-ABILITIES.roll.field.tableAttack")}}
         </select>
       </div>
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.tableHint"}}</p>
     </div>
     {{/if}}
     {{/if}}
@@ -191,9 +182,9 @@
     {{#if isLadder}}
     <div class="acks-abilities-steps">
       <div class="acks-abilities-steps-head">
-        <span>{{localize "ACKS-ABILITIES.roll.table.legend"}}</span>
-        <a class="acks-extras-ctl" data-action="addStep"
-           data-tooltip="{{localize 'ACKS-ABILITIES.roll.table.add'}}"><i class="fa-solid fa-plus"></i></a>
+        <span data-tooltip="ACKS-ABILITIES.roll.table.hint">{{localize "ACKS-ABILITIES.roll.table.legend"}}</span>
+        <button type="button" class="acks-extras-ctl" data-action="addStep"
+           aria-label="{{localize 'ACKS-ABILITIES.roll.table.add'}}" data-tooltip=""><i class="fa-solid fa-plus" inert></i></button>
       </div>
       {{#if steps.length}}
         {{! Four columns, because a printed rung is not always a target: the
@@ -206,43 +197,37 @@
           <span>{{localize "ACKS-ABILITIES.roll.table.cell"}}</span>
           <span></span>
         </div>
+        <ol class="acks-abilities-step-rows">
         {{#each steps as |step i|}}
-        <div class="acks-abilities-step">
+        <li class="acks-abilities-step">
           <input type="number" step="1" name="target.breakpoints.{{i}}.atLevel" aria-label="{{localize 'ACKS-ABILITIES.roll.table.atLabel'}}" value="{{step.atLevel}}">
           <input type="number" step="any" name="target.breakpoints.{{i}}.value" aria-label="{{localize 'ACKS-ABILITIES.roll.table.valueLabel'}}" value="{{step.value}}">
-          <select name="target.breakpoints.{{i}}.outcome">
+          <select name="target.breakpoints.{{i}}.outcome" aria-label="{{localize 'ACKS-ABILITIES.roll.table.outcome'}}">
             {{selectOptions @root.choices.outcome selected=step.outcome blank=(localize "ACKS-ABILITIES.roll.table.outcomeThrow")}}
           </select>
-          <input type="text" name="target.breakpoints.{{i}}.text" value="{{step.text}}"
+          <input type="text" name="target.breakpoints.{{i}}.text" aria-label="{{localize 'ACKS-ABILITIES.roll.table.cell'}}" value="{{step.text}}"
                  placeholder="{{localize 'ACKS-ABILITIES.roll.table.cellPlaceholder'}}">
-          <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeStep" data-index="{{i}}"
-             data-tooltip="{{localize 'ACKS-ABILITIES.roll.table.remove'}}"><i class="fa-solid fa-trash"></i></a>
-        </div>
+          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeStep" data-index="{{i}}"
+             aria-label="{{localize 'ACKS-ABILITIES.roll.table.remove'}}" data-tooltip=""><i class="fa-solid fa-trash" inert></i></button>
+        </li>
         {{/each}}
+        </ol>
       {{else}}
         <p class="hint">{{localize "ACKS-ABILITIES.roll.table.empty"}}</p>
       {{/if}}
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.table.hint"}}</p>
     </div>
     {{/if}}
 
     {{#unless isFlat}}
     <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.round"}}</label>
+      <label data-tooltip="ACKS-ABILITIES.roll.field.roundHint">{{localize "ACKS-ABILITIES.roll.field.round"}}</label>
       <div class="form-fields">
         <select name="target.round">
           {{selectOptions choices.round selected=roll.target.round blank=(localize "ACKS-ABILITIES.roll.field.roundNone")}}
         </select>
       </div>
-      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.roundHint"}}</p>
     </div>
     {{/unless}}
+    </div>
   </fieldset>
-  {{/unless}}
-
-  <p class="acks-abilities-roll-preview">
-    <i class="fa-solid fa-dice-d20" aria-hidden="true"></i> {{preview}}
-  </p>
-  <p class="hint">{{localize "ACKS-ABILITIES.roll.editorHint"}}</p>
-
 </div>

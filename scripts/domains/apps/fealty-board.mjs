@@ -12,7 +12,7 @@ import { registerCardAction } from "../../henchmen/chat/cards.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { askBoard, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
-import { docOf, escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
+import { docOf, escape as esc, makeLoc, numOrNull, wholeDoc } from "../../lib/util.mjs";
 
 /** @typedef {import("../month.mjs").DomainActor} DomainActor */
 /** @typedef {import("../fealty.mjs").Standing} Standing */
@@ -130,7 +130,7 @@ function askFealty(domain, lord) {
 export const throwVassalLoyalty = fealtySet.command(async (/** @type {DomainActor} */ domain, /** @type {{event?: Event | null, reason?: string}} */ { event = null, reason = "" } = {}) => {
   const lord = lordOf(domain);
   if (!game.user.isGM || !lord) return;
-  const ruler = /** @type {Actor.Stored | null} */ (docOf(domain.system.rulerUuid));
+  const ruler = /** @type {Actor.Stored | null} */ (wholeDoc(domain.system.rulerUuid));
   if (servesLord(domain, lord)) {
     loyalty()?.press(ruler, { reason });
     return;
@@ -154,7 +154,7 @@ export function installVassalLoyalty() {
 export const FEALTY_ACTIONS = {
   vassalLoyalty: rollAction(/** @type {(event: Event, target: HTMLElement) => Promise<void>} */ (async (event, target) => {
     const uuid = /** @type {HTMLElement | null} */ (target.closest("[data-uuid]"))?.dataset["uuid"];
-    const domain = /** @type {DomainActor | null} */ (/** @type {unknown} */ (docOf(uuid)));
+    const domain = /** @type {DomainActor | null} */ (/** @type {unknown} */ (wholeDoc(uuid)));
     if (isDomain(domain)) await throwVassalLoyalty(domain, { event });
   })),
 };

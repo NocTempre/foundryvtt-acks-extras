@@ -1,1 +1,0 @@
-- **Hiring past the henchman limit asks the Judge who leaves**, on a chat card with a button for each of the others; the setting is Settings tab → Game Settings → ACKS II — Extras → **Henchman limit enforcement** (RR 168).

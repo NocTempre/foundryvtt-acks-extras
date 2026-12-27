@@ -33,7 +33,8 @@ import { ruleSets } from "../lib/rules/rule-set.mjs";
 import * as services from "../lib/services.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { proficiencyRows } from "../lib/typed-modifiers.mjs";
-import { docOf, makeLoc, replaced } from "../lib/util.mjs";
+import { loadNamed } from "../lib/library.mjs";
+import { docOf, makeLoc, replaced, wholeDoc } from "../lib/util.mjs";
 import { alignmentKey } from "../lib/vocab.mjs";
 import { monthStart, monthsBetween, monthsPerYear, nextMonthStart, secondsPerWeek } from "../lib/world-time.mjs";
 import { militiaMorale } from "./levies-logic.mjs";
@@ -331,7 +332,7 @@ export function familiesAfter(domain, { peasants, urban }) {
       "system.holdings": sys.holdings.map((row) => ({ ...row, families: row.families === null ? null : stay.get(row.id) ?? row.families })),
     },
     places: urban === 0 ? [] : towns.flatMap((town) => {
-      const place = /** @type {Actor.Stored | null} */ (town.uuid ? docOf(town.uuid) : null);
+      const place = /** @type {Actor.Stored | null} */ (town.uuid ? wholeDoc(town.uuid) : null);
       return place ? [{ place, families: stay.get(town.id) ?? town.families }] : [];
     }),
   };
@@ -450,7 +451,7 @@ function dungeonXpOf(domain) {
 function basePartsOf(domain, { income, garrisonPer, tables }) {
   const { system: sys } = domain;
   const { strongholdGp, minimumGp } = securing(domain, tables);
-  const ruler = /** @type {Actor.Stored & {system: {details?: {alignment?: string}}} | null} */ (docOf(sys.rulerUuid));
+  const ruler = /** @type {Actor.Stored & {system: {details?: {alignment?: string}}} | null} */ (wholeDoc(sys.rulerUuid));
   const peasants = sys.territory.reduce((n, row) => n + row.families, 0);
   const feared = peasants > 0 ? Math.round((sys.incursions.dungeonXp ?? dungeonXpOf(domain)) / peasants) : 0;
   const owed = (workedLines({ classification: classOf(domain), territory: tractsOf(domain), settlements: [], tables })["garrison"]?.peasant ?? 0) / (peasants || 1);
@@ -493,7 +494,7 @@ function vagariesOn(domain, key) {
  * @returns {number}
  */
 function clanLordMorale({ system: { land, parentUuid } }, tables) {
-  const lord = /** @type {DomainActor | null} */ (docOf(parentUuid));
+  const lord = /** @type {DomainActor | null} */ (wholeDoc(parentUuid));
   if (lord?.system.land.kind !== "clanhold" || land.kind === "clanhold") return 0;
   return /** @type {{lord?: {morale?: number}} | null} */ (tables["domainKinds"])?.lord?.morale ?? 0;
 }
@@ -581,18 +582,11 @@ function festivalsOf(domain) {
 /**
  * A family's share of the liturgies, with the games held this month among them:
  * they count as the domain's festivals whoever sponsored them (AXIOMS 4), and cost its treasury nothing.
- * @param {DomainActor} domain
+ * @param {number} games
  * @param {number | null} paid
  * @param {{peasant?: number | null, urban?: number | null}} families
- * @param {Record<string, Figure>} figures the liturgy's own names the games as a source
  */
-function liturgyPer(domain, paid, { peasant, urban }, figures) {
-  const games = festivalsOf(domain);
-  if (games === 0) return paid;
-  const { liturgy } = figures;
-  if (liturgy) liturgy.source += `; ${loc("source.games", { gp: gpText(games) })}`;
-  return (paid ?? 0) + games / ((peasant ?? 0) + (urban ?? 0) || 1);
-}
+const liturgyPer = (games, paid, { peasant, urban }) => (games === 0 ? paid : (paid ?? 0) + games / ((peasant ?? 0) + (urban ?? 0) || 1));
 
 /**
  * A domain's open month: each figure that is known before the dice, and what the dice are thrown for.
@@ -617,13 +611,15 @@ export function domainMonth(domain, edits = domain.system.month.edits) {
   const each = (/** @type {string} */ key) => perFamily(lines.find((l) => l.key === key), amounts[key] ?? null, ledger.families);
   const lent = garrisonOf([...domain.system.favors, ...domain.system.duties]) / (realmFamilies(domain) || 1);
   const paid = each("garrison");
-  const spent = { garrison: lent > 0 ? (paid ?? 0) + lent : paid, liturgy: liturgyPer(domain, each("liturgy"), ledger.families, figures), tax: each("tax"), tithe: each("tithe") };
+  const games = festivalsOf(domain);
+  const spent = { garrison: lent > 0 ? (paid ?? 0) + lent : paid, liturgy: liturgyPer(games, each("liturgy"), ledger.families), tax: each("tax"), tithe: each("tithe") };
   const { hexes } = securing(domain, tables);
   const modifiers = moraleModifiers({ ...inputs, vagaryMorale: (inputs.vagaryMorale ?? 0) + vagariesOn(domain, "moraleRoll") }, spent, tables);
   const baseParts = basePartsOf(domain, { income: whole - expenses, garrisonPer: spent.garrison, tables });
   const moraleNow = moraleFigures(domain, baseParts, modifiers, keep, tables);
   const { before } = moraleNow;
   const { revenue } = coinFigures(ledger, before, tables, keep);
+  if (games > 0 && figures["liturgy"]) figures["liturgy"].source += `; ${loc("source.games", { gp: gpText(games) })}`;
   const income = revenue - expenses;
   const peasants = ledger.families.peasant ?? 0;
   const rolls = growthRolls({ families: peasants, settlements: settlementsOf(domain), inputs, rung: moraleRung(before, tables).rung, revenue, kind: land.kind, bands: prestigeShift(land, tables), tables });
@@ -644,7 +640,7 @@ export function domainMonth(domain, edits = domain.system.month.edits) {
  * @param {DomainActor} domain
  */
 function loansOf({ system: { duties, rulerUuid } }) {
-  const ruler = /** @type {Actor.Stored & {system: {scores?: {cha?: {value?: number}}}} | null} */ (docOf(rulerUuid));
+  const ruler = /** @type {Actor.Stored & {system: {scores?: {cha?: {value?: number}}}} | null} */ (wholeDoc(rulerUuid));
   const chance = ruler?.system.scores?.cha?.value ?? 0;
   return duties.filter((duty) => duty.pays === "loan").map((duty) => ({ id: `loan-${duty.id}`, bond: duty.id, name: loc("figure.loan", { name: duty.label }), gp: duty.gp ?? 0, chance }));
 }
@@ -728,6 +724,7 @@ async function runAll(asked) {
   const open = game.user.isGM ? asked.filter(({ domain }) => !running.has(domain.uuid)) : [];
   for (const { domain } of open) running.add(domain.uuid);
   try {
+    await loadNamed(open.flatMap(({ domain: { system } }) => [system.rulerUuid, system.parentUuid]));
     for (const { domain, month } of open.map((one) => ({ domain: one.domain, month: domainMonth(one.domain, one.edits) }))) {
       const { recruiting: recruited } = domain.system.month;
       const thrown = await throwMonth(month);
@@ -860,7 +857,7 @@ async function writeMonth(domain, { income, invested, revenue, expenses, base, d
   }));
   await writeStructures(domain, wornBy(domain.system.structures, figures["worn"]?.value ?? 0));
   for (const pop of grown) {
-    const place = pop.uuid && pop.moved !== 0 ? /** @type {Actor.Stored | null} */ (docOf(pop.uuid)) : null;
+    const place = pop.uuid && pop.moved !== 0 ? /** @type {Actor.Stored | null} */ (wholeDoc(pop.uuid)) : null;
     if (place) await place.update(/** @type {never} */ ({ "system.market.urbanFamilies": pop.families + pop.moved }));
   }
   const owed = dues.reduce((n, due) => n + due.gp, 0);
@@ -910,7 +907,7 @@ function administeredXp({ administered }, income, tables) {
  * @returns {Promise<void>}
  */
 export async function sendToLord(domain, { label, gp, arrives, at }, first) {
-  const lord = /** @type {DomainActor | null} */ (docOf(domain.system.parentUuid));
+  const lord = /** @type {DomainActor | null} */ (wholeDoc(domain.system.parentUuid));
   if (!lord || !gp || (arrives !== "coin" && arrives !== "troops")) return;
   const tables = tablesNow();
   const now = game.time.worldTime;

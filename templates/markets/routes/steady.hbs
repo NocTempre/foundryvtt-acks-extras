@@ -17,7 +17,7 @@
     {{#if barred}}<div><span class="acks-extras-frame__chip is-warn">{{barred}}</span></div>{{/if}}
     {{#if shares.length}}
     <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.sharesRoad"}}</h3></div>
-    <ul class="acks-extras-routes__rows">{{#each shares}}<li class="is-share"><span class="acks-extras-routes__people"><img src="{{img}}" alt=""></span><button type="button" class="acks-extras-bucket__open" data-action="pickRoute" data-key="{{key}}">{{name}}</button><span class="is-quiet">{{text}}</span></li>{{/each}}</ul>
+    <ul class="acks-extras-routes__rows acks-extras-routes__list">{{#each shares}}<li class="is-share"><span class="acks-extras-routes__people"><img src="{{img}}" alt=""></span><button type="button" class="acks-extras-bucket__open" data-action="pickRoute" data-key="{{key}}">{{name}}</button><span class="is-quiet">{{text}}</span></li>{{/each}}</ul>
     {{/if}}
   </div>
   <footer class="form-footer">

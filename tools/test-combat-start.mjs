@@ -12,7 +12,7 @@
  */
 import assert from "node:assert/strict";
 import { patchingLibWrapper } from "./foundry-mock.mjs";
-import { passed, testAsync as test } from "./suite.mjs";
+import { holding, passed, testAsync as test } from "./suite.mjs";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const warnings = [];
@@ -294,9 +294,7 @@ await test("a second install adds no second layer", async () => {
 });
 
 await test("without libWrapper both methods are replaced once, and a second install leaves them as they are", async () => {
-  const saved = globalThis.libWrapper;
-  delete globalThis.libWrapper;
-  try {
+  await holding(globalThis, { libWrapper: undefined }, async () => {
     const Cls = makeClass();
     CONFIG.Combat.documentClass = Cls;
     installCombatStartPatch();
@@ -314,9 +312,7 @@ await test("without libWrapper both methods are replaced once, and a second inst
     await combat.setFlag("acks", "initDone", true);
     await combat.startCombat();
     assert.deepEqual(log.slice(2), ["flag:unset", "status:surprised", "matrix"]);
-  } finally {
-    globalThis.libWrapper = saved;
-  }
+  });
 });
 
 await test("a combat class missing either method is warned about and left alone", async () => {

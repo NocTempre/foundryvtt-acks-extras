@@ -12,9 +12,10 @@
  * tab that is already a `<button>`, or that carries a `tabindex`, is left as
  * it is, which also makes a second call over the same root add nothing.
  *
- * A window's part is redrawn whole on each render, so the call belongs in
- * `_onRender`. Foundry-free: it reads no global and tells nodes by the
- * methods it calls, never by `instanceof`.
+ * A window's part is redrawn whole on each render, so the call belongs with
+ * each: `keyboardWindow` makes it for every window of the module. Foundry-free:
+ * it reads no global and tells nodes by the methods it calls, never by
+ * `instanceof`.
  *
  * `keyboardButtons` is the same reach for a window that is not a `<form>`:
  * core's `KeyboardManager` takes a `<button>` as holding the keyboard only
@@ -69,4 +70,37 @@ export function keyboardButtons(root) {
     if (el?.tagName.toLowerCase() !== "button" || el.hasAttribute("data-keyboard-focus")) return;
     el.setAttribute("data-keyboard-focus", "true");
   });
+}
+
+/** The lists of the shared frame, and a creature's texts: what may scroll by itself. */
+const SCROLLERS = ".acks-extras-frame__list, .acks-extras-monster__lore";
+
+/** What takes the focus by itself, and brings its own place in a list into view. */
+const FOCUSABLE = "a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])";
+
+/** @type {ResizeObserver | null} A list that has come to scroll, or to be read whole, takes the focus or leaves it as it stands. */
+const scrolled = "ResizeObserver" in globalThis ? new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    if (target.scrollHeight > target.clientHeight + 1 && [...target.querySelectorAll(FOCUSABLE)].every((el) => !el.checkVisibility({ visibilityProperty: true }))) target.setAttribute("tabindex", "0");
+    else target.removeAttribute("tabindex");
+  }
+}) : null;
+
+/**
+ * Let the arrow keys scroll each list under `root` that is longer than its room and holds nothing to focus. A list on a
+ * closed tab is judged as the tab opens.
+ * @param {ParentNode} root
+ */
+function keyboardLists(root) {
+  for (const list of root.querySelectorAll(SCROLLERS)) scrolled?.observe(list);
+}
+
+/**
+ * What every window of the module is given at each render: tabs the keyboard reaches, and lists it scrolls.
+ * @param {Element | null | undefined} root the window's element; another module's or core's is left as it is
+ */
+export function keyboardWindow(root) {
+  if (!root?.matches(".acks-extras")) return;
+  keyboardTabs(root);
+  keyboardLists(root);
 }

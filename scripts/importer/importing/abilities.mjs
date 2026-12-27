@@ -93,27 +93,41 @@ export const refForPrintedName = (name) => {
 /**
  * Resolve an item name to a definition id. Tries the name as printed, then
  * again with a trailing throw value ("<name> N+") stripped, which is how a
- * stat block writes a proficiency.
+ * stat block writes a proficiency. Each is tried as spelled, then by its
+ * `printKey`, which finds a definition that withholds its printed name.
  */
 export function idForName(index, name, present) {
-  let ids = index.get(slug(name));
+  const held = /** @type {Map<string, string[]>} */ (index);
+  const named = (/** @type {string} */ printed) => held.get(slug(printed)) ?? held.get(`#${printKey(printed)}`);
+  let ids = named(name);
   if (!ids) {
     const bare = String(name ?? "").replace(/\s*\d+\s*\+?\s*$/, "");
-    ids = bare && bare !== name ? index.get(slug(bare)) : undefined;
+    ids = bare && bare !== name ? named(bare) : undefined;
   }
   if (!ids?.length) return null;
   return preferredId(ids, present);
 }
 
 /**
+ * The key of the printed name a definition withholds (its name a `heading` read by `hash`), or "" where it states its name.
+ * @param {unknown} entry
+ * @returns {string}
+ */
+function withheldKey(entry) {
+  const name = /** @type {{fields?: {name?: {op?: string, hash?: string}}}} */ (entry).fields?.name;
+  return name?.op === "heading" ? (name.hash ?? "") : "";
+}
+
+/**
  * Folded name -> every definition id printing that name. The books reuse names
  * across categories, so the index keeps all the candidates for the caller to
- * choose among (`preferredId`).
+ * choose among (`preferredId`). A definition that withholds its printed name
+ * stands under that name's key as well (`withheldKey`), behind a `#` no folded
+ * name holds, as in `printedNameIndex`.
  */
 export function abilityNameIndex() {
   const index = new Map();
-  const add = (name, id) => {
-    const key = slug(name);
+  const add = (name, id, key = slug(name)) => {
     if (!key) return;
     const list = index.get(key) ?? index.set(key, []).get(key);
     if (!list.includes(id)) list.push(id);
@@ -121,6 +135,8 @@ export function abilityNameIndex() {
   for (const [id, e] of abilityEntries()) {
     add(e.name, id);
     for (const a of e.aliases ?? []) add(a, id);
+    const withheld = withheldKey(e);
+    if (withheld) add("", id, `#${withheld}`);
   }
   return index;
 }

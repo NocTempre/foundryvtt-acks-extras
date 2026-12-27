@@ -5,6 +5,7 @@
  */
 import { LANG, MODULE_ID, VENTURE_TYPE } from "../constants.mjs";
 import { ventureMonth } from "../engine/venture-records.mjs";
+import { ensure } from "../../lib/tables.mjs";
 import { marketSets } from "../rules.mjs";
 import { bindVentureMonth, ventureMonthContext } from "./venture-month.mjs";
 
@@ -18,7 +19,7 @@ const SheetBase = /** @type {SheetClass} */ (/** @type {unknown} */ (HandlebarsA
 /** The window. */
 export default class VentureSheet extends SheetBase {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-venture-sheet", "acks-extras-win--form"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-venture-sheet", "acks-extras-win--board", "acks-extras-least--page"],
     position: { height: "auto" },
     tag: "form",
     window: { resizable: true },
@@ -36,7 +37,7 @@ export default class VentureSheet extends SheetBase {
    */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    await /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["catalogue"]).load();
+    await Promise.all([/** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["catalogue"]).load(), ensure("wages")]);
     return Object.assign(context, { item: this.item, editable: this.isEditable, ownSheet: true, ...ventureMonthContext(this.item, this._ventureMonth ?? ventureMonth()) });
   }
 

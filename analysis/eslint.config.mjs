@@ -15,6 +15,7 @@ import jsdoc from "eslint-plugin-jsdoc";
 import sonarjs from "eslint-plugin-sonarjs";
 import unicorn from "eslint-plugin-unicorn";
 import ts from "typescript-eslint";
+import { builtKeys } from "./built-keys.mjs";
 
 /** @typedef {import("eslint").Linter.RulesRecord} Rules */
 
@@ -165,6 +166,7 @@ export default [
     },
   },
   { files: ["scripts/**/*.mjs", "analysis/*.mjs"], languageOptions: { parserOptions: { project: "./tsconfig.scripts.json", tsconfigRootDir: import.meta.dirname } } },
+  { files: ["scripts/**/*.mjs"], plugins: { own: { rules: { "built-keys": builtKeys } } }, rules: { "own/built-keys": "error" } },
   { files: ["tools/**/*.mjs", ".claude/**/*.mjs", "analysis/*.mjs"], rules: { "no-console": "off" } },
   // A rule's limit is the figure it is given.
   { files: ["analysis/eslint.config.mjs"], rules: { "no-magic-numbers": "off" } },

@@ -1,6 +1,6 @@
 {{!-- The Order tab (Order, Train or Company by mode): the marching order's own
       actions at its head, for a seat that owns a member (Save order for a seat
-      that may change world settings, Disband for the Judge, last); then the
+      that may change world settings); then the
       groups, ranks and the train. The strip of groups reads `@root.subgroups` and
       each member row's `group`; their controls are presses on the party's groups
       and draw only where the seat owns what they write. On a journey `columns`
@@ -39,21 +39,6 @@
         <input type="number" class="acks-extras-party-sheet__head-field is-narrow" name="frontage" value="{{frontage}}" min="1" step="1"
                {{#if frontageMax}}max="{{frontageMax}}"{{/if}}>
       </label>
-      <label class="acks-extras-party-sheet__head-field-label" data-tooltip="{{localize 'ACKS-FORMATION.app.shape.hint'}}">
-        {{localize "ACKS-FORMATION.app.shape.label"}}
-        <select class="acks-extras-party-sheet__head-field" name="tokenShape">
-          {{#each shapeOptions}}
-          <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
-          {{/each}}
-        </select>
-      </label>
-      {{#if columnColorShown}}
-      <label class="acks-extras-party-sheet__head-field-label" data-tooltip="{{localize 'ACKS-FORMATION.app.columnColor.hint'}}">
-        {{localize "ACKS-FORMATION.app.columnColor.label"}}
-        <color-picker class="acks-extras-party-sheet__head-field" name="columnColor" value="{{columnColor}}"
-                      placeholder="{{localize 'ACKS-FORMATION.app.columnColor.placeholder'}}"></color-picker>
-      </label>
-      {{/if}}
       {{#if seat.canSaveOrders}}
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="saveMarchingOrder"
               data-tooltip="{{localize 'ACKS-FORMATION.marching.saveHint'}}">
@@ -68,16 +53,11 @@
               data-tooltip="{{localize 'ACKS-FORMATION.app.addBlankHint'}}">
         <i class="fa-solid fa-border-none" inert></i> {{localize "ACKS-FORMATION.frame.pill.addBlank"}}
       </button>
-      {{#if isGM}}
-      <button type="button" class="acks-extras-party-sheet__head-pill danger" data-action="disband"
-              data-tooltip="{{localize 'ACKS-FORMATION.app.disbandHint'}}">
-        <i class="fa-solid fa-people-arrows" inert></i> {{localize "ACKS-FORMATION.app.disband"}}
-      </button>
-      {{/if}}
     </div>
     {{/if}}
   </header>
 
+  <div class="acks-extras-party-sheet__rows">
   {{#unless columns}}
   {{#with subgroups as |strip|}}
   {{#if strip.show}}
@@ -93,16 +73,16 @@
           {{#if out.length}}<span class="acks-extras-party-sheet__chip is-gold">{{localize "ACKS-FORMATION.subgroup.outCount" n=out.length}}</span>{{/if}}
           <span class="acks-extras-formation-group-gap"></span>
           {{#if canBringAll}}
-          <button type="button" data-action="groupBringAll" {{#if strip.disabled}}disabled{{/if}}
-                  data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.bringAllHint'}}">{{localize "ACKS-FORMATION.subgroup.bringAll"}}</button>
+          <button type="button" class="acks-extras-ctl" data-action="groupBringAll" {{#if strip.disabled}}disabled{{/if}}
+                  data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.bringAllHint'}}" aria-label="{{localize 'ACKS-FORMATION.subgroup.bringAll'}}"><i class="fa-solid fa-users" inert></i></button>
           {{/if}}
           {{#if canLeaveAll}}
-          <button type="button" data-action="groupLeaveAll" {{#if strip.disabled}}disabled{{/if}}
-                  data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.leaveAllHint'}}">{{localize "ACKS-FORMATION.subgroup.leaveAll"}}</button>
+          <button type="button" class="acks-extras-ctl" data-action="groupLeaveAll" {{#if strip.disabled}}disabled{{/if}}
+                  data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.leaveAllHint'}}" aria-label="{{localize 'ACKS-FORMATION.subgroup.leaveAll'}}"><i class="fa-solid fa-users-slash" inert></i></button>
           {{/if}}
           {{#if canEdit}}
-          <button type="button" data-action="groupMore" {{#if strip.disabled}}disabled{{/if}}
-                  aria-label="{{localize 'ACKS-FORMATION.subgroup.moreOf' name=name}}">{{localize "ACKS-FORMATION.subgroup.more"}}</button>
+          <button type="button" class="acks-extras-ctl" data-action="groupMore" {{#if strip.disabled}}disabled{{/if}}
+                  aria-label="{{localize 'ACKS-FORMATION.subgroup.moreOf' name=name}}" data-tooltip=""><i class="fa-solid fa-ellipsis" inert></i></button>
           {{/if}}
           {{#if readOnly}}<span class="hint">{{localize "ACKS-FORMATION.subgroup.notYours" names=names}}</span>{{/if}}
         </div>
@@ -114,11 +94,11 @@
             <span>{{name}}</span>
             {{#if withParty}}<span class="hint">{{localize "ACKS-FORMATION.subgroup.with" party=withParty}}</span>{{/if}}
             {{#if canBring}}
-            <button type="button" data-action="groupBringIn" {{#if strip.disabled}}disabled{{/if}}
-                    aria-label="{{localize 'ACKS-FORMATION.subgroup.bringInOf' name=name}}">{{localize "ACKS-FORMATION.subgroup.bringIn"}}</button>
+            <button type="button" class="acks-extras-ctl" data-action="groupBringIn" {{#if strip.disabled}}disabled{{/if}}
+                    aria-label="{{localize 'ACKS-FORMATION.subgroup.bringInOf' name=name}}" data-tooltip=""><i class="fa-solid fa-user-check" inert></i></button>
             {{/if}}
             {{#if canDrop}}
-            <button type="button" class="acks-extras-formation-group-drop" data-action="groupRemove" {{#if strip.disabled}}disabled{{/if}}
+            <button type="button" class="acks-extras-ctl" data-action="groupRemove" {{#if strip.disabled}}disabled{{/if}}
                     aria-label="{{localize 'ACKS-FORMATION.subgroup.removeOf' name=name}}" data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.removeOf' name=name}}"><i class="fa-solid fa-xmark" inert></i></button>
             {{/if}}
           </span>
@@ -164,25 +144,23 @@
           {{#unless col.loose}}<span class="acks-extras-party-sheet__chip">{{localize "ACKS-FORMATION.subgroup.here" n=col.here}}</span>{{/unless}}
           {{#if col.outCount}}<span class="acks-extras-party-sheet__chip is-gold">{{localize "ACKS-FORMATION.subgroup.outCount" n=col.outCount}}</span>{{/if}}
           <span class="acks-extras-formation-group-gap"></span>
-          {{#if col.canEarlier}}
-          <button type="button" data-action="trainShift" data-dir="earlier" {{#if train.disabled}}disabled{{/if}}
-                  aria-label="{{localize 'ACKS-FORMATION.train.earlierOf' name=col.name}}">{{localize "ACKS-FORMATION.train.earlier"}}</button>
-          {{/if}}
-          {{#if col.canLater}}
-          <button type="button" data-action="trainShift" data-dir="later" {{#if train.disabled}}disabled{{/if}}
-                  aria-label="{{localize 'ACKS-FORMATION.train.laterOf' name=col.name}}">{{localize "ACKS-FORMATION.train.later"}}</button>
+          {{#if col.canShift}}
+          <button type="button" class="acks-extras-ctl" data-action="trainShift" data-dir="earlier" {{disabled (or train.disabled col.first)}}
+                  aria-label="{{localize 'ACKS-FORMATION.train.earlierOf' name=col.name}}" data-tooltip=""><i class="fa-solid fa-chevron-left" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="trainShift" data-dir="later" {{disabled (or train.disabled col.last)}}
+                  aria-label="{{localize 'ACKS-FORMATION.train.laterOf' name=col.name}}" data-tooltip=""><i class="fa-solid fa-chevron-right" inert></i></button>
           {{/if}}
           {{#if col.canBringAll}}
-          <button type="button" data-action="groupBringAll" {{#if train.disabled}}disabled{{/if}}
-                  data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.bringAllHint'}}">{{localize "ACKS-FORMATION.subgroup.bringAll"}}</button>
+          <button type="button" class="acks-extras-ctl" data-action="groupBringAll" {{#if train.disabled}}disabled{{/if}}
+                  data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.bringAllHint'}}" aria-label="{{localize 'ACKS-FORMATION.subgroup.bringAll'}}"><i class="fa-solid fa-users" inert></i></button>
           {{/if}}
           {{#if col.canLeaveAll}}
-          <button type="button" data-action="groupLeaveAll" {{#if train.disabled}}disabled{{/if}}
-                  data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.leaveAllHint'}}">{{localize "ACKS-FORMATION.subgroup.leaveAll"}}</button>
+          <button type="button" class="acks-extras-ctl" data-action="groupLeaveAll" {{#if train.disabled}}disabled{{/if}}
+                  data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.leaveAllHint'}}" aria-label="{{localize 'ACKS-FORMATION.subgroup.leaveAll'}}"><i class="fa-solid fa-users-slash" inert></i></button>
           {{/if}}
           {{#if col.canEdit}}
-          <button type="button" data-action="groupMore" {{#if train.disabled}}disabled{{/if}}
-                  aria-label="{{localize 'ACKS-FORMATION.subgroup.moreOf' name=col.name}}">{{localize "ACKS-FORMATION.subgroup.more"}}</button>
+          <button type="button" class="acks-extras-ctl" data-action="groupMore" {{#if train.disabled}}disabled{{/if}}
+                  aria-label="{{localize 'ACKS-FORMATION.subgroup.moreOf' name=col.name}}" data-tooltip=""><i class="fa-solid fa-ellipsis" inert></i></button>
           {{/if}}
           {{#if col.readOnly}}<span class="hint">{{localize "ACKS-FORMATION.subgroup.notYours" names=col.names}}</span>{{/if}}
         </div>
@@ -197,12 +175,12 @@
             {{#if card.out}}<span class="acks-extras-party-sheet__chip is-gold">{{localize "ACKS-FORMATION.train.out"}}</span>{{/if}}
             <span class="acks-extras-formation-group-gap"></span>
             {{#if card.canBring}}
-            <button type="button" data-action="groupBringIn" {{#if train.disabled}}disabled{{/if}}
-                    aria-label="{{localize 'ACKS-FORMATION.subgroup.bringInOf' name=card.name}}">{{localize "ACKS-FORMATION.subgroup.bringIn"}}</button>
+            <button type="button" class="acks-extras-ctl" data-action="groupBringIn" {{#if train.disabled}}disabled{{/if}}
+                    aria-label="{{localize 'ACKS-FORMATION.subgroup.bringInOf' name=card.name}}" data-tooltip=""><i class="fa-solid fa-user-check" inert></i></button>
             {{/if}}
             {{#if card.canDrop}}
-            <button type="button" data-action="groupRemove" {{#if train.disabled}}disabled{{/if}}
-                    aria-label="{{localize 'ACKS-FORMATION.subgroup.removeOf' name=card.name}}">{{localize "ACKS-FORMATION.train.remove"}}</button>
+            <button type="button" class="acks-extras-ctl" data-action="groupRemove" {{#if train.disabled}}disabled{{/if}}
+                    aria-label="{{localize 'ACKS-FORMATION.subgroup.removeOf' name=card.name}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
             {{/if}}
           </div>
           {{#if card.withParty}}<span class="hint">{{localize "ACKS-FORMATION.subgroup.with" party=card.withParty}}</span>{{/if}}
@@ -308,8 +286,8 @@
               {{/each}}
             </select>
             {{#if cell.id}}
-            <button type="button" data-action="groupLeaveOut" {{#if @root.subgroups.disabled}}disabled{{/if}}
-                    aria-label="{{localize 'ACKS-FORMATION.subgroup.leaveOutOf' name=cell.actorName}}" data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.leaveOutHint'}}">{{localize "ACKS-FORMATION.subgroup.leaveOut"}}</button>
+            <button type="button" class="acks-extras-ctl" data-action="groupLeaveOut" {{#if @root.subgroups.disabled}}disabled{{/if}}
+                    aria-label="{{localize 'ACKS-FORMATION.subgroup.leaveOutOf' name=cell.actorName}}" data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.leaveOutHint'}}"><i class="fa-solid fa-user-slash" inert></i></button>
             {{/if}}
             {{/if}}
           </span>
@@ -377,7 +355,11 @@
   </section>
 
   {{! Whoever keeps the base is with the party and in no rank. }}
-  {{#if base.stands}}{{> "modules/acks-extras/templates/formation/formation-base.hbs"}}{{/if}}
+  {{#if base.stands}}
+  <section class="acks-extras-party-sheet__section" data-section="base">
+    {{> "modules/acks-extras/templates/formation/formation-base.hbs"}}
+  </section>
+  {{/if}}
 
   {{! A player's own people who stand in no party, a press from joining it. }}
   {{#if bringIn.length}}
@@ -419,5 +401,6 @@
     {{/each}}
   </section>
   {{/if}}
+  </div>
   {{/if}}
 </div>

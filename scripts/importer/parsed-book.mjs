@@ -517,13 +517,18 @@ export class ParsedBooks {
     }
   }
 
+  /** Fetch a saved file, once more where the request itself was cut off: a seat with no PDF has nothing else to read. */
+  async #fetchSaved(/** @type {string} */ file) {
+    return this.#fetch(file).catch(() => this.#fetch(file));
+  }
+
   /**
    * Read the saved book a pointer names. Rejects when the file is gone or is
    * not the book the pointer says, and the reader then opens the PDF.
    */
   async read(bookId, pointer = this.pointer(bookId)) {
     if (!pointer) throw new Error(`${bookId}: no saved text is current`);
-    const resp = await this.#fetch(pointer.file);
+    const resp = await this.#fetchSaved(pointer.file);
     if (!resp?.ok) throw new Error(`${bookId}: could not read ${pointer.file} (${resp?.status})`);
     return new SavedBook(await resp.json(), { ...pointer, book: bookId });
   }
@@ -561,7 +566,7 @@ export class ParsedBooks {
   async readPictures(bookId, pointer = this.pointer(bookId)) {
     const pictures = picturesOf(pointer);
     if (!pictures) throw new Error(`${bookId}: no saved picture reads are current`);
-    const resp = await this.#fetch(pictures.file);
+    const resp = await this.#fetchSaved(pictures.file);
     if (!resp?.ok) throw new Error(`${bookId}: could not read ${pictures.file} (${resp?.status})`);
     return new SavedPictures(await resp.json(), { ...pointer, book: bookId });
   }

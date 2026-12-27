@@ -28,7 +28,7 @@ import { isRecord } from "../lib/sheet-rows.mjs";
  */
 
 /** The sheet figures an `amount` is added to, by the row's field. */
-const ADDED = Object.freeze({ armorClass: "aac.value", initiative: "initiative.mod", surpriseOthers: "surprise.surpriseothers", avoidSurprise: "surprise.avoidsurprise" });
+const ADDED = Object.freeze({ armorClass: "ac.value", initiative: "initiative.mod", surpriseOthers: "surprise.surpriseothers", avoidSurprise: "surprise.avoidsurprise" });
 
 /** @type {(obj: unknown, path: string) => string} The text at a path, blank where there is none. */
 const textAt = (obj, path) => {

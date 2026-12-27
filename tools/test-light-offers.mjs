@@ -8,7 +8,7 @@
  * Run: node tools/test-light-offers.mjs
  */
 import assert from "node:assert";
-import { passed, testAsync as test } from "./suite.mjs";
+import { holding, passed, testAsync as test } from "./suite.mjs";
 
 const WISP = { key: "wisp", label: "Wisp", kind: "vancian", slots: [{ atLevel: 1, s1: 2, s2: 1 }] };
 const TIDE = { key: "tide", label: "Tide", kind: "points", pool: [{ atLevel: 1, value: 4 }] };
@@ -33,19 +33,13 @@ const casterOf = (id, name, spells, { casting = [WISP, TIDE], spent = {}, owner 
  * @param {(offers: typeof import("../scripts/magic/light-offers.mjs")) => T | Promise<T>} fn
  * @returns {Promise<T>}
  */
-const inWorld = async ({ isGM = false, casting = [WISP, TIDE], cite = "" }, fn) => {
-  const prior = { game: globalThis.game, canvas: globalThis.canvas, fromUuidSync: globalThis.fromUuidSync };
-  globalThis.game = { i18n: { has: () => false, localize: (k) => k.split(".").pop(), format: (k, d = {}) => `${k}|${JSON.stringify(d)}` }, combats: { get: () => null }, scenes: { active: null }, user: { isGM } };
-  globalThis.canvas = { scene: null };
+const inWorld = ({ isGM = false, casting = [WISP, TIDE], cite = "" }, fn) => {
   const doc = CLASS_DOC(casting ?? [], cite);
-  globalThis.fromUuidSync = (uuid) => (uuid === "Item.cls1" ? doc : null);
-  try {
-    return await fn(await import("../scripts/magic/light-offers.mjs"));
-  } finally {
-    globalThis.game = prior.game;
-    globalThis.canvas = prior.canvas;
-    globalThis.fromUuidSync = prior.fromUuidSync;
-  }
+  return holding(globalThis, {
+    game: { i18n: { has: () => false, localize: (k) => k.split(".").pop(), format: (k, d = {}) => `${k}|${JSON.stringify(d)}` }, combats: { get: () => null }, scenes: { active: null }, user: { isGM } },
+    canvas: { scene: null },
+    fromUuidSync: (uuid) => (uuid === "Item.cls1" ? doc : null),
+  }, async () => fn(await import("../scripts/magic/light-offers.mjs")));
 };
 /** @type {(world: Parameters<typeof inWorld>[0], casters: object[]) => Promise<ReturnType<typeof import("../scripts/magic/light-offers.mjs").lightOffersFor>>} */
 const offersOf = (world, casters) => inWorld(world, ({ lightOffersFor }) => lightOffersFor(casters));

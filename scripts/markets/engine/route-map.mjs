@@ -37,6 +37,15 @@ export function steadyRoutes() {
   }));
 }
 
+/**
+ * The steady routes that name a market no longer there, or lack one: on no map, and still held.
+ * @returns {Omit<Steady, "ends">[]}
+ */
+export function strandedRoutes() {
+  const whole = new Set(steadyRoutes().map(({ key }) => key));
+  return [...game.actors].flatMap((actor) => routeItems(/** @type {never} */ (actor)).map((item) => ({ key: `${actor.uuid}.Item.${item.id}`, item, trader: /** @type {Trader} */ (/** @type {unknown} */ (actor)) }))).filter(({ key }) => !whole.has(key));
+}
+
 /** @type {(routes: Route[]) => Drawn[]} the market routes that still have both ends */
 export const drawable = (routes) => routes.flatMap(({ id, owner, other, water, miles, state, kept }) => (other ? [{ key: id, ends: /** @type {[Place, Place]} */ ([owner, other]), water, miles, far: state === "far", kept }] : []));
 

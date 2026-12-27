@@ -11,7 +11,7 @@ const SheetBase = /** @type {SheetClass} */ (/** @type {unknown} */ (HandlebarsA
 export default class StructureSheet extends SheetBase {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-hazard-sheet", "acks-extras-win--prompt"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-hazard-sheet", "acks-extras-win--prompt", "acks-extras-least--page"],
     position: { height: /** @type {const} */ ("auto") },
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },

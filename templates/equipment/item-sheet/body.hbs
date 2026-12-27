@@ -6,10 +6,7 @@
 
   {{#if simple}}
     {{> "modules/acks-extras/templates/equipment/item-sheet/facts.hbs"}}
-    {{!-- The unfolded Details panel renders the same record fields; two copies
-          of one input name reach FormDataExtended as an array and fail the
-          field's validation, so the summary stands down while it is open. --}}
-    {{#if (and record (not showDetails))}}
+    {{#if record}}
     <div class="acks-extras-item-sheet__simple-record">
       {{> "modules/acks-extras/templates/equipment/item-sheet/record.hbs"}}
     </div>
@@ -17,21 +14,13 @@
     {{#if editable}}
     <div class="acks-extras-item-sheet__simple-foot">
       <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="showDetails">
-        <i class="fa-solid {{#if showDetails}}fa-chevron-up{{else}}fa-chevron-down{{/if}}" inert></i>
+        <i class="fa-solid fa-chevron-down" inert></i>
         {{localize 'ACKS-EQUIPMENT.itemSheet.tab.details'}}
       </button>
-      {{!-- An item with no effect has no Effects tab here, so its first effect
-            is added from this footer; the same control sits on that tab. --}}
-      <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="addEffect" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.addHint'}}"><i class="fa-solid fa-plus" inert></i>{{localize 'ACKS-EQUIPMENT.itemSheet.effects.add'}}</button>
     </div>
     {{/if}}
-    {{#if showDetails}}
-    {{!-- `active`: the panel class hides itself until a tab lights it, and
-          simple mode has no tab strip to do the lighting. --}}
-    <section class="acks-extras-item-sheet__panel active">
-      {{> "modules/acks-extras/templates/equipment/item-sheet/details.hbs"}}
-    </section>
-    {{/if}}
+    {{!-- The other modules' groups go here while there is no Powers page (lib/item-sheet-host.mjs). --}}
+    <div class="acks-extras-item-sheet__simple-groups"></div>
   {{else}}
     <nav class="acks-tabs tabs acks-extras-item-sheet__tabs" data-group="primary" aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.tabsLabel'}}">
       {{#each tabs}}
@@ -50,7 +39,15 @@
       {{#if (eq key "effects")}}{{> "modules/acks-extras/templates/equipment/item-sheet/effects.hbs" ../this}}{{/if}}
       {{#if (eq key "contents")}}{{> "modules/acks-extras/templates/equipment/item-sheet/contents.hbs" ../this}}{{/if}}
       {{#if (eq key "appearance")}}{{> "modules/acks-extras/templates/equipment/item-sheet/appearance.hbs" ../this}}{{/if}}
-      {{#if (eq key "details")}}{{> "modules/acks-extras/templates/equipment/item-sheet/facts.hbs" ../this}}{{> "modules/acks-extras/templates/equipment/item-sheet/about.hbs" ../this}}{{> "modules/acks-extras/templates/equipment/item-sheet/details.hbs" ../this}}{{/if}}
+      {{#if (eq key "powers")}}{{> "modules/acks-extras/templates/equipment/item-sheet/powers.hbs" ../this}}{{/if}}
+      {{#if (eq key "details")}}{{> "modules/acks-extras/templates/equipment/item-sheet/details.hbs" ../this}}{{/if}}
+      {{#if (eq key "price")}}{{> "modules/acks-extras/templates/equipment/item-sheet/price.hbs" ../this}}{{/if}}
+      {{#if (eq key "about")}}{{> "modules/acks-extras/templates/equipment/item-sheet/about.hbs" ../this}}{{/if}}
+      {{#if (eq key "supply")}}{{> "modules/acks-extras/templates/equipment/item-sheet/supply.hbs" ../this}}{{/if}}
+      {{#if (eq key "strike")}}{{> "modules/acks-extras/templates/equipment/item-sheet/strike.hbs" ../this}}{{/if}}
+      {{#if (eq key "poison")}}{{> "modules/acks-extras/templates/equipment/item-sheet/toxin.hbs" ../this}}{{/if}}
+      {{#if (eq key "options")}}{{> "modules/acks-extras/templates/equipment/item-sheet/options.hbs" ../this}}{{/if}}
+      {{#if construction}}<div class="acks-extras-item-sheet__mount" data-mount="construction" data-page="{{key}}"></div>{{/if}}
     </section>
     {{/each}}
   {{/if}}

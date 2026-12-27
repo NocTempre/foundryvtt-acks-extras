@@ -32,6 +32,7 @@ import { SCENE_LINK_FLAG, SCENE_PART_FLAG } from "../location/constants.mjs";
 import { isKeyedPlace, isMapPlace, isPoiEntry, isRegionSite, keySpacesOf, poiGroupOf } from "./poi-binding.mjs";
 import { hash36 } from "./printed-name.mjs";
 import { gridTypeFor } from "../battlemap/constants.mjs";
+import { coverProblems } from "../battlemap/map-cover-logic.mjs";
 import { DOOR_FLAG } from "../formation/constants.mjs";
 import { DISTANCE_UNITS } from "../lib/distance-units.mjs";
 import { wallsProblems } from "./wall-trace.mjs";
@@ -78,6 +79,21 @@ const REGION_VISIBILITY_LAYER = 0;
 
 /** The Region behaviour type formation registers as its encounter zone (`encounter-zone.mjs`). */
 const ZONE_BEHAVIOR_TYPE = `${MODULE_ID}.encounterZone`;
+
+/** What a map as a whole says of lairs: a plan its page calls a lair is one, and whoever a dungeon's rooms hold throws their own chance (JJ 237). */
+function planSays(/** @type {{lair?: boolean}} */ { lair }, /** @type {unknown} */ mapSystem) {
+  if (lair) return "in";
+  return mapSystem === "delve" ? "roll" : "";
+}
+
+/** Whether a row states a lair as anything but `true`, or without the shape that carries it. */
+function lairMisstated(/** @type {unknown} */ given, /** @type {string} */ shape) {
+  const row = /** @type {Record<string, unknown> | undefined} */ (given);
+  return row?.["lair"] !== undefined && (row["lair"] !== true || !row[shape]);
+}
+
+/** An encounter zone that states whether its ground is a lair, and nothing else. */
+const lairZone = (/** @type {string} */ name, /** @type {string} */ lair) => ({ type: ZONE_BEHAVIOR_TYPE, name, system: { lair } });
 
 /** How far a seat's image placement may sit from the extraction's, in points, and still be the same page. */
 export const PLACEMENT_TOLERANCE = 1.5;
@@ -237,6 +253,18 @@ export function turnMatrix(frame) {
   return [1, 0, 0, 1, 0, 0];
 }
 
+/** Where on a page a retailer stamps the buyer's name and order number: left of and below these, in page points. */
+const STAMP_CORNER = { right: 120, top: 780 };
+
+/**
+ * Whether a crop shows that corner.
+ * @param {unknown} crop
+ */
+function reachesStamp(crop) {
+  const { x, y, h } = /** @type {{x: number, y: number, h: number}} */ (crop);
+  return x < STAMP_CORNER.right && y + h > STAMP_CORNER.top;
+}
+
 /**
  * A short key for the PICTURE an extraction draws — its page, crop, turn and scale,
  * and for a grid extraction every grid field the scale and lattice are read from,
@@ -250,6 +278,8 @@ export function pictureKey(extraction) {
   const g = extraction?.grid;
   if (g) parts.push(g.family, Boolean(g.even), g.box?.w, g.box?.h, g.centre?.[0], g.centre?.[1], g.pixels);
   if (extraction?.cell) parts.push(extraction.cell.distance, extraction.cell.units);
+  // A crop that reaches the corner a retailer stamps was once drawn with the buyer's name; its picture is made again.
+  if (reachesStamp(c)) parts.push("unstamped");
   return hash36(JSON.stringify(parts));
 }
 
@@ -290,16 +320,29 @@ export function offsetsInside(ring, cells) {
 }
 
 /**
+ * The die ranges a row's section names (`r5`, `r01-04`, `r2,7,12`), in its own
+ * order; a face printed "00" is the top of percentile dice.
+ * @param {unknown} section
+ * @returns {{from: number, to: number}[]} empty where the section names no range
+ */
+export function rangesOfSection(section) {
+  const list = /^r(\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)$/.exec(typeof section === "string" ? section : "");
+  if (!list) return [];
+  return list[1].split(",").map((part) => {
+    const [from, to = from] = part.split("-").map((face) => (face === "00" ? 100 : Number(face)));
+    return { from, to };
+  });
+}
+
+/**
  * The stretch of a city's list that defers to the quarter, read off the row
  * section that names it (`r89-100`), or null when the pointer names no range.
+ * @param {unknown} section
  * @returns {{from: number, to: number}|null}
  */
 export function bandOfSection(section) {
-  const m = /^r0*(\d+)(?:-0*(\d+))?$/.exec(String(section ?? ""));
-  if (!m) return null;
-  const from = Number(m[1]);
-  const to = m[2] ? Number(m[2]) : from;
-  return from >= 1 && to >= from ? { from, to } : null;
+  const [band, ...more] = rangesOfSection(section);
+  return band && !more.length && band.from >= 1 && band.to >= band.from ? band : null;
 }
 
 /** The most a plain dice formula can total (`1d100`, `2d6+1`), or null for anything else. */
@@ -871,6 +914,29 @@ function roomProblems({ outline, holes }, where, inCrop) {
 }
 
 /**
+ * Everything wrong with what a map states for players' eyes: its covers, and
+ * the rings round the drawn map.
+ * @param {{covers?: unknown, edge?: unknown}} extraction
+ * @param {(x: number, y: number) => boolean} inCrop
+ * @returns {string[]}
+ */
+function playerProblems({ covers, edge }, inCrop) {
+  const out = covers === undefined ? [] : coverProblems(covers, inCrop);
+  if (edge === undefined) return out;
+  if (!Array.isArray(edge) || !edge.length) return [...out, "edge must be a list of rings round the drawn map"];
+  return [...out, ...edge.flatMap((/** @type {unknown} */ ring, i) => /** @type {string[]} */ (ringProblems(ring, `edge[${i}]`, inCrop)))];
+}
+
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/** @type {(row: unknown) => string | number | undefined} What a part is told apart by: its printed letter, stated as its place in the alphabet since a scene block holds no words, else its number. */
+export const partMark = (row) => {
+  const { part, letter } = /** @type {{ part?: number, letter?: number }} */ (row);
+  return letter ? ALPHABET.charAt(letter - 1) : part;
+};
+/** @type {(row: { part?: number, letter?: number }) => string[]} */
+const letterProblems = ({ part, letter }) => (letter === undefined || (part && ALPHABET.charAt(letter - 1) && Number.isInteger(letter)) ? [] : [`letter must be a whole number from 1 to ${ALPHABET.length}, on a part`]);
+
+/**
  * Everything wrong with an extraction, as sentences; empty when it holds together.
  *
  * Asked by the compiler, the lint and the verifier over `extractionContext` of a
@@ -882,7 +948,10 @@ function roomProblems({ outline, holes }, where, inCrop) {
  * space itself stands only on a map that names no place. `feetPerPoint` is
  * required only of an extraction with no `grid`. A `walls` block is held to
  * `wallsProblems`, the corrections cap included, `levels` to whole cells
- * on a square grid, and `lights` to `lightsProblems`.
+ * on a square grid, `lights` to `lightsProblems` and `covers` to `coverProblems`;
+ * `edge` is rings round the drawn map, what the covers leave to be seen, and
+ * `letter` is the place in the alphabet of the one the book prints for a `part`,
+ * which its scene is named by.
  *
  * @param {object} extraction the row's `scene` block
  * @param {Record<string, {kind?: string, meta?: object, sections?: string[]}>} entries
@@ -900,7 +969,9 @@ export function extractionProblems(extraction, entries = {}) {
     if (!(Number.isInteger(extraction.part) && extraction.part >= 1)) out.push("part must be a whole number from 1");
     if (typeof extraction.place !== "string" || !extraction.place) out.push("part needs a place: it is one of several maps of that place");
   }
+  out.push(...letterProblems({ ...extraction }));
   if (extraction?.turn !== undefined && ![0, 1, 2, 3].includes(extraction.turn)) out.push("turn must be 0, 1, 2 or 3 quarter turns");
+  if (lairMisstated(extraction, "walls")) out.push("lair must be true when given, on a plan with walls");
   if (extraction?.blockFeet !== undefined && !(extraction.blockFeet > 0)) out.push("blockFeet must be a positive number when given");
   if (out.length) return out;
   if (extraction.walls !== undefined) out.push(...wallsProblems(extraction.walls, extraction));
@@ -908,6 +979,7 @@ export function extractionProblems(extraction, entries = {}) {
   if (extraction.lights !== undefined) out.push(...lightsProblems(extraction.lights, extraction));
 
   const inCrop = inCropOf(crop);
+  out.push(...playerProblems(extraction, inCrop));
   const quarterOf = (id) => poiGroupOf(entries[id]?.meta?.group)?.district ?? null;
 
   const table = extraction.incidents?.table;
@@ -959,6 +1031,7 @@ export function extractionProblems(extraction, entries = {}) {
     if (!Array.isArray(p.at) || p.at.length !== 2 || !p.at.every(num)) return void out.push(`${where}.at must be [x, y]`);
     out.push(...storeyProblems(p, extraction, where));
     if (!inCrop(p.at[0], p.at[1])) return void out.push(`${where} "${p.id}" stands outside the crop`);
+    if (lairMisstated(p, "outline")) out.push(`${where}.lair must be true when given, on a room with an outline`);
     out.push(...roomProblems(p, where, inCrop));
     if (!districts.length) return;
     const own = quarterOf(p.id);
@@ -1070,6 +1143,7 @@ export function sceneData({
         name: indoorName,
         rect: { x: 0, y: 0, width: canvas?.width ?? frame.width, height: canvas?.height ?? frame.height },
         levels: above.length ? levels.map((l) => l._id) : [],
+        lair: planSays(extraction, mapSystem),
       })]
     : [];
   return {
@@ -1173,7 +1247,7 @@ export function districtRegionData(district, frame, {
  * frame as one Region, its `holes` cut out, linked to the place and carrying no
  * behaviour of its own. Drawn only while the Regions layer is active, so no
  * player reads the plan off it.
- * @param {{id: string, outline: number[][], holes?: number[][], storey?: number}} spot one row of the extraction's `places`
+ * @param {{id: string, outline: number[][], holes?: number[][], storey?: number, lair?: boolean}} spot one row of the extraction's `places`; `lair`: the page calls the room somebody's lair
  * @param {{toScene: (x: number, y: number) => number[]}} frame `sceneFrame(extraction)`
  * @param {{name: string, locationUuid: string, levels?: string[], color?: string|null}} p `levels`: the scene levels it stands on, none for all; `color`: its colour from `regionColors`, none for core's own
  * @returns {object} the Region's source
@@ -1187,7 +1261,7 @@ export function placeRegionData(spot, frame, { name, locationUuid, levels = [], 
     locked: true,
     shapes: [...spot.outline.map((r) => shape(r, false)), ...(spot.holes ?? []).map((r) => shape(r, true))],
     ...(levels.length ? { levels: [...levels] } : {}),
-    behaviors: [],
+    behaviors: spot.lair ? [lairZone(name, "in")] : [],
     flags: { [MODULE_ID]: { cookbook: { place: spot.id }, [SCENE_LINK_FLAG]: locationUuid } },
   };
 }
@@ -1203,15 +1277,16 @@ export function placeRegionData(spot, frame, { name, locationUuid, levels = [], 
  * @param {string} p.name
  * @param {{x: number, y: number, width: number, height: number}} p.rect
  * @param {string[]} [p.levels] the scene level ids it stands on
+ * @param {string} [p.lair] what the map as a whole says of lairs (`lib/lair-ground.mjs`)
  */
-export function indoorRegionData({ name, rect, levels = [] }) {
+export function indoorRegionData({ name, rect, levels = [], lair = "" }) {
   return {
     name,
     visibility: REGION_VISIBILITY_LAYER,
     locked: true,
     shapes: [{ type: "rectangle", x: rect.x, y: rect.y, width: rect.width, height: rect.height, rotation: 0, hole: false }],
     ...(levels.length ? { levels: [...levels] } : {}),
-    behaviors: [{ type: SUPPRESS_WEATHER_TYPE, name, system: {} }],
+    behaviors: [{ type: SUPPRESS_WEATHER_TYPE, name, system: {} }, ...(lair ? [lairZone(name, lair)] : [])],
     flags: { [MODULE_ID]: { cookbook: { indoors: true } } },
   };
 }

@@ -10,6 +10,7 @@
  */
 import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
 import { BUILDER_DOC_ID, BUILDER_TABLE_IDS, derivePlan } from "./builder-logic.mjs";
+import { importedSkillFor, skillKeyOf, skillLadderRungs } from "../abilities/skill-ladders.mjs";
 import { castingEntries } from "./builder-powers.mjs";
 import { chassisKeyMap, heldParts, partLines, powerDocs, powerDocsReady } from "./builder-held.mjs";
 import { classByKey, classByPrintedName, classDocuments, findByRef, ladderRungs, laddersOf, chassisBands, redrawClassReaders } from "./registry.mjs";
@@ -157,19 +158,21 @@ export function fighterLadderMap() {
 
 /**
  * Thief-skill ladders for the chosen skills: skill ref → the progenitor
- * thief's ladder for it, matched through its own inventory.skills binding.
+ * thief's ladder for it, matched through its own inventory.skills binding, else
+ * the ladder the imported skill itself carries.
+ * @param {import("./builder-powers.mjs").Builder | null | undefined} builder
  */
 export function skillLadderMap(builder) {
   const out = new Map();
-  const thief = classByKey("thief");
-  if (!thief) return out;
-  const bindings = thief.system.inventory?.skills ?? [];
-  const ladders = thief.system.ladders ?? [];
+  const { inventory, ladders = [] } = classByKey("thief")?.system ?? {};
+  const bindings = inventory?.skills ?? [];
   for (const ref of builder?.thievery?.skills ?? []) {
     if (!ref) continue;
     const bound = bindings.find((row) => row.ref === ref);
     const ladder = bound?.ladderKey ? ladders.find((l) => l.key === bound.ladderKey) : null;
-    if (ladder) out.set(ref, { key: ladder.key, label: ladder.label, values: ladder.values ?? [] });
+    const skill = ladder?.values?.length ? null : importedSkillFor(skillKeyOf(ref));
+    if (skill) out.set(ref, { key: skill.key, label: skill.name, values: skillLadderRungs(skill.key) });
+    else if (ladder) out.set(ref, { key: ladder.key, label: ladder.label, values: ladder.values ?? [] });
   }
   return out;
 }

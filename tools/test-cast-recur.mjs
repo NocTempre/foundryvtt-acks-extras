@@ -514,6 +514,24 @@ await ta("a timed cast with a row that recurs on the caster's turn keeps the cas
   assert.equal(r.calls.records.length, 0, "a bearer row stands on the bearer's record, not the caster's");
 });
 
+await ta("a caster's own healing that only recurs leaves the caster a status-free record to stand on, and its turn offers it", async () => {
+  const regrow = { key: "regrow", type: "heal", roll: "1d4", appliesTo: "self", saveEffect: "none", recur: "laterRounds", recurAt: "bearerStart", lasts: "duration" };
+  const timed = { duration: { shape: "fixed", value: 1, unit: "minutes" } };
+  /** @type {(effect: object) => Promise<{ statuses?: string[] }[]>} What a cast of the row leaves on the caster as its bearer. */
+  const left = async (effect) => {
+    const { deps, calls } = runDeps();
+    await castSpellRun(/** @type {never} */ (spell([effect], timed)), () => {}, deps);
+    return calls.records.filter((data) => spellEffectOf(data).role === "recipient");
+  };
+  const own = await left(regrow);
+  assert.equal(own.length, 1);
+  const { rowKey, castId, duration, startTime } = spellEffectOf(own[0]);
+  assert.deepEqual([rowKey, castId, duration, startTime, own[0].statuses ?? []], ["regrow", "castX", { value: 1, units: "minutes" }, 10, []]);
+  const [due] = duePrompts({ edge: "start", actorUuid: "Actor.c1", casts: [{ castId, casterUuid: "Actor.c1", rows: keyedRows([regrow]), casterRecord: true, bearers: [bearer("Actor.c1", [rowKey])] }] });
+  assert.deepEqual(due.rowKeys, ["regrow"]);
+  assert.deepEqual(await left({ ...regrow, recur: "none", recurAt: "" }), [], "a healing that does not recur leaves none");
+});
+
 await ta("eachRound resolves at the cast; laterRounds waits for its first moment and the card says so in a line", async () => {
   const each = { key: "each", type: "heal", roll: "1d6", recur: "eachRound", recurAt: "bearerStart" };
   const later = { key: "later", type: "heal", roll: "1d4", recur: "laterRounds", recurAt: "bearerStart" };

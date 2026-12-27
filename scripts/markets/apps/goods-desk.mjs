@@ -14,7 +14,7 @@ import { cargoHandling } from "../engine/printed-trade.mjs";
 import { tradeFavour } from "../engine/trade-terms.mjs";
 import { loadsHeld } from "../engine/ventures.mjs";
 import { goodGlyph } from "../glyphs.mjs";
-import { inVenture } from "../rules/arbitrage.mjs";
+import { openedStones } from "../rules/arbitrage.mjs";
 import { handlingTime, labourCp } from "../rules/handling.mjs";
 import { canHaggle, haggleOf, tradedCp } from "../rules/haggle.mjs";
 
@@ -36,17 +36,19 @@ const CP_PER_GP = 100;
  * What the market's rows hold on one good this month for the trader's venture.
  * @param {string} category
  * @param {Market} market
- * @returns {{merch: Merchandise | null, open: number, held: number, row: Haggle | null, queued: QueuedDay | undefined, marketCp: number | null}}
+ * @returns {{merch: Merchandise | null, opened: number, asked: boolean, open: number, held: number, row: Haggle | null, queued: QueuedDay | undefined, marketCp: number | null}}
  */
 function goodState(category, { goods, key, monthStart, trader, entered, holders, queued }) {
   /** @type {unknown} */
   const found = merchandiseFor(category);
   /** @type {(row: {category: string, monthStartTime: number}) => boolean} */
   const ofMonth = (row) => row.category === category && row.monthStartTime === monthStart;
-  const opened = entered ? goods.solicitations.find((s) => ofMonth(s) && inVenture(s, key)) : undefined;
+  const { stones: opened, asked } = entered ? openedStones(goods.solicitations, key, { category, monthStart }) : { stones: 0, asked: false };
   return {
     merch: /** @type {Merchandise | null} */ (found),
-    open: Math.floor(opened?.stones ?? 0),
+    opened,
+    asked,
+    open: Math.floor(opened),
     held: holders.reduce((n, holder) => n + Number(loadsHeld(holder, category, trader?.uuid)), 0),
     row: trader && haggleOf(goods.haggles, { actorUuid: trader.uuid, category, monthStart }),
     queued: queued.find((a) => a.kind === "solicit" && a.categoryKey === category),
@@ -79,21 +81,22 @@ export function demandTip(row, isGM) {
 
 /**
  * Where a good stands for the trader, in a word.
- * @param {{queued: QueuedDay | undefined, row: Haggle | null, open: number, entered: boolean}} state
+ * @param {{queued: QueuedDay | undefined, row: Haggle | null, open: number, opened: number, entered: boolean}} state
  * @returns {Stand}
  */
-function standOf({ queued, row, open, entered }) {
+function standOf({ queued, row, open, opened, entered }) {
   const talks = row && open > 0 ? { text: loc(`ventures.haggle.state.${row.state}`), tone: { grudging: "warn", outraged: "neg", agreed: "gold" }[/** @type {string} */ (row.state)] ?? "plain", icon: "", tip: loc("goods.talksTip") } : null;
   if (queued) return { icon: "fa-hourglass-half acks-extras-gi--hourglass", text: loc("goods.asking", { days: queued.etaDays }), tone: "", tip: loc("tip.eta") };
   if (talks) return talks;
   if (open > 0) return { icon: "", text: loc("goods.open"), tone: "", tip: loc("ventures.desk.openTip") };
+  if (opened > 0) return { icon: "", text: loc("goods.gathering"), tone: "", tip: loc("goods.gatheringTip") };
   return { icon: "", text: entered ? loc("goods.notAsked") : "", tone: "", tip: "" };
 }
 
 /**
  * One good's row. Its demand is the seat's own, so a figure the trader has not
- * learned stays unknown; the month's price shows once a solicitation has
- * opened the good, or to the Judge.
+ * learned stays unknown; the month's price shows once the trader has
+ * solicited the good, or to the Judge.
  * @param {{key: string, label: string}} option
  * @param {Market} market
  * @param {string} picked
@@ -102,12 +105,12 @@ function standOf({ queued, row, open, entered }) {
 function goodRow({ key: category, label }, market, picked) {
   const { entered, isGM, trader } = market;
   const state = goodState(category, market);
-  const { merch, open, held, row, queued, marketCp } = state;
+  const { merch, opened, asked, open, held, row, queued, marketCp } = state;
   const canTrade = open > 0;
   const stepCp = Math.max(1, Math.round((merch?.priceStepGp ?? 0) * CP_PER_GP));
   const { favour, route, charter } = trader ? tradeFavour({ uuid: market.marketUuid }, trader, { key: category }) : { favour: 0, route: "", charter: "" };
   const cpAt = (/** @type {string} */ direction) => tradedCp({ priceCp: marketCp ?? 0, stepCp, row, direction, favour });
-  const priced = marketCp !== null && (canTrade || isGM);
+  const priced = marketCp !== null && (asked || isGM);
   const [buyCp, sellCp] = [cpAt("buy"), cpAt("sell")];
   const demand = market.demandRows.find((d) => d.category === category);
   return {
@@ -121,13 +124,13 @@ function goodRow({ key: category, label }, market, picked) {
     charter,
     demand: demand?.modifier ?? DASH,
     demandTip: demandTip(demand, isGM),
-    open: canTrade ? loc("ventures.desk.stone", { n: open }) : DASH,
+    open: opened > 0 ? loc("ventures.desk.stone", { n: opened }) : DASH,
     held: held > 0 ? loc("ventures.desk.stone", { n: held }) : DASH,
-    stand: standOf({ queued, row, open, entered }),
+    stand: standOf({ queued, row, open, opened, entered }),
     queued,
     canTrade,
     canSolicit: entered && !queued,
-    active: [canTrade, queued, held > 0].some(Boolean),
+    active: [opened > 0, queued, held > 0].some(Boolean),
     picked: category === picked && canTrade,
     buyCp,
     sellCp,

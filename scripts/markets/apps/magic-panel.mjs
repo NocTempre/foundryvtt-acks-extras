@@ -142,8 +142,8 @@ export function buildMagicPanel(item) {
       const refreshMethods = () => {
         methodSelect.innerHTML = "";
         gapNote.replaceChildren(
-          ...methodGaps(item, chosen).filter((g) => g.why !== "table").map((g) =>
-            el("p", null, loc(`identify.gap.${g.why}`, { method: loc(`identify.method.${g.method}`), table: g.table ?? "", ability: g.ability ?? "" })),
+          ...methodGaps(item, chosen).filter((g) => g.why === "target").map((g) =>
+            el("p", null, loc("identify.gap.target", { method: loc(`identify.method.${g.method}`), table: g.table ?? "", ability: g.ability ?? "" })),
           ),
         );
         for (const key of availableMethods(item, chosen)) {

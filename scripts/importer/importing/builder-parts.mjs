@@ -5,6 +5,7 @@
  * in; a figure that did not read is null and its part is left out.
  */
 import { MODULE_ID } from "../../lib/constants.mjs";
+import { wordOf } from "../../lib/words.mjs";
 import { slugLabel } from "../table-extract.mjs";
 import { refForPrintedName } from "./abilities.mjs";
 
@@ -168,6 +169,25 @@ function powerRef(name, byName) {
   return /** @type {string | null} */ (refForPrintedName(name));
 }
 
+/** The tables a people's ladder is read in where its page states a rung to a paragraph, `cost<n>` and `die<n>` to a rung. */
+const RUNG_TABLES = Object.freeze(["Rungs", "RungsMore", "RungsLast"]);
+/** The rungs a people's ladder can hold, as those tables number them. */
+const RUNGS = Object.freeze(["0", "1", "2", "3", "4"]);
+
+/**
+ * A ladder stated in paragraphs, as the rows a ladder table reads: each rung under the people's word, with the sizes
+ * it moves the hit die and the power its paragraph is imported as. Null where no paragraph was read.
+ * @param {RawTables} raw
+ * @param {string} key
+ * @returns {Record<string, {label: string, cost: number | null, die: number | null, powers: string[]}> | null}
+ */
+export function statedLadder(raw, key) {
+  const said = new Map(RUNG_TABLES.flatMap((table) => Object.entries(raw[`${key}${table}`] ?? {})));
+  const rungs = RUNGS.filter((n) => said.has(`cost${n}`));
+  const people = wordOf(`ACKS-IMPORTER.people.${key}`);
+  return rungs.length ? Object.fromEntries(rungs.map((n) => [n, { label: `${people} ${n}`, cost: whole(said.get(`cost${n}`)), die: whole(said.get(`die${n}`)), powers: [`def.power.${key}${n}`] }])) : null;
+}
+
 /**
  * The race fields read off a people's own page: its ladder, the powers every
  * class of it has on the first rung, and its limits. A power no entry answers
@@ -179,12 +199,16 @@ function powerRef(name, byName) {
  */
 export function raceFields(raw, race, items) {
   const { key, values } = /** @type {{key: string, values: {value: number, label: string, xpCost: number | null}[]}} */ (race);
+  const stated = statedLadder(raw, key) ?? {};
   const byName = /** @type {Map<string, NamedItem>} */ (items);
   const listed = [`${key}Powers`, `${key}PowersMore`].flatMap((table) => /** @type {{label?: string}[] | undefined} */ (raw[table]?.["powers"]) ?? []);
   const names = listed.flatMap(({ label }) => label ?? []).filter(Boolean).map((name) => ({ name, ref: powerRef(name, byName) }));
   const base = { powers: names.flatMap(({ ref }) => ref ?? []), note: names.filter(({ ref }) => !ref).map(({ name }) => name).join(", ") };
   return {
-    values: values.map(({ value, label, xpCost }) => ({ value, label, xpCost, maxLevel: null, ...(value === 0 ? base : { powers: [], note: "" }) })),
+    values: values.map(({ value, label, xpCost }) => {
+      const { die = null, powers = [] } = stated[value] ?? {};
+      return { value, label, xpCost, maxLevel: null, ...(die === null ? {} : { hitDieSteps: die }), ...(value === 0 ? { ...base, powers: [...base.powers, ...powers] } : { powers, note: "" }) };
+    }),
     ...raceLimits(raw[`${key}Limits`]),
   };
 }

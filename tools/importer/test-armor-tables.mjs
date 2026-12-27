@@ -1,20 +1,17 @@
 /** LOCAL-ONLY: armour extractor vs the real RR PDF. Skips without the ref lib. */
-import assert from "node:assert";
 import fs from "node:fs";
 import { openBook } from "../../scripts/importer/extract.mjs";
 import { readGrid } from "../../scripts/importer/grid-press.mjs";
 import { FILES, booksMissing } from "./reference-lib.mjs";
 import { ARMOR_TABLE, bindArmorRow } from "../../scripts/importer/armor-tables.mjs";
 import { ROWS, armorRows } from "../../scripts/importer/transforms/armor-grid-records.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 
 if (booksMissing("test-armor-tables")) process.exit(0);
 
 const { doc } = await openBook(fs.readFileSync(FILES.rr));
 const rows = armorRows((await readGrid(doc, ARMOR_TABLE)).rows);
 const byName = Object.fromEntries(rows.map((r) => [r.name.toLowerCase(), r]));
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
 
 check(`named every row of the table (${rows.length}/${Object.keys(ROWS).length})`, rows.length === Object.keys(ROWS).length);
 
@@ -46,9 +43,8 @@ check("Spiked Barding is barding, not a base suit", spiked?.flags["acks-extras"]
 // Every bound item is the core armour shape.
 for (const r of rows) {
   const it = bindArmorRow(r, "x", "y");
-  assert.ok(it.type === "armor" && it.name && typeof it.system.ac.value === "number", `armour shape: ${r.name}`);
+  check(`armour shape: ${r.name}`, it.type === "armor" && it.name && typeof it.system.ac.value === "number");
 }
-pass++;
 
 console.log(`\nExtracted armour (${rows.length}):`);
 for (const r of rows) {

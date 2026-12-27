@@ -22,6 +22,7 @@ import { homelandLanguageRef, homelandOf, vitalsOf } from "../lib/vitals.mjs";
 import { printKey } from "../importer/printed-name.mjs";
 import { characterSheetSets } from "../character-sheet/rules.mjs";
 import { settleHomelandFigure } from "../character-sheet/homeland-figure.mjs";
+import { keyedLanes } from "../lib/lanes.mjs";
 
 /** The system's item type for a language. */
 export const LANGUAGE_TYPE = "language";
@@ -473,22 +474,8 @@ const fillHomelandLanguage = characterSheetSets.homeland.command(async (actor, {
  *   entries take the shape `grantAbility` pushes, since callers print `.name`.
  */
 export async function grantLanguages(actor, classItem, log = []) {
-  const { raceForClass, raceDocuments } = await import("./builder.mjs");
-  // The race is read held: its documents are loaded by type first. A class that
-  // names a race the read could not reach grants nothing, since the tongues
-  // written would leave the race's out.
-  const races = await raceDocuments();
-  const race = raceForClass(classItem);
-  if (classItem?.system?.race && !race && races.failed?.length) {
-    console.warn(`${MODULE_ID} | the race of ${classItem.name} could not be read, so its tongues were not granted`);
-    return null;
-  }
-  const grant = languageGrant({
-    intMod: abilityMod(actor, "int"),
-    classLanguages: classItem?.system?.languages ?? null,
-    raceLanguages: race?.system?.languages ?? null,
-    fromAbilities: languagesFromAbilities(actor),
-  });
+  const grant = await owedLanguages(actor, classItem);
+  if (!grant) return null;
 
   // What the class and race grant outright becomes documents.
   for (const entry of grant.granted) {
@@ -496,7 +483,7 @@ export async function grantLanguages(actor, classItem, log = []) {
     if (created && item) log.push({ ref: null, name: item.name });
   }
 
-  await refreshOpenSlots(actor, grant, log);
+  await slotWrites(actor.uuid, refreshOpenSlots, actor, grant, log);
 
   // The homeland's tongue spends one of the open slots just made. Nothing in it
   // may stop a character from being built.
@@ -510,7 +497,64 @@ export async function grantLanguages(actor, classItem, log = []) {
 }
 
 /**
+ * Whether an ability buys tongues, asked of the whole item or of the part of it an update wrote.
+ * @param {{type?: string}} item
+ * @param {unknown} written
+ * @returns {boolean}
+ */
+export function buysTongues(item, written) {
+  const flags = /** @type {{flags?: Record<string, object>}} */ (written).flags?.[MODULE_ID] ?? {};
+  return item.type === "ability" && Object.keys(flags).some((key) => key.replace(/^-=/v, "") === "languageGrant");
+}
+
+/** One queue a character for the writes of its open-slot carrier, so two of them never make a second one. */
+const slotWrites = keyedLanes();
+
+/**
+ * Bring a character's open slots up to date with the abilities now held, where
+ * an ability that buys tongues came, went or changed; one with no class is
+ * owed nothing yet.
+ * @param {Actor.Implementation} actor
+ * @param {Parameters<typeof owedLanguages>[1] | null} classItem
+ * @returns {Promise<void>}
+ */
+export async function settleOpenSlots(actor, classItem) {
+  if (!classItem) return;
+  await slotWrites(actor.uuid, async () => {
+    const grant = await owedLanguages(actor, classItem);
+    if (grant) await refreshOpenSlots(actor, grant, []);
+  });
+}
+
+/**
+ * The tongues a class, its race, Intellect and the abilities held owe a character (`languageGrant`), or null where the race could not be read.
+ * @param {Actor.Implementation} actor
+ * @param {{name?: string, system?: {race?: string, languages?: {granted: string[], count: number}|null}}} classItem
+ */
+async function owedLanguages(actor, classItem) {
+  const { raceForClass, raceDocuments } = await import("./builder.mjs");
+  // The race is read held: its documents are loaded by type first. A class that
+  // names a race the read could not reach grants nothing, since the tongues
+  // written would leave the race's out.
+  const races = await raceDocuments();
+  const race = raceForClass(classItem);
+  if (classItem?.system?.race && !race && races.failed?.length) {
+    console.warn(`${MODULE_ID} | the race of ${classItem.name} could not be read, so its tongues were not granted`);
+    return null;
+  }
+  return languageGrant({
+    intMod: abilityMod(actor, "int"),
+    classLanguages: classItem?.system?.languages ?? null,
+    raceLanguages: race?.system?.languages ?? null,
+    fromAbilities: languagesFromAbilities(actor),
+  });
+}
+
+/**
  * Bring the character's one open-slot carrier up to what they are owed.
+ * @param {Actor.Implementation} actor
+ * @param {{openSlots: number}} grant
+ * @param {{ref: string|null, name: string}[]} log
  */
 async function refreshOpenSlots(actor, grant, log) {
   const existing = actor.items.find((i) => i.type === "ability" && isLanguageSlots(i));

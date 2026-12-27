@@ -1,1 +1,0 @@
-- A caster in armor, or with a weapon, their class can't use is warned when they cast, and the cast card says so (RR p. 15). The cast is never stopped. Switch: Settings tab → Game Settings → ACKS II — Extras → Automations → Magic.

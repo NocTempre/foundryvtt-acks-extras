@@ -112,7 +112,7 @@ class GamesSetup extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-games-setup", "acks-extras-win--sheet", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-games-setup", "acks-extras-win--sheet", "acks-extras-win--tall", "acks-extras-least--page"],
     window: { icon: "fa-solid fa-gear", resizable: true, contentClasses: ["standard-form"] },
     form: { handler: GamesSetup.#onSubmit, submitOnChange: true, closeOnSubmit: false },
     actions: {

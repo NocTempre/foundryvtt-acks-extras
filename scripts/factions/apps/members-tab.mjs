@@ -149,7 +149,7 @@ function recordView(record, people, picked) {
   const rows = byPerson(record, people).filter(({ deeds }) => deeds.length > 0).map(({ uuid, name, here, deeds }) => {
     const { won, gp } = tallyOf(deeds);
     const actor = personAt(uuid);
-    const seen = actor?.testUserPermission(/** @type {User.Stored} */ (game.user), "OBSERVER") && isBeing(actor);
+    const seen = actor && isBeing(actor) && actor.testUserPermission(/** @type {User.Stored} */ (game.user), "OBSERVER");
     const fallen = deeds.some(({ mark }) => mark === "died") || Boolean(seen && isDead(actor));
     const group = here ? "here" : "gone";
     return { key: uuid || name, uuid, name: actor?.name ?? name, img: pictureOf(actor?.img), group: fallen ? "fallen" : group, on: picked !== "" && picked === uuid, strip: stripView(deeds.map(deedView), LETTERS_SHOWN), won, gp: gp ? gpText(gp) : "" };

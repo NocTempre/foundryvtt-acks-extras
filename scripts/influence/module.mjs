@@ -199,13 +199,15 @@ Hooks.once("init", () => {
   // is the page's subject, and nobody stands opposite it.
   /** @type {import("./morale-reminder.mjs").MoralePress} */
   const open = (actor) => openInfluenceApp(null, { mode: "morale", targetActor: actor });
-  services.register(MORALE_ROLL_CONTRACT, { open });
+  /** @type {import("./morale-reminder.mjs").MoralePress} */
+  const roll = (actor) => influenceSets.roller.command(() => influencePage(null, { mode: "morale", targetActor: actor }).rollAsFilled())();
+  services.register(MORALE_ROLL_CONTRACT, { open: (/** @type {unknown} */ actor, /** @type {{asFilled?: boolean} | null} */ options) => (options?.asFilled ? roll(actor) : open(actor)) });
   services.register(REACTION_ROLL_CONTRACT, reactionPress(influencePage));
   installFearInFight();
   installFriendlyHire();
   installAttemptTime();
   // The page is filled as it is built, so its tables are in hand first.
-  installMoraleReminder({ open, roll: (actor) => influenceSets.roller.command(() => influencePage(null, { mode: "morale", targetActor: actor }).rollAsFilled())() });
+  installMoraleReminder({ open, roll });
 
   // Register the stored-attitude Item subtype + its sheet.
   CONFIG.Item.dataModels[ATTITUDE_TYPE] = AttitudeData;

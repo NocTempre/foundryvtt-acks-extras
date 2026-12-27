@@ -262,16 +262,15 @@ function milesRow({ sea }, pace, miles) {
 export async function sailDay(formation, { said = {}, edits = {} } = {}) {
   const opened = voyageOf(formation);
   if (!opened) return null;
-  const t = voyageTravel(formation);
-  const { auto, rolledOn, night } = opened.sea;
+  const { auto, night } = opened.sea;
   const { id } = formation;
-  const watches = [await sailWatch(id, { night: false, said, edits, roll: auto && rolledOn !== journeyDayKey(t) })].filter((watch) => watch !== null);
+  const watches = [await sailWatch(id, { night: false, said, edits, roll: rollsWind(formation, opened.sea) })].filter((watch) => watch !== null);
   if (night === "sail" && watches.every(({ stopped, miles }) => !stopped && miles !== null) && opened.sea.way === "sail") {
     const second = await sailWatch(id, { night: true, said: said.heading ? { heading: said.heading } : {}, edits: {}, roll: auto });
     if (second) watches.push(second);
   }
   const made = watches.reduce((/** @type {number | null} */ sum, { miles }) => (sum === null || miles === null ? null : sum + miles), 0);
-  const dragged = t.day.miles ?? 0;
+  const dragged = voyageTravel(formation).day.miles ?? 0;
   const miles = said.miles ?? (dragged > 0 ? dragged : made);
   const notes = dayNotes(watches, { typed: said.miles !== undefined, dragged: dragged > 0 });
   return { miles, tell: (stores) => postDay(formation, opened, { watches, miles, notes, stores }) };
@@ -344,6 +343,9 @@ export async function askWind(formation, event, swap) {
   return edit ? { [STRENGTH]: edit } : null;
 }
 
+/** Whether End day rolls the wind of the closing day: it is left to, and none was rolled for that day yet. */
+const rollsWind = (/** @type {Party} */ formation, /** @type {Voyage["sea"]} */ { auto, rolledOn }) => auto && rolledOn !== journeyDayKey(voyageTravel(formation));
+
 /** @typedef {{edits: ThrowEdits, sea?: SeaSaid}} DayPress What an End day press is sent with. */
 
 /**
@@ -373,13 +375,17 @@ const rationOptions = () => [{ value: "", label: loc("ration.asHeld") }, ...Obje
  * @returns {Promise<DayPress | null>}
  */
 async function askSailing(formation, { ship, sea, courseSky }, swap) {
+  const rolls = rollsWind(formation, sea);
+  const blank = loc(rolls ? "rollIt" : "asSet");
+  // A night sailed on rolls a wind of its own, whatever stands for the day.
+  const reads = rolls || (sea.auto && sea.night === "sail");
   const made = await askThrowsUnder({
     title: loc("day.boardTitle", { ship: ship.name }),
     hint: loc("day.boardHint"),
-    tables: { keys: ["voyages.windStrength", "voyages.windDirection"], swap },
+    tables: reads ? { keys: ["voyages.windStrength", "voyages.windDirection"], swap } : null,
     fields: [
-      { name: "wind", label: loc("field.strength"), kind: "select", value: "", options: [{ value: "", label: loc("rollIt") }, ...strengthOptions()] },
-      { name: "from", label: loc("field.from"), kind: "select", value: "", options: compassOptions(loc("rollIt")) },
+      { name: "wind", label: loc("field.strength"), kind: "select", value: "", options: [{ value: "", label: blank }, ...strengthOptions()] },
+      { name: "from", label: loc("field.from"), kind: "select", value: "", options: compassOptions(blank) },
       { name: "heading", label: loc("field.heading"), kind: "select", value: sea.heading, options: headingOptions() },
       { name: "miles", label: loc("field.miles"), kind: "number", value: "", hint: loc("field.milesHint") },
       { name: "food", label: loc("field.food"), kind: "select", value: "", options: rationOptions() },

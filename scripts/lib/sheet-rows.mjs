@@ -154,3 +154,42 @@ export function rowListUpdate(system, path, change) {
   const outer = cut === -1 ? [...keys, last] : keys.slice(0, cut);
   return { [`system.${outer.join(".")}`]: outer.reduce(memberOf, root) };
 }
+
+/**
+ * What a stored value says, for telling an edit from a form sent back as it
+ * stood: a figure and its text are the same, and a blank, however it is written, says nothing.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function saying(value) {
+  if (Array.isArray(value)) return value.length ? `[${value.map(saying).join()}]` : "";
+  if (isRecord(value)) {
+    const said = Object.entries(value).map(([key, one]) => [key, saying(one)]).filter(([, text]) => text).map(([key, text]) => `${key}:${text}`);
+    said.sort((a, b) => a.localeCompare(b));
+    return said.length ? `{${said.join()}}` : "";
+  }
+  if (value === "") return "";
+  return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? JSON.stringify(String(value)) : "";
+}
+
+/** @type {(mark: unknown) => unknown} A gate's mark, null where it is off. */
+const markOf = (mark) => (mark === undefined || mark === false || mark === "" ? null : mark);
+
+/**
+ * What an effect row says (`saying`). A gate's mark that is off says nothing, so a gate that stores it off and one without it are the same.
+ * @param {{gate?: {ambush?: unknown, occasion?: unknown}}} row
+ * @returns {string}
+ */
+export const sayingOfRow = ({ gate, ...row }) => saying({ ...row, gate: { ...gate, ambush: markOf(gate?.ambush), occasion: markOf(gate?.occasion) } });
+
+/**
+ * Whether two lists hold the same picks, in whatever order.
+ * @param {unknown} one
+ * @param {unknown} other
+ * @returns {boolean}
+ */
+export function samePicks(one, other) {
+  if (!Array.isArray(one) || !Array.isArray(other)) return false;
+  const sorted = (/** @type {unknown[]} */ picks) => picks.map(saying).sort((a, b) => a.localeCompare(b)).join();
+  return sorted(one) === sorted(other);
+}

@@ -5,13 +5,17 @@
  * the first press in a fresh world does nothing. An entry is a rule set's
  * `command`, `actions` or `api`, a hook's callback, or a relayed request's
  * handler: what it calls, through any file, may read only the documents its
- * set names or it loads itself.
+ * set names or it loads itself. So is a window's render, and each of its
+ * actions, which may also read what the render loads; and a source of roll
+ * modifiers or an attack's contributor, which runs in anybody's roll.
  *
  * Calls are followed by name: a function of the same file, a named import, a
- * method of the same class. A load, or a test that a document is in hand,
- * answers for its whole function. Not seen: a window's own render and the
- * listeners on it, and a function passed as a value or kept in an object, such
- * as a contributor's.
+ * method of the same class, and `new` to the class's constructor and fields. A
+ * load, or a test that a document is in hand, answers for its whole function. A
+ * rules window (`rules-mixin.mjs`) waits by itself on what its render reads,
+ * never on what its constructor does, which runs before it can wait. Not seen:
+ * the listeners on a window, and any other function passed as a value or kept
+ * in an object.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -25,7 +29,7 @@ const WRAPPERS = new Set(["actions", "api", "command"]);
 
 /** @typedef {{ source: ts.SourceFile, names: Map<string, ts.Node | { from: string, name: string }> }} Module */
 /** @typedef {{ reads: Set<string>, loads: Set<string>, calls: { to: ts.Node, waited: boolean }[], cold: Map<string, string> }} Unit */
-/** @typedef {{ to: ts.Node[], docs: string[], what: string }} Entry */
+/** @typedef {{ to: ts.Node[], docs: string[], what: string, render?: ts.Node | undefined }} Entry `render` is the window's own, whose loads serve its actions */
 /** @typedef {{ at: number, message: string }} Finding */
 
 /** @type {Map<string, Module>} */
@@ -227,6 +231,7 @@ function handed(expression) {
   if (!node) return [];
   // A listener's switch (`scripts/lib/automations.mjs`) hands on the listener it is given last.
   if (ts.isCallExpression(node) && /^(?:automated|unswitched)$/u.test(node.expression.getText())) return handed(node.arguments.at(-1));
+  if (ts.isCallExpression(node) && node.expression.getText() === "rollAction") return handed(node.arguments[0]);
   if (!ts.isObjectLiteralExpression(node)) return [node];
   return node.properties.flatMap((each) => {
     if (ts.isMethodDeclaration(each)) return [each];
@@ -250,7 +255,25 @@ function entryOf(call) {
   }
   const text = callee.getText();
   if (/^Hooks\.(?:on|once)$/u.test(text) || text === "registerHandler") return { to: handed(given[1]), docs: [], what: text === "registerHandler" ? "This handler" : "This hook" };
-  return undefined;
+  return /^(?:registerRollModSource|addAttackContributor)$/u.test(text) ? { to: handed(given[0]), docs: [], what: "This part of a roll" } : undefined;
+}
+
+/**
+ * The entries a window's class makes: its actions, and its render where no mixin waits for it.
+ *
+ * @param {ts.ClassLikeDeclaration} owner
+ * @returns {[ts.Node, Entry][]}
+ */
+function windowEntries(owner) {
+  const sets = member(owner, "RULE_SETS");
+  const docs = sets && ts.isArrayLiteralExpression(sets) ? sets.elements.flatMap((each) => docsOf(each) ?? []) : [];
+  const render = member(owner, "_prepareContext");
+  const waits = sets ?? member(owner, "_ruleSets") ?? /rulesMixin/iu.test(owner.heritageClauses?.map((each) => each.getText()).join(" ") ?? "");
+  const actions = handed(property(member(owner, "DEFAULT_OPTIONS"), "actions")).filter(ts.isFunctionLike);
+  /** @type {[ts.Node, Entry][]} */
+  const made = actions.map((each) => [each, { to: [each], docs, render, what: "This action" }]);
+  if (render ?? member(owner, "DEFAULT_OPTIONS")) made.push([owner, { to: [owner], docs: [], what: "This window, as it is made," }]);
+  return render && !waits ? [...made, [render, { to: [render], docs, what: "This window" }]] : made;
 }
 
 /**
@@ -291,6 +314,17 @@ function tableCall({ expression: callee }) {
 const later = (node) => ts.isClassLike(node) || ts.isMethodDeclaration(node) || ts.isFunctionDeclaration(node) || (ts.isFunctionLike(node) && (ts.isPropertyAssignment(node.parent) || ts.isVariableDeclaration(node.parent)));
 
 /**
+ * What runs as an object of a class is made: its constructor, and each call its own fields open with.
+ *
+ * @param {ts.ClassLikeDeclaration} owner
+ */
+const madeWith = (owner) => owner.members.flatMap(/** @returns {ts.Node[]} */ (each) => {
+  if (ts.isConstructorDeclaration(each)) return [each];
+  const value = ts.isPropertyDeclaration(each) && !ts.getModifiers(each)?.some(({ kind }) => kind === ts.SyntaxKind.StaticKeyword) && each.initializer ? bare(each.initializer) : undefined;
+  return value && (ts.isCallExpression(value) || ts.isNewExpression(value)) ? [value] : [];
+});
+
+/**
  * What a function reads, loads and calls itself.
  *
  * @param {ts.Node} root
@@ -302,6 +336,11 @@ function unitOf(root) {
   /** @type {Unit} */
   const unit = { reads: new Set(), loads: new Set(), calls: [], cold: new Map() };
   units.set(root, unit);
+  if (ts.isClassLike(root)) {
+    for (const part of madeWith(root)) unit.calls.push({ to: part, waited: false });
+    for (const { to } of unit.calls) unitOf(to);
+    return unit;
+  }
   /** @param {ts.Node} node */
   const visit = (node) => {
     if (later(node)) return;
@@ -315,10 +354,12 @@ function unitOf(root) {
       if (tableCall(node) === "peeking") return;
       note(unit, node);
     }
+    const made = ts.isNewExpression(node) ? named(node.expression) : undefined;
+    if (made && ts.isClassLike(made)) unit.calls.push({ to: made, waited: false });
     ts.forEachChild(node, visit);
   };
   if (ts.isFunctionLike(root)) ts.forEachChild(root, visit);
-  else if (ts.isCallExpression(root)) visit(root);
+  else if (ts.isCallExpression(root) || ts.isNewExpression(root)) visit(root);
   for (const { to } of unit.calls) unitOf(to);
   return unit;
 }
@@ -355,8 +396,9 @@ function settle() {
  * @param {ts.Node} node
  */
 function label(node) {
-  const owner = ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) ? node : node.parent;
-  return (ts.isFunctionDeclaration(owner) || ts.isMethodDeclaration(owner) || ts.isVariableDeclaration(owner) || ts.isPropertyDeclaration(owner)) && owner.name ? owner.name.getText() : "a function";
+  if (ts.isConstructorDeclaration(node)) return "constructor";
+  const owner = ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isClassLike(node) ? node : node.parent;
+  return (ts.isFunctionDeclaration(owner) || ts.isClassLike(owner) || ts.isMethodDeclaration(owner) || ts.isVariableDeclaration(owner) || ts.isPropertyDeclaration(owner)) && owner.name ? owner.name.getText() : "a function";
 }
 
 /** Every finding, by file. */
@@ -365,6 +407,10 @@ function read() {
   /** @param {ts.Node} node */
   const sweep = (node) => {
     if (ts.isCallExpression(node) && entryOf(node)) unitOf(node);
+    for (const [at, entry] of ts.isClassLike(node) ? windowEntries(node) : []) {
+      for (const each of [...entry.to, ...entry.render ? [entry.render] : []]) unitOf(each);
+      entries.set(at, entry);
+    }
     ts.forEachChild(node, sweep);
   };
   for (const file of files) sweep(moduleOf(file).source);
@@ -372,10 +418,10 @@ function read() {
   const refusing = new Set(texts(/** @type {ts.Expression} */ (lookup(REFUSING, "default"))));
   /** @type {Map<string, Finding[]>} */
   const all = new Map();
-  for (const [node, { to, docs, what }] of entries) {
+  for (const [node, { to, docs, what, render }] of entries) {
     const { fileName } = node.getSourceFile();
     for (const [doc, through] of to.flatMap((one) => [...units.get(one)?.cold ?? []])) {
-      if (!refusing.has(doc) || docs.includes(doc)) continue;
+      if (!refusing.has(doc) || docs.includes(doc) || (render && units.get(render)?.loads.has(doc))) continue;
       const finding = { at: node.getStart(), message: `${what} reads "${doc}" before it is loaded${through ? `, through ${through}` : ""}. Name it in the set (rule-sets.mjs), or await its load first` };
       all.set(fileName, [...all.get(fileName) ?? [], finding]);
     }

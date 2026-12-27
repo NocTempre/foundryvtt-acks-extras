@@ -64,6 +64,7 @@ import { cityGateTolls } from "../engine/gate-toll-figure.mjs";
 import { refusalText, availabilityText } from "../engine/refusal.mjs";
 import { assessmentBribeBasisHd } from "../engine/assessment.mjs";
 import { assessmentPageBands } from "../rules/arbitrage.mjs";
+import { newestFirst } from "../../lib/ledger-logic.mjs";
 import { ledgerLink } from "../../lib/ledger.mjs";
 import { historyRows } from "../rules/ledger.mjs";
 import { historyContext } from "./trader-tab.mjs";
@@ -206,9 +207,11 @@ function reportResult(sheet, result, successMessage) {
 export async function prepareTradeTab(sheet, context) {
   const location = sheet.actor;
   await Promise.all([ensureMarketClass(location), marketSets.venture.load(), marketSets.rangeOfTrade.load()]);
+  /** @type {{playersSeeDemand?: boolean}} */
   const goods = location.system.market.goods;
   const isGM = game.user.isGM;
   sheet._tradeCatalog ??= onlyHeldMagic(location, await buildCatalog(location));
+  sheet._tradeDrawn = sheet._tradeCatalog;
 
   const trader = actingTrader(sheet);
   const candidates = actingActors();
@@ -245,6 +248,7 @@ export async function prepareTradeTab(sheet, context) {
         rowKey: catalogRowKey(row),
         availabilityLabel: game.i18n.format(`${LANG}.availability.held`, { remaining: row.heldQty }),
         canBuy: true,
+        canOrder: true,
       };
     }
     const avail = availabilityFor(location, {
@@ -256,6 +260,8 @@ export async function prepareTradeTab(sheet, context) {
       availability: avail,
       availabilityLabel: availabilityText(avail),
       canBuy: avail.status === "available" || avail.status === "pending",
+      // What this market has none of may still come from a hub, which the purchase window offers (RR 124).
+      canOrder: avail.status !== "untradeable",
     };
   });
   prepareShop(sheet, context);
@@ -364,9 +370,7 @@ export async function prepareTradeTab(sheet, context) {
 
   // The reports held here: the GM sees every one; a player, their party's.
   // The outcome is masked for a non-GM (a false assessment reads as partial).
-  context.reportRows = reports
-    .filter((r) => isGM || (who && heldByParty(r, who)))
-    .sort((a, b) => b.time - a.time)
+  context.reportRows = newestFirst(reports.filter((r) => isGM || (who && heldByParty(r, who))))
     .map((r) => ({
       uuid: r.uuid,
       when: dateLabel(r.time),
@@ -683,9 +687,9 @@ function catalogRowKey(row) {
   return row.held ? `held.${row.heldItemId}` : row.key;
 }
 
-/** The cached catalog row a tab control names, or undefined. */
+/** The catalog row a tab control names, or undefined. While the catalog is rebuilt the page still shows the last one, so its rows answer. */
 function catalogRow(sheet, rowKey) {
-  return (sheet._tradeCatalog ?? []).find((r) => catalogRowKey(r) === rowKey);
+  return (sheet._tradeCatalog ?? sheet._tradeDrawn ?? []).find((r) => catalogRowKey(r) === rowKey);
 }
 
 /**

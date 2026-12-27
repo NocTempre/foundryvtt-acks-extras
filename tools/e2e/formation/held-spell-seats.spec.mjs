@@ -3,12 +3,12 @@
  * Spells held by two members of one party: the warning a day's travel gives for
  * each, the one frame on the party's token, and what a player's seat is shown.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, live, play, travelMode } from "../fixtures.mjs";
 
 live(import.meta.url);
 
 const {
-  FRIENDLY, OBSERVER, OWNER, field, glyphParts, label, openSheet, party, person, picture, playerIds, tab, tagOf, visit,
+  FRIENDLY, OBSERVER, OWNER, field, glyphParts, label, openSheet, pagedText, party, person, picture, playerIds, tab, tagOf, visit,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: held spell on both seats" } };
 
@@ -28,9 +28,9 @@ test("two members holding spells are each warned of on a day's travel, on one fr
   await expect.poll(() => glyphParts(judge, token?.id ?? "", GLYPH)).toBeGreaterThan(0);
 
   const sheet = await openSheet(judge, made.uuid);
-  await sheet.locator('select[name="travel.mode"]').selectOption("journey");
+  await travelMode(sheet, "journey");
   await tab(sheet, "order");
-  for (const [at, { name }] of people.entries()) await expect(sheet.getByText(H("warn.journey", { name, spells: spells[at] })).first()).toBeVisible();
+  for (const [at, { name }] of people.entries()) await expect(sheet.getByText(pagedText(H("warn.journey", { name, spells: spells[at] }))).first()).toBeVisible();
 
   await visit(player, scene.id);
   await expect.poll(() => glyphParts(player, token?.id ?? "", GLYPH)).toBeGreaterThan(0);

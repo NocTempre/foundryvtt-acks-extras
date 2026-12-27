@@ -11,6 +11,7 @@
  * Run: npm test
  */
 import assert from "node:assert";
+import { holding } from "./suite.mjs";
 import { Semaphore } from "./semaphore-mock.mjs";
 import { hash36 } from "../scripts/importer/printed-name.mjs";
 import { abilityEntry, countAndName, diceText, lastNumber, numbers, splitOutside, throwValue, wholeNumber } from "../scripts/character-sheet/pdf/parse.mjs";
@@ -494,9 +495,7 @@ test("a plural cell names the singular base", () => {
 const { CLASS_TYPE } = await import("../scripts/classes/constants.mjs");
 const classDoc = (name, levels) => ({ name, type: CLASS_TYPE, system: { key: name.toLowerCase(), isStub: !levels } });
 test("a name only a stub answers matches the stub, which binds nothing and is reported", () => {
-  const held = globalThis.game.items;
-  globalThis.game.items = [classDoc("Lampwright", 0), classDoc("Kiln Warden", 3)];
-  try {
+  holding(globalThis.game, { items: [classDoc("Lampwright", 0), classDoc("Kiln Warden", 3)] }, () => {
     const stub = matchClass("Lampwright");
     assert.equal(stub?.name, "Lampwright", "the key fallback returns the stub");
     assert.equal(classUnbound(stub, true), true, "a stub is unbound however the bind went");
@@ -505,9 +504,7 @@ test("a name only a stub answers matches the stub, which binds nothing and is re
     const picks = [two, two.toReversed()].map((items) => Boolean(Object.assign(globalThis.game, { items })) && ["classProf", "feature"].map((kind) => String(matchAbility({ name: "Kiln Sense", selection: null, kind })?.ref)).join());
     assert.deepEqual(picks, ["def.prof.x,def.power.x", "def.prof.x,def.power.x"], "whatever the order, a proficiency box takes the proficiency");
     assert.equal(classUnbound(null, false), true, "no class at all is unbound");
-  } finally {
-    globalThis.game.items = held;
-  }
+  });
 });
 test("a class with rows is unbound only when its bind did not take", () => {
   const real = classDoc("Kiln Warden", 3);
@@ -524,16 +521,12 @@ test("a henchman's page import is handed no class awards", async () => {
 
 section("official sheet: the export's weapon rows");
 test("a weapon's damage box holds the formula, whatever shape the item stores it in", async () => {
-  const heldFoundry = globalThis.foundry;
-  const heldGame = globalThis.game;
-  globalThis.game = { ...heldGame, user: { isGM: false }, settings: { get: () => undefined } };
-  globalThis.foundry = {
+  await holding(globalThis, { foundry: {
     abstract: { DataModel: class {}, TypeDataModel: class {} },
     applications: { api: { HandlebarsApplicationMixin: (base) => base, ApplicationV2: class {}, DialogV2: class {} }, sheets: {}, handlebars: {} },
     utils: { flattenObject: (o) => o, Semaphore },
     data: { fields: new Proxy({}, { get: () => class {} }) },
-  };
-  try {
+  }, game: { ...globalThis.game, user: { isGM: false }, settings: { get: () => undefined } } }, async () => {
     const { sheetValues } = await import("../scripts/character-sheet/pdf/export.mjs");
     const weapon = (id, name, damage) => ({ id, name, type: "weapon", system: { damage, range: {} } });
     const items = [
@@ -549,10 +542,7 @@ test("a weapon's damage box holds the formula, whatever shape the item stores it
     assert.equal(damageOf("Stub Pike"), "1d8", "the object's base formula, not [object Object]");
     assert.equal(damageOf("Stub Club"), "1d4", "a bare string passes through");
     assert.ok(Object.values(values).every((v) => !String(v).includes("[object Object]")));
-  } finally {
-    globalThis.foundry = heldFoundry;
-    globalThis.game = heldGame;
-  }
+  });
 });
 
 section("official sheet: a stack on a gear line");

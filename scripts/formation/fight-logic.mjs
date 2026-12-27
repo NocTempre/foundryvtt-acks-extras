@@ -19,8 +19,10 @@ const PERCENT = 100;
 /** @typedef {import("./foray-logic.mjs").Figures} Figures */
 /** @typedef {import("./foray-logic.mjs").Outcome} Outcome */
 /** @typedef {{uuid: string, name: string, level: number, rear: boolean, employer: string | null}} Hero `employer` is null for one who serves nobody. */
-/** @typedef {{id: string, name: string, uuid: string, groupUuid: string, stackKey: string, br: number | null, level: number | null, men: number | null, whole: number | null, save: number | null}} Platoon `whole` is how many stand in it at full strength. */
-/** @typedef {{id: string, uuid: string, name: string, count: number, xp: number | null, shown: boolean}} Foe `xp` is each one's. */
+/** @typedef {{id: string, name: string, uuid: string, groupUuid: string, stackKey: string, br: number | null, level: number | null, men: number | null, whole: number | null, save: number | null}} Rated `whole` is how many stand in it at full strength. */
+/** @typedef {{front: number | null, second: number | null, on: number | null, bonus: number | null, cleaves: number | null, disorder: number | null, morale: number | null}} Struck a hand's figures of its attack */
+/** @typedef {Rated & {foeId: string, size: string, formation: string, speed: number | null, lieutenant: string, heroes: string[], standard: string, states: string[], ordered: boolean, strike: Struck}} Platoon `standard` is the token its bodies stand by, `states` the conditions it is in as a whole. */
+/** @typedef {{id: string, uuid: string, stackKey: string, name: string, count: number, xp: number | null, shown: boolean}} Foe `xp` is each one's, `stackKey` the body of a group it is. */
 /**
  * What a hand put over a worked figure; null where none did.
  * @typedef {{strength: number | null, level: number | null, xpTotal: number | null, base: number | null, challenge: number | null, army: number | null, weary: number | null, later: number | null, split: number | null, roles: number | null, prepared: number | null, modifier: number | null}} Hand
@@ -281,10 +283,12 @@ export const recovers = (outcome) => !HARD.has(outcome);
  * @param {string} outcome
  * @param {boolean} wounded a mortal wound, or else the wear of the fight
  * @param {Figures} figures
+ * @param {number} [felled] how many fell in a fight that was played out
  */
-export function lossOf({ men }, outcome, wounded, figures) {
+export function lossOf({ men }, outcome, wounded, figures, felled) {
   if (men === null) return { fell: null, back: null };
-  const fell = outcome === LOST ? men : Math.min(men, Math.ceil((men * figure(figures, wounded ? "unitLoss" : "attrition")) / PERCENT));
+  const worked = outcome === LOST ? men : Math.ceil((men * figure(figures, wounded ? "unitLoss" : "attrition")) / PERCENT);
+  const fell = Math.min(men, felled ?? worked);
   return { fell, back: recovers(outcome) ? Math.floor((fell * figure(figures, "unitRecovers")) / PERCENT) : 0 };
 }
 

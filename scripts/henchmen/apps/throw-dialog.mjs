@@ -151,8 +151,8 @@ export class ThrowDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** @override */
-  _onRender(context, options) {
-    super._onRender(context, options);
+  async _onRender(context, options) {
+    await super._onRender(context, options);
     this.#refreshTotal();
   }
 

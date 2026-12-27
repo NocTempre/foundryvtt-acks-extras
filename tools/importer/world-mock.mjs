@@ -11,10 +11,10 @@ import { Coll } from "./coll-mock.mjs";
 /** @typedef {Data & {id: string, type?: string, flags?: Record<string, Data>}} Doc */
 /** @typedef {{pack?: string | null}} Where */
 
-/** @typedef {{items: Coll<string, Doc>, folders: Coll<string, Data>, packs: Coll<string, MockPack>}} Seat */
+/** @typedef {{items: Coll<string, Doc>, actors: Coll<string, Doc>, folders: Coll<string, Data>, packs: Coll<string, MockPack>}} Seat */
 
 /** @returns {Seat} `game` as the suite has it now. */
-const seat = () => /** @type {{game: Seat}} */ (/** @type {unknown} */ (globalThis)).game;
+export const seat = () => /** @type {{game: Seat}} */ (/** @type {unknown} */ (globalThis)).game;
 
 let serial = 0;
 /** The length of a document id. */
@@ -59,7 +59,7 @@ export class MockPack {
   }
 
   get index() {
-    return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
+    return new Coll(this.docs.map((d) => [d.id, { _id: d.id, name: d["name"], type: d.type, flags: d.flags }]));
   }
 
   get contents() {
@@ -188,7 +188,28 @@ export const gameOver = (packs, format = (key, data) => `${key}|${JSON.stringify
   settings: { get: () => undefined },
   items: new Coll(),
   actors: new Coll(),
+  journal: new Coll(),
+  tables: new Coll(),
+  scenes: new Coll(),
   folders: new Coll(),
   collections: new Map([["Item", new Coll()]]),
   packs,
 });
+
+/**
+ * A GM's seat on a world with the library's Item compendium alone, put on `globalThis`.
+ * @param {{own?: Data, onDelete?: (ids: string[]) => void, format?: (key: string, data: Data) => string}} [how]
+ */
+export function itemWorld({ own, onDelete, format } = {}) {
+  const { shelf, packs } = itemShelf();
+  /** @type {[string, string][]} */
+  const notices = [];
+  const Item = itemClass(packs, own, onDelete);
+  Object.assign(globalThis, { ui: noticesTo(notices), game: gameOver(packs, format), Folder: MockFolder, Item });
+  return { shelf, packs, notices, Item };
+}
+
+/** Takes a suite's world off `globalThis`. */
+export function endWorld() {
+  for (const name of ["foundry", "game", "ui", "CONFIG", "Folder", "Item", "Actor"]) Reflect.deleteProperty(globalThis, name);
+}

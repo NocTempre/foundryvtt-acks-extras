@@ -122,8 +122,8 @@ export function occupantField(more = {}) {
     // none; they are the figures a placement starts from, never read as a rule.
     hp: new ArrayField(int(1, { min: 1 })),
     formula: str(),
-    // These bodies are in their lair here: the row's die reads the in-lair line.
-    lair: new BooleanField({ initial: false }),
+    // These bodies are in their lair here: the row's die reads the in-lair line. Null is as the map says.
+    lair: new BooleanField({ required: false, nullable: true, initial: null }),
     // Display gating only, never a security boundary — the same ruling storage
     // makes about attribution. A row that must genuinely stay secret belongs
     // on a GM-owned document.
@@ -593,7 +593,8 @@ export function effectField() {
     // character's state by the evaluator `lib/typed-modifiers.mjs`
     // `registerGate` holds for `kind` (equipment's `lightlyEquipped`,
     // `activeStyle`, `specializedStyle` and `armourCeiling`, lib's `status`,
-    // `noStatus` and `light`, and the four of `roll-gate-kinds.mjs`). The arguments are read off the
+    // `noStatus` and `light`, and the four of `roll-gate-kinds.mjs`). `leading` has no evaluator: a
+    // leader's command reads it (`henchmen/rules/troop-capability.mjs`). The arguments are read off the
     // ability's own page by the import; one it did not read leaves the gate
     // undecided, and the modifier is listed rather than applied. A `light` gate
     // is read at the roll, from the roller's token (`registerGate`'s `at: "roll"`),

@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * A market's class moved for a time: a row typed on the place's Settings page
+ * A market's class moved for a time: a row typed on the place's Market page
  * moves it and ends by the clock, and a vagary that disrupts trade offers the
  * same on its card. Beside it, the month of an investment, whose form opens
  * filled in from what the dice came to. owner-asked: "Why are there any of
@@ -30,11 +30,12 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
  * @property {(ledger: Ledger, name: string, said?: { gp?: number | null, owners?: Record<string, number> }) => Promise<Person>} person
  * @property {(page: Page, text: string) => Promise<number>} cardsHolding
+ * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  * @property {(why: string) => never} blocked
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, shut, opens, rig, advanceDay, advanceMonths, stored, person, cardsHolding, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, shut, opens, rig, advanceDay, advanceMonths, stored, person, cardsHolding, sidebarTab, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -47,7 +48,7 @@ test("a class shift moves the market while it runs and ends by the clock", NEW, 
   const [CLASS, STEPS, MONTHS] = [3, 1, 1];
   const { uuid } = await ledger.create("Actor", { name: `Reed harbor ${tag}`, type: LOCATION, system: { market: { marketClassOverride: CLASS } } });
   const sheet = await openSheet(judge, uuid);
-  await tab(sheet, "gmSettings");
+  await tab(sheet, "gmMarket");
   /** The hiring page's class, whose tip says when something moves it. */
   const moved = sheet.locator(`[data-tooltip*="${label("ACKS-LOCATION.classShift.moved")}"]`);
   await expect(moved).toHaveCount(0);
@@ -62,10 +63,10 @@ test("a class shift moves the market while it runs and ends by the clock", NEW, 
   await expect(moved, "the place says its class is moved").toHaveCount(1);
   await stored(judge, uuid, "system.market.marketClassOverride").toBe(CLASS);
 
-  // One day short of its month it still runs; the month's end takes the row and says so.
+  // A day in, it still runs. Its month counts from the day it was added, so it ends during the next calendar month: the end takes the row and says so.
   await advanceDay(judge);
   await stored(judge, uuid, `${SHIFTS}.length`).toBe(1);
-  await advanceMonths(judge, MONTHS);
+  await advanceMonths(judge, MONTHS + 1);
   await stored(judge, uuid, `${SHIFTS}.length`).toBe(0);
   await expect(moved).toHaveCount(0);
 
@@ -133,6 +134,7 @@ test("a vagary that disrupts trade offers to move the town's class on its card, 
     await expect.poll(() => cardsHolding(judge, "")).toBeGreaterThan(before);
     if (await button.count()) break;
   }
+  await sidebarTab(judge, "chat");
   await expect(button.last(), "one vagary of the book disrupts trade").toBeVisible();
   const said = Number(await button.last().getAttribute("data-steps"));
   const figures = await opens(button.last(), "right");
@@ -141,4 +143,28 @@ test("a vagary that disrupts trade offers to move the town's class on its card, 
   await figures.locator('[data-action="once"]').click();
   await stored(judge, town.uuid, `${SHIFTS}.length`).toBe(1);
   await stored(judge, town.uuid, `${SHIFTS}.0.steps`).toBe(-2);
+});
+
+test("a market given another class rolls its hirelings and its magic items again @corpus", { annotation: { type: "replaces", description: "hirelings and magic items of a market's new class, their checks by hand" } }, async ({ judge, ledger }) => {
+  test.slow();
+  const [ROLLS, STOCK] = ["system.market.marketRolls", "system.market.goods.magicStock"];
+  const { uuid } = await ledger.create("Actor", { name: `Reed harbor ${tagOf()}`, type: LOCATION, system: { market: { marketClassOverride: 3 } } });
+  const sheet = await openSheet(judge, uuid);
+  await tab(sheet, "recruitment");
+  await sheet.getByRole("button", { name: label("ACKS-LOCATION.place.catchUp") }).click();
+  await stored(judge, uuid, `${ROLLS}.0.marketClass`).toBe(3);
+
+  await tab(sheet, "gmSettings");
+  const mode = sheet.getByLabel(label("ACKS-MARKETS.magicStock.modeLabel"));
+  if (await mode.count() === 0) blocked("needs import: the magic items a market offers a month");
+  await mode.selectOption("keep");
+  await stored(judge, uuid, `${STOCK}.mode`).toBe("keep");
+  await tab(sheet, "trade");
+  await stored(judge, uuid, `${STOCK}.marketClass`).toBe(3);
+
+  await tab(sheet, "gmMarket");
+  await sheet.locator('select[name="system.market.marketClassOverride"]').selectOption("2");
+  await stored(judge, uuid, `${ROLLS}.0.marketClass`).toBe(2);
+  await tab(sheet, "trade");
+  await stored(judge, uuid, `${STOCK}.marketClass`).toBe(2);
 });

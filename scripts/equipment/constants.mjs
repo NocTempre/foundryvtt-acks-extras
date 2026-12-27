@@ -39,6 +39,9 @@ export const EFFECT_DOMAINS = Object.freeze({
   DAMAGE_NATURAL: "damageNatural",
   ATTACK_THROWN: "attackThrown",
   DAMAGE_THROWN: "damageThrown",
+  // The same two for the one weapon that holds the effect, and no other the wearer attacks with.
+  ATTACK_WEAPON: "attackWeapon",
+  DAMAGE_WEAPON: "damageWeapon",
   // String / CSV domains.
   WEAPON_FOCUS: "weaponFocus", // CSV of Weapon Focus categories
   // Declared as the seam for a creature-kind-scoped modifier through the

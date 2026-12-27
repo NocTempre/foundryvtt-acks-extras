@@ -1,9 +1,9 @@
 {{!-- The Course page of a voyage: how the vessel goes today, and what the day comes to. --}}
-<section class="tab acks-extras-party-sheet__panel{{#if tabs.course.active}} active{{/if}}" data-group="primary" data-tab="course" data-section="course">
+<section class="tab acks-extras-party-sheet__panel acks-extras-page--columns{{#if tabs.course.active}} active{{/if}}" data-group="primary" data-tab="course" data-section="course">
   {{#if formation}}
   {{#with travel.sea as |sea|}}
     {{#if sea.judge}}
-    <div class="acks-extras-movement-tiles" role="group" aria-label="{{localize 'ACKS-FORMATION.sea.wayGroup'}}">
+    <div class="acks-extras-movement-tiles acks-extras-page__wide" role="group" aria-label="{{localize 'ACKS-FORMATION.sea.wayGroup'}}">
       {{#each sea.ways}}
       <button type="button" class="acks-extras-movement-tile{{#if pressed}} is-on{{/if}}" data-action="seaWay" data-way="{{key}}"
               aria-pressed="{{#if pressed}}true{{else}}false{{/if}}">

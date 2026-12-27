@@ -6,11 +6,12 @@
  * Two lists guard what it answers. `REGION_ENTRIES` names the rows of one
  * region, and `MAP_BOOKS` the books whose every map and zone it serves
  * (`servesMap`); an id on neither gets no answer from `pictureOf`, `figuresOf`
- * or `wallsOf`. A region's listed id is one of four routes (`regionRoute`): the
+ * or `wallsOf`. A region's listed id is one of three routes (`regionRoute`): the
  * region's `output`, the one scene built from its pictures; a `picture` of it,
- * which is no scene of its own; a `zone` laid over it; and a `key`, a hint row
- * whose printed sentence the Judge's copy gives (`keyTextOf`). A map or zone of a
- * `MAP_BOOKS` book has no route: `regionRoute` answers null for it.
+ * which is no scene of its own; and a `zone` laid over it. A map or zone of a
+ * `MAP_BOOKS` book has no route: `regionRoute` answers null for it. A hint row,
+ * whose printed sentence the Judge's copy gives, is on no list: `keyTextOf`
+ * answers for any row the cookbook ships.
  *
  * The output is assembled here from plain rows (`outputFacts`, over
  * `assembleRegion`): which pictures are held, which of them shows, where its
@@ -41,18 +42,7 @@ import { regionSiteClaim } from "../poi-binding.mjs";
 export const REGION_ENTRIES = Object.freeze([
   "ax1.regionMap", "ax3.regionMap", "ax1.zone3", "ax4.zone1", "ax5.zone1", "ax5.zone2", "ax6.zone1",
   "jj.region1Map", "jj.regionMap", "ax6.regionMap", "ax1.p76Map",
-  "jj.terrainKey1", "jj.terrainKey2", "jj.terrainKey3", "jj.terrainKey4", "jj.terrainKey5", "jj.terrainKey6", "jj.terrainKey7", "jj.terrainKey8",
-  "rr.terrainKey1", "rr.terrainKey2", "rr.terrainKey3", "rr.terrainKey4",
-  "ax3.terrainKey1", "ax3.terrainKey2", "ax3.terrainKey3", "ax3.terrainKey4", "ax3.terrainKey5", "ax3.terrainKey6", "ax3.terrainKey7", "ax3.terrainKey8",
-  "ax5.terrainKey1", "ax6.terrainKey1",
-  "jj.routeKey1", "jj.routeKey2", "jj.routeKey3", "jj.routeKey4", "jj.routeKey5",
-  "ax1.routeKey1", "ax1.routeKey2", "ax1.routeKey3", "ax1.routeKey4",
-  "ax3.routeKey1", "ax3.routeKey2", "ax3.routeKey3", "ax3.routeKey4", "ax3.routeKey5",
-  "ax6.routeKey1",
 ]);
-
-/** The hint rows (`kind.terrainKey` and `kind.routeKey`) that say what a recipe's area or a route item is: read from the Judge's copy, never drawn. */
-const KEYS = Object.freeze(REGION_ENTRIES.filter((id) => id.includes(".terrainKey") || id.includes(".routeKey")));
 
 /** The pictures of the region's output: rows that stand in no scene of their own. */
 const PICTURES = Object.freeze(["ax1.regionMap", "ax3.regionMap", "jj.regionMap", "ax6.regionMap", "ax1.p76Map"]);
@@ -91,14 +81,12 @@ const named = (id) => REGION_ENTRIES.includes(id) || servesMap(id);
 /**
  * How a cookbook id is served: `"output"` for the region's one scene,
  * `"picture"` for a row that is only a picture of it, `"zone"` for a zone laid
- * over it, `"key"` for a hint row that says what an area or a route is, null
- * for every other id.
+ * over it, null for every other id.
  * @param {string} id
- * @returns {"output"|"picture"|"zone"|"key"|null}
+ * @returns {"output"|"picture"|"zone"|null}
  */
 export function regionRoute(id) {
   if (!REGION_ENTRIES.includes(id)) return null;
-  if (KEYS.includes(id)) return "key";
   if (ZONES.includes(id)) return "zone";
   return PICTURES.includes(id) ? "picture" : "output";
 }
@@ -156,14 +144,12 @@ export function figuresOf(records, id, row = null) {
 
 /**
  * The printed lines a hint row's box reads in the open book, from the press's
- * records of it, or null where the id is not a key this transform names or the
- * press put no text for it.
+ * records of it, or null where the press put no text for it.
  * @param {object[]} records the press's records
  * @param {string} id the hint row's cookbook id
  * @returns {string|null}
  */
 export function keyTextOf(records, id) {
-  if (regionRoute(id) !== "key") return null;
   const record = ofEntry(records, id).find((r) => r.field === "text");
   return typeof record?.value === "string" && record.value ? record.value : null;
 }

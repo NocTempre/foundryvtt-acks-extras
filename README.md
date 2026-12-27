@@ -374,6 +374,15 @@ modifiers and a configurable race-relations matrix.
 
 Guide: [Influence and reactions](https://noctempre.github.io/foundryvtt-acks-extras/guides/influence/).
 
+### The Judge's screen
+
+The pages of the Judges Screen Inserts across the foot of the Judge's window,
+drawn from your own PDF as tables that throw or open the tool they belong to when
+a line is pressed. While it is up the Judge's throws stay with the Judge, and the
+players see a picture of the Judge's choosing.
+
+Guide: [The Judge's screen](https://noctempre.github.io/foundryvtt-acks-extras/guides/judge-screen/).
+
 ### Places and storage
 
 The **Location** actor: a place where people are hired and goods are kept. One
@@ -387,6 +396,9 @@ of the system's bank column. Imported rules tables are viewed, edited, exported 
 put back to the book's values in **Compendium Packs tab → ACKS Extras — Rules
 Tables**.
 
+A place can also hold games and a **gladiator school**, which trains fighters, hires
+them out and keeps its own ledger.
+
 Guide: [Places and storage](https://noctempre.github.io/foundryvtt-acks-extras/guides/location/).
 
 ### Item markets and ventures
@@ -394,7 +406,8 @@ Guide: [Places and storage](https://noctempre.github.io/foundryvtt-acks-extras/g
 Buy and sell equipment at any settlement with a market, at the availability
 and prices your own books give — with merchant imports, commissions, directed
 searches, the magic-item market, mercantile ventures, market research, and
-the goods and demand a settlement trades in. An action whose table is not
+the goods and demand a settlement trades in. **Trade routes** between markets are
+drawn on the map, draw their demand together, and can be travelled by caravan. An action whose table is not
 imported is refused, with no message.
 
 Guide: [Item markets and ventures](https://noctempre.github.io/foundryvtt-acks-extras/guides/markets/).

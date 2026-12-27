@@ -26,6 +26,7 @@
     {{/if}}{{/if}}
     {{#if page.editing}}<button type="button" class="acks-extras-frame__chip acks-extras-magic__add" data-action="itemCreate" data-type="spell" data-list="{{page.key}}"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-CHARACTER.magic.add"}}</button>{{/if}}
   </div>
+  {{#if page.ceremony}}<div data-mount="ceremony"></div>{{/if}}
   {{#if page.deity.socket}}{{> "modules/acks-extras/templates/lib/bucket.hbs" page.deity.socket}}{{/if}}
   {{#if page.buckets.length}}
   <div class="acks-extras-magic__level">

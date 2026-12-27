@@ -6,7 +6,7 @@
  * With neither, a window draws without one.
  */
 import { BOOK_ART_DOC, texturesUnder, treasureArt } from "./book-art.mjs";
-import { LANG_PREFIX, MINTED_ITEM_IMG, MODULE_ID } from "./constants.mjs";
+import { LANG_PREFIX, MADE_WITH_IMG, MINTED_ITEM_IMG, MODULE_ID } from "./constants.mjs";
 import { ensure } from "./tables.mjs";
 import { askPicture } from "./ask.mjs";
 
@@ -54,7 +54,7 @@ export async function sceneOf(scene) {
   return artOf(`scene-${scene}`);
 }
 
-/** @typedef {{uuid: string, name: string, system: object, update: (changes: object) => Promise<unknown>}} Abstract an actor that stands for no single body: a party, a place, a faction, a domain */
+/** @typedef {{uuid: string, name: string, img?: string | null, system: object, update: (changes: object) => Promise<unknown>}} Abstract an actor that stands for no single body: a party, a place, a faction, a domain */
 
 /**
  * The picture an actor's own `system.banner` names.
@@ -64,11 +64,17 @@ export async function sceneOf(scene) {
 const bannerOf = ({ system }) => ("banner" in system && typeof system.banner === "string" ? system.banner : "");
 
 /**
- * What `window-head.hbs` reads for an abstract actor: the thick bar, and the scene across it.
- * @param {{system: object}} actor
- * @returns {{abstract: true, headScene: string}}
+ * What `window-head.hbs` reads for an abstract actor: the thick bar, the scene across it, and beside
+ * a scene the picture of whoever leads there, where the actor has none of its own. It is read off the
+ * leader as it is drawn, never kept.
+ * @param {{system: object, img?: string | null, type?: string}} actor
+ * @param {{img?: string | null, type?: string} | null} [leader] as this seat may know them
+ * @returns {{abstract: true, headScene: string, headPicture: string}}
  */
-export const abstractHead = (actor) => ({ abstract: true, headScene: bannerOf(actor) });
+export const abstractHead = (actor, leader = null) => {
+  const headScene = bannerOf(actor);
+  return { abstract: true, headScene, headPicture: headScene && leader && !ownPicture(actor) ? ownPicture(leader) : "" };
+};
 
 /** Put the scene of an abstract actor, or of a fight, in its sheet's menu, for a seat that may edit it. Called once, at `init`. */
 export function installHeadScene() {
@@ -86,6 +92,15 @@ export function installHeadScene() {
           const banner = await askPicture({ title: game.i18n.format(`${LANG_PREFIX}.windowHead.sceneTitle`, { name: actor.name }), label: game.i18n.localize(`${LANG_PREFIX}.windowHead.scene`), value: bannerOf(actor), hint: game.i18n.localize(`${LANG_PREFIX}.windowHead.sceneHint`) });
           if (banner !== null) await actor.update({ "system.banner": banner });
         },
+      }, {
+        action: "acksExtrasHeadPicture",
+        icon: "fa-solid fa-image-portrait",
+        label: `${LANG_PREFIX}.windowHead.picture`,
+        onClick: async () => {
+          const label = game.i18n.localize(`${LANG_PREFIX}.windowHead.picture`);
+          const img = await askPicture({ title: game.i18n.format(`${LANG_PREFIX}.windowHead.pictureTitle`, { name: actor.name }), label, value: ownPicture(actor), hint: game.i18n.localize(`${LANG_PREFIX}.windowHead.pictureHint`) });
+          if (img !== null) await actor.update({ img });
+        },
       });
     });
   }
@@ -94,14 +109,14 @@ export function installHeadScene() {
 /** @typedef {{getDefaultArtwork?: (data: {type?: string | undefined}) => {img?: string | null} | null | undefined, DEFAULT_ICON?: string | null}} ArtClass */
 
 /**
- * The pictures that mean "no picture of its own": the one the importer mints gear with, the system's default for the type and Foundry's.
+ * The pictures that mean "no picture of its own": the one the importer mints gear with, the one an abstract actor is made with, the system's default for the type and Foundry's.
  * @param {unknown} documentClass
  * @param {string | undefined} type
  * @returns {string[]}
  */
 export function stockImgsOf(documentClass, type) {
   const klass = /** @type {ArtClass} */ (documentClass);
-  return [MINTED_ITEM_IMG, klass.getDefaultArtwork?.({ type })?.img, klass.DEFAULT_ICON].flatMap((img) => (typeof img === "string" && img !== "" ? [img] : []));
+  return [MINTED_ITEM_IMG, new Map(Object.entries(MADE_WITH_IMG)).get(type ?? ""), klass.getDefaultArtwork?.({ type })?.img, klass.DEFAULT_ICON].flatMap((img) => (typeof img === "string" && img !== "" ? [img] : []));
 }
 
 /**

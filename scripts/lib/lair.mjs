@@ -7,7 +7,7 @@
  * A roll writes one line on the place's roster, marked `lair`; the bodies are made
  * when the Judge puts them on the map (`location/occupants.mjs`).
  */
-import { MODULE_ID, LAIR_LANG_PREFIX } from "./constants.mjs";
+import { FLAG_OCCUPANTS_OF, MODULE_ID, LAIR_LANG_PREFIX } from "./constants.mjs";
 import { byCookbookIdAsync, itemCite } from "./library.mjs";
 import { LAIR_KEY, NOT_IMPORTED, isLairRow, isShelved, lairOf, planLair } from "./lair-logic.mjs";
 import { countCard, countDice, rollCount } from "./occupant-count.mjs";
@@ -43,14 +43,6 @@ const DEFAULT_CONTEXT = "wilderness";
  * @returns {LairPlace}
  */
 const lairPlaceOf = (place) => /** @type {LairPlace} */ (/** @type {unknown} */ (place));
-
-/**
- * What a lair's monster allows on one encounter line (`planLair`), a monster with no type read as typeless.
- * @param {LibraryDoc | VariantCreature | null} monster
- * @param {"dungeon" | "wilderness"} context
- * @returns {ReturnType<typeof planLair>}
- */
-const planFor = (monster, context) => planLair(monster ? { type: monster.type ?? "" } : null, context);
 
 /**
  * The library's own actor of the monster a place is the lair of, or the variant
@@ -117,6 +109,18 @@ async function note(place, lair, refusal) {
 }
 
 /**
+ * One of this module's flags on a document, as text; "" for none.
+ * @param {unknown} doc
+ * @param {string} key
+ * @returns {string}
+ */
+function flagOf(doc, key) {
+  const { flags } = /** @type {{flags?: Record<string, Record<string, unknown> | undefined>} | null} */ (doc) ?? {};
+  const value = flags?.[MODULE_ID]?.[key];
+  return typeof value === "string" ? value : "";
+}
+
+/**
  * A roster row as plain data: the row's own `toObject` where it has one.
  * @param {unknown} row
  * @returns {Record<string, unknown>}
@@ -151,12 +155,32 @@ function rosterOf(place) {
  */
 const isGone = (row) => row["kind"] === OCCUPANT_KIND.GROUP && !docOf(String(row["uuid"]));
 
+/** The flag beside the lair's own that names whom its roll listed. */
+const ROLLED_KEY = "lairRolled";
+
 /**
- * Does the roster already hold this lair's residents?
+ * Is this row what the lair's roll put here: the creature it listed, or the group its bodies became
+ * once placed? A place rolled before the roll was noted answers by its marked, counted line.
+ * @param {Actor.Stored} place
+ * @param {Record<string, unknown>} row
+ * @returns {boolean}
+ */
+function isResident(place, row) {
+  const uuid = String(row["uuid"]);
+  const rolled = flagOf(place, ROLLED_KEY);
+  if (uuid === rolled || uuid === lairOf(lairPlaceOf(place))?.group) return true;
+  const placed = row["kind"] === OCCUPANT_KIND.GROUP;
+  if (placed && flagOf(docOf(uuid), FLAG_OCCUPANTS_OF) !== place.uuid) return false;
+  if (rolled) return placed;
+  return (placed || Boolean(row["formula"])) && Boolean(row["lair"]);
+}
+
+/**
+ * Does the roster already hold this lair's residents? Who is marked as at home does not say: a boss is marked by hand.
  * @param {Actor.Stored} place
  * @returns {boolean}
  */
-const isRolled = (place) => rosterOf(place).some((row) => isLairRow(lairPlaceOf(place), row) && !isGone(row));
+const isRolled = (place) => rosterOf(place).some((row) => isResident(place, row) && !isGone(row));
 
 /**
  * One roll of one lair; `rollLair` queues these per place.
@@ -171,7 +195,7 @@ async function rollOnce(place, { context }) {
   if (isRolled(place)) return { ok: false, reason: "rolled", text: lairWhy("rolled") };
 
   const monster = await lairMonster(lairPlaceOf(place));
-  const plan = planFor(monster, context);
+  const plan = planLair(monster, context);
   if (!plan.ok) {
     await note(place, lair, plan);
     return { ok: false, reason: plan.reason, text: lairWhy(plan.reason, plan) };
@@ -191,6 +215,7 @@ async function rollOnce(place, { context }) {
   const changes = {
     "system.roster": [...kept, occupantRow(creature, { quantity: roll.total, formula: plan.formula, hidden: true, lair: true })],
     [`flags.${MODULE_ID}.${LAIR_KEY}.noted`]: "",
+    [`flags.${MODULE_ID}.${ROLLED_KEY}`]: creature.uuid,
   };
   await place.update(changes);
   await postToJudges({
@@ -199,6 +224,19 @@ async function rollOnce(place, { context }) {
     rolls: [roll.die],
   });
   return { ok: true, total: roll.total };
+}
+
+/**
+ * Let the mark on the group an earlier release's roll made be the group's own from here on: the place
+ * stops naming it as the lair's, and keeps that its lair was rolled.
+ * @param {Actor.Stored} place
+ * @param {string} uuid the group a line names
+ */
+export async function releaseLairGroup(place, uuid) {
+  if (lairOf(lairPlaceOf(place))?.group !== uuid) return;
+  /** @type {Record<string, unknown>} */
+  const changes = { [`flags.${MODULE_ID}.${LAIR_KEY}.group`]: "", [`flags.${MODULE_ID}.${ROLLED_KEY}`]: uuid };
+  await place.update(changes);
 }
 
 /** Each place's rolls, which run one at a time. */
@@ -230,7 +268,7 @@ export async function lairPending(place, { context = DEFAULT_CONTEXT } = {}) {
   const lair = lairOf(lairPlaceOf(place));
   if (!lair || isRolled(place)) return null;
   const monster = await lairMonster(lairPlaceOf(place));
-  const plan = planFor(monster, context);
+  const plan = planLair(monster, context);
   const shelved = isShelved(lairPlaceOf(place));
   const refused = plan.ok ? "" : lairWhy(plan.reason, plan);
   return {

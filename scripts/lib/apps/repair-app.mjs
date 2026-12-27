@@ -81,11 +81,11 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
     },
   };
 
-  // The body is its own scroller so a re-render after a scan keeps its place;
+  // The checks are the body's one scroller, so a re-render after a scan keeps its place;
   // the footer is a second part so the fix button never scrolls away.
   /** @override */
   static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/lib/repair.hbs`, scrollable: [""] },
+    body: { template: `modules/${MODULE_ID}/templates/lib/repair.hbs`, scrollable: [".acks-extras-repair-list"] },
     footer: { template: `modules/${MODULE_ID}/templates/lib/repair-footer.hbs` },
   };
 

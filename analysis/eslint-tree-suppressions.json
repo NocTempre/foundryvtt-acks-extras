@@ -988,11 +988,6 @@
       "count": 1
     }
   },
-  "scripts/importer/scene-binding.mjs": {
-    "regexp/no-super-linear-backtracking": {
-      "count": 2
-    }
-  },
   "scripts/importer/searching-binding.mjs": {
     "regexp/no-super-linear-backtracking": {
       "count": 1
@@ -1535,11 +1530,6 @@
       "count": 1
     }
   },
-  "scripts/markets/engine/class-shifts.mjs": {
-    "own/automations": {
-      "count": 1
-    }
-  },
   "scripts/markets/engine/gate.mjs": {
     "import-x/no-cycle": {
       "count": 1
@@ -1734,9 +1724,6 @@
       "count": 2
     },
     "regexp/no-super-linear-backtracking": {
-      "count": 10
-    },
-    "regexp/no-unused-capturing-group": {
       "count": 10
     },
     "regexp/use-ignore-case": {

@@ -486,9 +486,9 @@ export function makeGnosisProcedure(deps) {
     buckets: (/** @type {CastCtx} */ ctx, /** @type {TrinketAnswer} */ answer) => {
       const tables = deps.readTables(GNOSIS_KIND) ?? null;
       const cite = tables?.grid?.byHand ? "" : (tables?.grid?.cite ?? "");
-      // A talisman that aids the invocation stands in for the implements (BTA p. 126).
+      // A talisman that aids the invocation stands in for the implements (BTA p. 126), so no set is asked for.
       const free = (deps.abilityParts?.(ctx) ?? []).some((p) => p.applies && p.gear);
-      return [implementsBucket(ctx, { cite, free, ...(deps.bucketLoc ? { loc: deps.bucketLoc } : {}) }), ...trinketBuckets({ ctx, answer, costs: tables?.trinkets ?? null, loc: deps.loc })];
+      return [...(free ? [] : [implementsBucket(ctx, { cite, ...(deps.bucketLoc ? { loc: deps.bucketLoc } : {}) })]), ...trinketBuckets({ ctx, answer, costs: tables?.trinkets ?? null, loc: deps.loc })];
     },
 
     band: (/** @type {CastCtx} */ ctx, /** @type {import("./gnosis-parts.mjs").Answer & {situational?: unknown} & TrinketAnswer | undefined} */ answer) => {

@@ -131,7 +131,7 @@ export function altarsContext(place, unrest, picks) {
       one, pool, all: unrest.altars, img: unrest.pictures.altars, cite: unrest.cites[pool ? "pools" : "altars"],
       stand: altarsIn(list).length ? { big: loc("standBig", { n: standing(list), all: altarsIn(list).length }), small: loc("standSmall") } : null,
       rows: list.toSorted((a, b) => Number(b.pool) - Number(a.pool)).map((row) => ({ ...row, on: row.id === one?.id, stand: stateOf(row) })),
-      add: socketView({ key: "altar", legend: loc("addLairHead"), icon: "fa-dungeon", hint: loc("dropRoom"), listed: true }),
+      add: socketView({ key: "altar", legend: loc("addLairHead"), icon: "fa-mound acks-extras-gi--cave-entrance", hint: loc("dropRoom"), listed: true }),
       ...viewOf(place, unrest, one, picks),
     },
   };

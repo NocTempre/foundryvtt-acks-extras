@@ -10,17 +10,15 @@
  */
 import assert from "node:assert/strict";
 import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
-import { castDeps, sevens } from "./foundry-mock.mjs";
+import { castDeps, sevens, stage } from "./foundry-mock.mjs";
 
-globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
-globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key } };
+stage({ game: { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key) } } });
 globalThis.Roll = sevens();
-globalThis.Hooks = { once() {}, on() {}, callAll() {} };
-globalThis.ui = { notifications: { warn() {}, info() {} } };
 const docs = {};
 globalThis.fromUuidSync = (uuid) => docs[uuid] ?? null;
 globalThis.fromUuid = async (uuid) => docs[uuid] ?? null;
 
+const { describeSpellEffect } = await import("../scripts/magic/describe.mjs");
 const { rowsOfMode, rowsForMode, pickGroups, castAt, flattenAt, readsInvocation, keyedRows } = await import("../scripts/magic/cast-rows.mjs");
 const { invocationLevel, invocationOffered, invocationFindings, invocationFigure, levelNeeded } = await import("../scripts/magic/cast-level.mjs");
 const { castVerdicts, blocked } = await import("../scripts/magic/cast-plan.mjs");
@@ -104,6 +102,14 @@ t("a conditional on the invocation scale is flattened at the level: its rung, nu
   assert.equal(value(1), null, "below the first rung");
   assert.equal(value(null), null, "no level set");
   assert.equal(rowsForMode(rows, "normal")[0].row.value, null, "and with no `at`");
+});
+
+t("a card's line states the figure a row has at the level cast", () => {
+  const rows = [{ key: "made", type: "createObject", appliesTo: "target", lasts: "duration", note: "gp", value: rungs([1, 7], [3, 9]) }];
+  const said = (level) => describeSpellEffect(rowsForMode(rows, "normal", {}, { invocationLevel: level })[0].row).text;
+  assert.equal(said(1).split(": ").at(-1), "7 (gp)");
+  assert.equal(said(3).split(": ").at(-1), "9 (gp)");
+  assert.equal(said(null).split(": ").at(-1), "(gp)", "no level set states none");
 });
 
 t("only the invocation scale flattens: every other figure comes back as it was, and a row with none is the very object", () => {

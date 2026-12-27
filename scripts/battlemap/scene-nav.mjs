@@ -20,6 +20,7 @@
 import { LANG_PREFIX, MODULE_ID, FLAG_BATTLEMAP, TRAVEL_MODES, HEX_TYPES } from "./constants.mjs";
 import { familyOfScene, sceneSetup, writeSceneSystem } from "./scene-setup.mjs";
 import { unitKey } from "../lib/distance-units.mjs";
+import { SETTING_LOOKS } from "../lib/looks.mjs";
 import { elementOf } from "../lib/util.mjs";
 
 /** The icon's class: the picker's selector, the stylesheet's hook, and what a walk finds it by. */
@@ -30,9 +31,9 @@ export const SCENE_SYSTEM_ACTION = "acksExtrasSceneSystem";
 
 /** Glyph per declared system, and the face of a map that declares none. */
 export const SYSTEM_GLYPHS = Object.freeze({
-  delve: "fa-dungeon",
-  journey: "fa-mountain-sun",
-  settlement: "fa-city",
+  delve: SETTING_LOOKS.delve.icon,
+  journey: SETTING_LOOKS.journey.icon,
+  settlement: SETTING_LOOKS.settlement.icon,
   none: "fa-circle-question",
 });
 
@@ -119,6 +120,7 @@ export function decorateSceneNavigation(root) {
     control.dataset.tooltip = face.tooltip;
     control.setAttribute("aria-label", face.label);
     control.setAttribute("aria-haspopup", "menu");
+    if (face.system) control.dataset.setting = face.system;
     const glyph = document.createElement("i");
     glyph.className = `fa-solid ${face.glyph}`;
     glyph.setAttribute("inert", "");

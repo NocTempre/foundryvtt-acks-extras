@@ -9,6 +9,7 @@ import {
   LOOSE_STORE, containerStoreKey, placeStoreKey, readStoreKey, coinOrderOf,
 } from "../scripts/lib/money-logic.mjs";
 import { gpText } from "../scripts/lib/figure-text.mjs";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 const coin = (id, name, cv, qty, bank = 0) => ({
   _id: id, type: "money", name,
@@ -140,4 +141,22 @@ assert.equal(gpText(1200), "1200", "a whole sum shows no fraction and no groupin
 assert.equal(gpText(0.07 + 0.01), "0.08", "float drift is held to the copper");
 assert.equal(gpText("x"), "0", "an unreadable sum reads nothing");
 
-console.log("test-money: OK (kind identity, one count per row, ranked smallest-first planner, exact pay, store keys, change, terms, gold figure)");
+/* --- nobody there: refused and said, whichever way coin or goods go --------- */
+/** @type {string[]} */
+const said = [];
+/** @type {(key: string) => string} */
+const same = (key) => key;
+Object.assign(globalThis, { Hooks: { on: () => 0, once: () => 0 }, foundry: { utils: { Semaphore } }, game: { i18n: { localize: same, format: same } }, ui: { notifications: { warn: (/** @type {string} */ text) => said.push(text) } } });
+const { creditCoin, giveCoin, mintCoin, transferCoin } = await import("../scripts/lib/money.mjs");
+const { handOver, landGoods, retrieve } = await import("../scripts/lib/storage.mjs");
+const here = /** @type {never} */ ({ uuid: "Actor.here", isOwner: true, items: [] });
+const lands = { mintCoin: () => mintCoin(null, 1), creditCoin: () => creditCoin(null, [{ cv: 100, count: 1 }]), landGoods: () => landGoods(null, [{ name: "Rope" }]) };
+const moves = { transferCoin: () => transferCoin({ from: here, to: null, gp: 1 }), giveCoin: () => giveCoin({ from: here, to: null, coins: [] }), handOver: () => handOver(here, null, ["r"]), retrieve: () => retrieve(null, here, ["r"]) };
+for (const [name, run] of Object.entries({ ...lands, ...moves })) {
+  said.length = 0;
+  if (name in lands) await assert.rejects(run, /nothing was written/u, `${name} stops`);
+  else assert.deepEqual(await run(), { ok: false, reason: "missing" }, `${name} refuses`);
+  assert.deepEqual(said, ["ACKS-LIB.storage.missing"], `${name} says so, once`);
+}
+
+console.log("test-money: OK (kind identity, one count per row, ranked smallest-first planner, exact pay, store keys, change, terms, gold figure, nobody there)");

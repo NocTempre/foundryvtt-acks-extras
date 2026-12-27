@@ -1,0 +1,18 @@
+{
+  "_id": "acksOpenMissing0",
+  "_key": "!macros!acksOpenMissing0",
+  "name": "Missing Rules Tables (GM)",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/hazard.svg",
+  "command": "// List the rules tables this world does not hold yet.\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | only the Judge opens this window.\", { console: false });\nconst menu = game.settings.menus.get(\"acks-extras.missingTables\");\nif (!menu) return ui.notifications.warn(\"ACKS Extras | Missing Rules Tables needs a newer build of this module.\", { console: false });\nawait new menu.type().render(true);",
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  },
+  "folder": "acksFldScreen000"
+}

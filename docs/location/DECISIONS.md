@@ -806,3 +806,49 @@ The owner, asked whether to build both: "Follow RAW options".
 **The session's choices.** Fighters and staff stay the school's own rows, never copied into the members. A wounded fighter may still be rented, one ordered to bed waits until a Judge says otherwise. Whoever runs the school sees who is wounded, though they may not open that sheet. The keeper's player is made an observer of the faction.
 
 **Rejected.** Keeping both homes and reading either: two lists that drift apart.
+
+## 2026-12-25 — A place can burn, and what hangs on it follows
+
+The owner, of the tool that keeps an organisation's hidden standing: it "also probably needs to hold the status of the SO, whether it is burned down or not", "and other unique to that module rules".
+
+**Built.** `system.fire` on any place: standing, burning or being rebuilt, the throw on a party's return, its tables of cause and blame, and the two encounter tables of its town. The town's own link is never rewritten; the reader swaps the pair (`encounterTableDue`), so both tables stay where a Judge put them.
+
+**The session's reading, not the owner's words.** The state is the place's, not the organisation's: two parties find the same ruin, while the hidden standing is each party's own. A return is asked about by a card with the throw on it, never thrown unasked, because the module cannot tell a return from the wilds from a short walk below the town. The true cause goes to the Judges alone.
+
+**Open to players.** The owner: "The who is blamed and the carousing should be player visible". What a blame table hides from players stays with the Judges. And: "ON FIRE is not a secret, it's a secret that it will switch to that state when they go to visit", so a throw that burns the place is kept (`due`) until a Judge says the party goes there; a carousing result burns it at once, since they are there.
+
+**Rejected.** Swapping the table on the district: a hand that changed it meanwhile would be overwritten.
+
+## 2026-12-25 — A place has two menus, and a stay is kept in the character's journal
+
+The owner, of the lodging menu: "showing the head shot in the lodging and unlocking the full portrait in the player journal with the when and the result after the roll (but not the formula to protect the TOM) should cover the spicy plus game effect balance". And of the pick: "Make it a select one option then instead of the select more than one."
+
+**Built.** One field shape used twice, `system.carousing` and `system.lodging`, and one engine that is told which. The head shot is the person's token picture; where that is the full portrait, an outline stands in.
+
+**The session's reading, not the owner's words.** The journal is kept for both menus. A menu with no outcome table only takes the money and banks no reserve XP, because RR 311 counts only money that buys no other benefit. A night with neither a person nor a result leaves no page.
+
+## 2026-12-26 — A fire goes through three pages, and gold speeds the rebuilding
+
+The owner, of the pages: "When fire is active it is unhidden and the first two hide. Then it moves to blame and rebuilding as the two tabs available. Then the cycle repeats." Of the cause: "cause is gm secret level". Of the day it opens: "Is this public knowledge? Aren't there PC actions to adjust this", and "Use ACKS building construction rules for gold to speed it up." Of the title bar: "The portrait should be the leader (the madame in this case) if the location is shown in the art".
+
+**Built.** The pages stand on the place and on the window of a faction seated there. The rebuilding is a work of `system.works` like any other (RR 174-175); the day it opens is worked out from it and never stored. The house's own people are a crew row that builds the cost in the weeks given, so the printed length holds until somebody pays. Blame is thrown when the fire is out.
+
+**The session's reading, not the owner's words.** Hired workers are paid ahead for their days, so no wage falls due later; a Judge is told when they are paid past the opening. The house's own people need no supervisor (RR 174). A player's purse is looked at before the limit on materials, whose refusal hints at the cost. A choice is made once by each party, or by a character who marches in none, and everybody reads it; what it is worth moves the hidden standing, which players never hear of. A deed is tied to the choice and to the row of the blame table met, because to stand up for one is worth the opposite of standing up for another.
+
+**The leader's picture** is read when the window is drawn and never written; a picture set by hand wins.
+
+**Rejected.** A second counter of days beside the work: the two would drift apart.
+
+## 2026-12-26 — A place's secrets have pages of their own, and who returns wakes at dawn
+
+The owner, of the fire: "cause is gm secret level". Of the curse: "Probably need a tracker for who revives here due to the curse, gm secret again". Of the building: "And later, this is also a dungeon entrance iirc". Of the encounter tables: "These don't belong here, they belong in dealings". Of the hidden standing: "The TOM is a reusable secret status tracker".
+
+**Built.** `system.returns` and `system.ways` on any place, and a tracker on any faction that reads the standing ledger's hidden rows. A player's seat gets none of the tabs. It gets one page, the ways one of its sides has found, and only once there is one.
+
+**The session's reading, not the owner's words.** The list writes a death down from the mark of death itself, whoever put it on, and the next dawn takes the mark off and gives full hit points; moving the body is the Judge's. Somebody won over still wakes. Once the curse is broken no death is written down, and whoever was dead by then wakes one last time. A way is found by a side, a party or a character who marches in none, as a choice in a fire is made. A deed says when it is offered, and one that does not is offered by the choice it is tied to. Of several factions seated at one place, its pages stand on the one its menus name.
+
+**The limit.** A page is kept from players, not the data under it: Foundry sends an actor's whole system data to every seat that may see the actor.
+
+## 2026-12-26 — A night of carousing turns the deeds over once
+
+**The session's reading of the book (OYS 25), not the owner's words.** The deeds turn over once the outcomes of a night are known, so everybody of the night rolls on one total. The first roll writes the turning row, and the rolls after it take the night's moves back out (`factions/night-logic.mjs`), so nobody has to say when a night is over. A dawn ends a night, and so does somebody rolling a second time. **Rejected:** turning over at dawn, which never comes in a world whose clock nobody moves.

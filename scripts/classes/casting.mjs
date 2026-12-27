@@ -10,7 +10,7 @@ import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { classForActor, classForActorAsync } from "./registry.mjs";
 import { elementOf, ownsSheet, unset } from "../lib/util.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
-import { dayOfWorldTime } from "../lib/world-time.mjs";
+import { dayOfWorldTime, secondsPerDay } from "../lib/world-time.mjs";
 import { foldName } from "../lib/name-match.mjs";
 import { sourcePageOf } from "../lib/source-stamp.mjs";
 import { forgetPowerSwitch, powerSectionHtml, powerSwitchOf, wirePowerChip } from "./power-chip.mjs";
@@ -94,16 +94,16 @@ export function traditionCapLadder(classItem, tradition) {
 const spentFor = (actor) => actor.getFlag(MODULE_ID, FLAG_CLASSES)?.pools ?? {};
 
 /**
- * The live pool state a sheet renders: per tradition, per spell level, max
+ * The live pool state a sheet renders, at the actor's class level or at `atLevel`: per tradition, per spell level, max
  * from the class document and used from the actor. Empty when the actor has
  * no bound class or the class has no casting. A list that spends no slots still
  * gives its slot rows as `grid`, which its repertoire is counted by, and a points
  * pool the `costs` its class states for each spell level.
  */
-export function poolState(actor) {
+export function poolState(actor, atLevel = actor.system?.details?.level) {
   const classItem = classForActor(actor);
   if (!classItem) return [];
-  const level = Math.max(1, Number(actor.system?.details?.level) || 1);
+  const level = Math.max(1, Number(atLevel) || 1);
   const spent = spentFor(actor);
   const out = [];
   for (const t of classItem.system.casting ?? []) {
@@ -192,7 +192,7 @@ export async function adjustPool(actor, traditionKey, slotKey, delta) {
 /** The spell items an actor holds. */
 const spellsOf = (actor) => (actor.items ?? []).filter((i) => i.type === ITEM_TYPE.spell);
 
-/** When an actor's castings last returned: `{day, by}` (`by` is `night` or `bed`), or null. */
+/** When an actor's castings last returned: `{day, by, time}` (`by` is `night` or `bed`), or null. */
 const restedOf = (actor) => actor.getFlag?.(MODULE_ID, FLAG_CLASSES)?.rested ?? null;
 
 /**
@@ -208,8 +208,9 @@ export async function holdsCastings(actor) {
 /**
  * The one place castings return (RR ch. 5): every tradition's spent count and
  * the system's per-spell counts (`system.cast`, `system.memorized`) go to zero,
- * and the day is stamped on the actor. A day's castings return once; a second
- * return the same world-clock day is refused (`already`), except that a Judge's
+ * and the moment is stamped on the actor. A day's castings return once: a second
+ * return the same world-clock day, or from the bed within a day's length of the last
+ * (RR p. 179), is refused (`already`), except that a Judge's
  * press of the bed goes through (`again`) and the caller says so. A body with
  * nothing to restore is left alone (`none`).
  *
@@ -219,15 +220,18 @@ export async function holdsCastings(actor) {
  */
 export async function restCastings(actor, { by = "bed" } = {}) {
   if (!(await holdsCastings(actor))) return { status: "none" };
-  const day = dayOfWorldTime(game.time?.worldTime);
+  const time = game.time?.worldTime;
+  const day = dayOfWorldTime(time);
   const last = restedOf(actor);
-  const again = day != null && last?.day === day;
+  // A night is stamped as its day is closed, at no fixed hour, so only the bed is held to the hour.
+  const since = by === "bed" && Number.isFinite(last?.time) ? time - last.time : NaN;
+  const again = day != null && (last?.day === day || (since >= 0 && since < secondsPerDay()));
   if (again && !(by === "bed" && game.user?.isGM === true)) return { status: "already", last };
   // `update` MERGES objects — an empty object merged into pools changes
   // nothing, so the key must be deleted for the spend to reset.
   await actor.update({
     [`flags.${MODULE_ID}.${FLAG_CLASSES}.pools`]: unset(),
-    [`flags.${MODULE_ID}.${FLAG_CLASSES}.rested`]: { day, by },
+    [`flags.${MODULE_ID}.${FLAG_CLASSES}.rested`]: { day, by, time },
   });
   const counts = spellsOf(actor)
     .filter((i) => Number(i.system?.cast) || Number(i.system?.memorized))
@@ -259,10 +263,10 @@ function restTipOf(actor) {
 }
 
 /** Render the strip markup for one actor (empty string when nothing casts and no power is held). */
-export function stripHtml(actor, switches, { traditions = true } = {}) {
+export function stripHtml(actor, switches, { traditions = true, ceremonies = true } = {}) {
   const state = poolState(actor);
   const power = powerSectionHtml(actor, state.length > 0, switches);
-  const ceremony = ceremonySectionHtml(actor, { classItem: classForActor(actor), capAt: traditionCapAt });
+  const ceremony = ceremonies ? ceremonySectionHtml(actor, { classItem: classForActor(actor), capAt: traditionCapAt }) : "";
   if (!state.length && !power && !ceremony) return "";
   const parts = (traditions ? state : []).map((t) => {
     if (t.slots) {
@@ -307,11 +311,11 @@ export function stripHtml(actor, switches, { traditions = true } = {}) {
  * back (`power-chip.mjs`). With `traditions: false` the strip draws no
  * per-tradition pips or points pair, which a host that groups spells under
  * each tradition's heading draws there instead, with a rest control of its own;
- * the power section stays.
+ * the power section stays. With `ceremonies: false` it leaves the ceremony section to the list's own page (`ceremonyElement`).
  */
-export function castingStripElement(actor, app, { traditions = true } = {}) {
+export function castingStripElement(actor, app, { traditions = true, ceremonies = true } = {}) {
   const switches = powerSwitchOf(app);
-  const html = stripHtml(actor, switches, { traditions });
+  const html = stripHtml(actor, switches, { traditions, ceremonies });
   if (!html) return null;
   const holder = document.createElement("div");
   holder.innerHTML = html;
@@ -340,6 +344,18 @@ export function castingStripElement(actor, app, { traditions = true } = {}) {
   });
   wireRegain(strip, actor, { poolsOf: poolState, adjust: adjustPool });
   return strip;
+}
+
+/**
+ * The ceremony section alone, its controls wired, for a host that draws it on the ceremonial list's own page; null where it is not shown.
+ * @param {Actor} actor
+ * @returns {Element | null}
+ */
+export function ceremonyElement(actor) {
+  const html = ceremonySectionHtml(actor, { classItem: classForActor(actor), capAt: traditionCapAt });
+  const section = html ? foundry.utils.parseHTML(html) : null;
+  if (section) wireCeremonyChip(section, actor, { classFor: classForActor, capAt: traditionCapAt });
+  return section;
 }
 
 /** The portrait frame of each character sheet this module hosts the strip on: the module's own sheet's art frame, core's portrait. */

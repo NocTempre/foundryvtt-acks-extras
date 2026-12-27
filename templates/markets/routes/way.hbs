@@ -1,0 +1,31 @@
+{{!-- What one route crosses, by road or by water, what passes there, and what the Judge may set about it (`apps/way-page.mjs`). --}}
+<section class="tab acks-extras-routes__page{{#if tab.active}} active{{/if}}" data-group="primary" data-tab="way">
+  {{#if open}}
+  {{#if map}}{{> "modules/acks-extras/templates/markets/routes/map.hbs" map}}{{/if}}
+  <div class="acks-extras-routes__side">
+    {{> "modules/acks-extras/templates/markets/routes/head.hbs" head}}
+    {{#if measured}}
+    <div class="acks-extras-routes__list acks-extras-routes__crossed"><table class="acks-table acks-table--compact acks-extras-routes__grounds">
+      <thead><tr><th scope="col">{{localize (ifThen water "ACKS-MARKETS.way.water" "ACKS-MARKETS.trip.ground")}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.trip.milesHead"}}</th>{{#if water}}<th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.way.depth"}}</th><th scope="col">{{localize "ACKS-MARKETS.way.current"}}</th>{{/if}}</tr></thead>
+      <tbody>{{#each rows}}<tr>{{#if ../water}}<th scope="row">{{name}}</th>{{else}}<td><span class="acks-extras-routes__ground"><span>{{> "modules/acks-extras/templates/markets/routes/pick.hbs" byHand=byGround name="wayGround" key=key judge=../judge options=grounds label=(localize "ACKS-MARKETS.trip.ground")}}</span><span>{{> "modules/acks-extras/templates/markets/routes/pick.hbs" byHand=byRoad name="wayRoad" key=key judge=../judge options=roads label=(localize "ACKS-MARKETS.trip.road")}}</span></span></td>{{/if}}<td class="acks-nums">{{> "modules/acks-extras/templates/markets/routes/trip-figure.hbs" figure=miles name="wayMiles" key=key judge=../judge label=(localize "ACKS-MARKETS.trip.milesHead")}}</td>{{#if ../water}}<td class="acks-nums">{{> "modules/acks-extras/templates/markets/routes/trip-figure.hbs" figure=depth name="wayDepth" key=key judge=../judge label=(localize "ACKS-MARKETS.way.depth")}}</td><td><span class="acks-extras-routes__ground"><span>{{> "modules/acks-extras/templates/markets/routes/pick.hbs" byHand=byCurrent name="wayCurrent" key=key judge=../judge options=currents label=(localize "ACKS-MARKETS.way.current")}}</span><span>{{> "modules/acks-extras/templates/markets/routes/pick.hbs" byHand=byFlow name="wayFlow" key=key judge=../judge shut=noFlow options=flows label=(localize "ACKS-MARKETS.way.flow")}}</span></span></td>{{/if}}</tr>{{/each}}</tbody>
+    </table></div>
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize (ifThen water "ACKS-MARKETS.way.ships" "ACKS-MARKETS.way.vehicles")}}</h3><span class="acks-extras-pages" data-cited="{{cites.pass}}">{{cites.pass}}</span></div>
+    {{#if ships}}<table class="acks-table acks-table--compact acks-extras-routes__passes"><tbody>{{#each ships}}<tr><th scope="row"><span class="acks-extras-frame__chip{{#if (eq key "shoals")}} is-warn{{/if}}{{#if (eq key "blocked")}} is-neg{{/if}}">{{label}}</span></th><td>{{names}}</td></tr>{{/each}}</tbody></table>{{/if}}
+    {{#if noDepth}}<p class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.way.noDepth"}}</p>{{/if}}
+    {{#if passes}}<table class="acks-table acks-table--compact acks-extras-routes__passes"><tbody>{{#each passes}}<tr><th scope="row">{{label}}</th><td>{{#if (eq key "blocked")}}<span class="acks-extras-frame__chip is-neg">{{text}}</span>{{else}}{{text}}{{/if}}</td></tr>{{/each}}</tbody></table>{{/if}}
+    <div class="acks-extras-routes__sockets">{{> "modules/acks-extras/templates/lib/bucket.hbs" tried}}</div>
+    {{#if draft}}<div class="acks-extras-routes__line"><label>{{localize "ACKS-MARKETS.way.draft"}} <input type="number" min="0" step="any" value="{{draft.value}}" data-figure="draft" data-key="{{draft.uuid}}"{{#unless draft.may}} disabled{{/unless}}></label></div>{{/if}}
+    {{else}}<p class="acks-extras-routes__unmeasured">{{localize "ACKS-MARKETS.way.noMiles"}}</p>{{/if}}
+  </div>
+  {{#if ranges}}
+  <div class="acks-extras-routes__side acks-extras-routes__under">
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{rangeLabel}}</h3>{{#if cites.range}}<span class="acks-extras-pages" data-cited="{{cites.range}}">{{cites.range}}</span>{{/if}}</div>
+    <div class="acks-extras-routes__line">{{#each ranges}}<span>{{name}} <span>{{> "modules/acks-extras/templates/markets/routes/trip-figure.hbs" figure=range name="reach" key=uuid judge=../judge label=name}}</span></span>{{/each}}</div>
+    {{#if (and road measured)}}
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.way.newRoad"}}</h3><span class="acks-extras-pages" data-cited="{{cites.road}}">{{cites.road}}</span></div>
+    <div class="acks-extras-routes__line is-road">{{#if road.kinds}}<select data-figure="roadKind" aria-label="{{localize 'ACKS-MARKETS.way.roadKind'}}">{{#each road.kinds}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}</select>{{/if}}<span>{{localize "ACKS-MARKETS.way.price"}} <span>{{> "modules/acks-extras/templates/markets/routes/trip-figure.hbs" figure=road.price name="roadPrice" key="" judge=judge label=(localize "ACKS-MARKETS.way.price")}}</span></span></div>
+    {{/if}}
+  </div>
+  {{/if}}
+  {{/if}}
+</section>

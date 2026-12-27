@@ -22,7 +22,7 @@ import { gpText } from "../../lib/figure-text.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { inTurn } from "../../lib/record-delete.mjs";
 import { askBoard, askThrows, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
-import { docOf, escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
+import { escape as esc, makeLoc, numOrNull, wholeDoc } from "../../lib/util.mjs";
 import { secondsPerDay } from "../../lib/world-time.mjs";
 
 /** @typedef {import("../senate.mjs").Senate} Senate */
@@ -235,7 +235,7 @@ function keepField(senate, input) {
 
 /** What a person brings to their seat: who they are and the level they vote with. */
 const seatOf = (/** @type {string} */ uuid) => {
-  const actor = /** @type {Actor.Stored | null} */ (docOf(uuid));
+  const actor = /** @type {Actor.Stored | null} */ (wholeDoc(uuid));
   return { uuid, name: actor?.name ?? "", level: Math.floor(hitDiceOrLevel(actor) || 0) };
 };
 
@@ -325,7 +325,7 @@ const pressFound = senateSet.command(runFound);
  */
 function vassalRulersOf(realm) {
   if (!realm) return [];
-  const rulers = /** @type {DomainLike[]} */ (vassalsOf(realm)).map((vassal) => /** @type {Actor.Stored | null} */ (docOf(vassal.system.rulerUuid)));
+  const rulers = /** @type {DomainLike[]} */ (vassalsOf(realm)).map((vassal) => /** @type {Actor.Stored | null} */ (wholeDoc(vassal.system.rulerUuid)));
   return [...new Set(rulers.filter((ruler) => ruler !== null))];
 }
 

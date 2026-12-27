@@ -92,6 +92,7 @@ export default defineConfig({
             { label: "Magic items", slug: "guides/magic-items" },
             { label: "Proficiencies & class powers", slug: "guides/abilities" },
             { label: "Equipment & fighting styles", slug: "guides/equipment" },
+            { label: "The Judge's screen", slug: "guides/judge-screen" },
             { label: "Exploration formations", slug: "guides/formation" },
             { label: "Searching a scene", slug: "guides/scene-search" },
             { label: "Map setup & token scale", slug: "guides/battlemap" },

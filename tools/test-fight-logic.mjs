@@ -28,7 +28,7 @@ const ALL = { rear: true, several: true, situation: true, split: true, parts: tr
 const NONE = { rear: false, several: false, situation: false, split: false, parts: false };
 /** @typedef {Record<string, unknown>} Over */
 const heroes = (/** @type {(number | Over)[]} */ ...said) => /** @type {never} */ (said.map((one, i) => ({ uuid: `h${i}`, name: `h${i}`, rear: false, employer: null, ...(typeof one === "number" ? { level: one } : one) })));
-const met = (/** @type {number} */ count, /** @type {number | null} */ xp) => ({ id: `${count}`, uuid: "", name: "Newt", count, xp, shown: false });
+const met = (/** @type {number} */ count, /** @type {number | null} */ xp) => ({ id: `${count}`, uuid: "", name: "Newt", count, xp, stackKey: "", shown: false });
 const platoon = (/** @type {Over} */ over = {}) => ({ id: "u", name: "Reeds", br: 2, level: 1, men: 20, whole: 20, save: null, ...over });
 const work = (/** @type {Over} */ over, /** @type {never} */ going, { earlier = 0, options = ALL } = {}) => workFight(TABLES, /** @type {never} */ ({ foes: [met(4, 10)], units: [], lair: false, weary: 0, parts: 1, missing: null, prepared: "", reasonSteps: 0, reasonAdd: 0, ...over, hand: { ...HAND, .../** @type {object | undefined} */ (over["hand"]) } }), { heroes: going, earlier, options });
 const steps = (/** @type {{moved: {key: string, value: number}[]}} */ { moved }) => /** @type {Record<string, number>} */ (Object.fromEntries(moved.filter(({ value }) => value !== 0).map(({ key, value }) => [key, value])));

@@ -14,7 +14,7 @@ import { uniform } from "../lib/dice-random.mjs";
 import { isPrimaryGM, unset } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { columnSpacingKnown } from "./column.mjs";
-import { isSceneLeaving, isTokenLeaving } from "./scene-leaving.mjs";
+import { isSceneLeaving, isTokenLeaving } from "../lib/leaving.mjs";
 import { storedPosition } from "../lib/token-centre.mjs";
 
 /**

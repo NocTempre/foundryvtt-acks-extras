@@ -34,6 +34,8 @@
  * typed into a sheet is written as typed, outside any turn. Module-internal:
  * not on the lib api.
  */
+import { LANG_PREFIX } from "./constants.mjs";
+import { notifyGuidance } from "./notify.mjs";
 import { planStackMerge } from "./storage-logic.mjs";
 import { serialLane } from "./lanes.mjs";
 import { automationSettled, isLeadClient } from "./automation-client.mjs";
@@ -201,6 +203,26 @@ export function joinGoodsTurns({ channel }) {
 }
 
 /**
+ * Say that one end of a move or a payment is not in this window, and answer its refusal.
+ * @returns {{ok: false, reason: "missing"}}
+ */
+export function refuseMissing() {
+  notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.storage.missing`));
+  return { ok: false, reason: "missing" };
+}
+
+/**
+ * Stop, and say so, where nobody is there to land coin or goods on. It throws, so no caller goes on to report them landed.
+ * @param {unknown} holder
+ * @throws {Error} when there is no holder
+ */
+export function needHolder(holder) {
+  if (holder) return;
+  refuseMissing();
+  throw new Error("nobody is there to receive the coin or goods; nothing was written");
+}
+
+/**
  * Land goods on an actor from inside a turn: each stackable folds into the
  * identical stack already there and the rest are created (`planStackMerge`).
  * Creates go before updates; either order lands the same rows. Only a caller
@@ -216,6 +238,7 @@ export function joinGoodsTurns({ channel }) {
  * @returns {Promise<{created: Item[], updated: Item[]}>}
  */
 export async function landInTurn(actor, arrivals, { byOwner = false, coinInto = null, keepId = false } = {}) {
+  needHolder(actor);
   const plan = planStackMerge(arrivals, actor.items.map((i) => i.toObject()), { byOwner, coinInto });
   const created = plan.creates.length ? ((await actor.createEmbeddedDocuments("Item", plan.creates, keepId ? { keepId: true } : {})) ?? []) : [];
   const updated = plan.targetUpdates.length ? ((await actor.updateEmbeddedDocuments("Item", plan.targetUpdates)) ?? []) : [];

@@ -43,6 +43,7 @@ const EMPHASIS = /** @type {Readonly<Record<string, string | undefined>>} */ (
  * @property {string} [tooltip]
  * @property {string} [ariaLabel] The button's accessible name where its face does not name it in full.
  * @property {boolean} [disabled]
+ * @property {boolean} [locked]  drawn greyed and still heard, for a press a Judge's right click overrides
  */
 
 /**
@@ -72,6 +73,7 @@ const EMPHASIS = /** @type {Readonly<Record<string, string | undefined>>} */ (
  * @property {string} [changed]    The line saying which figures a hand changed before the
  *                                 roll (`editedThrow`), printed small under the name last.
  *                                 Escaped here.
+ * @property {string} [given]      What a hand gave the row, in the gold chip under the name. Escaped here.
  * @property {import("./errata.mjs").Erratum} [errata] The erratum that gave the total: its mark
  *                                 beside the name, and what the written rule gives small under it.
  * @property {string} [note]       A long line about the row, printed under it across
@@ -135,15 +137,16 @@ const dataName = (key) => `data-${key.replaceAll(/[A-Z]/gu, (c) => `-${c.toLower
  * @param {RollCardAction} button
  * @returns {string}
  */
-function buttonHtml({ action, label, icon, rolls, data, tooltip, ariaLabel, disabled }) {
+function buttonHtml({ action, label, icon, rolls, data, tooltip, ariaLabel, disabled, locked }) {
   let attrs = ` data-action="${esc(action)}"`;
   if (ariaLabel) attrs += ` aria-label="${esc(ariaLabel)}"`;
   for (const [key, value] of Object.entries(data ?? {})) attrs += ` ${esc(dataName(key))}="${esc(value)}"`;
   if (tooltip) attrs += ` data-tooltip-text="${esc(tooltip)}"`;
   if (disabled) attrs += " disabled";
+  if (locked) attrs += ' aria-disabled="true"';
   const glyph = icon ? `<i class="${esc(icon)}" inert></i>` : "";
   const face = rolls || /\bfa-dice/u.test(icon ?? "") ? " acks-btn--roll" : "";
-  return `<button type="button" class="acks-extras-roll-action${face}"${attrs}>${glyph}<span>${esc(label)}</span></button>`;
+  return `<button type="button" class="acks-extras-roll-action${face}${locked ? " is-locked" : ""}"${attrs}>${glyph}<span>${esc(label)}</span></button>`;
 }
 
 /**
@@ -216,6 +219,7 @@ function nameCell(row) {
   if (row.trace) html += `<span class="acks-extras-roll-detail">${esc(row.trace)}</span>`;
   if (row.decided) html += `<span class="acks-extras-roll-detail">${esc(row.decided)}</span>`;
   if (row.changed) html += `<span class="acks-extras-roll-detail">${esc(row.changed)}</span>`;
+  if (row.given) html += `<div class="acks-extras-roll-presses"><span class="acks-extras-frame__chip is-gold">${esc(row.given)}</span></div>`;
   if (row.errata) html += `<span class="acks-extras-roll-detail">${esc(row.errata.says)}</span>`;
   return `${html}</td>`;
 }

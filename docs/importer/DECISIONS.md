@@ -204,7 +204,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-24 — [A plan is the place it draws, and its rooms stand on it as pins](DECISIONS-through-v11.14.5.md#2026-10-24--a-plan-is-the-place-it-draws-and-its-rooms-stand-on-it-as-pins) — superseded in part by "2026-10-28 — A walled map is indoors, and the fort's maps are a city"
 - 2026-10-24 — [A dungeon level is one zone over its plan, its figures read off the page](DECISIONS-through-v11.14.5.md#2026-10-24--a-dungeon-level-is-one-zone-over-its-plan-its-figures-read-off-the-page) — superseded in part by "2026-11-30 — A delve's zones are all drawn on the Regions layer alone, and AX2's plate carries ten rings"
 - 2026-10-24 — [A window is a wall that sight passes](DECISIONS-through-v11.14.5.md#2026-10-24--a-window-is-a-wall-that-sight-passes) — superseded in part by "2026-10-24 — A window is the throat of a splayed gap, read by the tracer"
-- 2026-10-24 — [A place two books print is joined by the row that arrives second](DECISIONS-through-v11.14.5.md#2026-10-24--a-place-two-books-print-is-joined-by-the-row-that-arrives-second)
+- 2026-10-24 — [A place two books print is joined by the row that arrives second](DECISIONS-through-v11.14.5.md#2026-10-24--a-place-two-books-print-is-joined-by-the-row-that-arrives-second) — superseded in part by "2026-12-26 — AX1's fort and AX3's site 28 are one place"
 - 2026-10-24 — [The cap is a ceiling at 10%, and 5% is a budget that warns](DECISIONS-through-v11.14.5.md#2026-10-24--the-cap-is-a-ceiling-at-10-and-5-is-a-budget-that-warns) — superseded in part by "2026-12-01 — A wall recipe is held to a soft 10% of the area and of the perimeter, and a point weighs nothing"
 - 2026-10-24 — [A raised structure off the lattice is a rect](DECISIONS-through-v11.14.5.md#2026-10-24--a-raised-structure-off-the-lattice-is-a-rect)
 - 2026-10-24 — [An item two books print is the later printing's](DECISIONS-through-v11.14.5.md#2026-10-24--an-item-two-books-print-is-the-later-printings) — superseded in part by "2026-11-13 — Same-year adventures are ordered by their place in the series (K9)"
@@ -226,14 +226,14 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-28 — [An adventure book is a reimport unit](DECISIONS-through-v11.14.5.md#2026-10-28--an-adventure-book-is-a-reimport-unit) — superseded in part by "2026-11-11 — One repair, in place, and the Judge chooses what it writes over"; "2026-11-11 — The manager draws only the one repair, and Repair everything replaces the Mode select"; "2026-11-13 — Book repair reaches a book's own rows and vehicles (T-0458)"
 - 2026-10-28 — [Every rebuilt document keeps its id](DECISIONS-through-v11.14.5.md#2026-10-28--every-rebuilt-document-keeps-its-id) — superseded in part by "2026-11-28 — A map comes into the world on a press, and an import makes none"
 - 2026-10-28 — [ERRATA.md is a repo document, not shipped](DECISIONS-through-v11.14.5.md#2026-10-28--erratamd-is-a-repo-document-not-shipped)
-- 2026-10-28 — [A walled map is indoors, and the fort's maps are a city](DECISIONS-through-v11.14.5.md#2026-10-28--a-walled-map-is-indoors-and-the-forts-maps-are-a-city)
-- 2026-10-29 — [A held map's travel system is a link when the importer minted it](DECISIONS-through-v11.14.5.md#2026-10-29--a-held-maps-travel-system-is-a-link-when-the-importer-minted-it)
+- 2026-10-28 — [A walled map is indoors, and the fort's maps are a city](DECISIONS-through-v11.14.5.md#2026-10-28--a-walled-map-is-indoors-and-the-forts-maps-are-a-city) — superseded in part by "2026-12-27 — A fort's buildings are delved, and only its own map is a city"
+- 2026-10-29 — [A held map's travel system is a link when the importer minted it](DECISIONS-through-v11.14.5.md#2026-10-29--a-held-maps-travel-system-is-a-link-when-the-importer-minted-it) — extended by "2026-12-27 — A fort's buildings are delved, and only its own map is a city"
 - 2026-10-28 — [An item a book introduces is worn where its page says](DECISIONS-through-v11.14.5.md#2026-10-28--an-item-a-book-introduces-is-worn-where-its-page-says) — superseded in part by "2026-10-29 — A book's own item is repaired in place"; "2026-11-29 — A book item's grants are read into transferred effects by authored specs" (the rejection of reading the grants into effects)
 - 2026-10-29 — [Nothing is imported without the book](DECISIONS-through-v11.14.5.md#2026-10-29--nothing-is-imported-without-the-book) — superseded in part by "2026-11-13 — Only what the module and the current system write is served"; qualified by "2026-11-29 — A book's text belongs to the world, whichever seat connected it" (the book may be its saved text)
 - 2026-10-29 — [A player character's natural attack is a power's row](DECISIONS-through-v11.14.5.md#2026-10-29--a-player-characters-natural-attack-is-a-powers-row)
 - 2026-10-29 — [A book's own item is repaired in place](DECISIONS-through-v11.14.5.md#2026-10-29--a-books-own-item-is-repaired-in-place) — superseded in part by "2026-11-11 — One repair, in place, and the Judge chooses what it writes over"
 - 2026-10-30 — [A class stated in sentences](DECISIONS-through-v11.14.5.md#2026-10-30--a-class-stated-in-sentences) — superseded in part by "2026-10-30 — A community class's experience is priced from its build" and by "2026-11-30 — The Catgirl classes' picture tables are read cell by cell" (its rows, ladders, cleave and gains)
-- 2026-10-30 — [A community class's experience is priced from its build](DECISIONS-through-v11.14.5.md#2026-10-30--a-community-classs-experience-is-priced-from-its-build)
+- 2026-10-30 — [A community class's experience is priced from its build](DECISIONS-through-v11.14.5.md#2026-10-30--a-community-classs-experience-is-priced-from-its-build) — its `xpBuild` flag and its rejection of the class builder superseded by "2026-12-26 — A stated build fills the class builder, and its race is imported"
 - 2026-11-04 — [The monster attack-throw ladder is imported, and a leader's figures name their parts](DECISIONS-through-v11.14.5.md#2026-11-04--the-monster-attack-throw-ladder-is-imported-and-a-leaders-figures-name-their-parts)
 - 2026-11-04 — [AXIOMS leaders are a second source, chosen per template](DECISIONS-through-v11.14.5.md#2026-11-04--axioms-leaders-are-a-second-source-chosen-per-template) — superseded in part by "2026-11-04 — The leader readings settled, and leaders outside a family"
 - 2026-11-04 — [The leader readings settled, and leaders outside a family](DECISIONS-through-v11.14.5.md#2026-11-04--the-leader-readings-settled-and-leaders-outside-a-family)
@@ -5705,3 +5705,89 @@ the page has both barracks largely deserted by day.
 
 **Chosen in the building, not by the owner.** Where a row is an outer room with the trunks and an inner one with the bunks,
 the inner room draws, since the page has the soldiers asleep there; the trunk's coin stands on the soldier's line.
+
+## 2026-12-25 — Every space of a drawn map holds its light
+
+The owner, on a plan of AX3: "S doors get doors on both sides typically?", "clearly this did not pass the light test?", and
+on how far a map goes: "edge of the map, not edge of the image file". `tools/importer/check-map-walls.mjs` floods every
+space of a traced map with its doors shut. Light may stop at a wall or where the drawing ends, and lights no rock. A secret
+door in a thick wall stands on both of its faces, each side of a room's `outline` that the page draws has a wall, and no
+wall stands where the page draws none.
+
+**Chosen in the building, not by the owner.** A delve has no windows, so a splayed gap in a stroke plan's wall is a slip of
+the pen there and is traced as wall. A map nobody drew outlines for is named, not passed.
+
+## 2026-12-25 — A creature that casts at its Hit Dice is stated by id
+
+What follows is the session's (MM 136).
+**Decided.** `transforms/hit-dice-casters.mjs` states the class by cookbook id and takes the level from the staged Hit Dice; `bindMonster` asks it before the prose reader, whose row (M046) keeps its other creatures.
+**Rejected.** A new word pattern for the sentence, in the prose reader: it widens a read the ratchet is there to end.
+
+## 2026-12-26 — AX1's fort and AX3's site 28 are one place
+
+The session's, not the owner's. Supersedes in part "2026-10-24 — A place two books print is joined by the row that arrives second", its bullet that keeps the two unpaired.
+**New evidence.** That bullet stood on a site that binds onto a market having no place of its own to join. Since "2026-12-03 — JJ's settlements and lairs are places of the region…" a place's group is found by the id its row is claimed under, a market's included. The trade routes AX1 and AX3 print show the harm: one town drew two roads to the same neighbor.
+**Decided.**
+
+- `ax1.fort` names `ax3.mkt20` in `meta.sameAs`, and `meta.unique` lists all of its paragraphs, so both texts stay in either order and with either book alone. The lint accepts a later book's market record as a pair's other side.
+- Two places a library already holds are left alone. The trade route step looks at both, takes the later printing's, and counts a route a Judge laid to either.
+- Each book prints its own record of the town's domain. A settlement counts in one domain, so the domain imported first holds the town, and the other keeps its row with its printed figures and no place.
+
+**Rejected.** The pair on AX1's grid column: a column carries no paragraphs, so AX1's text went. Joining two places that stand: links to one of them would break. One domain made of the two records: a wider rule nobody asked for.
+**Left.** Nothing else is printed by two of AX1 to AX6, the JJ and the Lairs under one name and unpaired, but for the three sites the ROADMAP lists.
+
+## 2026-12-25 — A person with no stat line is a person, and a token wears the head
+
+The owner, on who a place's menu shows: "showing the head shot in the lodging and unlocking the full portrait in the player
+journal". A `portraits` picture may state `head`, a crop of its page: the actor wears the whole picture and its token the head.
+Both fill what is empty, and a picture or a token a Judge set stays.
+
+**Chosen in the building, not by the owner.** A person the book gives no figures is a `kind.npc` row named in `line-figures.mjs`
+(`unlined`), read as a passage and bound as a person of level 0, as someone a room only names is. The passage stays a page of the journal
+beside it, so the two rows open on one line and neither ends the other. A person whose figures stand in an appendix, away
+from the pages about them, names that passage (`about`), and their text closes with it. **Rejected:** turning the passages into people, which
+would take their pages out of the journals of worlds that have them.
+
+## 2026-12-26 — A table's row may stand for a person, or for the table that says who
+
+A register row states `stands` (whom a table's row is about, by its first number) and `acts` (the choice after a fire that
+records a printed deed). The import adds the link beside the row's own words, so the printed line stays; a fire's throw
+follows a row that hands out a table, and players read the person's name in the row's place.
+
+**The session's reading, not the owner's words.** The adventure prints no cost to rebuild. A place's `fire.building` names a
+structure of RR 132 and how many stories the place has to that structure's, and the cost is worked out at import from the Judge's own
+imported row; its floor plan is assumed. Deeds no choice stands for (a costume, a town left to go on, the cause itself)
+stay a Judge's to record.
+
+## 2026-12-26 — An adventure's item is its plain kind with something added
+
+A `kind.adventureItem` row may name the plain weapon or armor it is (`meta.base`), and state its bonus, dice, AC, range and
+charges by position beside its price. The item takes what the page leaves unsaid from the Judge's own imported plain kind,
+once, less what the row says is not alike (`meta.unlike`); from then on those figures are the Judge's. A weapon whose plain
+kind is not imported shows no die, since the system's own first die is no figure of any page. A spell book's row states its
+spells by position, and each is linked to the spell of that name where the world holds one. **Rejected:** shipping the plain
+kind's figures, and an attack roll for a thing whose page gives a saving throw; its charges are counted and the rest stays text.
+
+A place's `secrets` and a faction's `offers` and `tracker` are carried from their rows as stated and fill only what is empty.
+
+## 2026-12-26 — A stated build fills the class builder, and its race is imported
+
+**New evidence.** A class built again by hand was held against the imported one, and `xpBuild` was the one thing no window could
+write; the import already fills the builder for the classes whose build the JJ prints. The register's build now sets
+`system.builder` and the race link, and the race itself is read from its own pages (CAT 4-5) into a race document, a cost to a
+rung. The hit die that stood against this is the page's own rule: its last rung is worth a Hit Dice value beside the class's, so
+a rung may move the die (`hitDieSteps`). The session's choice on a second review. **Rejected:** a note in words on the Source page.
+
+## 2026-12-26 — A book's Adventure opens in core's current importer
+
+`Adventure#_getSheetClass` is wrapped for cookbook Adventures alone, so one opened from its shelf and one the module imports get the
+same window. A sheet picked on the Adventure itself still wins; a world's default for all Adventures does not. The session's choice.
+**Rejected:** a new default for every Adventure, which would change other publishers' too.
+
+## 2026-12-27 — A fort's buildings are delved, and only its own map is a city
+
+**Ruled by the owner:** "Only the actual fort maps should use city mode, everything else with squares is "delve" (which may need a rename to better match the book) or "explore" for the hex maps". AX1's fifteen building maps and CAT's two tavern plans declare `delve`; the fort's overview keeps `settlement`. Supersedes the second half of "2026-10-28 — A walled map is indoors, and the fort's maps are a city".
+
+- A building is delved and still has windows, so its recipe says `windows: true`, and the tracer keeps a splayed gap as one. Only a delve that does not say so is underground.
+- A held plan is brought to its recipe where it still carries what an earlier recipe wrote, which the recipe names (`travelWas`). This extends "2026-10-29 — A held map's travel system is a link when the importer minted it". A Judge who had put a building in the city by hand reads the same as that write, and is moved too.
+- **No rename.** The Revised Rulebook's own headings are dungeon delves and wilderness expeditions, so "Delve" is the book's word already.

@@ -4,6 +4,7 @@
  * the markets this one trades with, and the way into the trade routes window.
  */
 import { MODULE_ID, LANG } from "../constants.mjs";
+import { DASH } from "../../lib/figure-text.mjs";
 import { citeOf } from "../../lib/tables.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { evenDemand, tradeRoutes } from "../engine/trade-routes.mjs";
@@ -27,7 +28,7 @@ export function routesContext(place) {
     rows: tradeRoutes(place).map(({ id, owner, other, miles, water, over, kept, state }) => ({
       id, kept,
       name: (owner.uuid === place.uuid ? other : owner)?.name ?? loc("state.gone"),
-      way: loc(water ? "milesByWater" : "milesByRoad", { miles }),
+      way: loc(water ? "milesByWater" : "milesByRoad", { miles: miles || DASH }),
       state: standing({ kept, over, state }),
     })),
   };

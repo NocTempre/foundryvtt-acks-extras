@@ -46,7 +46,7 @@ const typeOptions = (/** @type {string[]} */ on) => Object.entries(vocabChoices(
 export default class SpellPieceSheet extends SheetBase {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-win--prompt"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-win--prompt", "acks-extras-least--page"],
     position: { height: /** @type {const} */ ("auto") },
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },

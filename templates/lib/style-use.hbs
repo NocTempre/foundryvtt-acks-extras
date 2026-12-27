@@ -1,0 +1,28 @@
+{{!-- The Style window's first page: the style in use in its socket, the others on offer, the name of a GM's own, and a sample of the real parts on both papers. --}}
+<section class="tab{{#if tab.active}} active{{/if}} acks-extras-style__use" data-group="primary" data-tab="use">
+  <div>
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" socket}}
+    {{#unless shipped}}<label class="acks-extras-style__name">{{localize "ACKS-LIB.styleWindow.name"}} <input type="text" data-style-name value="{{name}}" maxlength="60"></label>{{/unless}}
+    {{#if ownLook}}<p role="note">{{localize "ACKS-LIB.styleWindow.ownLook"}}</p>{{/if}}
+  </div>
+  <section class="acks-extras-bucket" aria-label="{{localize "ACKS-LIB.styleWindow.offered"}}">
+    <header class="acks-extras-bucket__head"><h3 class="acks-extras-bucket__legend">{{localize "ACKS-LIB.styleWindow.offered"}}</h3></header>
+    <ul class="acks-extras-bucket__rows">
+      {{#each offered}}{{> "modules/acks-extras/templates/lib/bucket-row.hbs" this}}{{/each}}
+    </ul>
+  </section>
+  {{#each samples as |sample|}}
+  <section class="themed theme-{{sample.paper}} acks-extras-style__sample" aria-label="{{sample.name}}" data-ground="{{sample.ground}}" data-paper="{{sample.paper}}" inert>
+    <h3>{{sample.name}}</h3>
+    <div>{{#each sample.buttons as |one|}}<button type="button" class="acks-btn acks-btn--sm {{one.look}}"{{#if one.off}} disabled{{/if}}{{#if one.on}} aria-pressed="true"{{/if}}>{{one.name}}</button>{{/each}}</div>
+    <div>{{#each sample.tags as |one|}}<span class="{{one.look}}"><i class="fa-solid {{one.icon}}"></i> {{one.name}}</span>{{/each}}</div>
+    <table class="acks-table acks-table--compact">
+      <thead><tr><th scope="col">{{localize "ACKS-LIB.styleWindow.meaning"}}</th><th scope="col">{{localize "ACKS-LIB.styleWindow.value"}}</th></tr></thead>
+      <tbody>
+        <tr><td>{{localize "ACKS-LIB.styleWindow.row.blood"}}</td><td><i class="fa-solid fa-heart acks-extras-blood"></i> 12</td></tr>
+        <tr><td>{{localize "ACKS-LIB.styleWindow.row.link"}}</td><td><a class="acks-extras-importer-cite-link">12</a></td></tr>
+      </tbody>
+    </table>
+  </section>
+  {{/each}}
+</section>

@@ -14,27 +14,11 @@
  * The roll itself, and what a seat sees, are the live walk's.
  */
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import { passed, testAsync as ok } from "./suite.mjs";
+import { fileWords } from "./lang-mock.mjs";
 import { throwWorld } from "./foundry-mock.mjs";
 
-/* --- the real strings, so a key that does not exist fails here ------------- */
-const flatten = (node, prefix = "", out = {}) => {
-  for (const [key, value] of Object.entries(node)) {
-    const path = prefix ? `${prefix}.${key}` : key;
-    if (value && typeof value === "object") flatten(value, path, out);
-    else out[path] = value;
-  }
-  return out;
-};
-const LANG = flatten(JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8")));
-const format = (key, data = {}) => {
-  const text = LANG[key];
-  assert.equal(typeof text, "string", `lang key ${key} exists`);
-  return text.replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
-};
-
-throwWorld({ localize: (k) => LANG[k] ?? k, format, has: (k) => k in LANG });
+throwWorld(fileWords);
 
 const { adventuringThrow, adventuringSkillThrow, ADVENTURING_SKILLS } = await import("../scripts/abilities/adventuring-throw.mjs");
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
@@ -302,16 +286,16 @@ await ok("Dungeonbashing takes the thrower's Strength at the imported factor, as
   // No factor imported: no figure, the key that is missing, and a blank row carrying its page alone.
   const blank = adventuringThrow(strong, "dungeonbashing");
   assert.deepEqual([blank.target, blank.missing], [null, ["bashStrengthFactor"]]);
-  assert.deepEqual([bashRow().value, bashRow().tip], ["—", LANG["ACKS-FORMATION.doors.page.bash"]]);
+  assert.deepEqual([bashRow().value, bashRow().tip], ["—", fileWords.localize("ACKS-FORMATION.doors.page.bash")]);
   registerTable({ id: FORMATION_DOC, source: "invented", tables: { bashStrengthFactor: 3 } }, { priority: PRIORITY.WORLD, source: "test" });
   try {
     const found = adventuringThrow(strong, "dungeonbashing");
     assert.equal(found.target, 17 - 2 * 3, "the stored figure lowered by the modifier times the factor");
-    assert.deepEqual(found.parts.map((p) => [p.kind, p.label, p.value, p.cite]), [["strength", LANG["ACKS-FORMATION.doors.mod.str"], 6, LANG["ACKS-FORMATION.doors.page.bash"]]]);
+    assert.deepEqual(found.parts.map((p) => [p.kind, p.label, p.value, p.cite]), [["strength", fileWords.localize("ACKS-FORMATION.doors.mod.str"), 6, fileWords.localize("ACKS-FORMATION.doors.page.bash")]]);
     assert.equal(adventuringThrow(strong, "dungeonbashing", { strength: false }).target, 17, "a caller that itemizes Strength reads the bare figure");
     assert.equal(adventuringThrow(strong, "climb").target, 7, "no other Adventuring throw takes it");
     assert.equal(bashRow().value, "11+", "the Rolls tab shows the figure with Strength in it");
-    assert.match(bashRow().tip, new RegExp(`${LANG["ACKS-FORMATION.doors.mod.str"]} \\+6 \\(RR p\\.267\\)`), "its tooltip names the part and its page");
+    assert.match(bashRow().tip, new RegExp(`${fileWords.localize("ACKS-FORMATION.doors.mod.str")} \\+6 \\(RR p\\.267\\)`), "its tooltip names the part and its page");
   } finally {
     unregisterTable(FORMATION_DOC, "test");
   }

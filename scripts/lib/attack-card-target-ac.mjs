@@ -65,11 +65,10 @@ const text = makeLoc(TARGET_AC_PREFIX);
  * The condition effects inside a target's Armor Class, as `[{name, value}]`:
  * each step the system's condition effects make to `system.ac.mod` that
  * Foundry applied (`conditionSteps`), by the effect's name and the step as it
- * stands in the effect (a bonus positive). A step the Armor Class waiver
- * spares is listed too on a character: its waiver is not applied, because the
- * system folded the step into the Armor Class shown. Any target whose
- * prepared Armor Class holds its steps (`acStepsCounted`) is read as a
- * character is.
+ * stands in the effect (a bonus positive). On a character a step the Armor
+ * Class waiver spares is told as waived: the equipment loadout gives it back
+ * (`buildLoadoutParts`). Another type whose prepared Armor Class holds its
+ * steps (`acStepsCounted`) has nothing given back, so all of its steps count.
  *
  * A monster's steps are terms on the throw, so a monster target has rows only
  * where its waiver spares a step the throw therefore does not count: those
@@ -83,13 +82,13 @@ const text = makeLoc(TARGET_AC_PREFIX);
  */
 export function targetAcRows(actor) {
   if (!actor) return [];
-  if (acStepsCounted(actor)) {
+  if (actor.type !== ACTOR_TYPE.character && acStepsCounted(actor)) {
     const read = conditionSteps(actor, CONDITION_STEP_KEYS.ac);
     return [...read.steps, ...read.waived].map((step) => ({ name: stepLabel(step.effect, step.condition, step.type), value: step.value }));
   }
-  if (actor.type !== ACTOR_TYPE.monster) return [];
+  if (actor.type !== ACTOR_TYPE.monster && actor.type !== ACTOR_TYPE.character) return [];
   const read = conditionSteps(actor, CONDITION_STEP_KEYS.ac);
-  if (!read.waived.length) return [];
+  if (actor.type === ACTOR_TYPE.monster && !read.waived.length) return [];
   const sources = acWaiverSources(actor);
   /** @param {{condition: string, effect?: {statuses?: Iterable<string> | null} | null}} step */
   const byOf = (step) => {

@@ -19,8 +19,7 @@
  * See docs/battlemap/DECISIONS.md, "The map shows one mode at a time".
  */
 import { actOn, drawPainted, isPainted, panelOf } from "./painted-mode.mjs";
-import { MODULE_ID, LANG_PREFIX, MAP_MODES_ID, PALETTE_ID } from "./constants.mjs";
-import { openBeside } from "../lib/open-window.mjs";
+import { MODULE_ID, LANG_PREFIX, MAP_MODES_ID } from "./constants.mjs";
 import {
   PAINT_LAYERS, PAINT_LAYER_CHANGED_HOOK, climateLabelFor, derivedHexes, hexKeyOf, isHexScene, layerCellsOf, layerColorFor,
   layerLabelFor, paintableValues, terrainPaint,
@@ -320,7 +319,7 @@ function drawMapView() {
   container.removeChildren().forEach((c) => c.destroy({ children: true }));
   const scene = board.scene;
   const view = mapView();
-  drawPainted(/** @type {import("./painted-mode.mjs").Board} */ (board), view);
+  drawPainted(/** @type {import("./painted-mode.mjs").Board} */ (board), view, refreshMapView);
   const mode = modes.get(view.mode);
   if (!game.user?.isGM || !mode || view.handout || !isHexScene(scene)) return;
   container.alpha = view.opacity;
@@ -464,6 +463,8 @@ export class MapModesApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: MAP_MODES_ID,
     classes: ["acks-ui", "acks-extras", "acks-extras-map-modes", "acks-extras-scroll", "acks-extras-win--slim"],
+    // As far right as the screen lets it: the map between it and the brush's palette stays free.
+    position: { left: Number.MAX_SAFE_INTEGER, top: 70 },
     window: { title: `${LANG_PREFIX}.mapMode.title`, icon: "fa-solid fa-layer-group" },
     tag: "form",
     form: { handler: MapModesApp.#onForm, submitOnChange: true, closeOnSubmit: false },
@@ -529,6 +530,6 @@ export class MapModesApp extends HandlebarsApplicationMixin(ApplicationV2) {
 /** Open (or front) the Map modes window, clear of the brush's palette. */
 export function openMapModes() {
   legendWindow ??= new MapModesApp();
-  void openBeside(/** @type {foundry.applications.api.ApplicationV2.Any} */ (/** @type {unknown} */ (legendWindow)), PALETTE_ID);
+  void /** @type {foundry.applications.api.ApplicationV2.Any} */ (/** @type {unknown} */ (legendWindow)).render({ force: true });
   return legendWindow;
 }

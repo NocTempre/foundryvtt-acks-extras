@@ -14,7 +14,7 @@
  * (T-1039); no offline suite can see two clients.
  */
 import {
-  test as base, expect, live, openSheet, tab, shut,
+  test as base, expect, label, live, openSheet, tab, shut,
   Crew, LOAD_MS, N, OWNER, secondWindow, leave, rejoin, look, held, cp, units, fire, race, refused, allWent, playerIds, person, tagOf,
 } from "../fixtures.mjs";
 
@@ -134,6 +134,16 @@ test("two Judges' mints count on an unlinked token's own actor", replaces, async
   await expect.poll(() => cp(judge2, token.uuid), { timeout: 20_000 }).toBe(500 + N * 2 * 100);
 });
 
+test("coin and goods sent to a token that is not there are refused, said on screen, and stay with the giver", replaces, async ({ judge, ledger }) => {
+  const giver = await person(ledger, `Coin turn giver ${tagOf()}`, { gp: 5 });
+  const nowhere = "Scene.aaaaaaaaaaaaaaaa.Token.aaaaaaaaaaaaaaaa";
+  for (const [call, args] of /** @type {[string, Record<string, string>][]} */ ([["mint", { holder: nowhere }], ["credit", { holder: nowhere }], ["transfer", { from: giver.uuid, to: nowhere }], ["hand", { from: giver.uuid, to: nowhere, row: giver.row.id }]])) {
+    expect(refused(await fire(judge, 0, call, args, 1)), `${call} is refused`).toHaveLength(1);
+    await expect(judge.locator("#notifications li").filter({ hasText: label("ACKS-LIB.storage.missing") }).first()).toBeVisible();
+  }
+  expect(await cp(judge, giver.uuid)).toBe(500);
+});
+
 test("an Assistant's transfer and a player's pay-in count both at a place", replaces, async ({ judge, judge2, player, ledger }) => {
   const tag = tagOf();
   const ids = await playerIds(judge);
@@ -227,7 +237,8 @@ test("a stack's Split beside a hand-over of the same stack keeps every unit, and
   await expect.poll(() => units(judge, to.uuid, name), { timeout: 20_000 }).toBe(10);
 
   // The scissors, pressed in two seats' sheets at once.
-  const sheets = [await openSheet(player, from.uuid), await openSheet(trusted, from.uuid)];
+  const giver = String(from.uuid);
+  const sheets = [await openSheet(player, giver), await openSheet(trusted, giver)];
   for (const sheet of sheets) await tab(sheet, "equipment");
   const scissors = sheets.map((sheet) => sheet.locator(`[data-item-id="${stack.id}"] [data-action="splitStack"]`));
   const before = await look(judge, "count", [from.uuid, stack.id]);

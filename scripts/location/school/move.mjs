@@ -1,5 +1,5 @@
 // @ts-check
-/* global game, console, CONST, Hooks, Actor */
+/* global game, console, CONST, Hooks, Actor, foundry */
 /**
  * Moves a school a place holds of its own into a faction seated there. The
  * faction is written and read back before the place's field is emptied, and it
@@ -7,7 +7,7 @@
  * makes a second school. Nothing else writes a school onto a place.
  */
 import { blankSchool } from "./fields.mjs";
-import { schoolPatch, storedSchool, unbooked } from "./store.mjs";
+import { allSchools, schoolPatch, storedSchool, unbooked } from "./store.mjs";
 import { LANG_PREFIX, LOCATION_TYPE, MODULE_ID } from "../constants.mjs";
 import { fighterAt } from "../games/record.mjs";
 import { FACTION_TYPE } from "../../factions/constants.mjs";
@@ -31,8 +31,8 @@ const ORIGIN = "schoolOf";
 /** The kind of ledger a place's school kept. */
 const OLD_LEDGER = "school";
 
-/** @type {(a: unknown, b: unknown) => boolean} */
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** @type {(a: unknown, b: unknown) => boolean} Whether two stored values are alike, whatever order their fields were written in. */
+const same = (a, b) => foundry.utils.equals(a, b);
 
 /**
  * The school a place still holds of its own, a copy, or null where the field is blank.
@@ -215,7 +215,15 @@ async function moveAll(places) {
 /** Move every school of the world still held by a place. For the one window that runs the world's upkeep. */
 export const moveSchools = () => moveAll(/** @type {Actor.Stored[]} */ (/** @type {unknown} */ (game.actors.filter((actor) => heldSchool(actor) !== null))));
 
-/** Watch for a place brought in with a school of its own, for a school's new keeper, and for a copy, whose fighters are booked nowhere. */
+/**
+ * Draw again the open windows of every school with a fighter sent to a place, whose bill says whether that fighter is away.
+ * @param {string} at the place's uuid
+ */
+function redrawSenders(at) {
+  for (const house of allSchools()) if (house.system.school.fighters.some(({ booked }) => booked.place === at)) house.render(false);
+}
+
+/** Watch for a place brought in with a school of its own, a school's new keeper, a place's bill, and a copy, whose fighters are booked nowhere. */
 export function installSchools() {
   Hooks.on("preCreateActor", unswitched((actor) => {
     if (String(actor.type) !== FACTION_TYPE || !actor._stats.duplicateSource) return;
@@ -227,7 +235,8 @@ export function installSchools() {
   }));
   Hooks.on("updateActor", (actor, changes) => {
     const house = /** @type {SchoolHouse} */ (/** @type {unknown} */ (actor));
-    const told = /** @type {{leaderUuid?: string, kind?: string}} */ (changes.system ?? {});
+    const told = /** @type {{leaderUuid?: string, kind?: string, games?: {card?: unknown}}} */ (changes.system ?? {});
+    if (told.games?.card && actor.uuid) redrawSenders(actor.uuid);
     if (!(told.leaderUuid || told.kind) || String(actor.type) !== FACTION_TYPE || house.system.kind !== "school") return;
     if (!actor.pack && automationOn("automateSchool") && isPrimaryGM()) openToKeeper(house).catch(console.error);
   });

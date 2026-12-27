@@ -2,7 +2,8 @@
 /**
  * Stage 2 transform: what a keyed place holds, as its row's `things` state it by `[from, to)` spans over the place's
  * executed text. Each thing names its `kind`, the span of its `name`, `hidden` where a search must find it, `copies` (a
- * span over a count), `trap` (`save` a save's key, `half` where a save halves the harm, `underfoot` where a step springs it, the rest spans), `use` the span of what
+ * span over a count), `trap` (`save` a save's key, `half` where a save halves the harm, `underfoot` where a step springs it, `like` the trap of
+ * another entry, `of` its id and `thing` the place in that list, whose harm this one's page points at; the rest spans), `use` the span of what
  * working a fixture does, `lock` a container that stands locked (`key` the cookbook id of the item that opens it), and what it
  * `holds`: a coin and the span `at` its count (`unit` the span of the coin's words where the page spells it out), or a good with its count, price (`{gp|sp: span}`) and weight (`per` the
  * count it is stated for), `lot` where those are the whole count's (or the one of them it names, `cost` or `weight`),
@@ -18,11 +19,11 @@ import { WEIGHT_UNITS, amountOf, byPrintKey, diceExpression, unitAmount } from "
 
 /** @typedef {[number, number]} Span */
 /** @typedef {{coin?: string, at?: Span, unit?: Span, good?: Span, cost?: Record<string, Span>, weight?: {at: Span, unit: Span, per?: Span}, lot?: boolean|"cost"|"weight", item?: string, gear?: boolean, magic?: boolean, layer?: string}} HoldRow */
-/** @typedef {{text: Span, save?: string, damage?: Span, rider?: Span, trigger?: Span, half?: boolean, underfoot?: boolean, next?: Span}} TrapRow `next` is the next round's harm, of a trap that holds whom it catches */
+/** @typedef {{text: Span, save?: string, damage?: Span, rider?: Span, trigger?: Span, half?: boolean, underfoot?: boolean, next?: Span, like?: {of: string, thing: number}}} TrapRow `next` is the next round's harm, of a trap that holds whom it catches */
 /** @typedef {{kind: string, name?: Span, hidden?: boolean, copies?: Span, trap?: TrapRow, use?: Span, lock?: {key?: string}, holds?: HoldRow[]}} ThingRow */
 /** @typedef {{name: string, cost: number, weight6: number, item: string|null, gear: boolean, magic: boolean}} Good */
 /** @typedef {{layer: string, count: number, coin: string|null, good: Good|null}} HoldRead */
-/** @typedef {{text: string, save: string, damage: string, rider: string, trigger: string, half: boolean, underfoot: boolean, holds: boolean, growth: string}} TrapRead */
+/** @typedef {{text: string, save: string, damage: string, rider: string, trigger: string, half: boolean, underfoot: boolean, holds: boolean, growth: string, like: {of: string, thing: number}|null}} TrapRead */
 /** @typedef {{kind: string, name: string, hidden: boolean, trap: TrapRead|null, use: string, lock: {key?: string}|null, holds: HoldRead[]}} ThingRead  One thing of a place, ready to write. */
 
 /** The coins a row may name, and the copper each is worth where a price is stated in it. */
@@ -174,8 +175,16 @@ function trapAt(row, text) {
   const trigger = row.trigger === undefined ? "" : wordsAt(text, row.trigger);
   const growth = damage === null || next === null ? null : growthOf(damage, next);
   if (damage === null || growth === null || rider === null || trigger === null) return "damage, rider or trigger does not hold";
-  return { text: printed, save: row.save ?? "", damage, rider, trigger, half: row.half === true, underfoot: row.underfoot === true, holds: Boolean(next), growth };
+  return { text: printed, save: row.save ?? "", damage, rider, trigger, half: row.half === true, underfoot: row.underfoot === true, holds: Boolean(next), growth, like: row.like ?? null };
 }
+
+/**
+ * A trap whose page says it works as another entry's does, with that one's harm: its own words, and what springs it where it says.
+ * @param {TrapRead} own
+ * @param {TrapRead|null|undefined} other
+ * @returns {TrapRead}
+ */
+export const trapLike = (own, other) => (other ? { ...other, text: own.text, trigger: own.trigger || other.trigger, underfoot: own.underfoot, like: null } : own);
 
 /**
  * One row read over the text: the things it stands for (none where the thing itself does not prove) and what does not prove.

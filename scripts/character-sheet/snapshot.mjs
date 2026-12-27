@@ -33,6 +33,7 @@ import { isLanguageSlots, freeSlots } from "../classes/languages.mjs";
 import { BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { listNames } from "../magic/held-lists.mjs";
+import { listsWaiting } from "../magic/lists-waiting.mjs";
 import { isSummonSpell } from "../magic/summon-spell.mjs";
 import { spellEffectOf } from "../magic/spell-effect.mjs";
 import { GNOSIS_KIND } from "../magic/cast-gnosis.mjs";
@@ -347,6 +348,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
     party: partyOf(actor),
     caster: Boolean(sys.spells?.enabled) || poolState(actor).length > 0 || castsByGnosis(classItem),
     spellLists: listNames(classItem?.system?.casting),
+    listsWaiting: listsWaiting(actor),
     cast: castOf(actor),
     pending: pendingChoices(actor).length + openLanguageSlots,
     followers: hirelings,

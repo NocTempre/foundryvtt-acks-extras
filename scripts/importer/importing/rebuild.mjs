@@ -9,7 +9,7 @@ import { templatePartOf, partLeavesWithClass } from "../../classes/registry.mjs"
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { LANGUAGES_DOC_ID } from "../language-binding.mjs";
 import { answersFor, placePairs } from "../place-pair.mjs";
-import { repairCounts, mergedTally, countRepair, unrepaired } from "../refresh.mjs";
+import { missingEffects, repairCounts, mergedTally, countRepair, unrepaired } from "../refresh.mjs";
 import { linkForms, otherFormOf } from "../creature-forms.mjs";
 import { playStamp, pregenAnswer } from "../held-edits.mjs";
 import { mergedRepair, mergedStep, secondPass } from "../merged-repair.mjs";
@@ -48,7 +48,7 @@ import {
 } from "./state.mjs";
 import { bookVerified, readableHere, verifiedBook, verifyBooks, verifyClaims } from "../open-books.mjs";
 import {
-  folderCache, packCache, packLabel, withRewrite, decisionOf, forgetImportedIndex, importedDocs, holdingLibrary,
+  folderCache, packCache, packLabel, withRewrite, noteUnwritten, decisionOf, forgetImportedIndex, importedDocs, holdingLibrary,
   deleteImported, importedActor, importedIdsOfType, actorEntriesAcrossBooks, familyMemberIds, ITEM_SHELF, shelfKeyOf, isDeferral,
 } from "./target.mjs";
 import { holdingReads, readForImport } from "./read.mjs";
@@ -300,19 +300,34 @@ export function sidebarCopies() {
 }
 
 /**
+ * Give an item the effects its build carries and it lacks; a refusal is logged and leaves the item as it stands.
+ * @param {foundry.abstract.Document} made
+ * @param {{effects?: object[]}} build
+ */
+async function giveMissingEffects(made, build) {
+  if (made.documentName !== "Item" || !build.effects?.length) return;
+  try {
+    const add = missingEffects(made.toObject(), build);
+    if (add.length) await made.createEmbeddedDocuments("ActiveEffect", add);
+  } catch (error) {
+    console.error(`${MODULE_ID} | repair of ${made.name}: its effects could not be added after the type changed`, error);
+  }
+}
+
+/**
  * Change `doc` to the type of `build`, one of another document type, where
  * it stands (its pack, the sidebar, or the actor that holds it), in one update.
  * Core allows a type change only with the `system` field replaced whole
  * (`ForcedReplacement`), so no field of the old type survives and none of the
- * new type's is merged into. Id, folder, sort, owners and effects are not
- * written; the name, picture and this module's flags are the build's, and the
+ * new type's is merged into. Id, folder, sort, owners and the effects it holds are not
+ * written; an item gains the build's effects it lacks (`missingEffects`); the name, picture and this module's flags are the build's, and the
  * play stamp, which records the old type's data, is dropped. An actor's items
  * are the build's too (`built.items`, none for a shell the importer fills
  * after). A refused update leaves the document as it stood. Counted in
  * `tally.recreated`.
  * @param {object|null} tally
  * @param {foundry.abstract.Document} doc
- * @param {{type: string, name?: string, img?: string, system?: object, flags?: Record<string, Record<string, unknown>>, items?: object[]}} build
+ * @param {{type: string, name?: string, img?: string, system?: object, flags?: Record<string, Record<string, unknown>>, items?: object[], effects?: object[]}} build
  * @returns {Promise<{recreated: foundry.abstract.Document, update: object, keptProse: string[], retract: string[],
  *   replace: object}|{refused: "error"}>} a plan-shaped result `countRepair` reads
  */
@@ -343,6 +358,7 @@ export async function retypeInPlace(tally, doc, build) {
       console.error(`${MODULE_ID} | repair of ${doc.name}: its items could not be replaced after the type changed`, err);
     }
   }
+  await giveMissingEffects(made, build);
   tally.recreated = (tally.recreated ?? 0) + 1;
   return { recreated: made, update: {}, keptProse: [], retract: [], replace: {} };
 }
@@ -672,7 +688,11 @@ async function repairActors({ monsters = [], rewrites = [] }, actors, tally) {
   for (const held of passes) {
     await withRewrite({ held, tally, ...decisionOf(tally) }, async () => {
       for (const id of rewrites.filter((id) => held.has(id))) {
-        await importOne(bookOf(cookbookEntry(id)), id, null).catch((/** @type {unknown} */ err) => isDeferral(err) || console.error(`${MODULE_ID} | repair ${id}`, err));
+        await importOne(bookOf(cookbookEntry(id)), id, null).catch((/** @type {unknown} */ err) => {
+          if (isDeferral(err)) return;
+          noteUnwritten(id, `its build failed: ${String(err)}`);
+          console.error(`${MODULE_ID} | repair ${id}`, err);
+        });
       }
     });
   }
@@ -1244,7 +1264,10 @@ async function adventureBookSteps(bookId, { force = false, tally = null, adventu
   const only = { books: [bookId] };
   await run("stepMonsters", async () => {
     const members = familyMemberIds();
-    const rows = actorEntriesAcrossBooks().rows.filter((r) => r.bookId === bookId && !members.has(r.id));
+    const own = actorEntriesAcrossBooks().rows.filter((r) => r.bookId === bookId);
+    // A family member is not brought by itself; one the library holds (`family-members.mjs`, or by hand) is repaired.
+    const heldIds = tally ? await importedIdsOfType("Actor", game.actors.filter((d) => !playersCharacter(d))) : null;
+    const rows = own.filter((r) => !members.has(r.id) || heldIds?.has(r.id));
     let written = 0;
     const handled = new Set();
     if (tally) {

@@ -226,8 +226,9 @@ test("a table of the Judge's turns one down, keeps one waiting and takes one in,
   const other = await ledger.create("RollTable", { name: `Sedge answers ${tag}`, formula: "1d3", replacement: true, results: rows });
   const guild = await body(ledger, `Reed guild ${tag}`, { fee: null, dice: "1d3", target: null });
   const sheet = await openSheet(judge, guild.uuid);
-  const tables = await sidebarTab(judge, "tables");
   const drop = async (/** @type {Made} */ one) => {
+    // A card is read in the chat, which hides the tables: their tab is opened for each drag.
+    const tables = await sidebarTab(judge, "tables");
     await tables.locator(`[data-entry-id="${one.id}"]`).dragTo(sheet.locator('[data-bucket-drop="outcomes"]'));
     await stored(judge, guild.uuid, "system.joining.tableUuid").toBe(one.uuid);
   };

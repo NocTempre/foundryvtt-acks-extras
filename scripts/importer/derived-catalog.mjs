@@ -117,17 +117,25 @@ function pairsRow(extraction, emit, where) {
 }
 
 /**
- * The row of an indented tree: its depth, its parent and one text column per level.
+ * The row of an indented tree: its depth, its parent and a text column for each cell it reads, an aside's too.
  * @param {Row} extraction
  * @param {string} where
  * @returns {DerivedRow}
  */
 function treeRow(extraction, where) {
-  const columns = rowsOf(extraction, "columns").map((column) => keyOf(column, where));
+  const columns = rowsOf(extraction, "columns").flatMap((column) => [keyOf(column, where), textOf(column, "aside", where) ?? ""]).filter(Boolean);
   /** @type {TableRow} */
   const row = { shape: "rows", columns: [specOf("depth", "integer"), specOf("parent", "integer"), ...columns.map((key) => specOf(key, "string"))], optional: columns };
   return derivedOf(row);
 }
+
+/**
+ * The row of running text: one text column, a paragraph a row.
+ * @param {Row | undefined} emit
+ * @param {string} where
+ * @returns {DerivedRow}
+ */
+const paragraphRow = (emit, where) => derivedOf({ shape: "records", columns: [specOf(needText(emit ?? {}, "field", where), "string")] });
 
 /**
  * The catalog row an extraction's table is stored as, and what turns the table's JSON into its rows and back.
@@ -146,6 +154,7 @@ export function catalogRowOf(extraction, where = "an extraction") {
     case "proseValues": return proseRow(extraction, where);
     case "pairs": return pairsRow(extraction, emit, where);
     case "indentTree": return treeRow(extraction, where);
+    case "paragraphs": return paragraphRow(emit, where);
     default: throw new Error(`derived catalog: ${where} has the shape "${String(shape)}", which has no stored form`);
   }
 }

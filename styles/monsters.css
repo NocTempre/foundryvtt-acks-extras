@@ -10,204 +10,31 @@
    that chrome; the section legends are the exception — a section head carries
    the banner face family-wide, and that identity outranks the local chrome. */
 
-.acks-extras.monster-v2 .acksm-content {
-  gap: var(--acks-sp-4);
-  padding: var(--acks-sp-3) var(--acks-sp-4);
-}
-
-.acks-extras.monster-v2 .acksm-content fieldset {
-  border: var(--acks-border-soft);
-  border-radius: var(--acks-radius);
-  padding: var(--acks-sp-2) var(--acks-sp-4) var(--acks-sp-4);
-  margin: 0;
-}
-
-/* Section head of an added panel: the family's legend rendering — the banner
-   face, letterspaced, because its inscriptional caps close up and stop reading
-   without tracking. */
-.acks-extras.monster-v2 .acksm-content legend {
-  font-family: var(--acks-font-banner);
-  letter-spacing: var(--acks-tracking-caps);
-  font-weight: var(--acks-weight-bold);
-  padding: 0 var(--acks-sp-2);
-  display: flex;
-  align-items: center;
-  gap: var(--acks-sp-4);
-}
-
-/* Grouped rows: tight, wrapping. */
-.acks-extras.monster-v2 .acksm-content .flexrow {
-  gap: var(--acks-sp-3) var(--acks-sp-4);
-  align-items: flex-end;
-  flex-wrap: wrap;
-}
-
-.acks-extras.monster-v2 .acksm-content .form-group {
-  flex: 1 1 130px;
-  min-width: 90px;
-}
-
-.acks-extras.monster-v2 .acksm-content .form-group.flex-2 {
-  flex: 2 1 220px;
-}
-
-.acks-extras.monster-v2 .acksm-content .form-group.stacked {
-  flex: 1 1 100%;
-  flex-direction: column;
-  align-items: stretch;
-}
-
-/* A page of figures: each caption stands over its field, and the fields of a row stand on one line. */
-.acks-extras.monster-v2 .acksm-content--captions .form-group {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-}
-
-.acks-extras.monster-v2 .acksm-content .form-group > label,
-.acks-extras.monster-v2 .acksm-content .form-group > span.label,
-.acks-extras.monster-v2 .acksm-lore-label,
-.acks-extras.monster-v2 .acksm-rows-head {
+.acks-extras.monster-v2 .acksm-lore-label {
   font-size: var(--acks-fs-label);
   text-transform: var(--acks-caps);
   white-space: normal;
   color: var(--acks-ink-soft);
 }
 
-/* --- Checkbox "chips" for short enum sets (types, vision, damage) --- */
-.acks-extras.monster-v2 multi-checkbox.acksm-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--acks-sp-2) var(--acks-sp-3);
-  border: none;
-  padding: var(--acks-sp-1) 0;
-}
+/* Each box stands a full press from the next. */
+.acks-extras.monster-v2 :is(label, .acks-extras-frame__fact):has(> input[type="checkbox"]) { min-height: var(--acks-extras-button-height-small); }
 
-.acks-extras.monster-v2 multi-checkbox.acksm-chips label.checkbox {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--acks-sp-2);
-  margin: 0;
-  padding: var(--acks-sp-1) var(--acks-sp-4) var(--acks-sp-1) var(--acks-sp-3);
-  border: var(--acks-border-soft);
-  border-radius: var(--acks-radius);
-  background: var(--acks-tint);
-  font-size: var(--acks-fs-label);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-/* Checked: this is the SELECTED CHIP THAT CONTAINS A CONTROL tier — deeper tint,
-   the soft keyline hardened to a full-strength spot rule, medium weight. It is
-   NOT the selected-row tier (a burgundy band under reversed text), and must not
-   be converted to it: the chip encloses its own checkbox, and a solid burgundy
-   fill would strand that glyph on a dark ground. Selection is carried by tint
-   depth, rule weight and type weight together, so it survives without a second
-   hue and without a fill. */
-.acks-extras.monster-v2 multi-checkbox.acksm-chips label.checkbox:has(input:checked) {
-  background: var(--acks-tint-2);
-  border-color: var(--acks-rule-color);
-  font-weight: var(--acks-weight-medium);
-}
-
-.acks-extras.monster-v2 multi-checkbox.acksm-chips input {
-  width: auto;
-  flex: 0 0 auto;
-  margin: 0;
-}
-
-/* Inline checkbox + label (single booleans). */
-.acks-extras.monster-v2 .acksm-cb {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--acks-sp-2);
-  white-space: nowrap;
-  font-size: var(--acks-fs-label);
-}
-
-.acks-extras.monster-v2 .acksm-cb input {
-  flex: 0 0 auto;
-}
-
-/* Save row (Classification). */
-.acks-extras.monster-v2 .acksm-saves .form-group {
-  flex: 1 1 90px;
-}
-
-.acks-extras.monster-v2 .acksm-saves .rollable-header {
-  display: flex;
-  align-items: center;
-  gap: var(--acks-sp-1);
-  cursor: pointer;
-}
-
-.acks-extras.monster-v2 .acksm-saves .rollable-header__label {
-  font-size: var(--acks-fs-fine);
-  text-transform: var(--acks-caps);
-  color: var(--acks-ink-soft);
-}
-
-/* Encounter grid: two columns of noun, number and unit. A basis in em wraps the
-   three before a raised type size outgrows a field. */
-.acks-extras.monster-v2 .acksm-enc {
+/* Where a creature is met: a line for each place, its noun, how many and the unit. */
+.acks-extras-monster .acksm-enc {
   display: grid;
   grid-template-columns: max-content repeat(3, minmax(0, 1fr));
-  gap: var(--acks-sp-2) var(--acks-sp-3);
+  gap: var(--acks-sp-1) var(--acks-sp-3);
   align-items: center;
 }
 
-.acks-extras.monster-v2 :is(.acksm-enc__cap, .acksm-row--caps) {
+.acks-extras-monster .acksm-enc > .acks-input.acks-extras-frame__fact-input {
+  width: 100%;
+}
+
+.acks-extras-monster .acksm-enc__cap {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
-}
-
-/* Repeatable rows (speeds, senses, values, variants). */
-.acks-extras.monster-v2 .acksm-rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-2);
-  margin-top: var(--acks-sp-2);
-}
-
-.acks-extras.monster-v2 .acksm-rows-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.acks-extras.monster-v2 .acksm-row {
-  display: flex;
-  gap: var(--acks-sp-3);
-  align-items: center;
-}
-
-.acks-extras.monster-v2 .acksm-row--caps > span {
-  flex: 1 1 0;
-}
-
-.acks-extras.monster-v2 .acksm-row--caps > span:last-child {
-  flex: 0 0 1.6em;
-}
-
-.acks-extras.monster-v2 .acksm-content--captions fieldset {
-  display: grid;
-  gap: var(--acks-sp-3);
-}
-
-.acks-extras.monster-v2 .acksm-row > select,
-.acks-extras.monster-v2 .acksm-row > input[type="text"],
-.acks-extras.monster-v2 .acksm-row > input[type="number"] {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.acks-extras.monster-v2 .acksm-row .acksm-cb {
-  flex: 0 0 auto;
-}
-
-.acks-extras.monster-v2 .acksm-wrap .acksm-narrow {
-  flex: 1 1 70px;
-  min-width: 60px;
 }
 
 /* Explanatory prose under a section head. Muted with the soft ink token, never
@@ -262,55 +89,49 @@
   list-style: none;
 }
 
-/* Henchman */
-.acks-extras.monster-v2 .acksm-manager {
+.acks-extras-monster .acksm-readout {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--acks-sp-4);
-  margin-top: var(--acks-sp-3);
-}
-
-.acks-extras.monster-v2 .acksm-readout {
-  gap: var(--acks-sp-3);
-}
-
-.acks-extras.monster-v2 .acksm-ro {
-  flex: 1 1 70px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--acks-sp-2);
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2) var(--acks-sp-5);
+  padding: var(--acks-sp-2) var(--acks-sp-3);
   background: var(--acks-tint);
   border-radius: var(--acks-radius);
 }
 
-.acks-extras.monster-v2 .acksm-ro :is(label, .acksm-ro-label) {
-  font-size: var(--acks-fs-fine);
-  text-transform: var(--acks-caps);
-  color: var(--acks-ink-soft);
-}
-
-.acks-extras.monster-v2 .acksm-ro span:not(.acksm-ro-label) {
+.acks-extras-monster .acksm-ro {
+  display: flex;
+  align-items: baseline;
+  gap: var(--acks-sp-2);
   font-weight: var(--acks-weight-bold);
 }
 
-/* Description prose editors */
-.acks-extras.monster-v2 .acksm-lore {
-  gap: var(--acks-sp-2);
+.acks-extras-monster .acksm-ro-label {
+  font-size: var(--acks-fs-label);
+  font-weight: var(--acks-weight-body);
+  color: var(--acks-ink-soft);
 }
 
-.acks-extras.monster-v2 .acksm-lore prose-mirror {
-  /* The tab content is a flexcol with align-items:flex-start (system CSS), and
-     a prose-mirror has no intrinsic width — without stretching it collapses to
-     a 2px border sliver. */
-  align-self: stretch;
+/* The page of texts: they have no natural end, so they alone scroll. */
+.acks-extras-monster .acks-extras-frame__panel.active:has(> .acks-extras-monster__lore) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.acks-extras-monster__lore {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.acks-extras.monster-v2 .acks-extras-monster__lore prose-mirror {
   border: var(--acks-border-soft);
   border-radius: var(--acks-radius);
   margin-bottom: var(--acks-sp-3);
 }
 
-.acks-extras.monster-v2 .acksm-lore prose-mirror .editor-content {
+.acks-extras.monster-v2 .acks-extras-monster__lore prose-mirror .editor-content {
   padding: var(--acks-sp-2) var(--acks-sp-4);
 }
 
@@ -320,18 +141,17 @@
    to flow.
 
    Display (not editing): the editors grow to fit their content — most
-   importantly the importer's streamed book text — and the whole tab (part root
-   is scrollable) does the scrolling. The 70px floor keeps an empty field
+   importantly the importer's streamed book text — and the page of texts does the scrolling. The 70px floor keeps an empty field
    clickable, and applies to this state only: an open editor spends its
    --menu-height on the toolbar, and this floor would leave the text a single
    line under it. */
-.acks-extras.monster-v2 .acksm-lore prose-mirror.inactive {
+.acks-extras.monster-v2 .acks-extras-monster__lore prose-mirror.inactive {
   min-height: 70px;
   height: auto;
   overflow: visible;
 }
 
-.acks-extras.monster-v2 .acksm-lore prose-mirror.inactive .editor-content {
+.acks-extras.monster-v2 .acks-extras-monster__lore prose-mirror.inactive .editor-content {
   position: static;
   height: auto;
   max-height: none;
@@ -341,7 +161,7 @@
 /* Editing: the text grows with what it holds, up to a cap past which it
    scrolls inside the editor, so the toolbar stays above the line being
    written. */
-.acks-extras.monster-v2 .acksm-lore prose-mirror.active .editor-content {
+.acks-extras.monster-v2 .acks-extras-monster__lore prose-mirror.active .editor-content {
   position: static;
   min-height: 6em;
   max-height: 40vh;
@@ -368,63 +188,6 @@
 .acks-extras-monster .acks-extras-frame__pill.is-ts {
   border-color: var(--acks-extras-magic);
   color: var(--acks-extras-magic);
-}
-
-/* A choice set drawn as pills (types, vision): the multi-checkbox's labels
-   take the lib's pill shape, the checkbox inside each is kept for the
-   keyboard and the reader but drawn out of sight, and a checked pill is the
-   selected tier. The focus ring returns on the pill, since the control that
-   holds focus is the hidden box. */
-.acks-extras-monster multi-checkbox.acks-extras-monster__pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--acks-sp-2);
-  border: none;
-  padding: var(--acks-sp-3) 0 var(--acks-sp-2);
-}
-
-.acks-extras-monster multi-checkbox.acks-extras-monster__pills label.checkbox {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: calc(30px * var(--acks-extras-k));
-  height: calc(24px * var(--acks-extras-k));
-  margin: 0;
-  padding: 0 var(--acks-sp-4);
-  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
-  border-radius: 0;
-  background: transparent;
-  color: var(--acks-ink-faint);
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: var(--acks-extras-fs-small);
-  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
-  letter-spacing: var(--acks-caps-tracking, 0.06em);
-  text-transform: var(--acks-caps);
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.acks-extras-monster multi-checkbox.acks-extras-monster__pills label.checkbox:has(input:checked) {
-  border-color: var(--acks-extras-on-fill);
-  background: var(--acks-extras-on-fill);
-  color: var(--acks-extras-on-ink);
-}
-
-.acks-extras-monster multi-checkbox.acks-extras-monster__pills label.checkbox:has(input:focus-visible) {
-  outline: var(--acks-rule) solid var(--acks-spot);
-  outline-offset: 2px;
-}
-
-.acks-extras-monster multi-checkbox.acks-extras-monster__pills input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
 }
 
 /* A fact row's leading button: the save's die, a repeated row's bin. It sits
@@ -475,6 +238,11 @@
   font-family: var(--acks-font-ui);
   font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink-soft);
+}
+
+/* The box keeps clear of the press beside it. */
+.acks-extras-monster .acks-extras-monster__editrow > .acks-extras-monster__cb {
+  margin-inline: var(--acks-sp-3) var(--acks-sp-4);
 }
 
 .acks-extras-monster .acks-extras-monster__cb input {
@@ -1015,18 +783,6 @@
   outline: var(--acks-rule) solid var(--acks-spot);
 }
 
-/* The recipe editor's door: a legend button on the Ecology tab's Encounter
-   section. Type rides the ramp step, so the size setting reaches it. */
-.acks-extras.monster-v2 .acksm-recipe-door {
-  flex: 0 0 auto;
-  width: auto;
-  margin: 0 var(--acks-sp-2);
-  padding: 0 var(--acks-sp-2);
-  font-size: var(--acks-fs-fine);
-  line-height: 1.6;
-  cursor: pointer;
-}
-
 /* The Kits window: a body that scrolls on its own, a pinned foot. Type rides the ramp. */
 
 .acks-extras-kits .acks-extras-kits-body {
@@ -1308,4 +1064,109 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The Make pages: a creature's short fields, two to a row at any width. */
+.acks-extras-monster__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  column-gap: var(--acks-sp-7);
+}
+
+/* A page of many figures takes a third column where the letters leave room; a row of two fields spans two. */
+.acks-extras-monster__facts.is-many {
+  grid-template-columns: repeat(auto-fit, minmax(calc(135px * var(--acks-extras-k)), 1fr));
+}
+
+.acks-extras-monster__facts.is-many > .acks-extras-monster__editrow {
+  grid-column: span 2;
+}
+
+.acks-extras-monster__facts > .is-row {
+  grid-column: 1 / -1;
+}
+
+.acks-extras-monster__checks,
+.acks-extras-monster__presses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2) var(--acks-sp-5);
+}
+
+/* The rows of a list on a page of facts, with no bullet. */
+.acks-extras-monster__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Foundry's own set of picks: what is picked, then the list to pick from, on one line. */
+.acks-extras-monster__picks {
+  display: flex;
+  flex: 1 1 0;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  min-width: 0;
+}
+
+.acks-extras-monster__picks > select {
+  flex: 1 1 12ch;
+  width: auto;
+  min-width: 0;
+  height: calc(24px * var(--acks-extras-k));
+}
+
+/* The ages, as many to a row as the letters let stand. */
+.acks-extras-monster__ages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(140px * var(--acks-extras-k)), 1fr));
+  column-gap: var(--acks-sp-7);
+}
+
+/* The disguise has a page to itself here, so its fields stand two to a row. */
+.acks-extras-monster .acks-extras-disguise__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-3) var(--acks-sp-7);
+}
+
+.acks-extras-monster .acks-extras-disguise__form > :is(.acks-extras-disguise__who, .acks-extras-disguise__typed) {
+  flex: 1 1 40%;
+}
+
+.acks-extras-monster .acks-extras-disguise__form > .acks-extras-disguise__drop {
+  flex: 1 1 60%;
+}
+
+.acks-extras-monster__facts .treasure-link-panel {
+  flex: 1 1 auto;
+}
+
+/* The system lays the drop target over the panel; here it stands beside its name. */
+.acks-extras-monster__facts .treasure-link__dropspot {
+  position: static;
+}
+
+.acks-extras-monster .acks-extras-disguise {
+  margin: 0;
+}
+
+.acks-extras-monster .acks-extras-disguise .acks-extras-disguise__who {
+  padding: 0;
+  border: none;
+}
+
+.acks-extras-monster__facts .acks-extras-frame__fact-label:has(+ :is(.acks-extras-monster__picks, .treasure-link-panel)) {
+  flex: none;
+}
+
+.acks-extras-monster .acks-extras-disguise__drop {
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+}
+
+.acks-extras-monster .acks-extras-disguise__drop > .acks-empty-title {
+  font-size: var(--acks-fs-label);
 }

@@ -23,6 +23,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator, id: string) => Promise<void>} tab
  * @property {(win: Locator) => Promise<void>} shut
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
+ * @property {(field: Locator, value: string) => Promise<unknown>} pickFrom
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
  * @property {(page: Page, type: string, fields?: string[]) => Promise<Row[]>} actorRows
@@ -30,7 +31,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, shut, opens, sidebarTab, wholeOf, actorRows, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, shut, opens, pickFrom, sidebarTab, wholeOf, actorRows, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -81,14 +82,16 @@ for (const people of PEOPLES) {
     const variant = optionOf(await whole(judge, copy.uuid), people).key;
     const directory = await sidebarTab(judge, "actors");
     const win = await opens(directory.getByRole("button", { name: label("ACKS-MONSTERS.generator.open") }));
-    await win.locator('select[name="source"]').selectOption(copy.uuid);
-    await win.locator('select[name="variant"]').selectOption(variant);
+    await pickFrom(win.locator('select[name="source"]'), copy.uuid);
+    await pickFrom(win.locator('select[name="variant"]'), variant);
     await win.locator('select[name="context"]').selectOption("wilderness");
     await win.locator('select[name="state"]').selectOption("lair");
 
     // Every part that comes by a chance is made to come always; the guard beast's link names the creature.
     const recipe = await opens(win.locator('[data-action="recipe"]'));
-    await tab(recipe, "lair");
+    const lair = recipe.locator('[data-action="state"][data-state="lair"]');
+    await lair.click();
+    await expect(lair).toHaveAttribute("aria-selected", "true");
     const chanced = (optionOf(await whole(judge, copy.uuid), people).flags?.["acks-extras"]?.extras?.encounter?.recipe ?? []).filter((part) => typeof part.chance === "number");
     for (const { key } of chanced) {
       const row = recipe.locator(`li[data-key="${key}"]`);
@@ -134,8 +137,8 @@ for (const people of PEOPLES) {
 
     // Reset all puts the import's chances back.
     const again = await opens(directory.getByRole("button", { name: label("ACKS-MONSTERS.generator.open") }));
-    await again.locator('select[name="source"]').selectOption(copy.uuid);
-    await again.locator('select[name="variant"]').selectOption(variant);
+    await pickFrom(again.locator('select[name="source"]'), copy.uuid);
+    await pickFrom(again.locator('select[name="variant"]'), variant);
     const back = await opens(again.locator('[data-action="recipe"]'));
     await back.locator('[data-action="resetAll"]').click();
     await expect.poll(async () => (optionOf(await whole(judge, copy.uuid), people).flags?.["acks-extras"]?.extras?.encounter?.recipe ?? []).filter((part) => typeof part.chance === "number").length).toBe(chanced.length);
@@ -164,7 +167,7 @@ test("a leader and an idler are met with no number of their own, and an idler st
     const small = await openSheet(judge, uuid);
     const strikes = small.locator("[data-attack-key]");
     if (role === "subChieftain") await expect(small, "its Hit Dice keep their plus").toContainText(/\d\s*\+\s*\d/u);
-    if (IDLE.includes(role)) await expect(strikes, `a ${role} has no attack`).toHaveCount(0);
+    if (IDLE.includes(role)) await expect(strikes, `a ${role} of the orcs`).toHaveCount(role === "whelp" ? 0 : 1);
     await small.locator('[data-action="fcOpenFull"]').last().click();
     const win = judge.locator(`[id*="${id}"]`).filter({ has: judge.locator('[data-action="tab"][data-tab="ecology"]') });
     await tab(win, "ecology");
@@ -180,13 +183,15 @@ test("a leader and an idler are met with no number of their own, and an idler st
       expect(numbers, `a ${role} is met in no number of its own`).toBe("");
     }
     if (role === "whelp") {
-      await ledger.create("Item", { name: "Cudgel", type: "weapon", system: { damage: "1d4", melee: true } }, { parent: uuid });
+      await ledger.create("Item", { name: "Cudgel", type: "weapon", system: { damage: { base: { formula: "1d4" } }, melee: true } }, { parent: uuid });
       await shut(win);
       const armed = await openSheet(judge, uuid);
       await expect(armed.locator("[data-attack-key]"), "a weapon gives it its throw").toHaveCount(1);
       await shut(armed);
     } else {
       await shut(win);
+      // The new creature's card stands over the template's window.
+      await shut(small);
     }
   }
   await shut(sheet);
@@ -208,7 +213,7 @@ test("a creature's Treasure row opens a pot for a Judge and reads plainly to a p
     const small = await openSheet(seat, beast.uuid);
     await small.locator('[data-action="fcOpenFull"]').last().click();
     const win = seat.locator(`[id*="${beast.id}"]`).filter({ has: seat.locator('[data-action="tab"][data-tab="ecology"]') });
-    await tab(win, "statblock");
+    await tab(win, "field");
     const row = win.locator('[data-roll="treasure"]').first();
     await expect(win.getByText(says)).toBeVisible();
     if (seat === judge) {

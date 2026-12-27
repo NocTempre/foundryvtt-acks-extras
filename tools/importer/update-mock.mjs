@@ -29,3 +29,42 @@ export function applyUpdate(target, patch) {
     else target[key] = structuredClone(value);
   }
 }
+
+/**
+ * Writes one value at a dotted path, the objects on the way made where they are missing.
+ * @param {Data} target
+ * @param {string} path
+ * @param {unknown} value
+ */
+export function setPath(target, path, value) {
+  const keys = path.split(".");
+  const last = keys.pop() ?? "";
+  let at = target;
+  for (const key of keys) {
+    at[key] ??= {};
+    at = /** @type {Data} */ (at[key]);
+  }
+  at[last] = value;
+}
+
+/**
+ * Lays an update payload over a document, each path's value whole: no merge.
+ * @param {Data} target
+ * @param {Data} patch
+ */
+export function applyPatch(target, patch) {
+  for (const [path, value] of Object.entries(patch)) setPath(target, path, value);
+}
+
+/**
+ * A copy of stored data with an update payload laid over it.
+ * @template {Data} T
+ * @param {T} source
+ * @param {Data} patch
+ * @returns {T}
+ */
+export function applied(source, patch) {
+  const out = structuredClone(source);
+  applyPatch(out, structuredClone(patch));
+  return out;
+}

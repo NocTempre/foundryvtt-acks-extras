@@ -10,23 +10,14 @@
  * Run: node tools/test-conveyance.mjs
  */
 import assert from "node:assert/strict";
-import { partyFoundry, marchActor, marchWorld, seatParty } from "./foundry-mock.mjs";
-import { passed, testRound } from "./suite.mjs";
+import { ForcedReplacement, partyFoundry, marchActor, marchWorld, seatParty } from "./foundry-mock.mjs";
+import { holding, passed, testRound, until } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry stand-ins                           */
 /* -------------------------------------------- */
 
 class ForcedDeletion {}
-class ForcedReplacement {
-  constructor(value) {
-    this.value = value;
-  }
-
-  static create(value) {
-    return new ForcedReplacement(value);
-  }
-}
 
 const listeners = new Map();
 const fired = [];
@@ -67,7 +58,7 @@ const { VEHICLE_TYPE } = await import("../scripts/vehicles/constants.mjs");
 const { attach, attachmentOf, registerAttachmentIndex } = await import("../scripts/lib/attachment.mjs");
 const { calendarDay, dawnWithin, secondsToNextDawn } = await import("../scripts/lib/world-time.mjs");
 const {
-  addMember, carriedLoad, derivedMovementMode, explorationSpeedOf, getFormation, memberPace, paceSetter,
+  addMember, carriedLoad, derivedMovementMode, explorationSpeedOf, getFormation, memberPace, paceSetter, partyCarriers,
 } = await import("../scripts/formation/formation-model.mjs");
 const { storedTravelOf, travelOf } = await import("../scripts/formation/travel.mjs");
 const conveyance = await import("../scripts/formation/conveyance.mjs");
@@ -168,6 +159,18 @@ await t("the mode reads off the attachments: foot, mounted, wagon, all afloat", 
   await conveyance.chooseConveyance(id, "a", boat.uuid);
   await conveyance.chooseConveyance(id, "b", boat.uuid);
   assert.equal(derivedMovementMode(getFormation(id)), "vessel");
+});
+
+await t("a wagon in the order is one of the party's carriers with nobody aboard, and once however many ride it", async () => {
+  const a = person("a", 90);
+  const b = person("b", 90);
+  const cart = wagon("cart");
+  const id = party([a, b, cart]);
+  const names = () => partyCarriers(getFormation(id)).map((carrier) => carrier.id);
+  assert.deepEqual(names(), ["cart"]);
+  await conveyance.chooseConveyance(id, "a", cart.uuid);
+  await conveyance.chooseConveyance(id, "b", cart.uuid);
+  assert.deepEqual(names(), ["cart"]);
 });
 
 await t("the mode is an answer: the record never stores one, and a stored mode key is not read", async () => {
@@ -601,24 +604,22 @@ await t("an update reads as a seat or pin moved, a deletion's key included", () 
 });
 
 await t("a seat core gave no figure reads a member off their weight, and the pace agrees", () => {
-  const gmSeat = game.user;
   const mine = person("mine", 40);
   const theirs = person("theirs", 0, ["p2"]);
   Object.assign(theirs.system, { config: { movementAuto: true }, movement: { mod: 0 }, scores: { str: { mod: 0 } } });
   const id = party([mine, theirs]);
   theirs.isOwner = false;
-  game.user = { id: "p1", isGM: false };
   // The system's own movement calculation, stood in for with bands of this
   // file's own invention: the module states none of them.
-  const hadClass = CONFIG.Actor.documentClass;
-  CONFIG.Actor.documentClass = class {
-    _calculateMovement() {
-      const { value, max } = this.system.encumbrance;
-      const base = value > max ? 0 : value > 9 ? 25 : value > 4 ? 50 : 100;
-      this.system.movementacks.exploration = Math.max(base + this.system.movement.mod, 0);
-    }
-  };
-  try {
+  holding(game, { user: { id: "p1", isGM: false } }, () => holding(CONFIG.Actor, {
+    documentClass: class {
+      _calculateMovement() {
+        const { value, max } = this.system.encumbrance;
+        const base = value > max ? 0 : value > 9 ? 25 : value > 4 ? 50 : 100;
+        this.system.movementacks.exploration = Math.max(base + this.system.movement.mod, 0);
+      }
+    },
+  }, () => {
     const light = explorationSpeedOf(theirs);
     assert.ok(light > 40);
     assert.equal(paceSetter(getFormation(id)).actor, mine);
@@ -634,16 +635,12 @@ await t("a seat core gave no figure reads a member off their weight, and the pac
     const hauling = { down: [{}], carriers: [], sharePerCarrier: 4 };
     assert.equal(memberPace(getFormation(id), { actorId: "mine", roles: ["carrier"] }, mine, hauling), 50, "the share lifts the bearing into a slower band");
     assert.equal(memberPace(getFormation(id), { actorId: "mine", roles: ["carrier"] }, mine, { ...hauling, sharePerCarrier: 0 }), 100, "and no share leaves it where it was");
-  } finally {
-    game.user = gmSeat;
-    CONFIG.Actor.documentClass = hadClass;
-  }
+  }));
   theirs.system.config.movementAuto = true;
   assert.equal(explorationSpeedOf(theirs), 55, "a GM's seat reads core's own figure");
 });
 
 await t("a carrier core derived no maximum for has no capacity, no pace and no overload of ours", () => {
-  const gmSeat = game.user;
   const down = person("down", 0);
   down.system.hp.value = 0;
   const bare = person("bare", 40, ["p2"]);
@@ -656,17 +653,16 @@ await t("a carrier core derived no maximum for has no capacity, no pace and no o
   owned.system.encumbrance.value = 39;
   const id = party([down, { actorId: "bare", roles: ["carrier"] }, { actorId: "owned", roles: ["carrier"] }]);
   bare.isOwner = false;
-  game.user = { id: "p1", isGM: false };
   let calls = 0;
-  const hadClass = CONFIG.Actor.documentClass;
-  CONFIG.Actor.documentClass = class {
-    _calculateMovement() {
-      calls++;
-      this.system.movementacks.exploration = 50;
-    }
-  };
   T.registerTable({ id: "formation", tables: { carriedBodyStone: 9, carriedGearShare: 0.5 } });
-  try {
+  holding(game, { user: { id: "p1", isGM: false } }, () => holding(CONFIG.Actor, {
+    documentClass: class {
+      _calculateMovement() {
+        calls++;
+        this.system.movementacks.exploration = 50;
+      }
+    },
+  }, () => until(() => T.unregisterTable("formation"), () => {
     const f = getFormation(id);
     const load = carriedLoad(f);
     const [noMax, withMax] = load.carriers;
@@ -682,11 +678,7 @@ await t("a carrier core derived no maximum for has no capacity, no pace and no o
     assert.equal(memberPace(f, { actorId: "bare", roles: ["carrier"] }, bare, load), null, "a hauling carrier with no maximum has no pace");
     assert.equal(explorationSpeedOf(bare), 40, "an unhauling seat reads the document's own figure");
     assert.equal(calls, 0, "the calculation is never asked against a maximum nothing gave");
-  } finally {
-    T.unregisterTable("formation");
-    game.user = gmSeat;
-    CONFIG.Actor.documentClass = hadClass;
-  }
+  })));
 });
 
 await t("a wagon that cannot roll is no pick, while a vessel on another clock stays one", () => {
@@ -706,15 +698,11 @@ await t("a world with a calendar leaves closing the day alone: its dawn is the c
   const a = person("a", 90);
   horse("mount", 240);
   const id = party([a]);
-  const time = game.time;
-  game.time = { ...time, components: { hour: 12 }, calendar: { days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60 } } };
-  try {
+  await holding(game, { time: { ...game.time, components: { hour: 12 }, calendar: { days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60 } } } }, async () => {
     assert.notEqual(calendarDay(), null);
     await closeDay(getFormation(id));
     assert.equal(on(a), null);
-  } finally {
-    game.time = time;
-  }
+  });
 });
 
 console.log(`\ntest-conveyance: all ${passed} checks passed`);

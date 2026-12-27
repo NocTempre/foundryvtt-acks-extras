@@ -19,8 +19,11 @@ import { classLine, marketAt } from "./routes-view.mjs";
 const ROUTES_PREFIX = `${LANG}.routes`;
 const loc = makeLoc(ROUTES_PREFIX);
 
-/** @type {(key: string) => string} a good's own mark, as a socket's row takes it */
-export const glyphOf = (key) => /** @type {{fa: string}} */ (goodGlyph(key)).fa.split(" ").at(-1) ?? "fa-box";
+/** @type {(key: string) => string | {src: string}} a good's own mark, as a socket's row takes it: an icon file, or the glyph that stands in without the icon module */
+export function glyphOf(key) {
+  const icon = goodGlyph(key);
+  return icon && "src" in icon ? icon : icon?.fa.split(" ").at(-1) ?? "fa-box";
+}
 
 /** @type {(o: {key: string, legend: string, uuid: string, editable?: boolean}) => object} */
 export function marketView({ uuid, ...own }) {

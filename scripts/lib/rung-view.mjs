@@ -307,9 +307,10 @@ function typedChange(box, isAt) {
  * submitted; the Enter key is kept from submitting the form the same way. Call
  * it each time a part is drawn: a re-rendered part brings new, unwired ladders.
  * @param {RungHost} host the window
+ * @param {HTMLElement | null | undefined} [part] the part just drawn, where it is not in the window yet
  */
-export function wireRungs(host) {
-  for (const ladder of elementsIn(host.element, "[data-rung-ladder]")) {
+export function wireRungs(host, part = host.element) {
+  for (const ladder of elementsIn(part, "[data-rung-ladder]")) {
     if (ladder.dataset["rungWired"]) continue;
     ladder.dataset["rungWired"] = "1";
     ladder.addEventListener("change", (event) => {

@@ -13,11 +13,11 @@ import { naturalDecidedLine, rollThrow, throwsSet } from "./throws.mjs";
 import { traceLine } from "./roll-dialog.mjs";
 import { postInChatMode } from "./roll-audience.mjs";
 import { renderRollCard } from "./roll-card.mjs";
-import { loseStates } from "./status-effects.mjs";
+import { loseToSave } from "./status-effects.mjs";
 import { asksBoard, askThrow, askThrows, editedSave, editedThrow, LONE, savedChange, saveRow } from "./throw-dialog.mjs";
 import { notifyGuidance } from "./notify.mjs";
 import { escape as esc, makeLoc, toNum } from "./util.mjs";
-import { expectTables, optTable } from "./tables.mjs";
+import { ensure, expectTables, optTable } from "./tables.mjs";
 
 const LANG_PREFIX = "ACKS-LIB.throwDialog";
 const loc = makeLoc(LANG_PREFIX);
@@ -70,7 +70,7 @@ export async function pressSave(actor, save, event) {
       }],
     }),
   });
-  if (!success) await loseStates(actor, "save");
+  if (!success) await loseToSave(/** @type {Actor.Implementation} */ (held));
   return true;
 }
 
@@ -120,6 +120,7 @@ export async function pressInitiative(actor, fallback, event) {
  * @returns {Promise<boolean>}
  */
 export async function pressSurprise(actor, side, event) {
+  await ensure("fightTables", ["surpriseRoll"]);
   const { die } = /** @type {{die?: string}} */ (optTable("fightTables", "surpriseRoll") ?? {});
   if (!die) {
     notifyGuidance("info", loc("surpriseMissing"));

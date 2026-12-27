@@ -12,7 +12,7 @@
  */
 import assert from "node:assert/strict";
 import { conditionWorld, deleteLogged } from "./foundry-mock.mjs";
-import { passed, tally as ok } from "./suite.mjs";
+import { holding, passed, putBack, tally as ok, until } from "./suite.mjs";
 import { MODULE_ID, FLAG_TURN_LIFE, FLAG_TURN_MARK, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "../scripts/lib/constants.mjs";
 import { markLifts, readTurnLife, turnLifeStep, turnEdges, TURN_LIFE_EDGES } from "../scripts/lib/turn-life.mjs";
 
@@ -20,7 +20,7 @@ import { markLifts, readTurnLife, turnLifeStep, turnEdges, TURN_LIFE_EDGES } fro
 
 {
   const life = (over = {}) => ({ combatId: "f", combatantId: "c", edge: "start", count: 2, seen: 0, ...over });
-  assert.deepEqual(TURN_LIFE_EDGES, ["start", "end"]);
+  assert.deepEqual(TURN_LIFE_EDGES, ["start", "end", "round"]);
   assert.equal(readTurnLife(null), null);
   assert.equal(readTurnLife("turns"), null);
   assert.equal(readTurnLife(life({ edge: "middle" })), null, "an edge that is neither start nor end is no record");
@@ -40,6 +40,8 @@ import { markLifts, readTurnLife, turnLifeStep, turnEdges, TURN_LIFE_EDGES } fro
   assert.deepEqual(turnLifeStep(life({ edge: "end", count: 1 }), began), { seen: 1, lift: false }, "an end record counts the turn and waits for its end");
   assert.deepEqual(turnLifeStep(life({ edge: "end", count: 1 }), ended), { seen: 0, lift: false }, "a turn that did not begin after the record does not end it");
   assert.deepEqual(turnLifeStep(life({ edge: "end", count: 2, seen: 1 }), ended), { seen: 1, lift: false }, "short of its count");
+  const over = { kind: "roundEnded", combatId: "f", combatantId: "" };
+  assert.deepEqual([[1, ended], [0, over], [1, over], [1, { ...over, combatId: "g" }]].map(([seen, event]) => turnLifeStep(life({ edge: "round", count: 1, seen }), event).lift), [false, false, true, false], "a round record waits for its own fight's round to end");
   assert.deepEqual(turnLifeStep(life({ edge: "end", count: 2, seen: 2 }), ended), { seen: 2, lift: true }, "at its count the end lifts it");
   assert.deepEqual(turnLifeStep(life(), { ...began, combatId: "other" }), { seen: 0, lift: false }, "another fight's event is not this record's");
   assert.deepEqual(turnLifeStep(life(), { ...began, combatantId: "d" }), { seen: 0, lift: false }, "nor another combatant's");
@@ -153,7 +155,7 @@ try {
   // One of each per real turn, in order; the records count and lift at their edges.
   {
     const { combat, actors } = trio();
-    const [a1, a2] = actors;
+    const [a1, a2, a3] = actors;
     await move(combat, 1, 0);
     assert.deepEqual(seen(), ["began c1"], "a fight's start begins a turn and ends none");
     // Written during c1's own turn, and a start record that waits for c2's second turn.
@@ -169,10 +171,24 @@ try {
     await move(combat, 2, 1);
     assert.deepEqual(seen(), ["delete endMine", "ended c1", "delete startTwo", "began c2"], "the end record goes at c1's end; the start record before the hook of c2's second turn");
     assert.deepEqual([a1.effects.length, a2.effects.length], [0, 0]);
+    // Struck between two turns: c3 acts, and the round has to end.
+    record(a3, "onset", { combatId: "bout", combatantId: "c3", edge: "round", count: 1 });
+    await move(combat, 2, 2);
+    assert.deepEqual(seen(), ["ended c2", "seen onset 1", "began c3"]);
+    await move(combat, 3, 0);
+    assert.deepEqual(seen(), ["ended c3", "delete onset", "began c1"], "after the last turn's end, before the next round's first turn");
+    record(a1, "ownTurn", { combatId: "bout", combatantId: "c1", edge: "round", count: 1 });
+    await move(combat, 3, 1);
+    await move(combat, 4, 0);
+    assert.deepEqual(seen(), ["ended c1", "began c2", "ended c2", "seen ownTurn 1", "began c1"], "a round it was struck in, after its own turn began, is not the one");
+    await move(combat, 4, 1);
+    assert.deepEqual(seen(), ["ended c1", "began c2"], "its own turn's end is not the round's");
+    await move(combat, 5, 0);
+    assert.deepEqual(seen(), ["ended c2", "delete ownTurn", "began c1"]);
 
-    await move(combat, 2, 0);
+    await move(combat, 4, 0);
     assert.deepEqual(seen(), [], "stepping back is no turn");
-    await move(combat, 2, 1, combat.combatants[0]);
+    await move(combat, 4, 1, combat.combatants[0]);
     assert.deepEqual(seen(), [], "the same combatant's place in the order moving is no turn");
     ok("one turnBegan and one turnEnded per real turn; the end and start edges lift where they should");
   }
@@ -324,14 +340,15 @@ try {
 
   // A listener that throws costs itself only.
   {
-    const quiet = console.error;
     const errors = [];
-    console.error = (...args) => errors.push(args);
     const boom = () => {
       throw new Error("listener");
     };
     hooks[TURN_BEGAN_HOOK].push(boom);
-    try {
+    await holding(console, { error: (...args) => errors.push(args) }, () => until(() => {
+      hooks[TURN_BEGAN_HOOK].pop();
+      seen();
+    }, async () => {
       const { combat, actors } = trio("boom");
       await move(combat, 1, 0);
       assert.deepEqual(seen(), ["began c1"], "the listener ahead of the one that throws ran");
@@ -340,11 +357,7 @@ try {
       assert.deepEqual(seen(), ["ended c1", "delete survivor", "began c2"], "the record is lifted before the hook, and the move completes");
       assert.equal(actors[1].effects.length, 0);
       assert.equal(errors.length, 2, "each failure is logged");
-    } finally {
-      hooks[TURN_BEGAN_HOOK].pop();
-      console.error = quiet;
-      seen();
-    }
+    }));
     ok("a listener that throws is logged and the tracker carries on");
   }
 
@@ -354,8 +367,7 @@ try {
     await move(combat, 1, 0);
     record(actors[1], "seatRec", { combatId: "seat", combatantId: "c2", edge: "start", count: 1 });
     seen();
-    globalThis.game.users.activeGM = { isSelf: false };
-    try {
+    await holding(globalThis.game.users, { activeGM: { isSelf: false } }, async () => {
       await move(combat, 1, 1);
       await move(combat, 2, 0);
       for (const c of combat.combatants) c.initiative = null;
@@ -363,9 +375,7 @@ try {
       await roll(combat, combat.combatants[1], 5, 0);
       assert.deepEqual(seen(), [], "no hook fires on a client that is not the primary GM's");
       assert.equal(actors[1].effects.length, 1, "and no record is touched");
-    } finally {
-      globalThis.game.users.activeGM = { isSelf: true };
-    }
+    });
     ok("no hook fires and no record is lifted on a client that is not the primary GM");
   }
 
@@ -385,7 +395,7 @@ try {
     assert.deepEqual(a2.effects.map((e) => e.id), ["oddMark"], "a mark that is not a start mark lifts nothing");
   }
 } finally {
-  Object.assign(globalThis, was);
+  putBack(was);
 }
 
 assert.equal(markLifts({ edge: "start" }, { kind: "began" }, true), true);

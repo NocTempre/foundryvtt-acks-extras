@@ -12,6 +12,7 @@
  * quarters it controls — is the formation feature's to apply (`hunt.mjs`
  * there); this feature only answers who is hunting whom where.
  */
+import { MADE_WITH_IMG } from "../lib/constants.mjs";
 import { acksExtras } from "../namespace.mjs";
 import {
   MODULE_ID, LANG_PREFIX, FACTION_TYPE, FACTION_KINDS, RELATION_STANCES, STANDING_SOURCES, SUBJECT_SCOPES, HOOKS,
@@ -25,6 +26,7 @@ import * as services from "../lib/services.mjs";
 import { installFactionInfluence } from "./influence-listener.mjs";
 import { addStanding, editStanding, removeStanding, turnStanding } from "./ledger.mjs";
 import { installHiddenStanding } from "./hidden-standing.mjs";
+import { installWorldLinks } from "./world-links.mjs";
 import {
   addHolding, allFactions, authoritiesRostering, factionsAt, factionsControlling, factionsHolding,
   factionsOfMember, groundHolder, huntersOf, isFaction, isWantedBy, marketClassShift, regardedByFactions, relationBetween,
@@ -36,11 +38,8 @@ import {
   sumStanding,
 } from "./standing-logic.mjs";
 
-/** The picture a faction is made with when its maker names none: core's own hanging sign. */
-const FACTION_IMG = "icons/svg/hanging-sign.svg";
-
 const LIB_PARTS = ["portrait-board", "record-strip", "bucket", "bucket-row", "ledger-link"].map((part) => `modules/${MODULE_ID}/templates/lib/${part}.hbs`);
-const TEMPLATES = [...LIB_PARTS, `modules/${MODULE_ID}/templates/factions/faction-sheet.hbs`, `modules/${MODULE_ID}/templates/factions/members-tab.hbs`, `modules/${MODULE_ID}/templates/factions/staff-money.hbs`, `modules/${MODULE_ID}/templates/factions/hijinks-tab.hbs`, `modules/${MODULE_ID}/templates/factions/senate-tab.hbs`, `modules/${MODULE_ID}/templates/factions/dealings-tab.hbs`, `modules/${MODULE_ID}/templates/factions/judge-only.hbs`, ...["yard", "terms", "staff-edit"].map((page) => `modules/${MODULE_ID}/templates/location/school-${page}.hbs`), "templates/generic/tab-navigation.hbs"];
+const TEMPLATES = [...LIB_PARTS, `modules/${MODULE_ID}/templates/factions/faction-sheet.hbs`, `modules/${MODULE_ID}/templates/factions/members-tab.hbs`, `modules/${MODULE_ID}/templates/factions/staff-money.hbs`, `modules/${MODULE_ID}/templates/factions/hijinks-tab.hbs`, `modules/${MODULE_ID}/templates/factions/senate-tab.hbs`, `modules/${MODULE_ID}/templates/factions/dealings-tab.hbs`, `modules/${MODULE_ID}/templates/factions/tracker-tab.hbs`, `modules/${MODULE_ID}/templates/factions/judge-only.hbs`, ...["yard", "terms", "staff-edit"].map((page) => `modules/${MODULE_ID}/templates/location/school-${page}.hbs`), ...["carousing", "fire-pages", "secret-pages"].map((page) => `modules/${MODULE_ID}/templates/location/${page}.hbs`), "templates/generic/tab-navigation.hbs"];
 
 Hooks.once("init", () => {
   // The one place the data model and the sheet register; this feature owns the
@@ -60,6 +59,7 @@ Hooks.once("init", () => {
 
   installFactionInfluence();
   installHiddenStanding();
+  installWorldLinks();
   installFactionMoney();
 
   foundry.applications.handlebars
@@ -85,8 +85,8 @@ Hooks.once("init", () => {
     // The token's picture is copied from the actor's at construction, before
     // this hook runs, so a default icon has to land on both.
     if (data?.img == null && proto.texture?.src == null) {
-      changes.img = FACTION_IMG;
-      token.texture = { src: FACTION_IMG };
+      changes.img = MADE_WITH_IMG[FACTION_TYPE];
+      token.texture = { src: MADE_WITH_IMG[FACTION_TYPE] };
     }
     if (Object.keys(token).length) changes.prototypeToken = token;
     if (Object.keys(changes).length) doc.updateSource(changes);

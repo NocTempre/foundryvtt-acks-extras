@@ -23,7 +23,7 @@ export const BUILD_PARTS = Object.freeze({ effect: "Effects", target: "Targeting
  * @property {string} kind the damage types, conditions or elements it names
  * @property {string} [from] the library's piece it was taken from, by its imported id or its uuid; blank on one typed
  * @property {Record<string, unknown>[]} [effects] effect rows of its own, where no piece says what it does
- * @property {string} to the one effect a multiplying row works on, by `key`; blank is all of them
+ * @property {string} to the one effect a multiplying row works on, by `key`; blank is all of them, and one that is gone is none
  */
 
 /** @typedef {{school: string, rows: BuildRow[], bonus: number | null}} SpellBuild */
@@ -76,13 +76,32 @@ export function levelOfPoints(points, bonus, perLevel) {
   return Math.max(1, Math.ceil((points - (bonus ?? 0)) / perLevel));
 }
 
+/** The effects of a build by key, its multiplying rows left out. */
+const addedKeys = (/** @type {BuildRow[]} */ rows) => new Set(rows.filter((row) => row.part === "effect" && !row.times).map(({ key }) => key));
+/**
+ * The rows left behind by an effect that was taken off: they count for nothing until a hand picks another.
+ * @param {BuildRow[]} rows
+ * @returns {BuildRow[]}
+ */
+export function idleRows(rows) {
+  const keys = addedKeys(rows);
+  return rows.filter(({ part, times, to }) => to && !(part === "effect" && !times) && !keys.has(to));
+}
+
+/** The rows of a build that count. */
+export const countedRows = (/** @type {BuildRow[]} */ rows) => {
+  const idle = new Set(idleRows(rows));
+  return rows.filter((row) => !idle.has(row));
+};
+
 /**
  * Price a build.
  * @param {SpellBuild} build
  * @param {number | null} perLevel
  * @returns {SpellPrice}
  */
-export function priceBuild({ rows, bonus }, perLevel) {
+export function priceBuild({ rows: all, bonus }, perLevel) {
+  const rows = countedRows(all);
   const added = rows.filter((row) => row.part === "effect" && !row.times);
   const multiplying = rows.filter((row) => row.part !== "effect" || row.times);
   const named = new Set(added.map((row) => row.key));

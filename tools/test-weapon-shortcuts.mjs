@@ -11,17 +11,13 @@
  */
 import { readFileSync } from "node:fs";
 import { judgeEdit, undoJudgeEdit } from "./judge-edit-mock.mjs";
+import { stage } from "./foundry-mock.mjs";
 import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
-globalThis.game = { i18n: { has: () => false, localize: (k) => k, format: (k, d = {}) => `${k}|${JSON.stringify(d)}` } };
-globalThis.foundry = {
-  utils: { deepClone: (x) => JSON.parse(JSON.stringify(x)), randomID: () => "rand0000", mergeObject: (a, b) => ({ ...a, ...b }) },
-  data: { operators: { ForcedDeletion: class ForcedDeletion {} } },
-  applications: { api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (Base) => class extends Base {}, DialogV2: class {} }, handlebars: { loadTemplates: () => {} }, instances: new Map() },
-};
+stage({ game: { i18n: { format: (k, d = {}) => `${k}|${JSON.stringify(d)}` } } });
+stage({ foundry: { utils: { randomID: () => "rand0000", mergeObject: (a, b) => ({ ...a, ...b }) } } });
 globalThis.CONST = { ACTIVE_EFFECT_CHANGE_TYPES: { custom: 0, multiply: 10, add: 20, subtract: 20, downgrade: 30, upgrade: 40, override: 50 } };
-globalThis.Hooks = { once: () => {}, on: () => {}, callAll: () => {} };
 
 const { registerTable, unregisterTable, resetTables, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { registerWeaponSource, optionFindings, optionUnits, weaponKeys, weaponRow } = await import("../scripts/lib/weapons.mjs");
@@ -88,7 +84,7 @@ eq("nothing imported, no unit, no shortcut and nothing to report", [weaponUnits(
 eq("with no list the surface draws no row of buttons", trainingShortcuts({ effects: [] }), { imported: false, rows: [] });
 {
   // The empty state is the template's: one caption row in the shortcut row's frame, the pages as its tooltip, no controls.
-  const tpl = readFileSync(new URL("../templates/character-sheet/stats.hbs", import.meta.url), "utf8");
+  const tpl = readFileSync(new URL("../templates/character-sheet/training.hbs", import.meta.url), "utf8");
   const block = /\{\{#if st\.training\.shortcuts\.imported\}\}([\s\S]*?)\{\{else\}\}([\s\S]*?)\{\{\/if\}\}/.exec(tpl);
   check("the shortcut block has an else branch for the unimported state", Boolean(block));
   const [, imported, empty] = block;

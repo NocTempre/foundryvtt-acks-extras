@@ -47,7 +47,7 @@
  */
 import { isCurrency, isGoods } from "../item-model.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { deliverDrop, describedPart, landCoin, listsGoods, refuseGoods } from "../bundles.mjs";
+import { deliverDrop, describedPart, landCoin, listsGoods, refuseGoods, takeGear } from "../bundles.mjs";
 import { elementOf } from "../util.mjs";
 import { isRecord } from "../sheet-rows.mjs";
 import { copyVariations } from "../../equipment/variation-items.mjs";
@@ -170,6 +170,8 @@ function guardMoneySelfDrop(app) {
       await landCoin(this.actor, item);
       return null;
     }
+    const taken = await takeGear(this.actor, item);
+    if (taken) return taken.landed;
     return inner.call(this, event, item, ...rest);
   }
   Reflect.set(proto, "_onDropItem", onDropItem);
@@ -178,7 +180,8 @@ function guardMoneySelfDrop(app) {
 
 /**
  * Close the copy on every sheet that takes Foundry's own drop: the follower
- * card and any sheet another module registers. Coin from
+ * card and any sheet another module registers. Gear off another actor is handed
+ * over (`takeGear`). Coin from
  * elsewhere goes where `landCoin` sends it when the sheet's actor lists the
  * goods it carries (`listsGoods`), and is refused with a warning — neither
  * moved nor copied — when it does not (`refuseGoods`). A drop within one
@@ -213,6 +216,8 @@ function guardBaseCoinDrop() {
       else if (this.actor.isOwner) await deliverDrop(this.actor, item);
       return null;
     }
+    const taken = await takeGear(this.actor, item);
+    if (taken) return taken.landed;
     const made = await wrapped(event, item, ...rest);
     // An item copied onto another actor arrives without the variation
     // documents beside it, which its own data does not carry.

@@ -1,1 +1,0 @@
-- A class can award a spell. Drop it on the **Award ladder** (class window → **Levels → Awards**) and say which of the class's lists it goes on and at what level; with **If they hold**, only who made that earlier pick gets it.

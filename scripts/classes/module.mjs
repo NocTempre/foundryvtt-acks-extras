@@ -160,6 +160,7 @@ Hooks.once("init", () => {
   foundry.applications.handlebars
     .loadTemplates([
       `modules/${MODULE_ID}/templates/classes/class-sheet.hbs`,
+      `modules/${MODULE_ID}/templates/classes/class-progression.hbs`,
       `modules/${MODULE_ID}/templates/classes/class-sheet-builder.hbs`,
       `modules/${MODULE_ID}/templates/classes/race-sheet.hbs`,
       `modules/${MODULE_ID}/templates/classes/magic-type-sheet.hbs`,
@@ -293,6 +294,17 @@ registerReopenChargen();
 registerChargenPage();
 // A ledger written to a player's User redraws the open sheets of their characters.
 Hooks.on("updateUser", legacy.rerenderLegacySheets);
+// An ability that buys tongues opens its slots when it comes, goes or has its count set.
+for (const hook of ["createItem", "deleteItem", "updateItem"]) {
+  Hooks.on(hook, (/** @type {Item.Implementation} */ item, /** @type {unknown[]} */ ...rest) => {
+    const { actor } = item;
+    if (rest.at(-1) !== game.userId || actor?.type !== "character" || !languages.buysTongues(item, hook === "updateItem" ? rest[0] : item)) return;
+    const settle = async () => languages.settleOpenSlots(actor, /** @type {Parameters<typeof languages.settleOpenSlots>[1]} */ (await registry.classForActorAsync(actor)));
+    settle().catch((/** @type {unknown} */ error) => {
+      console.error(`${MODULE_ID} | the open language slots could not be settled`, error);
+    });
+  });
+}
 for (const hook of ["createItem", "deleteItem"]) {
   Hooks.on(hook, (/** @type {Item.Implementation} */ item, /** @type {unknown} */ _options, /** @type {string} */ userId) => {
     const { actor } = item;

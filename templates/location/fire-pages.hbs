@@ -1,0 +1,166 @@
+{{!-- The pages of a place's fire (scripts/location/apps/fire-pages.mjs `fireView`), on the place's window or its faction's:
+      the fire, whom the town blames, the rebuilding, the Judge's Cause, and the Judge's other pages (secret-pages.hbs). `pane` is the class of the window's
+      own panes. A field writes by its own listener (`data-fire-field`), so the sheet's submit-on-change never sees it. --}}
+{{#*inline "acksExtrasFireSides"}}
+  {{#each sides}}
+  <div class="acks-extras-fire__side" role="group" aria-label="{{asking}}">
+    <p>{{ask}}</p>
+    <div class="acks-extras-fire__acts">
+      {{#each acts}}
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="fireChoose" data-side="{{side}}" data-stage="{{stage}}" data-act="{{act}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"{{#if locked}} aria-disabled="true"{{/if}}{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{label}}</button>
+      {{/each}}
+    </div>
+  </div>
+  {{else}}
+  <p class="acks-empty">{{noSides}}</p>
+  {{/each}}
+{{/inline}}
+{{#*inline "acksExtrasFireOnly"}}<p><i class="fa-solid fa-eye-slash" inert></i> <strong>{{localize "ACKS-LOCATION.fire.only"}}</strong></p>{{/inline}}
+{{#if @root.tabs.fire}}
+<section class="tab {{pane}} {{@root.tabs.fire.cssClass}}" data-group="primary" data-tab="fire">
+  <div class="acks-extras-fire">
+    <div class="acks-extras-fire__columns is-pictured">
+      <div class="acks-extras-scene acks-extras-fire__picture">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid fa-fire" inert></i>{{/if}}</div>
+      <div class="acks-extras-fire__side">
+        <h3 class="acks-extras-fire__loud is-neg"><i class="fa-solid fa-burst" inert></i> {{localize "ACKS-LOCATION.fire.burns"}}</h3>
+        {{> acksExtrasFireSides}}
+        {{#if judge}}
+        <div class="acks-extras-fire__judge">
+          {{> acksExtrasFireOnly}}
+          {{#if cause}}<p data-prose>{{localize "ACKS-LOCATION.fire.causedBy" text=cause}}</p>{{/if}}
+          <div class="acks-extras-fire__acts"><button type="button" class="acks-btn acks-btn--sm" data-action="fireOut" data-tooltip="ACKS-LOCATION.fire.outTip"><i class="fa-solid fa-check" inert></i> {{localize "ACKS-LOCATION.fire.out"}}</button></div>
+        </div>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+{{/if}}
+{{#if @root.tabs.blame}}
+<section class="tab {{pane}} {{@root.tabs.blame.cssClass}}" data-group="primary" data-tab="blame">
+  <div class="acks-extras-fire">
+    <div class="acks-extras-fire__columns{{#if blame.face}} is-pictured{{/if}}">
+      {{#if blame.face}}<img class="acks-extras-fire__picture acks-extras-figure" src="{{blame.face}}" alt="{{blame.name}}">{{/if}}
+      <div class="acks-extras-fire__side">
+        {{#if blame.name}}
+        <p class="acks-extras-fire__lead">{{localize "ACKS-LOCATION.fire.townBlames"}}</p>
+        <h3 class="acks-extras-frame__rule-title" data-prose>{{blame.name}}</h3>
+        {{#if blame.says}}<p>{{blame.says}}</p>{{/if}}
+        {{> acksExtrasFireSides}}
+        {{else}}
+        <p class="acks-empty">{{localize "ACKS-LOCATION.fire.nobody"}}</p>
+        {{/if}}
+        {{#if judge}}
+        <div class="acks-extras-fire__judge">
+          {{> acksExtrasFireOnly}}
+          {{#if cause}}<p data-prose>{{localize "ACKS-LOCATION.fire.causedBy" text=cause}}</p>{{/if}}
+          {{#if blame.views}}
+          <p>{{blame.views.label}}</p>
+          <div class="acks-extras-fire__acts" role="group" aria-label="{{blame.views.label}}">
+            {{#each blame.views.rows}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="fireView" data-view="{{key}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{label}}</button>{{/each}}
+          </div>
+          {{/if}}
+          <div class="acks-extras-fire__acts"><button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="fireBlame"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.fire.blameRoll"}}</button></div>
+          {{#if blame.edit}}
+          {{> "modules/acks-extras/templates/lib/bucket.hbs" blame.edit.who}}
+          <label class="acks-extras-fire__label">{{localize "ACKS-LOCATION.fire.blameName"}} <input type="text" class="acks-input" data-fire-field="blame" value="{{blame.edit.blame}}"></label>
+          {{/if}}
+        </div>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+{{/if}}
+{{#if @root.tabs.rebuilding}}
+<section class="tab {{pane}} {{@root.tabs.rebuilding.cssClass}}" data-group="primary" data-tab="rebuilding">
+  <div class="acks-extras-fire">
+    <div class="acks-extras-fire__columns is-listed">
+      <div class="acks-extras-fire__side">
+        <h3 class="acks-extras-fire__loud">{{localize "ACKS-LOCATION.fire.rebuilding"}}</h3>
+        <p>{{rebuilding.ask}}</p>
+        <div class="acks-extras-fire__acts">
+          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="fireHire"{{#if rebuilding.locked}} aria-disabled="true" data-tooltip-text="{{rebuilding.lockedTip}}"{{/if}}>{{localize "ACKS-LOCATION.fire.hire"}}</button>
+          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="fireTimber"{{#if rebuilding.locked}} aria-disabled="true" data-tooltip-text="{{rebuilding.lockedTip}}"{{/if}}>{{localize "ACKS-LOCATION.fire.buy"}}</button>
+        </div>
+        {{#if rebuilding.locked}}<p class="acks-extras-fire__lead">{{rebuilding.lockedTip}}</p>{{/if}}
+      </div>
+      <div class="acks-extras-fire__side">
+        {{> "modules/acks-extras/templates/lib/bucket.hbs" rebuilding.crew}}
+        <p class="acks-extras-pages" data-cited="{{rebuilding.cite}}">{{rebuilding.cite}}</p>
+      </div>
+    </div>
+    {{#if rebuilding.judge}}
+    <div class="acks-extras-fire__judge">
+      {{> acksExtrasFireOnly}}
+      <div class="acks-extras-fire__line">
+        <label class="acks-extras-fire__label" data-tooltip="ACKS-LOCATION.fire.daysLeftTip">{{localize "ACKS-LOCATION.fire.daysLeft"}} <input type="number" class="acks-input acks-extras-fire__figure" min="0" step="1" data-fire-field="days" value="{{rebuilding.judge.days}}"></label>
+        <span>{{rebuilding.judge.opens}}</span>
+      </div>
+      {{#if rebuilding.judge.built}}<p data-tooltip="ACKS-LOCATION.fire.builtTip">{{rebuilding.judge.built}}</p>{{/if}}
+      <div class="acks-extras-fire__acts">
+        <button type="button" class="acks-btn acks-btn--sm" data-action="fireOpen"><i class="fa-solid fa-door-open" inert></i> {{localize "ACKS-LOCATION.fire.open"}}</button>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="fireAgain">{{localize "ACKS-LOCATION.fire.again"}}</button>
+      </div>
+    </div>
+    {{/if}}
+  </div>
+</section>
+{{/if}}
+{{#if @root.tabs.cause}}
+<section class="tab {{pane}} {{@root.tabs.cause.cssClass}}" data-group="primary" data-tab="cause">
+  <div class="acks-extras-fire">
+    <h3 class="acks-extras-fire__loud{{#if setup.burning}} is-neg{{/if}}">{{#if setup.burning}}<i class="fa-solid fa-burst" inert></i> {{/if}}{{setup.now}}</h3>
+    {{#if setup.due}}
+    <div class="acks-callout acks-callout--warning" role="note"><i class="fa-solid fa-triangle-exclamation" inert></i> {{setup.due}}</div>
+    {{/if}}
+    <div class="acks-extras-fire__acts">
+      {{#if setup.due}}
+      <button type="button" class="acks-btn acks-btn--sm" data-action="fireMeet">{{localize "ACKS-LOCATION.fire.meet"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="fireSpare">{{localize "ACKS-LOCATION.fire.spare"}}</button>
+      {{/if}}
+      {{#if setup.mayThrow}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="fireThrow"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.fire.throw"}}</button>{{/if}}
+      {{#if setup.standing}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="fireSet"><i class="fa-solid fa-fire" inert></i> {{localize "ACKS-LOCATION.fire.set"}}</button>{{/if}}
+      {{#if setup.editing}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="firePicture" data-tooltip="ACKS-LOCATION.fire.pictureTip"><i class="fa-solid fa-image" inert></i> {{localize "ACKS-LOCATION.fire.picture"}}</button>{{/if}}
+    </div>
+    {{#unless setup.editing}}
+    {{#if setup.fires}}
+    <div class="acks-extras-fire__columns{{#if setup.pictured}} is-pictured{{/if}}">
+      {{#if setup.pictured}}<div class="acks-extras-scene acks-extras-fire__picture is-whole"><img src="{{setup.pictured}}" alt=""></div>{{/if}}
+      <div class="acks-extras-fire__side">
+        <p class="acks-extras-fire__lead">{{localize "ACKS-LOCATION.fire.causedLast"}}</p>
+        <h3 class="acks-extras-frame__rule-title" data-prose>{{#if cause}}{{cause}}{{else}}{{localize "ACKS-LOCATION.fire.causeUnknown"}}{{/if}}</h3>
+        <div class="acks-extras-fire__acts"><button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="fireCause" data-tooltip="ACKS-LOCATION.fire.causeTip"{{#unless setup.mayRoll}} aria-disabled="true"{{/unless}}><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.fire.causeRoll"}}</button></div>
+        <div class="acks-extras-fire__past">
+          <table class="acks-table acks-table--compact">
+            <thead><tr><th scope="col">{{localize "ACKS-LOCATION.fire.day"}}</th><th scope="col">{{localize "ACKS-LOCATION.fire.causedLast"}}</th><th scope="col">{{localize "ACKS-LOCATION.fire.blamedLast"}}</th></tr></thead>
+            <tbody>{{#each setup.fires}}<tr><td>{{day}}</td><td data-prose>{{cause}}</td><td data-prose>{{blame}}</td></tr>{{/each}}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {{/if}}
+    {{/unless}}
+    {{#if setup.editing}}
+    <div class="acks-extras-fire__columns is-paired">
+      {{#each setup.tables}}{{> "modules/acks-extras/templates/lib/bucket.hbs"}}{{/each}}
+      {{#if setup.last}}
+      <label class="acks-extras-fire__label">{{localize "ACKS-LOCATION.fire.causedLast"}} <input type="text" class="acks-input acks-extras-fire__words" data-fire-field="cause" value="{{setup.last.cause}}"></label>
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" setup.last.what}}
+      {{/if}}
+      <div class="acks-extras-fire__fields">
+        <label class="acks-extras-fire__label" data-tooltip="ACKS-LOCATION.fire.dieTip">{{localize "ACKS-LOCATION.fire.die"}} <input type="text" class="acks-input acks-extras-fire__figure" data-fire-field="roll" value="{{setup.roll}}"></label>
+        <label class="acks-extras-fire__label" data-tooltip="ACKS-LOCATION.fire.dieTip">{{localize "ACKS-LOCATION.fire.on"}} <input type="number" class="acks-input acks-extras-fire__figure" step="1" data-fire-field="on" value="{{setup.on}}"></label>
+      </div>
+      <div class="acks-extras-fire__fields">
+        <label class="acks-extras-fire__label" data-tooltip="ACKS-LOCATION.fire.weeksTip">{{localize "ACKS-LOCATION.fire.weeks"}} <input type="number" class="acks-input acks-extras-fire__figure" min="0" step="any" data-fire-field="weeks" value="{{setup.weeks}}"></label>
+        <label class="acks-extras-fire__label" data-tooltip="ACKS-LOCATION.fire.costTip">{{localize "ACKS-LOCATION.fire.cost"}} <input type="number" class="acks-input acks-extras-fire__figure" min="0" step="any" data-fire-field="cost" value="{{setup.cost}}"></label>
+      </div>
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" setup.building}}
+    </div>
+    {{/if}}
+    {{#if setup.editing}}<label class="acks-extras-fire__label">{{localize "ACKS-LOCATION.returns.cite"}} <input type="text" class="acks-input acks-extras-fire__words" data-fire-field="cites.cause" value="{{secrets.cites.cause}}"></label>{{else if secrets.cites.cause}}<p class="acks-extras-pages" data-cited="{{secrets.cites.cause}}">{{secrets.cites.cause}}</p>{{/if}}
+  </div>
+</section>
+{{/if}}
+{{> "modules/acks-extras/templates/location/secret-pages.hbs" secrets pane=pane}}

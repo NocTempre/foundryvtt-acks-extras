@@ -1,0 +1,3 @@
+[
+  {"id": "jj.zone1", "kind": "kind.sceneZone", "book": "jj", "name": "Zone 1", "pages": [418], "zone": {"scene": "jj.scenario2Map", "table": "jj.scenario2-table2", "outline": [54.59, 294.4, 207.12, 294.4, 207.12, 500.24, 54.59, 500.24], "note": "The scenario's list of happenings over the whole of its map. Its throw and interval are printed in a picture, which no figure box reads, so they stay the Judge's to set."}}
+]

@@ -19,12 +19,24 @@
   --acks-extras-gi: url("../../game-icons-net/blacktransparent/archery-target.svg");
 }
 
+.acks-extras-gi--barefoot {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/barefoot.svg");
+}
+
+.acks-extras-gi--beard {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/beard.svg");
+}
+
 .acks-extras-gi--breastplate {
   --acks-extras-gi: url("../../game-icons-net/blacktransparent/breastplate.svg");
 }
 
 .acks-extras-gi--camel {
   --acks-extras-gi: url("../../game-icons-net/blacktransparent/camel.svg");
+}
+
+.acks-extras-gi--cave-entrance {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/cave-entrance.svg");
 }
 
 .acks-extras-gi--centaur {
@@ -47,8 +59,24 @@
   --acks-extras-gi: url("../../game-icons-net/blacktransparent/crossed-swords.svg");
 }
 
+.acks-extras-gi--crown {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/crown.svg");
+}
+
+.acks-extras-gi--elf-ear {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/elf-ear.svg");
+}
+
+.acks-extras-gi--fangs {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/fangs.svg");
+}
+
 .acks-extras-gi--fur-boot {
   --acks-extras-gi: url("../../game-icons-net/blacktransparent/fur-boot.svg");
+}
+
+.acks-extras-gi--gecko {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/gecko.svg");
 }
 
 .acks-extras-gi--heat-haze {
@@ -83,6 +111,10 @@
   --acks-extras-gi: url("../../game-icons-net/blacktransparent/locked-chest.svg");
 }
 
+.acks-extras-gi--mushroom {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/mushroom.svg");
+}
+
 .acks-extras-gi--old-lantern {
   --acks-extras-gi: url("../../game-icons-net/blacktransparent/old-lantern.svg");
 }
@@ -101,6 +133,10 @@
 
 .acks-extras-gi--quiver {
   --acks-extras-gi: url("../../game-icons-net/blacktransparent/quiver.svg");
+}
+
+.acks-extras-gi--rally-the-troops {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/rally-the-troops.svg");
 }
 
 .acks-extras-gi--rat {

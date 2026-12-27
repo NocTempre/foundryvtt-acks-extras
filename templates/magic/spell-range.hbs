@@ -1,0 +1,61 @@
+{{!-- How far the spell reaches and how long it takes to cast. A shape shows only the controls it reads, and under them the line the system's own field will hold. --}}
+<section class="tab acks-magic-page {{tabs.range.cssClass}}" data-tab="range" data-group="primary">
+  <fieldset>
+    <legend>{{localize "ACKS-MAGIC.overview.range"}}</legend>
+    <div class="acks-extras-fields">
+      <div class="form-group">
+        <label>{{localize "ACKS-MAGIC.overview.shape"}}</label>
+        <div class="form-fields">
+          <select name="{{x}}.range.shape">{{selectOptions choices.rangeShape selected=extras.range.shape blank=none}}</select>
+        </div>
+      </div>
+      {{#if show.distance}}
+        <div class="form-group">
+          <label>{{localize "ACKS-MAGIC.overview.distance"}}</label>
+          <div class="form-fields">
+            <input type="number" step="any" min="0" name="{{x}}.range.value" value="{{extras.range.value}}" placeholder="—">
+            <select name="{{x}}.range.unit">{{selectOptions choices.distanceUnit selected=extras.range.unit}}</select>
+          </div>
+        </div>
+      {{/if}}
+      <div class="form-group">
+        <label>{{localize "ACKS-MAGIC.overview.note"}}</label>
+        <div class="form-fields">
+          <input type="text" name="{{x}}.range.note" value="{{extras.range.note}}">
+        </div>
+      </div>
+      {{#if rangeText}}
+        <p class="acks-magic-derived">{{localize "ACKS-MAGIC.overview.displayedAs" text=rangeText}}</p>
+      {{/if}}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "ACKS-MAGIC.overview.casting"}}</legend>
+    <div class="acks-extras-fields">
+      <div class="form-group">
+        <label>{{localize "ACKS-MAGIC.overview.castingTime"}}</label>
+        <div class="form-fields">
+          <select name="{{x}}.castingTime.shape">{{selectOptions choices.castingTimeShape selected=extras.castingTime.shape blank=none}}</select>
+          {{#if show.castingTimed}}
+            <input type="number" step="any" min="0" name="{{x}}.castingTime.value" value="{{extras.castingTime.value}}" placeholder="—"
+                   aria-label="{{localize 'ACKS-MAGIC.overview.time'}}">
+            <select name="{{x}}.castingTime.unit" aria-label="{{localize 'ACKS-MAGIC.overview.unit'}}">{{selectOptions choices.timeUnit selected=extras.castingTime.unit blank=none}}</select>
+          {{/if}}
+        </div>
+      </div>
+      <div class="form-group">
+        <label>{{localize "ACKS-MAGIC.overview.note"}}</label>
+        <div class="form-fields">
+          <input type="text" name="{{x}}.castingTime.note" value="{{extras.castingTime.note}}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label data-tooltip="{{localize 'ACKS-MAGIC.overview.componentsHint'}}">{{localize "ACKS-MAGIC.overview.components"}}</label>
+        <div class="form-fields">
+          <input type="text" name="{{x}}.components" value="{{componentsCSV}}">
+        </div>
+      </div>
+    </div>
+  </fieldset>
+</section>

@@ -21,20 +21,14 @@
  * Run: node tools/test-trap-thing-placement.mjs
  */
 import assert from "node:assert/strict";
-import { trapDocuments } from "./foundry-mock.mjs";
+import { stage, trapDocuments } from "./foundry-mock.mjs";
 import { mockRegion, rect, standOnRegions } from "./region-fixture.mjs";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 
 /* --- stand-ins -------------------------------------------------------------- */
-class Stub {}
-globalThis.foundry = {
-  ...trapDocuments,
-  utils: { deepClone: (v) => JSON.parse(JSON.stringify(v)), randomID: () => "id" },
-  applications: { api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub }, sheets: { ItemSheetV2: Stub }, handlebars: {} },
-};
-globalThis.game = { i18n: { localize: (key) => key, format: (key) => key, has: () => true }, user: { isGM: true }, scenes: new Map() };
+stage({ foundry: { ...trapDocuments, utils: { randomID: () => "id" } } });
+stage({ game: { i18n: { has: () => true }, user: { isGM: true }, scenes: new Map() } });
 globalThis.CONFIG = { RegionBehavior: { dataModels: {}, typeIcons: {} } };
-globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
 
 const { patchThing } = await import("../scripts/lib/place-things-logic.mjs");
 const { thingsOf, updateThingOn } = await import("../scripts/lib/place-things.mjs");
@@ -175,12 +169,9 @@ await ok("a write for a removed thing, from a player seat or for a missing place
   assert.equal(place.updates.length, 0);
 
   const held = makePlace("Actor.P2", [trapThing("thing-1")]);
-  game.user.isGM = false;
-  try {
+  await holding(game.user, { isGM: false }, async () => {
     assert.equal(await updateThingOn(held, "thing-1", { hidden: false }), null);
-  } finally {
-    game.user.isGM = true;
-  }
+  });
   assert.equal(held.updates.length, 0);
   assert.equal(await updateThingOn(null, "thing-1", {}), null);
 });

@@ -7,7 +7,7 @@ import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { blockDigest, bookTextBlock } from "../prose.mjs";
 import { answersFor, claimIds, rowBlockPatch } from "../place-pair.mjs";
 import {
-  actorPolicy, decidedPolicy, handWrittenProse, judgedProse, refreshImported, policyFor, countRepair, unrepaired, withBlockSums,
+  actorPolicy, decidedPolicy, handWrittenProse, judgedProse, refreshImported, policyFor, countLeft, countRepair, unrepaired, withBlockSums,
   gateChangedActor,
 } from "../refresh.mjs";
 import { coversFigure, decides, heldEdit } from "../held-edits.mjs";
@@ -154,7 +154,7 @@ export let rewriteScope = null;
 /**
  * Run `run` with the given documents written in place by the importers it
  * calls. The held documents not written when it ends (their page no longer
- * matched, or the build failed) are counted as left. Scopes do not nest.
+ * matched, or the build failed) are counted as left, each named on the console with why. Scopes do not nest.
  *
  * @param {{held: Map<string, foundry.abstract.Document>, tally: object, retract?: string[],
  *   blocks?: Map<string, foundry.abstract.Document>}} scope
@@ -173,17 +173,43 @@ export let rewriteScope = null;
  */
 export async function withRewrite(scope, run) {
   rewriteScope = scope;
+  unwritten.clear();
   try {
     return await run();
   } finally {
     rewriteScope = null;
-    const docs = new Set([...scope.held.values(), ...(scope.blocks?.values() ?? [])]);
-    const rows = [...docs].map((doc) => ({ key: doc.uuid ?? doc.id, name: doc.name }));
-    const left = rows.filter(({ key }) => !scope.tally.seen.has(key));
-    const tally = /** @type {{refused: number}} */ (scope.tally);
-    tally.refused += left.length;
-    if (left.length) console.warn(`${MODULE_ID} | repair left as it was: ${left.map(({ key, name }) => `${name} (${key})`).join(", ")}`);
+    /** @typedef {{uuid?: string, id: string, name: string}} HeldDoc */
+    const { held, blocks, tally } = /** @type {{held: Map<string, HeldDoc>, blocks?: Map<string, HeldDoc>, tally: {seen: Set<string>}}} */ (/** @type {unknown} */ (scope));
+    const rows = [...(blocks ?? []), ...held].map(([id, doc]) => ({ id, uuid: doc.uuid ?? doc.id, name: doc.name }));
+    const written = new Set(rows.filter(({ uuid }) => tally.seen.has(uuid)).map(({ id }) => id));
+    const left = new Map(rows.filter(({ uuid }) => !tally.seen.has(uuid)).map((row) => [row.uuid, row]));
+    for (const { id, uuid, name } of left.values()) countLeft(tally, { name, uuid }, leftReason(id, written));
   }
+}
+
+/**
+ * Why an importer wrote nothing for an entry since the last rewrite began, by cookbook id (`noteUnwritten`).
+ * @type {Map<string, string>}
+ */
+const unwritten = new Map();
+
+/** Note why entry `id` was not built, for the line a rewrite writes of each document it leaves. */
+export function noteUnwritten(/** @type {string} */ id, /** @type {string} */ reason) {
+  unwritten.set(id, reason);
+}
+
+/**
+ * Why a rewrite left the document held for `id`: what its importer noted, else, for a creature of a place that was
+ * itself written, that the place makes it no more.
+ * @param {string} id
+ * @param {Set<string>} written the ids the rewrite wrote
+ * @returns {string}
+ */
+function leftReason(id, written) {
+  const noted = unwritten.get(id);
+  if (noted) return noted;
+  const place = statLinePlace(id);
+  return written.has(place) ? `a spare: ${place} was written and no longer makes this sheet, its people and creatures have sheets of their own` : `nothing was built for ${id}`;
 }
 
 /** Whether a rewrite holds the document for this cookbook id: the importers skip their "already imported" read and their art for it. */
@@ -745,12 +771,13 @@ export function forgetImportedIndex() {
 export const importedItemFor = (id) => importedItem(id);
 
 /**
- * The key a lock lists for the imported item of a cookbook id, or null where the world holds none. The item is the original: a copy names it as its source.
+ * The key a lock lists for the imported item of a cookbook id, one a place made for itself included, or null where the world holds none. The item is the original: a copy names it as its source.
  * @param {string|undefined} id
  * @returns {Promise<{uuid: string, name: string, source: string|null}|null>}
  */
 export async function importedKey(id) {
-  const item = id ? /** @type {{uuid: string, name: string}|null} */ (await importedItem(id)) : null;
+  if (!id) return null;
+  const item = /** @type {{uuid: string, name: string}|null} */ (await importedItem(id)) ?? (await placeGoodUnder(id));
   return item && { uuid: item.uuid, name: item.name, source: null };
 }
 
@@ -780,6 +807,54 @@ export async function importedItemUuid(id) {
     }
   }
   return sidebarImports("Item").find((doc) => answersFor(doc.getFlag(MODULE_ID, "cookbook"), id))?.uuid ?? null;
+}
+
+/** What an item made for a place is a part of (`templatePart`): no shop, deal or typed name reads it as the library's own. */
+export const PLACE_GOOD = "placeGood";
+
+/** @typedef {{_id: string, name: string, flags?: Record<string, {cookbook?: {id?: string}, templatePart?: {kind?: string, name?: string}}>}} PartRow */
+/** @typedef {{id: string, uuid: string, name: string, pack: string|null, toObject: () => object}} PartDoc */
+/** @typedef {{collection: string, getDocument: (id: string) => Promise<PartDoc|null>, getDocuments: (query?: object) => Promise<PartDoc[]>}} PartShelf */
+
+/**
+ * The items made for places, each with its shelf and the printed name it was made under.
+ * @returns {Promise<{shelf: PartShelf, row: PartRow, claim: string, printed: string}[]>}
+ */
+export async function placeGoods() {
+  const shelves = /** @type {PartShelf[]} */ (/** @type {unknown} */ (ourPacksOfType("Item")));
+  const read = await Promise.all(shelves.map(async (shelf) => {
+    const index = /** @type {Iterable<PartRow>} */ (/** @type {unknown} */ ((await shelfIndex(/** @type {never} */ (shelf))).values()));
+    return [...index].flatMap((row) => {
+      const { cookbook, templatePart } = row.flags?.[MODULE_ID] ?? {};
+      return templatePart?.kind === PLACE_GOOD && cookbook?.id ? [{ shelf, row, claim: cookbook.id, printed: templatePart.name ?? row.name }] : [];
+    });
+  }));
+  return read.flat();
+}
+
+/**
+ * The item already made for a place under `id` from the printed name `name`, or null. Of several, which an earlier
+ * repair left behind, it is the one the text `listed` names, else the one under the id its import derives, else the first.
+ * @param {string} id
+ * @param {string} name
+ * @param {string} [listed] the place's own list, as text
+ * @returns {Promise<PartDoc|null>}
+ */
+export async function placeGoodHeld(id, name, listed = "") {
+  const held = (await placeGoods()).filter(({ claim, printed }) => claim === id && printed === name);
+  const one = held.find(({ row }) => listed.includes(row._id)) ?? held.find(({ row }) => row._id === stableDocId(id)) ?? held[0];
+  return one ? one.shelf.getDocument(one.row._id) : null;
+}
+
+/**
+ * The item a place made under `id`, whatever its name: the one under the id its import derives, else the first.
+ * @param {string} id
+ * @returns {Promise<PartDoc|null>}
+ */
+async function placeGoodUnder(id) {
+  const held = (await placeGoods()).filter(({ claim }) => claim === id);
+  const one = held.find(({ row }) => row._id === stableDocId(id)) ?? held[0];
+  return one ? one.shelf.getDocument(one.row._id) : null;
 }
 
 /**
@@ -958,6 +1033,17 @@ export async function importedActor(id, { copies = true } = {}) {
     if (row) return collection.getDocument(row._id);
   }
   return null;
+}
+
+/**
+ * The library's own creature for an id a place's row names, or for the later printing that is imported in its stead (`deferTarget`).
+ * @param {string} id
+ * @returns {Promise<Actor.Implementation | null>}
+ */
+export async function creatureHeld(id) {
+  const held = /** @type {Actor.Implementation | null} */ (await importedActor(id, { copies: false }));
+  const later = /** @type {{entry?: {meta?: {revisedBy?: string}}} | null} */ (held ? null : cookbookEntry(id))?.entry?.meta?.revisedBy;
+  return later ? /** @type {Promise<Actor.Implementation | null>} */ (importedActor(later, { copies: false })) : held;
 }
 
 /**

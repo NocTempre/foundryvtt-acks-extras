@@ -10,7 +10,7 @@ import { DAMAGE_TYPES, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { makeLoc, numOrNull, unset } from "../../lib/util.mjs";
 import { isRecord } from "../../lib/sheet-rows.mjs";
 import { secondsPerDay } from "../../lib/world-time.mjs";
-import { EFFECT_KINDS, LASTING_UNITS, NO_SAVE, ONSET_UNITS, PASSES, ROUTES, STRIKE_KINDS, STRIKE_TURNS, daysApplied, readPoison, readStrike } from "../poison-logic.mjs";
+import { EFFECT_KINDS, LASTING_UNITS, NO_SAVE, ONSET_UNITS, PASSES, ROUTES, STRIKE_KINDS, STRIKE_TURNS, daysApplied, readPoison, readStrike, venomIn } from "../poison-logic.mjs";
 
 /** @typedef {import("../poison-logic.mjs").Poison} Poison */
 /** @typedef {import("../poison-logic.mjs").Span} Span */
@@ -51,6 +51,16 @@ export function poisonOf(item) {
 export function strikeOf(item) {
   const bearer = /** @type {{getFlag?: (scope: string, key: string) => unknown, flags?: Record<string, Record<string, unknown>>}|null|undefined} */ (item);
   return readStrike(bearer?.getFlag?.(MODULE_ID, "strike") ?? bearer?.flags?.[MODULE_ID]?.["strike"]);
+}
+
+/**
+ * The venom a creature's item carries: its poison, else the special attack that is one; null for neither.
+ * @param {{type?: string, flags?: Record<string, {poison?: unknown}|undefined>}} item
+ * @returns {object|null}
+ */
+export function venomOn(item) {
+  const own = item.flags?.[MODULE_ID]?.poison;
+  return isRecord(own) ? own : venomIn(strikeOf(item), item.type === ITEM_TYPE.weapon);
 }
 
 /**

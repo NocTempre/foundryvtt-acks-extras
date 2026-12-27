@@ -13,7 +13,7 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { fieldHtml } from "../lib/roll-dialog.mjs";
 import { registerHandler, relayToGM, senderOwns } from "../lib/sockets.mjs";
 import { askBoard, asksBoard } from "../lib/throw-dialog.mjs";
-import { docOf, makeLoc, numOrNull } from "../lib/util.mjs";
+import { makeLoc, numOrNull, wholeDoc } from "../lib/util.mjs";
 import { FACTION_TYPE, LANG_PREFIX } from "./constants.mjs";
 import { belongs, duesOwed } from "./terms.mjs";
 
@@ -30,8 +30,8 @@ const HANDLER = "factionDues";
  * @returns {Promise<{ok: boolean}>}
  */
 async function markHere({ orderUuid, memberUuid, at, requestUserId = null }) {
-  const order = /** @type {(Order & {type: string}) | null} */ (/** @type {unknown} */ (docOf(orderUuid)));
-  const member = /** @type {Parameters<typeof senderOwns>[1] | null} */ (/** @type {unknown} */ (docOf(memberUuid)));
+  const order = /** @type {(Order & {type: string}) | null} */ (/** @type {unknown} */ (wholeDoc(orderUuid)));
+  const member = /** @type {Parameters<typeof senderOwns>[1] | null} */ (/** @type {unknown} */ (wholeDoc(memberUuid)));
   if (order?.type !== FACTION_TYPE || !member || !belongs(order, memberUuid) || !senderOwns(requestUserId, member)) return { ok: false };
   const rest = order.system.duesPaid.filter((row) => row.uuid !== memberUuid);
   await order.update({ "system.duesPaid": at === null ? rest : [...rest, { uuid: memberUuid, at: Math.min(at, game.time.worldTime) }] });
@@ -61,7 +61,7 @@ const askDues = (order, name, owed) => askBoard({
  * @param {unknown} event the press
  */
 export async function payDues(order, memberUuid, event) {
-  const actor = /** @type {Actor.Implementation | null} */ (/** @type {unknown} */ (docOf(memberUuid)));
+  const actor = /** @type {Actor.Implementation | null} */ (/** @type {unknown} */ (wholeDoc(memberUuid)));
   if (!actor) return;
   const now = game.time.worldTime;
   const { gp: owed, at } = duesOwed(order.system, memberUuid, now);

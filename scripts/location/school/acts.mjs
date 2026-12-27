@@ -26,7 +26,7 @@ import { monthStart, monthsToDays, secondsPerDay } from "../../lib/world-time.mj
 import { enterFighter, storedGames } from "../games/acts.mjs";
 import { countFight, fighterAt } from "../games/record.mjs";
 import { WAGES, failsAt, fateOf, feeOf, kept, monthCost, monthPurse, prizeOf, throwsFate } from "./logic.mjs";
-import { act, allSchools, awaits, bodyOf, coinLines, isVeteran, holdsCoin, living, logged, move, movesCoin, nowTime, placeAt, schoolAt, settle, storedSchool, unbooked, withFighter, writeSchool } from "./store.mjs";
+import { act, allSchools, awaits, bodyOf, coinLines, countElsewhere, isVeteran, holdsCoin, living, logged, move, movesCoin, nowTime, placeAt, schoolAt, sentOut, settle, storedSchool, unbooked, withFighter, writeSchool } from "./store.mjs";
 
 /** @typedef {import("./fields.mjs").School} School */
 /** @typedef {import("./fields.mjs").SchoolHouse} SchoolHouse */
@@ -100,7 +100,7 @@ export function townOf(place) {
 export const seatOf = ({ system }) => placeAt(system.seatUuid);
 
 /**
- * What a month of the town's games pays this school: the town's whole sum, the school's part of it, what it took this month, and what is left. Null where that is not known.
+ * What a month of the town's games pays this school: the town's whole sum, the school's part of it, what it took this month less what it handed back, and what is left. Null where that is not known.
  * @param {SchoolHouse} house
  * @param {School} school
  */
@@ -109,7 +109,7 @@ export function townPurse(house, school) {
   const share = monthPurse(living(school.fighters).filter(({ state }) => state === "ready").length, school.terms, town?.families ?? null);
   if (share === null) return null;
   const from = monthStart(nowTime()) ?? 0;
-  const taken = moneyRows(house, school).filter(({ what, time }) => what === "rent" && time >= from).reduce((sum, { gp }) => sum + gp, 0);
+  const taken = moneyRows(house, school).filter(({ what, time }) => ["rent", "refund"].includes(what) && time >= from).reduce((sum, { gp }) => sum + gp, 0);
   return { town: (school.terms.fund ?? 0) * (town?.families ?? 0), share, taken, left: Math.max(0, share - taken) };
 }
 
@@ -172,8 +172,17 @@ export async function newcomer({ keeper }, actor, name) {
   return bare ?? null;
 }
 
+/** @type {(school: School, uuid: string) => boolean} */
+const holds = ({ fighters }, uuid) => kept(fighters).some((one) => one.uuid === uuid);
+
 /**
- * Why a newcomer is not taken in, or "".
+ * A school that keeps a fighter, or null.
+ * @param {string} uuid
+ */
+const keptAt = (uuid) => allSchools().find((house) => holds(storedSchool(house), uuid)) ?? null;
+
+/**
+ * Why a newcomer is not taken in, or "". One in another school is the Judge's to take, with a line that says so.
  * @param {School} school
  * @param {Taking} said
  * @param {string | null} user
@@ -181,10 +190,20 @@ export async function newcomer({ keeper }, actor, name) {
 function unfitToTake(school, { actorUuid = "", name = "" }, user) {
   const held = fighterAt(actorUuid);
   if (actorUuid ? !held || !senderOwns(user, held) : !name.trim()) return "nobody";
-  const holds = (/** @type {School} */ { fighters }) => held !== null && kept(fighters).some(({ uuid }) => uuid === held.uuid);
-  if (holds(school)) return "already";
-  return allSchools().some((house) => holds(storedSchool(house))) ? "elsewhere" : "";
+  if (held && holds(school, held.uuid)) return "already";
+  return user && held && keptAt(held.uuid) ? "elsewhere" : "";
 }
+
+/**
+ * The card of a fighter taken in: another school that still keeps them, and the sum paid.
+ * @param {SchoolHouse} house
+ * @param {School} school
+ * @param {{name: string, trained: boolean, other: SchoolHouse | null, price: number}} taken
+ */
+const postTaken = (house, school, { name, trained, other, price }) => post(house, {
+  subtitle: name, flavor: loc(trained ? "takenTrained" : "takenToTrain"),
+  lines: [...(other ? [loc("alsoAt", { name: other.name })] : []), ...(price ? [loc("paidOut", { gp: gpText(price) })] : []), ...handLine(school)],
+});
 
 /** @param {School} school */
 const handLine = ({ keeper }) => (movesCoin() && fighterAt(keeper) ? [] : [loc("byHand")]);
@@ -214,6 +233,7 @@ async function take({ house, school, judge }, said, user) {
   const refused = unfitToTake(school, said, user);
   if (refused) return no(refused);
   const price = (judge ? gp : null) ?? askingPrice(school, trained);
+  const other = keptAt(actorUuid ?? "");
   const span = (judge ? months : null) ?? school.terms.months;
   if (price === null) return no("askJudge");
   if (!holdsCoin(school, price)) return no("purse");
@@ -225,7 +245,7 @@ async function take({ house, school, judge }, said, user) {
   // Read again: the money or the making of an actor may have taken a while.
   const now = storedSchool(house);
   await writeSchool(house, { fighters: [...now.fighters.filter(({ uuid }) => uuid !== actor.uuid), fighter], paidTo: now.paidTo ?? nowTime(), log: logged(now, [{ what: "taken", who: actor.name, gp: -price }]) });
-  await post(house, { subtitle: actor.name, flavor: loc(trained ? "takenTrained" : "takenToTrain"), lines: [...(price ? [loc("paidOut", { gp: gpText(price) })] : []), ...handLine(school)] });
+  await postTaken(house, school, { name: actor.name, trained, other, price });
   return DONE;
 }
 
@@ -320,12 +340,10 @@ async function send(house, said, user) {
   const death = said.death === true || storedGames(games).lists.some((list) => list.id === listId && list.ends === "death");
   const coin = agreed({ school, judge: !user }, fighter, { ...said, death });
   if (!coin) return no("askJudge");
-  // The games' turn is taken and given back before the school's: a decided contest takes them the other way round.
-  const entered = await enterFighter(games, actor, { listId, foe: foe.trim(), ends: death ? "death" : "crowd", worth: fighter.worth ?? (isVeteran(fighter.uuid) ? null : school.terms.worth) });
-  if (!entered.ok || !entered.boutId) return no(entered.reason === "entered" ? "booked" : "closed");
-  const booked = { place: games.uuid, bout: entered.boutId, ...coin, death };
-  await act(house, (now) => writeSchool(house, { fighters: withFighter(now, id, { booked }) }));
-  return DONE;
+  // The school's turn is taken inside the games', as a decided contest takes them, and never the other way round.
+  const booking = (/** @type {string} */ bout) => act(house, (now) => writeSchool(house, { fighters: withFighter(now, id, { booked: { place: games.uuid, bout, ...coin, death } }) }));
+  const entered = await enterFighter(games, actor, { listId, foe: foe.trim(), ends: death ? "death" : "crowd", worth: fighter.worth ?? (isVeteran(fighter.uuid) ? null : school.terms.worth), booking });
+  return entered.ok ? DONE : no(entered.reason === "entered" ? "booked" : "closed");
 }
 
 /**
@@ -337,7 +355,7 @@ async function send(house, said, user) {
 async function letGo({ house, school, judge }, { id, gp = 0 }) {
   const fighter = school.fighters.find((one) => one.id === id);
   if (!fighter) return no("gone");
-  if (awaits(fighter)) return no("booked");
+  if (sentOut(fighter)) return no("booked");
   const sum = judge ? gp : 0;
   const who = fighterAt(fighter.uuid)?.name ?? "";
   await writeSchool(house, { fighters: school.fighters.filter((one) => one.id !== id), log: logged(school, [{ what: "sold", who, gp: sum }]) });
@@ -406,12 +424,13 @@ async function pay({ house, school, judge }, said) {
   const { untold } = wagesDue(storedPurse(house), judge);
   const parts = { upkeep: due.upkeep, wages: due.wages, healer: due.healer, ...(judge ? said : {}) };
   const sum = parts.upkeep + parts.wages + parts.healer;
-  if (due.months === 0) return no("notDue");
+  // Before a month has begun only sums a Judge typed are taken, and the month still runs from the last payment.
+  if (due.months === 0 && (!judge || Object.keys(said).length === 0 || sum <= 0)) return no("notDue");
   if (!(await move(school, -sum, loc("monthNote", { place: house.name })))) return no("purse");
   const rows = /** @type {const} */ (["upkeep", "wages", "healer"]).map((what) => ({ what, who: "", gp: -parts[what] }));
   // The Judge finds a row about the posts the player was never told of.
   const unpaid = untold > 0 ? [moneyRow({ what: "unpaid", who: makeLoc(MONEY_PREFIX)("untold", { gp: gpText(untold * due.months) }), hidden: true })] : [];
-  await writeSchool(house, { paidTo: nowTime(), log: [...logged(school, rows), ...unpaid] });
+  await writeSchool(house, { ...(due.months > 0 ? { paidTo: nowTime() } : {}), log: [...logged(school, rows), ...unpaid] });
   await post(house, {
     flavor: loc("monthPaid", { months: due.months }),
     labels: { name: loc("col.what"), total: loc("col.gp") },
@@ -435,7 +454,11 @@ async function doHere({ houseUuid, what, said, requestUserId = null }) {
   if (!house || (requestUserId && (!master || !senderOwns(requestUserId, master)))) return no("gone");
   if (what === "send") return send(house, /** @type {Sending} */ (said), requestUserId);
   const work = Object.hasOwn(ACTS, what) ? ACTS[what] : null;
-  return work ? act(house, (school) => work({ house, school, judge: !requestUserId }, /** @type {never} */ (said), requestUserId)) : no("gone");
+  if (!work) return no("gone");
+  const answer = await act(house, (school) => work({ house, school, judge: !requestUserId }, /** @type {never} */ (said), requestUserId));
+  // Another school's turn is taken only once this one's is given back.
+  if (what === "rent" && answer.ok) await countElsewhere(house, storedSchool(house).fighters.find(({ id }) => id === /** @type {Renting} */ (said).id)?.uuid ?? "");
+  return answer;
 }
 
 /**

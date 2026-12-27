@@ -77,6 +77,34 @@ test("a file handed to another book's row is refused by its own name, and nothin
   await expect(input).toBeEnabled();
 });
 
+/** A PDF of two empty pages, each wider than it is tall, as a book's two-page spreads are. */
+function widePdf() {
+  const page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] >>";
+  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>", page, page];
+  let body = "%PDF-1.4\n";
+  const starts = objects.map((object, i) => {
+    const at = body.length;
+    body += `${i + 1} 0 obj\n${object}\nendobj\n`;
+    return `${String(at).padStart(10, "0")} 00000 n \n`;
+  });
+  const table = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${starts.join("")}`;
+  return Buffer.from(`${body}${table}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${body.length}\n%%EOF\n`, "latin1");
+}
+
+test("the Oyster's two-page-spread copy is refused with the copy to use, from its row and among several files @world-wide", NEW, async ({ judge }) => {
+  await forget(judge);
+  await openBooks(judge);
+  await unfold(judge);
+  const row = rowOf(judge, "oys");
+  const book = await row.locator("strong").first().innerText();
+  const file = (/** @type {string} */ name) => ({ name, mimeType: "application/pdf", buffer: widePdf() });
+  await row.locator('input[type="file"][data-book="oys"]').setInputFiles(file("renamed.pdf"));
+  await expect(row).toContainText(U("connectSpreads", { book }), { timeout: 60_000 });
+  const spreads = "The Shucked Oyster Spreads.pdf";
+  await panel(judge).locator('input[type="file"][data-bulk]').setInputFiles(file(spreads));
+  await expect(panel(judge).locator("[data-status-bulk]")).toContainText(U("pickedSpreads", { name: spreads, book }));
+});
+
 test("a player's window has the Books tab alone, with nothing that writes to the world @world-wide", NEW, async ({ player }) => {
   await openBooks(player);
   await expect(panel(player)).toBeVisible();

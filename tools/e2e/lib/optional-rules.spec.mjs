@@ -11,8 +11,8 @@ import { test, expect, live, play } from "../fixtures.mjs";
 live(import.meta.url);
 
 const {
-  FRIENDLY, LEFT, PART, PRESS, added, beast, blocked, chat, faces, field, label, menuEntry, openSheet, opens, person, pickFrom, posts, postsNothing, put, putSetting,
-  rollRow, shut, stored, systemKey, tab, tagOf, target, throwIt, totalOf, trade, turn, weapon, withSettings, worked,
+  FRIENDLY, LEFT, PART, PRESS, added, beast, blocked, chat, editing, faces, field, label, menuEntry, openSheet, opens, pagedText, person, pickFrom, posts, postsNothing, put, putSetting,
+  rollRow, shut, sidebarTab, stored, systemKey, tab, tagOf, target, throwIt, totalOf, trade, turn, weapon, withSettings, worked,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: optional rules" } };
 
@@ -140,7 +140,7 @@ test("the first hit points follow the campaign's rule, and the character gets th
       await stored(judge, actor.uuid, "system.hp.max").toBe(shown);
       const sheet = await openSheet(judge, actor.uuid);
       await tab(sheet, "stats");
-      await sheet.locator('[data-action="edit"]').first().click();
+      await editing(sheet);
       const formula = sheet.locator('input[name="system.hp.hd"]');
       await expect(formula).toBeEditable();
       await formula.fill("2d6");
@@ -187,10 +187,11 @@ test("a large attacker's size and what it pierces are rows of the window with th
   const tag = tagOf();
   const giant = await beast(ledger, `Moss giant ${tag}`, {}, { size: "huge" });
   const [knight, brute] = [await person(ledger, `Reed knight ${tag}`), await beast(ledger, `Moss brute ${tag}`, { ac: { value: 6 } })];
-  await ledger.create("Item", { name: `Reed plate ${tag}`, type: "armor", system: { type: "heavy", equipped: true, weight6: 36, aac: { value: 6 } } }, { parent: knight.uuid });
+  await ledger.create("Item", { name: `Reed plate ${tag}`, type: "armor", system: { type: "heavy", equipped: true, weight6: 36, ac: { value: 6 } } }, { parent: knight.uuid });
   const club = await weapon(ledger, giant, `Moss club ${tag}`, "2d6");
   const { tokens } = await field(judge, ledger, `Reed size ${tag}`, [{ actor: giant, column: 5 }, { actor: knight, column: 6, side: FRIENDLY, faces: LEFT }, { actor: brute, column: 5, row: 6, side: FRIENDLY }]);
-  const L = (/** @type {string} */ key) => label(`ACKS-EQUIPMENT.largeAttacker.${key}`);
+  /** @type {(text: string, key: string) => boolean} */
+  const shows = (text, key) => new RegExp(pagedText(label(`ACKS-EQUIPMENT.largeAttacker.${key}`)), "iu").test(text);
   /** @type {Record<string, number>} */
   const sums = {};
   for (const on of [false, true]) {
@@ -199,9 +200,9 @@ test("a large attacker's size and what it pierces are rows of the window with th
         await target(judge, tokens[at]?.id ?? "");
         const open = await opens(await rollRow(judge, giant.uuid, `atk:${club.id}`, "statblock"));
         const text = await open.innerText();
-        if (on && !text.includes(L("size"))) blocked("needs import: the Judges Journal's large attackers (optionalRules)");
-        expect.soft(text.includes(L("size")), `${who}: the size row`).toBe(on);
-        expect.soft(text.includes(L("pierces")), `${who}: the pierced armor's row`).toBe(on && who === "knight");
+        if (on && !shows(text, "size")) blocked("needs import: the Judges Journal's large attackers (optionalRules)");
+        expect.soft(shows(text, "size"), `${who}: the size row`).toBe(on);
+        expect.soft(shows(text, "pierces"), `${who}: the pierced armor's row`).toBe(on && who === "knight");
         sums[`${who} ${on}`] = await added(open);
         if (on) {
           const box = open.locator('[name="situational"]');
@@ -228,8 +229,12 @@ test("cleaving in formation lowers the count on the card and says why, and a typ
   const fells = async () => {
     await put(judge, foe.uuid, { "system.hp.value": 3 });
     await throwIt(judge, await opens(await rollRow(judge, hero.uuid, `wpn:${sword.id}:atk:melee`)), [[19, 20]]);
+    // The card before this one makes the same offer, so this one's is waited for.
+    const offers = chat(judge, Q("felled", { name: foe.name }));
+    const before = await offers.count();
     await chat(judge, foe.name).filter({ has: judge.locator(PRESS.apply) }).last().locator(PRESS.apply).first().click();
-    const strip = chat(judge, Q("felled", { name: foe.name })).last().locator(PART.cleave);
+    await expect(offers).toHaveCount(before + 1);
+    const strip = offers.last().locator(PART.cleave);
     await expect(strip).toBeVisible();
     return strip;
   };
@@ -249,7 +254,7 @@ test("cleaving in formation lowers the count on the card and says why, and a typ
 
 test("a critical hit posts one Paralysis save whose failure throws for the effect, and a plain hit, a miss or the setting off posts none @corpus", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
-  const [hero, foe] = [await person(ledger, `Reed striker ${tag}`, { attack: { throw: 1 } }), await beast(ledger, `Moss struck ${tag}`, { hp: { value: 90, max: 90 } })];
+  const [hero, foe] = [await person(ledger, `Reed striker ${tag}`, { attack: { throw: 1 } }), await beast(ledger, `Moss struck ${tag}`, { hp: { value: 90, max: 90 } }, { size: "man" })];
   const { tokens } = await field(judge, ledger, `Reed strikes ${tag}`, [{ actor: hero, column: 5, side: FRIENDLY }, { actor: foe, column: 6, faces: LEFT }]);
   await target(judge, tokens[1]?.id ?? "");
   const key = await systemKey(judge, /critical/u);
@@ -274,6 +279,7 @@ test("a Fate Point throws a card's dice again from the chat's menu, on a card th
   const sword = await weapon(ledger, hero, `Reed blade ${tag}`, "1d6");
   const ground = await field(judge, ledger, `Reed fate ${tag}`, [{ actor: hero, column: 5, side: FRIENDLY }, { actor: foe, column: 6, faces: LEFT }]);
   await target(judge, ground.tokens[1]?.id ?? "");
+  await sidebarTab(player, "chat");
   const F = (/** @type {string} */ key) => label(`ACKS-CHARACTER.fate.${key}`);
   const points = stored(judge, hero.uuid, "system.details.fatepoints");
   const save = async (/** @type {number} */ face) => {

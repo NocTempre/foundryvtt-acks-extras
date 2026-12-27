@@ -5,16 +5,10 @@
  * Fixture text is INVENTED: made-up classes and the plainest weapon names. A
  * test file is a repo file and ships no book text.
  */
-import assert from "node:assert/strict";
 import { bindClass } from "../../scripts/importer/importing.mjs";
 import { trainingOf } from "../../scripts/classes/training-logic.mjs";
 import { refreshPlan, REPAIR } from "../../scripts/importer/refresh.mjs";
-
-let n = 0;
-const check = (label, got, want) => {
-  assert.deepEqual(got, want, `${label}: got ${JSON.stringify(got)}`);
-  n++;
-};
+import { passed as n, same as check } from "../suite.mjs";
 
 /* --- an entry's reads are read from its bounded box ---------------------- */
 const text = "Yaks have weapon proficiency with clubs and daggers. They have no armor proficiency. They have fighting style proficiency with all fighting styles.";

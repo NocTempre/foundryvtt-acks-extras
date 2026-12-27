@@ -16,7 +16,7 @@
  * fairie or a homebrew tradition. Nothing in code closes the list.
  */
 import { wordOf } from "../lib/words.mjs";
-import { buildParts, capRaise, castingEntries, CHASSIS, effectiveMagicValue, powerSummary, racialPowers, racialStacking, rungsFrom, skillLevel, steppedDie } from "./builder-powers.mjs";
+import { buildParts, capRaise, castingEntries, CHASSIS, effectiveMagicValue, powerSummary, racialDieSteps, racialPowers, racialStacking, rungsFrom, skillLevel, steppedDie } from "./builder-powers.mjs";
 
 /** Ruledata document id the builder reads (assembled at WORLD by an import). */
 export const BUILDER_DOC_ID = "acks.classBuilder";
@@ -110,11 +110,19 @@ export function valueRow(rows, value, sub = "") {
  * read off this total.)
  */
 export function pointsSpent(builder) {
+  // -1 marks no racial category and is no points.
+  return classPoints(builder) + Math.max(0, builder?.race?.value ?? 0);
+}
+
+/** The build points on the class categories alone: a racial value is extra, never of the base budget (JJ, "Racial Class Category"). */
+function classPoints(builder) {
   const b = builder ?? {};
   const magic = (b.magic ?? []).reduce((sum, m) => sum + (m.value || 0), 0);
-  // -1 marks no racial category and is no points.
-  return (b.hdValue || 0) + (b.fighting?.value || 0) + (b.thievery?.value || 0) + magic + Math.max(0, b.race?.value ?? 0);
+  return (b.hdValue || 0) + (b.fighting?.value || 0) + (b.thievery?.value || 0) + magic;
 }
+
+/** Whether a build breaks the budget: a class of no race spends it whole, a racial one no more on its categories and no less in all. */
+const pointsOff = (own, total, base, racial) => (racial ? own > base || total < base : own !== base);
 
 /** Ladder labels for the narrowed damage-bonus keys derive can emit. */
 const DAMAGE_BONUS_LABELS = {
@@ -503,7 +511,7 @@ export function derivePlan({
     return {
       update,
       issues: [{ key: "missingTables" }],
-      summary: { points: { spent: pointsSpent(builder), base: null }, powers: powerSummary(builder, null), baseXp: null, maxLevel: null },
+      summary: { points: { spent: classPoints(builder), base: null }, powers: powerSummary(builder, null), baseXp: null, maxLevel: null },
     };
   }
 
@@ -516,10 +524,10 @@ export function derivePlan({
   const racialValue = builder?.race?.value ?? -1;
   const racial = racialValue >= 0;
   const basePoints = isNum(budget.basePoints) ? budget.basePoints : null;
-  // A class with no racial category spends the base budget; a racial class may
-  // spend up to the cap table's largest row. Overspend/underspend is reported,
-  // never blocked.
-  if (basePoints != null && !racial && spent !== basePoints) issues.push({ key: "pointsOff", spent, base: basePoints });
+  const classSpend = classPoints(builder);
+  const points = { spent: classSpend, base: basePoints, ...(racial ? { race: racialValue } : {}) };
+  // Overspend and underspend are reported, never blocked.
+  if (basePoints != null && pointsOff(classSpend, spent, basePoints, racial)) issues.push({ key: "pointsOff", spent: classSpend > basePoints ? classSpend : spent, base: basePoints });
 
   // --- max level: a racial class's by the cap table on its TOTAL points, a
   // class with no racial category by the one figure the book implies for it
@@ -545,7 +553,7 @@ export function derivePlan({
 
   // --- hit die + mortal wounds ladder ---
   const hdRow = valueRow(tables.hd, builder?.hdValue ?? 0);
-  const die = hdRow?.die ? steppedDie(String(hdRow.die).replaceAll(/[()]/g, ""), racial ? race?.hitDieSteps : 0, { ladder: tables.hd, least: budget.leastDie }) : "";
+  const die = hdRow?.die ? steppedDie(String(hdRow.die).replaceAll(/[()]/g, ""), racialDieSteps(builder, race), { ladder: tables.hd, least: budget.leastDie }) : "";
   if (die) update.hitDie = `1${die}`;
   const ladders = [];
   if (isNum(hdRow?.mortalWounds) && hdRow.mortalWounds !== 0) {
@@ -713,7 +721,7 @@ export function derivePlan({
     update,
     issues,
     summary: {
-      points: { spent, base: basePoints },
+      points,
       powers: parts.powers,
       strongholds: parts.strongholds,
       baseXp,

@@ -14,7 +14,7 @@ export class CountedApplication {
     this.options = { ...own.DEFAULT_OPTIONS, ...options };
     this.rendered = 0;
     this.closed = false;
-    this.element = { nodeType: 1, querySelector: () => null, querySelectorAll: () => [] };
+    this.element = { nodeType: 1, querySelector: () => null, querySelectorAll: () => [], addEventListener: () => null };
     own.instances.push(this);
   }
 

@@ -17,15 +17,15 @@ what the other tabs offer: a wagon is pulled and driven, a ship is crewed.
 2. Type `The Heron` under **Name**. Pick **Vehicle** under **Type**.
 3. Press **Create Actor**. Open the **Details** tab. Pick **Vessel** under **Kind**.
 4. Type `60` under **Structural hit points when whole**. Type `60` under **Structural hit points left**.
-5. Type `5` under **Armour class**. Type `90` under **Sail**.
+5. Type `5` under **Armour class**. Open the **Figures** tab. Type `90` under **Sail**.
 
    ![](../releases/v9.6.0/vehicles-details.png)
 
-   *A vessel's Details: her kind, her hull and armour, and the speeds her book prints.*
+   *A vessel's Details: her kind, her hull and her armour.*
 
 6. Open the **Hold** tab. Type `500` under **Cargo capacity (stone)**.
 
-A cart or wagon has **Load and speed** rows in place of the printed speeds, each
+On **Figures**, a cart or wagon has **Load and speed** rows in place of the printed speeds, each
 naming a team, a load and a pace. Who is aboard comes from what you put there.
 
 ## Stations, and loading it
@@ -40,7 +40,7 @@ On the vessel's sheet, with Marcus and Elena actors of your own:
 2. Drag **Marcus** from the sidebar onto **Stations**. Tick **Passengers**. Press **Assign**. You see **Stations**. You see **Marcus**.
 3. Drag **Elena** from the sidebar onto **Captain**. You see **Elena**.
 4. Type `2` under **Passengers — unnamed**.
-5. Press **Add a role**. Type `Rower` under **Role**. Type `4` under **Full complement**. You see **Rower**.
+5. Open the **Crew** tab. Press **Add a role**. Type `Rower` under **Role**. Type `4` under **Full complement**. You see **Rower**.
 
    ![](../releases/v2026.11.14/vehicles.png)
 
@@ -55,7 +55,7 @@ their seat asks for wears an **unqualified** badge. Once your voyage tables are
 imported, a group shows what its hands are worth beside their head count (RR
 ch. 7); until then it counts them in full.
 
-A row under **In harness** counts animals with no actor of their own, and real
+On **Crew**, a row under **In harness** counts animals with no actor of their own, and real
 and counted pull add up. The sheet has no control that adds such a row.
 
 What each role costs:
@@ -170,7 +170,7 @@ Neither is read from an animal's name when you import it.
 
 On the sheet of Bess, an animal of your own:
 
-1. Open the **Stat block → Animal** tab. Tick **Can be ridden**.
+1. Open the **Service → Animal** tab. Tick **Can be ridden**.
 
 **Trained for**, on the same tab, is the role the mounted-combat overlay reads
 (RR ch. 6). It is blank and unavailable until the rules tables are imported with
@@ -195,9 +195,8 @@ animal is ridden when dropped on the **Mount** line of the Equipment tab;
 dropped anywhere else on a character it is hired. That line also says what the
 mount is bearing ([the character sheet](character-sheet.md#equipment)).
 
-Mounting moves none of your kit, and the mount bears you and all you carry. While
-you ride, anything dragged between your sheet and your mount's is moved, not
-copied. An animal dropped on an unlinked token's sheet takes that token as rider.
+Mounting moves none of your kit, and the mount bears you and all you carry.
+Gear dragged between your sheet and your mount's is moved, not copied. An animal dropped on an unlinked token's sheet takes that token as rider.
 
 With the **Overlay: mounted saves** setting on (Settings tab → Game Settings →
 ACKS II — Extras → Automations), damage to a rider or its mount brings a card asking for the

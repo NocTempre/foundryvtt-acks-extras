@@ -8,6 +8,7 @@ import { sourceOf } from "../lib/magic-sources.mjs";
 import { docOf } from "../lib/util.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { choosesRepertoire, isBookOnly, listsHeldUnder, spellRead } from "./cast-capacity.mjs";
+import { INHERITED } from "./held-lists.mjs";
 
 /**
  * @typedef {{key: string, label?: string, kind?: string, repertoire?: string, casterLevel?: string}} List a class's casting row
@@ -20,18 +21,42 @@ import { choosesRepertoire, isBookOnly, listsHeldUnder, spellRead } from "./cast
 const read = (uuid) => docOf(uuid);
 
 /**
- * The list a project's spell is researched for: one the caster studies before one they pray for. Null for a caster with
+ * The lists a project's researcher casts from.
+ * @param {Work | null} work
+ * @returns {List[]}
+ */
+const castingOf = (work) => /** @type {{system?: {casting?: List[]}} | null} */ (/** @type {unknown} */ (classForActor(/** @type {never} */ (read(work?.researcher)))))?.system?.casting ?? [];
+
+/**
+ * The list a project's spell is researched for: one the caster studies, then one born with, before one they pray for. Null for a caster with
  * one list or none, and for a subject on none of them, where nothing is told apart.
  * @param {Work | null} work
  * @returns {About | null}
  */
 export function listOfProject(work) {
-  const { casting: lists = [] } = /** @type {{system?: {casting?: List[]}} | null} */ (/** @type {unknown} */ (classForActor(/** @type {never} */ (read(work?.researcher)))))?.system ?? {};
+  const lists = castingOf(work);
   const spell = lists.length > 1 ? /** @type {SpellDoc | null} */ (read(work?.subject?.uuid)) : null;
   if (spell?.type !== ITEM_TYPE.spell) return null;
   const on = /** @type {List[]} */ (listsHeldUnder(lists, { ...spellRead(spell), heldFor: [] }));
-  const list = on.find((one) => choosesRepertoire(one)) ?? on[0];
+  const list = on.find((one) => choosesRepertoire(one) && one.repertoire !== "inherited") ?? on.find((one) => choosesRepertoire(one)) ?? on[0];
   return list ? { list, lists } : null;
+}
+
+/**
+ * Why a caster may not take a project on: a spell of a list prayed for or born with is never researched (RR p. 390, JJ p. 383),
+ * and one born with every list they cast from scribes no scroll. A list that does not say how its spells are come by bars nothing.
+ * @param {Work & {kind?: string}} work
+ * @param {string} itemKind  the magic kind of the item the project makes, "" for none
+ * @returns {"unstudied" | "unscribed" | ""}
+ */
+export function barOfProject(work, itemKind) {
+  const lists = castingOf(work);
+  const spell = /** @type {SpellDoc | null} */ (read(work.subject?.uuid));
+  const on = spell?.type === ITEM_TYPE.spell ? /** @type {List[]} */ (listsHeldUnder(lists, { ...spellRead(spell), heldFor: [] })) : [];
+  const about = on.length ? on : lists;
+  if (!about.length) return "";
+  if (work.kind === "spell" && about.every((one) => one.repertoire && (one.repertoire === INHERITED || !choosesRepertoire(one)))) return "unstudied";
+  return work.kind === "item" && itemKind === "scroll" && lists.every((one) => one.repertoire === INHERITED) ? "unscribed" : "";
 }
 
 /**

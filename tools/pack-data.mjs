@@ -28,8 +28,9 @@ import { packs as magic } from "./pack-data/magic.mjs";
 import { packs as magicItems } from "./pack-data/magic-items.mjs";
 import { packs as characterSheet } from "./pack-data/character-sheet.mjs";
 import { packs as treasure } from "./pack-data/treasure.mjs";
+import { FOLDERS, packs as openers } from "./pack-data/openers.mjs";
 
-const FEATURES = { lib, abilities, equipment, formation, henchmen, influence, location, monsters, magic, magicItems, characterSheet, treasure, importer };
+const FEATURES = { lib, abilities, equipment, formation, henchmen, influence, location, monsters, magic, magicItems, characterSheet, treasure, openers, importer };
 
 /** Deterministic 16-char id under the module's declared idPrefix ("acks"). */
 const did = (seed) => `acks${crypto.createHash("sha1").update(seed).digest("hex").slice(0, 12)}`;
@@ -39,21 +40,25 @@ const STATS = { coreVersion: "13", createdTime: 1_785_551_134_915, modifiedTime:
 
 const MACRO_FOLDER_ID = did("folder:macros");
 
-/** The one folder every macro is filed under. */
-function macroFolder() {
+/** A folder of the macro pack: the one every other is filed under where nothing is said. */
+function macroFolder({ id = MACRO_FOLDER_ID, name = "ACKS Extras", sorting = "m", folder = null, sort = 0 } = {}) {
   return {
-    _id: MACRO_FOLDER_ID,
-    _key: `!folders!${MACRO_FOLDER_ID}`,
-    name: "ACKS Extras",
+    _id: id,
+    _key: `!folders!${id}`,
+    name,
     type: "Macro",
-    sorting: "a",
-    folder: null,
+    sorting,
+    folder,
     color: null,
-    sort: 0,
+    sort,
     flags: {},
     _stats: STATS,
   };
 }
+
+/** Where the folders of `pack-data/openers.mjs` stand: after the importer's two. */
+const AFTER_IMPORTER = 3;
+const SORT_STEP = 100;
 
 const resolve = (v) => (typeof v === "function" ? v() : (v ?? []));
 
@@ -66,12 +71,14 @@ function collect() {
     }
   }
   if (out.macros?.length) {
-    // Only a TOP-level macro (folder: null/undefined) is promoted into the
-    // shared folder; one that already names a folder (the importer's own,
-    // under its two sub-folders) keeps it, nesting that tree one level under.
+    // A macro that names a folder (the importer's own, under its two) keeps
+    // it; another goes in the one that lists it (pack-data/openers.mjs), and
+    // one no folder lists stands in the shared folder itself.
+    const listed = new Map(FOLDERS.flatMap(({ id, holds }) => holds.map((held) => [held, id])));
     out.macros = [
       macroFolder(),
-      ...out.macros.map((m) => ({ ...m, folder: m.folder == null ? MACRO_FOLDER_ID : m.folder })),
+      ...FOLDERS.map(({ id, name }, at) => macroFolder({ id, name, sorting: "a", folder: MACRO_FOLDER_ID, sort: (AFTER_IMPORTER + at) * SORT_STEP })),
+      ...out.macros.map((/** @type {{_id: string, folder?: string | null}} */ m) => ({ ...m, folder: m.folder ?? listed.get(m._id) ?? MACRO_FOLDER_ID })),
     ];
   }
   return out;

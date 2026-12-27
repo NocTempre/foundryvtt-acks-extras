@@ -53,7 +53,7 @@ async function company(judge, ledger, tag, wagon = false) {
 async function setUp({ base, guard }, { wagon = false } = {}) {
   const page = await base();
   const asks = await opens(page.locator('[data-action="baseSetUp"]'));
-  await asks.locator('select[name="vehicle"]').selectOption(wagon ? { index: 0 } : { value: "" });
+  await pickFrom(asks.locator('select[name="vehicle"]'), wagon ? { index: 0 } : "");
   await asks.locator(`input[name="stay.${guard.id}"]`).check();
   await asks.locator(ONCE).click();
   await expect(asks).toHaveCount(0);
@@ -141,7 +141,7 @@ test("the guard eats from its own pack and the base's stores alone, and its torc
   const at = await company(judge, ledger, tag);
   await ledger.create("Item", provision(`Reed bread ${tag}`, "food", 5), { parent: at.guard.uuid });
   await ledger.create("Item", provision(`Reed cheese ${tag}`, "food", 5), { parent: at.runner.uuid });
-  await ledger.create("Item", { name: "Torch", type: "item", system: { quantity: 2, equipped: true } }, { parent: at.guard.uuid });
+  await ledger.create("Item", { name: "Torch", type: "item", system: { quantity: 2 } }, { parent: at.guard.uuid });
   const sheet = await openSheet(judge, at.made.uuid);
   await tab(sheet, "kit");
   await pickFrom(sheet.locator('[data-pick="lightType"]'), "torch");
@@ -175,6 +175,11 @@ test("a wandering monster at the base is thrown at a click, and a right click op
   const missing = told(judge, B("noFigures"));
   await expect.poll(async () => (await missing.count()) + (await chat(judge).count()) - before).toBeGreaterThan(0);
   expect(await missing.count(), "the Judges Journal's wandering monsters are imported").toBe(0);
+  // One card for the throw and one for the monster it met.
+  await expect(chat(judge, at.made.name)).toHaveCount(2);
+  await expect(chat(judge, at.made.name).last()).toContainText(label("ACKS-FORMATION.chat.encounterTriggered"));
+  // A throw that meets nothing posts its own card alone.
+  await faces(judge, [[1, 6]]);
   await posts(judge, at.made.name, () => press.click());
 });
 

@@ -1,1 +1,0 @@
-- **A copy of the party's token pasted onto another scene no longer switches how the party travels** (Actors sidebar tab → the party's sheet). Only the party's own token does.

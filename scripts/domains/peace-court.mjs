@@ -10,7 +10,7 @@ import { vassalsOf } from "./domains.mjs";
 import { workedLedger } from "./month.mjs";
 import { sittingSenateOf } from "../factions/senate-realm.mjs";
 import { hirelingsOf } from "../lib/actor-read.mjs";
-import { docOf } from "../lib/util.mjs";
+import { wholeDoc } from "../lib/util.mjs";
 
 /** @typedef {import("./month.mjs").DomainActor} DomainActor */
 /** @typedef {{ruler: Actor.Stored | null, henchmen: Actor.Stored[], hirelings: Actor.Stored[], others: Actor.Stored[], all: Actor.Stored[]}} Court `others` is everybody but the ruler. */
@@ -23,7 +23,7 @@ export const vassalsUnder = (domain) => /** @type {(domain: unknown) => DomainAc
 
 /** @type {(domain: DomainActor) => Court} */
 export function courtOfDomain(domain) {
-  const ruler = /** @type {Actor.Stored | null} */ (docOf(domain.system.rulerUuid));
+  const ruler = /** @type {Actor.Stored | null} */ (wholeDoc(domain.system.rulerUuid));
   const away = new Set(vassalsUnder(domain).map(({ system: { rulerUuid } }) => rulerUuid));
   const { henchmen, specialists } = /** @type {{henchmen: Actor.Stored[], specialists: Actor.Stored[]}} */ (/** @type {unknown} */ (hirelingsOf(/** @type {never} */ (ruler))));
   const here = (/** @type {Actor.Stored[]} */ people) => people.filter(({ uuid }) => !away.has(uuid));

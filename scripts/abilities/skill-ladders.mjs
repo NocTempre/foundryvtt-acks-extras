@@ -24,6 +24,13 @@ const SKILL_PREFIX = "def.skill.";
 /** A cookbook skill definition id, e.g. "def.skill.listening". */
 export const skillDefId = (key) => `${SKILL_PREFIX}${key}`;
 
+/**
+ * The skill key a cookbook skill definition id names, "" for any other reference.
+ * @param {string} ref
+ * @returns {string}
+ */
+export const skillKeyOf = (ref) => (ref.startsWith(SKILL_PREFIX) ? ref.slice(SKILL_PREFIX.length) : "");
+
 /** The level ladder an imported ability carries on its roll targets, or null. */
 function ladderOf(item) {
   for (const roll of item?.getFlag?.(ABILITIES_ID, "extras")?.rolls ?? []) {

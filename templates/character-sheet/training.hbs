@@ -1,0 +1,92 @@
+{{!-- Training: the styles, weapons and armour a character is trained in, read in play and set in edit mode. --}}
+{{#with panels.training as |st|}}
+<div class="acks-extras-frame__stack">
+  {{!-- One pill, the same in every row: a button while the pencil is armed
+        (disabled when another source lit it), a span otherwise. --}}
+  {{#*inline "acksExtrasTrainingPill"}}
+  {{#if editing}}<button type="button" class="acks-extras-frame__pill{{#if weapon}} is-weapon{{/if}}{{#if on}} is-on{{/if}}{{#if gold}} is-gold{{/if}}{{#if unset}} is-unset{{/if}}{{#if edited}} is-edited{{/if}}{{#if locked}} is-locked{{/if}}" data-action="toggleTraining" data-group="{{group}}" data-slot="{{token}}" data-tooltip="{{tooltip}}" {{disabled locked}}>{{#if icon}}<i class="{{icon}}" inert></i>{{/if}}{{label}}</button>{{else}}<span class="acks-extras-frame__pill{{#if weapon}} is-weapon{{/if}}{{#if on}} is-on{{/if}}{{#if gold}} is-gold{{/if}}{{#if unset}} is-unset{{/if}}{{#if edited}} is-edited{{/if}}" data-tooltip="{{tooltip}}">{{#if icon}}<i class="{{icon}}" inert></i>{{/if}}{{label}}</span>{{/if}}
+  {{/inline}}
+  <div>
+    <div class="acks-extras-frame__rule">
+      <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.stats.training"}}</span>
+      <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.stats.trainingNote"}}</span>
+    </div>
+    <div class="acks-extras-frame__training-tools">
+      <button type="button" class="acks-extras-frame__chip" data-action="trainingView" data-tooltip-text="{{localize 'ACKS-CHARACTER.stats.view' view=st.training.viewLabel}}"><i class="fa-solid fa-layer-group" inert></i>{{st.training.viewLabel}}</button>
+      {{#if st.training.editing}}{{#if st.training.hasPrinted}}{{#if st.training.anyEdited}}
+      <button type="button" class="acks-extras-frame__chip" data-action="trainingReset" data-tooltip-text="{{localize 'ACKS-CHARACTER.stats.resetTip' source=st.training.resetSource}}"><i class="fa-solid fa-rotate-left" inert></i>{{localize "ACKS-CHARACTER.stats.reset"}}</button>
+      {{/if}}{{/if}}{{/if}}
+      {{#if st.training.editing}}<div class="acks-extras-frame__hint is-editing">{{localize "ACKS-CHARACTER.stats.editing"}}</div>{{/if}}
+    </div>
+
+    <div class="acks-extras-frame__cols is-flow">
+    <div class="acks-extras-frame__col">
+    <div>
+    <div class="acks-extras-frame__subhead"><span>{{localize "ACKS-CHARACTER.stats.styles"}}</span></div>
+    <div class="acks-extras-frame__pills">
+      {{#each st.training.styles}}{{> acksExtrasTrainingPill this group="styles"}}{{/each}}
+    </div>
+
+    </div>
+    <div>
+    <div class="acks-extras-frame__subhead"><span data-tooltip="ACKS-CHARACTER.stats.weaponsNote">{{localize "ACKS-CHARACTER.stats.weapons"}}</span></div>
+    {{#if st.training.unarmed}}
+    <div class="acks-extras-frame__pills">{{> acksExtrasTrainingPill st.training.unarmed group="weapons" editing=false}}</div>
+    {{/if}}
+    {{#if st.training.editing}}
+    {{!-- The book's printed groups: each a shortcut to the same grant the pills write. --}}
+    {{#if st.training.shortcuts.imported}}
+    {{#each st.training.shortcuts.rows}}
+    <div class="acks-extras-frame__shortcuts" role="group" aria-label="{{caption}}">
+      <span class="acks-extras-frame__shortcuts-caption">{{caption}}</span>
+      {{#each buttons}}
+      <button type="button" class="acks-extras-frame__pill is-shortcut{{#if on}} is-on{{/if}}{{#if partial}} is-partial{{/if}}" data-action="toggleTrainingShortcut" data-shortcut="{{id}}" aria-pressed="{{pressed}}" aria-label="{{aria}}" data-tooltip-text="{{tip}}"{{#if empty}} aria-disabled="true"{{/if}}><i class="{{icon}}" inert></i>{{label}}<span class="acks-extras-frame__pill-n">{{count}}</span></button>
+      {{/each}}
+    </div>
+    {{/each}}
+    {{else}}
+    <div class="acks-extras-frame__shortcuts">
+      <span class="acks-extras-frame__shortcuts-caption" data-tooltip-text="{{localize 'ACKS-CHARACTER.stats.shortcutsPages'}}">{{localize "ACKS-CHARACTER.stats.shortcutsCaption"}}</span>
+    </div>
+    {{/if}}
+    {{/if}}
+    {{#each st.training.groups as |g|}}
+    <div class="acks-extras-frame__bucket">
+      <button type="button" class="acks-extras-frame__pill is-bucket{{#if g.on}} is-on{{/if}}{{#if g.partial}} is-partial{{/if}}{{#if g.unset}} is-unset{{/if}}{{#if g.edited}} is-edited{{/if}}" data-action="toggleBucket" data-bucket="{{g.key}}" data-tooltip-text="{{g.tip}}">
+        <i class="fa-solid {{#if g.open}}fa-chevron-down{{else}}fa-chevron-right{{/if}}" inert></i>{{g.label}}{{#if g.tier}}<span class="acks-extras-frame__pill-n">{{g.tier}}</span>{{/if}}
+      </button>
+      {{#if g.token}}{{#if g.editing}}
+      <button type="button" class="acks-extras-ctl{{#if g.on}} is-on{{/if}}" data-action="toggleTraining" data-group="weapons" data-slot="{{g.token}}" data-tooltip="{{g.label}}" aria-label="{{g.label}}" {{disabled g.locked}}><i class="fa-solid fa-toggle-{{#if g.on}}on{{else}}off{{/if}}" inert></i></button>
+      {{/if}}{{/if}}
+      {{#if g.open}}
+      <span class="acks-extras-frame__pills is-inline">
+        {{#each g.members}}{{> acksExtrasTrainingPill this group="weapons" weapon=true}}{{/each}}
+      </span>
+      {{/if}}
+    </div>
+    {{/each}}
+
+    </div>
+    <div>
+    <div class="acks-extras-frame__subhead"><span data-tooltip="ACKS-CHARACTER.stats.armourNote">{{localize "ACKS-CHARACTER.stats.armour"}}</span></div>
+    <div class="acks-extras-frame__pills">
+      {{#each st.training.rungs}}{{> acksExtrasTrainingPill this group="armour"}}{{/each}}
+      {{#if st.training.shield}}{{> acksExtrasTrainingPill st.training.shield group="armour"}}{{/if}}
+    </div>
+    {{#each st.training.armourSteps}}
+    <div class="acks-extras-frame__fact">
+      <i class="fa-solid fa-arrow-up-wide-short acks-extras-frame__fact-icon" inert></i>
+      <span class="acks-extras-frame__fact-label"{{#if labelTip}} data-tooltip-text="{{labelTip}}"{{/if}}>{{label}}</span>
+      <span class="acks-extras-frame__fact-value acks-nums"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{value}}{{#if note}} <span class="acks-extras-frame__fact-note">· {{note}}</span>{{/if}}</span>
+    </div>
+    {{/each}}
+    </div>
+    </div>
+    </div>
+  </div>
+  <div class="acks-extras-frame__note is-box">
+    <i class="fa-solid fa-lock" inert></i>
+    <span>{{#if st.training.source}}{{localize "ACKS-CHARACTER.stats.trainingSource" source=st.training.source}}{{else if st.training.hasPrinted}}{{localize "ACKS-CHARACTER.stats.trainingNotHeld" source=st.training.resetSource}}{{else if st.training.classBound}}{{localize "ACKS-CHARACTER.stats.trainingClassNone"}}{{else}}{{localize "ACKS-CHARACTER.stats.trainingNone"}}{{/if}}</span>
+  </div>
+</div>
+{{/with}}

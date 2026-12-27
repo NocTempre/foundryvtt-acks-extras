@@ -8,7 +8,7 @@
  * the combat is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 
 const hooks = {};
 const notices = { info: [], error: [] };
@@ -21,7 +21,6 @@ globalThis.game = {
   i18n: { localize: (k) => k, format: (k, d = {}) => (Object.keys(d).length ? `${k}|${Object.values(d).join(",")}` : k), has: () => true },
 };
 globalThis.ui = { notifications: { info: (m) => notices.info.push(m), error: (m) => notices.error.push(m) } };
-const quiet = console.error;
 
 const { installSurpriseCardPatch, leaveOutUnrollable, emptySides } = await import("../scripts/lib/patches/surprise-card.mjs");
 installSurpriseCardPatch();
@@ -90,14 +89,11 @@ await ok("core's mark never lands on a sleeper, though core does not wait for it
 
 await ok("a roll core throws out of is caught, and the notice names the side left empty", async () => {
   notices.info.length = notices.error.length = 0;
-  console.error = () => {};
-  try {
+  await holding(console, { error: () => {} }, async () => {
     const { app, reached } = matrix({ friendly: [combatant("Party", null)], hostile: [combatant("Orc")], neutral: [], secret: [] });
     await click(app);
     assert.deepEqual(reached, []);
-  } finally {
-    console.error = quiet;
-  }
+  });
   assert.deepEqual(notices.error, ["ACKS-LIB.surprise.sideEmpty|ACKS-LIB.surprise.adventurers"]);
 });
 
@@ -105,12 +101,9 @@ await ok("any other throw is caught with the general notice", async () => {
   notices.error.length = 0;
   const app = { options: { classes: ["surprise-matrix-app"], actions: { rollSurprise: async () => { throw new Error("boom"); } }, pools: pools() } };
   hooks.renderApplicationV2.forEach((fn) => fn(app));
-  console.error = () => {};
-  try {
+  await holding(console, { error: () => {} }, async () => {
     await click(app);
-  } finally {
-    console.error = quiet;
-  }
+  });
   assert.deepEqual(notices.error, ["ACKS-LIB.surprise.failed"]);
 });
 

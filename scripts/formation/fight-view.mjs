@@ -6,14 +6,14 @@
  */
 import { worldTableSocket } from "../lib/board-tables.mjs";
 import { formulaBounds } from "../lib/dice-bounds.mjs";
-import { heldView, socketListView, socketView } from "../lib/document-socket.mjs";
 import { gpLabel } from "../lib/figure-text.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { scaleOf } from "../lib/scale.mjs";
+import { socketListView } from "../lib/document-socket.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
 import { battleSet } from "./battle.mjs";
 import { SHOWS } from "./data/fight-data.mjs";
-import { FIGHT_PREFIX, diceOf, employersOf, gainsOf, optionsNow, partyNamed, shakes, treasureOf } from "./fight.mjs";
+import { FIGHT_PREFIX, diceOf, employersOf, gainsOf, optionsNow, shakes, treasureOf } from "./fight.mjs";
 import { PREPARED, hurtFor, oddsOf, spoilsOf } from "./fight-logic.mjs";
 import { tablesNow } from "./foray.mjs";
 import { LOST } from "./foray-logic.mjs";
@@ -25,12 +25,9 @@ import { LOST } from "./foray-logic.mjs";
 
 const loc = makeLoc(FIGHT_PREFIX);
 const FULL = 100;
-/** From how many on a seat that is no Judge's reads a round number of creatures, and to what. */
-const ROUND_FROM = 20;
-const ROUND_TO = 10;
 
 /** The sockets of the window, by what each takes. */
-export const SOCKETS = Object.freeze({ parties: "fight-parties", heroes: "fight-heroes", rear: "fight-rear", units: "fight-units", foes: "fight-foes", items: "fight-items", results: "fight-results", unit: "fight-unit-", foe: "fight-foe-" });
+export const SOCKETS = Object.freeze({ parties: "fight-parties", place: "fight-place", heroes: "fight-heroes", rear: "fight-rear", units: "fight-units", foes: "fight-foes", items: "fight-items", results: "fight-results", unit: "fight-unit-", foe: "fight-foe-", rated: "fight-rated-" });
 
 /** The page each line of the ledger is on. */
 const PAGES = Object.freeze({ base: "base", challenge: "challenge", army: "army", weary: "weary", later: "later", split: "split", reason: "reason", roles: "roles", prepared: "roles", reasonAdd: "reason" });
@@ -41,52 +38,10 @@ const PAGES = Object.freeze({ base: "base", challenge: "challenge", army: "army"
  * @param {{worked: number | null, value: number | null, typed: boolean}} figure
  * @param {(n: number) => string} [say]
  */
-const fieldOf = (path, { worked, value, typed }, say = String) => ({ path, typed, shown: value === null ? "" : say(value), worked: worked === null ? loc("unread") : say(worked) });
-
-/** One line of who goes, as the bucket draws it. */
-const goerRow = (/** @type {Goer} */ { uuid, name, img, level, employer }) => ({ uuid, name, img, caption: loc(employer === null ? "level" : "hirelingLevel", { level: String(level) }) });
-
-/**
- * The Forces page: who goes, what they met, and the lair's marks.
- * @param {FightItem} item
- * @param {Now} now
- * @param {{editable: boolean, judge: boolean}} seat
- */
-export function forcesView({ system }, now, { editable, judge }) {
-  const options = optionsNow();
-  const front = now.heroes.filter(({ rear }) => !options.rear || !rear);
-  const rear = options.rear ? now.heroes.filter((one) => one.rear) : [];
-  const list = (/** @type {string} */ key, /** @type {string} */ name, /** @type {string} */ icon, /** @type {object[]} */ rows) => socketListView({ key, legend: loc(name), icon, hint: loc(`${name}Drop`), editable, listed: true, rows: /** @type {never} */ (rows) });
-  const led = new Set(now.units.map(({ id }) => id));
-  return {
-    count: loc("takePart", { n: String(now.participants) }),
-    parties: list(SOCKETS.parties, "parties", "fa-people-group", system.parties.map((id) => {
-      const party = /** @type {{name: string, actorId?: string} | null} */ (partyNamed(id));
-      return { uuid: party?.actorId ? `Actor.${party.actorId}` : "", name: party?.name ?? "", img: game.actors.get(party?.actorId ?? "")?.img ?? "" };
-    })),
-    heroes: list(SOCKETS.heroes, "heroes", "fa-user", front.map(goerRow)),
-    rear: options.rear ? list(SOCKETS.rear, "rear", "fa-person-walking-arrow-loop-left", rear.map(goerRow)) : null,
-    out: now.goers.filter(({ going }) => !going).map(({ uuid, name }) => ({ uuid, name })),
-    units: system.units.map((unit) => ({
-      ...unit,
-      held: heldView({ key: `${SOCKETS.unit}${unit.id}`, legend: loc("platoon"), uuid: unit.uuid, name: unit.name || loc("platoon") }),
-      idle: judge && !led.has(unit.id),
-    })),
-    unitDrop: socketView({ key: SOCKETS.units, legend: loc("platoons"), hint: loc("platoonsDrop"), editable, listed: true }),
-    troops: editable || system.units.length > 0,
-    foes: system.foes.filter(({ shown }) => judge || shown).map((foe) => ({
-      ...foe,
-      about: loc("about", { n: String(foe.count < ROUND_FROM ? foe.count : Math.round(foe.count / ROUND_TO) * ROUND_TO) }),
-      held: heldView({ key: `${SOCKETS.foe}${foe.id}`, legend: loc("creature"), uuid: judge ? foe.uuid : "", name: foe.name || loc("creature") }),
-    })),
-    foeDrop: socketView({ key: SOCKETS.foes, legend: loc("met"), hint: loc("metDrop"), editable, listed: true }),
-    worth: fieldOf("hand.xpTotal", { worked: worthNow(system), value: now.worth, typed: system.hand.xpTotal !== null }),
-    lair: system.lair,
-  };
-}
+export const fieldOf = (path, { worked, value, typed }, say = String) => ({ path, typed, shown: value === null ? "" : say(value), worked: worked === null ? loc("unread") : say(worked) });
 
 /** What the creatures are worth by their rows, whatever a hand put over it. */
-const worthNow = (/** @type {FightSystem} */ { foes }) => (foes.length === 0 || foes.some(({ xp }) => xp === null) ? null : foes.reduce((sum, { count, xp }) => sum + count * (xp ?? 0), 0));
+export const worthNow = (/** @type {FightSystem} */ { foes }) => (foes.length === 0 || foes.some(({ xp }) => xp === null) ? null : foes.reduce((sum, { count, xp }) => sum + count * (xp ?? 0), 0));
 
 /** What the platoons are rated together, and whether that counts no further. */
 const ratingSays = (/** @type {Now} */ now) => (now.units.length > 0 ? loc(now.moved.some(({ held }) => held) ? "from.ratingHeld" : "from.rating", { n: String(now.units.reduce((sum, { worth }) => sum + worth, 0)) }) : loc("from.noPlatoons"));
@@ -276,20 +231,25 @@ export async function afterView(item, editable) {
   };
 }
 
+/** What the one roll still lacks, "" where it can be made. */
+function whyNot(/** @type {Now} */ { heroes, modifier }) {
+  if (heroes.length === 0) return loc("need.heroes");
+  if (tablesNow().outcomes.length === 0) return loc("need.results");
+  return modifier === null ? loc("need.met") : "";
+}
+
 /** What the foot offers on each page. */
-export function footView(/** @type {FightItem} */ item, /** @type {Now} */ now, /** @type {{editable: boolean, page: string}} */ { editable, page }) {
+export function footView(/** @type {FightItem} */ item, /** @type {Now} */ now, /** @type {{editable: boolean, page: string, fought: boolean, scale: string | null}} */ { editable, page, fought, scale }) {
   const { state, shows, parties } = item.system;
   const open = editable && state !== "applied";
-  let why = "";
-  if (now.heroes.length === 0) why = loc("need.heroes");
-  else if (tablesNow().outcomes.length === 0) why = loc("need.results");
-  else if (now.modifier === null) why = loc("need.met");
+  const first = open && ["forces", "heroes", "figures"].includes(page);
+  const rolled = state === "rolled";
   return {
     shows: page === "roll" && editable ? SHOWS.map((id) => ({ id, label: loc(`shows.${id}`), on: shows === id })) : null,
-    evade: open && page !== "after" && state !== "rolled" && parties.length > 0,
-    roll: open && page === "roll", why, again: state === "rolled",
-    next: open && page === "forces",
-    apply: open && page === "after" && state === "rolled",
+    evade: open && !fought && page !== "after" && !rolled && parties.length > 0,
+    roll: open && page === "roll", why: whyNot(now), again: rolled,
+    next: first && !fought, start: first && !fought && !rolled, fought: first && fought, skirmish: scale === "skirmish",
+    apply: open && page === "after" && rolled,
     says: editable ? "" : loc("judgeChooses"),
   };
 }

@@ -1,0 +1,18 @@
+{
+  "_id": "acksOpenSearch00",
+  "_key": "!macros!acksOpenSearch00",
+  "name": "Search Here (GM)",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/eye.svg",
+  "command": "// Open the scene search where the party stands. The party is the one selected, or on this map, or it asks.\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | only the Judge opens this window.\", { console: false });\nconst at = globalThis.acksExtras?.sceneSearch;\nif (typeof at?.searchForParty !== \"function\") return ui.notifications.warn(\"ACKS Extras | Search Here needs a newer build of this module.\", { console: false });\nawait at.searchForParty();",
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  },
+  "folder": "acksFldFights000"
+}

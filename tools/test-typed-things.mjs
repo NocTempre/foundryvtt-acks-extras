@@ -2,8 +2,8 @@
 /**
  * What windows hold in sockets where they once took typed names: the lists a
  * socket offers, and what a room, a unit, a defeated creature, a monster's
- * related stat line and a spell's reverse keep of the document put there. Every
- * name and figure is invented.
+ * related stat line and a spell's reverse keep of the document put there, and
+ * the card of the creatures a throw met. Every name and figure is invented.
  *
  * Usage: node tools/test-typed-things.mjs
  */
@@ -41,13 +41,14 @@ Object.assign(globalThis, {
   game: { packs: [], actors: world, items: new Map(), journal: [], tables: [], folders: [], user: { isGM: true }, settings: { get: () => undefined }, i18n: echoWords },
 });
 
-const { creatureChoices, creatureOrGroupChoices, isCreatureOrGroup } = await import("../scripts/lib/library-choices.mjs");
+const { creatureChoices, creatureOrGroupChoices, creatureOrVariantChoices, isCreatureOrGroup } = await import("../scripts/lib/library-choices.mjs");
 const { heldView } = await import("../scripts/lib/document-socket.mjs");
 const { heroFigures, platoonsFrom } = await import("../scripts/formation/unit-source.mjs");
 const { heldAt, kindSaid, thingAt } = await import("../scripts/formation/rooms.mjs");
 const { levelsOf } = await import("../scripts/formation/room-logic.mjs");
 const { registerTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { countIn, readCount, viewFoes } = await import("../scripts/formation/foes-logic.mjs");
+const { countCard } = await import("../scripts/lib/occupant-count.mjs");
 const { variantsView } = await import("../scripts/monsters/variant-sockets.mjs");
 const { reverseView } = await import("../scripts/magic/spell-reverse.mjs");
 
@@ -147,6 +148,26 @@ await testAsync("with the pages read, a body of troops splits into platoons, eac
   assert.deepEqual((await platoonsFrom(band.uuid)).map(({ name, men, whole, br, level }) => [name.split(" ", 1)[0], men, whole, br, level]), [
     ["Men", 10, 10, 3, 1], ["Men", 10, 10, 3, 1], ["Men", 3, 10, 3, 1], ["Riders", 6, 6, 3, 1], ["Ogres", 6, 6, 8, 4], ["Ogres", 1, 6, 8, 4],
   ]);
+});
+
+await testAsync("a room's list offers a template's variants, and the one picked keeps its own name and figures", async () => {
+  const system = { base: { merge: { details: { xp: 5 } } }, axes: [{ key: "variant", options: [
+    { key: "tall", label: "Tall", nameLabel: "Wader, Tall", merge: { details: { xp: 40 } } },
+    { key: "short", label: "Short", nameLabel: "Marsh newt" },
+  ] }] };
+  const template = actor("wader", "Wader", `${M}.template`, { system });
+  const offered = await creatureOrVariantChoices();
+  assert.equal(offered.filter(({ name }) => name === "Marsh newt").length, 1, "a creature of its own stands before a variant of its name");
+  const tall = offered.find(({ name }) => name === "Wader, Tall");
+  assert.ok(tall && !tall.uuid.includes("."), "the variant is offered by a key no socket reads as a document's");
+  const { kind, held } = await thingAt(tall.uuid) ?? {};
+  assert.deepEqual([kind, held], ["monster", { what: "Wader, Tall", uuid: template.uuid, xp: 40 }]);
+});
+
+test("the card of a count says beside each creature whether it is in its lair, and nothing where that is not known", () => {
+  const card = countCard({ title: "Met", lines: [{ name: "Marsh newt", count: 3, source: "1d4", lairText: "At home, by the map" }, { name: "Moth", count: 1 }] });
+  assert.equal(card.split("At home, by the map").length, 2);
+  assert.ok(!countCard({ title: "Met", lines: [{ name: "Moth", count: 1 }] }).includes("undefined"));
 });
 
 console.log(`\ntest-typed-things: ${passed} tests passed`);

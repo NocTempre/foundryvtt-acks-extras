@@ -16,7 +16,7 @@
  *
  * Every document here is the test's own and is swept at its end.
  */
-import { test, expect, live, label, openSheet, opens, tab, stored, playerIds, tagOf, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, opens, tab, stored, playerIds, tagOf, OWNER, reach } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -77,12 +77,12 @@ test("a figure typed into a summon list and then Remove pressed lands both, and 
   await opens(sheet.locator('[data-action="effectAdd"]'));
   // Adding a creature closes the editor and opens the row again in a new window, so the editor is found by what it holds.
   const editor = judge.locator('[id^="acks-extras-effect-"]');
-  await editor.locator('select[name="type"]').selectOption("summon");
+  await (await reach(editor, 'select[name="type"]')).selectOption("summon");
   const boxes = editor.locator("[data-summon-amount]");
   const named = [];
   for (const beast of [one, two]) {
-    await editor.locator("[data-summon-add]").fill(beast.uuid);
-    await editor.locator('[data-action="summonAdd"]').click();
+    await (await reach(editor, "[data-summon-add]")).fill(beast.uuid);
+    await (await reach(editor, '[data-action="summonAdd"]')).click();
     // The write lands before the editor is rewritten, so the next fill finds the new window.
     named.push({ type: "summon", ref: beast.uuid });
     await stored(judge, spell.uuid, effects).toMatchObject(named);
@@ -96,8 +96,8 @@ test("a figure typed into a summon list and then Remove pressed lands both, and 
   await stored(judge, spell.uuid, effects).toMatchObject([{ ref: one.uuid, amount: 5 }, { ref: two.uuid }]);
 
   // A press on Remove while the box still holds focus: the click is not lost to the box's own write, and the figure is not lost to the click.
-  await editor.locator('[data-summon-amount][data-index="0"]').fill("3");
-  await editor.locator('[data-action="summonRemove"][data-index="1"]').click({ delay: 400 });
+  await (await reach(editor, '[data-summon-amount][data-index="0"]')).fill("3");
+  await (await reach(editor, '[data-action="summonRemove"][data-index="1"]')).click({ delay: 400 });
   await stored(judge, spell.uuid, effects).toMatchObject([{ type: "summon", ref: one.uuid, amount: 3 }]);
   await expect(boxes).toHaveCount(1);
   await expect(boxes).toHaveValue("3");

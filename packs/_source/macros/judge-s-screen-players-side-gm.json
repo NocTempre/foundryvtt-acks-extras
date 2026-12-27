@@ -1,0 +1,18 @@
+{
+  "_id": "acksOpenScreenPl",
+  "_key": "!macros!acksOpenScreenPl",
+  "name": "Judge's Screen: Players' Side (GM)",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/paralysis.svg",
+  "command": "// Choose the picture the players see while the screen is up.\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | only the Judge opens this window.\", { console: false });\nconst at = globalThis.acksExtras?.judgeScreen;\nif (typeof at?.playersSide !== \"function\") return ui.notifications.warn(\"ACKS Extras | Judge's Screen: Players' Side needs a newer build of this module.\", { console: false });\nawait at.playersSide();",
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  },
+  "folder": "acksFldScreen000"
+}

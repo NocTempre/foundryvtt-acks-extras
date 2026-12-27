@@ -20,7 +20,10 @@ import { xpBar, storedSystem } from "../view-model.mjs";
 import { xpBonusFor } from "../../classes/xp-bonus.mjs";
 import { isZeroLevel, readyForFirst, storedZeroThreshold } from "../../classes/zero-level.mjs";
 import { levelUpReady } from "../../classes/levelup.mjs";
-import { earnsExperience } from "../../lib/actor-read.mjs";
+import { earnsExperience, raceOfCharacter } from "../../lib/actor-read.mjs";
+import { raceLookOf } from "../../lib/looks.mjs";
+import { raceForClass } from "../../classes/builder.mjs";
+import { raceLabel } from "../age-form.mjs";
 import { playerOf, ledgerOf } from "../../classes/legacy.mjs";
 import { legacyTotals } from "../../classes/legacy-logic.mjs";
 
@@ -104,6 +107,19 @@ function damageBonusRow(actor, classItem) {
   };
 }
 
+/**
+ * The badge of a character's race with its name, or null for one of no known race.
+ * @param {Actor} actor
+ * @returns {{look: string, icon: string, name: string} | null}
+ */
+function raceBadge(actor) {
+  const key = raceOfCharacter(actor);
+  if (!key) return null;
+  const race = raceForClass({ system: { race: key } });
+  const look = raceLookOf(/** @type {{key?: string, look?: string} | undefined} */ (race?.system) ?? { key });
+  return look && { ...look, name: race?.name ?? raceLabel(key) };
+}
+
 /** Build the tab's data. */
 export function buildClassTab(actor) {
   const sys = actor.system ?? {};
@@ -127,6 +143,7 @@ export function buildClassTab(actor) {
     className: storedName || (classItem?.name ?? ""),
     classField: storedName,
     boundName: classItem && classIsApplied(actor, classItem) ? classItem.name : "",
+    raceLook: raceBadge(actor),
     img: classItem?.img ?? null,
     uuid: classItem?.uuid ?? null,
     level,
@@ -135,6 +152,7 @@ export function buildClassTab(actor) {
     maxLevel: levelCap(classItem?.system),
     xp: { ...xp, bonus: bonusNote(actor), share: num(sys.details?.xp?.share, 100), valueField: num(stored.details?.xp?.value), nextField: num(stored.details?.xp?.next) },
     full: tracked && (zero ? readyForFirst(actor) : xp.full && Boolean(classItem)),
+    untracked: owned && !tracked && xp.full && Boolean(classItem),
     canLevelUp: levelUpReady(actor),
     zero,
     atCap: Boolean(classItem) && atLevelCap(classItem.system, level),

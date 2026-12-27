@@ -122,6 +122,9 @@ test("a player pays coin into the house, and the House figure tells it by its co
   const figure = house.getByText(`${paidCp / 100} ${S("gp")}`, { exact: true });
   await expect(figure).toBeVisible();
   expect(await partsOf(figure), "the House figure's tooltip names each coin and its count").toEqual(parts);
+  // With something kept here, the page no longer says that nothing is: only that no more goods are taken.
+  await expect(sheet.getByText(S("storageOff"))).toHaveCount(0);
+  await expect(sheet.getByText(S("storageShut"))).toBeVisible();
   await shut(sheet);
 });
 

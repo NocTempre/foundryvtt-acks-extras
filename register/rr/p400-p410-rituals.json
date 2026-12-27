@@ -773,7 +773,19 @@
       {
         "target": {
           "model": "structure"
-        }
+        },
+        "save": {
+          "effect": "half",
+          "kind": "save",
+          "perTarget": true
+        },
+        "onMiss": "blank",
+        "from": [
+          {
+            "into": "save.category",
+            "pattern": "(Death|Paralysis|Blast|Implements|Spells?)\\s*saving"
+          }
+        ]
       }
     ],
     "effects": [
@@ -781,6 +793,7 @@
         "key": "flight",
         "type": "movement",
         "appliesTo": "target",
+        "saveEffect": "none",
         "lasts": "duration",
         "movementMode": "fly",
         "pick": "use",
@@ -885,6 +898,10 @@
           {
             "into": "damage",
             "pattern": "vessel\\s*suffer\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "vessel\\s*suffer\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       }
@@ -1717,6 +1734,10 @@
           {
             "into": "damage",
             "pattern": "frog\\s*for\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(\\w+)\\s*damage"
+          },
+          {
+            "into": "extraordinary",
+            "pattern": "frog\\s*for\\s*\\d+\\s*d\\s*\\d+(?:\\s*[+-]\\s*\\d+)?\\s*(extraordinary|mundane)\\s*\\w+"
           }
         ]
       },

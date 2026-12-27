@@ -763,10 +763,10 @@ export function readIncident(roll, { night = false, afterDark = 0, rows = null, 
  * the way was kept whatever the total, null leaves it to the total. `navTarget`
  * stands in place of the priced target where a saved change moved it.
  * @param {unknown} board
- * @param {{headcount?: number, navRoll?: number|null, navTarget?: number|null, navAuto?: boolean|null, encounterRoll?: number|null, cadence?: Cadence|null}} [turn]
+ * @param {{headcount?: number, navRoll?: number|null, navTarget?: number|null, navAuto?: boolean|null, encounterRoll?: number|null, cadence?: Cadence|null, still?: boolean}} [turn] `still`: spent on the spot, which covers no street and throws for no way; the street keeps its chance
  */
 export function advanceSettlementTurn(board, {
-  headcount = 1, navRoll = null, navTarget = null, navAuto = null, encounterRoll = null, cadence: given = null,
+  headcount = 1, navRoll = null, navTarget = null, navAuto = null, encounterRoll = null, cadence: given = null, still = false,
 } = {}) {
   const s = settlementOf({ settlement: board });
   const spec = SETTLEMENT_LOCATIONS[s.where];
@@ -774,7 +774,7 @@ export function advanceSettlementTurn(board, {
   const events = [];
 
   // --- movement ---
-  const rate = spec?.stationary ? { blocks: 0 } : blocksPerTurn({ pace: s.pace, headcount });
+  const rate = spec?.stationary || still ? { blocks: 0 } : blocksPerTurn({ pace: s.pace, headcount });
   if (rate.blocks == null) {
     events.push({ kind: "unpriced", what: rate.missing });
   } else {
@@ -784,7 +784,7 @@ export function advanceSettlementTurn(board, {
   // --- did they go the right way? ---
   // The navigation throw belongs to a journey, not to a party staying put.
   /** @type {{throws: boolean, target?: number|null, modifier?: number|null}} */
-  const nav = spec?.stationary
+  const nav = spec?.stationary || still
     ? { throws: false, reason: "stationary" }
     : citySpec({ pace: s.pace, route: s.route });
   if (nav.throws && nav.target != null && navRoll != null) {
@@ -798,7 +798,7 @@ export function advanceSettlementTurn(board, {
     }
   } else if (nav.throws && nav.target == null) {
     events.push({ kind: "unpriced", what: "navigation" });
-  } else {
+  } else if (!still) {
     next.lost = false;
   }
 

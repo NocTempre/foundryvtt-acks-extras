@@ -390,6 +390,9 @@
   },
   {
     "id": "ax1.l2-22",
+    "things": [
+      {"kind": "fixture", "name": [911, 916], "holds": [{"good": [953, 957], "cost": {"gp": [936, 941]}, "layer": "methodical"}]}
+    ],
     "lines": {"1": {"attacks": [{"dmg": [54, 57]}]}},
     "kind": "kind.location",
     "book": "ax1",
@@ -676,6 +679,13 @@
   },
   {
     "id": "ax1.l2-38",
+    "things": [
+      {"kind": "fixture", "name": [76, 89], "holds": [{"good": [4, 20], "item": "ax1.item1", "magic": true}]}
+    ],
+    "occupantsInText": [
+      {"ref": "ax1.npc11", "note": [510, 531]},
+      {"named": [586, 601], "index": 0, "count": [582, 585]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 38",
@@ -694,7 +704,7 @@
   {
     "id": "ax1.l2-39",
     "things": [
-      {"kind": "container", "name": [241, 253], "holds": [{"good": [381, 391]}, {"coin": "sp", "at": [637, 642]}, {"coin": "gp", "at": [646, 651]}, {"coin": "pp", "at": [655, 658]}, {"good": [666, 681], "at": [662, 665], "cost": {"gp": [683, 686]}}, {"good": [704, 717], "cost": {"gp": [719, 724]}}, {"good": [760, 783]}]},
+      {"kind": "container", "lock": {}, "name": [241, 253], "holds": [{"good": [381, 391]}, {"coin": "sp", "at": [637, 642]}, {"coin": "gp", "at": [646, 651]}, {"coin": "pp", "at": [655, 658]}, {"good": [666, 681], "at": [662, 665], "cost": {"gp": [683, 686]}}, {"good": [704, 717], "cost": {"gp": [719, 724]}}, {"good": [760, 783]}]},
       {"kind": "trap", "name": [261, 279], "hidden": true, "trap": {"text": [281, 358], "save": "death", "rider": [355, 358]}}
     ],
     "kind": "kind.location",

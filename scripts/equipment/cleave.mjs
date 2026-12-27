@@ -86,12 +86,16 @@ const USES = Object.freeze([
   { key: "coverChest", missile: true, mark: "cover-chest-high" },
 ]);
 
+/** Load the figures of a cleave made in formation. */
+const unitTable = () => ensure(FIGHT_DOC, [UNIT_TABLE]);
+
 /**
  * What fighting as part of a unit does to a cleave count, where the campaign's fights are fought so (RR 302).
+ * @param {boolean} [always] whether it is a unit that fights, whatever the campaign's fights are
  * @returns {{fewer: number, least: number} | null}
  */
-function unitCleaves() {
-  if (!setting(SETTINGS.UNIT_CLEAVES)) return null;
+function unitCleaves(always = false) {
+  if (!always && !setting(SETTINGS.UNIT_CLEAVES)) return null;
   const { fewer, least } = /** @type {{fewer?: unknown, least?: unknown}} */ (optTable(FIGHT_DOC, UNIT_TABLE) ?? {});
   const [gone, kept] = [wholeCount(fewer), wholeCount(least)];
   return gone === null || kept === null ? null : { fewer: gone, least: kept };
@@ -118,6 +122,14 @@ function partsOf(actor, item, attackType) {
   const strength = getPath(item, "system.cleaveLimit.addStrMod") === true ? abilityMod(actor, "str") : 0;
   return { own, magic, limit: Math.max(0, numeric + strength), unit };
 }
+
+/**
+ * How many times one body of a unit may cleave, null where its own count is not known.
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored | null} item
+ * @param {string} attackType
+ */
+export const cleavesInUnit = (actor, item, attackType) => allowedCleaves({ ...partsOf(actor, item, attackType), unit: unitCleaves(true) });
 
 /**
  * The document a uuid names, where this seat holds it.
@@ -508,6 +520,21 @@ function stripFor(chain) {
 }
 
 /**
+ * Put the offer on a card. A log drawn before a unit's figures are in hand counts without them, and counts again once they are.
+ * @param {Element} body
+ * @param {Chain} chain
+ */
+function offerOn(body, chain) {
+  const strip = stripFor(chain);
+  body.append(strip);
+  if (setting(SETTINGS.UNIT_CLEAVES) && !unitCleaves()) {
+    void unitTable().then(() => {
+      strip.replaceWith(stripFor(chainOf(chain.message) ?? chain));
+    });
+  }
+}
+
+/**
  * Whether a card's stored Apply result felled its target.
  * @param {unknown} result
  * @returns {boolean}
@@ -533,7 +560,7 @@ function onRenderMessage(message, html) {
     if (stamp.lostCharge) footer.append(el("span", `${STRIP_CLASS}-line`, loc("chargeLost")));
   }
   // A strike turned on its maker fells nobody it could cleave from.
-  if (automationOn("automateCleaves") && actor.isOwner && !stamp.taken && getPath(hit, "turned") !== true && felled(getPath(hit, "result")) && sweepFelled(/** @type {Parameters<typeof sweepFelled>[0]} */ (getPath(hit, "sweep")), felled)) body.append(stripFor(chain));
+  if (automationOn("automateCleaves") && actor.isOwner && !stamp.taken && getPath(hit, "turned") !== true && felled(getPath(hit, "result")) && sweepFelled(/** @type {Parameters<typeof sweepFelled>[0]} */ (getPath(hit, "sweep")), felled)) offerOn(body, chain);
 }
 
 /**
@@ -568,7 +595,7 @@ function onContextOptions(_app, options) {
 
 /** Take the cleave's seat at the attack throw, its card and the chat's menu. */
 export function installCleave() {
-  const ready = () => (setting(SETTINGS.UNIT_CLEAVES) ? ensure(FIGHT_DOC, [UNIT_TABLE]) : undefined);
+  const ready = () => (setting(SETTINGS.UNIT_CLEAVES) ? unitTable() : undefined);
   // An engine's crew have no cleave to make.
   addAttackContributor(unswitched(Object.freeze({ prepare, cardFlags: (/** @type {AttackCtx} */ ctx, /** @type {string | null} */ type, /** @type {[string, unknown][]} */ pairs) => (engineShotOf(ctx.item) ? pairs : cardFlags(ctx, type, pairs)), ready })));
   registerHandler(STAMP_HANDLER, stampRelay);

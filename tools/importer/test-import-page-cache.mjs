@@ -28,12 +28,13 @@ import { listed } from "../../scripts/importer/importing/entry-import.mjs";
 import { runLost, runNotes } from "../../scripts/importer/progress.mjs";
 import { abilityData } from "../../scripts/importer/importing/actor-import.mjs";
 import { laddersForEntry } from "../../scripts/importer/importing/classes.mjs";
-import { gameOver, itemClass, itemShelf, MockFolder, noticesTo } from "./world-mock.mjs";
+import { importUtils, openCookbook, serving } from "./cookbook-mock.mjs";
+import { bookPage, textRun } from "./page-mock.mjs";
+import { endWorld, itemWorld } from "./world-mock.mjs";
 import { holds as ok, passed as pass } from "../suite.mjs";
 
 /* --- an invented book that counts its page reads ------------------------------------------ */
 
-const H = 792;
 /** @type {Set<unknown>} The books known by name whose file is not here. */
 const withoutFile = new Set();
 
@@ -48,19 +49,15 @@ function countingBook(numPages) {
     reads,
     failOnce: null,
     async getPage(n) {
-      return {
-        getViewport: () => ({ width: 612, height: H }),
-        getTextContent: async () => {
-          reads.set(n, (reads.get(n) ?? 0) + 1);
-          if (doc.failOnce === n) {
-            doc.failOnce = null;
-            throw new Error("read failed");
-          }
-          if (withoutFile.has(doc)) throw Object.assign(new Error("no file to open"), { kind: "nopdf" });
-          return { items: [{ str: `page ${n}`, transform: [1, 0, 0, 1, 100, H - 100], width: 40, height: 10, fontName: "F1" }] };
-        },
-        getOperatorList: async () => ({ fnArray: [], argsArray: [] }),
-      };
+      return bookPage(() => {
+        reads.set(n, (reads.get(n) ?? 0) + 1);
+        if (doc.failOnce === n) {
+          doc.failOnce = null;
+          throw new Error("read failed");
+        }
+        if (withoutFile.has(doc)) throw Object.assign(new Error("no file to open"), { kind: "nopdf" });
+        return [textRun(`page ${n}`, 100, 100, 40, 10)];
+      });
     },
     /** Warm the document's furniture profile, then zero the counters. */
     async settle() {
@@ -131,24 +128,7 @@ const most = (doc) => Math.max(0, ...doc.reads.values());
 
 /* --- cookbookUpdateAbilities: one cache per run -------------------------------------------- */
 
-const { packs } = itemShelf();
-
-const notices = [];
-globalThis.ui = noticesTo(notices);
-globalThis.game = gameOver(packs);
-const MockItem = itemClass(packs);
-globalThis.Folder = MockFolder;
-globalThis.Item = MockItem;
-globalThis.foundry = {
-  data: { operators: { ForcedDeletion: class ForcedDeletion {} } },
-  utils: {
-    fetchJsonWithTimeout: async (url) => fetched(url),
-    getDocumentClass: () => MockItem,
-    escapeHTML: (x) => x,
-    deepClone: (x) => structuredClone(x),
-    mergeObject: (a, b) => ({ ...structuredClone(a), ...structuredClone(b) }),
-  },
-};
+const { notices, Item: MockItem } = itemWorld();
 
 const SCHEMA = "acks-cookbook/2";
 /** One invented ability that reads one box of page 2; two entries share the page. */
@@ -167,18 +147,13 @@ const CONTENT = {
     entries: { "def.prof.gamma": reading("Gamma", "rr"), "def.prof.delta": reading("Delta", "rr") },
   },
 };
-function fetched(url) {
-  const name = String(url).split("/").pop().replace(/\.json$/, "");
-  if (name === "registers") return {};
-  if (name === "index") return { books: [], content: Object.keys(CONTENT) };
-  if (CONTENT[name]) return structuredClone(CONTENT[name]);
-  throw new Error(`404 ${url}`);
-}
+globalThis.foundry = {
+  data: { operators: { ForcedDeletion: class ForcedDeletion {} } },
+  utils: importUtils(serving(CONTENT), MockItem),
+};
 
 {
-  const sessions = new Map();
-  initCookbook({ sessionDocs: sessions });
-  ok("the invented cookbook loads", await loadCookbook());
+  const sessions = await openCookbook("the invented cookbook loads");
   ok("an entry's page reference is read from the loaded cookbook", cookbookCite("def.prof.gamma") === "RR 2", cookbookCite("def.prof.gamma"));
   ok("an id no cookbook holds, or none at all, has a blank page and nothing throws", cookbookCite("zz.unknown") === "" && cookbookCite(undefined) === "" && cookbookCite("") === "");
   const abilityBook = countingBook(4);
@@ -386,9 +361,5 @@ function fetched(url) {
   ok("with no cache function a ladder is still read, from the class's own book", direct && Array.isArray(direct.t), JSON.stringify(direct));
 }
 
-delete globalThis.foundry;
-delete globalThis.Folder;
-delete globalThis.Item;
-delete globalThis.ui;
-delete globalThis.game;
+endWorld();
 console.log(`test-import-page-cache: ${pass} checks passed.`);

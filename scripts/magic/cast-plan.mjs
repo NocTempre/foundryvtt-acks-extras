@@ -34,6 +34,7 @@ export const VERDICT = Object.freeze({
   summonCount: "summonCount",
   summonRefused: "summonRefused",
   gear: "gear",
+  form: "form",
 });
 
 /**
@@ -68,9 +69,10 @@ export const VERDICT = Object.freeze({
  * @param {Array<{key: string, notice: string, warn?: string, tip?: string}>} [from.procedure]  the findings the tradition's procedure adds (`cast-procedure.mjs`); each takes this plan's severity and carries its own text (`warn` is the Judge's wording, `tip` the page)
  * @param {{count: number|null, ceiling: number|null, refused?: {reason: string, notice: string}|null}|null} [from.summon]  a summoning's answer: the count asked and its ceiling at the caster level (`summonCeilingFor`), where a count above a stated ceiling is `summonCount`; `refused` is a refusal lib's request check gave before any click, which lib gives again at the placement to every seat, so it blocks a Judge too and carries lib's own words
  * @param {{notice: string, tip: string}|null} [from.gear]  what the caster has on that their class can't use (`castGear`); a warning for every seat, in its own words
+ * @param {{notice: string, tip: string}|null} [from.form]  a form of the spell its caster doesn't know (`formsKnown`); a warning for every seat, in its own words
  * @returns {Array<{key: string, severity: "block"|"warn", conditions?: string[], out?: object[], limit?: number, parts?: object[], max?: number, over?: number, notice?: string, warn?: string, tip?: string}>}
  */
-export function castVerdicts({ capacity, offList = false, bookOnly = false, targets = [], rows = [], statuses = [], isGM = false, bearers = targets.length, held = false, moment = MOMENT.free, declaration = null, range = null, pool = null, count = null, instances = null, invocation = null, procedure = [], summon = null, act = "cast", gear = null } = {}) {
+export function castVerdicts({ capacity, offList = false, bookOnly = false, targets = [], rows = [], statuses = [], isGM = false, bearers = targets.length, held = false, moment = MOMENT.free, declaration = null, range = null, pool = null, count = null, instances = null, invocation = null, procedure = [], summon = null, act = "cast", gear = null, form = null } = {}) {
   const severity = isGM ? "warn" : "block";
   const out = [];
   const resolving = moment === MOMENT.resolve && Boolean(declaration?.valid);
@@ -110,6 +112,7 @@ export function castVerdicts({ capacity, offList = false, bookOnly = false, targ
   if (stopped.length) out.push({ key: VERDICT.forbidden, severity, conditions: stopped });
   if (held) out.push({ key: VERDICT.concentrating, severity: "warn" });
   if (gear) out.push({ key: VERDICT.gear, severity: "warn", ...gear });
+  if (form) out.push({ key: VERDICT.form, severity: "warn", ...form });
   return out;
 }
 

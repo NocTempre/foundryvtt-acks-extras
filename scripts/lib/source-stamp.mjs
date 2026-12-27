@@ -140,7 +140,7 @@ export function sourceStamp(fields = {}, { run = true, require = REQUIRED } = {}
     const version = moduleVersion();
     if (version) out["run"] = version;
   }
-  const missing = require.filter((key) => !(key in out) && !(key === "run" && !moduleVersion()));
+  const missing = require.filter((key) => !(key in out) && !(key === "run" && !(run && moduleVersion())));
   if (missing.length) tell(`${shape}: missing ${missing.join(", ")}`);
   return out;
 }

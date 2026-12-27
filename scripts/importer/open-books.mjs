@@ -6,13 +6,14 @@
  * the presses read the pages. The saved text, this seat's own PDF and the notices
  * are handed in by `module.mjs`.
  */
-import { REGISTRY, bookIsForm, identifyBook } from "./books.mjs";
+import { REGISTRY, bookIsForm, bookIsSinglePage, identifyBook } from "./books.mjs";
+import { saysSpreads, spreadsAmong } from "./book-match.mjs";
 import { BookHandle, verifiedDoc, verifyDoc } from "./book-handle.mjs";
 import { pressRead } from "./book-text.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { openBook, useTypography } from "./extract.mjs";
 import { releaseDoc } from "./release-doc.mjs";
-import { saidError } from "./ui-text.mjs";
+import { saidError, uiText } from "./ui-text.mjs";
 import { claimBook, ctx } from "./importing/state.mjs";
 import { readForm } from "../character-sheet/pdf/form.mjs";
 
@@ -39,12 +40,53 @@ const NONE = new Map();
 const sessions = () => /** @type {{sessionDocs?: Sessions}|null} */ (/** @type {unknown} */ (ctx))?.sessionDocs ?? NONE;
 
 /**
+ * Whether an open file is the two-page-spread copy of a single-page book: its
+ * title says so, or a page from its middle is wider than it is tall. A file of
+ * the registered length is the single-page copy, whatever its title says.
+ * @param {string} bookId
+ * @param {Opened} opened
+ * @returns {Promise<boolean>}
+ */
+async function isSpreads(bookId, { doc, numPages, title }) {
+  if (numPages === LABELS[bookId]?.pages) return false;
+  if (saysSpreads(title)) return true;
+  const pdf = /** @type {{getPage: (n: number) => Promise<{getViewport: (o: {scale: number}) => {width: number, height: number}}>}} */ (doc);
+  const { width, height } = (await pdf.getPage(Math.ceil(numPages / 2))).getViewport({ scale: 1 });
+  return width > height;
+}
+
+/**
+ * What a pick's report adds for files that are a book's two-page-spread copy:
+ * which they are, and which copy to pick; "" with none.
+ * @param {{name: string}[]} unmatched the picked files no book claimed
+ * @param {string[]} pendingIds the books the pick could have filled
+ * @param {Map<string, object>} matched the books it did fill
+ * @returns {string}
+ */
+export const spreadsNote = (unmatched, pendingIds, matched) =>
+  spreadsAmong(unmatched, pendingIds.filter((id) => !matched.has(id)))
+    .map(({ bookId, name }) => ` ${uiText("pickedSpreads", { name, book: LABELS[bookId]?.label ?? bookId })}`)
+    .join("");
+
+/**
+ * Log a file that did not open: a refusal in this module's own words is an
+ * answer and is logged as one, and anything else is an error with its stack.
+ * @param {string} what
+ * @param {Error & {said?: boolean}} error
+ */
+export function logUnopened(what, error) {
+  if (error.said) console.info(`${MODULE_ID} | ${what}: ${error.message}`);
+  else console.error(`${MODULE_ID} | ${what}`, error);
+}
+
+/**
  * Open a PDF's bytes as `bookId` and fingerprint them: the one open every path
  * to a book shares (a connect, a staging, the handle's first read).
  *
  * A file that fingerprints as another book in the registry is never read into
  * this one; edition drift stays a warning (see identifyBook). A printed copy
- * of a form has the same pages and no fields, and is refused too. A refused
+ * of a form has the same pages and no fields, and is refused too, as is the
+ * two-page-spread copy of a book read from its single-page one. A refused
  * file's document is released before the error is thrown.
  * See docs/importer/DECISIONS.md, "Position is not evidence, and a file that is another book is refused (2026-08-11)".
  *
@@ -67,6 +109,9 @@ export async function openChecked(bookId, buffer) {
     if (bookIsForm(bookId)) {
       const { isForm, share } = await readForm(doc);
       if (!isForm) throw saidError("connectNotForm", { book: LABELS[bookId]?.label ?? bookId, share: Math.round(share * PERCENT) });
+    }
+    if (bookIsSinglePage(bookId) && (await isSpreads(bookId, { doc, numPages, title }))) {
+      throw saidError("connectSpreads", { book: LABELS[bookId]?.label ?? bookId });
     }
   } catch (error) {
     await releaseDoc(doc);

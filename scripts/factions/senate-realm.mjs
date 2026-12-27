@@ -6,7 +6,7 @@
  */
 import { FACTION_TYPE } from "./constants.mjs";
 import { optTable } from "../lib/tables.mjs";
-import { docOf } from "../lib/util.mjs";
+import { wholeDoc } from "../lib/util.mjs";
 import { monthStart } from "../lib/world-time.mjs";
 
 /** @typedef {import("./senate-logic.mjs").Petition} Petition */
@@ -27,7 +27,7 @@ export function sittingSenateOf(domain) {
   let at = domain;
   while (at && !realm.has(at.uuid)) {
     realm.add(at.uuid);
-    at = /** @type {typeof domain | null} */ (docOf(at.system.parentUuid));
+    at = /** @type {typeof domain | null} */ (wholeDoc(at.system.parentUuid));
   }
   const found = game.actors.find((actor) => {
     if (/** @type {string} */ (actor.type) !== FACTION_TYPE) return false;

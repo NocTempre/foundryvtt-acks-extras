@@ -10,7 +10,7 @@ import {
   reconcile,
   saveTemplate,
 } from "../scripts/formation/marching-templates.mjs";
-import { passed, test, testAsync as atest } from "./suite.mjs";
+import { holding, passed, test, testAsync as atest } from "./suite.mjs";
 
 const member = (actorId, roles = []) => ({ actorId, roles });
 const blank = () => ({ blank: true });
@@ -232,14 +232,10 @@ await atest("the load dialog draws Forget only where the seat may change world s
   const { pickMarchingOrder } = await import("../scripts/formation/marching-templates.mjs");
   const drawn = [];
   const wait = async ({ buttons }) => { drawn.push(buttons.map((b) => b.action)); return null; };
-  const priorGame = globalThis.game;
-  const priorFoundry = globalThis.foundry;
-  globalThis.game = {
+  await holding(globalThis, { game: {
     settings: { get: () => ({ abc: anOrder() }) },
     i18n: { localize: (key) => key, format: (key) => key },
-  };
-  globalThis.foundry = { utils: { escapeHTML: (text) => text }, applications: { api: { DialogV2: { wait } } } };
-  try {
+  }, foundry: { utils: { escapeHTML: (text) => text }, applications: { api: { DialogV2: { wait } } } } }, async () => {
     for (const [user, options] of [
       [{ isGM: true, can: () => true }, undefined],
       [{ isGM: true, can: () => false }, undefined],
@@ -250,10 +246,7 @@ await atest("the load dialog draws Forget only where the seat may change world s
       globalThis.game.user = user;
       await pickMarchingOrder(options);
     }
-  } finally {
-    globalThis.game = priorGame;
-    globalThis.foundry = priorFoundry;
-  }
+  });
   assert.deepEqual(drawn, [["apply", "delete"], ["apply"], ["apply", "delete"], ["apply"], ["apply"]], "Forget follows the permission alone (an Assistant whose grant was revoked has none) and the caller's say");
 });
 

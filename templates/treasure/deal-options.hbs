@@ -24,16 +24,14 @@
   <span class="acks-extras-treasure__hint" id="{{@root.partId}}-arms-hint">{{localize "ACKS-TREASURE.deal.armsHint"}}</span>
 </div>
 <div class="acks-extras-treasure__field">
-  <button type="button" class="acks-extras-treasure__toggle" data-action="dealSpecial" aria-pressed="{{special}}"{{#if locked}} disabled{{/if}}>
+  <button type="button" class="acks-extras-treasure__toggle" data-action="dealSpecial" aria-pressed="{{special}}" data-tooltip="ACKS-TREASURE.deal.specialHint"{{#if locked}} disabled{{/if}}>
     <span class="acks-extras-treasure__toggle-mark" aria-hidden="true"></span>
     <span class="acks-extras-treasure__toggle-label">{{localize "ACKS-TREASURE.deal.special"}}</span>
   </button>
-  <span class="acks-extras-treasure__hint">{{localize "ACKS-TREASURE.deal.specialHint"}}</span>
-  <button type="button" class="acks-extras-treasure__toggle" data-action="dealLair" aria-pressed="{{lair}}" data-tooltip-text="{{lairTip}}"{{#if locked}} disabled{{/if}}>
+  <button type="button" class="acks-extras-treasure__toggle" data-action="dealLair" aria-pressed="{{lair}}" data-tooltip-text="{{localize "ACKS-TREASURE.deal.lairHint"}} {{lairTip}}"{{#if locked}} disabled{{/if}}>
     <span class="acks-extras-treasure__toggle-mark" aria-hidden="true"></span>
     <span class="acks-extras-treasure__toggle-label">{{localize "ACKS-TREASURE.deal.lair"}}</span>
   </button>
-  <span class="acks-extras-treasure__hint">{{localize "ACKS-TREASURE.deal.lairHint"}}</span>
   {{#if reason}}
     <span class="acks-extras-treasure__hint acks-extras-treasure__reason" role="status" data-tooltip-text="{{reason.tip}}">{{reason.text}}</span>
   {{/if}}

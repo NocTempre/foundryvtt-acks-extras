@@ -13,7 +13,7 @@
  */
 import assert from "node:assert/strict";
 import { KIT_HELD as HELD, KIT_STASHED_FLAG, kitHeld, stashedIn, stashesNow } from "../scripts/formation/mapper-kit-logic.mjs";
-import { passed, testAsync as test } from "./suite.mjs";
+import { holding, passed, testAsync as test } from "./suite.mjs";
 
 globalThis.CONFIG = { statusEffects: [{ id: "vulnerable", name: "EFFECT.Vulnerable", img: "icons/svg/hazard.svg" }] };
 globalThis.game = { i18n: { localize: (key) => key } };
@@ -242,18 +242,8 @@ const carrying = () => ({ id: "disordered", name: "core.disordered", img: "core/
 const HOLDS_CHARGING = { holder: "invented-holder", statusId: "charging", id: "HeldIdInvented001" };
 
 /** Run `fn` with `entries` registered and `ActiveEffect` as given, then put both back. */
-async function withRegistry(entries, effectClass, fn) {
-  const kept = { config: globalThis.CONFIG.statusEffects, effect: globalThis.ActiveEffect };
-  globalThis.CONFIG.statusEffects = entries;
-  if (effectClass) globalThis.ActiveEffect = effectClass;
-  else delete globalThis.ActiveEffect;
-  try {
-    await fn();
-  } finally {
-    globalThis.CONFIG.statusEffects = kept.config;
-    if (kept.effect) globalThis.ActiveEffect = kept.effect;
-    else delete globalThis.ActiveEffect;
-  }
+async function withRegistry(entries, effectClass, /** @type {() => unknown} */ fn) {
+  await holding(globalThis, { ActiveEffect: effectClass }, () => holding(globalThis.CONFIG, { statusEffects: entries }, fn));
 }
 
 /** A stand-in for Foundry's `ActiveEffect.fromStatusEffect`: the entry's data as `toObject` gives it, the static id included. */

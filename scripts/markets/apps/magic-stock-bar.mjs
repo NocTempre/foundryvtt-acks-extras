@@ -19,7 +19,7 @@ const loc = makeLoc(LANG);
 /**
  * @typedef {Parameters<typeof performStockMagic>[0]} Market
  * @typedef {Parameters<typeof performStockMagic>[1]} Request
- * @typedef {{element: HTMLElement, actor: Market, render: () => unknown, _tradeCatalog?: unknown, _magicMonth?: number, _magicBusy?: boolean}} StockSheet
+ * @typedef {{element: HTMLElement, actor: Market, render: () => unknown, _tradeCatalog?: unknown, _magicAsked?: string, _magicBusy?: boolean}} StockSheet
  */
 
 /**
@@ -61,7 +61,7 @@ async function roll(sheet, request) {
 }
 
 /**
- * Wire the bar after a render, and ask once a month for the items that have come due.
+ * Wire the bar after a render, and ask once a month and market class for the items that have come due.
  * @param {StockSheet} sheet
  */
 export function bindStockBar(sheet) {
@@ -72,9 +72,9 @@ export function bindStockBar(sheet) {
       console.error("acks-extras | the market's magic items could not be rolled", error);
     });
   };
-  const month = marketMonthStart();
-  if (stockDue(place) && sheet._magicMonth !== month) {
-    sheet._magicMonth = month;
+  const asked = `${marketMonthStart()} ${place.system.marketClass}`;
+  if (stockDue(place) && sheet._magicAsked !== asked) {
+    sheet._magicAsked = asked;
     run(roll(sheet));
   }
   /** @type {(selector: string, change: (value: string) => Promise<unknown>) => void} */

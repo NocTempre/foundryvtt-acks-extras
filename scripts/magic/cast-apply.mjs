@@ -580,7 +580,7 @@ export function checkRevertRequest(req, world) {
  * @param {{id: string, name: string}|null} [deps.item]  the weapon a buff names, for the target the card's `item` names
  * @param {{uuid: string, name: string, img?: string, id?: string|null, cite?: string}} [deps.spell]  read from the spell document
  * @param {string|null} [deps.sourceAlignment]  the caster's alignment key
- * @param {(actor: object, row: object|null) => {affected: boolean, noSave: boolean, why: object}|null} [deps.gate]  the target's gates as they stand (`cast-gates.mjs`), for a spell's own row or, with null, the spell's gates alone; absent, nothing is gated
+ * @param {(actor: object, row: object|null, allowed?: boolean) => {affected: boolean, noSave: boolean, why: object}|null} [deps.gate]  the target's gates as they stand (`cast-gates.mjs`), for a spell's own row or, with null, the spell's gates alone, and whether a Judge let the target in; absent, nothing is gated
  * @param {(actor: object) => {sources: object[], figures: object}} [deps.defenses]  the target's defenses and resistance's figures; absent, the actor's own (`actorDefenses`) and the figures it stores (`defenseFigures`)
  * @param {(uuid: string) => Promise<{actor: object, token?: object|null, hpTarget: object|null}|null>} deps.resolve
  * @param {(found: {actor: object, token?: object|null}) => Promise<{combatId: string, combatantId: string}|null>} [deps.fight]  the begun fight the bearer is a combatant of, read on the writing client; absent, a record lasting turns is timed by the clock alone
@@ -602,8 +602,8 @@ export async function applyOnTarget(card, targetKey, requests, deps) {
     for (const r of requests) out.push({ id: entryId(targetKey, r.rowKey), skipped: "noTarget" });
     return out;
   }
-  // The gates are read from the actor written to, as they stand now; the caster's own target has none.
-  const gateOf = (row) => (target.self ? null : (deps.gate?.(found.actor, row) ?? null));
+  // The gates are read from the actor written to, as they stand now; the caster's own target has none, and one a Judge let in is refused by none.
+  const gateOf = (row) => (target.self ? null : (deps.gate?.(found.actor, row, Boolean(target.allowed)) ?? null));
   // A target that makes no save takes every row as on a failed save, whatever the card's resist says.
   const noSaved = target.resist && gateOf(null)?.noSave === true;
   const resist = noSaved ? noSaveResist(card.save, gateOf(null).why) : (target.resist ?? null);
@@ -1113,13 +1113,13 @@ async function readStandingSpell({ spellUuid }) {
  */
 export async function liveApplyDeps(messageId, { writeEntry, by = null, anchor = null } = {}) {
   const { adjustHp, restoreHp, resolveTargets } = await import("../lib/hp.mjs");
-  const { loseStates, lift, STATUS_DEAD } = await import("../lib/status-effects.mjs");
+  const { loseToSave, lift, STATUS_DEAD } = await import("../lib/status-effects.mjs");
   const { statusEffectData, impliedStatuses } = await import("../lib/held-condition.mjs");
   return {
     messageId,
     adjustHp,
     restoreHp,
-    lose: loseStates,
+    lose: loseToSave,
     lift,
     conditionData: statusEffectData,
     impliedStatuses,
@@ -1213,7 +1213,7 @@ async function castInputs(card, targetDoc, { recompute = false } = {}) {
     rows,
     // The spell's count of targets (and of weapons a destroy row may take across the cast) at the card's caster and invocation levels; null where the import read none.
     itemCap: extras ? targetCount(extras.target, card?.casterLevel?.value ?? null, { reads: extras.reads?.count === true, invocation: castAt(card).invocationLevel }).value : null,
-    gate: (actor, row) => targetGate({ actor, extras, row, level: card?.casterLevel?.value ?? null }),
+    gate: (actor, row, allowed = false) => targetGate({ actor, extras, row, level: card?.casterLevel?.value ?? null, allowed }),
     dispeller: { level: numOrNull(card?.casterLevel?.value), attack: numOrNull(caster?.system?.attack?.throw), by: Number(card?.throwBy) || 0 },
     item: pick?.type === "weapon" ? { id: pick.id, name: pick.name } : null,
     spellMeta: spell ? { uuid: spell.uuid, name: spell.name, img: spell.img, id: cookbookId(spell) || null, cite: spell.flags[MODULE_ID]?.[FLAG_SPELL]?.cite ?? "" } : null,
@@ -1273,7 +1273,8 @@ export async function worldFor(req, message, { card: given = null, source = null
     spellOfCaster: Boolean(spell && caster && spell.parent?.uuid === caster.uuid),
     rows,
     resist,
-    gateOf: targetActor && !card.targets[req.targetKey].self ? (row) => inputs.gate(targetActor, row) : null,
+    // A card its author can edit is believed on a target let in only where a Judge asks, or a Judge posted it.
+    gateOf: targetActor && !card.targets[req.targetKey].self ? (row) => inputs.gate(targetActor, row, Boolean(card.targets[req.targetKey].allowed) && (!user || user.isGM || message?.author?.isGM === true)) : null,
     // The weapon a destroy row takes from this target as the world stands now, for the relay to hold against the card's.
     weaponOf: targetActor ? (named) => chosenWeapon(targetActor, named) : null,
     item: inputs.item,

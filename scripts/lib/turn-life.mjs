@@ -8,27 +8,28 @@
  * A `turnLife` flag is `{combatId, combatantId, edge, count, seen}`: it counts
  * `combatantId`'s turns in the fight `combatId`. Each of that combatant's turn
  * starts adds one to `seen`. `edge` is the moment the record ends once `seen`
- * has reached `count`: `start`, at the turn start that reaches it, or `end`, at
- * the end of a turn that began after the record was written and so counted.
+ * has reached `count`: `start`, at the turn start that reaches it, `end`, at
+ * the end of a turn that began after the record was written and so counted, or
+ * `round`, at the end of the round that turn was in.
  * Foundry-free.
  */
 import { numOrNull } from "./util.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 
-/** @typedef {"start"|"end"} TurnEdge */
+/** @typedef {"start"|"end"|"round"} TurnEdge */
 
 /** @typedef {{combatId: string, combatantId: string, edge: TurnEdge, count: number, seen: number}} TurnLife A well-formed `turnLife` record. */
 
 /** @typedef {{round: number, turn: number, combatantId?: string|null}} TurnPosition A tracker's place. */
 
-/** The two moments of a turn a record can end at. */
-export const TURN_LIFE_EDGES = Object.freeze(/** @type {TurnEdge[]} */ (["start", "end"]));
+/** The moments a record can end at: a turn's two, and the end of its round. */
+export const TURN_LIFE_EDGES = Object.freeze(/** @type {TurnEdge[]} */ (["start", "end", "round"]));
 
 /**
  * @param {unknown} value
  * @returns {value is TurnEdge}
  */
-const isEdge = (value) => value === "start" || value === "end";
+const isEdge = (value) => value === "start" || value === "end" || value === "round";
 
 /**
  * A stored `turnLife` flag as a well-formed record, or null when it is not one:
@@ -57,15 +58,17 @@ export function readTurnLife(raw) {
  * when that reaches `count`, so no write to `seen` accompanies it. An `end`
  * record is lifted when its combatant's turn ends with `seen` at `count` or
  * more: a turn that was already running when the record was written never began
- * after it, so it does not count. Pure.
+ * after it, so it does not count. A `round` record is lifted by its fight's
+ * round ending, whoever acted last, with `seen` at `count` or more. Pure.
  *
  * @param {unknown} life  the stored flag
- * @param {{kind: string, combatId: string, combatantId: string}|null|undefined} event  `kind` is `began` or `ended`
+ * @param {{kind: string, combatId: string, combatantId: string}|null|undefined} event  `kind` is `began`, `ended` or `roundEnded`, which names no combatant
  * @returns {{seen: number, lift: boolean}}
  */
 export function turnLifeStep(life, event) {
   const record = readTurnLife(life);
   if (!record) return { seen: Math.max(0, Math.floor(numOrNull(isRecord(life) ? life["seen"] : null) ?? 0)), lift: false };
+  if (event?.kind === "roundEnded") return { seen: record.seen, lift: event.combatId === record.combatId && record.edge === "round" && record.seen >= record.count };
   if (event?.combatId !== record.combatId || event.combatantId !== record.combatantId) return { seen: record.seen, lift: false };
   if (event.kind === "began") {
     const seen = record.seen + 1;

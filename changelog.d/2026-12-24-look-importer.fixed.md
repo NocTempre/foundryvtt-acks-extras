@@ -1,1 +1,0 @@
-- The importer's own choosing windows (Settings tab → Game Settings → ACKS II — Extras → Manage Imports, and what it opens) use the module's buttons instead of Foundry's plain ones.

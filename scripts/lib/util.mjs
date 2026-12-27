@@ -37,6 +37,17 @@ export function dropBlank(data, path, stored) {
 }
 
 /**
+ * Keep the boxes of one group left unticked from being stored: Foundry sends a blank for each beside the ticked ones' values.
+ * @param {object} data a form's expanded data, changed in place
+ * @param {string} path the name the boxes share
+ */
+export function onlyTicked(data, path) {
+  /** @type {unknown} */
+  const sent = foundry.utils.getProperty(data, path);
+  if (sent !== undefined) foundry.utils.setProperty(data, path, [sent].flat().filter((value) => typeof value === "string" && value !== ""));
+}
+
+/**
  * A value that replaces the key it is assigned to whole: `{key: replaced(v)}`
  * in an update stores exactly `v` there, where a plain object would be merged
  * into what the key holds and leave its other fields standing. Foundry's own
@@ -386,6 +397,16 @@ export function docOf(uuid) {
   } catch {
     return null;
   }
+}
+
+/**
+ * `docOf` for a caller that reads more than a name and a picture: null for one in a compendium that is not loaded, whose list entry has no data. `loadNamed` (library.mjs) loads them.
+ * @param {string | null | undefined} uuid
+ * @returns {UuidHit | null}
+ */
+export function wholeDoc(uuid) {
+  const doc = docOf(uuid);
+  return doc && uuid?.startsWith("Compendium.") && !("documentName" in doc) ? null : doc;
 }
 
 /** @typedef {NonNullable<ReturnType<typeof fromUuidSync>>} UuidHit  What `fromUuidSync` answers for a uuid: a document, or the index entry of one in a pack. */

@@ -11,7 +11,10 @@
  *    sweep that moves banked balances somewhere real, and the GM storage manager;
  *  - the ground pile a character's container is set down into (`ground.mjs`).
  */
+import { MADE_WITH_IMG } from "../lib/constants.mjs";
 import { installCarousing } from "./carousing.mjs";
+import { installFire } from "./fire/cards.mjs";
+import { installReturns } from "./returns.mjs";
 import { installUnrest } from "./unrest/cards.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE } from "./constants.mjs";
@@ -35,6 +38,7 @@ import { LocationSheet, registerLocationSheet } from "./apps/location-sheet.mjs"
 import { installStorageTab } from "./apps/storage-tab.mjs";
 import { installOccupantsRefresh, openOccupants } from "./apps/occupants-window.mjs";
 import { occupantsHudButton } from "./occupants.mjs";
+import { openEditedTables } from "./apps/edited-tables.mjs";
 import { StorageManagerMenu, openStorageManager, installManagerRefresh } from "./apps/storage-manager.mjs";
 import { runVaultSweep, vaultFor, payIntoVault } from "./vault-sweep.mjs";
 import {
@@ -60,9 +64,6 @@ import { registerGround, setDown } from "./ground.mjs";
 import { installPlaceClass } from "./market-class.mjs";
 import { installSchools, moveSchools } from "./school/move.mjs";
 import { allSchools } from "./school/store.mjs";
-
-/** The icon a place is made with when its maker names none: core's own house. */
-const PLACE_IMG = "icons/svg/house.svg";
 
 Hooks.once("init", () => {
   registerLocationRepairChecks();
@@ -126,6 +127,8 @@ Hooks.once("init", () => {
   installStorageTab();
   installCarousing();
   installUnrest();
+  installFire();
+  installReturns();
   installManagerRefresh();
 
   // A place token's HUD opens the occupants window; the window redraws as bodies come and go.
@@ -172,8 +175,8 @@ Hooks.once("init", () => {
     // The token's picture is copied from the actor's at construction, before
     // this hook runs, so a default icon has to land on both.
     if (data?.img == null && proto.texture?.src == null) {
-      changes.img = PLACE_IMG;
-      token.texture = { src: PLACE_IMG };
+      changes.img = MADE_WITH_IMG[LOCATION_TYPE];
+      token.texture = { src: MADE_WITH_IMG[LOCATION_TYPE] };
     }
     if (Object.keys(token).length) changes.prototypeToken = token;
     if (Object.keys(changes).length) doc.updateSource(changes);
@@ -185,6 +188,7 @@ Hooks.once("ready", () => {
     openRulesTables,
     openMissingTables,
     openStorageManager,
+    openEditedTables,
     runVaultSweep,
     /**
      * A character's vault (vault-sweep.mjs): `vaultFor` finds it or makes it,

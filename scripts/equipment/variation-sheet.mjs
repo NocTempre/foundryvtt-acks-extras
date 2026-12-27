@@ -3,6 +3,14 @@ import { MODULE_ID } from "./constants.mjs";
 import { VARIATION_KIND } from "./variations.mjs";
 import { BASE_TYPE } from "./base-types.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
+import { keyboardTabs } from "../lib/tab-keys.mjs";
+
+/** The sheet's pages, in tab order. */
+const PAGES = [
+  { id: "what", icon: "fa-solid fa-tag" },
+  { id: "changes", icon: "fa-solid fa-scale-balanced" },
+  { id: "description", icon: "fa-solid fa-book" },
+];
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -18,19 +26,25 @@ const { ItemSheetV2 } = foundry.applications.sheets;
  */
 export default class VariationSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-variation-sheet", "acks-extras-win--prompt"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-variation-sheet", "acks-extras-win--board", "acks-extras-least--page"],
     position: { height: "auto" },
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
   };
 
+  /** The picture and name, the tab row, and one part to a page. */
   static PARTS = {
-    form: { template: `modules/${MODULE_ID}/templates/equipment/variation-item.hbs` },
+    header: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` },
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
+    ...Object.fromEntries(PAGES.map(({ id }) => [id, { template: `modules/${MODULE_ID}/templates/equipment/variation/${id}.hbs`, scrollable: [""] }])),
   };
+
+  static TABS = { primary: { tabs: PAGES, initial: "what", labelPrefix: "ACKS-EQUIPMENT.variations.tab" } };
 
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    context.tabs = this._prepareTabs("primary");
     context.system = this.item.system;
     context.editable = this.isEditable;
     // DocumentSheetV2 supplies document/model/source/fields; the description
@@ -55,6 +69,16 @@ export default class VariationSheet extends HandlebarsApplicationMixin(ItemSheet
     context.supersedesValue = (this.item.system.supersedes ?? []).join(",");
     context.baseTypeHint = Object.values(BASE_TYPE).join(", ");
     return context;
+  }
+
+  /**
+   * @override
+   * @param {never} context
+   * @param {never} options
+   */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    keyboardTabs(this.element);
   }
 }
 

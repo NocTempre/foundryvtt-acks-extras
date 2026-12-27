@@ -89,7 +89,7 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
 
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-abilities-roll-editor", "acks-extras-win--prompt"],
+    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-abilities-roll-editor", "acks-extras-win--board", "acks-extras-least--page"],
     position: { height: "auto" },
     window: { icon: "fa-solid fa-dice-d20", contentClasses: ["standard-form"], resizable: true },
     form: { handler: AbilityRollEditor.#onChange, submitOnChange: true, closeOnSubmit: false },
@@ -97,14 +97,18 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
   };
 
   static PARTS = {
-    form: { template: `modules/${MODULE_ID}/templates/abilities/roll-editor.hbs`, scrollable: [""] },
+    form: { template: `modules/${MODULE_ID}/templates/abilities/roll-editor.hbs`, scrollable: ["", ".acks-abilities-step-rows"] },
   };
 
   /**
    * The target kind the window rendered with — not the picker's current
    * value, since a change event fires while the old layout is still on screen.
+   * @type {string | null}
    */
   #shownKind = null;
+
+  /** Whether a Judge's right click has opened the target of a measure in this window. */
+  #targetOpened = false;
 
   /** @override */
   get title() {
@@ -139,19 +143,9 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
       this.item.system?.blindroll ? "ACKS-ABILITIES.roll.field.secrecyDefaultOn" : "ACKS-ABILITIES.roll.field.secrecyDefaultOff",
     );
     context.timeTip = durationOf(roll) ? "" : citeOf(this.item);
-    // A measure has no target, so the second fieldset (and `#shownKind`) is
-    // withheld; a stale kind here would let #fromForm read absent rung inputs
-    // as an emptied table and wipe a ladder.
-    const measure = measures(roll);
-    if (measure) {
-      context.roll = { ...roll };
-      context.kind = this.#shownKind = null;
-      context.isMeasure = true;
-      context.choices = { ...common, rollType: choicesOf(THROW_TYPES), score: choicesOf(ATTRIBUTES) };
-      context.hasScore = Boolean(roll.score?.key);
-      context.preview = this.#preview(context.roll);
-      return context;
-    }
+    // A measure has no target: its fields stand locked, and `#shownKind` is
+    // withheld so that #fromForm reads nothing from them.
+    context.isMeasure = measures(roll) && !this.#targetOpened;
     const stored = roll.target?.kind;
     // An unrecognised kind is either `conditional` — a table, shown as one — or
     // data written around the schema, which is read by what it actually holds.
@@ -165,7 +159,8 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
     // its scale already set, or the first edit silently re-keys it.
     const scale = (stored === "conditional" ? roll.target?.on : roll.scale) || "level";
     context.roll = { ...roll, scale };
-    context.kind = this.#shownKind = kind;
+    context.kind = kind;
+    this.#shownKind = context.isMeasure ? null : kind;
     context.isFlat = kind === "flat";
     context.isPerLevel = kind === "perLevel";
     context.isLadder = isLadder(kind);
@@ -213,7 +208,21 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
    */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    bindClassSocket(this.element, (as) => this.#lend(as));
+    if (context.isMeasure) this.#lockTarget();
+    else bindClassSocket(this.element, (as) => this.#lend(as));
+  }
+
+  /** Grey a measure's target; a Judge's right click opens it. */
+  #lockTarget() {
+    const box = this.element.querySelector("[data-target-fields]");
+    if (!box) return;
+    for (const field of /** @type {NodeListOf<HTMLInputElement>} */ (box.querySelectorAll("input, select, button"))) field.disabled = true;
+    if (!game.user.isGM) return;
+    box.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      this.#targetOpened = true;
+      void this.render();
+    });
   }
 
   /**
@@ -278,6 +287,10 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
     const form = this.element;
     if (!form) return null;
     const data = foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(form).object);
+    if (!this.#shownKind) {
+      delete data.target;
+      delete data.scale;
+    }
     const target = data.target ?? {};
     // Rungs are authoritative only when the window rendered as a table — read
     // from `#shownKind`, never the picker's current value, since a change

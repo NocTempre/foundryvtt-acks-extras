@@ -1,0 +1,49 @@
+{{!-- The numbers the Statblock and the rails read. Every field submits on change. --}}
+<div class="acks-extras-frame__stack">
+  <div class="acks-extras-frame__group">
+    <div class="acks-extras-monster__facts is-many">
+      <div class="acks-extras-frame__fact acks-extras-monster__editrow">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.Health"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.hp.value" value="{{system.hp.value}}" aria-label="{{localize 'ACKS.Health'}}">
+        <span class="acks-extras-frame__fact-of">/</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.hp.max" value="{{system.hp.max}}" aria-label="{{localize 'ACKS.HealthMax'}}">
+      </div>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.AscArmorClassShort"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.ac.value" value="{{system.ac.value}}">
+      </label>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.throw.attack.title"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.attack.throw" value="{{system.attack.throw}}">
+      </label>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.morale"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.details.morale" value="{{system.details.morale}}">
+      </label>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.Initiative"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.initiative.mod" value="{{system.initiative.mod}}">
+      </label>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.experience.award"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{xpAward.path}}" value="{{xpAward.value}}">
+      </label>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.SurpriseOthers"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.surprise.surpriseothers" value="{{system.surprise.surpriseothers}}">
+      </label>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.AvoidSurprise"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.surprise.avoidsurprise" value="{{system.surprise.avoidsurprise}}">
+      </label>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.alignment"}}</span>
+        <select class="acks-input acks-extras-frame__fact-input" name="system.details.alignment">{{selectOptions choices.alignment selected=system.details.alignment blank=""}}</select>
+      </label>
+      <label class="acks-extras-frame__fact">
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.alignmentNote"}}</span>
+        <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="{{x}}.alignmentNote" value="{{extras.alignmentNote}}">
+      </label>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,97 @@
+{{!-- What the ability is and what each take of it chose. --}}
+<section class="tab acks-extras-page acks-extras-page--columns standard-form acks-extras-hints-under acks-abilities-classification {{tabs.classification.cssClass}}" data-tab="classification" data-group="primary">
+  <fieldset>
+    <legend>{{localize "ACKS-ABILITIES.mech.classification"}}</legend>
+
+    <div class="form-group">
+      <label>{{localize "ACKS-ABILITIES.mech.category"}}</label>
+      <div class="form-fields">
+        <select name="{{x}}.category">{{selectOptions choices.category selected=extras.category blank=(localize "ACKS-ABILITIES.mech.categoryUnknown")}}</select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize "ACKS-ABILITIES.mech.general"}}</label>
+      <div class="form-fields">
+        <input type="checkbox" name="{{x}}.general" {{checked extras.general}}>
+      </div>
+      <p class="hint">{{localize "ACKS-ABILITIES.mech.generalHint"}}</p>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize "ACKS-ABILITIES.mech.repeatable"}}</label>
+      <div class="form-fields">
+        <input type="checkbox" name="{{x}}.repeatable" {{checked extras.repeatable}}>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize "ACKS-ABILITIES.mech.powerValue"}}</label>
+      <div class="form-fields">
+        <input type="number" step="0.5" name="{{x}}.powerValue" value="{{extras.powerValue}}" placeholder="—">
+      </div>
+      <p class="hint">{{localize "ACKS-ABILITIES.mech.powerValueHint"}}</p>
+    </div>
+
+    {{!-- Not under extras: the class feature reads the grant straight off the
+          flag. Blank when the ability grants none; clearing it removes the flag. --}}
+    <div class="form-group">
+      <label>{{localize "ACKS-ABILITIES.mech.languageGrant"}}</label>
+      <div class="form-fields">
+        <input type="number" step="1" min="1" name="{{languageGrant.name}}" value="{{languageGrant.value}}"
+               placeholder="—" data-tooltip-text="{{languageGrant.tip}}"
+               aria-label="{{localize 'ACKS-ABILITIES.mech.languageGrant'}}">
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "ACKS-ABILITIES.mech.selections"}}</legend>
+
+    {{!-- Times taken. Shown only when it says something: a count of 1 is the
+          default, and an ability that cannot be repeated has nothing to count,
+          so both stay silent rather than putting a meaningless "x1" on every
+          sheet. A count above 1 on a NON-repeatable ability still shows -
+          that combination is a data fault and hiding it would hide the fault. --}}
+    {{#if showQty}}
+    <div class="form-group{{#if qtyConflict}} acks-abilities-conflict{{/if}}">
+      <label>{{localize "ACKS-ABILITIES.mech.qty"}}</label>
+      <div class="form-fields">
+        <input type="number" step="1" min="1" name="{{x}}.qty" value="{{extras.qty}}">
+      </div>
+      {{!-- The fault is marked by a glyph as well as by the alarm colour, so it
+            still reads where hue does not: a monochrome seat, or an eye that
+            does not separate the reds. --}}
+      <p class="hint">
+        {{#if qtyConflict}}<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        {{localize "ACKS-ABILITIES.mech.qtyConflict"}}
+        {{else}}{{localize "ACKS-ABILITIES.mech.qtyHint"}}{{/if}}
+      </p>
+    </div>
+    {{/if}}
+
+    {{!-- The picks. qty says how often; this says what each take chose, for
+          the list-expanding abilities where a take IS a choice (Weapon Focus's
+          category, Martial Training's group, a Specialization's style).
+          Rank-scaled abilities leave it blank. Edited as one comma-separated
+          line; normalize() splits it. --}}
+    <div class="form-group">
+      <label>{{localize "ACKS-ABILITIES.mech.selections"}}</label>
+      {{#if selectionOptions.length}}
+      <div class="acks-abilities-picks">
+        {{#each selectionOptions}}
+        <label class="acks-abilities-pick">
+          <input type="checkbox" data-selection-pick="{{this.key}}" {{checked this.checked}}>
+          <span>{{this.label}}</span>
+        </label>
+        {{/each}}
+      </div>
+      {{/if}}
+      <div class="form-fields">
+        <input type="text" name="{{x}}.selections" value="{{selectionsCSV}}"
+               placeholder="{{localize 'ACKS-ABILITIES.mech.selectionsPlaceholder'}}" aria-label="{{localize 'ACKS-ABILITIES.mech.selectionsLine'}}">
+      </div>
+      <p class="hint">{{#if selectionOptions.length}}{{localize "ACKS-ABILITIES.mech.selectionsBoxHint"}} {{/if}}{{localize "ACKS-ABILITIES.mech.selectionsHint"}}{{#if weaponPicks}} {{localize "ACKS-ABILITIES.mech.selectionsWeaponHint"}}{{/if}}</p>
+    </div>
+  </fieldset>
+</section>

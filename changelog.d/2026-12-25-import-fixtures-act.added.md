@@ -1,1 +1,0 @@
-- **An imported fixture says what using it does** (a place's sheet → **Things here** tab → right click the fixture), and an imported trap can deal half damage on a save.

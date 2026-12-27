@@ -108,6 +108,12 @@ t("a spell cast at will has its press beside the counted ones", () => {
   assert.ok(chips.every(({ press }) => press.startsWith("ACKS-ABILITIES.uses.cast")));
 });
 
+t("a row whose count was never typed allows one use, and one the page alone states counts what is used", () => {
+  const blank = { kind: "flat", flat: null, base: null, per: null, breakpoints: [] };
+  const item = ability([casts({ value: blank }), casts({ frequency: "perWeek", value: { ...blank, flat: 3 } }), casts({ frequency: "printedFreq3", value: blank })]);
+  assert.deepEqual(useChips(item.parent, item).map(({ text }) => text.split("|", 1)[0]), ["ACKS-ABILITIES.uses.left", "ACKS-ABILITIES.uses.left", "ACKS-ABILITIES.uses.used"]);
+});
+
 t("it is cast at the higher of its holder's level and the lowest that casts the spell", () => {
   const item = ability([casts()]);
   const power = abilityPowers(item)[0];

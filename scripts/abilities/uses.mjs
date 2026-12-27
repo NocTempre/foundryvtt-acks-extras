@@ -110,6 +110,16 @@ const savedId = (/** @type {string} */ key) => `uses-${key}`;
 const worldNow = () => game.time.worldTime;
 
 /**
+ * Whether a row states no count: no value at all, or the empty flat one the row editor stores.
+ * @param {unknown} value
+ */
+function statesNone(value) {
+  if (value === undefined || value === null) return true;
+  const { kind, flat } = /** @type {{kind?: string, flat?: unknown}} */ (value);
+  return kind === "flat" && (flat === null || flat === undefined);
+}
+
+/**
  * How many uses a row allows: its value at the holder's level, one with no
  * value, null for a printed count nobody read.
  * @param {unknown} actor
@@ -118,7 +128,7 @@ const worldNow = () => game.time.worldTime;
  * @returns {number | null}
  */
 function allowedBy(actor, item, row) {
-  if (row.value === undefined || row.value === null) return row.frequency === "printedFreq3" ? null : 1;
+  if (statesNone(row.value)) return row.frequency === "printedFreq3" ? null : 1;
   const { value } = modifierValue(/** @type {object} */ (actor), item, row);
   return value === null ? null : Math.max(0, Math.floor(value));
 }

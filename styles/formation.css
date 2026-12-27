@@ -388,8 +388,8 @@
   color: var(--acks-warning-ink);
 }
 
-/* A spell held by concentration, on the rail only while one is: magic's own
-   violet. Six cells then share the height, at the saves rail's gap. */
+/* A spell held by concentration, on the rail only while one is: in magic's
+   ink. Six cells then share the height, at the saves rail's gap. */
 .acks-extras-party-sheet__cell.is-magic {
   border-color: var(--acks-extras-magic);
   color: var(--acks-extras-magic-ink);
@@ -608,16 +608,6 @@
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
 
-.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__key-head h2 {
-  margin: 0;
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: var(--acks-extras-fs-small);
-  font-weight: var(--acks-caps-weight, var(--acks-weight-medium));
-  letter-spacing: var(--acks-caps-tracking, 0.08em);
-  text-transform: var(--acks-caps);
-  color: var(--acks-ink);
-}
-
 .acks-extras.acks-extras-party-sheet :is(.acks-extras-party-sheet__key-head p, .acks-extras-party-sheet__key-foot) {
   margin: 0;
   font-family: var(--acks-font-body);
@@ -747,17 +737,29 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--acks-sp-6);
+  gap: var(--acks-sp-4);
   flex: 1 1 auto;
   min-height: calc(160px * var(--acks-extras-k));
   overflow: hidden auto;
-  padding: var(--acks-sp-5) var(--acks-sp-5) var(--acks-sp-6);
+  padding: var(--acks-sp-4) var(--acks-sp-5);
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel.active[data-tab="order"] { overflow: hidden; }
+
+/* The order is a list with no natural end: it scrolls alone, under the page's presses. */
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-6);
+  flex: 1 1 auto;
+  min-height: calc(120px * var(--acks-extras-k));
+  overflow: hidden auto;
 }
 
 /* A page's own presses stay in sight while its rows scroll under them. */
 .acks-extras-party-sheet__panel > .acks-extras-regard__foot {
   position: sticky;
-  inset-block-end: calc(-1 * var(--acks-sp-6));
+  inset-block-end: calc(-1 * var(--acks-sp-4));
   flex: 0 0 auto;
   flex-wrap: wrap;
   padding-block: var(--acks-sp-2);
@@ -772,6 +774,31 @@
 
 .acks-extras.acks-extras-party-sheet.is-panel-hidden .acks-extras-tabhost {
   --acks-extras-rail-page: 0px;
+}
+
+/* Where the window is low for its letters, the panel lies down: every rail in
+   two rows and the plate as high as they are, so the page keeps the height. */
+.acks-extras.acks-extras-party-sheet:not(.is-panel-hidden) .acks-extras-tabhost {
+  container: party-pages / size;
+}
+
+@container party-pages (max-height: 34em) or (max-width: 52em) {
+  .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__art-row {
+    --acks-extras-plate: calc(2 * var(--acks-extras-cell) + var(--acks-sp-3));
+
+    flex-wrap: nowrap;
+    padding-block: var(--acks-sp-4) var(--acks-sp-3);
+  }
+
+  .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__rail {
+    grid-template-rows: repeat(2, var(--acks-extras-cell));
+    grid-auto-flow: column;
+    grid-auto-columns: var(--acks-extras-cell);
+    width: auto;
+    gap: var(--acks-sp-3);
+  }
+
+  .acks-extras.acks-extras-party-sheet .acks-extras-plate:is(.acks-extras-plate--true, .acks-extras-plate--believed, .acks-extras-plate--preview) { --acks-extras-plate: calc(100px * var(--acks-extras-k)); }
 }
 
 /* A tab's head: its glyph, its title and the line under it, and the mode's
@@ -1031,6 +1058,13 @@
   box-shadow: var(--acks-focus-ring);
 }
 
+.acks-extras-party-sheet__field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  white-space: nowrap;
+}
+
 .acks-extras-party-sheet__head-field-label {
   display: inline-flex;
   align-items: center;
@@ -1049,6 +1083,11 @@
   min-height: 0;
   padding: 0 var(--acks-sp-3);
   font-size: var(--acks-fs-label);
+}
+
+.acks-extras.acks-extras-party-sheet color-picker.acks-extras-party-sheet__head-field input[type="color"] {
+  min-width: var(--acks-extras-win-press);
+  min-height: var(--acks-extras-win-press);
 }
 
 .acks-extras.acks-extras-party-sheet input.acks-extras-party-sheet__head-field.is-narrow {
@@ -1080,7 +1119,7 @@
   color: var(--acks-ink);
 }
 
-.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__section > :is(.acks-extras-formation-camp, .acks-extras-formation-lost, .acks-extras-formation-travel-weather) {
+.acks-extras.acks-extras-party-sheet :is(.acks-extras-party-sheet__section, .acks-extras-columns) > :is(.acks-extras-formation-camp, .acks-extras-formation-lost, .acks-extras-formation-travel-weather) {
   margin-top: 0;
   padding-top: 0;
   border-top: none;
@@ -1260,7 +1299,7 @@
 /* The Judge's tools, side by side. */
 .acks-extras.acks-extras-party-sheet .acks-extras-judge-tools {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
   align-items: start;
   gap: var(--acks-sp-5);
 }
@@ -1345,6 +1384,7 @@
 
 .acks-extras.acks-extras-party-sheet .acks-extras-where__side {
   display: flex;
+  flex: 1 1 12em;
   flex-direction: column;
   gap: var(--acks-sp-3);
   min-width: 0;
@@ -1426,7 +1466,7 @@
 
 .acks-extras.acks-extras-party-sheet .acks-extras-shown__tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
   gap: var(--acks-sp-3);
   flex: 1 1 100%;
   min-width: 0;
@@ -1481,7 +1521,7 @@
   grid-template: auto auto 1fr / auto minmax(0, 1fr);
   align-items: flex-start;
   gap: var(--acks-sp-3);
-  flex: 1 1 calc(220px * var(--acks-extras-k));
+  flex: 1 1 100%;
   min-width: 0;
   padding: var(--acks-sp-3);
   border: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
@@ -2024,14 +2064,18 @@
   white-space: nowrap;
 }
 
+.acks-extras:is(.party-sheet, .skill-audit) .light.map-item { flex-wrap: wrap; }
+
 .acks-extras:is(.party-sheet, .skill-audit) .add-light {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--acks-sp-2);
   margin-top: var(--acks-sp-2);
 }
 
 .acks-extras:is(.party-sheet, .skill-audit) .add-light select {
-  flex: 1;
+  flex: 1 1 12em;
+  min-width: 8em;
 }
 
 .acks-extras:is(.party-sheet, .skill-audit) .add-light button {
@@ -2171,7 +2215,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--acks-sp-2) var(--acks-sp-2);
+  gap: var(--acks-sp-2) var(--acks-sp-5);
   margin-bottom: var(--acks-sp-2);
 }
 
@@ -2203,7 +2247,8 @@
   min-width: 0;
 }
 
-.acks-extras.party-sheet .acks-extras-crossing button {
+/* A picker's own buttons keep the look they have in every window: the name of what it holds wraps clear of the list button. */
+.acks-extras.party-sheet .acks-extras-crossing button:where(:not(.acks-extras-pick-socket button)) {
   flex: 0 0 auto;
   width: auto;
   padding: 0 var(--acks-sp-4);
@@ -2390,18 +2435,18 @@
 /* --- Spells --- */
 
 .acks-extras:is(.party-sheet, .skill-audit) .add-spell input[type="text"] {
-  flex: 1 1 90px;
-  min-width: 70px;
+  flex: 1 1 10em;
+  min-width: 8em;
 }
 
 .acks-extras:is(.party-sheet, .skill-audit) .add-spell input[type="number"] {
-  flex: 0 0 52px;
-  min-width: 52px;
+  flex: 0 0 6em;
+  min-width: 6em;
 }
 
 .acks-extras:is(.party-sheet, .skill-audit) .add-spell select {
-  flex: 1 1 90px;
-  min-width: 70px;
+  flex: 1 1 10em;
+  min-width: 8em;
 }
 
 /* --- Chat cards --- */
@@ -2681,6 +2726,7 @@
  * and the columns keep a legible minimum.
  */
 .acks-extras:is(.party-sheet, .skill-audit) .members {
+  flex: 0 0 auto;
   overflow-x: auto;
 }
 
@@ -2696,16 +2742,26 @@
    grows past the screen. Widths are ems and ramp steps: the type knob reaches
    every part. */
 
+.acks-extras-door-window .acks-extras-door-body {
+  display: grid;
+  grid-template: "record heave" auto "lock heave" 1fr "lock batter" auto / minmax(0, 1fr) minmax(0, 1fr);
+  align-content: start;
+}
+
+.acks-extras-door-window [data-application-part="record"] { grid-area: record; }
+.acks-extras-door-window [data-application-part="lock"] { grid-area: lock; }
+.acks-extras-door-window [data-application-part="heave"] { grid-area: heave; }
+.acks-extras-door-window [data-application-part="batter"] { grid-area: batter; }
+
 .acks-extras-door-window .acks-extras-door-part {
-  flex: 0 0 auto;
+  min-width: 0;
   margin: var(--acks-sp-4) var(--acks-sp-5) 0;
 }
 
 .acks-extras-door-window .acks-extras-door-footer-slot {
   position: sticky;
   bottom: 0;
-  flex: 0 0 auto;
-  margin-block-start: auto;
+  margin-block-start: var(--acks-sp-4);
 }
 
 .acks-extras-door-window .acks-extras-door-heading {
@@ -2734,6 +2790,19 @@
   gap: var(--acks-sp-3) var(--acks-sp-4);
   align-items: center;
 }
+
+/* What is true of the door, yes or no, on one line. */
+.acks-extras-door-window .acks-extras-door-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--acks-sp-6);
+  min-height: var(--acks-extras-win-press);
+}
+
+/* Each box stands a full press from the next. */
+.acks-extras-door-window .acks-extras-door-grid > .acks-check { min-height: var(--acks-extras-win-press); }
 
 .acks-extras-door-window .acks-extras-door-grid :is(select, input[type="number"]) {
   inline-size: 100%;
@@ -3911,9 +3980,7 @@
   margin: var(--acks-sp-1) 0;
 }
 
-.acks-extras-formation-camp-heads-scroll {
-  overflow-x: auto;
-}
+.acks-extras .acks-extras-formation-camp-heads-scroll { overflow-x: auto; }
 
 .acks-extras-formation-camp-heads-table {
   width: 100%;
@@ -4009,6 +4076,10 @@
 }
 
 .acks-extras-formation-camp-throw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-1) var(--acks-sp-3);
   margin: 0 0 var(--acks-sp-1);
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
@@ -4354,6 +4425,15 @@
   font-size: var(--acks-fs-label);
 }
 
+.acks-extras.acks-extras-party-sheet .acks-extras-formation-camp-without-table input {
+  width: 3em;
+}
+
+.acks-extras.party-sheet .acks-extras-formation-group-bar[data-group-form] input {
+  flex: 1 1 0;
+  width: auto;
+}
+
 .acks-extras-formation-group-gap {
   flex: 1 1 0;
 }
@@ -4369,8 +4449,8 @@
   gap: var(--acks-sp-2);
 }
 
-.acks-extras-formation-group-bar button,
-.acks-extras-formation-member-group :is(button, select) {
+.acks-extras-formation-group-bar button:where(:not(.acks-extras-ctl)),
+.acks-extras-formation-member-group :is(button, select):where(:not(.acks-extras-ctl)) {
   width: auto;
   font-size: var(--acks-extras-button-size-small);
 }
@@ -4403,8 +4483,6 @@
 .acks-extras-formation-column {
   flex: 1 1 16em;
   min-width: 0;
-  max-height: 32em;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-2);
@@ -4454,7 +4532,7 @@
   text-align: start;
 }
 
-.acks-extras-formation-card :is(button, select) {
+.acks-extras-formation-card :is(button, select):where(:not(.acks-extras-ctl)) {
   width: auto;
   max-width: 100%;
   font-size: var(--acks-extras-button-size-small);
@@ -4659,11 +4737,17 @@
   margin: 0;
 }
 
+/* The face stands beside its name, on the line of the head's other words. */
+.acks-extras-party-grid__column {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+}
+
 .acks-extras-party-grid__face {
-  display: block;
+  flex: 0 0 auto;
   width: calc(30px * var(--acks-extras-k));
   height: calc(30px * var(--acks-extras-k));
-  margin: 0 0 var(--acks-sp-1);
   object-fit: cover;
 }
 
@@ -4762,4 +4846,82 @@
 
 .acks-extras-party-grid__word:hover {
   color: var(--acks-ink);
+}
+
+/* --- The party's pages, fitted to their window --- */
+
+/* A page of short subjects stands in columns where it is wide enough. */
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel.acks-extras-page--columns.active {
+  display: grid;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel.acks-extras-page--columns.active :is(.acks-extras-formation-clock, .acks-extras-formation-travel-weather-gen, .acks-extras-formation-travel-weather-bands, .acks-extras-formation-travel-day, .acks-extras-formation-travel-pickers, .acks-extras-formation-travel-weather-chips, .acks-extras-day-boxes, .acks-extras-day-confirm) { margin-block: 0; }
+
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel:is([data-tab="sky"], [data-tab="day"]).active { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(11em, 24cqi)), 1fr)); }
+
+.acks-extras.acks-extras-party-sheet :is(.acks-extras-formation-travel-weather-bands, [data-tab="streets"] > .acks-extras-formation-travel-pickers) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12em, 24cqi)), 1fr));
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-formation-settlement-lines {
+  display: block;
+  columns: 19em;
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-formation-settlement-lines > * { margin-block: 0 var(--acks-sp-1); }
+
+/* A page's own hint takes the page's width, so it takes few lines. */
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel.active > .hint { max-width: none; }
+
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__rows .acks-extras-page__list {
+  flex: none;
+  min-height: 0;
+  overflow: visible;
+}
+
+/* A page with a list that has no natural end: each box round the list gives way, the rest keep their height. Order scrolls its rows itself. */
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel.active:not([data-tab="order"]):has(.acks-extras-page__list) > * { flex-shrink: 0; }
+
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel.active:not([data-tab="order"]) :has(.acks-extras-page__list) {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel.active:not([data-tab="order"]) .acks-extras-columns:has(.acks-extras-page__list) {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  align-items: stretch;
+  align-content: stretch;
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel.active:not([data-tab="order"]) :has(.acks-extras-page__list) > :not(.acks-extras-page__list, :has(.acks-extras-page__list)) { flex-shrink: 0; }
+
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel.active:not([data-tab="order"]) .acks-extras-page__list {
+  flex: 0 1 auto;
+  min-height: 3.5em;
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__section > .acks-extras-formation-travel-log { padding: 0; }
+.acks-extras.acks-extras-party-sheet .acks-extras-formation-camp-without-table select { min-width: 5.4em; }
+
+.acks-extras.acks-extras-party-sheet .acks-extras-formation-camp-throw > select {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+
+@container party-pages (max-height: 34em) or (max-width: 52em) {
+  .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel.acks-extras-party-sheet__panel.active {
+    row-gap: var(--acks-sp-2);
+    padding-block: var(--acks-sp-3);
+  }
+
+  .acks-extras.acks-extras-party-sheet [data-tab="sky"] .acks-extras-country-chips { gap: var(--acks-sp-1); }
+  .acks-extras.acks-extras-party-sheet [data-tab="sky"] .acks-extras-country-chip { padding-inline: var(--acks-sp-1); }
+  .acks-extras.acks-extras-party-sheet [data-tab="day"] .acks-extras-day-box { padding-block: var(--acks-sp-1); }
+  .acks-extras.acks-extras-party-sheet .acks-extras-formation-camp-without-table :is(th, td) { padding-inline: var(--acks-sp-1); }
+  .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel .acks-extras-formation-settlement-lines > * { margin-block: 0; }
 }

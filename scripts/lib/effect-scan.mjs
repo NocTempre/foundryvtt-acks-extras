@@ -46,7 +46,7 @@ import { isRecord } from "./sheet-rows.mjs";
 /** @typedef {{effect: ScanEffect, change: EffectChange}} ScannedChange */
 /** @typedef {{effect: ScanEffect, change: EffectChange, type: string, value: number}} NumericStep */
 /** @typedef {{CONST?: {ACTIVE_EFFECT_CHANGE_TYPES?: Record<string, unknown>, ACTIVE_EFFECT_CHANGE_PHASES?: readonly string[]}, CONFIG?: {ActiveEffect?: {changeTypes?: Record<string, {defaultPriority?: unknown} | undefined>}}}} EffectGlobals The registries of Foundry this file reads, which its types leave out. */
-/** @typedef {{itemId: string, index: number, label: string, value: number, situational: boolean, condition: string|null, tones: string[], vsKinds: string[], unaudited: boolean}} AbilityModifier */
+/** @typedef {{itemId: string, index: number, label: string, value: number, situational: boolean, condition: string|null, tones: string[], vsKinds: string[], unaudited: boolean, leading: boolean}} AbilityModifier */
 
 /**
  * The Foundry registries of change types and phases, read at call time.
@@ -375,7 +375,7 @@ export function abilityModifiers(actor, target, { skipItemIds = new Set(), scope
   return out;
 }
 
-/** @typedef {{type?: unknown, target?: unknown, appliesTo?: unknown, value?: unknown, condition?: string | null, tones?: ReadonlyArray<string> | null, vsKinds?: ReadonlyArray<unknown> | null}} AbilityEffect One typed effect of an ability's extras. */
+/** @typedef {{type?: unknown, target?: unknown, appliesTo?: unknown, value?: unknown, condition?: string | null, tones?: ReadonlyArray<string> | null, vsKinds?: ReadonlyArray<unknown> | null, gate?: {kind?: string} | null}} AbilityEffect One typed effect of an ability's extras. */
 
 /**
  * The modifier one entry of an ability's `effects` makes for `ask`, or null where it is not a modifier on that target and subject, its scope fails, or its value is not a non-zero number.
@@ -406,5 +406,7 @@ function modifierOf(raw, { item, index, unaudited }, { actor, target, scope, app
     tones: Array.isArray(effect.tones) ? effect.tones.map(String) : [],
     vsKinds: Array.isArray(effect.vsKinds) ? effect.vsKinds.map((kind) => String(kind).toLowerCase()) : [],
     unaudited,
+    // Stands while the holder leads the troops in person, whatever words the page puts it in.
+    leading: effect.gate?.kind === "leading" && !verdict.undetermined,
   };
 }

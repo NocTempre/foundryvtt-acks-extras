@@ -237,12 +237,13 @@ function planFrom(place, data) {
  * @param {CarriageSheet} sheet
  * @param {Holder} trader
  * @param {Trip} [trip] the one being changed
+ * @param {Partial<Trip> | null} [seed] where a new one goes, when that is known already
  */
-async function plan(sheet, trader, trip) {
+async function plan(sheet, trader, trip, seed = null) {
   const place = sheet.actor;
   await /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["rangeOfTrade"]).load();
-  const next = trip ? null : nextTrip(place, trader);
-  const shown = trip ?? next?.trip;
+  const next = trip || seed ? null : nextTrip(place, trader);
+  const shown = trip ?? seed ?? next?.trip;
   const bound = markets().find(({ uuid }) => uuid === shown?.destinationUuid);
   const miles = milesTo(place, bound, shown?.miles ?? { road: 0, river: 0, sea: 0 });
   const data = /** @type {PlanForm | null} */ (
@@ -269,6 +270,9 @@ async function plan(sheet, trader, trip) {
   if (!trip) answered.flags = [...new Set([...(answered.flags ?? []), ...knownFlags(place, /** @type {Trip} */ (answered), trader)])];
   await report(sheet, performCarriage(place, "plan", { actorUuid: trader.uuid, trip: { ...answered, id: trip?.id ?? "" }, resolutionId: foundry.utils.randomID() }), trip ? "" : loc("carriage.announced"));
 }
+
+/** @type {(sheet: CarriageSheet, trader: Holder, to: Partial<Trip>) => Promise<void>} Announce a new trip to a market already picked. */
+export const planCarriage = (sheet, trader, to) => plan(sheet, trader, undefined, to);
 
 /**
  * Ask how much of an offer is taken and where it goes, and take it.

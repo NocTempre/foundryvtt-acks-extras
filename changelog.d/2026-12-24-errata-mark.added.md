@@ -1,1 +1,0 @@
-- **Errata are marked in blue, with an icon of letters and a check.** A figure that follows Use errata carries the Errata mark on its sheet, its board and its chat card, and pointing at it shows what the written rule gives. A market's note that the importer corrected a printed figure has the same color, whether the setting is on or off.

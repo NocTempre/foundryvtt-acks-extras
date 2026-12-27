@@ -74,5 +74,42 @@
       ],
       "note": "A stair between two storeys, both ways."
     }
+  },
+  {
+    "id": "ax3.link27",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 27",
+    "pages": [
+      218
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.special50f1Plan",
+          "box": {
+            "x0": 139,
+            "x1": 161,
+            "y0": 599,
+            "y1": 621
+          },
+          "place": "ax3.special50f1-5",
+          "note": "The stair's room."
+        },
+        {
+          "scene": "ax3.special50f2Plan",
+          "box": {
+            "x0": 401,
+            "x1": 423,
+            "y0": 598,
+            "y1": 620
+          },
+          "place": "ax3.special50f2-4",
+          "note": "The stair's room."
+        }
+      ],
+      "note": "The grand stair between the first two storeys, both ways."
+    }
   }
 ]

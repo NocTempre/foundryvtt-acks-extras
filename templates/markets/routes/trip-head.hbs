@@ -1,0 +1,7 @@
+{{!-- What heads each page of a trip: its route, and how far it has come. A greyed stage is the Judge's to set. --}}
+<div class="acks-extras-routes__title">
+  <i class="fa-solid {{head.icon}} fa-fw" role="img" aria-label="{{head.way}}" data-tooltip=""></i>
+  <h3>{{#each head.ends}}{{#if @index}} {{localize "ACKS-MARKETS.routes.to"}} {{/if}}<button type="button" class="acks-extras-bucket__open" data-action="openUuid" data-uuid="{{uuid}}">{{name}}</button>{{/each}}</h3>
+  {{#if swap}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="swapEnds"{{#unless canSwap}} aria-disabled="true"{{/unless}}><i class="fa-solid fa-right-left" inert></i> {{localize "ACKS-MARKETS.trip.swap"}}</button>{{/if}}
+</div>
+{{> "modules/acks-extras/templates/lib/scale.hbs" stage}}

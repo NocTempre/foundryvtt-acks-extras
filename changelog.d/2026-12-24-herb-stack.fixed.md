@@ -1,1 +1,0 @@
-- **Unticking Take one from the stack works on a healing herb's board** (item sheet → Rolls tab, right click **Use the herb**). The tick was not read before.

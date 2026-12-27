@@ -235,6 +235,9 @@ const FOUNDRY_CORE_HELPERS = {
   ]),
 };
 
+/** Names of arithmetic helpers a game system registers: `add` is the one seen to print NaN in place of a property. */
+const SYSTEM_HELPERS = new Set(["add", "counter", "divide", "mod", "mult", "subtract", "times"]);
+
 /* A JavaScript tokenizer just deep enough to read what a module registers and
  * exposes: comments, strings, regex literals and the text of template literals
  * are consumed whole, so a name mentioned inside one is never read as code. A
@@ -840,11 +843,15 @@ walk(path.join(ROOT, "scripts"), (full) => {
         if (hasArgs) contextCalls++;
         return;
       }
-      if (!hasArgs && node.type !== "BlockStatement") return; // a property lookup
+      const lineNo = node.loc.start.line;
+      if (!hasArgs && node.type !== "BlockStatement") {
+        // A property lookup, until something registers a helper of that name, which then answers for it.
+        if ((SYSTEM_HELPERS.has(name) || FOUNDRY_CORE_HELPERS.names.has(name)) && !escaped(lineNo)) fail(rel(full), `line ${lineNo}: {{${name}}} runs the helper of that name instead of showing the property — write {{this.${name}}}`);
+        return;
+      }
       calls++;
       called.add(name);
       if (FOUNDRY_CORE_HELPERS.names.has(name) || registered.has(name)) return;
-      const lineNo = node.loc.start.line;
       if (escaped(lineNo)) return;
       fail(rel(full), `line ${lineNo}: ${missingHelperProblem(node, call)}${unreadableNote}`);
     };

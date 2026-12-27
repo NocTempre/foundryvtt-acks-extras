@@ -9,7 +9,7 @@ import { domainsRuledBy } from "./domains.mjs";
 import { realmFamilies } from "./month.mjs";
 import { recordOf } from "./vagary-throw.mjs";
 import { worldGroups } from "../lib/group-logic.mjs";
-import { docOf } from "../lib/util.mjs";
+import { wholeDoc } from "../lib/util.mjs";
 
 /** @typedef {import("./vagary-acts.mjs").Army} Army */
 /** @typedef {import("./month.mjs").DomainActor} DomainActor */
@@ -38,7 +38,7 @@ const armiesUnder = (uuid) => /** @type {Actor.Stored[]} */ (worldGroups()).filt
 export function armyOfDomain({ system: { rulerUuid } }) {
   if (!rulerUuid) return NONE;
   const held = armiesUnder(rulerUuid).map(armyAt);
-  return { leader: /** @type {Actor.Stored | null} */ (docOf(rulerUuid)), commanders: held.flatMap(({ commanders }) => commanders), units: held.flatMap(({ units }) => units) };
+  return { leader: /** @type {Actor.Stored | null} */ (wholeDoc(rulerUuid)), commanders: held.flatMap(({ commanders }) => commanders), units: held.flatMap(({ units }) => units) };
 }
 
 /** @type {(domain: DomainActor) => boolean} Whether an army of a domain's ruler is out of its garrison. */
@@ -56,5 +56,5 @@ export function domainOfLeader(leader) {
 /** @type {(group: Actor.Stored) => Actor.Stored | null} Who leads a group: its army's leader, its officer, or whoever pays it. */
 export function leaderOf(group) {
   const { officerUuid, employerUuid } = unitOf(group);
-  return armyAt(group).leader ?? /** @type {Actor.Stored | null} */ (docOf([officerUuid, employerUuid].find(Boolean) ?? ""));
+  return armyAt(group).leader ?? /** @type {Actor.Stored | null} */ (wholeDoc([officerUuid, employerUuid].find(Boolean) ?? ""));
 }

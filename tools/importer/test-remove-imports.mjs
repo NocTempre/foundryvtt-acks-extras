@@ -6,12 +6,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { partLeavesWithClass } from "../../scripts/classes/registry.mjs";
-
-let n = 0;
-const check = (label, got, want) => {
-  assert.equal(got, want, `${label}: got ${JSON.stringify(got)}`);
-  n++;
-};
+import { passed as n, same as check } from "../suite.mjs";
 
 const PACK_CLASS = "Compendium.world.acks-extras-classes.Item.packYak";
 const IMPORTED_SIDEBAR_CLASS = "Item.sidebarYak";

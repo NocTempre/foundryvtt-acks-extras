@@ -201,7 +201,7 @@ await test("a switch re-detects the target's kind and drops a manual override", 
   const [a, b] = [makeActor("a"), makeActor("b")];
   const app = await open(roller, { target: a });
   const { form } = InfluenceApp.DEFAULT_OPTIONS;
-  await form.handler.call(app, null, null, { object: { targetKind: "pirate" } });
+  await form.handler.call(app, { target: { name: "targetKind" } }, null, { object: { targetKind: "pirate" } });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(app.last.targetKindOverridden, true, "the Judge typed a kind");
   targets = [token(b)];

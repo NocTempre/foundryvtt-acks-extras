@@ -22,9 +22,10 @@ import { MODULE_ID, HOOKS, FLAG_RECORD, FLAG_WAGE_REMINDED, LOYALTY_WRITE_OPTION
 import { isPrimaryGM, locOr } from "../../lib/util.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import {
-  effectiveLoyalty, effectiveMorale, loyaltyDeltaForOutcome, outcomeLeavesService, clampScore, reasonKey, insistPenalty, insistPenaltyIsJudges,
+  effectiveLoyalty, loyaltyDeltaForOutcome, outcomeLeavesService, reasonKey, insistPenalty, insistPenaltyIsJudges,
   loyaltyChange, LOYALTY_CHANGES, loyaltyStartOf, startFromSheet, isTamperingEntry, penaltyDelta, penaltyKindsOf, penaltyReason,
 } from "../rules/loyalty.mjs";
+import { isHenchman, moraleParts } from "../rules/service.mjs";
 import { optCite, optResultText, wageFallbackInHand } from "../rules/tables.mjs";
 import { henchmenSets, refuseQuiet, refuseSay, refuseStatus } from "../rules.mjs";
 import { optOrigin } from "../../lib/tables.mjs";
@@ -112,8 +113,9 @@ export async function adoptSheetLoyalty(actor) {
   return true;
 }
 
-/** The employer's `moraleBase` powers, which every hireling's morale score adds; 0 without an employer. */
-export function employerMoraleBase(employer) {
+/** The base morale the employer's `moraleBase` power gives a henchman (JJ 328); 0 for any other hireling, or with no such power. */
+export function employerMoraleBase(actor) {
+  const employer = isHenchman(adapter.getRetainer(actor).category) ? adapter.getManager(actor) : null;
   return employer ? sumEffectModifiers(employer, "moraleBase") : 0;
 }
 
@@ -125,7 +127,7 @@ export function employerMoraleBase(employer) {
 export function effectiveMoraleFor(actor) {
   const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
   const bounds = adapter.moraleBounds(actor.type);
-  return clampScore(effectiveMorale(record, adapter.getMorale(actor), bounds) + employerMoraleBase(adapter.getManager(actor)), bounds);
+  return moraleParts(record, adapter.getMorale(actor), employerMoraleBase(actor), bounds).total;
 }
 
 /** Recompute and persist core retainer.loyalty from the record. */
@@ -367,13 +369,14 @@ function askJudgeForThrow(actor, { title, action, label, icon, reason }) {
  * A hireling with no loyalty score is refused with a warning naming the
  * sheet's Loyalty field, before the page opens: the roll is never made as
  * if a score were printed.
- * @param {Actor} actor - the hireling
- * @param {object} [opts] - { reason }
+ * @param {Actor.Implementation} actor - the hireling
+ * @param {{reason?: string, asFilled?: boolean}} [opts] - `asFilled` rolls the page unshown
+ * @returns {unknown} the page, or its roll
  */
 export function openLoyaltyRoll(actor, opts = {}) {
   if (effectiveLoyaltyFor(actor) === null) {
     notifyGuidance("warn", game.i18n.format("ACKS-LIB.loyaltyRoll.blank", { name: actor.name }));
-    return;
+    return undefined;
   }
   if (!game.user.isGM) {
     askJudgeForThrow(actor, {
@@ -383,7 +386,7 @@ export function openLoyaltyRoll(actor, opts = {}) {
       icon: "fas fa-eye-slash acks-extras-gi--hooded-figure",
       reason: opts.reason,
     });
-    return;
+    return undefined;
   }
   const employer = adapter.getManager(actor);
 
@@ -403,9 +406,10 @@ export function openLoyaltyRoll(actor, opts = {}) {
   // Loyalty is secret: the page opens GM-side, and the completion hook routes
   // back through applyLoyaltyOutcome via the integration. The late lookup
   // avoids a load-order cycle (the integration imports this file).
-  globalThis.acksExtras.henchmen.integrations.influence.openLoyaltyViaInfluence({
+  return globalThis.acksExtras.henchmen.integrations.influence.openLoyaltyViaInfluence({
     employer,
     hireling: actor,
+    asFilled: opts.asFilled === true,
     effectiveLoyalty: effectiveLoyaltyFor(actor),
     apparentLevelDiff,
     begrudging: begrudgesNow(record),
@@ -467,7 +471,12 @@ export async function endAdventure(actors) {
   }
 }
 
-/** Open the secret Hireling Obedience throw (RR 167). */
+/**
+ * Open the secret Hireling Obedience throw (RR 167).
+ * @param {Parameters<typeof adapter.getManager>[0]} actor the hireling
+ * @param {{reason?: string, asFilled?: boolean}} [opts] `asFilled` rolls the page unshown
+ * @returns {unknown} the page, or its roll
+ */
 export function openObedienceRoll(actor, opts = {}) {
   if (!game.user.isGM) {
     askJudgeForThrow(actor, {
@@ -477,13 +486,14 @@ export function openObedienceRoll(actor, opts = {}) {
       icon: "fas fa-eye-slash acks-extras-gi--hooded-figure",
       reason: opts.reason,
     });
-    return;
+    return undefined;
   }
   const employer = adapter.getManager(actor);
 
-  globalThis.acksExtras.henchmen.integrations.influence.openObedienceViaInfluence({
+  return globalThis.acksExtras.henchmen.integrations.influence.openObedienceViaInfluence({
     employer,
     hireling: actor,
+    asFilled: opts.asFilled === true,
     effectiveMorale: effectiveMoraleFor(actor),
     casualties: recentCasualty(employer, actor),
     context: { actorUuid: actor.uuid, reason: opts.reason ?? "" },
@@ -547,7 +557,7 @@ export const recordCalamity = henchmenSets.loyalty.command(async (actor, note = 
   const unrestored = outcome === DOWNED && employer
     ? [{ action: "leftUnrestored", label: "ACKS-HENCHMEN.card.leftUnrestored", icon: "fas fa-people-group", tooltip: game.i18n.localize("ACKS-HENCHMEN.card.leftUnrestoredTip"), payload: { actorUuid: actor.uuid, employerUuid: employer.uuid, time: now() } }]
     : [];
-  const skip = record.special?.skipCalamityLoyalty || hasEffectFlag(employer ?? actor, "skipCalamityLoyalty");
+  const skip = isHenchman(adapter.getRetainer(actor).category) && (record.special?.skipCalamityLoyalty || hasEffectFlag(employer ?? actor, "skipCalamityLoyalty"));
   if (skip) {
     await postEventCard({
       titleKey: "ACKS-HENCHMEN.card.calamitySkip",

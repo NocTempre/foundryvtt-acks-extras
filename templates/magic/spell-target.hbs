@@ -1,0 +1,100 @@
+{{!-- Whom or what the spell reaches. A model shows only the controls it reads. --}}
+<section class="tab acks-magic-page {{tabs.target.cssClass}}" data-tab="target" data-group="primary">
+  <div class="acks-extras-fields">
+    <div class="form-group">
+      <label>{{localize "ACKS-MAGIC.overview.model"}}</label>
+      <div class="form-fields">
+        <select name="{{x}}.target.model">{{selectOptions choices.targetModel selected=extras.target.model blank=none}}</select>
+      </div>
+    </div>
+    {{#if show.count}}
+      <div class="form-group">
+        {{!-- label-ok: the control is inside the level-value partial; associateLabels binds it at runtime --}}
+        <label>{{localize "ACKS-MAGIC.overview.count"}}</label>
+        <div class="form-fields">
+          {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.count}}
+        </div>
+      </div>
+      <div class="form-group"{{#if figureTips.countStepPer}} data-tooltip-text="{{figureTips.countStepPer}}"{{/if}}>
+        {{!-- label-ok: the control is inside the level-value partial; associateLabels binds it at runtime --}}
+        <label data-tooltip="{{localize 'ACKS-MAGIC.overview.countStepHint'}}">{{localize "ACKS-MAGIC.overview.countStep"}}</label>
+        <div class="form-fields">
+          {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.countStepPer}}
+        </div>
+      </div>
+      <div class="form-group"{{#if figureTips.countEvery}} data-tooltip-text="{{figureTips.countEvery}}"{{/if}}>
+        <label>{{localize "ACKS-MAGIC.overview.countEvery"}}</label>
+        <div class="form-fields">
+          <input type="number" step="1" min="1" name="{{x}}.target.countStep.every" value="{{extras.target.countStep.every}}" placeholder="—">
+        </div>
+      </div>
+    {{/if}}
+    {{#if show.targetRange}}
+      <div class="form-group"{{#if figureTips.targetRange}} data-tooltip-text="{{figureTips.targetRange}}"{{/if}}>
+        {{!-- label-ok: the control is inside the level-value partial; associateLabels binds it at runtime --}}
+        <label data-tooltip="{{localize 'ACKS-MAGIC.overview.targetRangeHint'}}">{{localize "ACKS-MAGIC.overview.targetRange"}}</label>
+        <div class="form-fields">
+          {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.targetRange}}
+        </div>
+      </div>
+    {{/if}}
+    {{#if show.hdPool}}
+      <div class="form-group">
+        {{!-- label-ok: the control is inside the level-value partial; associateLabels binds it at runtime --}}
+        <label>{{localize "ACKS-MAGIC.overview.hdPool"}}</label>
+        <div class="form-fields">
+          {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.hdPool}}
+        </div>
+      </div>
+    {{/if}}
+    {{#if show.area}}
+      <div class="form-group">
+        <label>{{localize "ACKS-MAGIC.overview.areaShape"}}</label>
+        <div class="form-fields">
+          <select name="{{x}}.target.area.shape">{{selectOptions choices.areaShape selected=extras.target.area.shape blank=none}}</select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label data-tooltip="{{localize 'ACKS-MAGIC.overview.areaMeasureHint'}}">{{localize "ACKS-MAGIC.overview.areaMeasure"}}</label>
+        <div class="form-fields">
+          <select name="{{x}}.target.area.measure">{{selectOptions choices.areaMeasure selected=extras.target.area.measure blank=none}}</select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label data-tooltip="{{localize 'ACKS-MAGIC.overview.areaUnitHint'}}">{{localize "ACKS-MAGIC.overview.areaUnit"}}</label>
+        <div class="form-fields">
+          <select name="{{x}}.target.area.unit">{{selectOptions choices.distanceUnit selected=extras.target.area.unit}}</select>
+        </div>
+      </div>
+      <div class="form-group">
+        {{!-- label-ok: the control is inside the level-value partial; associateLabels binds it at runtime --}}
+        <label data-tooltip="{{localize 'ACKS-MAGIC.overview.areaSizeHint'}}">{{localize "ACKS-MAGIC.overview.areaSize"}}</label>
+        <div class="form-fields">
+          {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.areaSize}}
+        </div>
+      </div>
+      {{#if show.areaWidth}}
+        <div class="form-group">
+          {{!-- label-ok: the control is inside the level-value partial; associateLabels binds it at runtime --}}
+          <label>{{localize "ACKS-MAGIC.overview.areaWidth"}}</label>
+          <div class="form-fields">
+            {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.areaWidth}}
+          </div>
+        </div>
+      {{/if}}
+      <div class="form-group">
+        <label>{{localize "ACKS-MAGIC.overview.areaHeight"}}</label>
+        <div class="form-fields">
+          <input type="number" step="any" min="0" name="{{x}}.target.area.height" value="{{extras.target.area.height}}" placeholder="—">
+        </div>
+      </div>
+      <div class="form-group">
+        {{!-- label-ok: the extent is read-only text, not a control a label can name --}}
+        <label>{{localize "ACKS-MAGIC.overview.areaExtentLabel"}}</label>
+        <div class="form-fields">
+          <output tabindex="0" data-tooltip-text="{{areaExtent.tip}}">{{#if areaExtent.text}}{{areaExtent.text}}{{else}}—{{/if}}</output>
+        </div>
+      </div>
+    {{/if}}
+  </div>
+</section>

@@ -33,6 +33,7 @@ import { askDeal } from "./deal-board.mjs";
 import { listXp } from "./deal-terms.mjs";
 import { STYLE_TABLE, typesNear } from "./hoard-map.mjs";
 import { TREASURE_DOC_ID } from "../importer/treasure-binding.mjs";
+import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { asksBoard, rollAction } from "../lib/throw-dialog.mjs";
 import { hoardTypes, styleCite } from "./hoard.mjs";
@@ -90,7 +91,7 @@ function reportGrab(result) {
 /** The pot's window. Chosen per pot by `flags.core.sheetClass`; never the default sheet for a pile. */
 export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(DocumentSheetV2)) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-treasure", "acks-extras-win--sheet", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-treasure", "acks-extras-win--wide", "acks-extras-win--tall", "acks-extras-least--wide"],
     tag: "div",
     window: { icon: "fa-solid fa-gem", resizable: true },
     actions: {
@@ -122,7 +123,19 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
   };
 
   static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/treasure/pot.hbs`, scrollable: [""] },
+    body: { template: `modules/${MODULE_ID}/templates/treasure/pot.hbs`, templates: ["templates/generic/tab-navigation.hbs"], scrollable: [".acks-extras-treasure__pot", ".acks-extras-treasure__deal", ".acks-extras-treasure__grid"] },
+  };
+
+  /** The pages of a pot being laid out: what lies in it, and the hoards to deal into it. */
+  static TABS = {
+    primary: {
+      tabs: [
+        { id: "pot", icon: "fa-solid fa-gem" },
+        { id: "deal", icon: "fa-solid fa-dice" },
+      ],
+      initial: "pot",
+      labelPrefix: "ACKS-TREASURE.tab",
+    },
   };
 
   /** Card ids this window has already shown turned, so a render animates only a card that has just turned. */
@@ -223,9 +236,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
     context.isGM = isGM;
     // What staging holds is the Judge's, so an owner who is not a Judge closes an open pot only.
     context.canClose = this.document.isOwner && (isGM || open);
-    context.staging = staging;
-    context.ownerStage = ownerStage;
-    context.stage = staging || ownerStage;
+    Object.assign(context, { staging, ownerStage, stage: staging || ownerStage, tabs: this._prepareTabs("primary") });
     context.noJudge = ownerStage && !game.users.activeGM;
     context.ownerLine = ownerStage && listDealt(pot) ? loc(dealLines(pot.deal).length === 1 ? "owner.dealtOne" : "owner.dealt", { n: dealLines(pot.deal).length }) : "";
     context.open = open;
@@ -586,6 +597,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
   /** @override */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    keyboardTabs(this.element);
     const first = this.#shown === null;
     const seen = new Set();
     for (const el of this.element.querySelectorAll("[data-up]")) {
@@ -890,6 +902,8 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       }
       const outcome = await dealLettersIntoPot(this.document, { letters, style: deal.style, special: deal.special, edits: this.#edits, confirmLair: confirmed ? () => true : undefined });
       this.#edits = null;
+      // What was dealt is on the other page.
+      this.tabGroups.primary = "pot";
       for (const m of dealMessages(outcome)) (m.fault ? notifyFault : notifyGuidance)(m.level, loc(m.key, m.args));
     } catch (error) {
       console.error(`${MODULE_ID} | treasure deal failed`, error);

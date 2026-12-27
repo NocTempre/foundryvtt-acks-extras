@@ -1,0 +1,20 @@
+{
+  "registry": "tradeWord",
+  "shape": "table",
+  "note": "The nouns English says trade travels by, each to the way the module keys it as; read by the trade-route reader, which folds a word or phrase to its letters first. A trade route with no water in its words goes by road. Language, not book content: no place name, figure or sentence, and a word the table lacks reads nothing.",
+  "table": {
+    "barge": "water",
+    "barges": "water",
+    "boat": "water",
+    "boats": "water",
+    "caravan": "road",
+    "caravans": "road",
+    "river": "water",
+    "road": "road",
+    "sea": "water",
+    "ship": "water",
+    "ships": "water",
+    "trade route": "road",
+    "trade routes": "road"
+  }
+}

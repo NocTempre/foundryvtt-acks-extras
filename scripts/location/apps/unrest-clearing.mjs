@@ -79,7 +79,7 @@ export function clearingContext(place, unrest) {
     risenName: clearing.risen.name || nameOf(clearing.risen.uuid),
     risenNow: loc("risenNow", { n: risen.length }), risenNext: Boolean(group),
     mayClear: Boolean(next ?? group),
-    addRoom: socketView({ key: "chamber", legend: loc("addLairHead"), icon: "fa-dungeon", hint: loc("dropRoom"), listed: true }),
+    addRoom: socketView({ key: "chamber", legend: loc("addLairHead"), icon: "fa-mound acks-extras-gi--cave-entrance", hint: loc("dropRoom"), listed: true }),
   };
 }
 

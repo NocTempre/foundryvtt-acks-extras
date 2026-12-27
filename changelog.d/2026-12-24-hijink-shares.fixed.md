@@ -1,1 +1,0 @@
-- A hijink's card (organisation sheet, Hijinks tab) parts the takings among everyone who got away, not only those whose own throw succeeded (RR 362).

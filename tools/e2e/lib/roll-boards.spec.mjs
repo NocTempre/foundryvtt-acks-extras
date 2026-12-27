@@ -7,13 +7,13 @@
  * throws of a crossing, the weather, a turn plan, an identification, a sacrifice
  * and a way through a city.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, live, play, travelMode } from "../fixtures.mjs";
 
 live(import.meta.url);
 
 const {
   FRIENDLY, LEFT, PART, backToStart, beast, blocked, board, changedLine, chat, crossing, enchanted, faces, field, fight, label, moveModifier, noBoard, offered, openSheet,
-  opens, party, person, pickFrom, posts, postsNothing, put, rollOnce, rollRow, sacrifice, saveChanges, shut, stored, tab, tagOf, target, throughBoard, throwIt, told,
+  opens, party, person, pickFrom, posts, postsNothing, put, rollOnce, rollRow, sacrifice, saveChanges, shut, signed, stored, tab, tagOf, target, throughBoard, throwIt, told,
   totalOf, weapon,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: sheet rolls and old throws" } };
@@ -35,11 +35,12 @@ test("a right click on the sheet's rows opens their board, rolls once and saves,
   for (const [seat, page] of /** @type {[string, Page][]} */ ([["judge", judge], ["player", player]])) {
     const hero = await person(ledger, `Reed ${seat} ${tag}`);
     await rollRow(page, hero.uuid, "save:paralysis");
+    // A secret throw tells the table that it was made, then gives the Judges its card.
     for (const id of ["adv:listening", "adv:climb", "save:paralysis"]) {
       const row = page.locator(`[data-action="roll"][data-roll="${id}"]:visible`).first();
       await test.step(`${seat}: ${id}`, async () => {
         await expect(row).toBeVisible();
-        await throughBoard(page, () => row, { text: hero.name, names: id !== "adv:listening" || seat === "judge" });
+        await throughBoard(page, () => row, { text: hero.name, names: id !== "adv:listening" || seat === "judge", cards: id === "adv:listening" ? 2 : 1 });
       });
     }
     await test.step(`${seat}: healing rate`, async () => {
@@ -102,7 +103,8 @@ test("an attack row's right click opens one board and throws with no second wind
     const windows = judge.locator("dialog.application");
     const thrown = await posts(judge, who.name, () => rollOnce(open));
     await expect(windows).toHaveCount(0);
-    await expect(thrown).toContainText(changedLine(from, to));
+    // The attack's card lists what is added to the die, and a board's change is its situational row.
+    await expect(thrown.getByRole("listitem").filter({ hasText: label("ACKS-LIB.rollDialog.situational") })).toContainText(signed(to - from));
     if (who === foe) await stored(judge, claw.uuid, "system.counter.value").toBe(1);
   }
   // A plain click still opens the attack window.
@@ -113,7 +115,7 @@ test("an attack row's right click opens one board and throws with no second wind
 
 test("a monster's Statblock rows open their boards; a hit point roll writes them and a Hit Dice roll does not", NEW, async ({ judge, ledger }) => {
   const foe = await beast(ledger, `Moss block ${tagOf()}`, { hp: { value: 20, max: 20, hd: "3d8", bhr: "1d6" }, details: { morale: 1 } });
-  for (const id of ["save:paralysis", "morale", "init"]) {
+  for (const id of ["save:paralysis", "init"]) {
     await test.step(id, async () => {
       const open = await board(await rollRow(judge, foe.uuid, id, "statblock"));
       const { from, to } = await moveModifier(open, 1);
@@ -121,6 +123,19 @@ test("a monster's Statblock rows open their boards; a hit point roll writes them
       if (id !== "init") await expect(thrown).toContainText(changedLine(from, to));
     });
   }
+  await test.step("morale", async () => {
+    // Morale has a window of its own, whose figures the throw takes.
+    const open = await opens(await rollRow(judge, foe.uuid, "morale", "statblock"), "right");
+    const total = open.locator('input[name="finalTotal"]');
+    const before = Number(await total.inputValue());
+    const own = open.locator('input[name="mod.judgeAdj"]');
+    await own.fill("1");
+    await own.press("Tab");
+    await expect(total).toHaveValue(String(before + 1));
+    const thrown = await posts(judge, foe.name, () => open.locator('[data-action="roll"]').click());
+    await expect(thrown.getByRole("listitem").filter({ hasText: label("ACKS-INFLUENCE.mode.morale.judgeAdj") })).toContainText("+1");
+    if (await open.count()) await shut(open);
+  });
   const hd = await rollRow(judge, foe.uuid, "hd", "statblock");
   await faces(judge, [[2, 8], [2, 8], [2, 8]]);
   await posts(judge, foe.name, () => hd.click());
@@ -160,7 +175,8 @@ test("a change saved on the sheet's Listen shows in the party window and back, a
   const shown = chat(judge, hero.name);
   const before = await shown.count();
   await theirs.click();
-  await expect(shown).toHaveCount(before + 1);
+  // The table is told that a secret throw was made, and the Judges have its card.
+  await expect(shown).toHaveCount(before + 2);
   const secret = await totalOf(shown.last()).innerText();
   expect(secret).toMatch(/\d/u);
   const seen = totalOf(chat(player, hero.name).last());
@@ -170,6 +186,7 @@ test("a change saved on the sheet's Listen shows in the party window and back, a
 test("each throw of a crossing has its board, for the Judge and for the member's own player; wiggling back has none @corpus", NEW, async ({ judge, player, ledger }) => {
   const tag = tagOf();
   const [climber, second] = [await person(ledger, `Reed climber ${tag}`), await person(ledger, `Reed second ${tag}`)];
+  for (const who of [climber, second]) await skill(ledger, who, "Climbing", 14);
   const made = await party(judge, ledger, `Reed crossing ${tag}`, [climber, second], { ownership: { default: 2 } });
   const again = async () => {
     await backToStart(judge, made, climber);
@@ -213,26 +230,32 @@ test("each throw of a crossing has its board, for the Judge and for the member's
 test("a balance save is owed on a narrow way after damage, and it is thrown with no board", NEW, async ({ judge, ledger }) => {
   const walker = await person(ledger, `Reed ledge ${tagOf()}`);
   const made = await party(judge, ledger, `Reed ledges ${walker.name}`, [walker]);
-  const rowOf = await crossing(judge, made, "sheerClimb", { length: 40 });
-  await put(judge, made.uuid, { [`flags.acks-extras.crossing.members.${walker.id}`]: { state: "climbing" } });
-  await made.sheet.locator('input[name="crossing.precarious"]').check();
-  await stored(judge, made.uuid, "flags.acks-extras.crossing.precarious").toBe(true);
+  const rowOf = await crossing(judge, made, "narrowLedge", { length: 40 });
+  await put(judge, made.uuid, { [`flags.acks-extras.crossing.members.${walker.id}`]: { state: "climbing", throws: 1 } });
+  await stored(judge, made.uuid, `flags.acks-extras.crossing.members.${walker.id}.throws`).toBe(1);
   await posts(judge, F("crossing.balance.card.title", { name: walker.name }), () => put(judge, walker.uuid, { "system.hp.value": 11 }));
   const save = rowOf(walker).locator('[data-action="crossingBalance"]');
   await expect(save).toBeVisible();
   await noBoard(judge, save);
   await faces(judge, [[20, 20]]);
-  await posts(judge, F("crossing.balance.card.resultTitle"), () => save.click());
+  // Shift throws the save with no window of the system's own.
+  await posts(judge, F("crossing.balance.card.resultTitle"), () => save.click({ modifiers: ["Shift"] }));
 });
 
 test("the day's weather save takes a change made on End day's board @corpus", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
   const hiker = await person(ledger, `Reed hiker ${tag}`);
-  await ledger.create("Item", { name: `Reed heavy ${tag}`, type: "armor", system: { type: "heavy", equipped: true, weight6: 36, aac: { value: 6 } } }, { parent: hiker.uuid });
+  await ledger.create("Item", { name: `Reed heavy ${tag}`, type: "armor", system: { type: "heavy", equipped: true, weight6: 36, ac: { value: 6 } } }, { parent: hiker.uuid });
   const made = await party(judge, ledger, `Reed heat ${tag}`, [hiker]);
-  await made.sheet.locator('select[name="travel.mode"]').selectOption("journey");
+  await travelMode(made.sheet, "journey");
   await tab(made.sheet, "sky");
   await pickFrom(made.sheet.locator('select[name="travel.weather.temperature"]').first(), "sweltering");
+  await tab(made.sheet, "night");
+  // Only hours in the open owe the save.
+  const hours = made.sheet.locator(`input[data-pick="head-${hiker.id}-hours"]`);
+  await hours.fill("8");
+  await hours.press("Tab");
+  await expect(hours, "the page is drawn again with the stored hours").toHaveAttribute("value", "8");
   await tab(made.sheet, "mode");
   const end = made.sheet.locator('[data-action="travelEndDay"]:visible').first();
   const open = await board(end);
@@ -255,7 +278,7 @@ test("a planned search, an identification, a sacrifice and a way through a city 
     await row.locator('[data-action="planLock"]').click();
     await expect(row.locator('[data-action="planUnlock"]')).toBeVisible();
     await tab(made.sheet, "skills");
-    const search = made.sheet.locator(`tr[data-check="search"] [data-action="skillOne"][data-actor-id="${sage.id}"]`);
+    const search = made.sheet.locator(`tr[data-check="searchMethodical"] [data-action="skillOne"][data-actor-id="${sage.id}"]`);
     const open = await board(search);
     const { from, to } = await moveModifier(open, 4);
     await saveChanges(open);
@@ -301,12 +324,12 @@ test("a planned search, an identification, a sacrifice and a way through a city 
 
   await test.step("city", async () => {
     const sheet = await openSheet(judge, made.uuid);
-    await sheet.locator('select[name="travel.mode"]').selectOption("journey");
+    await travelMode(sheet, "journey");
     await tab(sheet, "navigation");
     const open = await board(sheet.locator('[data-action="navigationThrowNow"]:visible').first());
     const { from, to } = await moveModifier(open, 3);
     await saveChanges(open);
-    await sheet.locator('select[name="travel.mode"]').selectOption("settlement");
+    await travelMode(sheet, "settlement");
     await tab(sheet, "streets");
     await sheet.locator('select[name="travel.settlement.pace"]').selectOption("commuting");
     await sheet.locator('select[name="travel.settlement.route"]').selectOption("unknown");

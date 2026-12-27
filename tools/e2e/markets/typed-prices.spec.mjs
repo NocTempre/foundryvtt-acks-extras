@@ -73,8 +73,9 @@ async function market(ledger, more = {}) {
 /** @type {(place: Locator, ware: string) => Promise<Locator>} The Buy window of one of the shop's wares. */
 async function buying(place, ware) {
   await place.locator("[data-shop-search]").fill(ware);
+  // The last one bought leaves the list for those out of stock, whenever the page is next drawn.
+  await place.locator("[data-shop-out]").check();
   const line = place.locator("[data-shop-row]").filter({ hasText: ware });
-  if (!(await line.isVisible())) await place.locator("[data-shop-out]").check();
   return opens(line.locator('[data-action="openPurchase"]'));
 }
 
@@ -107,10 +108,12 @@ test("a purchase and a sale go at the price typed, an order comes on the day typ
   await stored(judge, town.uuid, `${GOODS}.imports.length`).toBe(1);
   await stored(judge, town.uuid, `${GOODS}.imports.0.hub`).toBe("regional");
   await stored(judge, town.uuid, `${GOODS}.imports.0.unitPriceCp`).toBe(BUY_AT * 100);
-  await expect(place.locator('[data-tab="trade"]')).toContainText(label("ACKS-MARKETS.imports.etaDays", { days: String(DAYS) }));
+  await tab(place, "orders");
+  await expect(place.locator('section[data-tab="orders"]')).toContainText(label("ACKS-MARKETS.imports.etaDays", { days: String(DAYS) }));
 
+  await tab(place, "sales");
   // The sale: the seller stands in a socket nobody can change here, and the merchant's bargaining is kept on the seller when ticked.
-  await pickFrom(place.locator('[data-tab="trade"] [data-trade-trader]'), other.uuid);
+  await pickFrom(place.locator('[data-tab="sales"] [data-trade-trader]'), other.uuid);
   const id = bought.split(".").at(-1);
   const sell = await opens(place.locator(`[data-action="openSell"][data-item-id="${id}"]`));
   await expect(sell.locator("select[data-socket-pick]")).toBeDisabled();
@@ -121,6 +124,7 @@ test("a purchase and a sale go at the price typed, an order comes on the day typ
   await send(sell);
   await expect.poll(() => coin(judge, other.uuid)).toBe(purse + SELL_AT * 100);
 
+  await tab(place, "trade");
   const again = await buying(place, ware);
   await expect(again.locator('[name="bargainBy"]'), "the change kept from the sale").toHaveValue("2");
   await type(again, "bargainBy", 0);
@@ -173,18 +177,19 @@ test("a spellcaster is paid the fee typed, and a magic item on order keeps the t
   const { town, buyer } = await market(ledger);
   const shop = await ledger.create("Actor", { name: `Sedge harbor ${tag}`, type: LOCATION, system: { market: { marketClassOverride: 1, goods: { enchanting: [{ ...order, buyerUuid: buyer.uuid }] } } } });
   const orders = await openSheet(judge, shop.uuid);
-  await tab(orders, "trade");
+  await tab(orders, "orders");
   const pen = await opens(orders.locator(`[data-action="marketsAdjustMagic"][data-id="${order.id}"]`));
   for (const [name, value] of /** @type {[string, number][]} */ ([["target", 7], ["days", DAYS], ["researchGp", 450]])) await type(pen, name, value);
   await send(pen);
   await stored(judge, shop.uuid, `${GOODS}.enchanting.0.target`).toBe(7);
   await stored(judge, shop.uuid, `${GOODS}.enchanting.0.researchCp`).toBe(45_000);
-  await expect(orders.locator("tr").filter({ hasText: order.itemName })).toContainText(label("ACKS-MARKETS.imports.etaDays", { days: String(DAYS) }));
+  await expect(orders.locator("tr").filter({ has: judge.locator(`[data-id="${order.id}"]`) })).toContainText(label("ACKS-MARKETS.imports.etaDays", { days: String(DAYS) }));
 
   // A largest city has a caster for hire in any roll.
   const desk = orders.locator("[data-spell-desk]");
   if (await desk.count() === 0) blocked("needs import: the spellcasters for hire of the Revised Rulebook");
-  await pickFrom(orders.locator('[data-tab="trade"] [data-trade-trader]'), buyer.uuid);
+  await tab(orders, "spells");
+  await pickFrom(orders.locator('[data-tab="spells"] [data-trade-trader]'), buyer.uuid);
   if (await desk.locator("[data-spell-hire]").count() === 0) await desk.locator("[data-spell-roll]").click();
   const hire = await opens(desk.locator("[data-spell-hire]").first());
   await type(hire, "spell", `Reed light ${tag}`);
@@ -201,7 +206,9 @@ test("a market report takes its goods from a socket on the Judge's seat, and as 
   const { town } = await market(ledger);
   const owner = await person(ledger, `Reed factor ${tag}`, { owners: { [seat]: 3 } });
   const PICKS = 2;
-  const report = await ledger.create("Item", { name: `Reed report ${tag}`, type: "acks-extras.marketReport", system: { marketUuid: town.uuid, picks: PICKS } }, { parent: owner.uuid });
+  // A report stands on the trade house and is stamped to its owner: one made in the character's own things is nobody's to read.
+  const report = { uuid: await fixtures.trading.reported(judge, { marketUuid: town.uuid, marketName: `Reed town ${tag}`, assessorUuid: owner.uuid, ownerUuid: owner.uuid, picks: PICKS, beliefs: [] }) };
+  ledger.track(report.uuid, "Item");
 
   const mine = await openSheet(player, report.uuid);
   const goods = mine.locator('[data-action="toggleGood"]');

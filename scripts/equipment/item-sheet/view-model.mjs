@@ -46,7 +46,10 @@ const LEFT_CELLS = 2 + MAX_PINS;
 const RIGHT_CELLS = 4;
 
 /** The tab keys in the one order they ever appear. */
-export const TAB_ORDER = Object.freeze(["rolls", "chart", "durability", "effects", "contents", "appearance", "details"]);
+export const TAB_ORDER = Object.freeze(["rolls", "chart", "contents", "durability", "effects", "powers", "details", "price", "about", "supply", "strike", "poison", "kind", "handling", "quality", "places", "options", "appearance"]);
+
+/** The pages the construction panel fills; only a weapon is held in the hands, so only it has the second. */
+export const CONSTRUCTION_PAGES = Object.freeze(["kind", "handling", "quality", "places"]);
 
 /** Value modes a Judge picks on the Details tab. */
 export const VALUE_MODES = Object.freeze(["priced", "unknown", "na"]);
@@ -227,7 +230,7 @@ function poisonShown(snap) {
  * @param {boolean} viewer.editable
  * @param {boolean} [viewer.previewAsPlayer]  a Judge looking through a player's eyes
  * @param {string|null} [viewer.activeTab]
- * @param {boolean} [viewer.showDetails]      simple mode's one unfolded panel
+ * @param {boolean} [viewer.showDetails]      a plain item is drawn with its pages, not in simple mode
  * @param {boolean} [viewer.editing]          the pencil is armed
  * @param {boolean} [viewer.ceremonyWritable] the seat passes `mayWriteCeremony` on this item
  */
@@ -272,12 +275,22 @@ export function buildItemSheetModel(snap, viewer = {}) {
   const tabDefs = [];
   tabDefs.push({ key: "rolls", count: flat.length || null });
   if (chart) tabDefs.push({ key: "chart", count: null });
+  if (holds) tabDefs.push({ key: "contents", count: (container?.contents?.length ?? spellbook?.count ?? 0) || null });
   if (dur || impl) tabDefs.push({ key: "durability", count: null });
   tabDefs.push({ key: "effects", count: effectCount || null });
-  if (holds) tabDefs.push({ key: "contents", count: (container?.contents?.length ?? spellbook?.count ?? 0) || null });
+  const poison = poisonShown(snap);
+  // The Judge sees the charges of every plain item; another seat sees them only on an item that counts some and
+  // hides nothing from it (`concealed`), so the fieldset's absence never tells a magic item from a plain one.
+  const charges = snap.charges && (gm || (!concealed && snap.charges.of > 0)) ? snap.charges : null;
+  const more = ["powers", "details", "price", "about",
+    ...(snap.provision?.offered || charges || snap.weather?.offered ? ["supply"] : []),
+    ...(snap.strike?.on ? ["strike"] : []),
+    ...(poison?.on ? ["poison"] : []),
+    ...CONSTRUCTION_PAGES.filter((key) => key !== "handling" || snap.type === ITEM_TYPE.weapon),
+    "options"];
+  tabDefs.push(...more.map((key) => ({ key, count: null })));
   const appearanceTab = gm && (dis.enabled || dis.active || magic.is);
   if (appearanceTab) tabDefs.push({ key: "appearance", count: null });
-  tabDefs.push({ key: "details", count: null });
   const available = tabDefs.map((t) => t.key);
   const activeTab = resolveTab(viewer.activeTab, available);
 
@@ -285,8 +298,9 @@ export function buildItemSheetModel(snap, viewer = {}) {
   // worn, inferred slots included, and by a torch stack (it readies one torch
   // into the hand), so neither is simple even with nothing else to show. The
   // Judge's Appearance tab is a tab too: simple mode draws no tab strip, so
-  // an item that has earned the tab is not simple.
-  const simple = !flat.length && !effectCount && !holds && !named && !dur && !impl && !chart && !snap.readiable && !snap.wearable && !appearanceTab;
+  // an item that has earned the tab is not simple. Nor is one being edited:
+  // what the pencil arms stands on the pages.
+  const simple = !viewer.showDetails && !editing && !flat.length && !effectCount && !holds && !named && !dur && !impl && !chart && !snap.readiable && !snap.wearable && !appearanceTab;
 
   /* ---- title band ----------------------------------------------------- */
   const qty = snap.stackable && Number.isFinite(snap.qty) ? snap.qty : null;
@@ -379,7 +393,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
   /* ---- tabs ------------------------------------------------------------ */
   // Harm shows on the tab that states it, whichever tab is open.
   const harmTab = bandState && (tabDefs.some((t) => t.key === "durability") ? "durability" : "details");
-  const tabs = tabDefs.map((t) => ({ key: t.key, count: t.count, active: t.key === activeTab, careful: t.key === harmTab }));
+  const tabs = tabDefs.map((t) => ({ key: t.key, count: t.count, active: t.key === activeTab, careful: t.key === harmTab, construction: CONSTRUCTION_PAGES.includes(t.key) }));
 
   /* ---- aura ------------------------------------------------------------ */
   const aura = magic.is && magic.aura && showAura ? magic.aura : null;
@@ -410,7 +424,6 @@ export function buildItemSheetModel(snap, viewer = {}) {
     editing,
     previewAsPlayer: Boolean(viewer.previewAsPlayer),
     simple,
-    showDetails: simple && Boolean(viewer.showDetails),
     tabs,
     activeTab,
     band: {
@@ -554,10 +567,8 @@ export function buildItemSheetModel(snap, viewer = {}) {
       acceptChips: (snap.acceptKinds ?? []).map((k) => ({ key: k, on: (container?.accepts ?? []).includes(k) })),
       refusal: container?.refusal ?? "",
       provision: snap.provision?.offered ? snap.provision : null,
-      poison: poisonShown(snap),
-      // The Judge sees the charges of every plain item; another seat sees them only on an item that counts some and
-      // hides nothing from it (`concealed`), so the fieldset's absence never tells a magic item from a plain one.
-      charges: snap.charges && (gm || (!concealed && snap.charges.of > 0)) ? { ...snap.charges, tip: gm && magic.is ? snap.charges.judgeTip : snap.charges.tip } : null,
+      poison,
+      charges: charges ? { ...charges, tip: gm && magic.is ? charges.judgeTip : charges.tip } : null,
       weather: snap.weather?.offered ? snap.weather : null,
       disguisable: Boolean(dis.enabled),
       luck: snap.luck === true,

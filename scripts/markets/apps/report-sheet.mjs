@@ -91,7 +91,7 @@ const marketGoodsOf = (market) => {
  */
 export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplicationMixin(ItemSheetV2))) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-report-sheet", "acks-extras-win--prompt", "acks-extras-win--low"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-report-sheet", "acks-extras-win--prompt", "acks-extras-least--page"],
     tag: "div",
     window: { resizable: true },
     actions: { saveNotes: ReportSheet.#onSaveNotes, removeBelief: ReportSheet.#onRemoveBelief, toggleGood: ReportSheet.#onToggleGood, ...marketSets.catalogue.actions({ chooseGoods: ReportSheet.#onChooseGoods, answerFromMarket: ReportSheet.#onAnswerFromMarket }) },

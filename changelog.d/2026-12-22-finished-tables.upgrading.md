@@ -1,1 +1,0 @@
-- **The import no longer keeps the page-read tables, only the finished ones.** The next import deletes the page-read tables a world holds, and any edit made on them is lost; edits on the finished tables are kept. The finished tables are where they were (Compendium Packs tab → ACKS Extras — Rules Tables).

@@ -4,8 +4,26 @@
 .acks-extras-markets-trade {
   container-type: inline-size;
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
-  gap: var(--acks-sp-4);
+  gap: var(--acks-sp-2);
+}
+
+/* The goods scroll alone, so the page is as high as its window. */
+.acks-extras-location-sheet .tab.active:is([data-tab="trade"], [data-tab="orders"], [data-tab="sales"]) {
+  display: flex;
+  flex-direction: column;
+}
+
+.acks-extras-markets-trade:has(> .acks-extras-markets-shop) {
+  flex-shrink: 1;
+  min-height: 0;
+}
+
+.acks-extras-markets-orders {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .acks-extras-markets-toolbar {
@@ -103,12 +121,17 @@
 .acks-extras-markets-shop {
   display: grid;
   grid-template-columns: minmax(9em, 13em) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1 1 auto;
   gap: var(--acks-sp-5);
-  align-items: start;
+  min-height: calc(120px * var(--acks-extras-k));
 }
 
 .acks-extras-markets-shop-main {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
 .acks-extras-markets-shop td.acks-nums {
@@ -224,7 +247,7 @@
 
 @container (max-width: 45em) {
   .acks-extras-markets-shop {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   }
 
   .acks-extras-markets-shop-rail,
@@ -262,6 +285,27 @@
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-3);
+}
+
+/* Each box stands a full press from the next. */
+.acks-extras-markets-dialog-body label.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  min-height: var(--acks-extras-win-press);
+}
+
+/* The sources have no natural end: their list alone scrolls, inside its frame. */
+.acks-extras-markets-sources {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.acks-extras-markets-sources > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .acks-extras-markets-ventures {
@@ -856,6 +900,14 @@
   gap: var(--acks-sp-3);
 }
 
+/* On the venture's own window its notes stand beside the account. */
+.acks-extras-markets-venture-notes {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--acks-sp-4);
+  align-items: start;
+}
+
 .acks-extras-markets-venture-head {
   flex-wrap: wrap;
 }
@@ -927,4 +979,13 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: var(--acks-sp-4);
   align-items: start;
+}
+
+/* The market class and the press that marks it known stand on one line. */
+.acks-extras .acks-extras-markets-class {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2);
+  align-items: center;
+  max-width: none;
 }

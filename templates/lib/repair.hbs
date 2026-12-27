@@ -1,16 +1,17 @@
 {{!-- The repair window's body: each feature's checks, what a scan found, and
-      what the last fix did. The part root is the scroller. --}}
-<div class="acks-extras-repair-body">
-  <p class="acks-extras-repair-intro">{{localize "ACKS-LIB.repair.intro"}}</p>
+      what the last fix did. The list of checks alone scrolls. --}}
+<div class="acks-extras-repair-body acks-extras-page active">
   <div class="acks-extras-repair-bar">
+    <p class="acks-extras-repair-intro">{{localize "ACKS-LIB.repair.intro"}}</p>
     <button type="button" data-action="scanAll" {{disabled busy}}>
       <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
       {{localize "ACKS-LIB.repair.scanAll"}}
     </button>
   </div>
 
+  <ul class="acks-extras-repair-list acks-extras-page__list">
   {{#each groups as |group|}}
-  <section class="acks-extras-repair-group">
+  <li class="acks-extras-repair-group">
     <h2>{{group.label}}</h2>
     {{#each group.checks as |check|}}
     <article class="acks-extras-repair-check" data-check="{{check.id}}">
@@ -67,6 +68,7 @@
       {{/if}}
     </article>
     {{/each}}
-  </section>
+  </li>
   {{/each}}
+  </ul>
 </div>

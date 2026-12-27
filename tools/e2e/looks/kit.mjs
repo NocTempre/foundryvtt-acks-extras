@@ -13,8 +13,9 @@ import { PLAY } from "./play.mjs";
 import { THINGS } from "./things.mjs";
 
 export * from "./acts.mjs";
+export * from "./style.mjs";
 export { CANDIDATE, WARDEN } from "./people.mjs";
-export { broken, pagesOf, readyToRise } from "./windows.mjs";
+export { broken, dress, misread, pagesOf, readyToRise } from "./windows.mjs";
 export { PEOPLE, PLACES, PLAY, THINGS };
 
 /** A class that draws a window: it ends on one of Foundry's applications or on a base a file names for one. A class a function wraps around its caller's base is a part, not a window. */

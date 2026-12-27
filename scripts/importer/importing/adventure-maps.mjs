@@ -13,10 +13,10 @@ import {
 import { printedNameOf } from "../printed-name.mjs";
 import {
   GRID_SCENE_PADDING, zoneMovedBy, isSceneExtraction, sceneFrame, sceneData, districtRegionData, placeRegionData, placeTokenAt,
-  worldCopySource, afterDarkShift, OPEN_REACH, bandOfSection, isZoneRow, gridScale,
+  worldCopySource, afterDarkShift, OPEN_REACH, bandOfSection, rangesOfSection, isZoneRow, gridScale,
   wallSources, isRegionExtraction, storeyCrops, storeyLevelId, isLinkRow,
   linkBoxOnFirstStorey, linkEndKey, linkRect, linkRegionData, compassOf, spanOf, linkQuestion, lightSources,
-  isRegionOutput, regionCarriers, outputExtraction,
+  isRegionOutput, regionCarriers, outputExtraction, partMark,
 } from "../scene-binding.mjs";
 import { onFirstDrawing } from "../wall-storeys.mjs";
 import { regionColors } from "../region-colors.mjs";
@@ -32,6 +32,8 @@ import { DISTRICT_TYPE } from "../../formation/district-find.mjs";
 import { sceneIncidents, writeSceneIncidents, hexProbe, sceneTravelSystem, writeSceneSetup } from "../../battlemap/scene-setup.mjs";
 import { hexAlignment } from "../../battlemap/hex-fit.mjs";
 import { gridTypeFor } from "../../battlemap/constants.mjs";
+import { coverTiles } from "../../battlemap/map-covers.mjs";
+import { automationOn } from "../../lib/automations.mjs";
 import { BOOKS, bookIsJudges, citeFor } from "../books.mjs";
 import { executeEntry, isPixelMiss, joinContinuation } from "../executor.mjs";
 import { progressBar } from "../progress.mjs";
@@ -45,8 +47,11 @@ import {
 } from "../adventure-binding.mjs";
 import { adventureItemShape, adventureItemEffects } from "../adventure-item-binding.mjs";
 import { statedItemShape } from "../transforms/item-shape.mjs";
+import { figureFields, bookSpells } from "../transforms/item-figures.mjs";
+import { outfitItem } from "./item-outfit.mjs";
 import { rowCoreType, powersRead } from "./magic-items.mjs";
 import { FLAG_MAGIC_ITEM } from "../../magic/item-power.mjs";
+import { ITEM_FLAGS } from "../../equipment/constants.mjs";
 import { importFill } from "../book-adventure.mjs";
 import { lineOf, bookOfCookbookId, isContentId, data, ctx, cookbookEntry, bookLabel, stampForEntry } from "./state.mjs";
 import { wallsWithDoors } from "./door-types.mjs";
@@ -72,7 +77,7 @@ import {
   regionRoute, regionZone, outputFacts, pictureQueue, regionPins, regionLinkPlace, servesMap, pictureOf, wallsOf,
 } from "../transforms/region-scene.mjs";
 import {
-  openRegionBook, pressOutputItem, pressRegionPicture, pressRegionZone, pressSceneWalls, artDirectoryListing, regionRasterHeld, regionRasterPlacement,
+  openRegionBook, pressMapCovers, pressOutputItem, pressRegionPicture, pressRegionZone, pressSceneWalls, artDirectoryListing, regionRasterHeld, regionRasterPlacement,
 } from "../region-press.mjs";
 import { outputTerrain } from "./region-terrain.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
@@ -141,17 +146,13 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
         const results = [];
         const opened = new Map();
         for (const [sec, printed] of rowText) {
-          const m = /^r([\d,-]+)$/.exec(sec);
-          if (!m) continue;
+          const ranges = rangesOfSection(sec);
+          if (!ranges.length) continue;
           // The row is HTML already, so its words are linked and not escaped again.
           const text = linkedText(String(printed), bookId, { escape: String });
           // A section may carry several ranges ("r<a>,<b>,<c>"); each becomes its own result row.
-          for (const part of m[1].split(",")) {
-            const g = /^(\d+)(?:-(\d+))?$/.exec(part);
-            if (!g) continue;
-            const lo = parseInt(g[1], 10);
-            const hi = g[2] ? parseInt(g[2], 10) : lo;
-            const result = { type: CONST.TABLE_RESULT_TYPES.TEXT, text, range: [lo, hi] };
+          for (const { from, to } of ranges) {
+            const result = { type: CONST.TABLE_RESULT_TYPES.TEXT, text, range: [from, to] };
             results.push(result);
             if (openSide.has(sec)) opened.set(result, openSide.get(sec));
           }
@@ -320,7 +321,13 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
       if (have) {
         counts.already++;
         if (unrepaired(repair, have)) {
-          countRepair(repair, await repairFromEntry(have, id, (node) => adventureItemData(bookId, id, entry, node), REPAIR.adventureItem, repair));
+          /** @type {import("../transforms/item-figures.mjs").BookSpell[]} */
+          let spells = [];
+          countRepair(repair, await repairFromEntry(have, id, (node) => {
+            spells = bookSpells(entry, node);
+            return adventureItemData(bookId, id, entry, node);
+          }, REPAIR.adventureItem, repair));
+          await outfitItem(await importedItem(id), entry, String(bookId), spells);
         }
         continue;
       }
@@ -330,6 +337,7 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
         return null;
       });
       if (doc) {
+        await outfitItem(doc, entry, String(bookId));
         counts.made++;
         counts.created.items.push(doc.uuid);
       } else counts.refused++;
@@ -361,18 +369,21 @@ export function adventureItemData(bookId, id, entry, node, folder = null) {
   const flags = { cookbook: sourceStamp({ id, book: bookId, kind: entry.kind, cite: entry.cite }, { run: false }) };
   if (shape.slot) flags.gear = { slots: [shape.slot] };
   if (shape.magic) flags.markets = { magic: true };
+  const type = rowCoreType(entry);
   const powers = powersRead(node);
   if (powers.length) flags[FLAG_MAGIC_ITEM] = { powers };
+  const spells = bookSpells(entry, node);
+  if (spells.length) flags[ITEM_FLAGS.SPELLBOOK] = { spells };
   // The row ships an ordinal label; the item is named from the page.
   const name = printedNameOf(node, entry.name);
   const img = DEFAULT_IMG.ITEM;
   const effects = adventureItemEffects(node, { id, name, img });
   return {
     name,
-    type: rowCoreType(entry),
+    type,
     img,
     folder,
-    system: { description: entryText(node, id, entry.cite), subtype: "item", quantity: 1, cost: shape.cost ?? 0, weight: 0, weight6: 0 },
+    system: { description: entryText(node, id, entry.cite), subtype: "item", quantity: 1, cost: shape.cost ?? 0, weight: 0, weight6: 0, ...figureFields(entry, node, type) },
     flags: { [MODULE_ID]: flags },
     ...(effects.length ? { effects } : {}),
   };
@@ -675,8 +686,9 @@ function roomRegion(row, drawn, actor, above, color = null) {
  * @param {object|null} [p.textures] where the picture sits in the scene rectangle (`texturePlacement`)
  * @param {string|null} [p.name] the scene's name where it is not its place's (a region's output)
  * @param {typeof outputTerrain} [p.terrainOf] a region output's terrain Regions and route walls (`outputTerrain`); a harness hands its own
+ * @param {import("../../battlemap/map-covers.mjs").CoverPicture[]|null} [p.covers] the drawn covers of the first drawing (`pressMapCovers`), laid on every storey that shares it
  */
-export async function mapCreateData({ bookId, id, extraction, ids, actors, tableOf, src, folderId, fallbackName, grid = null, walls = null, storeys = [], textures = null, name: given = null, terrainOf = outputTerrain }) {
+export async function mapCreateData({ bookId, id, extraction, ids, actors, tableOf, src, folderId, fallbackName, grid = null, walls = null, storeys = [], textures = null, name: given = null, terrainOf = outputTerrain, covers = null }) {
   await ensure(LIGHT_DOC);
   const list = extraction.incidents?.table ? await tableOf(extraction.incidents.table) : null;
   const incidents = list
@@ -687,8 +699,8 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
       }
     : null;
   const city = actors.get(ids.mapPlaceId) ?? null;
-  // A part of a place is named for it and its number: the place's own map keeps the place's name.
-  const name = given ?? (extraction.part && city ? game.i18n.format(`${LANG_PREFIX}.ui.scenePart`, { place: city.name, n: extraction.part }) : (city?.name ?? fallbackName));
+  // A part of a place is named for it and its printed letter, or its number: the place's own map keeps the place's name.
+  const name = given ?? (extraction.part && city ? game.i18n.format(`${LANG_PREFIX}.ui.scenePart`, { place: city.name, n: partMark(extraction) }) : (city?.name ?? fallbackName));
   const frame = placedFrame(grid ? sceneFrame(extraction, { pixelsPerPoint: grid.pixelsPerPoint }) : sceneFrame(extraction), grid?.origin);
   const regions = [];
   const colors = regionColors(extraction);
@@ -755,6 +767,13 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
     levelBottoms: made.levels.length > 1 ? made.levels.map((l) => l.elevation?.bottom ?? 0) : null,
   });
   if (lights.length) made.lights = lights;
+  // Left off like the lights where there are none.
+  if (covers?.length) {
+    const stands = /** @type {{_id: string, elevation?: {bottom?: number}}[]} */ (made.levels);
+    const under = stands.length > 1 ? stands.filter((_, i) => !i || onFirstDrawing(extraction, i)) : [];
+    const { origin } = /** @type {{origin?: {x: number, y: number}}} */ (grid ?? {});
+    made.tiles = coverTiles(covers, { origin, levels: under.map((l) => ({ id: l._id, bottom: l.elevation?.bottom ?? 0 })) });
+  }
   return made;
 }
 
@@ -789,12 +808,13 @@ const reachable = (uuid) => Boolean(docOf(uuid));
 export async function repairHeldMap(extraction, scene) {
   let written = 0;
   // The travel system is a link too, when the importer minted it: `journey` on
-  // a gridded plan, `settlement` on an ungridded one. It is brought to the
-  // extraction only while it still reads as that default; any other value is the
+  // a gridded plan, `settlement` on an ungridded one, or what the extraction
+  // used to declare (`travelWas`). It is brought to the extraction only while
+  // it still reads as one of those; any other value is the
   // Judge's declaration and is never read. See docs/importer/DECISIONS.md,
   // "A held map's travel system is a link when the importer minted it".
   const minted = extraction.grid ? "journey" : "settlement";
-  if (extraction.travel && extraction.travel !== minted && sceneTravelSystem(scene) === minted) {
+  if (extraction.travel && extraction.travel !== minted && [minted, extraction.travelWas].includes(sceneTravelSystem(scene) ?? "")) {
     await writeSceneSetup(scene, { mapSystem: extraction.travel });
     written++;
   }
@@ -1896,6 +1916,15 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
   const sceneOf = new Map();
   const maps = [];
   let cover = null;
+  /** @type {(id: string) => Promise<{src: string, extraction: object}>} */
+  const otherMap = async (id) => {
+    const extraction = /** @type {Map<string, {scenes?: Record<string, {scene?: object}>}>} */ (data.books).get(String(bookId))?.scenes?.[id]?.scene;
+    if (!extraction) throw new Error(`no map ${id} in this book`);
+    const listing = /** @type {unknown} */ (await artListing());
+    const src = /** @type {string|null} */ (pictureOf(await pressRegionPicture({ bookId: String(bookId), id, extraction, listing }), id));
+    if (!src) throw new Error(`map ${id}: its picture could not be made`);
+    return { src, extraction };
+  };
   // One map built from its extraction, with the world's ids where it holds the map.
   const buildMap = async (id, row, ids) => {
     const output = outputs.get(id) ?? null;
@@ -1925,9 +1954,10 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
       // The stored map's walls stand over none: the map is left as the Adventure carried it.
       if (prior.get(id)?.walls?.length) return prior.get(id);
     }
+    const covers = automationOn("automateMapCovers") ? await pressMapCovers(id, extraction, { src: picture, pixelsPerPoint: grid?.pixelsPerPoint }, artListing(), otherMap) : null;
     const built = await mapCreateData({
       bookId: output ? bookOfCookbookId(id) : bookId, id, extraction, ids, actors: standIns, tableOf, src: picture, folderId: null,
-      fallbackName: row.name, grid, walls, storeys,
+      fallbackName: row.name, grid, walls, storeys, covers,
       ...(output ? { textures: shown.textures, name: row.name } : {}),
     });
     const scene = withWorldIds(built, held?.toObject() ?? null, adventureCookbookId(id), prior.get(id) ?? null);

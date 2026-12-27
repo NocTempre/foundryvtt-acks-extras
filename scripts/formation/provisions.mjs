@@ -10,7 +10,7 @@
 import { containedIn, descriptionOf, stackCountOf } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { DAYS_PER_WEEK } from "../lib/world-time.mjs";
-import { MODULE_ID, RATION_PATTERN, WATER_PATTERN } from "./constants.mjs";
+import { BARREL_PATTERN, MODULE_ID, RATION_PATTERN, WATER_PATTERN } from "./constants.mjs";
 
 /** The kinds of provision an item can be. */
 const PROVISION_KINDS = Object.freeze(["food", "water", "hunt"]);
@@ -27,7 +27,10 @@ const BARREL_IDENTITY = "def.equip.barrel";
 /** Whether something its owner carries is packed inside the item. */
 const packed = (item) => [...(item.parent?.items ?? [])].some((i) => containedIn(i) === (item.id ?? item._id));
 
-/** Whether an item is a barrel of water. */
+/** Whether an item its name alone tells of is an empty barrel. */
+const barrelByName = (item, stamp, /** @type {string} */ name) => stamp === "" && BARREL_PATTERN.test(name) && !packed(item);
+
+/** Whether an item is an imported barrel of water. */
 const holdsWater = (item, stamp) => stamp === BARREL_IDENTITY && pageDays(item, "water") !== null && !packed(item);
 
 /** The number words a name may state a duration's count in: the words of the language, not a page's figures. */
@@ -117,7 +120,8 @@ export function pageDays(item, kind) {
  *    entry made from its described row; a vessel whose printed description
  *    (`descriptionOf`), else its own name, says wine and not water is no water;
  *    a barrel is water where its page's size was read and nothing is packed in it.
- * 4. `name`: a hand-made item with no identity, by whole word only.
+ * 4. `name`: a hand-made item with no identity, by whole word only; a barrel
+ *    with nothing packed in it.
  *
  * Steps 2 to 4 read goods of type `item` alone, the type the sheet offers the
  * fieldset to without a declaration, so a weapon or armour named like a ration
@@ -176,7 +180,7 @@ export function provisionOf(item) {
   } else if (RATION_PATTERN.test(name)) {
     kind = "food";
     source = "name";
-  } else if (WATER_PATTERN.test(name) && !holdsOnlyWine(told || name)) {
+  } else if ((WATER_PATTERN.test(name) || barrelByName(item, stamp, name)) && !holdsOnlyWine(told || name)) {
     kind = "water";
     source = "name";
   }

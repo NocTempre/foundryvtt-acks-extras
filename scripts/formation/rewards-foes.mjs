@@ -177,6 +177,7 @@ export class ExperienceFields {
       treasure: this.#treasure,
       treasureWorked: found?.xp ?? "",
       treasureTip: treasureTip(found),
+      potsWaiting: found?.waiting ? loc("potsWaiting", { count: found.waiting }) : "",
       other: this.#other,
       foes: rows.map((row) => cells(row, this.#foes.get(row.id))),
       next: socketView({ key: NEXT_SOCKET, legend: loc("add"), hint: loc("dropFoe"), listed: true }),

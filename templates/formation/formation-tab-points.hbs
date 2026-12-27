@@ -20,7 +20,7 @@
         {{/if}}
       </p>
       {{#if hs.points.length}}
-      <ul class="acks-extras-hex-stock-points">
+      <ul class="acks-extras-hex-stock-points acks-extras-page__list">
         {{#each hs.points}}
         <li class="acks-extras-hex-stock-point">
           <span class="acks-extras-hex-stock-kind">{{kindLabel}}</span>
@@ -94,7 +94,7 @@
   {{#with travel.found as |fp|}}
     <div class="acks-extras-hex-stock">
       {{#if fp.points.length}}
-      <ul class="acks-extras-hex-stock-points">
+      <ul class="acks-extras-hex-stock-points acks-extras-page__list">
         {{#each fp.points}}
         <li class="acks-extras-hex-stock-point">
           <span class="acks-extras-hex-stock-name">{{name}} <span class="hint">{{meta}}</span></span>

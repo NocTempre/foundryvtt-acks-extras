@@ -104,7 +104,7 @@ function actorFacts(actor) {
   }
   // A marshal trains the type his first training fixed (`special.trainsType`), else any his row names.
   if (role?.role === "marshal") return { kind: "marshal", specialistType: record.rolled.specialistType, train: { ...train, fixed: record?.special?.trainsType || null } };
-  const modifiers = collectEffectModifiers(actor, "henchmanMorale").map(({ label, value, situational, condition }) => ({ label, value, situational: Boolean(situational), condition }));
+  const modifiers = collectEffectModifiers(actor, "henchmanMorale").map(({ label, value, situational, condition, leading }) => ({ label, value, situational: Boolean(situational) && !leading, condition }));
   return { kind: "character", level, chaMod: adapter.getChaMod(actor), modifiers, unvalued: unvaluedPowers(actor, "henchmanMorale"), train };
 }
 

@@ -1,0 +1,16 @@
+{
+  "_id": "acksFldGear00000",
+  "_key": "!folders!acksFldGear00000",
+  "name": "Characters and Gear",
+  "type": "Macro",
+  "sorting": "a",
+  "folder": "acks420ff1a0388a",
+  "color": null,
+  "sort": 400,
+  "flags": {},
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  }
+}

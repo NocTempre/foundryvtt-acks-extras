@@ -1,9 +1,9 @@
-{{!-- A magic item's powers, the group at the end of its sheet's Details tab
+{{!-- A magic item's powers, the group on its sheet's Powers page
       (`magic/item-power-sheet.mjs`). The controls name their press in
       `data-item-power` and their field in `data-field`, since the host sheet
       has no such actions; no input carries a name, so the sheet's own submit
       never sends one. --}}
-<section class="acks-extras-item-powers acks-extras-gear-rows" role="group" aria-label="{{localize 'ACKS-MAGIC.itemPower.title'}}">
+<section class="acks-extras-item-powers" role="group" aria-label="{{localize 'ACKS-MAGIC.itemPower.title'}}">
   <div class="acks-extras-gear-rows__head">
     <h3 class="acks-extras-gear-rows__title">{{localize 'ACKS-MAGIC.itemPower.title'}}</h3>
     {{#if editable}}

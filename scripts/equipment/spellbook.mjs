@@ -142,14 +142,14 @@ export function spellRowOf(spell, level = Number(spell.system?.lvl) || 0) {
   return { name: spell.name, lvl: level, ...(uuid ? { uuid } : {}) };
 }
 
-/** Replace a book's spell list (validated to {name, lvl, uuid}); warns if over pages. Its `key` tells it from another of its name, whoever bears it. */
-async function writeSpellbookSpells(item, spells) {
+/** Replace a book's spell list (validated to {name, lvl, uuid}); warns if over pages, unless `quiet`. Its `key` tells it from another of its name, whoever bears it. */
+async function writeSpellbookSpells(item, spells, { quiet = false } = {}) {
   const rec = spellbookOf(item) ?? {};
   const clean = (spells ?? [])
     .map((sp) => ({ name: String(sp.name ?? "").trim(), lvl: Math.max(0, parseInt(sp.lvl, 10) || 0), ...(sp.uuid ? { uuid: String(sp.uuid) } : {}) }))
     .filter((sp) => sp.name);
   await item.setFlag?.(MODULE_ID, ITEM_FLAGS.SPELLBOOK, { key: foundry.utils.randomID(), ...rec, spells: clean });
-  if (overCapacity(item) && game?.i18n) {
+  if (!quiet && overCapacity(item) && game?.i18n) {
     notifyGuidance("warn",
       game.i18n.format("ACKS-EQUIPMENT.spellbook.over", { name: item.name, used: pagesUsed(item), cap: pagesCapacity(item) }),
     );

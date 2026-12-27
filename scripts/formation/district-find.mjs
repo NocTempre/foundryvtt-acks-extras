@@ -11,6 +11,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { findZone } from "./zones.mjs";
 import { regionsAt } from "../lib/regions.mjs";
+import { SCENE_PART_FLAG } from "../location/constants.mjs";
 
 /** The district behaviour's sub-type id. */
 export const DISTRICT_TYPE = `${MODULE_ID}.district`;
@@ -41,4 +42,17 @@ export function sceneHasDistrict(scene) {
     if (!region.hidden && region.behaviors?.some((b) => b.type === DISTRICT_TYPE && !b.disabled)) return true;
   }
   return false;
+}
+
+/**
+ * Whether the place a scene is a map of has a market of its own. A building
+ * inside a city is a place with none, whatever city stands round it, and a
+ * scene that is one part of its place (`SCENE_PART_FLAG`) is not its map.
+ * @param {unknown} drawn
+ */
+export function sceneHasMarket(drawn) {
+  const scene = /** @type {{getFlag?: (scope: string, key: string) => unknown} | null | undefined} */ (drawn);
+  if (!scene || scene.getFlag?.(MODULE_ID, SCENE_PART_FLAG)) return false;
+  const { acksExtras } = /** @type {{acksExtras?: {location?: {scenes?: {locationOfScene?: (scene: object) => {system?: {hasMarket?: boolean}} | null}}}}} */ (/** @type {unknown} */ (globalThis));
+  return Boolean(acksExtras?.location?.scenes?.locationOfScene?.(scene)?.system?.hasMarket);
 }

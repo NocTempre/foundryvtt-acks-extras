@@ -14,7 +14,7 @@
       "group": "Lake District — Points of Interest",
       "role": "gate"
     },
-    "occupantsInText": [{"ref": "ax3.npc111", "count": [502, 504], "note": [554, 670]}]
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [502, 504], "note": [554, 670]}, {"named": [701, 716], "index": 0}]
   },
   {
     "id": "ax3.poi71",
@@ -78,7 +78,7 @@
     "meta": {
       "group": "Lake District — Points of Interest"
     },
-    "occupantsInText": [{"of": "ax3.special11-1", "index": 3, "count": [742, 745], "note": [973, 1083]}, {"named": [782, 789], "of": "ax3.poi12", "index": 0, "count": [776, 781], "note": [973, 1083]}, {"of": "ax3.special11-1", "index": 2, "count": [796, 799], "note": [973, 1083]}]
+    "occupantsInText": [{"of": "ax3.special11-1", "index": 3, "count": [742, 745], "note": [726, 826]}, {"named": [782, 789], "of": "ax3.poi12", "index": 0, "count": [776, 781], "note": [726, 826]}, {"of": "ax3.special11-1", "index": 2, "count": [796, 799], "note": [726, 826]}, {"of": "ax3.special11-1", "index": 3, "count": [993, 994], "note": [973, 1083]}, {"of": "ax3.special11-1", "index": 2, "count": [1013, 1016], "note": [973, 1083]}, {"named": [1076, 1083], "of": "ax3.poi12", "index": 0, "count": [1070, 1075], "note": [973, 1083]}]
   },
   {
     "id": "ax3.poi75U",

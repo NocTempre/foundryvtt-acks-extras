@@ -167,6 +167,20 @@ function positionalColumns(into, spec, extraction, where) {
 }
 
 /**
+ * The key and pattern of each figure a cell column fills: a column with `split` fills its parts and nothing under its own key.
+ * @param {Row} spec
+ * @param {Row} column
+ * @param {Row} extraction
+ * @param {string} where
+ * @returns {{key: string, pattern: string}[]}
+ */
+function cellsOf(spec, column, extraction, where) {
+  const split = rowOf(column, "split");
+  if (!split) return [{ key: keyOf(column, where), pattern: cellPatternOf(spec, column, extraction) }];
+  return rowsOf(split, "parts").map((part) => ({ key: keyOf(part, where), pattern: textOf(part, "pattern", where) ?? "raw" }));
+}
+
+/**
  * Collects the columns one grid row spec fills: its cells, its label and what it sets.
  * @param {Collected} into
  * @param {Row} spec
@@ -177,10 +191,11 @@ function specColumns(into, spec, extraction, where) {
   const cellsKey = textOf(extraction, "cellsKey", where);
   if (!extraction["cellColumns"]) positionalColumns(into, spec, extraction, where);
   for (const column of rowsOf(extraction, "cellColumns")) {
-    const type = declared(PATTERN_TYPES, cellPatternOf(spec, column, extraction), where);
-    const key = keyOf(column, where);
-    if (column["row"]) into.add([key], type);
-    else if (cellsKey) into.add([cellsKey, key], type);
+    for (const { key, pattern } of cellsOf(spec, column, extraction, where)) {
+      const type = declared(PATTERN_TYPES, pattern, where);
+      if (column["row"]) into.add([key], type);
+      else if (cellsKey) into.add([cellsKey, key], type);
+    }
     const figure = textOf(column, "figure", where);
     if (figure) into.add([figure], "number");
     const times = textOf(column, "times", where);

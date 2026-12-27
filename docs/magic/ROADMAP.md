@@ -48,8 +48,7 @@ questions, ruled"): 2 and 4a before 1b.
   a day or week, a cap on special abilities, a summoned creature's own save, an invisible creature shown to the caster alone, blows and missiles turned aside, a spell held off or ended
   as it reaches a warded place, a caster who must stand still, a guard spent by its first use, an immunity against evil alone, a new form read from its creature, dice added to a blow, a bonus held to each of several weapons, and a wall that harms who passes it later; AXIOMS 18 as a second producer of the
   charts; HFH ch. 8's eldritch source column; a magic type's source factors
-  offered beside the printed sources; the printed worked builds imported onto
-  their spells.
+  offered beside the printed sources.
 - **3a — Magic types.** What the Judge's own magic type does not hold yet: the
   knobs the ACKS I systems need (shade, resources, ceremony), JJ ch. 15's
   shaded magic (JJ 381-383) and the earlier scroll or potion trade. `kind.magicType`
@@ -82,7 +81,7 @@ questions, ruled"): 2 and 4a before 1b.
   - an HFH ceremony table set, once a reader exists; a record held for a
     regular or methodical invocation's performing time; purification as a turn
     activity; the throw that identifies a trinket, and making a talisman as a
-    research project (its costs are imported). The printed builds need 1b.
+    research project (its costs are imported).
 - **3d — Spellsinging.** The points engine (a cost by spell level from the
   type's ladder, and recovery), tapping, and extemporaneous builds through the
   cost engine (needs 1b).
@@ -156,7 +155,8 @@ questions, ruled"): 2 and 4a before 1b.
   attack, a doubled speed and an extra weapon die; a rolled number of targets or of creatures called; healing by what another creature lost; a save or an effect that
   varies with the target's size or Hit Dice; damage to structures, by a wall, or on a later round; immunity to mundane damage; the
   layers of the wards against spells and the sphere that stops them; the mortal wounds roll of the maiming spell; a rune's trigger; a curse's own effects beyond
-  its record; the attack throw of a conjured weapon after its first round; speech ending the silence spell; and what a ritual does to a domain. A record's armour
+  its record; the attack throw of a conjured weapon after its first round; speech ending the silence spell; and what a ritual does to a domain; and of AX2's five own spells,
+  Remove Curse's and a higher caster's hold on the sleep, the change that follows the sickness by some days, the new body's three scores and what the shaped stone saves a project. A record's armour
   class is read at the attack and is not in the figure the sheet prints. A dispelling meets only spells cast with this module.
 - **A scroll, or a monster's spell-like ability, is not a source of castable spells.** Only magic's repertoire registers one
   (`registerSpellSource`), so a carried scroll shows no pale throw. The scroll waits for the spell pointer of the magic items

@@ -1,0 +1,18 @@
+{
+  "_id": "acksOpenEdited00",
+  "_key": "!macros!acksOpenEdited00",
+  "name": "Edited Rules Tables (GM)",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/book.svg",
+  "command": "// List the rules tables edited in this world.\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | only the Judge opens this window.\", { console: false });\nconst at = globalThis.acksExtras?.location;\nif (typeof at?.openEditedTables !== \"function\") return ui.notifications.warn(\"ACKS Extras | Edited Rules Tables needs a newer build of this module.\", { console: false });\nawait at.openEditedTables();",
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  },
+  "folder": "acksFldScreen000"
+}

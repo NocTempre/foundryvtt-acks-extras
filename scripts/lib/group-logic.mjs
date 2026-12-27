@@ -363,7 +363,8 @@ export const isGeneratedStack = (stack) => Boolean(stack?.gen?.part);
  * actor, so every record's delta still overlays what it was written against. A
  * stack with no base matches none, and a shared label never matches. Two
  * generated stacks never match, since each stands for one unit's part and the
- * same creature in two units is two rows.
+ * same creature in two units is two rows. Nor do bodies marked
+ * as in their lair, as away from it or not at all match one another.
  * @param {object[]} stacks - the receiving group's stacks
  * @param {object} stack - the stack crossing
  * @returns {object|null}
@@ -371,7 +372,7 @@ export const isGeneratedStack = (stack) => Boolean(stack?.gen?.part);
 export function matchingStack(stacks, stack) {
   const uuid = stack?.template?.uuid;
   const made = isGeneratedStack(stack);
-  return (uuid && stacks?.find((s) => s.template?.uuid === uuid && !(made && isGeneratedStack(s)))) || null;
+  return (uuid && stacks?.find((s) => s.template?.uuid === uuid && (s.lair ?? null) === (stack.lair ?? null) && !(made && isGeneratedStack(s)))) || null;
 }
 
 /**

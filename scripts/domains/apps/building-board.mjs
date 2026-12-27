@@ -18,7 +18,7 @@ import { gpText } from "../../lib/figure-text.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { rowsOf } from "../../lib/sheet-rows.mjs";
 import { askBoard, rollAction } from "../../lib/throw-dialog.mjs";
-import { docOf, escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
+import { escape as esc, makeLoc, numOrNull, wholeDoc } from "../../lib/util.mjs";
 import { calendarDay } from "../../lib/world-time.mjs";
 
 /** @typedef {import("../month.mjs").DomainActor} DomainActor */
@@ -41,7 +41,7 @@ const PLACE_IMG = "icons/svg/castle.svg";
 function placesOf(domain) {
   const rows = /** @type {import("../month.mjs").HoldingRow[]} */ (rowsOf(domain.system.holdings)).toSorted((a, b) => Number(b.role === "stronghold") - Number(a.role === "stronghold"));
   return rows.flatMap((row) => {
-    const place = /** @type {SitePlace | null} */ (row.uuid ? docOf(row.uuid) : null);
+    const place = /** @type {SitePlace | null} */ (row.uuid ? wholeDoc(row.uuid) : null);
     return place?.isOwner && Array.isArray(place.system.works) ? [place] : [];
   });
 }
@@ -155,7 +155,7 @@ const beginImproving = monthSet.command(async (/** @type {DomainActor} */ domain
  */
 const onProject = (press) => async (/** @type {Event} */ event, /** @type {HTMLElement} */ target) => {
   const { uuid = "", workId } = /** @type {HTMLElement | null} */ (target.closest("[data-work-id]"))?.dataset ?? {};
-  const place = /** @type {SitePlace | null} */ (docOf(uuid));
+  const place = /** @type {SitePlace | null} */ (wholeDoc(uuid));
   const work = place?.isOwner ? place.system.works.find(({ id }) => id === workId) : null;
   if (place && work) await press(place, work, event);
 };

@@ -74,7 +74,7 @@ export function FakeItem(data, { parent } = {}) {
 }
 
 /** A class of Foundry's that the module only extends or names. */
-function Blank() {
+export function Blank() {
   return undefined;
 }
 
@@ -111,6 +111,31 @@ export const partyFoundry = ({ utils = {}, operators = {} } = {}) => ({
   },
   documents: { collections: { Items: { registerSheet: () => undefined } } },
 });
+
+/**
+ * A document that takes dotted updates and flags, as a market's engines write them.
+ * @template {object} T
+ * @param {T} own
+ */
+export function dottedDoc(own) {
+  /** @type {Record<string, Bag>} */
+  const flags = {};
+  return Object.assign(own, {
+    flags,
+    getFlag: (/** @type {string} */ scope, /** @type {string} */ key) => flags[scope]?.[key],
+    setFlag: (/** @type {string} */ scope, /** @type {string} */ key, /** @type {unknown} */ value) => {
+      setProperty(flags, `${scope}.${key}`, value);
+      return Promise.resolve();
+    },
+    update: (/** @type {object} */ changes) => {
+      for (const [path, value] of Object.entries(changes)) setProperty(/** @type {Bag} */ (own), path, structuredClone(/** @type {unknown} */ (value)));
+      return Promise.resolve();
+    },
+  });
+}
+
+/** @type {<D>(marketClass: number, demand?: D[]) => {marketClass: number, market: {goods: {demand: D[], demandOverrides: D[], demandShifts: never[], tradeRoutes: never[], actions: object[], ventures: object[]}, marketLog: object[]}}} the system data of a market with this demand of its own, and nothing else in its books */
+export const marketSystem = (marketClass, demand = []) => ({ marketClass, market: { goods: { demand, demandOverrides: [], demandShifts: [], tradeRoutes: [], actions: [], ventures: [] }, marketLog: [] } });
 
 /** The `foundry` a market's engine loads on. */
 export const marketFoundry = () => ({
@@ -443,7 +468,7 @@ export function embedding(actor, itemOf) {
         await item.update(changes);
       }
       if (before !== undefined) actor.writes = before + 1;
-      return updates;
+      return updates.map(({ _id }) => actor.items.get(_id));
     },
     deleteEmbeddedDocuments: (/** @type {string} */ _kind, /** @type {string[]} */ ids) => {
       wrote();
@@ -760,4 +785,140 @@ export function seatParty(settings, id, members, travel = {}) {
     },
   };
   return id;
+}
+
+/** Nothing done, nothing answered. */
+const quiet = () => undefined;
+
+/** @type {(value: unknown) => value is Bag} */
+const isPlain = (value) => /** @type {(v: unknown) => v is Bag} */ ((v) => v !== null && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype)(value);
+
+/** The globals of a Foundry with nothing in it: silent hooks and notices, words that answer with their key, documents nobody has. */
+const emptyStage = () => {
+  const party = partyFoundry();
+  return {
+    Hooks: { on: () => 0, once: quiet, off: quiet, call: quiet, callAll: quiet },
+    ui: { notifications: { info: quiet, warn: quiet, error: quiet } },
+    game: {
+      i18n: { localize: String, format: String, has: () => false },
+      settings: { get: quiet, set: quiet, register: quiet },
+      modules: { get: () => ({ active: false }) },
+      time: { worldTime: 0, advance: () => Promise.resolve() },
+      items: [],
+      packs: [],
+    },
+    foundry: {
+      ...party,
+      abstract: { DataModel: Blank, TypeDataModel: Fieldless },
+      data: { ...party.data, regionBehaviors: { RegionBehaviorType: Fieldless } },
+    },
+    fromUuid: () => Promise.resolve(null),
+    fromUuidSync: () => null,
+  };
+};
+
+/**
+ * Gives an object what it lacks of another, at every depth, and keeps the object itself, so a suite may go on changing it.
+ * @param {unknown} own
+ * @param {unknown} base
+ */
+function fill(own, base) {
+  if (!isPlain(own) || !isPlain(base)) return own;
+  for (const [key, value] of Object.entries(base)) {
+    if (!(key in own)) own[key] = value;
+    else if (isPlain(value)) fill(own[key], value);
+  }
+  return own;
+}
+
+/**
+ * Sets the globals the module reads: those a suite states, filled up from an empty Foundry, and that Foundry's own for the rest.
+ * @param {{Hooks?: object, ui?: object, game?: object, foundry?: object, fromUuid?: unknown, fromUuidSync?: unknown}} [own]
+ */
+export function stage(own = {}) {
+  for (const [name, base] of Object.entries(emptyStage())) {
+    if (name in own) Object.assign(globalThis, { [name]: fill(/** @type {Bag} */ (own)[name], base) });
+    else if (!(name in globalThis)) Object.assign(globalThis, { [name]: base });
+  }
+}
+
+/**
+ * @this {{ value: unknown }}
+ * @param {unknown} value
+ */
+function Replacement(value) {
+  this.value = value;
+}
+
+/**
+ * Core's operator that replaces a value whole, kept as an object a suite can tell from plain data.
+ */
+export const ForcedReplacement = Object.assign(/** @type {new (value: unknown) => { value: unknown }} */ (/** @type {unknown} */ (Replacement)), {
+  create: (/** @type {unknown} */ value) => Reflect.construct(Replacement, [value]),
+});
+
+/** One class of data field, told from another's by `instanceof`, that keeps what it was built from: a schema's parts, a list's member. */
+const fieldKind = () => {
+  /**
+   * @this {object}
+   * @param {unknown} a
+   * @param {unknown} b
+   */
+  function PlainField(a, b) {
+    Object.assign(this, { a, b, fields: a, element: a });
+  }
+  return PlainField;
+};
+
+/** The data-field classes a schema is built from. */
+export const plainFields = Object.fromEntries(["SchemaField", "StringField", "NumberField", "SetField", "HTMLField", "ArrayField", "BooleanField"].map((name) => [name, fieldKind()]));
+
+/** Hooks a suite fires itself: `Hooks` as the module registers on it, and `fire`, which calls what stands under a name. */
+export function hookBus() {
+  /** @type {Map<string, ((...args: unknown[]) => unknown)[]>} */
+  const held = new Map();
+  const fire = (/** @type {string} */ name, /** @type {unknown[]} */ ...args) => {
+    for (const listener of held.get(name) ?? []) listener(...args);
+  };
+  const on = (/** @type {string} */ name, /** @type {(...args: unknown[]) => unknown} */ listener) => {
+    const list = [...held.get(name) ?? [], listener];
+    held.set(name, list);
+    return list.length;
+  };
+  return { fire, Hooks: { on, once: () => 0, off: () => null, call: fire, callAll: fire } };
+}
+
+/** Sets a chat, and dice whose total is the number their formula is: the messages the chat keeps. */
+export function flatDice() {
+  /** @type {object[]} */
+  const cards = [];
+  const create = (/** @type {object} */ card) => {
+    cards.push(card);
+    return Promise.resolve();
+  };
+  /**
+   * @this {object}
+   * @param {string} formula
+   */
+  function FlatRoll(formula) {
+    const roll = { formula, total: 0, render: () => Promise.resolve(""), evaluate: () => Promise.resolve(Object.assign(roll, { total: Number(formula) })) };
+    return roll;
+  }
+  Object.assign(globalThis, { Roll: FlatRoll, ChatMessage: { create, getSpeaker: () => ({}) } });
+  return cards;
+}
+
+/** The data-field classes of a schema whose options a suite reads back: each field keeps its `options`, a schema its `fields` and a list its `element`. */
+export function readableFields() {
+  const kind = (/** @type {string} */ part = "") => {
+    /**
+     * @this {object}
+     * @param {unknown[]} given
+     */
+    function ReadableField(...given) {
+      Object.assign(this, part ? { [part]: given[0], options: given[1] ?? {} } : { options: given[0] ?? {} });
+    }
+    return ReadableField;
+  };
+  return { ...Object.fromEntries(["StringField", "NumberField", "BooleanField", "HTMLField", "ObjectField"].map((name) => [name, kind()])), SchemaField: kind("fields"), ArrayField: kind("element") };
 }

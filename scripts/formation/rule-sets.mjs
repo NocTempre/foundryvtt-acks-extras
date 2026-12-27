@@ -16,7 +16,7 @@
  * by one roll, whose creatures are ranked by their experience; `npcs` a party of adventurers made for the Judge. `rooms` what a
  * dungeon's rooms are stocked from and when it is full, `buildings` a settlement's,
  * `towns` the settlement itself, `battles` two armies, `sieges` a stronghold
- * closed off and the throws of an assault. `rules.mjs` builds the sets.
+ * closed off and the throws of an assault, `skirmish` platoons on a map, whose cleaves are cut as those of a unit are. `rules.mjs` builds the sets.
  */
 export default {
   encounters: { docs: ["encounters", "travel", "delveEncounters", "weather"] },
@@ -27,6 +27,7 @@ export default {
   buildings: { docs: ["buildings"] },
   battles: { docs: ["battles", "sieges", "wages"] },
   sieges: { docs: ["sieges"] },
+  skirmish: { docs: ["skirmish", "battles", "forays", "wages", "fightTables"] },
   towns: { docs: ["towns", "wages", "availability"] },
   rooms: { docs: ["stocking", "delveEncounters", "treasure", "devotion"] },
   party: { docs: ["travel", "cityTravel", "formation", "foraging", "searching", "delveEncounters", "survival", "flight", "monsters", "conditions", "weather", "voyages", "light", "senses", "throws", "harvest"] },

@@ -72,6 +72,7 @@ import { merchandiseCatalog, merchandiseFor, primeMerchandiseCatalog, buildMerch
 import { isTrader } from "./apps/trader-tab.mjs";
 import * as services from "../lib/services.mjs";
 import { installClassShifts, shiftButton } from "./engine/class-shifts.mjs";
+import { installRouteWatch } from "./engine/route-watch.mjs";
 import { installMarketCards } from "./engine/receipt.mjs";
 import { installTreasureTax } from "./engine/treasure-sale.mjs";
 import { installRoutesMode } from "./map-mode.mjs";
@@ -85,6 +86,7 @@ Hooks.once("init", () => {
   installTreasureTax();
   installNewMarket();
   installClassShifts();
+  installRouteWatch();
   installRoutesMode();
   services.register("market-shift", { button: shiftButton });
 
@@ -118,6 +120,8 @@ Hooks.once("init", () => {
     const T = `modules/${MODULE_ID}/templates/markets`;
     foundry.applications.handlebars.loadTemplates([
       `${T}/trade-tab.hbs`,
+      `${T}/orders-tab.hbs`,
+      `${T}/sales-tab.hbs`,
       `${T}/shop-browser.hbs`,
       `${T}/market-switches.hbs`,
       `${T}/shop-item.hbs`,

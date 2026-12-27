@@ -982,7 +982,7 @@ these are structured refs rather than free text. Any effect may carry:
 | `ref` / `refs` | the ability this effect targets (`modifies`), requires, or grants; a `modifies` ref on the proficiency throw may name a category (`category:proficiency`) |
 | `name` | the name of the document `ref` points at, as the import materialized it (a summon row's creature); a label, never matched on |
 | `ifHas` | gate — applies only while the character *also* has these |
-| `mode` | `add` \| `replace` \| `set` ("instead of" is a replace variant) |
+| `mode` | `add` \| `replace` \| `set` \| `multiply` \| `auto` ("instead of" is a replace variant) |
 | `stacksWith` / `notStacksWith` | explicit stacking rules |
 | `choose` | for `grants`: pick N of `refs` |
 
@@ -1751,7 +1751,7 @@ acksExtras.lib.lossInFlight(actor) → {cause, ids} | null       // held while l
 acksExtras.lib.STATES_LOST_HOOK                                // "acksExtras.statesLost", called with (actor, ids, cause)
 acksExtras.lib.lift(actor, ids) → Promise<void>                // statuses off an actor, through the system's toggle
 acksExtras.lib.attackBarVerdict(actor, {kind, isGM}) → {conditions, severity}  // 117: what the actor's conditions say of one kind of attack; severity "block" (a Player), "warn" (a Judge) or null
-acksExtras.lib.loseRecords(actor, cause) → Promise<string[]>   // cause: "damage" | "attack"; the ids deleted
+acksExtras.lib.loseRecords(actor, cause) → Promise<string[]>   // cause: "damage" | "attack" | "cast" | "save"; the ids deleted
 acksExtras.lib.endsOn = {FLAG: "endsOn", CAUSES, readEndsOn(flag) → string[], endedBy(effects, cause) → string[]}
 ```
 
@@ -1973,6 +1973,7 @@ lifts a record by its turn count".
 ```js
 acksExtras.lib.TURN_BEGAN_HOOK   // "acksExtras.turnBegan", called with (combat, combatantId, {round}); round: the round it began in
 acksExtras.lib.TURN_ENDED_HOOK   // "acksExtras.turnEnded", called with (combat, combatantId, {round}); round: the round it ended in
+acksExtras.lib.ROUND_ENDED_HOOK  // "acksExtras.roundEnded", called with (combat, {round}), after the last turn's end
 acksExtras.lib.turnLife = {
   FLAG: "turnLife",              // flags["acks-extras"].turnLife on an Active Effect
   EDGES: ["start", "end"],
@@ -2381,7 +2382,7 @@ on it). Left out, the call takes the world setting `coinScope`.
 | `standingCoinScope()` / `COIN_SCOPE_SETTING` | The world's standing reach, `"all"`, `"scene"` or `"hand"`, and the key of the setting that states it. |
 | `coinReach(from, to)` | `{can, reason, scene?}`: may coin get from one holder to the other now. A refusal about a place on a map names the map. Two actors reach each other when one is the other's hireling in service (`inService`), when a unit names its employer, or when they stand on one scene, where an actor stands as location's `reach.standingSpots` says (the party token for a member riding in it, a deployed member's own body, else its tokens; a token left behind by a deployment stands for nobody). A transaction's scene scope (`sceneOf`) reads the same spots. |
 | `reachRefusalText(reach, from, to)` | `coinReach`'s refusal as a sentence about the two holders. |
-| `creditCoin(holder, credits, {ownerUuid?, ownerName?, into?, within?})` | Lands coin in the store the holder's order names, on the row of its kind there. A credit is `{count}` plus `source` (a coin row's plain data), or `name` and `cv`, or `cv` alone. `into` is a store key that overrides the order; `ownerUuid` puts the coin on the holder under that owner whatever any order says. Resolves to `{updates, creates}`. |
+| `creditCoin(holder, credits, {ownerUuid?, ownerName?, into?, within?})` | Lands coin in the store the holder's order names, on the row of its kind there. A credit is `{count}` plus `source` (a coin row's plain data), or `name` and `cv`, or `cv` alone. `into` is a store key that overrides the order; `ownerUuid` puts the coin on the holder under that owner whatever any order says. Resolves to `{updates, creates}`, and throws after its own warning where the holder is not there. |
 | `mintCoin(holder, gp, opts?)` | Coin from nowhere, in standard denominations. `opts` are `creditCoin`'s. |
 | `sinkCoin(holder, gp, {within?})` | Coin paid to nobody. `{ok, changeCp}`, or `{ok: false, reason: "insufficient", shortfallCp}` with nothing written. It does not warn; the caller says why. |
 | `transferCoin({from, to, gp, reason?, at?, gate?, allowMint?, upTo?, within?, judge?})` | Coin from one holder to another. `judge` carries the Judge's own payment past a reach refusal and tells them what was waived (`judgeDeclares`, `lib/sockets.mjs`). `{ok, changeCp}`, or `{ok, paidCp, arrearsCp}` under `upTo`, or `{ok: false, reason}` after its own warning (`notTogether` and the other reach reasons, `insufficient`, `noChange`). |

@@ -13,11 +13,14 @@ Start here if Foundry is open. Any player can do it, not only the GM.
 
 1. Open the **Settings** sidebar tab.
 2. Press **Report a problem**.
+3. Press **Copy the report and open the web page**.
 
-That copies a report of your setup and opens this page: versions, browser, open
-books, other modules and recent errors. Pick a form below and paste the report
-into it. Nothing is sent until you do. GitHub is public and an error can quote a
-name from your world, so read the report before you post it.
+The window shows the report before you copy it: versions, browser, open books,
+other modules and recent errors. GitHub is public and an error can quote a name
+from your world, so read the report first. The button copies it and opens this
+page. Pick a form below and paste the report into it. Nothing is sent until you
+do. If the browser refuses the copy, the window says so and marks the text, to
+copy with your keyboard.
 
 ## The forms
 

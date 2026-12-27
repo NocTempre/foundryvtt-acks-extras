@@ -4,26 +4,56 @@ Every window this module opens — and every window the ACKS system opens — is
 drawn from one palette: the burgundy spot colour and warm black the books are
 printed in, on parchment or on tooled leather depending on your seat.
 
-If that is not what you want, **ACKS look → System style** turns all of it off
-for your seat. The rest of this page describes the settings that shape the
-book look, and they only apply while you are using it.
+How all of it looks is a **style**, and the module ships two: **ACKS**, the
+book look above, and **Foundry default**, which uses Foundry's own faces and
+colors. A Judge picks the style for the world and can change any of it; a
+player can draw either shipped style on their own seat instead.
+
+## Change the style
+
+The **Style (GM)** macro in the *ACKS Extras Macros* compendium opens the Style
+window; so do the settings:
+
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **ACKS II — Extras** tab. Press **Open the Style window**.
+3. Press **Use** on **Foundry default**.
+
+That draws Foundry default for everyone. The style in use stands in the socket
+on the window's **Style** tab with the others beside it. **Use** on one draws it,
+and so does dragging it into the socket or the list at the socket's head. Under them
+is a sample of the real buttons, marks and table, on light and on dark paper.
+
+The other tabs hold every value, one row for each thing it is for. A color you
+pick is drawn at once, on your seat alone. **Save** keeps it, and the arrow
+beside a value puts back the shipped one. A shipped style is never written
+over: saving a change to one makes a new style with your changes in it.
+
+A style of your own is a rollable table, so everything Foundry does with a
+table works on it: its menu in the **Rollable Tables** sidebar tab duplicates,
+exports and deletes it, and takes in one from another world. Its sheet is the
+Style window. Each row holds one value you changed, and what no row
+names stays as shipped; a row the window cannot use is counted under the style's
+name. A size has a least and a most, and the window tells you when words get hard
+to read on the color you picked. If the table in use is deleted, the world goes back to
+the ACKS look.
 
 ## Turn the ACKS look off
 
 1. Open the **Settings** sidebar tab. Press **Game Settings**.
-2. Open the **ACKS II — Extras** tab. Pick **System style** under **ACKS look**.
+2. Open the **ACKS II — Extras** tab. Pick **Foundry default** under **ACKS look**.
 3. Press **Save Changes**.
 
 Per player; it changes nothing for anyone else at the table.
 
 | Setting | What it does |
 | --- | --- |
-| **World default** (default) | Draws what the Judge chose for the table under *Default look and sheets (world)*, [below](#choose-what-the-world-opens-on) |
-| **Book style** | The ACKS palette and lettering, everywhere this module draws |
-| **System style** | No ACKS palette and no ACKS lettering anywhere — every surface uses the colours and faces your client already uses |
+| **World default** (default) | Draws the style the Judge picked, [above](#change-the-style) |
+| **ACKS** | The ACKS palette and lettering, everywhere this module draws |
+| **Foundry default** | No ACKS palette and no ACKS lettering anywhere: Foundry's faces and sizes, its yellow on what is pressed or picked, and plain ink for the rest. Hit points keep their red heart |
 
-System style covers this module's own windows and roll cards too, not just the
-system's.
+Foundry default covers this module's own windows and roll cards too, not just the
+system's. The Style window keeps to your look as well, until you open another
+style in it or change a value to try it out.
 
 Two honest limits. **It gives you the ACKS *system's* look, not a neutral
 Foundry**: the system itself paints every window header and hardcodes some of its
@@ -41,7 +71,7 @@ player:
   separately from the rest of the interface, and the ACKS palette tracks
   whichever of those applies to the window you are looking at.
 - **Font Size** — sets the size of every ACKS surface — follower cards, module
-  windows, and, under Book style, the system's sheets — along with the rest of
+  windows, and, under the ACKS style, the system's sheets — along with the rest of
   Foundry. Foundry's **Interface Scale** applies on top of it.
 
 ### A dark seat
@@ -72,7 +102,7 @@ The same sheet with the theme on Light:
 3. Press **Save Changes**.
 
 This decides how far the look reaches into the windows the ACKS *system* opens.
-Per player, and ignored under System style.
+Per player, and ignored under Foundry default.
 
 | Setting | What it does |
 | --- | --- |
@@ -80,7 +110,7 @@ Per player, and ignored under System style.
 | **Palette only** | The system keeps its own layout, spacing and width; only the colours change |
 
 Both follow Foundry's colour scheme. There is no separate on/off switch for the
-system sheets' theme: **ACKS look → System style** is the opt-out for both.
+system sheets' theme: **ACKS look → Foundry default** is the opt-out for both.
 
 ## Choose what the world opens on
 
@@ -92,14 +122,14 @@ window offers the three choices to the Judge's seat) and changeable any time aft
 
 | Choice | What it does |
 | --- | --- |
-| **Foundry — no ACKS styling** | Foundry's own colours and faces; sheets fall back to the next set that has one |
-| **ACKS system sheets** | The ACKS look, and the system's own sheets wherever it has one |
-| **ACKS Extras sheets** (default) | The ACKS look and this module's sheets throughout |
+| **Foundry — no ACKS styling** | The Foundry default style, until you pick another; sheets fall back to the next set that has one |
+| **ACKS system sheets** | The ACKS style, and the system's own sheets wherever it has one |
+| **ACKS Extras sheets** (default) | The ACKS style and this module's sheets throughout |
 
 A type the chosen set has no sheet for takes the next set's — Extras, then
 the system, then Foundry — so nothing is ever left without a sheet. Each
 player's own **ACKS look** setting above still wins on their seat when it is
-Book style or System style.
+ACKS or Foundry default.
 
 Changing it asks for a reload, and after the reload every actor and item
 opens on the chosen set. If you had pinned a type through Foundry's
@@ -114,9 +144,9 @@ The **Compendium Packs** sidebar tab keeps this module's compendium in an
 *ACKS II — Extras* folder, with the *ACKS Extras Macros* pack in a *Macros*
 folder inside it, rather than loose at the root. The system's own packs stay in
 the system's own folders, and the packs the importer builds from your books are
-shelved in a *From your books* folder inside the module's.
+shelved in a *From your books* folder beside it, which comes with the first book.
 
-1. Open the **Compendium Packs** sidebar tab. Press **ACKS II — Extras**. You see **From your books**.
+1. Open the **Compendium Packs** sidebar tab. Press **ACKS II — Extras**. You see **Macros**.
 
    ![](../releases/v2026.11.29/lib-compendium-folder.png)
 

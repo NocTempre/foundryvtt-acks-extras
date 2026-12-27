@@ -1,0 +1,15 @@
+<section class="tab standard-form acks-extras-page acks-extras-variation-body {{tabs.description.cssClass}}" data-tab="description" data-group="primary">
+  <div class="form-group stacked">
+    <label>{{localize 'ACKS-EQUIPMENT.variations.legendDescription'}}</label>
+    {{!-- The sheet's ONLY render of system.description: a second control of the
+          same name in one form is last-write-wins, and a prose-mirror has no
+          `disabled`, so read-only falls through to the enriched render. --}}
+    {{#if editable}}
+    <prose-mirror class="acks-extras-variation-description content-sized" name="system.description"
+                  value="{{system.description}}" toggled data-document-uuid="{{item.uuid}}"
+                  style="--min-height: 4rem;">{{{descriptionHTML}}}</prose-mirror>
+    {{else}}
+    <div class="acks-extras-variation-description" data-prose>{{{descriptionHTML}}}</div>
+    {{/if}}
+  </div>
+</section>

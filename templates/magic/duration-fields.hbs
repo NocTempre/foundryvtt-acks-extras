@@ -44,12 +44,11 @@
 {{/if}}
 {{#if show.plus}}
   <div class="form-group">
-    <label>{{localize "ACKS-MAGIC.overview.plus"}}</label>
+    <label data-tooltip="{{localize 'ACKS-MAGIC.overview.plusHint'}}">{{localize "ACKS-MAGIC.overview.plus"}}</label>
     <div class="form-fields">
       <input type="number" step="any" min="0" name="{{name}}.plus.value" value="{{d.plus.value}}" placeholder="—">
       <select name="{{name}}.plus.unit">{{selectOptions @root.choices.timeUnit selected=d.plus.unit blank=@root.none}}</select>
     </div>
-    <p class="hint">{{localize "ACKS-MAGIC.overview.plusHint"}}</p>
   </div>
 {{/if}}
 <div class="form-group">

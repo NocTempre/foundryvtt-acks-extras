@@ -370,9 +370,6 @@ First, with no stored document changing shape:
   character.
 - **A control on the creature's own sheet** that seats a rider or a
   passenger. The binding is made from the rider's sheet alone.
-- **Goods between a keeper and what they keep**, moved. They are moved
-  between a rider and the mount they ride; any other two actors keep the
-  system's copy.
 - **A passenger's weight.** `load6` counts one rider.
 
 Not ruled: whether a led animal is a member of the formation, holds an attach
@@ -398,22 +395,20 @@ and a bought ox are each a combination of parts and none is a branch of its
 own. The first steps above move one fact at a time to a single store read
 through a facade. Nothing beyond them is designed.
 
-## What System style does not hand back yet
+## What Foundry default does not hand back yet
 
-System style (the client `look` set to `core`) moves every ACKS colour and
+Foundry default moves every ACKS colour and
 face onto Foundry's own. Players who asked for sheets that look like Foundry's
 default still find what follows. Each item changes what a user sees, so each
 starts with `/design`.
 
-- **Buttons, table heads and gold.** `.acks-btn` and `.acks-table` carry no
-  `.acks-ui` scope, so they keep their own fills in place of
-  Foundry's. The gold tokens and the text colours drawn on burgundy are not
-  re-pointed at Foundry's variables (`vendor/acks-design/foundry.css` §8).
-  Foundry declares its `--button-*` variables only on `a.button`, `button`
+- **Buttons and table heads.** `.acks-btn` and `.acks-table` carry no
+  `.acks-ui` scope, so they keep their own shape in place of
+  Foundry's. Foundry declares its `--button-*` variables only on `a.button`, `button`
   and `kbd`, so an `<a class="acks-btn">` needs a fallback of its own.
 - **The frame's layout.** The band in the header, the portrait rails and the
   design canvas's measured sizes (`styles/lib-frame.css`) hold under every
-  look. System style changes their colours and faces, not their shape.
+  look. Foundry default changes their colours and faces, not their shape.
 - **A player's own choice of sheets.** Which sheet a document type opens on is
   the world's `uiPreset`, which the Judge sets. A player can choose their own
   look but cannot choose the system's sheets for their seat alone. The ladder

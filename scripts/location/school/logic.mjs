@@ -23,6 +23,19 @@ export const WAGES = Object.freeze({ trainer: "wageTrainer", master: "wageMaster
 export const kept = (fighters) => fighters.filter(({ state }) => state === "ready" || state === "training");
 
 /**
+ * A fighter's contests with `n` of them in the last year: the newest kept, and any more counted as of now.
+ * @param {number[]} fights
+ * @param {number[]} inYear those of `fights` in the last year
+ * @param {number} n
+ * @param {number} now
+ */
+export function fightsOf(fights, inYear, n, now) {
+  if (n === inYear.length) return fights;
+  const held = n > 0 ? inYear.slice(-n) : [];
+  return [...fights.filter((time) => !inYear.includes(time)), ...held, ...Array.from({ length: n - held.length }, () => now)];
+}
+
+/**
  * A school's fighters and staff as roster rows of its faction, each person once. `school` marks them, since whoever does not run the school is shown none.
  * @param {{school?: {fighters: Fighter[], staff: Staff[]}}} faction
  * @param {Set<string>} listed the uuids the roster names already
@@ -42,7 +55,7 @@ export function schoolPeople({ school: { fighters, staff } = { fighters: [], sta
  * @param {number} gp
  * @param {number | null} step
  */
-const stepped = (gp, step) => (step ? Math.round(gp / step) * step : Math.round(gp * WHOLE) / WHOLE);
+const stepped = (gp, step) => (step ? Math.ceil(gp / step - 1 / 2) * step : Math.round(gp * WHOLE) / WHOLE);
 
 /**
  * What one contest of a fighter rents for before any bargain, or null where nothing says.
@@ -55,7 +68,10 @@ export function feeOf({ worth, rent }, terms, { veteran, death }) {
   const share = veteran ? (terms.rentVeteran ?? terms.rent) : terms.rent;
   const value = worth ?? (veteran ? null : terms.worth);
   const plain = rent ?? (share === null || value === null ? null : (value * share) / WHOLE);
-  return plain === null ? null : stepped(plain * (death ? (terms.deathTimes ?? 1) : 1), rent === null ? terms.roundTo : null);
+  if (plain === null) return null;
+  // The death multiplies the fee as it is quoted, so the step is taken before it.
+  const step = rent === null ? terms.roundTo : null;
+  return stepped(stepped(plain, step) * (death ? (terms.deathTimes ?? 1) : 1), step);
 }
 
 /**
@@ -87,12 +103,15 @@ export function fateOf(total, { slain, lost, slainDeath }, death) {
   return total <= lost ? "lost" : "won";
 }
 
+/** @type {(dice: string) => boolean} Whether typed dice can be thrown; any others are asked for, as blank ones are. */
+const throwable = (dice) => Boolean(dice) && Roll.validate(dice);
+
 /**
  * Whether the terms say how a rented fighter fares.
  * @param {Terms} terms
  * @param {boolean} death
  */
-export const throwsFate = (terms, death) => Boolean(terms.fateRoll) && fateOf(1, terms, death) !== null;
+export const throwsFate = (terms, death) => throwable(terms.fateRoll) && fateOf(1, terms, death) !== null;
 
 /**
  * The highest result a trainee fails the training on, or null where the terms do not say.
@@ -100,7 +119,7 @@ export const throwsFate = (terms, death) => Boolean(terms.fateRoll) && fateOf(1,
  * @param {boolean} unfit
  */
 export function failsAt({ gradRoll, gradFail, gradFailUnfit }, unfit) {
-  if (!gradRoll) return null;
+  if (!throwable(gradRoll)) return null;
   return unfit ? gradFailUnfit : gradFail;
 }
 
@@ -128,8 +147,8 @@ export function shortOf({ fighters, staff, terms }) {
   return Object.entries(COUNTED).flatMap(([role, key]) => {
     const wanted = needed(heads, terms[key]);
     const held = have(staff, role);
-    // A healer called in by the month stands in for one on the staff.
-    if (wanted === null || held >= wanted || (role === "healer" && terms.healEach !== null)) return [];
+    // A healer is called in by the month only where none is on the staff.
+    if (wanted === null || held >= wanted || (role === "healer" && held === 0 && terms.healEach !== null)) return [];
     return [{ role, have: held, needed: wanted }];
   });
 }

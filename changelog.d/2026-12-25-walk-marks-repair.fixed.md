@@ -1,1 +1,0 @@
-- Putting bullets back in imported text reads only the documents it mends, not every compendium again: Settings tab → Game Settings → ACKS II — Extras → **Repair this world**.

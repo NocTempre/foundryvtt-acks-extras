@@ -5,13 +5,13 @@
  * it back. Then what a switch thrown in the middle of something leaves behind,
  * the switches that reach every seat, and the form that holds them all.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, joinFight, live, play, sidebarTab, wilds } from "../fixtures.mjs";
 
 live(import.meta.url);
 
 const {
-  FRIENDLY, LEFT, OWNER, PART, PRESS, RIGHT, aboard, added, beast, chat, combatants, countOf, days, drag, faces, field, fight, grogOf, harmsDue, holder, knack,
-  label, marked, menuEntry, openSheet, opens, packed, party, person, posts, postsNothing, put, putSetting, rollRow, scrolled, settingsMenus, shut, snapped, statuses,
+  FRIENDLY, LEFT, OWNER, PART, PRESS, RIGHT, aboard, added, beast, blocked, chat, combatants, countOf, days, drag, faces, field, fight, grogOf, harmsDue, holder, knack,
+  label, marked, menuEntry, openSheet, opens, packed, party, person, posts, postsNothing, printed, put, putSetting, rollRow, scrolled, setRulesTable, settingsMenus, shut, snapped, statuses,
   stored, storedSetting, striking, switched, tab, tagOf, target, throwIt, turn, typesModifier, visit, weapon, withSettings, worked,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: the fight switches" } };
@@ -31,6 +31,10 @@ const HOLDS = { effects: [{ kind: "faltering", amount: "", unit: "" }] };
 const natural = (ledger, actor, name, strike, damage = "1d6") => ledger.create("Item", striking(name, damage, strike), { parent: actor.uuid });
 /** @type {(ledger: Ledger, actor: Made) => Promise<Made>} */
 const flask = (ledger, actor) => weapon(ledger, actor, "Military oil", "1d8", { melee: false, missile: true, quantity: 9, range: { short: 10, medium: 20, long: 30 } });
+/** @type {(judge: Page, doc: string, table: string) => Promise<void>} Stop as blocked where the Revised Rulebook's `table` was never imported. */
+const needs = async (judge, doc, table) => {
+  if (await printed(judge, doc, table) === null) blocked(`needs import: the Revised Rulebook's ${table}`);
+};
 /** @type {(open: Locator) => Promise<unknown>} */
 const closes = (open) => open.locator('[data-action="close"]').first().click();
 /** @type {(page: Page, name: string) => Promise<void>} Press Apply on the newest card that hit `name`. */
@@ -40,7 +44,7 @@ const hitPoints = async (page, uuid) => Number(await worked(page, uuid, "system.
 
 test("each row the attack window fills by itself goes with its switch, and a typed modifier stands in for it", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
-  const [hero, friend, giant] = [await person(ledger, `Reed hero ${tag}`), await person(ledger, `Reed friend ${tag}`), await beast(ledger, `Moss giant ${tag}`, { scores: { str: { value: 18 } } }, { size: "large" })];
+  const [hero, friend, giant] = [await person(ledger, `Reed hero ${tag}`), await person(ledger, `Reed friend ${tag}`), await beast(ledger, `Moss giant ${tag}`, {}, { size: "large", scores: { str: 18 } })];
   const [spear, bow, fist] = [
     await weapon(ledger, hero, `Reed spear ${tag}`, "1d6", { special: { long: true } }), await weapon(ledger, hero, `Reed bow ${tag}`, "1d6", { melee: false, missile: true, range: { short: 50, medium: 100, long: 150 } }),
     await ledger.create("Item", striking(`Moss club ${tag}`, "2d6"), { parent: giant.uuid }),
@@ -97,11 +101,13 @@ test("each row the attack window fills by itself goes with its switch, and a typ
   });
 });
 
-test("the figures an attack brings about go with their switches: a cleave, a splash, a clamber, nonlethal hits", NEW, async ({ judge, ledger }) => {
+test("the figures an attack brings about go with their switches: a cleave, a clamber, nonlethal hits", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
   const hero = await person(ledger, `Reed cleaver ${tag}`, { fight: { healingrate: "1d6", cleaves: 2 } });
   const [foe, beside] = [await beast(ledger, `Moss first ${tag}`, { hp: { value: 3, max: 3, bhr: "1d3" } }, { size: "large" }), await beast(ledger, `Moss second ${tag}`)];
-  const [sword, oil] = [await weapon(ledger, hero, `Reed sword ${tag}`, "6d1"), await flask(ledger, hero)];
+  const sword = await weapon(ledger, hero, `Reed sword ${tag}`, "6d1");
+  // Only a holder of Climbing throws to lose the clamber's penalty (RR 305).
+  await ledger.create("Item", { name: "Climbing", type: "ability", system: { roll: "1d20", rollType: "above", rollTarget: 11 } }, { parent: hero.uuid });
   const { tokens } = await field(judge, ledger, `Reed lane ${tag}`, [{ actor: hero, column: 4, side: FRIENDLY }, { actor: foe, column: 5, faces: LEFT }, { actor: beside, column: 6, faces: LEFT }]);
   const [, first, second] = tokens.map(({ id }) => id);
 
@@ -120,33 +126,37 @@ test("the figures an attack brings about go with their switches: a cleave, a spl
     await expect(chat(judge).last()).toContainText(Q("cleave.nth", { n: 1 }));
   }));
 
-  await test.step("a splash @corpus", () => switched(judge, "automateSplash", async (isOn) => {
-    await target(judge, first ?? "");
-    await put(judge, foe.uuid, { "system.hp.value": 3 });
-    const title = Q("splash.title", { source: oil.name });
-    const had = await chat(judge, title).count();
-    await throwIt(judge, await opens(await rollRow(judge, hero.uuid, `wpn:${oil.id}:atk:missile`)), [[19, 20], [1, 8]]);
-    await expect(chat(judge, title)).toHaveCount(had + (isOn ? 1 : 0));
-  }));
-
   await test.step("a clamber asks for its climb first", () => switched(judge, "automateClambering", async (isOn) => {
     await withSettings(judge, { overlayManeuvers: true }, async () => {
       const open = await opens(await rollRow(judge, sword.uuid, "man:clamber"));
       await expect(open.locator(PART.clamber)).toHaveCount(isOn ? 1 : 0);
       if (!isOn) await typesModifier(open, -2);
       await closes(open);
+      // A right click opens the attack's board, and with the switch on the climb's own as well; closing either makes no attack.
+      let board = await opens(await rollRow(judge, sword.uuid, "man:clamber"), "right");
+      let said = await board.innerText();
+      if (isOn) {
+        board = await opens(board.locator('[data-action="once"]'));
+        said += await board.innerText();
+      }
+      expect(said.includes(Q("clamber.climb")), "the climb's own board is offered").toBe(isOn);
+      await closes(board);
     });
   }));
 
   await test.step("nonlethal hits in the Mortal Wounds window", async () => {
-    await put(judge, hero.uuid, { "system.hp.value": 2 });
+    // Nobody rolls on Mortal Wounds above 0 hit points, so the sheet offers it at 0 (RR 301).
+    await put(judge, hero.uuid, { "system.hp.value": 0 });
     await marked(judge, hero.uuid, "acks-extras.nonlethal");
     /** @type {string[]} */
     const most = [];
-    await switched(judge, "automateNonlethal", async () => {
+    await switched(judge, "automateNonlethal", async (isOn) => {
       const sheet = await openSheet(judge, hero.uuid);
       const win = await opens(sheet.locator('[data-action="mortalWounds"]').first());
-      most.push(await win.locator('[name="maxHitPoints"]').inputValue());
+      // The system's window only says a character's maximum; the module's switch adds the field that holds it.
+      const field_ = win.locator('[name="maxHitPoints"]');
+      await expect(field_).toHaveCount(isOn ? 1 : 0);
+      most.push(isOn ? await field_.inputValue() : (/\/ (?<max>\d+)\)/u.exec(await win.innerText())?.groups?.["max"] ?? ""));
       await shut(win);
     });
     expect(Number(most[1]) - Number(most[0]), "the one point carried counts only with the switch on").toBe(1);
@@ -157,7 +167,7 @@ test("what a turn, a fall and a fight's two ends bring about goes with their swi
   const tag = tagOf();
   const walker = await person(ledger, `Reed walker ${tag}`, { hp: { value: 20, max: 20, bhr: "1d6" } });
   const dread = await beast(ledger, `Moss dread ${tag}`);
-  await natural(ledger, dread, `Moss gaze ${tag}`, { save: "paralysis", when: "near", within: 10, ...HOLDS });
+  const eyes = await natural(ledger, dread, `Moss gaze ${tag}`, { save: "paralysis", when: "near", within: 10, ...HOLDS });
   const bones = await beast(ledger, `Moss bones ${tag}`, { hp: { value: 5, max: 5, bhr: "1d3" } }, { types: ["undead", "beastman"] });
   await ledger.create("Item", { name: `Reed attitude ${tag}`, type: "acks-extras.attitude", system: { targetUuid: dread.uuid, targetName: dread.name, attitude: 3, cowed: true } }, { parent: walker.uuid });
   const ground = await field(judge, ledger, `Reed turns ${tag}`, [{ actor: dread, column: 5 }, { actor: walker, column: 6, side: FRIENDLY, faces: LEFT }, { actor: bones, column: 14 }]);
@@ -186,9 +196,7 @@ test("what a turn, a fall and a fight's two ends bring about goes with their swi
     if (isOn) await posts(judge, gaze, starts);
     else {
       await postsNothing(judge, starts, gaze);
-      const sheet = await openSheet(judge, dread.uuid);
-      await tab(sheet, "statblock");
-      await expect(sheet.getByText(gaze).first()).toBeVisible();
+      await expect(await rollRow(judge, dread.uuid, `atk:${eyes.id}`, "statblock")).toBeVisible();
     }
   }));
 
@@ -196,8 +204,10 @@ test("what a turn, a fall and a fight's two ends bring about goes with their swi
     const round = isOn ? 5 : 4;
     await turn(judge, combat, round, 1);
     await marked(judge, walker.uuid, "frightened");
+    // Off, the walker starts beside the dread, which engages it, so it retreats; on, nobody engages it at the start, so it runs (RR 293).
     await drag(judge, mover?.uuid ?? "", { x: isOn ? 600 : 1600, y: 500 });
-    await expect.poll(() => statuses(judge, walker.uuid)).toContain("acks-extras.running");
+    const mark = !isOn ? "retreating" : "acks-extras.running";
+    await expect.poll(() => statuses(judge, walker.uuid)).toContain(mark);
     const owed = label("ACKS-FORMATION.running.fear.save");
     const ends = () => turn(judge, combat, round + 1, 0);
     if (isOn) await posts(judge, owed, ends);
@@ -208,6 +218,15 @@ test("what a turn, a fall and a fight's two ends bring about goes with their swi
     }
     await marked(judge, walker.uuid, "frightened", false);
   }));
+
+  await test.step("a frightened creature's retreat at running speed owes the same save (RR 293, 308)", async () => {
+    await turn(judge, combat, 6, 1);
+    await marked(judge, walker.uuid, "frightened");
+    await drag(judge, mover?.uuid ?? "", { x: 1600, y: 500 });
+    await expect.poll(() => statuses(judge, walker.uuid)).toContain("retreating");
+    await posts(judge, label("ACKS-FORMATION.running.fear.save"), () => turn(judge, combat, 7, 0));
+    await marked(judge, walker.uuid, "frightened", false);
+  });
 
   await test.step("the undead at 0 hit points, and a beastman's grog", async () => {
     const grog = `Moss grog ${tag}`;
@@ -238,6 +257,8 @@ test("what a turn, a fall and a fight's two ends bring about goes with their swi
   await ledger.sweepTracked({ only: [combat.uuid] });
 
   await test.step("searching the fallen, which the party sheet opens by hand", () => switched(judge, "automateSearchFallen", async (isOn) => {
+    // A fight whose fallen carry nothing has nothing to search, and posts no card.
+    if (!isOn) await ledger.create("Item", { name: "Gold", type: "money", system: { quantity: 5, coppervalue: 100 } }, { parent: bones.uuid });
     const ended = await fight(judge, ledger, ground, [walker, bones]);
     await marked(judge, bones.uuid, "dead");
     const title = label("ACKS-TREASURE.search.title");
@@ -248,7 +269,7 @@ test("what a turn, a fall and a fight's two ends bring about goes with their swi
   }));
 });
 
-test("bait, delayed damage, a crossing's turns and a group's bodies go with their switches", NEW, async ({ judge, ledger }) => {
+test("bait, delayed damage and a group's bodies go with their switches", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
   const [runner, prey] = [await person(ledger, `Reed bearer ${tag}`), await person(ledger, `Reed prey ${tag}`)];
   const hound = await beast(ledger, `Moss hound ${tag}`, { details: { xp: 5 } });
@@ -284,44 +305,38 @@ test("bait, delayed damage, a crossing's turns and a group's bodies go with thei
       await expect.poll(waiting).toBe(1);
       expect(await hitPoints(judge, prey.uuid)).toBe(whole);
     });
-    // On again, what was left waiting lands at the next turn that is due it.
+    // On again, what was left waiting lands as the round the creature next acts in ends (JJ 92), and not before.
     await turn(judge, combat, 5, 1);
+    await turn(judge, combat, 5, 2);
+    expect(await hitPoints(judge, prey.uuid), "the round is not over").toBe(whole);
     await turn(judge, combat, 6, 0);
-    await turn(judge, combat, 6, 1);
     await expect.poll(() => hitPoints(judge, prey.uuid)).toBe(whole - 2);
     await expect.poll(waiting).toBe(0);
   });
 
-  await test.step("a squeezer's turn, thrown for on the party's sheet by hand @corpus", async () => {
-    const made = await party(judge, ledger, `Reed band ${tag}`, [prey]);
-    await tab(made.sheet, "crossing");
-    await made.sheet.locator('select[data-pick="crossing-kind"]').selectOption("squeeze");
-    await made.sheet.locator('[data-action="crossingBegin"]').click();
-    const length = made.sheet.locator('input[name="crossing.length"]');
-    await length.fill("10");
-    await length.press("Tab");
-    const press = made.sheet.locator(`[data-action="crossingThrow"][data-actor-id="${prey.id}"]`);
-    await expect(press).toBeEnabled();
-    const card = judge.locator('#chat [data-action="crossingPromptThrow"]');
-    await switched(judge, "automateCrossingTurns", async (isOn) => {
-      const round = isOn ? 9 : 8;
-      await turn(judge, combat, round, 1);
-      const had = await card.count();
-      const starts = () => turn(judge, combat, round, 2);
-      if (isOn) {
-        await starts();
-        await expect(card).toHaveCount(had + 1);
-      } else {
-        await postsNothing(judge, starts, prey.name);
-        await expect(press).toBeEnabled();
-      }
-    });
+  await test.step("an onset of one round on a creature struck in its own turn lands as the round of its next turn ends (JJ 92)", async () => {
+    // The prey acts first from here on, so that its turn's end and the round's end are two moments.
+    const own = (await combatants(judge, combat.uuid)).find(({ actorId }) => actorId === prey.id)?._id ?? "";
+    await put(judge, `${combat.uuid}.Combatant.${own}`, { initiative: 10 });
+    await turn(judge, combat, 7, 0);
+    await target(judge, ground.tokens[2]?.id ?? "");
+    await throwIt(judge, await opens(await rollRow(judge, hound.uuid, `atk:${spit.id}`, "statblock")), [[19, 20]]);
+    await chat(judge, spit.name).filter({ has: judge.locator(PRESS.failed) }).last().locator(PRESS.failed).first().click();
+    const waiting = () => harmsDue(judge, prey.uuid);
+    await expect.poll(waiting).toBe(1);
+    const whole = await hitPoints(judge, prey.uuid);
+    for (const [round, at] of [[7, 1], [7, 2], [8, 0], [8, 1], [8, 2]]) await turn(judge, combat, round ?? 0, at ?? 0);
+    expect(await hitPoints(judge, prey.uuid), "it has acted, and the round is not over").toBe(whole);
+    await turn(judge, combat, 9, 0);
+    await expect.poll(() => hitPoints(judge, prey.uuid)).toBe(whole - 2);
+    await expect.poll(waiting).toBe(0);
   });
 
   await test.step("a group's token joining a fight, its bodies placed from its sheet by hand", async () => {
-    const pack = await ledger.create("Actor", { name: `Moss pack ${tag}`, type: "acks-extras.group", system: { stacks: [{ uuid: hound.uuid, name: hound.name, size: { current: 2, initial: 2 } }] } });
+    const pack = await ledger.create("Actor", wilds.troop(`Moss pack ${tag}`, 2, { system: { hp: { hd: "1d8", value: 4, max: 4 } } }));
     const token = await ledger.create("Token", { name: pack.name, actorId: pack.id, actorLink: true, x: 1500, y: 900 }, { parent: ground.scene.uuid });
-    await switched(judge, "automateGroupsInFights", async (isOn) => {
+    // The first body placed makes the creature the bodies stand on, which goes with the test.
+    await wilds.tracksActors(judge, ledger, () => switched(judge, "automateGroupsInFights", async (isOn) => {
       const joined = await ledger.create("Combat", { scene: ground.scene.id });
       await ledger.create("Combatant", { tokenId: token.id, sceneId: ground.scene.id, actorId: pack.id }, { parent: joined.uuid });
       const listed = async () => (await combatants(judge, joined.uuid)).length;
@@ -332,31 +347,18 @@ test("bait, delayed damage, a crossing's turns and a group's bodies go with thei
         expect(await listed()).toBe(1);
       }
       await ledger.sweepTracked({ only: [joined.uuid] });
-    });
+    }));
   });
 });
 
-test("a switch thrown in the middle: posted buttons work, an open attack ends, a break is mended, days off are not owed, nothing is caught up", NEW, async ({ judge, ledger }) => {
+test("a switch thrown in the middle: an open attack ends, a break is mended, nothing is caught up", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
   const thrower = await person(ledger, `Reed thrower ${tag}`);
   const [mark, beside] = [await beast(ledger, `Moss mark ${tag}`), await beast(ledger, `Moss beside ${tag}`)];
-  const [oil, spear] = [await flask(ledger, thrower), await weapon(ledger, thrower, `Reed pike ${tag}`, "1d6", { special: { long: true } })];
+  const spear = await weapon(ledger, thrower, `Reed pike ${tag}`, "1d6", { special: { long: true } });
   const ground = await field(judge, ledger, `Reed middle ${tag}`, [{ actor: thrower, column: 4, side: FRIENDLY }, { actor: mark, column: 6, faces: LEFT }, { actor: beside, column: 7, faces: LEFT }]);
   const combat = await fight(judge, ledger, ground, [thrower, mark, beside]);
   await target(judge, ground.tokens[1]?.id ?? "");
-
-  await test.step("the splash's buttons after the switch goes off @corpus", async () => {
-    await throwIt(judge, await opens(await rollRow(judge, thrower.uuid, `wpn:${oil.id}:atk:missile`)), [[19, 20], [2, 8]]);
-    const splash = chat(judge, Q("splash.title", { source: oil.name })).last();
-    await expect(splash).toContainText(beside.name);
-    await withSettings(judge, { automateSplash: false }, async () => {
-      await turn(judge, combat, 2, 0);
-      const whole = await hitPoints(judge, beside.uuid);
-      await faces(judge, [[2, 20], [3, 3]]);
-      await splash.locator(PRESS.roll).first().click();
-      await expect.poll(() => hitPoints(judge, beside.uuid)).toBeLessThan(whole);
-    });
-  });
 
   await test.step("an attack open while its row's switch goes off", async () => {
     const open = await opens(await rollRow(judge, thrower.uuid, "atk:melee"));
@@ -375,14 +377,6 @@ test("a switch thrown in the middle: posted buttons work, an open attack ends, a
     });
   });
 
-  await test.step("the days a switch was off give nothing back later @corpus", async () => {
-    await put(judge, beside.uuid, { "system.hp.value": 10 });
-    await marked(judge, beside.uuid, "acks-extras.nonlethal");
-    await withSettings(judge, { automateNonlethal: false }, () => days(judge, 2));
-    expect(await hitPoints(judge, beside.uuid)).toBe(10);
-    await expect.poll(() => statuses(judge, beside.uuid)).toContain("acks-extras.nonlethal");
-  });
-
   await test.step("running switched off and on in mid-turn owes nothing for the time between", async () => {
     await turn(judge, combat, 4, 0);
     await marked(judge, thrower.uuid, "frightened");
@@ -395,6 +389,119 @@ test("a switch thrown in the middle: posted buttons work, an open attack ends, a
       await turn(judge, combat, 4, 2);
       await turn(judge, combat, 5, 0);
     }, owed);
+  });
+});
+
+test("a flask of oil splashes with its switch on and not with it off @corpus", NEW, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  await needs(judge, "equipment", "splashThrow");
+  const hero = await person(ledger, `Reed oiler ${tag}`);
+  const [foe, beside] = [await beast(ledger, `Moss first ${tag}`, {}, { size: "large" }), await beast(ledger, `Moss second ${tag}`)];
+  const oil = await flask(ledger, hero);
+  const { tokens } = await field(judge, ledger, `Reed lane ${tag}`, [{ actor: hero, column: 4, side: FRIENDLY }, { actor: foe, column: 5, faces: LEFT }, { actor: beside, column: 6, faces: LEFT }]);
+  const first = tokens[1]?.id;
+  await switched(judge, "automateSplash", async (isOn) => {
+    await target(judge, first ?? "");
+    await put(judge, foe.uuid, { "system.hp.value": 3 });
+    const title = Q("splash.title", { source: oil.name });
+    const had = await chat(judge, title).count();
+    await throwIt(judge, await opens(await rollRow(judge, hero.uuid, `wpn:${oil.id}:atk:missile`)), [[19, 20], [1, 8]]);
+    await expect(chat(judge, title)).toHaveCount(had + (isOn ? 1 : 0));
+  });
+});
+
+test("a flask that hits says so where its splash is not imported", NEW, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const hero = await person(ledger, `Reed oiler ${tag}`);
+  const [foe, beside] = [await beast(ledger, `Moss first ${tag}`, {}, { size: "large" }), await beast(ledger, `Moss second ${tag}`)];
+  const oil = await flask(ledger, hero);
+  const { tokens } = await field(judge, ledger, `Reed lane ${tag}`, [{ actor: hero, column: 4, side: FRIENDLY }, { actor: foe, column: 5, faces: LEFT }, { actor: beside, column: 6, faces: LEFT }]);
+  const was = await setRulesTable(judge, "equipment", "splashThrow", null);
+  try {
+    await target(judge, tokens[1]?.id ?? "");
+    const had = await chat(judge, Q("splash.blank")).count();
+    await throwIt(judge, await opens(await rollRow(judge, hero.uuid, `wpn:${oil.id}:atk:missile`)), [[19, 20], [1, 8]]);
+    await expect(chat(judge, Q("splash.blank"))).toHaveCount(had + 1);
+  } finally {
+    if (was !== null) await setRulesTable(judge, "equipment", "splashThrow", was);
+  }
+});
+
+test("a squeezer's turn asks for the throw with its switch on, and is thrown for on the party's sheet with it off @corpus", NEW, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  await needs(judge, "formation", "chokepointFeet");
+  const [runner, prey] = [await person(ledger, `Reed leader ${tag}`), await person(ledger, `Reed squeezer ${tag}`)];
+  const hound = await beast(ledger, `Moss hound ${tag}`);
+  const ground = await field(judge, ledger, `Reed narrows ${tag}`, [{ actor: runner, column: 3, side: FRIENDLY }, { actor: hound, column: 5, faces: LEFT }]);
+  const combat = await fight(judge, ledger, ground, [runner, hound]);
+  const made = await party(judge, ledger, `Reed band ${tag}`, [prey]);
+  await tab(made.sheet, "crossing");
+  await made.sheet.locator('select[data-pick="crossing-kind"]').selectOption("squeeze");
+  await made.sheet.locator('[data-action="crossingBegin"]').click();
+  // Ten feet is a squeeze: a chokepoint is shorter than five (RR 271).
+  await made.sheet.locator('input[name="crossing.shape"][value="squeeze"]').check();
+  const length = made.sheet.locator('input[name="crossing.length"]');
+  await length.fill("10");
+  await length.press("Tab");
+  const press = made.sheet.locator(`[data-action="crossingThrow"][data-actor-id="${prey.id}"]`);
+  await expect(press).toBeEnabled();
+  // The party joins by the button on its own token, which brings its members out to fight.
+  await shut(made.sheet);
+  const band = await ledger.create("Token", { name: made.name, actorId: made.id, x: 900, y: 500 }, { parent: ground.scene.uuid });
+  expect(await joinFight(judge, band.id)).toBe(true);
+  const member = async () => (await combatants(judge, combat.uuid)).find(({ actorId }) => actorId === prey.id)?._id ?? "";
+  await expect.poll(member).not.toBe("");
+  await put(judge, `${combat.uuid}.Combatant.${await member()}`, { initiative: 7 });
+  await openSheet(judge, made.uuid);
+  await tab(made.sheet, "crossing");
+  await expect(press).toBeEnabled();
+  await sidebarTab(judge, "chat");
+  const card = judge.locator('#chat [data-action="crossingPromptThrow"]');
+  await switched(judge, "automateCrossingTurns", async (isOn) => {
+    const round = isOn ? 9 : 8;
+    await turn(judge, combat, round, 1);
+    const had = await card.count();
+    const starts = () => turn(judge, combat, round, 2);
+    if (isOn) {
+      await starts();
+      await expect(card).toHaveCount(had + 1);
+    } else {
+      await postsNothing(judge, starts, prey.name);
+      await expect(press).toBeEnabled();
+    }
+  });
+});
+
+test("a splash's posted buttons work after the switch goes off, and days it was off give no nonlethal damage back @corpus", NEW, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  await needs(judge, "equipment", "splashThrow");
+  await needs(judge, "equipment", "nonlethalRecovery");
+  const thrower = await person(ledger, `Reed thrower ${tag}`);
+  const [mark, beside] = [await beast(ledger, `Moss mark ${tag}`), await beast(ledger, `Moss beside ${tag}`)];
+  const oil = await flask(ledger, thrower);
+  const ground = await field(judge, ledger, `Reed posted ${tag}`, [{ actor: thrower, column: 4, side: FRIENDLY }, { actor: mark, column: 6, faces: LEFT }, { actor: beside, column: 7, faces: LEFT }]);
+  const combat = await fight(judge, ledger, ground, [thrower, mark, beside]);
+  await target(judge, ground.tokens[1]?.id ?? "");
+
+  await test.step("the splash's buttons after the switch goes off", async () => {
+    await throwIt(judge, await opens(await rollRow(judge, thrower.uuid, `wpn:${oil.id}:atk:missile`)), [[19, 20], [2, 8]]);
+    const splash = chat(judge, Q("splash.title", { source: oil.name })).last();
+    await expect(splash).toContainText(beside.name);
+    await withSettings(judge, { automateSplash: false }, async () => {
+      await turn(judge, combat, 2, 0);
+      const whole = await hitPoints(judge, beside.uuid);
+      await faces(judge, [[2, 20], [3, 3]]);
+      await splash.locator(PRESS.roll).first().click();
+      await expect.poll(() => hitPoints(judge, beside.uuid)).toBeLessThan(whole);
+    });
+  });
+
+  await test.step("the days a switch was off give nothing back later", async () => {
+    await put(judge, beside.uuid, { "system.hp.value": 10 });
+    await marked(judge, beside.uuid, "acks-extras.nonlethal");
+    await withSettings(judge, { automateNonlethal: false }, () => days(judge, 2));
+    expect(await hitPoints(judge, beside.uuid)).toBe(10);
+    await expect.poll(() => statuses(judge, beside.uuid)).toContain("acks-extras.nonlethal");
   });
 });
 

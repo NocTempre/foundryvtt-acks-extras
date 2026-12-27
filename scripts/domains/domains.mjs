@@ -15,7 +15,7 @@ import {
   urbanFamiliesOf,
 } from "./domain-logic.mjs";
 import { ancestorUuids, indexPlaces, wouldCycle as indexWouldCycle } from "../lib/place-logic.mjs";
-import { loadIds, packDocsWhere } from "../lib/library.mjs";
+import { loadNamed, packDocsWhere } from "../lib/library.mjs";
 import { rowsOf } from "../lib/sheet-rows.mjs";
 import { allPlaces, placePackOf } from "../lib/place.mjs";
 import { creatorOwns, docOf } from "../lib/util.mjs";
@@ -92,25 +92,18 @@ export function vassalsOf(domainOrUuid) {
 }
 
 /**
- * Loads what a compendium domain's sheet reads synchronously: the pack's other
- * domains, for its vassals, and the places it and they hold, for their families.
+ * Loads what a domain's sheet reads synchronously: its ruler and its lord, and for a
+ * compendium domain the pack's other domains, for its vassals, and the places it and they hold, for their families.
  * A pack document answers `fromUuidSync` whole only once loaded; until then it
- * is an index row with no `system`. Resolves at once for a world domain, and
- * never rejects: what cannot be loaded reads as it did before.
+ * is an index row with no `system`. It never rejects: what cannot be loaded reads as it did before.
  * @param {Actor} domain
  */
 export async function shelfRealmReady(domain) {
-  if (!domain?.pack || !domain.collection) return;
+  await loadNamed([domain.system.rulerUuid, domain.system.parentUuid]);
+  if (!domain.pack || !domain.collection) return;
   try {
     await packDocsWhere([domain.collection], (row) => row.type === DOMAIN_TYPE);
-    const byPack = new Map();
-    for (const d of [domain, ...vassalsOf(domain)]) {
-      for (const { uuid } of rowsOf(d.system.holdings)) {
-        const { collection, id } = (uuid && foundry.utils.parseUuid(uuid)) || {};
-        if (id && typeof collection?.getIndex === "function") byPack.set(collection, [...(byPack.get(collection) ?? []), id]);
-      }
-    }
-    await Promise.all([...byPack].map(([pack, ids]) => loadIds(pack, ids).catch(() => [])));
+    await loadNamed([domain, ...vassalsOf(domain)].flatMap((d) => rowsOf(d.system.holdings).map(({ uuid }) => uuid)));
   } catch (error) {
     console.warn(`${MODULE_ID} | domain shelf: the realm could not be loaded`, error);
   }

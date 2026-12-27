@@ -1,4 +1,0 @@
-- **A gladiator school runs from its own window.** Found one from a place's sheet (Actors tab → the place → **People → Games → Found a school here**): take fighters in and train them, add staff, rent fighters out, send them to a place's games, and pay the months. The coin goes in and out of the keeper's purse and into the school's ledger, and the keeper's player may run it. **School → Terms** holds every price, wage and throw, all by hand.
-- **Fighters keep a record and a nickname**, shown on the bill of any games (Actors tab → the place → **People → Games → Open the games**). Each decided contest counts.
-- **AX3's three schools import filled in**: their keepers, fighters, fees, staff and terms (Actors tab → the school).
-- Two switches cover them (Settings tab → Game Settings → ACKS Extras → **Automations** → Games).

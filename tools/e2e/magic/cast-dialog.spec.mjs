@@ -7,7 +7,7 @@
  * viewed from the Scenes tab. Every document here is the test's own and is
  * swept at its end.
  */
-import { test, expect, live, label, frames, openSheet, opens, tab, shut, stored, rig, sidebarTab, viewScene, tagOf } from "../fixtures.mjs";
+import { test, expect, live, label, frames, openSheet, opens, tab, shut, stored, rig, sidebarTab, viewScene, tagOf, reach } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -19,12 +19,12 @@ async function caster(/** @type {import("@playwright/test").Page} */ judge, /** 
   await tab(sheet, "mechanics");
   const editor = await opens(sheet.locator('[data-action="effectAdd"]'));
   if (roll) {
-    await editor.locator('input[name="roll"]').fill(roll);
+    await (await reach(editor, 'input[name="roll"]')).fill(roll);
     await editor.locator('input[name="roll"]').blur();
-  } else await editor.locator('select[name="type"]').selectOption(kind);
+  } else await (await reach(editor, 'select[name="type"]')).selectOption(kind);
   // A new row acts on the caster; this one is aimed at what the seat targets, and no save governs it.
-  await editor.locator('select[name="appliesTo"]').selectOption("target");
-  await editor.locator('select[name="saveEffect"]').selectOption("none");
+  await (await reach(editor, 'select[name="appliesTo"]')).selectOption("target");
+  await (await reach(editor, 'select[name="saveEffect"]')).selectOption("none");
   await stored(judge, spell.uuid, "flags.acks-extras.spell.effects").toMatchObject([{ type: kind, appliesTo: "target", saveEffect: "none", ...(roll ? { roll } : {}) }]);
   await shut(editor);
   await shut(sheet);
@@ -199,7 +199,7 @@ test("targets holding more Hit Dice than the spell's pool are warned of on the J
 
   // The spell affects a pool of three Hit Dice, set on its own sheet.
   const sheet = await openSheet(judge, spell.uuid);
-  await tab(sheet, "overview");
+  await tab(sheet, "target");
   await sheet.locator('select[name="flags.acks-extras.spell.target.model"]').selectOption("hdPool");
   const pool = sheet.locator('[data-figure="target.hdPool"]');
   await pool.locator('[data-kind="flat"]').click();

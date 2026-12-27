@@ -21,6 +21,7 @@ import { lifespanOf } from "../lifespan-cell.mjs";
 import { SPECIAL_ABILITIES } from "../../monsters/config.mjs";
 import { letters } from "./stat-block-figures.mjs";
 import { statBlockCells } from "./stat-block-cells.mjs";
+import { hitDiceCasting } from "./hit-dice-casters.mjs";
 import { STOCK_HIT_DICE } from "../../lib/stock-dice.mjs";
 
 /**
@@ -227,5 +228,5 @@ export function templateBaseScalars(node) {
  * @returns {object}
  */
 export function templateBaseExtras(node) {
-  return { ...statBlockExtras(node), ...cellsOf(node).extras };
+  return { ...statBlockExtras(node), ...cellsOf(node).extras, ...hitDiceCasting(node) };
 }

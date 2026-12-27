@@ -10,7 +10,7 @@
  * Usage: node tools/test-item-run-strip.mjs
  */
 import assert from "node:assert/strict";
-import { passed, testAsync as t } from "./suite.mjs";
+import { holding, passed, testAsync as t } from "./suite.mjs";
 
 const hooked = {};
 globalThis.Hooks = { once() {}, on: (name, fn) => { hooked[name] = fn; }, callAll() {} };
@@ -120,15 +120,12 @@ await t("a timed record's window reads in rounds in a fight that is live, by the
     scene.regions = [region];
     subject.regions = new Set([region]);
   };
-  const priorFetch = globalThis.fromUuidSync;
-  const priorFormat = globalThis.game.i18n.format;
-  Object.assign(globalThis, { fromUuidSync: (uuid) => (uuid === "I.1" ? item : null), CONST: { TOKEN_DISPLAY_MODES: { NONE: 0, OWNER_HOVER: 20, OWNER: 40, ALWAYS: 50 } } });
+  Object.assign(globalThis, { CONST: { TOKEN_DISPLAY_MODES: { NONE: 0, OWNER_HOVER: 20, OWNER: 40, ALWAYS: 50 } } });
   Object.assign(globalThis.game, { time: { worldTime: 0 }, messages: [], user: { isGM: true }, combats: new Map([["c1", { started: true }]]) });
-  globalThis.game.i18n.format = (key, data) => `${key}${data && Object.keys(data).length ? JSON.stringify(data) : ""}`;
   const life = { combatId: "c1", combatantId: "m1", edge: "start", count: 4, seen: 1 };
   const immune = (dueAt, turnLife) => ({ _id: "imm", disabled: false, flags: { "acks-extras": { rollMods: { parts: [{ on: "immune", spells: ["t"] }] }, itemRun: { dueAt }, ...(turnLife ? { turnLife } : {}) } } });
   const rowOf = () => reachStripFor(actor).rows[0];
-  try {
+  holding(globalThis, { fromUuidSync: (uuid) => (uuid === "I.1" ? item : null) }, () => holding(globalThis.game.i18n, { format: (key, data) => `${key}${data && Object.keys(data).length ? JSON.stringify(data) : ""}` }, () => {
     place("act");
     records.push(immune(1200, life));
     let row = rowOf();
@@ -152,10 +149,7 @@ await t("a timed record's window reads in rounds in a fight that is live, by the
     records.push({ _id: lastsRecordId("t"), flags: { "acks-extras": { itemRun: { dueAt: 1200 }, turnLife: life } } });
     row = rowOf();
     assert.deepEqual([row.tag, row.leftLabel], ["failed", 'ACKS-LIB.itemRun.strip.leftRounds{"rounds":3}'], "a failed timed record counts in rounds too");
-  } finally {
-    globalThis.fromUuidSync = priorFetch;
-    globalThis.game.i18n.format = priorFormat;
-  }
+  }));
 });
 
 console.log(`\ntest-item-run-strip: ${passed} checks passed.`);

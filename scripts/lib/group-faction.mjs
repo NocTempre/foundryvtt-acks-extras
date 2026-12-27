@@ -20,6 +20,7 @@ import { getPath } from "./dotted-path.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { makeLoc } from "./util.mjs";
 import { notifyGuidance } from "./notify.mjs";
+import { afterPress } from "./press-safe-change.mjs";
 
 /** @typedef {{ok: boolean, reason?: string, name?: string}} Outcome a write of `org.mjs`: its refusal names the document it stopped at, where it has one */
 
@@ -91,16 +92,18 @@ function bindUnder(dialog, factions) {
   const faction = form?.elements.namedItem("faction");
   const under = form?.elements.namedItem("under");
   if (!isSelect(faction) || !isSelect(under)) return;
+  const calm = afterPress(dialog.element);
   faction.addEventListener("change", () => {
     const doc = under.ownerDocument;
-    under.replaceChildren(
-      ...underChoicesOf(factions.find((f) => f.uuid === faction.value)).map((o) => {
-        const option = doc.createElement("option");
-        option.value = o.key;
-        option.textContent = o.text;
-        return option;
-      }),
-    );
+    const options = underChoicesOf(factions.find((f) => f.uuid === faction.value)).map((o) => {
+      const option = doc.createElement("option");
+      option.value = o.key;
+      option.textContent = o.text;
+      return option;
+    });
+    calm(() => {
+      under.replaceChildren(...options);
+    });
   });
 }
 

@@ -60,7 +60,7 @@ export async function stopHoldingGoods(place) {
 export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = {
     id: "acks-location-storage-manager",
-    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-location-manager", "acks-extras-win--board", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-location-manager", "acks-extras-win--board", "acks-extras-win--tall", "acks-extras-least--sheet"],
     window: { title: `${LANG_PREFIX}.manager.title`, resizable: true, icon: "fas fa-warehouse" },
     actions: {
       selectPlace: StorageManager.#onSelectPlace,
@@ -203,8 +203,8 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
    * A restored target fires no change, so the name box is set here as well.
    * @override
    */
-  _onRender(context, options) {
-    super._onRender(context, options);
+  async _onRender(context, options) {
+    await super._onRender(context, options);
     this.#showNewName();
   }
 

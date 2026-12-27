@@ -30,7 +30,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, type: string, fields?: string[]) => Promise<Row[]>} actorRows
  * @property {(why: string) => never} blocked
  */
-const { expect } = fixtures;
+const { expect, play } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, tagOf, label, openSheet, tab, card, stored, playerIds, fillSocket, wholeOf, actorRows, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -118,14 +118,27 @@ test("mercenaries are sought for a fee and wait on the largest town's market, or
     }
     await tab(sheet, "troops");
     await bringIn(sheet);
-    await stored(judge, large.uuid, "system.market.candidates.length").toBe(1);
-    await stored(judge, large.uuid, "system.market.candidates.0").toMatchObject({ kind: "mercenary", quantity: 12 });
+    // They come in as many parts as the imported table spreads them over, or in one without it.
+    const found = async () => {
+      /** @type {unknown} */
+      const whole = JSON.parse(await wholeOf(judge, large.uuid));
+      return /** @type {{ system: { market: { candidates: { kind: string, quantity: number, status: string }[] } } }} */ (whole).system.market.candidates;
+    };
+    await expect.poll(async () => (await found()).reduce((n, { quantity }) => n + quantity, 0)).toBe(12);
+    const parts = await found();
+    expect(parts.every(({ kind }) => kind === "mercenary")).toBe(true);
     await stored(judge, small.uuid, "system.market.candidates.length").toBe(0);
     const market = await openSheet(judge, large.uuid);
     await tab(market, "mercenaries");
-    await expect(market.locator('[data-tab="mercenaries"] [data-candidate-id] [data-action="recruit"]')).toHaveCount(1);
+    await expect(market.locator('[data-tab="mercenaries"] [data-candidate-id] [data-action="recruit"]')).toHaveCount(parts.length);
     // Sought and found is not hired: no company stands yet.
     expect(await companies(judge, tag)).toEqual([]);
+    // Every one of them is hired from there, into a company of the ruler's.
+    await play.hireUnit(judge, market, { employer: `Marcus ${tag}`, heads: { [label("ACKS-HENCHMEN.troop.lightInfantry")]: null } });
+    await expect.poll(async () => (await companies(judge, tag)).length).toBe(1);
+    const [company] = await companies(judge, tag);
+    await expect.poll(async () => (await bodies(judge, company?.uuid ?? "")).reduce((n, { size }) => n + size.current, 0)).toBe(12);
+    await expect.poll(async () => (await found()).every(({ status }) => status === "hired")).toBe(true);
   });
 });
 
@@ -207,6 +220,8 @@ test("a player who owns the domain calls the militia, sends it home and calls it
     await bringIn(sheet);
     await expect.poll(async () => (await bodies(judge, at)).reduce((n, { size }) => n + size.current, 0)).toBe(60);
     await expect.poll(async () => (await bodies(judge, at)).some(({ service }) => service.home === true)).toBe(false);
+    // The sheet is drawn again as each part joins, one row a part until the last has.
+    await expect(row).toHaveCount(1);
     await expect(row).not.toContainText(L("atHome"));
     expect(await companies(judge, tag)).toHaveLength(1);
 
@@ -218,9 +233,9 @@ test("a player who owns the domain calls the militia, sends it home and calls it
     await bringIn(hold);
     await expect.poll(async () => (await companies(judge, tag)).length).toBe(2);
     const warband = /** @type {Row} */ ((await companies(judge, tag)).find(({ uuid }) => uuid !== at));
-    const came = await bodies(judge, warband.uuid);
-    expect(came.reduce((n, { size }) => n + size.current, 0)).toBe(50);
-    expect(came.every(({ service }) => service.unpaid === true)).toBe(true);
-    expect(came.filter(({ service }) => service.veteran === true)).toHaveLength(1);
+    await expect.poll(async () => {
+      const came = await bodies(judge, warband.uuid);
+      return { heads: came.reduce((n, { size }) => n + size.current, 0), unpaid: came.every(({ service }) => service.unpaid === true), veterans: came.filter(({ service }) => service.veteran === true).length };
+    }).toEqual({ heads: 50, unpaid: true, veterans: 1 });
   });
 });

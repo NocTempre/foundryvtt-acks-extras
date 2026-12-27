@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Every window of play, the map, the Judge's screen, the importer and the
- * settings, opened in light, dark, System style and the largest letters: no
+ * settings, opened in light, dark, Foundry default and the largest letters: no
  * page scrolls, nothing is cut off or stands past the screen, one header, and
  * the contrast, names and press sizes axe-core measures. The first test holds
  * the four lists to the source: a window class no list opens fails it by name.

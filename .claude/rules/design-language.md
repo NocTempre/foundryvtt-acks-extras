@@ -9,7 +9,7 @@ design system, approved as a board the same day.
 | --- | --- | --- |
 | A window over an object of the game, or that holds some | One header: the picture and the name in the burgundy title bar, white words, on the one paper | `lib/window-head.hbs`, `lib/header-band.mjs`, `lib-parts.css` |
 | A question, a reference, a tool or a setting | No frame: its name in burgundy on the paper over a line, its close seen when pointed at | `acks-extras-loose` (`lib/window-frame.mjs`), `--acks-extras-frame-other` |
-| A window about something that is no single body: a party, a place, a faction, a domain, a school | A thick title bar, lower but still thicker with no scene, its scene across it and its name at the foot on the bar's own color, solid | `abstractHead` (`lib/scene-art.mjs`), `--acks-extras-head-thick`, `-scene`, `-fill` |
+| A window about something that is no single body: a party, a place, a faction, a domain, a school | A thick title bar, lower but still thicker with no scene, its scene across it and its name and buttons in one row at the foot on the bar's own color, solid | `abstractHead` (`lib/scene-art.mjs`), `--acks-extras-head-thick`, `-scene`, `-fill` |
 | The main act of a window, one to a window | Filled | the footer's `ok` or `yes` button, `acks-btn` |
 | Any other act | Outlined | a plain `<button>`, `acks-btn--secondary` |
 | An act that deletes for good, in words | Outlined in red ink | `acks-extras-harm-btn` |
@@ -26,8 +26,16 @@ design system, approved as a board the same day.
 | What somebody did | A letter a deed in an ink box, oldest first, with a key; no color, no rank | `acks-extras-deeds`, `lib/record-strip.mjs` |
 | Given by another thing, or changed by a hand | Gold, with two open hands | `acks-extras-frame__chip is-gold`, the `given` names |
 | A figure that follows a book's errata, not the printed page | Blue, with the word; its icon is letters and a check | `acks-extras-frame__chip is-errata`, the `errata` names |
-| Magic: a spell, a power, a store of it | Violet, with a swirl of stars or the word | `acks-tag is-pow`, the `magic` names |
-| What a page in the side bar is about, or that it misses something | Its icon alone in the color of that meaning, white on the open row: violet for a page called Magic, orange for the triangle; every other icon is burgundy | `meaning` in `TAB_GROUPS`, `data-means` |
+| Where magic comes from | An icon on its gem, in a square box: a list, its slots, its spells. Amethyst arcane, sapphire divine, emerald fairy, turquoise gnosis, rubellite eldritch. A way to cast, as a ceremony is, has an icon and its source's color, never a color of its own | `acks-extras-source` with `data-magic-source`, `MAGIC_SOURCES` |
+| Magic of no named source | Plain ink, with a swirl of stars or the word | `acks-tag is-pow`, the `magic` names |
+| What a class trains in | An icon on a metal, in the same box: bronze fighting, gold thievery, tin tactics | `data-training`, `TRAINING` (`lib/looks.mjs`) |
+| Hit points, Hit Dice | A heart in blood red, its figure plain ink | `acks-extras-blood`, `BLOOD_ICON` |
+| A race | An icon on a color of nature, in the same box; one to a race, picked on the race's window | `data-race-look`, `RACE_LOOKS` |
+| Where the adventure is | An icon on its color, round: slate dungeon, green wilds, mud brick settlement, blue sea | `acks-extras-setting` with `data-setting`, `SETTING_LOOKS` |
+| Time, what players do not know, money | An hourglass, a struck-out eye, coins, in plain ink | `fa-hourglass-half`, `fa-eye-slash`, `fa-coins` |
+| An alignment | A laurel crown lawful, an oak leaf neutral, a horned skull chaotic, in plain ink, with the word | game-icons `laurel-crown`, `oak-leaf`, `daemon-skull` |
+| A color on a map | What the map's own key says, in the book's colors, and never off the map | the map's key |
+| What a page in the side bar is about, or that it misses something | Its icon alone in the color of that meaning, white on the open row: orange for the triangle; every other icon is burgundy | `meaning` in `TAB_GROUPS`, `data-means` |
 | A kind of damage | The book's own symbol, in ink or its red, never moved | `acks-dmg` with `data-acks-dmg`, `damageTypeIcon` |
 | Empty, or not there yet | A dashed line in faded burgundy, its words the same | `--acks-extras-empty-ink` |
 | Locked: cannot be changed or pressed now | The same control, grey, never faded, its answer still marked | `disabled` |
@@ -46,7 +54,7 @@ design system, approved as a board the same day.
 **Glyphs** are Font Awesome's, which Foundry ships. Which one means what is the
 session's choice: `fa-pen` edits, `fa-xmark` takes off a list and leaves the
 thing, `fa-trash` deletes it (with `acks-extras-ctl--danger`), `fa-plus` adds,
-`fa-star` marks a favourite, `fa-dungeon` a lair, `fa-thumbtack` keeps a thing here, `fa-dice-d20` rolls against a number, `fa-dice`
+`fa-star` marks a favourite, `fa-mound` a lair (`acks-extras-gi--cave-entrance`), `fa-thumbtack` keeps a thing here, `fa-dice-d20` rolls against a number, `fa-dice`
 rolls anything else, `fa-spell-check` marks errata,
 `fa-hands-holding` what is given or changed by hand, `fa-triangle-exclamation` careful,
 `fa-burst` harm, `fa-check-double` that it worked, `fa-book-bookmark` a page of a book.
@@ -60,7 +68,7 @@ a tag, a callout's label and a result draw theirs with no markup.
   board, then the colours that differ by paper. Each
   block of it is one meaning, and every window and card reads it. A feature's
   sheet places the parts and gives none of these meanings a colour of its own.
-- **A new meaning is added there and here first**, then used.
+- **A new meaning is added there, here and in `lib/style-catalog.mjs` first**, then used: that list is what a GM can change in the Style window.
 - **A board is drawn from the parts**, never by hand: `node tools/board.mjs
   <folder>` writes the key, a row for each meaning with its colours as swatches
   and the real part on both papers, and the stylesheet a new artboard links. A

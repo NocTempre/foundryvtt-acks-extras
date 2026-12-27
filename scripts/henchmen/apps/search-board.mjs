@@ -14,7 +14,7 @@ import { escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
 import { RARITY_TIERS } from "../config.mjs";
 import { onBoard, reachOf } from "../engine/boards.mjs";
 import { PRIVATE_KINDS } from "../engine/recruitment.mjs";
-import { rarityExpr, searchFeeFormula } from "../rules/availability.mjs";
+import { rarityExpr, shownSearchFee } from "../rules/availability.mjs";
 import { numberHere, rarityOf } from "../rules/board-reach.mjs";
 import { awaitsThrow, countHere, searchKey } from "../rules/searches.mjs";
 import { specLabel } from "../spec-label.mjs";
@@ -74,7 +74,7 @@ export async function askSearch(view, spec) {
   const reach = reachOf(place, board, { network: terms.network, commissioned: waits });
   const directed = PRIVATE_KINDS.includes(spec.kind);
   const tier = directed ? rarityOf(spec, { ...reach, judge }) : null;
-  const fee = searchFeeFormula(reach.marketClass) ?? "";
+  const fee = shownSearchFee(reach.marketClass);
   const number = (directed ? rarityExpr(tier, reach.marketClass) : numberHere(spec, place.system.market, reach.marketClass, judge)) ?? "";
   const check = (/** @type {string} */ name, /** @type {boolean | undefined} */ value) => fieldHtml({ name, kind: "checkbox", label: loc(name), value: Boolean(value), hint: loc(`${name}Hint`) });
   const content = [

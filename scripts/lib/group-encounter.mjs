@@ -23,14 +23,15 @@ import {
   encounterFace,
   fullCaption,
   isCreatureStack,
-  lairChanceOf,
   nextNoun,
   planStack,
   rollsOver,
   stackHeld,
   treeStacks,
 } from "./group-encounter-logic.mjs";
+import { markFor } from "./in-lair.mjs";
 import { itemCite } from "./library.mjs";
+import { throwLair } from "./occupant-count.mjs";
 import { postToJudges } from "./roll-audience.mjs";
 import { actorFolder, actorTokens, isPrimaryGM, makeLoc } from "./util.mjs";
 import { serialLane } from "./lanes.mjs";
@@ -44,7 +45,7 @@ export { ROLL_CONTEXT_HOOK };
 /** @typedef {Roll.Evaluated<Roll>} EvaluatedRoll */
 /**
  * A stack as the group's data holds it.
- * @typedef {LogicStack & {key: string, template?: {uuid?: string, label?: string, snapshot?: object}|null, size: {current: number, initial: number, formula?: string}, rolled?: {total?: number|null, state?: string, context?: string, noun?: string}|null, gen?: {part?: string, cite?: string}|null}} GroupStack
+ * @typedef {LogicStack & {key: string, template?: {uuid?: string, label?: string, snapshot?: object}|null, size: {current: number, initial: number, formula?: string}, rolled?: {total?: number|null, state?: string, context?: string, noun?: string}|null, lair?: boolean, gen?: {part?: string, cite?: string}|null}} GroupStack
  */
 /** @typedef {{noun?: string, reveal?: string, unit?: {category?: string, parentGroupUuid?: string}|null, stacks: GroupStack[], toObject: () => {stacks: GroupStack[]}}} GroupSystem */
 /** @typedef {Actor.Stored & {system: GroupSystem}} GroupActor */
@@ -319,6 +320,7 @@ export async function rollEncounter(group, stackKey, { context = "wilderness", s
   if (!plan.die && !lair) return { ok: false, reason: "side", name: stack.template?.label ?? "", why: whyNot(plan) };
 
   const update = { "system.stacks": stacks, ...firstRollPatch(groupActor, source) };
+  stack.lair = found === "lair";
   if (plan.die) writeRolled(update, groupActor, stack, plan, { context, found });
   // @ts-expect-error -- fvtt-types types an update as nested data and has no dotted-path keys; core expands them
   await groupActor.update(update);
@@ -339,11 +341,8 @@ export async function rollEncounter(group, stackKey, { context = "wilderness", s
  */
 async function throwSide(stack, source, state, roll) {
   if (state !== BY_LAIR_CHANCE) return { found: state, lair: null };
-  const chance = lairChanceOf(source ?? undefined);
-  if (chance == null) return null;
-  const die = await roll("1d100");
-  const found = die.total <= chance ? "lair" : "wandering";
-  return { found, lair: { chance, die, inLair: found === "lair", name: stack.template?.label ?? "" } };
+  const lair = await throwLair(source, roll);
+  return lair && { found: lair.inLair ? "lair" : "wandering", lair: { ...lair, name: stack.template?.label ?? "" } };
 }
 
 /**
@@ -392,12 +391,13 @@ function writeRolled(update, group, stack, plan, { context, found }) {
  * @param {Actor} source the creature, a saved actor; an unlinked token's actor gives its world actor
  * @param {object} [options]
  * @param {number} [options.count] living bodies to start with
+ * @param {boolean | null} [options.lair] whether they are in their lair; as the creature is marked where left out, else as the map says
  * @returns {Promise<GroupActor|null>} the new group
  */
-export async function makeEncounter(source, { count = 0 } = {}) {
+export async function makeEncounter(source, { count = 0, lair = markFor(source) } = {}) {
   const creature = /** @type {Actor.Stored} */ (source.isToken ? (source.token?.baseActor ?? source) : source);
   const group = await createEncounterGroup({ name: loc("encounterName", { name: creature.name }), img: artOf(creature) });
-  if (group) await addStack(group, creature, { count });
+  if (group) await addStack(group, creature, { count, lair });
   return group;
 }
 

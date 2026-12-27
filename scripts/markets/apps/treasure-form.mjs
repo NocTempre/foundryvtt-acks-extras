@@ -6,7 +6,7 @@
  */
 import { LANG } from "../constants.mjs";
 import { actorAlignment } from "../../lib/actor-read.mjs";
-import { gpText } from "../../lib/figure-text.mjs";
+import { gpLabel } from "../../lib/figure-text.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { partyOf } from "../engine/parties.mjs";
 import { fenceTerms, soldHere, taxTerms } from "../engine/treasure-terms.mjs";
@@ -32,13 +32,13 @@ export function treasureContext(location, seller, { item, unitGp, valueGp }) {
   const party = partyOf(seller);
   const partyId = /** @type {{id: string}} */ (party).id;
   const fence = fenceTerms(location, partyId);
-  const priced = (/** @type {number | null} */ gp) => (gp === null ? "" : loc("each", { gp: gpText(gp) }));
+  const priced = (/** @type {number | null} */ gp) => (gp === null ? "" : loc("each", { gp: gpLabel(gp) }));
   const fenced = shareOf(valueGp, fence.pays);
   const lawful = fence.refusesLawful && actorAlignment(/** @type {never} */ (seller)) === "lawful";
   /** @type {Route[]} */
   const routes = [{ key: TREASURE_ROUTES.open, label: loc("open"), note: loc("openNote"), unitGp, price: priced(unitGp), on: true }];
   if (fenced !== null) routes.push({ key: TREASURE_ROUTES.fence, label: loc("fenceRoute"), note: loc(lawful ? "fenceLawful" : "fenceNote"), unitGp: fenced, price: priced(fenced), on: false });
-  return { found: /** @type {{system?: {treasure?: unknown}}} */ (item).system?.treasure === true, picture: terms.picture, market: /** @type {{name: string}} */ (location).name, sold: loc("soldLately", { gp: gpText(soldHere(location, partyId)) }), routes };
+  return { found: /** @type {{system?: {treasure?: unknown}}} */ (item).system?.treasure === true, picture: terms.picture, market: /** @type {{name: string}} */ (location).name, sold: loc("soldLately", { gp: gpLabel(soldHere(location, partyId)) }), routes };
 }
 
 /**

@@ -1,0 +1,49 @@
+{{!-- The saving throw against the spell. --}}
+<section class="tab acks-magic-page {{tabs.save.cssClass}}" data-tab="save" data-group="primary">
+  <div class="acks-extras-fields">
+    <div class="form-group">
+      <label>{{localize "ACKS-MAGIC.overview.saveCategory"}}</label>
+      <div class="form-fields">
+        <select name="{{x}}.save.category">{{selectOptions choices.saveCategory selected=extras.save.category blank=none}}</select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-MAGIC.overview.saveKind"}}</label>
+      <div class="form-fields">
+        <select name="{{x}}.save.kind">{{selectOptions choices.saveKind selected=extras.save.kind blank=none}}</select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-MAGIC.overview.saveEffect"}}</label>
+      <div class="form-fields">
+        <select name="{{x}}.save.effect">{{selectOptions choices.saveEffect selected=extras.save.effect blank=none}}</select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-MAGIC.overview.perTarget"}}</label>
+      <div class="form-fields">
+        <input type="checkbox" name="{{x}}.save.perTarget" {{checked extras.save.perTarget}}>
+      </div>
+    </div>
+    <div class="form-group">
+      {{!-- label-ok: the control is inside the level-value partial; associateLabels binds it at runtime --}}
+      <label>{{localize "ACKS-MAGIC.overview.saveModifier"}}</label>
+      <div class="form-fields">
+        {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.saveModifier}}
+      </div>
+    </div>
+    <div class="form-group"{{#if figureTips.exemptBelowHd}} data-tooltip-text="{{figureTips.exemptBelowHd}}"{{/if}}>
+      {{!-- label-ok: the control is inside the level-value partial; associateLabels binds it at runtime --}}
+      <label data-tooltip="{{localize 'ACKS-MAGIC.overview.exemptBelowHdHint'}}">{{localize "ACKS-MAGIC.overview.exemptBelowHd"}}</label>
+      <div class="form-fields">
+        {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.exemptBelowHd}}
+      </div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-MAGIC.overview.note"}}</label>
+      <div class="form-fields">
+        <input type="text" name="{{x}}.save.note" value="{{extras.save.note}}">
+      </div>
+    </div>
+  </div>
+</section>

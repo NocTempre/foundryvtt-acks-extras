@@ -316,9 +316,9 @@ export function cancelVerdict(action, { isGM, ownsActor }) {
 /**
  * A venture leaves the market it entered this month: the party's, or one
  * character's where the party entered separately (`entrantUuid`). Nothing
- * paid comes back: the toll stays with the gate, and what a day of
- * soliciting opened closes with the venture gone, so its solicitations are
- * dropped. A venture day of its own still waiting to resolve is withdrawn
+ * paid comes back: the toll stays with the gate, and the whole stones that
+ * soliciting opened close with the venture gone; the part of a stone gathered
+ * is kept (`partStone`). A venture day of its own still waiting to resolve is withdrawn
  * with it — it cannot resolve for a venture that is not there. The month's
  * row is kept, entered no longer, so a later entry overwrites it with a fresh
  * declaration and a fresh toll. Another venture's rows, the same party's
@@ -326,7 +326,7 @@ export function cancelVerdict(action, { isGM, ownsActor }) {
  * venture is not in.
  * @param {{ventures:object[], actions:object[], solicitations:object[]}} state - cloned goods rows
  * @param {{partyId:string, entrantUuid?:string, monthStart:number}} o
- * @returns {{ok:true, cancelledIds:string[], droppedSolicitations:number}|{error:"notEntered"}}
+ * @returns {{ok:true, cancelledIds:string[]}|{error:"notEntered"}}
  */
 export function leaveMarket({ ventures, actions, solicitations }, { partyId, entrantUuid = "", monthStart }) {
   const key = { partyId, entrantUuid };
@@ -339,14 +339,8 @@ export function leaveMarket({ ventures, actions, solicitations }, { partyId, ent
     a.status = "cancelled";
     cancelledIds.push(a.id);
   }
-  let droppedSolicitations = 0;
-  for (let i = (solicitations ?? []).length - 1; i >= 0; i--) {
-    const s = solicitations[i];
-    if (!inVenture(s, key) || Number(s.monthStartTime) !== monthStart) continue;
-    solicitations.splice(i, 1);
-    droppedSolicitations++;
-  }
-  return { ok: true, cancelledIds, droppedSolicitations };
+  for (const s of solicitations ?? []) if (inVenture(s, key) && Number(s.monthStartTime) === monthStart) Object.assign(s, { stones: partStone(s.stones), other: partStone(s.other) });
+  return { ok: true, cancelledIds };
 }
 
 /**
@@ -406,9 +400,65 @@ export function negotiationOutcome(total, natural, bands) {
   return NEGOTIATION_RESULTS[rungOf(total, bands)];
 }
 
+/** The decimals of a stone that are kept, past any the merchandise table prints. */
+const STONE_PARTS = 1_000_000;
+
+/** @type {(stones: unknown) => number} Stones with the drift of adding decimals taken out, so ten tenths are one. */
+export const tidyStones = (stones) => Math.round((Number(stones) || 0) * STONE_PARTS) / STONE_PARTS;
+
+/** @type {(stones: unknown) => number} The part of a stone over the whole ones, which no trade takes (RR p. 373). */
+const partStone = (stones) => tidyStones(tidyStones(stones) % 1);
+
+/**
+ * What a venture's days of soliciting have opened of one good: this month's
+ * row, or before its first day the part of a stone the latest earlier month
+ * left. Less than a stone is not traded but adds up day by day (RR p. 373), so
+ * it outlasts the month and the visit, where whole stones do not.
+ * @param {{partyId?: string, entrantUuid?: string, category: string, monthStartTime: number, stones: number, way?: string, other?: number}[]} solicitations
+ * @param {{partyId: string, entrantUuid: string}} key
+ * @param {{category: string, monthStart: number}} of
+ * @returns {{stones: number, way: string, other: number, asked: boolean}} `asked` whether a day of this month opened it
+ */
+export function openedStones(solicitations, key, { category, monthStart }) {
+  const [latest] = solicitations
+    .filter((s) => inVenture(s, key) && s.category === category && s.monthStartTime <= monthStart)
+    .sort((a, b) => b.monthStartTime - a.monthStartTime);
+  const asked = latest?.monthStartTime === monthStart;
+  const left = asked ? tidyStones : partStone;
+  return { stones: left(latest?.stones), way: latest?.way ?? "", other: left(latest?.other), asked };
+}
+
+/**
+ * Add a day's stones to a solicitation. Supply and demand add up apart
+ * (RR p. 373), so a good that trades one way only keeps a count for each:
+ * `stones` for the `way` last solicited, `other` for the opposite one.
+ * @param {{stones: number, way: string, other: number}} row
+ * @param {number} gained
+ * @param {string} way "buy" or "sell", or "" where the day opens both or neither
+ */
+function gatherStones(row, gained, way) {
+  if (way && row.way && way !== row.way) [row.stones, row.other] = [row.other, row.stones];
+  if (way) row.way = way;
+  row.stones = tidyStones(row.stones + gained);
+}
+
+/**
+ * Write what a day of soliciting opened onto the venture's row of the month, begun here on the month's first such day.
+ * @param {{solicitations: object[], key: {partyId: string, entrantUuid: string}, category: string, monthStart: number, opened: {gained: number, scarce: boolean, way: string}}} day
+ * @returns {{stones: number}} the row
+ */
+export function gatherDay({ solicitations, key, category, monthStart, opened }) {
+  const rows = /** @type {{partyId?: string, entrantUuid?: string, category: string, monthStartTime: number, stones: number, way: string, other: number}[]} */ (solicitations);
+  const { asked, ...kept } = openedStones(rows, key, { category, monthStart });
+  const row = rows.find((s) => inVenture(s, key) && s.category === category && s.monthStartTime === monthStart) ?? { ...key, category, monthStartTime: monthStart, ...kept };
+  if (!asked) solicitations.push(row);
+  gatherStones(row, opened.gained, opened.way);
+  return Object.assign(row, { scarce: opened.scarce });
+}
+
 /** Daily solicited quantity: base stones × market impact (fractions carry). */
 export function solicitedStones({ baseStones, impact }) {
-  return (Number(baseStones) || 0) * Math.max(0, Number(impact) || 0);
+  return tidyStones((Number(baseStones) || 0) * Math.max(0, Number(impact) || 0));
 }
 
 /** How a venture uses a mercantile network: whichever opens more, or the trader's pick. */

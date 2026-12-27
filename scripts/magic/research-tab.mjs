@@ -260,16 +260,17 @@ async function promptPlacement(project) {
 
 /**
  * Press of Choose…: ask where the cast ritual's effect goes and write the answer. Taking the effect now casts first, on this
- * client, and the project is answered only once the cast went through, so a cancelled cast leaves the ritual waiting.
+ * client, and the project is answered only once the cast went through, so a cancelled cast leaves the ritual waiting. A right
+ * click casts through the whole window, where its form and its targets are chosen.
  */
-async function onChoosePlacement(_event, target) {
+async function onChoosePlacement(event, target) {
   const id = projectIdOf(target);
   const project = recordOf(this.actor).projects.find((p) => p.id === id);
   if (!project) return;
   const answer = await promptPlacement(project);
   if (!answer) return;
   if (answer.mode === PLACEMENT.now) {
-    const cast = await takeEffectNow(project);
+    const cast = await takeEffectNow(project, event);
     if (!cast?.ok) {
       if (cast?.reason === "spellGone") notifyGuidance("warn", loc("refused.spellGone"));
       this.render();
@@ -382,7 +383,7 @@ export const RESEARCH_TAB_ACTIONS = {
   closeResearchProject: onCloseProject,
   finishResearchProject: rollAction(onFinishProject),
   payResearchMaterial: rollAction(onPayMaterial),
-  chooseResearchPlacement: onChoosePlacement,
+  chooseResearchPlacement: rollAction(onChoosePlacement),
   removeResearchAssistant: onRemoveAssistant,
   toggleResearchPower: onTogglePower,
   pickResearchPower: onPickPower,
@@ -467,7 +468,9 @@ export function bindResearchTab(sheet) {
 
   bindReplaces(root, location, write);
   bindSubjects(root, location, write);
-  for (const zone of root.querySelectorAll("[data-bucket-drop]")) {
+  // The place's other pages have sockets of their own in the same window, which take their drops themselves.
+  const projectIds = new Set(recordOf(location).projects.map(({ id }) => id));
+  for (const zone of [...root.querySelectorAll("[data-bucket-drop]")].filter(({ dataset }) => projectIds.has(dataset.bucketDrop))) {
     if (isReplaces(zone) || isSubject(zone)) continue;
     takesDrops(zone, async (data) => {
       const id = zone.dataset.bucketDrop;

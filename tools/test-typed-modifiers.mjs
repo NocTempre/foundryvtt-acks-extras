@@ -6,7 +6,8 @@
  */
 import assert from "node:assert/strict";
 import { ENGLISH } from "./lang-mock.mjs";
-import { passed as pass, test as check } from "./suite.mjs";
+import { holding, passed as pass, test as check } from "./suite.mjs";
+import { plainFields } from "./foundry-mock.mjs";
 
 Object.assign(globalThis, { game: { i18n: { has: () => false, localize: (/** @type {string} */ key) => ENGLISH.get(key) ?? key } } });
 
@@ -521,8 +522,7 @@ check("combatRound: an exact round, a span and open ends decide from the token's
   assert.equal(gateVerdict(actor, { kind: "combatRound", round: 1 }, {}), null, "no token");
   // A combat the tracker does not view: core's `token.combatant` is null, so the token is found among every combat.
   const unseen = fighter(scene, "c", 2);
-  const prior = globalThis.game;
-  try {
+  holding(globalThis, { game: globalThis.game }, () => {
     const elsewhere = { round: 2, active: false, scene: { id: "other" }, combatants: [{ tokenId: "c", sceneId: "other" }] };
     const here = { round: 3, active: false, scene: { id: scene.id }, combatants: [{ tokenId: "c", sceneId: scene.id }] };
     globalThis.game = { combats: [elsewhere, here] };
@@ -530,9 +530,7 @@ check("combatRound: an exact round, a span and open ends decide from the token's
     assert.equal(gateVerdict(actor, { kind: "combatRound", round: 2 }, { token: unseen }), false, "never another scene's");
     globalThis.game = { combats: [elsewhere] };
     assert.equal(gateVerdict(actor, { kind: "combatRound", round: 2 }, { token: unseen }), null, "no combat on its scene holds it");
-  } finally {
-    globalThis.game = prior;
-  }
+  });
 });
 
 check("outnumbering: the attacker's side against the other by token disposition among the undefeated, null where it cannot be told", () => {
@@ -621,10 +619,8 @@ check("a gate names a condition as the system does where it ships one, and by it
 });
 
 check("every phrase gateLabel uses is a key en.json holds, placeholders and all", () => {
-  const prior = globalThis.game;
   // A stub that answers only from en.json and marks each answer, so a key the file lacks falls back unmarked (a condition the system names, whose key is not in en.json, reads as its id).
-  globalThis.game = { i18n: { has: (key) => key in lang, localize: (key) => (key in lang ? `~${lang[key]}` : key) } };
-  try {
+  holding(globalThis, { game: { i18n: { has: (key) => key in lang, localize: (key) => (key in lang ? `~${lang[key]}` : key) } } }, () => {
     assert.equal(gateLabel({ kind: "targetCondition", condition: ["webbed"] }), "~against a target that is webbed");
     assert.equal(gateLabel({ kind: "combatRound", round: 3 }), "~in round 3");
     assert.equal(gateLabel({ kind: "combatRound", round: { from: 2, to: 4 } }), "~in rounds 2 to 4");
@@ -638,9 +634,7 @@ check("every phrase gateLabel uses is a key en.json holds, placeholders and all"
     assert.equal(gateLabel({ kind: "rangeBand", band: ["melee", "short"] }), "~at ~melee, ~short range");
     assert.equal(gateLabel({ kind: "allOf", of: [{ kind: "targetCondition", condition: "webbed" }, { kind: "combatRound", round: 3 }] }), "~against a target that is webbed, ~in round 3");
     assert.equal(gateLabel({ kind: "light", light: "dim" }), "~Dim light", "the light level reads its own key");
-  } finally {
-    globalThis.game = prior;
-  }
+  });
 });
 check("a modifier under each gate adds its labelled row to the throw only while the gate answers yes", () => {
   const scene = arena();
@@ -978,17 +972,13 @@ check("spellcastingRows resolves a located value at the actor's level, and keeps
   assert.equal(spellcastingRows(character([ranked]), { resolve: () => 9 })[0].value, 9, "the resolver option reaches the value");
 });
 check("spellcastingRows reads the abilities feature's picks where it is live, and an ability with no rows is skipped", () => {
-  const prior = globalThis.acksExtras;
-  globalThis.acksExtras = { abilities: { selectionsOf: (item) => (item.name.includes("(Brine)") ? ["Brine"] : []) } };
-  try {
+  holding(globalThis, { acksExtras: { abilities: { selectionsOf: (item) => (item.name.includes("(Brine)") ? ["Brine"] : []) } } }, () => {
     const named = ability("Tide Lore (Brine)", [caster()], { id: "def.prof.tideLore" });
     const bare = ability("No Rows", [mod()], { id: "def.prof.noRows" });
     const rows = spellcastingRows(character([bare, named]));
     assert.equal(rows.length, 1);
     assert.deepEqual(rows[0].selections, ["Brine"]);
-  } finally {
-    globalThis.acksExtras = prior;
-  }
+  });
 });
 check("a spellcastingMod row is not a modifier: no disposition, and standingModifiers never lists it", () => {
   assert.equal(modifierDisposition(caster()), null);
@@ -1000,26 +990,8 @@ check("a spellcastingMod row is not a modifier: no disposition, and standingModi
 /* --- The narrowing fields on effectField ------------------------------------ */
 
 await (async () => {
-  const prior = globalThis.foundry;
-  class Field {
-    constructor(a, b) {
-      this.a = a;
-      this.b = b;
-    }
-  }
-  class Schema extends Field {
-    get fields() {
-      return this.a;
-    }
-  }
-  class List extends Field {
-    get element() {
-      return this.a;
-    }
-  }
-  class Bool extends Field {}
-  globalThis.foundry = { data: { fields: { SchemaField: Schema, ArrayField: List, StringField: Field, NumberField: Field, BooleanField: Bool, SetField: Field, HTMLField: Field } } };
-  try {
+  const { ArrayField: List, BooleanField: Bool } = plainFields;
+  await holding(globalThis, { foundry: { data: { fields: plainFields } } }, async () => {
     const { effectField } = await import("../scripts/lib/fields.mjs");
     const row = effectField().fields;
     check("effectField carries the word lists as arrays of non-blank strings", () => {
@@ -1048,7 +1020,7 @@ await (async () => {
       assert.equal(row.exemptSizeOver.a.initial, "");
     });
     check("effectField carries a row name as an optional blank-by-default string beside ref", () => {
-      assert.ok(row.name instanceof Field && !(row.name instanceof Schema) && !(row.name instanceof List), "a plain string field");
+      assert.ok(row.name instanceof plainFields.StringField && !(row.name instanceof plainFields.SchemaField) && !(row.name instanceof List), "a plain string field");
       assert.equal(row.name.a.initial, "", "blank until the import names it");
       assert.equal(row.name.a.required, false);
       assert.equal(row.name.a.blank, true);
@@ -1057,9 +1029,7 @@ await (async () => {
     check("effectField keeps the ability row's existing spell fields", () => {
       for (const key of ["school", "spell", "spellRef", "casterLevelDelta"]) assert.ok(key in row, key);
     });
-  } finally {
-    globalThis.foundry = prior;
-  }
+  });
 })();
 
 console.log(`test-typed-modifiers: ${pass} passed`);

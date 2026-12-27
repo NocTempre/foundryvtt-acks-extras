@@ -2875,6 +2875,7 @@
       {
         "type": "modifier",
         "target": "proficiencyThrow",
+        "forWhat": "Magical Music",
         "mode": "add",
         "condition": "situational",
         "conditionFrom": {
@@ -3073,6 +3074,9 @@
     "kind": "kind.proficiency",
     "book": "rr",
     "name": "Mastery of Enchantments & Illusions",
+    "aliases": [
+      "Mastery of Enchant. & Illusion"
+    ],
     "anchor": {
       "display": "Mastery of Enchantments & Illusions"
     },

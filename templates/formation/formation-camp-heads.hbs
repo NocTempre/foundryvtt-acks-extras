@@ -1,15 +1,9 @@
-{{!-- The night's rows, the Camp tab's while a camp stands and the Night tab's
-      with none: one row a head, the group buttons for
+{{!-- The night's rows, on the Night tab: one row a head, the group buttons for
       the rows this seat owns, and what each head owes at dawn. A head's controls
       carry no `name` (they are presses, `campHead`), and read `@root.campHeads`.
       A row this seat does not own reads as text. --}}
 {{#with @root.campHeads as |heads|}}
 <div class="acks-extras-formation-camp-heads" data-section="camp-heads">
-  {{#if @root.campNight.standing}}
-  <div class="acks-extras-formation-camp-caption">
-    <h3 class="acks-extras-formation-camp-subtitle">{{localize "ACKS-FORMATION.camp.heads.title"}}</h3>
-  </div>
-  {{/if}}
   {{#if heads.rows.length}}
   {{#if heads.anyEditable}}
   <div class="acks-extras-formation-camp-heads-bar">
@@ -26,17 +20,17 @@
   </div>
   {{#if heads.disabled}}<p class="hint">{{localize "ACKS-FORMATION.request.noGM"}}</p>{{/if}}
   {{/if}}
-  <div class="acks-extras-formation-camp-heads-scroll">
+  <div class="acks-extras-formation-camp-heads-scroll acks-extras-page__list">
     <table class="acks-table acks-table--compact acks-extras-formation-camp-heads-table">
       <thead>
         <tr>
           <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.name"}}</th>
           <th scope="col" data-tooltip="{{localize 'ACKS-FORMATION.camp.heads.hoursTip'}}">{{localize "ACKS-FORMATION.camp.heads.col.hours"}}</th>
-          <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.fire"}}</th>
+          <th scope="col" data-tooltip="ACKS-FORMATION.camp.heads.whole.fire">{{localize "ACKS-FORMATION.camp.heads.col.fire"}}</th>
           <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.wet"}}</th>
-          <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.armour"}}</th>
-          <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.noSleep"}}</th>
-          <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.steal"}}</th>
+          <th scope="col" data-tooltip="ACKS-FORMATION.camp.heads.whole.armour">{{localize "ACKS-FORMATION.camp.heads.col.armour"}}</th>
+          <th scope="col" data-tooltip="ACKS-FORMATION.camp.heads.whole.noSleep">{{localize "ACKS-FORMATION.camp.heads.col.noSleep"}}</th>
+          <th scope="col" data-tooltip="ACKS-FORMATION.camp.heads.whole.steal">{{localize "ACKS-FORMATION.camp.heads.col.steal"}}</th>
           {{#if heads.healers}}<th scope="col" data-tooltip="ACKS-FORMATION.camp.heads.healer.tip">{{localize "ACKS-FORMATION.camp.heads.col.healer"}}</th>{{/if}}
           <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.dawn"}}</th>
         </tr>

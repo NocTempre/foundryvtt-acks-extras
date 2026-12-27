@@ -122,6 +122,8 @@ const DURATION_RULES = [
     re(`(?<word>instantaneous|perpetual|indefinite|permanent|special)${TAIL}`),
     (m) => ({ shape: m.groups.word, note: tailNote(m) }),
   ],
+  // An older book's "until dispelled" ends on a circumstance and on no clock, which is indefinite (RR 193).
+  [re(`until dispelled${TAIL}`), (m) => ({ shape: "indefinite", note: `until dispelled ${tailNote(m)}`.trim() })],
   [
     re(String.raw`${CONC}\s*\+\s*${TIME}${TAIL}`),
     (m) => ({

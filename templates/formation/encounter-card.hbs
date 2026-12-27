@@ -128,13 +128,13 @@
 
   {{#if met}}
   {{#each met.lines}}
-  <p class="acks-extras-encounter-card-creature"><strong data-tooltip-text="{{source}}">{{count}}</strong> × {{name}}</p>
+  <p class="acks-extras-encounter-card-creature"><strong data-tooltip-text="{{source}}">{{count}}</strong> × {{name}}{{#if lairText}}<br><span class="hint">{{lairText}}</span>{{/if}}</p>
   {{/each}}
   {{#if met.stands}}<p class="hint">{{met.stands}}</p>{{/if}}
   <p>{{#each met.buttons}}<button type="button" data-action="{{action}}" data-tooltip-text="{{tooltip}}" {{#if disabled}}disabled{{/if}}><i class="{{icon}}" inert></i> {{label}}</button> {{/each}}</p>
   {{/if}}
   {{#if standUp}}
-  <p><button type="button" class="acks-extras-encounter-card-standup" data-creature="{{standUp}}" data-variant="{{variant}}" data-context="wilderness" data-tooltip="ACKS-FORMATION.travel.enc.standUpTip"><i class="fa-solid fa-people-group" aria-hidden="true"></i> {{localize "ACKS-FORMATION.travel.enc.standUp"}}</button></p>
+  <p><button type="button" class="acks-extras-encounter-card-standup" data-creature="{{standUp}}" data-variant="{{variant}}" data-context="wilderness" data-state="{{side}}" data-tooltip="ACKS-FORMATION.travel.enc.standUpTip"><i class="fa-solid fa-people-group" aria-hidden="true"></i> {{localize "ACKS-FORMATION.travel.enc.standUp"}}</button></p>
   {{/if}}
 
   <p class="hint">{{localize "ACKS-FORMATION.travel.enc.handoff"}}</p>

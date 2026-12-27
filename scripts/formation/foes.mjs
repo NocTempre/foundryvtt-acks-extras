@@ -15,6 +15,7 @@ import { GROUP_STATE } from "../lib/data/group-data.mjs";
 import { combatantYielded, outOfFight } from "../lib/hp-logic.mjs";
 import { xpFactsOf } from "../lib/monster-xp.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
+import { fightOf } from "./fight-of.mjs";
 import { countIn, plainName, readCount, setField } from "./foes-logic.mjs";
 import { patchFormation, readFormations } from "./formation-model.mjs";
 
@@ -167,7 +168,8 @@ async function record(ids, bodies, groups = []) {
 export async function countFight(ended) {
   const combat = /** @type {Fight} */ (ended);
   const ids = partiesIn(combat);
-  if (ids.length === 0) return;
+  // A skirmish is written to the sheets by its own fight.
+  if (ids.length === 0 || fightOf(combat)) return;
   /** @type {Body[]} */
   const bodies = [];
   /** @type {{actor: FoeActor, yielded: boolean}[]} */

@@ -4,7 +4,7 @@
  * Pure: no Foundry globals, no file reads, no I/O; pairings are decided from
  * names, sizes and the book registry alone.
  */
-import { BOOKS } from "./books.mjs";
+import { BOOKS, bookIsSinglePage } from "./books.mjs";
 
 /**
  * A filename with its separators read as spaces, for testing a book's title
@@ -12,7 +12,31 @@ import { BOOKS } from "./books.mjs";
  * The candidate is normalized so the titles in BOOKS stay the spaced, printed
  * ones.
  */
-const spacedName = (name) => name.replaceAll(/[_.-]+/g, " ").replaceAll(/\s+/g, " ").trim();
+const spacedName = (/** @type {string} */ name) => name.replaceAll(/[_.-]+/g, " ").replaceAll(/\s+/g, " ").trim();
+
+/** Whether a book's own title stands in a name. */
+const titled = (/** @type {string} */ bookId, /** @type {string} */ name) => BOOKS[bookId]?.titleRe?.test(spacedName(name)) ?? false;
+
+/** The word a two-page-spread copy's name or title carries. */
+const SPREADS = /spreads?/giu;
+
+/** Whether a file's name or a PDF's title says it holds two-page spreads. */
+export const saysSpreads = (/** @type {string} */ name) => name.search(SPREADS) !== -1;
+
+/**
+ * The files no book claimed that are named as the two-page-spread copy of a
+ * book still waiting for its single-page one (`singlePage` in the registry).
+ * @param {{name: string}[]} unmatched
+ * @param {string[]} pendingIds  the book ids still without a file
+ * @returns {{bookId: string, name: string}[]}
+ */
+export const spreadsAmong = (unmatched, pendingIds) =>
+  unmatched
+    .filter(({ name }) => saysSpreads(name))
+    .flatMap(({ name }) => {
+      const bookId = pendingIds.find((id) => bookIsSinglePage(id) && titled(id, name.replaceAll(SPREADS, " ")));
+      return bookId ? [{ bookId, name }] : [];
+    });
 
 /**
  * Work out which picked file answers which waiting book.
@@ -47,7 +71,7 @@ export function matchFilesToBooks(files, pendingIds, records) {
       const size = records.get(bookId)?.size;
       return Number.isFinite(size) && size > 0 && size === file.size;
     },
-    (bookId, file) => BOOKS[bookId]?.titleRe?.test(spacedName(file.name)) ?? false,
+    (/** @type {string} */ bookId, /** @type {{name: string}} */ file) => titled(bookId, file.name),
   ];
   for (const test of tests) {
     for (const bookId of pendingIds) {

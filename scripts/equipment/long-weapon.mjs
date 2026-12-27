@@ -69,7 +69,7 @@ function shaftFigures() {
  * @param {Item.Implementation | null} item
  * @returns {boolean}
  */
-function isLongWeapon(item) {
+export function isLongWeapon(item) {
   if (item?.type !== "weapon") return false;
   const { special } = /** @type {{special?: {long?: boolean}}} */ (item.system);
   const profile = /** @type {{special: string[], melee: boolean}} */ (classifyWeapon(item));

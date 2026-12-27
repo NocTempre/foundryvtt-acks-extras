@@ -12,6 +12,8 @@ const HOURS = 3_600_000;
 const ADVENTURE = { book: "ax3", party: ["jj.pc10", "jj.pc11", "jj.pc12", "jj.pc13", "jj.pc14", "jj.pc15"] };
 /** Each part stands alone and is played in a sitting. */
 const PARTS = 16;
+/** The short walk: every map, way and place looked at, with no fight, search or throw. */
+const SHORT = 2;
 
 test("AX3 holds what the book prints @corpus @world-wide", NEW, async ({ judge, ledger }) => {
   test.setTimeout(HOURS);
@@ -21,6 +23,13 @@ test("AX3 holds what the book prints @corpus @world-wide", NEW, async ({ judge, 
 for (let part = 1; part <= PARTS; part++) {
   test(`AX3 plays through, part ${part} of ${PARTS}: its maps, ways, places, fights, traps and finds @corpus @world-wide`, NEW, async ({ judge, ledger }) => {
     test.setTimeout(3 * HOURS);
-    expect(await playAdventure({ judge, ledger }, ADVENTURE, { part, of: PARTS }), "what went wrong, place by place").toEqual([]);
+    expect(await playAdventure({ judge, ledger }, ADVENTURE, { part, of: PARTS }), "what went wrong, a line for each cause").toEqual([]);
+  });
+}
+
+for (let part = 1; part <= SHORT; part++) {
+  test(`AX3 is looked through, short walk ${part} of ${SHORT}: its maps, ways and places @corpus @world-wide`, NEW, async ({ judge, ledger }) => {
+    test.setTimeout(3 * HOURS);
+    expect(await playAdventure({ judge, ledger }, ADVENTURE, { part, of: SHORT }, { brief: true }), "what went wrong, a line for each cause").toEqual([]);
   });
 }

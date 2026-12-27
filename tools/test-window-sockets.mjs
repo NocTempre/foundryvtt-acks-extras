@@ -79,6 +79,7 @@ Object.assign(globalThis, {
   Hooks: { on: () => 0, once: () => 0, callAll: () => true },
   CONST: { DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 } },
   CONFIG: {},
+  document: { querySelector: () => null },
   ui: { notifications: { info: () => 0, warn: (/** @type {string} */ line) => asked.told.push(line) } },
   fromUuidSync: (/** @type {string} */ uuid) => world.get(uuid) ?? null,
   fromUuid: (/** @type {string} */ uuid) => Promise.resolve(world.get(uuid) ?? null),
@@ -100,14 +101,14 @@ Object.assign(globalThis, {
     },
   },
   game: {
-    actors: { filter: (/** @type {(doc: Doc) => boolean} */ fn) => [...world.values()].filter(fn), [Symbol.iterator]: () => world.values() },
+    actors: { filter: (/** @type {(doc: Doc) => boolean} */ fn) => [...world.values()].filter(fn), get: (/** @type {string} */ id) => world.get(`Actor.${id}`), [Symbol.iterator]: () => world.values() },
     user: { id: "gm", isGM: true, can: () => true },
     users: { activeGM: { id: "gm", isSelf: true } },
     i18n: echoWords,
     time: { worldTime: 0 },
     settings: { get: () => true },
     modules: new Map(),
-    packs: new Map(),
+    packs: Object.assign(new Map(), { filter: () => [] }),
   },
 });
 const foundry_ = partyFoundry({ utils: { randomID: () => `r${Math.random()}` } });
@@ -144,7 +145,7 @@ function surface() {
     /** @type {Map<string, (event: object) => void>} */
     const on = heard.get(key) ?? new Map();
     heard.set(key, on);
-    const part = { disabled: false, dataset: {}, classList: { toggle: () => true }, addEventListener: (/** @type {string} */ type, /** @type {(event: object) => void} */ fn) => on.set(type, fn) };
+    const part = { disabled: false, dataset: {}, focus: () => 0, classList: { toggle: () => true }, addEventListener: (/** @type {string} */ type, /** @type {(event: object) => void} */ fn) => on.set(type, fn) };
     parts.set(key, part);
     return part;
   };
@@ -262,6 +263,27 @@ await testAsync("a vassal's ruler and a raider keep the document, and a promoted
   assert.deepEqual(land.system.encounters, [{ id: "e1", uuid: wolf.uuid, name: "Wolf", count: 6 }]);
   const { system } = /** @type {{system: Bag}} */ (/** @type {unknown} */ (promoteVassalRow(/** @type {Row} */ (land.system.vassalRows[0]), { liegeUuid: land.uuid, label: String })));
   assert.deepEqual([system["rulerUuid"], system["rulerName"]], [pell.uuid, "Pell"]);
+});
+
+await testAsync("what comes at a domain is picked from the creatures, the groups and a family's variants, and a variant keeps its own name", async () => {
+  const land = domain("Vale", { encounters: [{ id: "e1", uuid: "", name: "Raiders", count: 6 }] });
+  const band = actor("acks-extras.group", "Marsh band");
+  const family = actor("acks-extras.template", "Marshfolk", { axes: [{ key: "variant", options: [{ key: "tall", label: "Tall", nameLabel: "Tall marshfolk" }] }] });
+  const { press } = domainWindow(land);
+  /** @type {Bag[]} */
+  let offered = [];
+  let wanted = "";
+  Object.assign(foundry_.applications.handlebars, { renderTemplate: (/** @type {string} */ _path, /** @type {{rows: Bag[]}} */ { rows }) => {
+    offered = rows;
+    return Promise.resolve("");
+  } });
+  Object.assign(foundry_.applications.api.DialogV2, { prompt: () => Promise.resolve(offered.find(({ name }) => name === wanted)?.["uuid"] ?? "") });
+  for (const [name, uuid] of [["Tall marshfolk", family.uuid], ["Marsh band", band.uuid]]) {
+    wanted = name ?? "";
+    await press("raider-e1", "socketList");
+    assert.deepEqual(land.system.encounters, [{ id: "e1", uuid, name, count: 6 }]);
+    assert.equal(views(land).raiders["e1"]?.rows[0]?.name, name);
+  }
 });
 
 await testAsync("a place already on the list is refused aloud, and a hurried second press makes one place", async () => {

@@ -1,1 +1,0 @@
-- Structures typed into a domain by an earlier version are not carried over: they no longer show or count toward the stronghold's worth. Add them again (Actors sidebar tab, a Domain, Holdings → Stronghold), or repair the domain's import.

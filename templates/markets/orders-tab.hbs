@@ -1,0 +1,99 @@
+{{!-- The Orders tab: what the trader waits for (`prepareTradeTab` builds the rows). --}}
+<div class="acks-extras-markets-orders">
+  <div class="acks-extras-markets-toolbar">{{> "modules/acks-extras/templates/markets/trade-picker.hbs"}}</div>
+  <div class="acks-extras-page__list">
+  {{#if importRows.length}}
+  <h3><i class="fas fa-horse acks-extras-gi--camel"></i> {{localize "ACKS-MARKETS.imports.header"}}</h3>
+  <table class="acks-table acks-table--compact candidates-table acks-extras-markets-table">
+    <thead>
+      <tr>
+        <th>{{localize "ACKS-MARKETS.trade.item"}}</th>
+        <th>{{localize "ACKS-MARKETS.purchase.qty"}}</th>
+        <th>{{localize "ACKS-MARKETS.imports.hub"}}</th>
+        <th>{{localize "ACKS-MARKETS.imports.eta"}}</th>
+        {{#if isGM}}<th>{{localize "ACKS-MARKETS.trade.partyBuyer"}}</th>{{/if}}
+      </tr>
+    </thead>
+    <tbody>
+      {{#each importRows}}
+      <tr>
+        <td>{{itemName}}</td>
+        <td>{{qty}}</td>
+        <td>{{hubLabel}}</td>
+        <td data-tooltip="ACKS-MARKETS.tip.eta">{{localize "ACKS-MARKETS.imports.etaDays" days=etaDays}}</td>
+        {{#if @root.isGM}}<td>{{partyLabel}}{{#if buyerName}} / {{buyerName}}{{/if}}</td>{{/if}}
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{/if}}
+
+  {{#if enchantingRows.length}}
+  <h3><i class="fas fa-wand-magic-sparkles"></i> {{localize "ACKS-MARKETS.enchanting.header"}}</h3>
+  <table class="acks-table acks-table--compact candidates-table acks-extras-markets-table">
+    <thead>
+      <tr>
+        <th>{{localize "ACKS-MARKETS.trade.item"}}</th>
+        <th>{{localize "ACKS-MARKETS.purchase.buyer"}}</th>
+        <th>{{localize "ACKS-MARKETS.enchanting.casterLabel"}}</th>
+        <th>{{localize "ACKS-MARKETS.enchanting.throw"}}</th>
+        <th>{{localize "ACKS-MARKETS.enchanting.stillToPay"}}</th>
+        <th>{{localize "ACKS-MARKETS.imports.eta"}}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each enchantingRows}}
+      <tr>
+        <td>{{itemName}}</td>
+        <td>{{buyerName}}</td>
+        <td>{{level}}</td>
+        <td class="acks-nums" data-tooltip="ACKS-MARKETS.enchanting.throwTip">{{target}}</td>
+        <td class="acks-nums" data-tooltip="ACKS-MARKETS.enchanting.stillToPayTip">{{owedGp}}{{localize "ACKS-LIB.unit.gp"}}</td>
+        <td>{{status}}</td>
+        <td class="row-actions">
+          {{#if editable}}<button type="button" class="acks-extras-ctl" data-action="marketsAdjustMagic" data-id="{{id}}" data-tooltip="ACKS-MARKETS.enchanting.adjustHint" aria-label="{{localize 'ACKS-MARKETS.enchanting.adjust'}}"><i class="fas fa-pen" aria-hidden="true"></i></button>{{/if}}
+          {{#if made}}<button type="button" data-action="marketsCollectMagic" data-id="{{id}}">{{localize "ACKS-MARKETS.enchanting.collect"}}</button>{{/if}}
+          <button type="button" data-action="marketsDropMagic" data-id="{{id}}" data-tooltip="ACKS-MARKETS.enchanting.dropHint">{{localize "ACKS-MARKETS.enchanting.drop"}}</button>
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{/if}}
+
+  {{#if searchRows.length}}
+  <h3><i class="fas fa-eye acks-extras-gi--hunter-eyes"></i> {{localize "ACKS-MARKETS.searches.header"}}</h3>
+  <table class="acks-table acks-table--compact candidates-table acks-extras-markets-table">
+    <thead>
+      <tr>
+        <th>{{localize "ACKS-MARKETS.trade.item"}}</th>
+        <th>{{localize "ACKS-MARKETS.purchase.qty"}}</th>
+        <th>{{localize "ACKS-MARKETS.searches.statusHeader"}}</th>
+        {{#if isGM}}<th>{{localize "ACKS-MARKETS.trade.partyBuyer"}}</th>{{/if}}
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each searchRows}}
+      <tr>
+        <td>{{itemName}}</td>
+        <td>{{qty}}</td>
+        <td>{{statusLabel}}</td>
+        {{#if @root.isGM}}<td>{{partyLabel}}{{#if buyerName}} / {{buyerName}}{{/if}}</td>{{/if}}
+        <td class="row-actions">
+          {{#if active}}
+          <a class="acks-extras-ctl" data-action="cancelSearch" data-search-id="{{id}}" data-tooltip="{{localize 'ACKS-MARKETS.searches.cancel'}}"><i class="fas fa-xmark"></i></a>
+          {{/if}}
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{/if}}
+
+  {{#unless (or importRows.length enchantingRows.length searchRows.length)}}
+  <p class="hint">{{localize "ACKS-MARKETS.trade.noOrders"}}</p>
+  {{/unless}}
+  </div>
+</div>

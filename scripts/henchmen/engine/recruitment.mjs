@@ -44,6 +44,7 @@ import {
 } from "../rules/availability.mjs";
 import { parseAvailability, rollAvailability } from "../rules/dice.mjs";
 import { classOffer, localOffers, localSegment, offerOf } from "../rules/offers.mjs";
+import { alreadyOf, classMoved, headsOf, staysOn, stillToCome } from "../rules/class-change.mjs";
 import { awaitsThrow, beganAt, isLive, payerOf, sameSearch, searchKey, takeOver } from "../rules/searches.mjs";
 import { automationOn } from "../../lib/automations.mjs";
 import { hiddenCard, searchCard } from "./search-card.mjs";
@@ -135,7 +136,7 @@ export function effectiveMarketClass(location, employer, { network = true } = {}
 /** @typedef {Search["spec"] & {commissioned?: boolean, rarityOverride?: string, toObject?: () => Spec}} Spec */
 /** @typedef {Omit<Search, "spec"> & {spec: Spec, segment: string, network?: boolean, playersSeeDetails?: boolean, fee?: string, number?: string, lastProcessedTime?: number}} Post a stored search */
 /** @typedef {{segment: string, status: string, level?: number, quantity?: number, name: string, gender?: string, culture?: string, age?: number, appearance?: string, notes?: string, classKey?: string, classRarity?: string, availableFromTime: number, monthLong?: boolean, privateToUuid: string, highlightFor: string, networkFor?: string, foundBy?: string}} Candidate */
-/** @typedef {{segment: string, monthStartTime: number, total: number, detail?: string}} MarketRoll */
+/** @typedef {{segment: string, monthStartTime: number, total: number, detail?: string, marketClass?: number | null, rolledTime?: number | null}} MarketRoll */
 /** @typedef {MarketRoll & {employerUuid: string, marketClass: number}} NetworkRoll */
 /** @typedef {{key: string, time: number, total: number, detail: string}} DirectedRoll */
 /** @typedef {{postings: Post[], candidates: Candidate[], marketRolls: MarketRoll[], networkRolls: NetworkRoll[], directedRolls: DirectedRoll[], searchLedger: {time: number, gp: number, postingId: string, paidByUuid: string}[], marketLog: object[], specialHires: {status: string, expiresTime: number}[], rarityOverrides: {classKey: string, rarity: string}[]}} Lists */
@@ -333,28 +334,24 @@ async function buildGmCandidate(location, spec, { marketClass = null } = {}) {
  * shares has no week to arrive in, so it builds nothing.
  * @returns {Promise<object[]>}
  */
-async function buildCandidates({ location, spec, total, marketClass, segment, privateToUuid, monthStart, rarity, notBefore = 0 }) {
+async function buildCandidates({ location, spec, total, marketClass, segment, privateToUuid, monthStart, rarity, notBefore = 0, already = [], at = -Infinity }) {
   await classRacesReady();
   const split = arrivalSplit(total, arrivalShares());
   if (!split) return [];
-  const [w1, w2, w3] = split;
-  const weeks = [
-    { week: 1, count: w1 },
-    { week: 2, count: w2 },
-    { week: 3, count: w3 },
-  ];
+  // Late rolls schedule from the roll time, not the month start — see
+  // docs/henchmen/DECISIONS.md, "Late market rolls schedule from the roll,
+  // not the month start".
+  const starts = split.map((_, week) => Math.max(monthStart, notBefore) + week * secondsPerWeek());
+  const weeks = stillToCome(split, starts, already).map((count, week) => ({ count, availableFromTime: starts[week] }));
   const candidates = [];
   const mass = isMassSpec(spec);
   const local = spec.localId ? offerOf(location.system.market, localSegment(spec.localId)) : null;
   const demographics = demographicsOf(location);
   const rand = uniform;
 
-  for (const { week, count } of weeks) {
+  for (const { count, availableFromTime } of weeks) {
     if (count <= 0) continue;
-    // Late rolls schedule from the roll time, not the month start — see
-    // docs/henchmen/DECISIONS.md, "Late market rolls schedule from the roll,
-    // not the month start".
-    const availableFromTime = Math.max(monthStart + (week - 1) * secondsPerWeek(), notBefore + (week - 1) * secondsPerWeek());
+    if (availableFromTime + secondsPerWeek() <= at) continue;
     const base = {
       segment: segment ?? "",
       privateToUuid: privateToUuid ?? "",
@@ -502,10 +499,12 @@ export function allSegmentSpecs(location) {
  * candidates live on as actors) and rebuilds all segments anchored at
  * `anchorTime`. Without the imported arrival shares nothing could be
  * scheduled, so the month is not rolled: the answer is `{error}` and the
- * caller keeps the market it has.
+ * caller keeps the market it has. A month rolled again at a new class names
+ * who `stayed`, taken off each count in the week they arrived, and the time `at`
+ * which a week's arrivals have already gone.
  * @returns {Promise<{candidates: object[], marketRolls: object[]}|{error: string}>}
  */
-export const rollMonth = henchmenSets.recruit.command(async (location, anchorTime, rollTime = anchorTime) => {
+export const rollMonth = henchmenSets.recruit.command(async (location, anchorTime, rollTime = anchorTime, /** @type {{stayed?: Candidate[], at?: number}} */ { stayed = [], at } = {}) => {
   const marketClass = location.system.marketClass; // the town's own stock
   if (marketClass == null) return { error: "no-market-class" };
   if (!arrivalShares()) return { error: "arrivals-missing" };
@@ -516,7 +515,7 @@ export const rollMonth = henchmenSets.recruit.command(async (location, anchorTim
     const result = await rollOffered(location, spec, marketClass);
     if (result.error) continue;
     if (spec.kind === "mercenary") result.quantity = Math.floor(result.quantity * (vagaryAt(location, "mercenaryCrop") ?? 1));
-    marketRolls.push({ segment, monthStartTime: anchorTime, total: result.quantity, detail: result.detail });
+    marketRolls.push({ segment, monthStartTime: anchorTime, total: result.quantity, detail: result.detail, marketClass, rolledTime: rollTime });
     if (result.quantity <= 0) continue;
     candidates.push(
       ...(await buildCandidates({
@@ -528,6 +527,8 @@ export const rollMonth = henchmenSets.recruit.command(async (location, anchorTim
         privateToUuid: "",
         monthStart: anchorTime,
         notBefore: rollTime,
+        already: alreadyOf(stayed, segment),
+        at,
       })),
     );
   }
@@ -542,10 +543,10 @@ export const rollMonth = henchmenSets.recruit.command(async (location, anchorTim
  * already in `networkRolls` it stands, and the people beyond the town's own
  * roll join the pool as the employer's alone (`networkFor`). Pushes onto
  * `networkRolls`; returns the new candidates.
- * @param {{location: Actor, posting: Post, employer: Actor | null, anchor: number, marketRolls: MarketRoll[], networkRolls: NetworkRoll[], rollTime: number}} asked
+ * @param {{location: Actor, posting: Post, employer: Actor | null, anchor: number, marketRolls: MarketRoll[], networkRolls: NetworkRoll[], rollTime: number, stayed?: Candidate[], at?: number}} asked
  * @returns {Promise<Candidate[]>}
  */
-async function rollNetworkSupplement({ location, posting, employer, anchor, marketRolls, networkRolls, rollTime }) {
+async function rollNetworkSupplement({ location, posting, employer, anchor, marketRolls, networkRolls, rollTime, stayed = [], at }) {
   if (!posting.network || !posting.segment || !employer) return [];
   // The general post's segments are the levels the availability grid lists.
   // The class and the availability tables are loaded only for a segment this month's network roll has not covered.
@@ -569,11 +570,12 @@ async function rollNetworkSupplement({ location, posting, employer, anchor, mark
     if (!spec) continue;
     const result = await rollMonthlyPool(spec, mc, rollDice);
     if (result.error) continue;
-    networkRolls.push({ employerUuid: employer.uuid, segment, monthStartTime: anchor, marketClass: mc, total: result.quantity, detail: result.detail ?? "" });
-    const shared = marketRolls.find((r) => r.segment === segment)?.total ?? 0;
+    networkRolls.push({ employerUuid: employer.uuid, segment, monthStartTime: anchor, marketClass: mc, total: result.quantity, detail: result.detail ?? "", rolledTime: rollTime });
+    // Whoever was hired past a smaller town's count is of the wider count too.
+    const shared = Math.max(marketRolls.find((r) => r.segment === segment)?.total ?? 0, headsOf(alreadyOf(stayed, segment)));
     const extra = networkSupplement(result.quantity, shared);
     if (!extra) continue;
-    const built = await buildCandidates({ location, spec, total: extra, marketClass: mc, segment, privateToUuid: "", monthStart: anchor, notBefore: rollTime });
+    const built = await buildCandidates({ location, spec, total: extra, marketClass: mc, segment, privateToUuid: "", monthStart: anchor, notBefore: rollTime, already: alreadyOf(stayed, segment, employer.uuid), at });
     for (const c of built) c.networkFor = employer.uuid;
     found.push(...built);
   }
@@ -872,7 +874,7 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
     if (posting.network) {
       networkRolls = listOf(location, "networkRolls");
       const before = networkRolls.length;
-      const found = await rollNetworkSupplement({ location, posting, employer, anchor, marketRolls: rolls, networkRolls, rollTime: currentTime });
+      const found = await rollNetworkSupplement({ location, posting, employer, anchor, marketRolls: rolls, networkRolls, rollTime: currentTime, stayed: listOf(location, "candidates").filter(staysOn) });
       newCandidates = [...newCandidates, ...found];
       if (networkRolls.length === before) networkRolls = null;
     }
@@ -945,14 +947,24 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
  * fee and rolling again each month"). `deferred` names why a due month roll
  * did not run on a world whose tables are loaded (`"arrivals-missing"`), else
  * null.
+ * A press (`byHand`) rolls for a new market class also where the world switched that off.
  * The whole pass runs inside the market's write chain; the arrival hooks fire after it.
  */
-export async function processLocation(location, currentTime = now()) {
-  const { arrivals, ...result } = await serializeMarketWrite(location, () => processLocationNow(location, currentTime));
+export async function processLocation(location, currentTime = now(), { byHand = false } = {}) {
+  const { arrivals, ...result } = await serializeMarketWrite(location, () => processLocationNow(location, currentTime, byHand));
   for (const [segment, count] of arrivals) {
     Hooks.callAll(HOOKS.CANDIDATES_ARRIVED, { location, segment, count });
   }
   return result;
+}
+
+/**
+ * Roll a market's month again once its class is no longer the one it was rolled at (the Judge's word, its families, a class shift).
+ * @param {Actor} location
+ * @returns {Promise<void>}
+ */
+export async function followMarketClass(location) {
+  if (location.system.hasMarket && classMoved(listOf(location, "marketRolls"), location.system.marketClass)) await processLocation(location);
 }
 
 /** @typedef {{status: string, employerUuid: string, spec: {kind: string, toObject?: () => {kind: string}}, commissioned?: boolean, createdTime: number, since?: number|null, monthStartTime: number}} SearchRow a stored directed search */
@@ -1028,7 +1040,7 @@ function lastPayer(postings, waiting, directedRolls, currentTime) {
 }
 
 /** `processLocation`'s body, run inside the market's write chain; `arrivals` counts new candidates by segment. */
-async function processLocationNow(location, /** @type {number} */ currentTime) {
+async function processLocationNow(location, /** @type {number} */ currentTime, byHand = false) {
   await placesReady(location);
   const sys = location.system;
   // Not merely an optimisation: `system.market` is genuinely null on a place
@@ -1058,6 +1070,8 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
   // public rows (hired candidates are actors now) and re-roll. Multiple
   // unobserved months: only the current one matters.
   let monthRolled = false;
+  /** @type {NetworkRoll[]} the network rolls a new class did away with, for the time each was made */
+  let networkRollsBefore = [];
   const calStart = monthStartAt(currentTime);
   const rolledOver = anchored && calStart != null && monthAnchorTime < calStart;
   // Rolling REPLACES the whole shared market, so never roll while the
@@ -1070,7 +1084,8 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
   // empty market just the same.
   const marketDue = !anchored || rolledOver;
   // A market with no class cannot roll, so its month is no work to load a table for.
-  const rollDue = marketDue && sys.marketClass != null;
+  const moved = !marketDue && (byHand || automationOn("marketsFollowClass")) && classMoved(marketRolls, sys.marketClass);
+  const rollDue = (marketDue || moved) && sys.marketClass != null;
   // A network posting rolls only where its employer reads the market one class larger and the arrival shares are not known to be unread (`rollNetworkSupplement` records no roll otherwise).
   const networkMayRoll = (/** @type {Post} */ p) => {
     const employer = docOf(p.employerUuid);
@@ -1109,19 +1124,24 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
 
     if (!anchored) {
       monthAnchorTime = calStart ?? currentTime;
-    } else if (calStart != null) {
+    } else if (calStart != null && !moved) {
       monthAnchorTime = calStart;
     }
 
-    const month = await rollMonth(location, monthAnchorTime, currentTime);
+    // Inside a month a new class rolls the same weeks again, around the people already dealt with.
+    const stayed = moved ? candidates.filter(staysOn) : [];
+    const rollTime = moved ? (marketRolls.find((r) => r.rolledTime != null)?.rolledTime ?? currentTime) : currentTime;
+    const month = await rollMonth(location, monthAnchorTime, rollTime, { stayed, at: currentTime });
     // Replaced directed results (monthLong) belong to the ENDED month and
     // expire with it: the new month's pool is the whole market.
-    candidates = [...month.candidates];
+    candidates = [...stayed, ...month.candidates];
     marketRolls = month.marketRolls;
     // a network roll belongs to its month, as the people it found do
-    networkRolls = networkRolls.filter((r) => r.monthStartTime === monthAnchorTime);
+    networkRollsBefore = moved ? networkRolls : [];
+    networkRolls = moved ? [] : networkRolls.filter((r) => r.monthStartTime === monthAnchorTime);
     directedRolls = directedRolls.filter((r) => monthKey(r.time) === monthKey(currentTime));
-    changed = monthRolled = true;
+    changed = true;
+    monthRolled = !moved;
     marketLog = marketLogAppend(
       marketLog,
       currentTime,
@@ -1149,7 +1169,8 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
       try {
         const employer = await actorAt(posting.employerUuid);
         const before = networkRolls.length;
-        candidates.push(...(await rollNetworkSupplement({ location, posting, employer, anchor, marketRolls, networkRolls, rollTime: currentTime })));
+        const rollTime = networkRollsBefore.find((r) => r.employerUuid === posting.employerUuid && segments.includes(r.segment))?.rolledTime ?? currentTime;
+        candidates.push(...(await rollNetworkSupplement({ location, posting, employer, anchor, marketRolls, networkRolls, rollTime, stayed: candidates.filter(staysOn), at: currentTime })));
         if (networkRolls.length !== before) changed = true;
       } catch (error) {
         console.warn(`${MODULE_ID} | network roll failed for posting ${posting.id}`, error);

@@ -7,24 +7,10 @@
  * the typed name, the owner's controls) is `tools/e2e/classes/class-sheet.spec.mjs`'s.
  */
 import assert from "node:assert/strict";
+import { stage } from "./foundry-mock.mjs";
 import { passed, test } from "./suite.mjs";
 
-class Stub {}
-globalThis.game = {
-  items: [],
-  i18n: { localize: (k) => k, format: (k) => k },
-  settings: { get: () => ({}) },
-  user: {},
-  users: { get: () => null, find: () => null, filter: () => [], contents: [] },
-};
-globalThis.fromUuidSync = () => null;
-globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
-globalThis.foundry = {
-  abstract: { DataModel: Stub, TypeDataModel: Stub },
-  data: { fields: {} },
-  utils: { getProperty: (o, p) => String(p).split(".").reduce((a, k) => a?.[k], o) },
-  applications: { api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub }, handlebars: {} },
-};
+stage({ game: { settings: { get: () => ({}) }, user: {}, users: { get: () => null, find: () => null, filter: () => [], contents: [] } } });
 
 const { classIsApplied } = await import("../scripts/classes/registry.mjs");
 

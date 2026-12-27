@@ -1,5 +1,11 @@
-<section class="standard-form attitude-body">
+<section class="standard-form attitude-body acks-extras-columns">
 
+  <div class="form-group stacked acks-extras-page__wide">
+    <span class="acks-label">{{localize 'ACKS-INFLUENCE.field.currentAttitude'}}</span>
+    {{> "modules/acks-extras/templates/lib/scale.hbs" attitude}}
+  </div>
+
+  <div class="acks-extras-page__column">
   <div class="form-group">
     <span class="acks-label">{{localize 'ACKS-INFLUENCE.attitude.target'}}</span>
     <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" target}}</div>
@@ -8,11 +14,6 @@
     <label for="{{item.id}}-cowed">{{localize 'ACKS-INFLUENCE.attitude.cowed'}}</label>
     <input type="checkbox" id="{{item.id}}-cowed" name="system.cowed" data-tooltip="{{localize 'ACKS-INFLUENCE.attitude.cowedHint'}}"
            {{checked system.cowed}} {{#unless editable}}disabled{{/unless}}>
-  </div>
-
-  <div class="form-group stacked">
-    <span class="acks-label">{{localize 'ACKS-INFLUENCE.field.currentAttitude'}}</span>
-    {{> "modules/acks-extras/templates/lib/scale.hbs" attitude}}
   </div>
 
   <div class="form-group">
@@ -24,12 +25,6 @@
   </div>
 
   <fieldset>
-    <legend>{{localize 'ACKS-INFLUENCE.favor.title'}}</legend>
-    <div class="acks-extras-regard__lines acks-extras-regard__lines--flush">{{> "modules/acks-extras/templates/influence/favor-list.hbs"}}</div>
-    {{#if canWrite}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="favorAdd"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-INFLUENCE.favor.add"}}</button>{{/if}}
-  </fieldset>
-
-  <fieldset>
     <legend>{{localize 'ACKS-INFLUENCE.attitude.attempts'}}</legend>
     {{#each tones}}
       <div class="form-group">
@@ -38,6 +33,14 @@
                value="{{this.value}}" data-dtype="Number" min="0" {{#unless ../editable}}disabled{{/unless}}>
       </div>
     {{/each}}
+  </fieldset>
+  </div>
+
+  <div class="acks-extras-page__column">
+  <fieldset>
+    <legend>{{localize 'ACKS-INFLUENCE.favor.title'}}</legend>
+    <div class="acks-extras-regard__lines acks-extras-regard__lines--flush">{{> "modules/acks-extras/templates/influence/favor-list.hbs"}}</div>
+    {{#if canWrite}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="favorAdd"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-INFLUENCE.favor.add"}}</button>{{/if}}
   </fieldset>
 
   <div class="form-group stacked">
@@ -57,6 +60,7 @@
     {{else}}
     <div class="acks-influence-attitude-notes" data-prose>{{{notesHTML}}}</div>
     {{/if}}
+  </div>
   </div>
 
 </section>

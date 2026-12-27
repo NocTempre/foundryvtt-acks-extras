@@ -7,7 +7,7 @@
  * feeds and is no fresh food. The throw and what it brings are imported.
  */
 import { deposit, forageKeyActor, forageThrowers, postForage, savedIdOf, throwWork } from "./forage-run.mjs";
-import { mayEditThrow } from "./membership.mjs";
+import { mayEditThrow, userOwnsMember } from "./membership.mjs";
 import { seaFigure, voyageOf } from "./sea.mjs";
 import { mealName, mealsOf } from "./sea-stores.mjs";
 import { askThrowsUnder, asksBoard, editedThrow, isJudge, readEdits, savedChange } from "../lib/throw-dialog.mjs";
@@ -47,6 +47,9 @@ function pricedFishing(formation) {
   const hands = crew?.actor ? { key: `${KIND}:${crew.actor.id}`, name: mealName(crew), ship: crew.actor, aboard: crew.bodies } : null;
   return { throwers, hands, target, feeds };
 }
+
+/** Whether a user owns the member of a party an actor id names. */
+const owns = /** @type {(formation: unknown, user: unknown, actorId: string) => boolean} */ (/** @type {unknown} */ (userOwnsMember));
 
 /**
  * Whether a seat may change a fisher's throw: its own member's, and the crew's for a Judge.
@@ -109,7 +112,8 @@ async function castHands({ key, name, ship, aboard }, { target: worked, feeds },
 }
 
 /**
- * The Fish press: everyone aboard who may, throws, and the catch is stowed and told.
+ * The Fish press: a Judge's sets everyone aboard to it, any other seat's the members it owns, since each character
+ * chooses their own day. The catch is stowed and told.
  * @param {unknown} formation
  * @param {unknown} args  the press's arguments
  * @param {unknown} user
@@ -119,8 +123,11 @@ export async function pressFish(formation, args, user) {
   const priced = isJudge(game.user) ? pricedFishing(formation) : null;
   if (!priced) return false;
   const sent = args !== null && typeof args === "object" ? args : {};
-  const word = { edits: readEdits(/** @type {unknown} */ (Reflect.get(sent, "edits")), mayEditFisher(formation, user)), ...(isJudge(/** @type {never} */ (user)) ? handsSaid(sent) : {}) };
-  const { throwers, hands, target, feeds } = priced;
+  const everyone = isJudge(/** @type {never} */ (user));
+  const word = { edits: readEdits(/** @type {unknown} */ (Reflect.get(sent, "edits")), mayEditFisher(formation, user)), ...(everyone ? handsSaid(sent) : {}) };
+  const { target, feeds } = priced;
+  const throwers = priced.throwers.filter(({ key }) => everyone || owns(formation, user, forageKeyActor(key)));
+  const hands = everyone ? priced.hands : null;
   const own = await throwWork({ kind: KIND, groups: [1], throwers, find: { perThrow: feeds, unit: "days" } }, word.edits);
   const others = hands ? await castHands(hands, { target, feeds }, word) : null;
   const results = [...(throwers.length > 0 ? [own] : []), ...(others ? [others.result] : [])];

@@ -12,20 +12,22 @@
     {{/each}}
   </div>
   {{#each groups}}
+  <div>
   {{#if label}}<div class="acks-extras-terrain-group">{{label}}</div>{{/if}}
   <div class="acks-extras-terrain-swatches">
     {{#each swatches}}
     <button type="button" class="acks-extras-terrain-swatch{{#if active}} is-active{{/if}}"
-            data-action="pickBrush" data-brush="{{key}}" data-tooltip-text="{{label}}">
+            data-action="pickBrush" data-brush="{{key}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" data-tooltip-text="{{label}}">
       <span class="acks-extras-terrain-chip" style="background:{{color}}"></span>
       <span class="acks-extras-terrain-name">{{label}}</span>
     </button>
     {{/each}}
   </div>
+  </div>
   {{/each}}
   <div class="acks-extras-terrain-swatches">
     <button type="button" class="acks-extras-terrain-swatch{{#if erasing}} is-active{{/if}}"
-            data-action="pickBrush" data-brush="erase" data-tooltip="{{localize 'ACKS-BATTLEMAP.terrain.eraseHint'}}">
+            data-action="pickBrush" data-brush="erase" aria-pressed="{{#if erasing}}true{{else}}false{{/if}}" data-tooltip="{{localize 'ACKS-BATTLEMAP.terrain.eraseHint'}}">
       <span class="acks-extras-terrain-chip is-eraser"><i class="fa-solid fa-eraser"></i></span>
       <span class="acks-extras-terrain-name">{{localize "ACKS-BATTLEMAP.terrain.erase"}}</span>
     </button>

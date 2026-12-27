@@ -12,7 +12,7 @@ const heads = () => new foundry.data.fields.NumberField({ required: true, nullab
 const one = (/** @type {Choices} */ choices) => new foundry.data.fields.StringField({ required: true, initial: choices[0] ?? "", choices: [...choices] });
 const oneOrNone = (/** @type {Choices} */ choices) => new foundry.data.fields.StringField({ required: false, blank: true, initial: "", choices: [...choices] });
 
-const crewField = () => new foundry.data.fields.SchemaField({ worker: one(WORKERS), count: heads(), load: amount(), rate: amount(), wage: amount() });
+const crewField = () => new foundry.data.fields.SchemaField({ worker: one(WORKERS), count: heads(), load: amount(), rate: amount(), wage: amount(), until: num({ integer: true }) });
 
 /** One project; a blank figure is worked out from the page. */
 export const workField = () => new foundry.data.fields.SchemaField({

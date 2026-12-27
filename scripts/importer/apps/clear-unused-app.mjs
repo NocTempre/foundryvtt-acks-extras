@@ -4,9 +4,10 @@
  * grouped by type, with each kept row's reasons, and the one write that removes
  * the list. It holds the Judge's hand-kept uuids and the last plan, nothing
  * else. Every change of the list (Keep, Let go, Scan again) is a fresh dry run,
- * since what a document names moves with what stays; a dry run can take
- * seconds on a large world, so the window opens in its working state and
- * disables its controls until the run answers. Remove runs the plan again and
+ * since what a document names moves with what stays, though the spare copies are
+ * read again only after a change (`clear-sheets.mjs`). A dry run can take
+ * seconds, so the window opens in its working state and disables its controls
+ * until the run answers. Remove runs the plan again and
  * passes the uuids shown as `only`, so only a document in both the new plan and
  * the list goes. A seat that is not the active Judge's lists and cannot remove.
  * One window per seat.

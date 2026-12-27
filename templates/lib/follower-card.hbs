@@ -37,6 +37,8 @@
     <div class="acks-extras-frame__fact"><span class="acks-extras-frame__fact-label">{{localize "ACKS.details.experience.baseshort"}}</span><span class="acks-extras-frame__fact-value acks-nums" data-tooltip="ACKS-LIB.tip.xp">{{xp}}</span></div>
     {{/if}}
     <label class="acks-extras-frame__fact"><span class="acks-extras-frame__fact-label">{{localize "ACKS.details.alignment"}}</span><input class="acks-input acks-extras-frame__fact-input is-words" type="text" name="system.details.alignment" value="{{alignment}}"></label>
+    {{!-- A labelled way out to everything the card omits (spell page, effects, deep items). --}}
+    <button type="button" class="acks-extras-frame__chip" data-action="fcOpenFull" data-tooltip="{{localize 'ACKS-LIB.followerCard.expand'}}"><i class="fa-solid fa-up-right-from-square" inert></i>{{localize "ACKS-LIB.followerCard.fullSheet"}}</button>
   </div>
 
   <div class="acks-extras-frame__cols is-3">
@@ -99,6 +101,24 @@
           <span class="acks-lib-follower-card__score-mod acks-nums" data-tooltip="ACKS-LIB.tip.score">{{this.mod}}</span>
         </label>
         {{/each}}
+      </div>
+      {{/if}}
+      {{!-- Class-build selections, under the scores: every slot is shown, a
+            trained one lights, specialization/focus reads gold. --}}
+      {{#if strips.any}}
+      <div class="acks-lib-follower-card__build fc-build">
+        <span class="fc-build-group" data-tooltip="{{localize 'ACKS-LIB.followerCard.styles'}}">
+          <span class="fc-build-label">{{localize "ACKS-LIB.followerCard.stylesShort"}}</span>
+          {{#each strips.styles}}<span class="fc-pill{{#if this.unset}} unset{{else}}{{#if this.on}} on{{/if}}{{#if this.gold}} gold{{/if}}{{/if}}" data-tooltip-text="{{this.label}}"><i class="{{this.icon}}" inert></i></span>{{/each}}
+        </span>
+        <span class="fc-build-group" data-tooltip="{{localize 'ACKS-LIB.followerCard.armourProf'}}">
+          <span class="fc-build-label">{{localize "ACKS-LIB.followerCard.armourShort"}}</span>
+          {{#each strips.armour}}<span class="fc-pill{{#if this.unset}} unset{{else}}{{#if this.on}} on{{/if}}{{#if this.gold}} gold{{/if}}{{/if}}" data-tooltip-text="{{this.label}}"><i class="{{this.icon}}" inert></i></span>{{/each}}
+        </span>
+        <span class="fc-build-group" data-tooltip="{{localize 'ACKS-LIB.followerCard.weaponProf'}}">
+          <span class="fc-build-label">{{localize "ACKS-LIB.followerCard.weaponShort"}}</span>
+          {{#each strips.weapons}}<span class="fc-pill chip{{#if this.unset}} unset{{else}}{{#if this.on}} on{{/if}}{{#if this.gold}} gold{{/if}}{{/if}}" data-tooltip-text="{{this.label}}">{{this.chip}}</span>{{/each}}
+        </span>
       </div>
       {{/if}}
     </div>
@@ -165,12 +185,34 @@
         </div>
       </div>
       {{/each}}
+      {{!-- Caster block: the slot line at a glance, then the spells by level —
+            what a creature can cast is read at the table, not looked up. The
+            page that memorizes and resets them stays on the full sheet. --}}
+      <div class="acks-extras-frame__rule">
+        <span class="acks-extras-frame__rule-title">{{localize "ACKS-LIB.followerCard.spells"}}</span>
+        {{#if caster}}
+        <span class="acks-extras-frame__pills" data-tooltip="{{localize 'ACKS-LIB.followerCard.slotsUsed'}}">
+          {{#each caster.slots}}<span class="acks-extras-frame__pill is-on acks-nums">L{{this.lvl}} {{this.used}}/{{this.max}}</span>{{/each}}
+          {{#if caster.empty}}<span class="acks-extras-frame__rule-note">{{localize "ACKS-LIB.followerCard.casterNoSlots"}}</span>{{/if}}
+        </span>
+        {{else}}
+        <span class="acks-extras-frame__rule-note">{{localize "ACKS-LIB.followerCard.notCaster"}}</span>
+        {{/if}}
+      </div>
+      {{#if caster}}
+      {{#each caster.levels}}
+      <div class="acks-extras-frame__row is-bare">
+        <span class="acks-extras-frame__row-label is-plain acks-nums">L{{this.lvl}}</span>
+        <span class="acks-tag-group">{{#each this.spells}}<span class="acks-tag">{{this.name}}{{#if @root.interactive}}{{#if this.hasText}} <button type="button" class="acks-extras-ctl" data-action="fcShowItem" data-item-id="{{this.id}}" data-tooltip="{{localize 'ACKS-LIB.followerCard.readAloud'}}" aria-label="{{localize 'ACKS-LIB.followerCard.readAloud'}}"><i class="fa-solid fa-comment-dots" inert></i></button>{{/if}}{{/if}}</span>{{/each}}</span>
+      </div>
+      {{/each}}
+      {{/if}}
     </div>
 
     {{!-- RIGHT: notes, equipment --}}
     <div class="acks-extras-frame__group">
       <div class="acks-extras-frame__rule"><span class="acks-extras-frame__rule-title">{{localize "ACKS.category.notes"}}</span></div>
-      <prose-mirror class="content-sized acks-lib-follower-card__notes" name="{{notesPath}}" value="{{notes}}" toggled data-document-uuid="{{uuid}}" style="--min-height: 6rem;">{{{notesHTML}}}</prose-mirror>
+      <prose-mirror class="content-sized acks-lib-follower-card__notes" name="{{notesPath}}" value="{{notes}}" toggled data-document-uuid="{{uuid}}" style="--min-height: 4rem;">{{{notesHTML}}}</prose-mirror>
 
       <div class="acks-extras-frame__rule">
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-LIB.followerCard.equipment"}}</span>
@@ -196,54 +238,6 @@
             block, drawn only on the card's own sheet. --}}
       {{#if purse}}{{> "modules/acks-extras/templates/lib/coin-order.hbs" purse}}{{/if}}
     </div>
-  </div>
-
-  {{!-- Class-build selections, across the bottom: every slot is shown, a
-        trained one lights, specialization/focus reads gold. --}}
-  {{#if strips.any}}
-  <div class="acks-lib-follower-card__build fc-build">
-    <span class="fc-build-group" data-tooltip="{{localize 'ACKS-LIB.followerCard.styles'}}">
-      <span class="fc-build-label">{{localize "ACKS-LIB.followerCard.stylesShort"}}</span>
-      {{#each strips.styles}}<span class="fc-pill{{#if this.unset}} unset{{else}}{{#if this.on}} on{{/if}}{{#if this.gold}} gold{{/if}}{{/if}}" data-tooltip-text="{{this.label}}"><i class="{{this.icon}}" inert></i></span>{{/each}}
-    </span>
-    <span class="fc-build-group" data-tooltip="{{localize 'ACKS-LIB.followerCard.armourProf'}}">
-      <span class="fc-build-label">{{localize "ACKS-LIB.followerCard.armourShort"}}</span>
-      {{#each strips.armour}}<span class="fc-pill{{#if this.unset}} unset{{else}}{{#if this.on}} on{{/if}}{{#if this.gold}} gold{{/if}}{{/if}}" data-tooltip-text="{{this.label}}"><i class="{{this.icon}}" inert></i></span>{{/each}}
-    </span>
-    <span class="fc-build-group" data-tooltip="{{localize 'ACKS-LIB.followerCard.weaponProf'}}">
-      <span class="fc-build-label">{{localize "ACKS-LIB.followerCard.weaponShort"}}</span>
-      {{#each strips.weapons}}<span class="fc-pill chip{{#if this.unset}} unset{{else}}{{#if this.on}} on{{/if}}{{#if this.gold}} gold{{/if}}{{/if}}" data-tooltip-text="{{this.label}}">{{this.chip}}</span>{{/each}}
-    </span>
-  </div>
-  {{/if}}
-
-  {{!-- Caster block: the slot line at a glance, then the spells by level —
-        what a creature can cast is read at the table, not looked up. The
-        page that memorizes and resets them stays on the full sheet. --}}
-  <div class="acks-extras-frame__rule">
-    <span class="acks-extras-frame__rule-title">{{localize "ACKS-LIB.followerCard.spells"}}</span>
-    {{#if caster}}
-    <span class="acks-extras-frame__pills" data-tooltip="{{localize 'ACKS-LIB.followerCard.slotsUsed'}}">
-      {{#each caster.slots}}<span class="acks-extras-frame__pill is-on acks-nums">L{{this.lvl}} {{this.used}}/{{this.max}}</span>{{/each}}
-      {{#if caster.empty}}<span class="acks-extras-frame__rule-note">{{localize "ACKS-LIB.followerCard.casterNoSlots"}}</span>{{/if}}
-    </span>
-    {{else}}
-    <span class="acks-extras-frame__rule-note">{{localize "ACKS-LIB.followerCard.notCaster"}}</span>
-    {{/if}}
-  </div>
-  {{#if caster}}
-  {{#each caster.levels}}
-  <div class="acks-extras-frame__row is-bare">
-    <span class="acks-extras-frame__row-label is-plain acks-nums">L{{this.lvl}}</span>
-    <span class="acks-tag-group">{{#each this.spells}}<span class="acks-tag">{{this.name}}{{#if @root.interactive}}{{#if this.hasText}} <button type="button" class="acks-extras-ctl" data-action="fcShowItem" data-item-id="{{this.id}}" data-tooltip="{{localize 'ACKS-LIB.followerCard.readAloud'}}" aria-label="{{localize 'ACKS-LIB.followerCard.readAloud'}}"><i class="fa-solid fa-comment-dots" inert></i></button>{{/if}}{{/if}}</span>{{/each}}</span>
-  </div>
-  {{/each}}
-  {{/if}}
-
-  {{!-- A labelled way out to everything the card omits (spell page, effects,
-        deep items) — the header icon alone was undiscoverable. --}}
-  <div class="acks-extras-frame__actions">
-    <button type="button" class="acks-extras-frame__chip" data-action="fcOpenFull" data-tooltip="{{localize 'ACKS-LIB.followerCard.expand'}}"><i class="fa-solid fa-up-right-from-square" inert></i>{{localize "ACKS-LIB.followerCard.fullSheet"}}</button>
   </div>
 
 {{else}}

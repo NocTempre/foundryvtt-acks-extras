@@ -55,9 +55,11 @@ test("the level strip says each level's state in words and follows the level on 
   await expect(step(win, "currentBlank", 2)).toHaveAttribute("aria-current", "step");
   await expect(step(win, "filled", 3)).toHaveCount(1);
   await expect(summary(win, 2, 4)).toBeVisible();
+  await tab(win, "description");
   await win.locator('textarea[name="system.levels.1.text"]').fill("a second line");
   await win.locator('textarea[name="system.levels.1.text"]').blur();
   await stored(judge, trap.uuid, "system.levels.1.text").toBe("a second line");
+  await tab(win, "effect");
   await expect(step(win, "currentFilled", 2)).toHaveAttribute("aria-current", "step");
   await expect(summary(win, 2, 5)).toBeVisible();
 

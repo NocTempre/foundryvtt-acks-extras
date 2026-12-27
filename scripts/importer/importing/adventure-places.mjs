@@ -40,14 +40,16 @@ import { descriptionText } from "../text-spans.mjs";
 import { statedLine } from "../transforms/line-figures.mjs";
 import * as poiRecords from "../transforms/poi-records.mjs";
 import { placeOccupants, textOccupants } from "../transforms/place-occupants.mjs";
+import { makeNamedMembers, memberLabelled } from "./family-members.mjs";
 import { rosterLinkRows } from "./roster-links.mjs";
 import {
   packFor, rewriteScope, isRewriting, blockTarget, writeRowBlock, keepsJudgeFigure, blockDigestIn, writeJournalPage,
-  wasRewritten, createDoc, claimActorImport, importedActor, ensureFolderPath, importedActorsOfType, heldDocs,
+  wasRewritten, createDoc, claimActorImport, creatureHeld, importedActor, ensureFolderPath, importedActorsOfType, heldDocs,
 } from "./target.mjs";
 import { bindNpc } from "./monster.mjs";
 import { giveSpells, resolveAbilities } from "./actor-import.mjs";
-import { pairRow, writeRegionPlace, writeKeyedRegionPlace } from "./region-places.mjs";
+import { countedRoster, holdThings, pairRow, writeRegionPlace, writeKeyedRegionPlace } from "./region-places.mjs";
+import { owesThings } from "./place-things.mjs";
 import { openRegionBook } from "../region-press.mjs";
 import { notice, runNotice, said, tallied, unreadBook } from "../notice.mjs";
 
@@ -252,6 +254,7 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
 export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet = false } = {}) {
   if (!game.user.isGM) return notifyGuidance("warn", notice("gmActors"));
   const openBooks = [...data.books.keys()].filter((b) => openRegionBook(b) && (!books || books.includes(b)));
+  /** @type {{bookId: string, id: string, e: {name: string, cite?: string, meta?: {role?: string, group?: string}, occupantsInText?: object[]}, group: ReturnType<typeof poiGroupOf>, region?: string, keyed?: boolean}[]} */
   const jobs = [];
   for (const bookId of openBooks) {
     const entries = data.books.get(bookId).entries;
@@ -302,6 +305,7 @@ export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet 
           await held.update({ "system.role": e.meta.role });
           stamped++;
         }
+        if (owesThings(held, bookId, id)) await holdThings({ place: held, bookId, id, run, built: await pressedNode(id, POI_SPEC) });
         already++;
         continue;
       }
@@ -338,11 +342,13 @@ export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet 
         continue;
       }
       // The entry ships a label built from the key number; the Judge's own page names the place.
+      const roster = await countedRoster({ bookId, id, e, node, run });
       const place = await claimActorImport(id, () =>
         createDoc(Actor, poiLocationData({
           name: printedNameOf(node, e.name), entryId: id, notes: entryText(node, id, e.cite), book: bookId, bookLabel: label,
-          district: group.district, parentUuid: district?.uuid ?? "", folderId: folder, role: e.meta?.role ?? "",
+          district: group.district, parentUuid: district?.uuid ?? "", folderId: folder, role: e.meta?.role ?? "", roster,
         })));
+      await holdThings({ place, bookId, id, run, built: { node } });
       if (place && !isRewriting(id)) made++;
     }
   } finally {
@@ -378,7 +384,7 @@ export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet 
 /**
  * One run's keyed-place state: each place asked for once (`placeFor`, so a
  * room's parent is made before it whatever order the rows are listed in), each
- * book's own place, key spaces and occupant targets built once, the place
+ * book's own place, key spaces, occupant targets and named family members (`membersOf`) built once, the place
  * pairs every cookbook declares (`pairs`), and the uuids of the places and
  * creatures the run made (`created`).
  */
@@ -387,6 +393,8 @@ function keyedRun(tally) {
   const bookPlaces = new Map();
   const spaces = new Map();
   const targets = new Map();
+  /** @type {Map<string, Promise<void>>} */
+  const members = new Map();
   const run = {
     tally,
     pairs: placePairs(data.books),
@@ -402,6 +410,10 @@ function keyedRun(tally) {
     placeFor: (/** @type {string} */ bookId, /** @type {string} */ id) => {
       if (!places.has(id)) places.set(id, writeKeyedRegionPlace(bookId, id, run));
       return places.get(id);
+    },
+    membersOf: (/** @type {string} */ bookId) => {
+      if (!members.has(bookId)) members.set(bookId, makeNamedMembers(bookId));
+      return members.get(bookId);
     },
     occupantRows: async (/** @type {string} */ bookId, /** @type {string} */ id, /** @type {object} */ node) => (await statedOccupantRows(bookId, id, node, run)) ?? keyedOccupantRows(bookId, id, node, run),
     roomRows: (/** @type {string} */ bookId, /** @type {string} */ id, /** @type {Occupant[]} */ occupants, /** @type {object} */ node) => roomOccupantRows(bookId, id, occupants, node, run),
@@ -548,7 +560,7 @@ async function statedOccupantRows(bookId, id, node, run) {
   const rows = [];
   for (const occ of occupants) {
     const { ref, quantity, printed, formula, hp, note } = occ;
-    const named = /** @type {object|null} */ (ref ? await importedActor(ref, { copies: false }) : null);
+    const named = /** @type {object|null} */ (ref ? await creatureHeld(ref) : null);
     const actor = named ?? /** @type {object|null} */ (await statLineCreature(bookId, id, occ, node, run));
     if (!actor) continue;
     const points = hp.length ? game.i18n.format(`${LANG_PREFIX}.ui.poiOccupantHp`, { hp: hp.join(", ") }) : "";
@@ -562,7 +574,7 @@ async function statedOccupantRows(bookId, id, node, run) {
   const counted = textOccupants(entry?.occupantsInText, descriptionText(node.fields?.description ?? []));
   for (const problem of counted.problems) noteBlank(id, `${problem} at its stated position, left out`);
   for (const { ref, of, index, name, quantity, formula, note } of counted.occupants) {
-    const held = /** @type {object|null} */ (ref ? await importedActor(ref, { copies: false }) : null);
+    const held = /** @type {object|null} */ (ref ? await creatureHeld(ref) : null);
     const actor = held ?? (await namedActor({ of, index, name }));
     if (!actor) continue;
     rows.push(occupantRow(actor, { quantity, formula, notes: [formula, note].filter(Boolean).join("; "), hidden: true }));
@@ -584,12 +596,19 @@ async function giveListed(bound, names = []) {
 }
 
 /**
+ * The creature of a room's stat line: the family member its label names (`memberLabelled`), else one made from the line (`lineCreature`).
+ * @param {[bookId: string, placeId: string, occ: Parameters<typeof memberLabelled>[1] & {index: number}, node: object, run: object]} line
+ * @returns {Promise<object|null>}
+ */
+export const statLineCreature = async (...line) => (await memberLabelled(line[0], line[2])) ?? lineCreature(...line);
+
+/**
  * A creature made from a room's own stat line, for a label nothing else
  * answers: named as the label reads on the page, its figures bound the way a
  * person's line is (`bindNpc`), the line itself its biography. Claimed under
  * `<place id>-o<i>`, so a later run, and a rebuilt room, find it.
  */
-export async function statLineCreature(bookId, placeId, occ, node, run) {
+async function lineCreature(bookId, placeId, occ, node, run) {
   const oid = `${placeId}-o${occ.index}`;
   // A creature a repair holds is built again and written over (`withRewrite`).
   const held = isRewriting(oid) ? null : await importedActor(oid, { copies: false });

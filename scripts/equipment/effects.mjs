@@ -30,13 +30,15 @@ import { standingModifiers, registerGate } from "../lib/typed-modifiers.mjs";
 import { lightlyEquipped, armourCeiling } from "./proficiency.mjs";
 import { resolveArmourGate } from "./armour-limits.mjs";
 import { managedDelete } from "../lib/managed-effects.mjs";
+import { acWaiverSources } from "../lib/conditions.mjs";
+import { CONDITION_STEP_KEYS, conditionSteps } from "../lib/roll-mods.mjs";
 import { LOAD6_KEY } from "../lib/constants.mjs";
 
 const effectMeta = makeEffectMeta(MODULE_ID);
 
 /**
  * Collect every modifier an actor's effects contribute to one numeric domain.
- * @returns {{id,label,value,situational,condition,effectId,source}[]}
+ * @returns {{id,label,value,situational,condition,effectId,itemId,source}[]} `itemId` is the item that holds the effect
  */
 export function collectEffectModifiers(actor, domain) {
   const found = [];
@@ -49,6 +51,7 @@ export function collectEffectModifiers(actor, domain) {
       situational: Boolean(meta.condition),
       condition: meta.condition,
       effectId: effect.id ?? null,
+      itemId: String(effect.parent?.id ?? ""),
       source: "effect",
     });
   }
@@ -97,13 +100,14 @@ export function hasEffectFlag(actor, domain, { elected = null } = {}) {
  * is never offered.
  * @param {Actor} actor
  * @param {string[]} domains
+ * @param {Item|null} [holder]  the one item whose effects are asked, any holder where absent
  * @returns {{id: string, label: string, condition: string}[]}
  */
-export function conditionalEffects(actor, domains) {
+export function conditionalEffects(actor, domains, holder = null) {
   const keys = new Set(domains.map((d) => `${EFFECT_PREFIX}${d}`));
   const out = [];
   for (const effect of appliedEffects(actor)) {
-    if (effect.disabled || !effect.id || (effect.changes ?? []).every((c) => !keys.has(c.key))) continue;
+    if (effect.disabled || !effect.id || (holder && effect.parent?.id !== holder.id) || (effect.changes ?? []).every((c) => !keys.has(c.key))) continue;
     const meta = effectMeta(effect);
     if (meta.condition) out.push({ id: effect.id, label: meta.label, condition: meta.condition });
   }
@@ -312,6 +316,13 @@ export function buildLoadoutParts(actor, loadout) {
   // not a shield, a helmet included, and this effect writes nothing for it.
   add("system.ac.mod", shieldACCut(actor, loadout), rule("ACKS-EQUIPMENT.part.shield"));
 
+  // The system folds a condition's step into Armor Class, so a step an ability
+  // waives (Skirmishing, RR p. 121) is given back here.
+  const waivers = acWaiverSources(actor);
+  for (const { condition, value } of conditionSteps(actor, CONDITION_STEP_KEYS.ac).waived) {
+    add(CONDITION_STEP_KEYS.ac, -value, { label: (waivers.get(condition) ?? []).map(({ name }) => name).join(", "), gated: true });
+  }
+
   // JJ shield variants rate an equipped shield by its form and carry state rather than by the
   // item's own weight (a kite shield rides lighter mounted, a buckler counts as one item), so
   // the difference is stored here and the encumbrance wrap reads it back (`effectLoad6`)
@@ -365,6 +376,16 @@ export function findLoadoutEffect(actor) {
 }
 
 /**
+ * Whether an actor was deleted while a write to it was under way.
+ * @param {unknown} actor
+ * @returns {boolean}
+ */
+const isDeleted = (actor) => {
+  const { id, collection } = /** @type {{id: string, collection?: Map<string, unknown>}} */ (actor);
+  return collection?.has(id) === false;
+};
+
+/**
  * Run a loadout write that a second writer may have overtaken: a refusal is
  * swallowed when `overtaken()` finds the document already created, or already
  * gone, under it, and rethrown otherwise. The refusal reaches this client
@@ -393,8 +414,8 @@ export async function syncLoadoutEffect(actor, loadout, { last = false } = {}) {
   const { changes, parts } = buildLoadoutParts(actor, loadout);
   const standing = findLoadoutEffect(actor);
   const removed = Boolean(standing) && (!changes.length || (last && actor.effects.contents[actor.effects.size - 1] !== standing));
-  if (removed) await writeUnlessRaced(() => standing.delete(managedDelete()), () => !actor.effects.has(standing.id));
-  if (!changes.length) return;
+  if (removed) await writeUnlessRaced(() => standing.delete(managedDelete()), () => isDeleted(actor) || !actor.effects.has(standing.id));
+  if (!changes.length || isDeleted(actor)) return;
   let existing = removed ? null : standing;
 
   const desired = {
@@ -412,9 +433,9 @@ export async function syncLoadoutEffect(actor, loadout, { last = false } = {}) {
     // the effect that writer made, as if it had been here all along.
     const made = await writeUnlessRaced(
       () => actor.createEmbeddedDocuments("ActiveEffect", [{ ...desired, _id: LOADOUT_EFFECT_ID }], { keepId: true }),
-      () => actor.effects.has(LOADOUT_EFFECT_ID),
+      () => isDeleted(actor) || actor.effects.has(LOADOUT_EFFECT_ID),
     );
-    if (made) return;
+    if (made || isDeleted(actor)) return;
 
     existing = findLoadoutEffect(actor);
   }
@@ -425,7 +446,7 @@ export async function syncLoadoutEffect(actor, loadout, { last = false } = {}) {
     // leaves no stale tail.
     await writeUnlessRaced(
       () => existing.update(loadoutUpdate({ changes, parts })),
-      () => !actor.effects.has(id),
+      () => isDeleted(actor) || !actor.effects.has(id),
     );
   }
 }

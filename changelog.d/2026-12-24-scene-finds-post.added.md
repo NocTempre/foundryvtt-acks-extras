@@ -1,1 +1,0 @@
-- **Ending a search can post what turned up**, and who found it, to chat: a box in the window **End search** opens, on the scene search.

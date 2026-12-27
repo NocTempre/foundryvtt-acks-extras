@@ -16,7 +16,7 @@ import { notifyGuidance } from "../lib/notify.mjs";
 import { inTurn } from "../lib/record-delete.mjs";
 import { postInChatMode, postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { actorOfUuid, countKey, makeLoc, numOrNull } from "../lib/util.mjs";
+import { countKey, makeLoc, numOrNull, wholeDoc } from "../lib/util.mjs";
 import { dateLabel, monthsBetween, nextMonthStart } from "../lib/world-time.mjs";
 
 /** @typedef {import("./people-logic.mjs").Post} Post */
@@ -44,7 +44,7 @@ export const keepsMoney = () => automationOn("automateFactionMoney");
  * @param {string} uuid
  */
 const payerAt = (uuid) => {
-  const actor = /** @type {Payer | null} */ (/** @type {unknown} */ (actorOfUuid(uuid)));
+  const actor = /** @type {Payer | null} */ (/** @type {unknown} */ (wholeDoc(uuid)));
   return String(actor?.type) === FACTION_TYPE ? actor : null;
 };
 
@@ -95,7 +95,7 @@ export function installFactionMoney() {
  * @returns {(member: {uuid: string}) => boolean}
  */
 const onPayroll = (leaderUuid) => ({ uuid }) => {
-  const actor = /** @type {Actor.Stored | null} */ (actorOfUuid(uuid));
+  const actor = /** @type {Actor.Stored | null} */ (wholeDoc(uuid));
   return Boolean(actor && isDead(actor)) || Boolean(actor && leaderUuid && isInService(actor) && getManager(actor)?.uuid === leaderUuid);
 };
 

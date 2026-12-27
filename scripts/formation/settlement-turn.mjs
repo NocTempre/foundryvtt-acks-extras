@@ -29,6 +29,7 @@ import { zoneAnswers } from "./zone-layers.mjs";
 import { findDistrict } from "./district-zone.mjs";
 import { streetUnder, partyPoint } from "./zones.mjs";
 import { cityQuietBy } from "./encounter-use.mjs";
+import { encounterTableDue } from "../location/fire/store.mjs";
 import { diceFormula } from "./constants.mjs";
 import { sceneIncidents } from "../battlemap/scene-setup.mjs";
 import { dropIncidentNote } from "./poi.mjs";
@@ -107,7 +108,7 @@ export function drawnOver(formation, { night = false, zones: given = null } = {}
 }
 
 /**
- * One city turn, marked off because the party MOVED.
+ * One city turn: walked, or spent on the spot (`still`: a rest, a search).
  *
  * Called from the turn engine's per-turn bookkeeping, so the city's own
  * business happens in the same tick as a dungeon turn's: the blocks are
@@ -117,7 +118,7 @@ export function drawnOver(formation, { night = false, zones: given = null } = {}
  * the caller is mid-tick holding the same object and saves it when the tick
  * ends, so a second write from here would be overwritten.
  */
-export async function cityTurnCompleted(formation, notes = []) {
+export async function cityTurnCompleted(formation, notes = [], { still = false } = {}) {
   if (!game.user?.isGM) return null;
   const t = travelOf(formation);
   if (t.mode !== "settlement") return null;
@@ -130,7 +131,7 @@ export async function cityTurnCompleted(formation, notes = []) {
   // Where the party is: the road drawn under it when there is one, else the picker.
   const { road, here } = streetUnder(formation, board);
   const stationary = Boolean(SETTLEMENT_LOCATIONS[here.where]?.stationary);
-  const nav = stationary ? { throws: false } : citySpec({ pace: board.pace, route: board.route });
+  const nav = stationary || still ? { throws: false } : citySpec({ pace: board.pace, route: board.route });
   // The hour, resolved ONCE for the turn, so the cadence and the incident agree.
   const night = isNightNow(board.hour);
   const { zone, answer, entryOnly, zoneName, district, districtName, districtUuid, city, quiet } = drawnOver(formation, { night });
@@ -154,6 +155,7 @@ export async function cityTurnCompleted(formation, notes = []) {
     navAuto: autoVerdict(navThrow.natural, { proficient: navigatorIn(formation) }),
     encounterRoll: encThrow.total,
     cadence,
+    still,
   });
   // A throw owed on a die nobody imported is owed and not made: the card says so.
   if (willOweEncounter && encThrow.die == null) {
@@ -351,7 +353,7 @@ export function incidentRowsOf(table) {
 export async function incidentTableAt(uuid) {
   if (!uuid) return null;
   try {
-    return (await fromUuid(uuid)) ?? null;
+    return (await fromUuid(encounterTableDue(uuid))) ?? null;
   } catch (error) {
     console.warn(`${MODULE_ID} | settlement incident table ${uuid} could not be read`, error);
     return null;

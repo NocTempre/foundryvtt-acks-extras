@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { evaluateRecipe, reachedWords, walk } from "../scripts/monsters/encounter-recipe.mjs";
 import { silentChoices, slotOptions, slotUnit, willMake } from "../scripts/monsters/organisation-preview.mjs";
-import { queue as t, runQueued } from "./suite.mjs";
+import { holding, queue as t, runQueued } from "./suite.mjs";
 
 const RECIPE = [
   { key: "size-a", role: "unit", label: "Hold", source: { name: "bands" }, when: { place: "wilderness", state: "lair", units: ["hold"] }, count: { dice: "2d4" } },
@@ -42,11 +42,9 @@ t("a pick already made, in the choices recorded with an earlier roll, is the one
 });
 
 t("what a Roll will make is read from the parts as expressions and page references, rolls nothing and lists only the branch chosen", () => {
-  const real = Math.random;
-  Math.random = () => {
+  holding(Math, { random: () => {
     throw new Error("a die was thrown");
-  };
-  try {
+  } }, () => {
     const out = willMake({ recipe: RECIPE, encounter: ENCOUNTER, context: "wilderness", state: "lair" });
     assert.equal(out.line.noun, "hold", "the corrected size part stands in for the imported line");
     assert.equal(out.line.number, "2d4");
@@ -56,9 +54,7 @@ t("what a Roll will make is read from the parts as expressions and page referenc
     assert.equal(willMake({ recipe: RECIPE, encounter: ENCOUNTER, state: "lair", chosen: { branch: { g1: "alt2" } } }).rows.at(-1).formula, "2");
     assert.equal(willMake({ recipe: RECIPE, encounter: ENCOUNTER, state: "chance" }).line.noun, "hold", "the chance state reads the lair line");
     assert.equal(willMake({ recipe: RECIPE, encounter: ENCOUNTER, context: "dungeon", state: "wandering" }).line, null, "a line the import did not read is blank");
-  } finally {
-    Math.random = real;
-  }
+  });
 });
 
 t("a count printed for every so many bodies is listed as its die with the block size and what it counts, and asks for a rounding where none is printed", () => {

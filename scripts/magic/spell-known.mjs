@@ -4,9 +4,10 @@
  * JJ pp. 377-378). Worked out each time from the casting list and the books at hand; the spell keeps only what a
  * hand set and the book its formula was last lost from. FOUNDRY-FREE: `spell-known-live.mjs` reads the world.
  */
+import { FLAG_KNOWN } from "./constants.mjs";
 
-/** Flag key under flags["acks-extras"] on a character's spell: `{set, last}`, what a hand set and the book last lost. */
-export const FLAG_KNOWN = "known";
+export { FLAG_KNOWN };
+
 /** Flag key under flags["acks-extras"] on a caster: the deity of each prayed list, by the list's key. */
 export const FLAG_DEITY = "prays";
 
@@ -111,10 +112,10 @@ const isQuiet = (/** @type {Known} */ { way, uuid }, /** @type {string} */ name)
 /**
  * The mark a spell's row wears.
  * @param {Known} known
- * @param {{loc: (key: string, data?: Record<string, string>) => string, spell: string, deity?: string, waived?: boolean}} on  `deity` is the uuid of the list's own, whose name stands once over the rows; `waived` where the list asks no study
- * @returns {{tone: string, icon: string, word: string, tail: string, quiet: boolean, opens: string, loose: boolean, label: string} | null}
+ * @param {{loc: (key: string, data?: Record<string, string>) => string, spell: string, deity?: string, waived?: boolean, form?: import("./spell-forms.mjs").Form | ""}} on  `deity` is the uuid of the list's own, whose name stands once over the rows; `waived` where the list asks no study; `form` is what is known of a reversible spell on a list that chooses, "" for any other
+ * @returns {{tone: string, icon: string, word: string, tail: string, quiet: boolean, opens: string, loose: boolean, label: string, form: string} | null}
  */
-export function knownMark(known, { loc, spell, deity = "", waived = false }) {
+export function knownMark(known, { loc, spell, deity = "", waived = false, form = "" }) {
   const { way, at, uuid, loose } = known;
   if (!way) return null;
   const name = loose ? loc("loose") : known.name;
@@ -124,11 +125,13 @@ export function knownMark(known, { loc, spell, deity = "", waived = false }) {
   const icon = loose ? "fa-scroll" : ICONS[way];
   return {
     tone, tail, loose,
+    // What the row says beside the spell's name; the normal form alone is what a reader expects.
+    form: form && form !== "normal" ? loc(`form.${form}`) : "",
     icon: tone ? "" : icon,
     word: plain ? "" : name || loc(`bare.${way}`),
     quiet: !tone && isQuiet(known, name),
     opens: at === "lost" ? "" : uuid,
-    label: [loc(`tip.${way}`, { spell }), name, tail].filter(Boolean).join(" · "),
+    label: [loc(`tip.${way}`, { spell }), name, tail, form ? loc(`formTip.${form}`) : ""].filter(Boolean).join(" · "),
   };
 }
 

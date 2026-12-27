@@ -31,7 +31,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator) => Promise<void>} shut
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
  */
-const { expect, editing } = fixtures;
+const { expect, editing, reach } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, tagOf, label, openSheet, opens, tab, sidebarTab, shut, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -62,11 +62,11 @@ async function declare(sheet, key) {
   return value;
 }
 
-/** @type {(judge: Page, item: Made) => Promise<Locator>} The sheet of an item on its Details tab, armed for editing. */
+/** @type {(judge: Page, item: Made) => Promise<Locator>} The sheet of an item on its Price tab, armed for editing. */
 async function details(judge, item) {
   const sheet = await openSheet(judge, item.uuid);
   await sheet.locator('[data-action="edit"]').click();
-  await tab(sheet, "details");
+  await tab(sheet, "price");
   return sheet;
 }
 
@@ -109,10 +109,13 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   await tiered(judge, owner, packed);
   await shut(tier);
   // The grip that goes with no size is one hand; the second is declared beside it before a size changes that.
+  await tab(weapon, "handling");
   await weapon.getByRole("button", { name: label("ACKS-EQUIPMENT.grip.2h"), exact: true }).click();
   await stored(judge, packed.uuid, `${FLAGS}.grips`).toBe("versatile");
+  await tab(weapon, "kind");
   const category = await declare(weapon, "ACKS-EQUIPMENT.props.weaponClass");
   await stored(judge, packed.uuid, `${FLAGS}.category`).toBe(category);
+  await tab(weapon, "handling");
   const size = await declare(weapon, "ACKS-EQUIPMENT.props.weaponSize");
   await stored(judge, packed.uuid, "system.size").toBe(size);
   await expect(listOf(weapon, "ACKS-EQUIPMENT.props.masterwork")).toHaveValue(TIER);
@@ -121,12 +124,9 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   // The pack: it holds gear, and the words it refuses with are its container record.
   const boxSheet = await openSheet(judge, box.uuid);
   await boxSheet.locator('[data-action="edit"]').click();
-  // A plain item's sheet has no tabs and folds its details away; one that holds gear has tabs.
-  await boxSheet.locator('[data-action="showDetails"]').click();
-  await boxSheet.locator('[data-action="toggleHolds"]').click();
+  await (await reach(boxSheet, '[data-action="toggleHolds"]')).click();
   await stored(judge, box.uuid, `${FLAGS}.gear.holds`).toBe(true);
-  await tab(boxSheet, "details");
-  const words = boxSheet.locator(`input[name="${FLAGS}.container.refusal"]`);
+  const words = await reach(boxSheet, `input[name="${FLAGS}.container.refusal"]`);
   await words.fill(refusal);
   await words.blur();
   await stored(judge, box.uuid, `${FLAGS}.container.refusal`).toBe(refusal);

@@ -36,11 +36,15 @@ export function trafficOn({ owner, other, loads }) {
     const held = on.get(trader.uuid) ?? { trader, partyId: String(partyOf(/** @type {never} */ (trader)).id), goods: [], stones: 0, steady: false };
     on.set(trader.uuid, { ...held, goods: [...new Set([...held.goods, ...goods])], stones: held.stones + stones, steady: held.steady || steady });
   };
+  /** @type {Set<string>} */
+  const counted = new Set();
   for (const { trader, item, ends: joined } of steadyRoutes()) {
     if (!other || !uses(joined, [owner, other])) continue;
     add(trader, { goods: [...item.system.goods].filter(Boolean), stones: 0, steady: true });
-    // One who goes on past this route's end also brings what they traded there.
-    const beyond = joined.filter(({ uuid }) => ends.every((place) => place.uuid !== uuid)).flatMap(tradesAt).filter(({ actorUuid }) => actorUuid === trader.uuid);
+    // One who goes on past this route's end also brings what they traded there, once however many routes they hold to it.
+    const past = joined.filter(({ uuid }) => ends.every((place) => place.uuid !== uuid) && !counted.has(`${trader.uuid} ${uuid}`));
+    for (const { uuid } of past) counted.add(`${trader.uuid} ${uuid}`);
+    const beyond = past.flatMap(tradesAt).filter(({ actorUuid }) => actorUuid === trader.uuid);
     for (const { category = "", stones = 0 } of beyond) add(trader, { goods: [category], stones: Math.max(0, stones), steady: true });
   }
   const atEach = trades.map((rows) => new Set(rows.map(({ actorUuid }) => actorUuid)));

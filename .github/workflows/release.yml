@@ -101,6 +101,20 @@ jobs:
                 .replace(/\]\((?![a-z][a-z0-9+.-]*:|#|\/)(?:\.\/)?([^)\s#]+)(#[^)\s]*)?\)/gi,
                   (m, p, hash = "") => fs.existsSync(p) ? `](${at(p)}${hash})` : m);
             }
+            // GitHub refuses a release body over 125,000 characters. A section
+            // that is longer keeps its Upgrading entries whole and the lead of
+            // every other one; the file holds the rest.
+            if (body.length > 100000) {
+              let whole = false;
+              const short = body.split("\n").flatMap((l) => {
+                if (/^#{3,}\s/.test(l)) { whole = /upgrading/i.test(l); return ["", l, ""]; }
+                if (whole) return l ? [l] : [];
+                const lead = /^[-*]\s+(\*\*.+?\*\*|.+?[.:](?=\s|$)|.+$)/.exec(l);
+                return lead ? [`- ${lead[1].replace(/:$/, ".")}`] : [];
+              }).join("\n").trim();
+              console.log(`::notice::the notes of ${version} hold ${body.length} characters; the release page gets the lead of each entry, ${short.length}.`);
+              body = `Each change in one line. The full text is in [CHANGELOG.md](${at("CHANGELOG.md")}).\n\n${short}`;
+            }
             const footer = [["docs/GALLERY.md", "Screenshots"], ["docs/guides", "Guides"], ["CHANGELOG.md", "Full changelog"]]
               .filter(([p]) => fs.existsSync(p)).map(([p, t]) => `[${t}](${at(p)})`);
             if (footer.length) body += `\n\n---\n${footer.join(" · ")}`;

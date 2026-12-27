@@ -67,29 +67,31 @@ chevron on the tab strip folds the sheet to the band, the rails and the pinned
 rows. An animal's combat block uses the monster's own field paths. Its extended
 block is where its body form, carrying load and training live.
 
-- **Statblock** is the dashboard: saves, reactions and encounter rolls; attacks,
-  hit points and abilities; speeds, senses, load, defences and a caster's slots.
+- **Statblock** is the dashboard: saves and reactions; attacks, hit points and
+  abilities. **In the field**, beside it, holds encounter rolls, speeds, senses,
+  load, defences and a caster's slots.
   A row is its own button, and its pin keeps it on the folded card.
-- **Classification** holds types, identity, Hit Dice, saves-as and save targets,
-  loads, attributes, the **Figures** rule and the core fields the band and rails
-  read. The **Body Form** list comes from your Monstrous Manual by the **Rules
+- **Make** holds what the creature is, a page each: **Kind** (types and size),
+  **Traits** (attributes, age and body), **Rating** (Hit Dice and load), **Saves**,
+  **Stats** (the core fields the band and rails read), **Senses** (and speeds) and **Magic**
+  (what the creature casts as). The **Body Form** list comes from your Monstrous Manual by the **Rules
   tables** import (MM p. 389); until then the field is blank and disabled, its
   tooltip is the page reference, and a form the monster holds is kept.
 - **Attacks** holds the attack routine, natural weapons and damage types.
 - **Abilities** holds special abilities by category, with their XP contribution.
 - **Inventory** holds items, armour and clothing carried. Armor Class is the
-  value set on Classification, unchanged by anything here. An item that is
+  value set on Stats, unchanged by anything here. An item that is
   raised and lowered or used up shows its state, with **Raise**, **Lower**,
   **Use** and **Card** for its owner; **Card** scrolls chat to the item's card.
   The token HUD carries the same buttons, and a token inside a raised reach
   wears a small ring.
 - **Spoils** is what a body is worth.
-- **Defenses** holds immunities, resistances, susceptibilities, the
-  silver flaw, and what the creature casts as. The **Spells** tab is on for any
+- **Immune**, **Resistant** and **Susceptible** hold its defenses, the silver
+  flaw with them. The **Spells** tab is on for any
   creature that carries a spell.
 - **Encounters** holds the number appearing (leave a unit blank when the count
-  is bodies) and lair chance. **Life cycle**, **Treasure**, **Training** and
-  **Economy** hold what their names say.
+  is bodies) and lair chance. **Variants**, **Life**, **Treasure**, **Training**,
+  **Trainable** and **Economy** hold what their names say.
 - **Animal**, on an animal only, holds body form, carrying load and training.
 - **Service** holds core's retainer fields and the manager picker, and while the
   creature serves, the panel a hireling's sheet shows
@@ -117,7 +119,7 @@ sheet's [ways out](character-sheet.md#held-creatures-escape), thrown for the
 monster. A seat that can edit it gets an **Escape** chip in the card's band and
 on each row of "Held: ways out" under the full sheet's Effects tab. **Free** sits
 in the card's band and on the full sheet's **Attacks** tab, and **Disguise** opens the
-[Disguise section](character-sheet.md#disguise) atop the Description tab.
+[Disguise section](character-sheet.md#disguise) on its **Lore → Disguise** tab.
 
 ## A monster that casts
 
@@ -235,9 +237,9 @@ An imported creature, and each variant of an imported family, carries a
 **recipe**: the parts a group of it is made of, as the import read them. Every
 change in the recipe editor is written as it is made. A changed part wears a
 yellow edge whose tooltip says what the import read. Without permission to edit
-the document the window only reads. On a monster's full sheet, **Encounters** tab:
+the document the window only reads. On a monster's full sheet:
 
-1. Press **Organisation…**.
+1. Open the **Lore → Variants** tab. Press **Organisation…**.
 2. Press **Add a part**.
 
 That door edits the monster's own recipe, which a chart's Roll does not read. A
@@ -318,7 +320,7 @@ On the group's sheet, with a family of your own in place of Reed folk:
 The new group holds the creature already and is filed under Encounters. On a
 monster's full sheet, as a Judge:
 
-1. Press **Make an encounter group**. You see **Token shows**.
+1. Press **Toggle Controls**. Press **Make an encounter group**. You see **Token shows**.
 
 ### Set what players see
 
@@ -340,7 +342,7 @@ for an encounter:
 A row's deploy button places the number in its **Count** field at the group's
 token, or at the middle of the scene. With a scene open, on the group's sheet:
 
-1. Press **Deploy**.
+1. Open the **Stacks** tab. Press **Deploy**.
 
 - Dragging a row's art or name onto the scene places the row and everyone under
   it, except the fallen, those who left and those already out. Shift places off
@@ -375,7 +377,7 @@ group on a card beneath it; a single stack stays. The chart is then worked as
 [a faction's Org chart](factions.md#taking-rows-off-the-org-chart) is. On a group
 that holds stacks and no chart, with none of its bodies on the map:
 
-1. Press **Start chart**. You see **Undo**.
+1. Open the **Chart** tab. Press **Start chart**. You see **Undo**.
 
 **Undo** stays until the sheet is closed or reloaded.
 
@@ -400,7 +402,7 @@ A strip over the stacks counts those wearing a kit, nested groups included, and
 ## Common problems
 
 **The stat block is empty.** The actor is a `monster` never given extras. The
-Classification tab fills them; everything else keys off it.
+**Make** pages fill them; everything else keys off it.
 
 **Damage types show a neutral icon.** The weapon has no type and the equipment
 classifier could resolve none.

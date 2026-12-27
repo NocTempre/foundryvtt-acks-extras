@@ -1,0 +1,37 @@
+{{!-- The Sales tab: what the trader could sell, and what they did here (`prepareTradeTab` builds the rows). --}}
+<div class="acks-extras-markets-orders">
+  <div class="acks-extras-markets-toolbar">{{> "modules/acks-extras/templates/markets/trade-picker.hbs"}}</div>
+  <div class="acks-extras-page__list">
+  {{#if sellRows.length}}
+  <h3><i class="fas fa-coins acks-extras-gi--coins"></i> {{localize "ACKS-MARKETS.sale.header"}}{{#if tradeActor}} — {{tradeActor.name}}{{/if}}</h3>
+  <table class="acks-table acks-table--compact candidates-table acks-extras-markets-table">
+    <thead>
+      <tr>
+        <th>{{localize "ACKS-MARKETS.trade.item"}}</th>
+        <th>{{localize "ACKS-MARKETS.sale.carried"}}</th>
+        <th>{{localize "ACKS-MARKETS.sale.estimate"}}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each sellRows}}
+      <tr>
+        <td><img src="{{img}}" width="22" height="22" alt=""> {{name}}</td>
+        <td>{{qty}}</td>
+        <td data-tooltip="ACKS-MARKETS.tip.estimate">{{estimateGp}}{{localize "ACKS-LIB.unit.gp"}}</td>
+        <td class="row-actions">
+          <a class="acks-extras-ctl" data-action="openSell" data-item-id="{{id}}" data-tooltip="{{localize 'ACKS-MARKETS.sale.sell'}}"><i class="fas fa-coins acks-extras-gi--coins"></i></a>
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{/if}}
+
+  {{> "modules/acks-extras/templates/markets/trade-history.hbs"}}
+
+  {{#unless (or sellRows.length history.rows.length)}}
+  <p class="hint">{{localize "ACKS-MARKETS.trade.noSales"}}</p>
+  {{/unless}}
+  </div>
+</div>

@@ -12,7 +12,10 @@ import { abilityMod, actorAlignment } from "../lib/actor-read.mjs";
 import { foldName } from "../lib/spell-sources.mjs";
 import { docOf, makeLoc, unset } from "../lib/util.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
-import { bookOnlyToggled, isBookOnly, learnedMarks } from "./cast-capacity.mjs";
+import { bookOnlyToggled, choosesRepertoire, isBookOnly, learnedMarks, listsHeldUnder, spellRead } from "./cast-capacity.mjs";
+import { INHERITED } from "./held-lists.mjs";
+import { formLearned } from "./spell-forms.mjs";
+import { formsKnown } from "./spell-forms-live.mjs";
 import { FLAG_BOOK_ONLY, FLAG_HELD_FOR, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { inRepertoireOf, listOfProject, ritualScoreOf } from "./studied-list.mjs";
 import { spellPayload } from "./repertoire.mjs";
@@ -28,7 +31,7 @@ import { fillsRepertoire, ritualPlaces, STUDY } from "./research-study.mjs";
  * @typedef {{flags?: Record<string, Record<string, unknown>>}} Payload
  * @typedef {{level: number, slot?: {max: number} | null, max?: number, repertoire?: Places | null}} LevelRow
  * @typedef {{key: string, chooses: boolean, levels: LevelRow[]}} Group a list of the Magic tab
- * @typedef {{name: string, actor: string, held?: boolean, learned?: boolean, book?: string | null, replaced?: string}} Written `learned` is whether it is in the repertoire, `book` is the spell book the formula went into, "" where none had room, null where none was looked for
+ * @typedef {{name: string, actor: string, held?: boolean, learned?: boolean, book?: string | null, replaced?: string, both?: boolean}} Written `learned` is whether it is in the repertoire, `book` is the spell book the formula went into, "" where none had room, null where none was looked for
  */
 
 const CARD_PREFIX = `${LANG_PREFIX}.research.card`;
@@ -79,9 +82,38 @@ async function writeFormula(actor, spell) {
   return book.name;
 }
 
+/** A class's casting rows. */
+const castingOf = (/** @type {Actor.Implementation | null} */ actor) => /** @type {{system?: {casting?: import("./studied-list.mjs").List[]}} | null} */ (/** @type {unknown} */ (classForActor(actor)))?.system?.casting ?? [];
+
+/** The list a project teaches for, where a spell is in its repertoire already; null where it is not. */
+function listKnowing(/** @type {Project} */ project, /** @type {Spell | null} */ held) {
+  if (!held) return null;
+  const casting = castingOf(read(project.researcher));
+  const list = listOfProject(project)?.list ?? casting.find(choosesRepertoire);
+  const isHeld = /** @type {(string | undefined)[]} */ (listsHeldUnder(casting, spellRead(held)).map(({ key }) => key)).includes(list?.key);
+  return list?.key && isHeld && choosesRepertoire(list) && !isBookOnly(held, list.key) ? { ...list, key: list.key, label: list.label ?? "" } : null;
+}
+
+/** Whether a spell is known in one of its forms and practice still gives the other, whichever way that one is held (RR p. 183). */
+function isHalfKnown(/** @type {Spell | null} */ held, /** @type {{key: string, label: string}} */ list) {
+  return formsKnown(held, list)?.length === 1;
+}
+
+/** Write a project's spell on its researcher, or the lists and the repertoire it now stands in where one is held. */
+async function placeSpell(/** @type {Actor.Implementation} */ actor, /** @type {{spell: Spell, held: Spell | null, about: ReturnType<typeof listOfProject>, learned: boolean}} */ { spell, held, about, learned }) {
+  const marks = about && learnedMarks(held ?? spell, about.lists, about.list.key, learned, held === null);
+  if (held === null) {
+    const made = payloadOf(spell);
+    const own = marks ? { [FLAG_HELD_FOR]: marks.heldFor, [FLAG_BOOK_ONLY]: marks.bookOnly ?? false } : { [FLAG_BOOK_ONLY]: !learned };
+    made.flags = { ...made.flags, [MODULE_ID]: { ...made.flags?.[MODULE_ID], ...own } };
+    await actor.createEmbeddedDocuments("Item", [/** @type {never} */ (made)]);
+  } else if (marks) await held.update(/** @type {never} */ ({ [HELD_FLAG]: marks.heldFor, [BOOK_FLAG]: marks.bookOnly ?? unset() }));
+  else if (learned && isBookOnly(held)) await held.update(/** @type {never} */ ({ [BOOK_FLAG]: unset() }));
+}
+
 /**
  * Put a project's spell on its researcher: in the repertoire where it was learned or practised, else in the spell book
- * only, for the week of practice to come. One already held is not doubled.
+ * only, for the week of practice to come. One already held is not doubled; practised again, it is known in its other form too.
  * @param {unknown} work the project
  * @param {unknown} doc
  * @returns {Promise<Written>}
@@ -93,20 +125,16 @@ export async function keepSpell(work, doc) {
   const learned = fillsRepertoire(project.kind);
   const held = spellsOf(actor).find((one) => foldName(one.name) === foldName(spell.name)) ?? null;
   const about = listOfProject(project);
-  const marks = about && learnedMarks(held ?? spell, about.lists, about.list.key, learned, held === null);
-  if (held === null) {
-    const made = payloadOf(spell);
-    const own = marks ? { [FLAG_HELD_FOR]: marks.heldFor, [FLAG_BOOK_ONLY]: marks.bookOnly ?? false } : { [FLAG_BOOK_ONLY]: !learned };
-    made.flags = { ...made.flags, [MODULE_ID]: { ...made.flags?.[MODULE_ID], ...own } };
-    await actor.createEmbeddedDocuments("Item", [/** @type {never} */ (made)]);
-  } else if (marks) await held.update(/** @type {never} */ ({ [HELD_FLAG]: marks.heldFor, [BOOK_FLAG]: marks.bookOnly ?? unset() }));
-  else if (learned && isBookOnly(held)) await held.update(/** @type {never} */ ({ [BOOK_FLAG]: unset() }));
+  const knowing = listKnowing(project, held);
+  const other = project.kind === STUDY.practice && knowing && isHalfKnown(held, knowing) ? knowing.key : null;
+  await placeSpell(actor, { spell, held, about, learned });
+  if (held && other) await held.update(/** @type {never} */ (formLearned(held, other)));
   const { replaces = "" } = project;
   const gone = learned ? spellsOf(actor).find((one) => String(one.uuid) === replaces) : undefined;
   if (gone) await gone.update(/** @type {never} */ ({ [BOOK_FLAG]: about ? bookOnlyToggled(gone, about.lists, about.list.key) : true }));
   return {
     name: spell.name, actor: actor.name,
-    held: held !== null, learned,
+    held: held !== null, learned: learned && (knowing === null || other !== null), both: other !== null,
     book: project.kind === STUDY.practice ? null : await writeFormula(actor, spell),
     ...(gone ? { replaced: gone.name } : {}),
   };
@@ -117,9 +145,10 @@ export async function keepSpell(work, doc) {
  * @param {unknown} written
  */
 export function spellLines(written) {
-  const { name, actor, held = false, learned = false, book = null, replaced = "" } = /** @type {Written} */ (written);
+  const { name, actor, held = false, learned = false, book = null, replaced = "", both = false } = /** @type {Written} */ (written);
   const kept = held ? "spellHeld" : "spellInBook";
-  const lines = [loc(learned ? "spellAdded" : kept, { name, actor })];
+  const added = both ? "spellBoth" : "spellAdded";
+  const lines = [loc(learned ? added : kept, { name, actor })];
   if (replaced !== "") lines.push(loc("spellReplaced", { name: replaced }));
   if (book !== null) lines.push(loc(book === "" ? "bookNone" : "bookWritten", { book, actor }));
   return lines;
@@ -224,6 +253,12 @@ export async function researcherReads(standing) {
     prays: (project) => {
       const groups = groupsOf(project);
       return groups.length > 0 && groups.every((group) => !group.chooses);
+    },
+    /** @type {(project: Project) => boolean} */
+    born: (project) => {
+      const groups = groupsOf(project);
+      const casting = castingOf(read(project.researcher));
+      return groups.length > 0 && groups.every(({ key }) => casting.find((list) => list.key === key)?.repertoire === INHERITED);
     },
     alignmentOf: (/** @type {string} */ uuid) => actorAlignment(read(uuid)),
     /** @type {(project: Project) => number | null} */

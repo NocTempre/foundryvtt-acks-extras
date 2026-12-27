@@ -24,7 +24,7 @@ import { renderRollCard } from "../../lib/roll-card.mjs";
 import { rowsOf } from "../../lib/sheet-rows.mjs";
 import { askBoard, askThrowsUnder, asksBoard, editedThrow, rollAction, savedChange } from "../../lib/throw-dialog.mjs";
 import { autoVerdict, naturalDecidedLine, rollThrow } from "../../lib/throws.mjs";
-import { docOf, elementOf, escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
+import { elementOf, escape as esc, makeLoc, numOrNull, wholeDoc } from "../../lib/util.mjs";
 
 /** @typedef {import("../month.mjs").DomainActor} DomainActor */
 /** @typedef {{id: string, label: string, hexLabels: string[], landValue: number | null, believed: number | null, revealed: boolean, families: number, improvement: number | null}} LandRow */
@@ -120,7 +120,7 @@ async function payForLand(domain, { cost, payer }) {
     await payFrom(/** @type {never} */ (domain), cost);
     return domain.name;
   }
-  const ruler = /** @type {Actor.Stored | null} */ (docOf(domain.system.rulerUuid));
+  const ruler = /** @type {Actor.Stored | null} */ (wholeDoc(domain.system.rulerUuid));
   if (ruler?.isOwner && (await sinkCoin(/** @type {never} */ (ruler), cost)).ok) return ruler.name;
   notifyGuidance("warn", loc("short", { gp: gpText(cost) }));
   return null;
@@ -237,7 +237,7 @@ async function toldValue(truth, wrong) {
  * @returns {string}
  */
 function surveyorOf({ system: { rulerUuid } }) {
-  const ruler = /** @type {Actor.Stored | null} */ (docOf(rulerUuid));
+  const ruler = /** @type {Actor.Stored | null} */ (wholeDoc(rulerUuid));
   return ruler && holdsAbility(ruler, "kw:landsurveying", /land\s*surveying/iu) ? ruler.name : loc("hired");
 }
 

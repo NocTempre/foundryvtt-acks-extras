@@ -283,7 +283,7 @@ async function addPrototypeStack(run, op) {
   if (op.mount) gen["mount"] = { ...(await mountOf(run, op.mount.prototype)), perBody: op.mount.perBody };
   if (op.carry) gen["carry"] = { ...op.carry };
   if (op.speakers != null) gen["speakers"] = op.speakers;
-  const key = await addStack(group, source, { count: op.count, gen, ...(op.fixedHp === undefined ? {} : { fixedHp: op.fixedHp }) });
+  const key = await addStack(group, source, { count: op.count, gen, lair: op.lair ?? null, ...(op.fixedHp === undefined ? {} : { fixedHp: op.fixedHp }) });
   return key ? null : { reason: "failed", error: "addStack" };
 }
 
@@ -296,7 +296,7 @@ async function addPrototypeStack(run, op) {
 async function addPrintedStack(run, op) {
   const group = await docOfRef(run, op.group);
   if (!group) return lacking(op.group);
-  const key = await addLabelledStack(group, { label: op.label, count: op.count, gen: op.gen, ...(op.fixedHp === undefined ? {} : { fixedHp: op.fixedHp }) });
+  const key = await addLabelledStack(group, { label: op.label, count: op.count, gen: op.gen, lair: op.lair ?? null, ...(op.fixedHp === undefined ? {} : { fixedHp: op.fixedHp }) });
   return key ? null : { reason: "failed", error: "addLabelledStack" };
 }
 

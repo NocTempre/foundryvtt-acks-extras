@@ -32,7 +32,7 @@ const ROW_KEYS = new Set([
   "pick", "pickOption", "reversed", "summonFormat", "control", "controlEnd",
   "vsAlignment", "vsAlignmentMode", "vsAlignmentOf", "vsEnemy", "vsKinds", "anyOf", "stacksWith", "notStacksWith", "ref", "refs", "forWhat", "condition", "note", "from", "onMiss",
   "conditionFrom", "noteFrom", "audited", "gate", "each", "endsOn", "untimed",
-  "ifHas", "appliesToRoll", "attackKinds", "ownSave", "pickKind", "invocationFrom", "invocationTo", "movementMode", "vision", "lastsFor", "timesVs",
+  "ifHas", "appliesToRoll", "attackKinds", "ownSave", "pickKind", "invocationFrom", "invocationTo", "movementMode", "vision", "lastsFor", "timesVs", "extraordinary",
 ]);
 
 /** The keys that bound the invocation levels a row applies at (`effectField`'s `invocationFrom` and `invocationTo`). */
@@ -290,12 +290,14 @@ export function spellExtractionProblems({ effects, values } = {}) {
     // A located field is never also written as a literal: a spell's printed words
     // and figures arrive from the page or stay blank.
     // `conditions` is the exception: a row may author its condition keys as structure,
-    // and only one that also locates them states the field twice.
+    // and only one that also locates them states the field twice. So is a damage row
+    // whose page tags its damage neither way: it states `extraordinary: false`, which is mundane (RR 300).
     const locatesConditions = locatorsOf(from).some((loc) => loc?.into === "conditions");
     if (locatesConditions && spec.conditions !== undefined) out.push(`${label}.conditions is located from the page and also written in the extraction`);
     for (const into of Object.keys(LOCATABLE_FIELDS)) {
       const head = into.split(".", 1)[0];
       if (head === "conditions") continue;
+      if (head === "extraordinary" && spec.type === "damage" && spec.extraordinary === false && locatorsOf(from).every((loc) => loc?.into !== "extraordinary")) continue;
       if (!into.includes(".") && spec[head] !== undefined) out.push(`${label}.${head} is located from the page, never written in the extraction`);
     }
   }

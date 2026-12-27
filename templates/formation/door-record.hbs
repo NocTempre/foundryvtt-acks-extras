@@ -1,6 +1,6 @@
 {{!-- The door window's record part: the type, evil, jammed and the spikes against their cap. Reads the formation's door figures. --}}
   <section class="acks-extras-door-part acks-extras-door-section">
-    <h3 class="acks-extras-door-heading"><i class="fa-solid fa-door-closed" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.theDoor"}}</h3>
+    <h3 class="acks-extras-door-heading" data-tooltip-text="{{localize "ACKS-FORMATION.doors.recordHint"}}"><i class="fa-solid fa-door-closed" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.theDoor"}}</h3>
     <div class="acks-extras-door-record">
       <div class="acks-extras-door-grid">
         <div class="acks-extras-door-type">{{> "modules/acks-extras/templates/lib/bucket.hbs" typeSocket}}</div>
@@ -16,35 +16,26 @@
         <label class="acks-label" for="{{@root.partId}}-bashmod" data-tooltip-text="{{localize "ACKS-FORMATION.doors.bashModTip"}}">{{localize "ACKS-FORMATION.doors.bashMod"}}</label>
         <input class="acks-input acks-extras-door-number" type="number" id="{{@root.partId}}-bashmod" name="bashMod" step="1" value="{{state.bashMod}}" data-tooltip-text="{{localize "ACKS-FORMATION.doors.bashModTip"}}">
 
-        <label class="acks-label" for="{{@root.partId}}-double">{{localize "ACKS-FORMATION.doors.double"}}</label>
-        <label class="acks-check"><input type="checkbox" id="{{@root.partId}}-double" name="double" {{checked state.double}}> {{localize "ACKS-FORMATION.doors.doubleCheck"}}</label>
-
-        <label class="acks-label" for="{{@root.partId}}-evil">{{localize "ACKS-FORMATION.doors.evil"}}</label>
-        <label class="acks-check"><input type="checkbox" id="{{@root.partId}}-evil" name="evil" {{checked state.evil}}> {{localize "ACKS-FORMATION.doors.evilCheck"}}</label>
-
-        {{#if state.evil}}
-          <label class="acks-label" for="{{@root.partId}}-wedged">{{localize "ACKS-FORMATION.doors.wedged"}}</label>
-          <label class="acks-check"><input type="checkbox" id="{{@root.partId}}-wedged" name="wedged" {{checked state.wedged}}> {{localize "ACKS-FORMATION.doors.wedgedCheck"}}</label>
-        {{/if}}
-
-        <label class="acks-label" for="{{@root.partId}}-jammed">{{localize "ACKS-FORMATION.doors.jammed"}}</label>
-        <label class="acks-check"><input type="checkbox" id="{{@root.partId}}-jammed" name="jammed" {{checked state.jammed}}> {{localize "ACKS-FORMATION.doors.jammedCheck"}}</label>
+        <div class="acks-extras-door-state">
+          <label class="acks-check" data-tooltip-text="{{localize "ACKS-FORMATION.doors.doubleCheck"}}"><input type="checkbox" id="{{@root.partId}}-double" name="double" {{checked state.double}}> {{localize "ACKS-FORMATION.doors.double"}}</label>
+          <label class="acks-check" data-tooltip-text="{{localize "ACKS-FORMATION.doors.evilCheck"}}"><input type="checkbox" id="{{@root.partId}}-evil" name="evil" {{checked state.evil}}> {{localize "ACKS-FORMATION.doors.evil"}}</label>
+          {{#if state.evil}}
+            <label class="acks-check" data-tooltip-text="{{localize "ACKS-FORMATION.doors.wedgedCheck"}}"><input type="checkbox" id="{{@root.partId}}-wedged" name="wedged" {{checked state.wedged}}> {{localize "ACKS-FORMATION.doors.wedged"}}</label>
+          {{/if}}
+          <label class="acks-check" data-tooltip-text="{{localize "ACKS-FORMATION.doors.jammedCheck"}}"><input type="checkbox" id="{{@root.partId}}-jammed" name="jammed" {{checked state.jammed}}> {{localize "ACKS-FORMATION.doors.jammed"}}</label>
+        </div>
 
         {{! Spikes are state, not a modifier the Judge types: they were hammered
             in a round at a time and the door remembers them. }}
         <span class="acks-label">{{localize "ACKS-FORMATION.doors.spikes"}}</span>
         <div class="acks-extras-door-spikes">
           <span class="acks-extras-door-count" data-tooltip-text="{{spikeTip}}">{{state.spikes}} / {{maxSpikes}}</span>
-          {{#if canSpike}}
-            <button type="button" data-action="spike">
-              <i class="fa-solid fa-hammer" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.spikeIt"}}
-            </button>
-          {{/if}}
-          {{#if state.spikes}}
-            <button type="button" data-action="unspike">
-              <i class="fa-solid fa-minus" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.pullOne"}}
-            </button>
-          {{/if}}
+          <button type="button" class="acks-btn--sm" data-action="spike" {{disabled (not canSpike)}}>
+            <i class="fa-solid fa-hammer" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.spikeIt"}}
+          </button>
+          <button type="button" class="acks-btn--sm" data-action="unspike" {{disabled (not state.spikes)}}>
+            <i class="fa-solid fa-minus" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.pullOne"}}
+          </button>
         </div>
       </div>
       {{! The picture frame: the picture of the door's type; with none, the door glyph from the icon module stands in, and with neither the frame is not drawn. }}
@@ -54,5 +45,4 @@
         <div class="acks-extras-door-art" role="img" aria-label="{{localize "ACKS-FORMATION.doors.theDoor"}}">{{> "modules/acks-extras/templates/lib/glyph.hbs" src=glyph}}</div>
       {{/if}}
     </div>
-    <p class="hint">{{localize "ACKS-FORMATION.doors.recordHint"}}</p>
 </section>

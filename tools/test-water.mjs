@@ -9,6 +9,7 @@
  * invented; nothing here is a printed value.
  */
 import assert from "node:assert/strict";
+import { stage } from "./foundry-mock.mjs";
 import { passed, test as ok, testAsync as okAsync } from "./suite.mjs";
 
 /* -------------------------------------------- */
@@ -33,7 +34,7 @@ globalThis.canvas = {
     constructor: { get paletteClass() { return palette; } },
   },
 };
-globalThis.game = {
+stage({ game: {
   user: { isGM: true },
   settings: {
     set: async (scope, key, value) => { settings.set(`${scope}.${key}`, value); },
@@ -41,12 +42,8 @@ globalThis.game = {
   },
   // Every key answers as itself, with its data appended, so a notification is
   // asserted by the key it was built from and the figures it carried.
-  i18n: {
-    localize: (key) => key,
-    format: (key, data = {}) => (Object.keys(data).length ? `${key} ${JSON.stringify(data)}` : key),
-    has: () => false,
-  },
-};
+  i18n: { format: (key, data = {}) => (Object.keys(data).length ? `${key} ${JSON.stringify(data)}` : key) },
+} });
 globalThis.ui = {
   controls: { activate: (opts) => activated.push(opts), render() {} },
   placeablesPalette: { render() {} },
@@ -90,6 +87,7 @@ const {
   WATER_FLAG, WATER_KINDS, wallWater, isWaterWall, waterWallsOf, waterWallData, waterUnder,
   waterKindLabel, armWaterPreset, waterFromSelection, registerWaterHooks, installWaterControls,
 } = await import("../scripts/battlemap/water.mjs");
+/** A line whose depth and current nobody gave. */ const UNREAD = { depth: null, current: "", flow: "" };
 const {
   roadWallsOf, roadSegmentsOf, invalidateRoadGraph, roadWallData, wallRoad, installRoadControls,
   armRoadPreset, armAlleyPreset,
@@ -146,7 +144,7 @@ ok("a fresh line obstructs nothing, is no door, and carries the water layer", ()
     { move: 0, sight: 0, sound: 0, light: 0, door: 0 },
     "a river restricts nothing, and a preset armed after a door does not inherit the doorway",
   );
-  assert.deepEqual(data.flags[MODULE_ID][WATER_FLAG], { kind: "river", navigable: true, name: "" },
+  assert.deepEqual(data.flags[MODULE_ID][WATER_FLAG], { kind: "river", navigable: true, name: "", depth: null, current: null, flow: null },
     "the first kind, followed by a boat, unnamed");
   assert.deepEqual(WATER_KINDS, ["river", "coast"]);
 });
@@ -162,10 +160,10 @@ ok("a coast is a shore unless the Judge says a boat can follow it, and a river t
 
 ok("a wall's water is read the same off a document and off plain data, defaults resolved", () => {
   const doc = makeWall([0, 0, 100, 0], { water: { kind: "coast", name: "Shore 3" } });
-  assert.deepEqual(wallWater(doc), { kind: "coast", navigable: false, name: "Shore 3" },
+  assert.deepEqual(wallWater(doc), { kind: "coast", navigable: false, name: "Shore 3", ...UNREAD },
     "an unstated navigable reads as the kind's default");
   const plain = { c: [0, 0, 100, 0], flags: { [MODULE_ID]: { water: { kind: "river" } } } };
-  assert.deepEqual(wallWater(plain), { kind: "river", navigable: true, name: "" }, "no accessor is not no layer");
+  assert.deepEqual(wallWater(plain), { kind: "river", navigable: true, name: "", ...UNREAD }, "no accessor is not no layer");
   assert.equal(wallWater(makeWall([0, 0, 100, 0], { water: { kind: "mire" } })).kind, "river",
     "a kind this build does not know reads as the first kind");
   assert.equal(wallWater(makeWall([0, 0, 100, 0])), null, "a wall without the layer is not water");
@@ -255,7 +253,7 @@ await okAsync("the tool marks the selection as water, counts what it changed, an
   notes.length = 0;
   const got = await waterFromSelection({ kind: "river" });
   assert.deepEqual(got, { added: 2, updated: 1, blocking: 1, armed: false });
-  assert.deepEqual(wallWater(fresh), { kind: "river", navigable: true, name: "" });
+  assert.deepEqual(wallWater(fresh), { kind: "river", navigable: true, name: "", ...UNREAD });
   assert.equal(wallWater(named).name, "Line 4", "a name already on a line is kept");
   assert.equal(wallWater(named).kind, "river", "and the line becomes the kind asked for");
   assert.equal(solid.move, 20, "a wall's own restriction is never altered — water is a layer");
@@ -313,7 +311,7 @@ await okAsync("the water tool marks the water preset in hand, and the first kind
     await pressTool(installWaterControls, "acksWaterFromSelection");
     return wallWater(wall);
   };
-  assert.deepEqual(await mark(waterWallData({ kind: "coast" })), { kind: "coast", navigable: false, name: "" },
+  assert.deepEqual(await mark(waterWallData({ kind: "coast" })), { kind: "coast", navigable: false, name: "", ...UNREAD },
     "a coast in hand marks a coast");
   assert.equal((await mark(waterWallData({ kind: "river" }))).kind, "river", "a river in hand marks a river");
   assert.equal((await mark(null)).kind, WATER_KINDS[0], "nothing in hand marks the first kind");
@@ -431,7 +429,7 @@ await okAsync("a placed wall's sheet gets the water row; the palette's preview a
   kind.value = "coast";
   for (const fn of kind.listeners) fn();
   await settle();
-  assert.deepEqual(wallWater(wall), { kind: "coast", navigable: false, name: "Shore 5" });
+  assert.deepEqual(wallWater(wall), { kind: "coast", navigable: false, name: "Shore 5", ...UNREAD });
   assert.ok(rendered >= 1, "and the sheet re-renders over what was written");
 
   // "Not water" takes the layer off and leaves the wall itself alone.

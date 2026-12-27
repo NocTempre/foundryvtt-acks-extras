@@ -36,7 +36,7 @@
             <td class="acks-extras-rt-value{{#if cell.unfit}} is-unfit{{/if}}"{{#if cell.unfit}} data-tooltip-text="{{cell.message}}"{{/if}}>{{cell.shown}}</td>
             {{/each}}
             {{#if @root.rolled}}
-            <td class="controls flexrow">
+            <td class="controls acks-extras-ctls">
                 <button class="acks-extras-ctl fa-solid fa-lock{{#unless result.drawn}}-open{{/unless}}"
                         data-action="lockResult"
                         data-tooltip aria-label="{{localize "TABLE.ACTIONS.ToggleDrawn"}}"></button>

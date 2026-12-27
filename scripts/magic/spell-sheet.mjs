@@ -1,10 +1,10 @@
 /* global foundry, game, fromUuidSync */
 /**
  * The ACKS Spell sheet is built at ready as a SUBCLASS of the system's own
- * registered `spell` item sheet, so it inherits the header and the
- * description tab verbatim, and adds three tabs over the spell primitive
- * (`flags["acks-extras"].spell`): **Overview** — the structured stat line,
- * the lists the spell prints on, the reversal pair —, **Mechanics** — the
+ * registered `spell` item sheet, so it inherits the description tab verbatim,
+ * and adds pages over the spell primitive (`flags["acks-extras"].spell`),
+ * grouped down the side: `STAT_PAGES` — the structured stat line, the lists
+ * the spell prints on, the reversal pair —, **Mechanics** — the
  * effect rows in the shared vocabulary, with the system's Active Effects
  * folded in below them, as the abilities sheet does — and **Build**
  * (`spell-build.mjs`), whose charts load after the sheet opens.
@@ -19,7 +19,7 @@
 import { MODULE_ID, FLAG_SPELL, LANG_PREFIX } from "./constants.mjs";
 import SpellExtras from "./spell-extras.mjs";
 import { BUILD_ACTIONS, BUILD_PANE, BuildTabMixin } from "./spell-build.mjs";
-import { mechanicsPage, ownerLevel, wireMechanics } from "./mechanics-page.mjs";
+import { mechanicsPage, wireMechanics } from "./mechanics-page.mjs";
 import { displayRange, displayDuration, coreFieldsFrom, retiredWith } from "./spell-logic.mjs";
 import { effectRowActions } from "../lib/apps/effect-row-editor.mjs";
 import { RungDrafts, isInvocationLadder, withKindChoice } from "../lib/rung-ladder.mjs";
@@ -32,17 +32,19 @@ import { ARB_SOURCE } from "../importer/arb/posts.mjs";
 import * as V from "../lib/vocab.mjs";
 import { vocabChoices, vocabLabel } from "../lib/magic-vocab.mjs";
 import { feetPerUnit } from "../lib/distance-units.mjs";
+import { TabGroupsMixin } from "../lib/tab-groups.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
 import { bindReverse, reverseView } from "./spell-reverse.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { areaExtent } from "./cast-area.mjs";
+import { heldCasterLevel } from "./cast-spell.mjs";
 import { corruptionKindOf, corruptionShown, corruptionTip } from "./spell-corruption.mjs";
 import { readCeremonyTables } from "./ceremony-tables.mjs";
 
 const T = `modules/${MODULE_ID}/templates/magic`;
 /** The system's Active Effects partial, folded into the Mechanics tab. */
 const CORE_EFFECTS_PARTIAL = "systems/acks/templates/items/v2/common/item-active-effects.hbs";
-/** The flat / per-level value control the Overview tab repeats. */
+/** The flat / per-level value control the stat pages repeat. */
 export const LEVEL_VALUE_PARTIAL = `${T}/level-value.hbs`;
 
 /** The lib partials the level-value partial draws: the kind switch, the rungs and their Save / Cancel bar. */
@@ -256,33 +258,43 @@ function knownTraditions(redraw) {
 }
 
 /**
+ * The pages of the spell's stat line, each a template `spell-<id>.hbs` that shows only the controls its shapes read.
+ */
+const STAT_PAGES = Object.freeze(["overview", "kind", "range", "duration", "target", "filters", "save"]);
+
+/**
  * The ACKS Spell sheet class, subclassing `Base`; built at ready, once the
  * system's sheet is registered.
  * @param {typeof foundry.applications.api.ApplicationV2} Base the system's spell sheet class
  */
 export function createSpellSheet(Base) {
   const P = Base.PARTS ?? {};
-  // FOUR TABS: overview (the stat line as structure), description (core's
-  // own part — prose, and its string fields), mechanics (the effect rows and
-  // Foundry's Active Effects), build (what a custom spell is made of). Core's `effects` part is folded into
-  // mechanics rather than kept beside it.
-  const parts = { header: P.header, tabs: P.tabs };
-  parts.overview = { template: `${T}/tab-overview.hbs`, templates: [LEVEL_VALUE_PARTIAL, DURATION_PARTIAL, ...RUNG_PARTIALS], scrollable: [""] };
+  // Core's `description` part is kept as it is; its `effects` part is folded into mechanics.
+  const parts = { header: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` }, tabs: P.tabs };
+  for (const page of STAT_PAGES) parts[page] = { template: `${T}/spell-${page}.hbs`, templates: [LEVEL_VALUE_PARTIAL, DURATION_PARTIAL, ...RUNG_PARTIALS], scrollable: [""] };
   if (P.description) parts.description = P.description;
   parts.mechanics = { template: `${T}/tab-mechanics.hbs`, templates: [CORE_EFFECTS_PARTIAL], scrollable: [""] };
   parts.build = BUILD_PANE;
 
-  const tabList = [{ id: "overview", icon: "fa-solid fa-wand-sparkles", label: `${LANG_PREFIX}.tab.overview` }];
-  if (P.description) tabList.push({ id: "description", icon: "fa-solid fa-scroll", label: "ACKS.category.description" });
-  tabList.push({ id: "mechanics", icon: "fa-solid fa-gears", label: `${LANG_PREFIX}.tab.mechanics` });
-
-  tabList.push({ id: "build", icon: "fa-solid fa-compass-drafting", label: `${LANG_PREFIX}.tab.build` });
+  const label = (id) => `${LANG_PREFIX}.tab.${id}`;
+  const tabList = [
+    { id: "overview", icon: "fa-solid fa-wand-sparkles", label: label("overview") },
+    { id: "kind", icon: "fa-solid fa-tags", label: label("kind") },
+    ...(P.description ? [{ id: "description", icon: "fa-solid fa-scroll", label: "ACKS.category.description" }] : []),
+    { id: "range", icon: "fa-solid fa-ruler", label: label("range") },
+    { id: "duration", icon: "fa-solid fa-hourglass-half", label: label("duration") },
+    { id: "target", icon: "fa-solid fa-bullseye", label: label("target") },
+    { id: "filters", icon: "fa-solid fa-filter", label: label("filters") },
+    { id: "save", icon: "fa-solid fa-shield-halved", label: label("save") },
+    { id: "mechanics", icon: "fa-solid fa-gears", label: label("mechanics") },
+    { id: "build", icon: "fa-solid fa-compass-drafting", label: label("build") },
+  ];
 
   const ROW_ACTIONS = effectRowActions(spellEffectStore);
 
-  return class AcksSpellSheet extends BuildTabMixin(Base) {
+  return class AcksSpellSheet extends TabGroupsMixin(BuildTabMixin(Base)) {
     static DEFAULT_OPTIONS = {
-      classes: ["acks-ui", "acks", "acks2", "item-v2", "acks-extras", "acks-extras-scroll", "acks-magic-spell-sheet", "acks-extras-win--board", "acks-extras-least--sheet"],
+      classes: ["acks-ui", "acks", "acks2", "item-v2", "acks-extras", "acks-extras-scroll", "acks-magic-spell-sheet", "acks-extras-win--board", "acks-extras-win--low"],
       actions: {
         ...ROW_ACTIONS,
         listAdd: AcksSpellSheet.#onListAdd,
@@ -296,13 +308,31 @@ export function createSpellSheet(Base) {
     static PARTS = parts;
     static TABS = { primary: { tabs: tabList, initial: tabList[0].id } };
 
+    static TAB_GROUPS = [
+      { id: "spell", icon: "fa-wand-sparkles", label: "ACKS-LIB.tabGroup.spell", tabs: ["overview", "kind", "description"] },
+      { id: "casting", icon: "fa-hourglass-half", label: "ACKS-LIB.tabGroup.casting", tabs: ["range", "duration"] },
+      { id: "target", icon: "fa-bullseye", label: "ACKS-LIB.tabGroup.target", tabs: ["target", "filters", "save"] },
+      { id: "effects", icon: "fa-gears", label: "ACKS-LIB.tabGroup.effects", tabs: ["mechanics", "build"] },
+    ];
+
     tabGroups = { primary: tabList[0].id };
 
-    /** The rungs of the Overview's ladders as drafts, keyed by their path in the flag; they outlive every redraw and the sheet's own submit, and closing the sheet drops them. */
-    rungs = new RungDrafts({ read: (path) => spellFigureStore(this.item).read(path), editable: () => this.isEditable === true });
+    /** The rungs of the ladders on these pages as drafts, keyed by their path in the flag; they outlive every redraw and the sheet's own submit, and closing the sheet drops them. */
+    rungs = new RungDrafts({ read: (path) => spellFigureStore(this.item).read(path), editable: () => this.isEditable });
 
     /** @type {number | null} The caster level the Mechanics tab's preview is worked out at: the owner's when the sheet first draws, then the one typed. It is never saved. */
     previewLevel = null;
+
+    /**
+     * Foundry keeps the sheet for the next time it opens: the drafted rungs and the preview's level go with the window.
+     * @override
+     * @param {object} options
+     */
+    _onClose(options) {
+      super._onClose(options);
+      this.rungs.discard();
+      this.previewLevel = null;
+    }
 
     /**
      * @override
@@ -320,9 +350,9 @@ export function createSpellSheet(Base) {
       return SpellExtras.fromItem(this.item).toObject().cite ?? "";
     }
 
-    /** Redraw the Overview from the drafts. */
+    /** Redraw the pages that hold a ladder from the drafts. */
     rungRedraw() {
-      this.render({ parts: ["overview"] });
+      this.render({ parts: ["target", "filters", "save"] });
     }
 
     /** Write each changed ladder through the flag's normalisation, one write for each figure. */
@@ -367,6 +397,7 @@ export function createSpellSheet(Base) {
     async _prepareContext(options) {
       const context = await super._prepareContext(options);
       const data = SpellExtras.fromItem(this.item).toObject();
+      context.document ??= this.item;
       context.x = FLAG_PATH;
       context.extras = data;
       context.none = game.i18n.localize("ACKS-LIB.effectEditor.none");
@@ -419,7 +450,7 @@ export function createSpellSheet(Base) {
       };
       context.rangeText = displayRange(data.range);
       context.durations = { main: durationView("duration", data.duration), reversed: durationView("reversedDuration", data.reversedDuration) };
-      const lv = { cite: data.cite ?? "", drafts: this.rungs, idBase: this.id, editable: this.isEditable === true };
+      const lv = { cite: data.cite ?? "", drafts: this.rungs, idBase: this.id, editable: this.isEditable };
       context.levelValues = {
         count: levelValue("target.count", data.target?.count, loc("overview.count"), lv),
         countStepPer: levelValue("target.countStep.per", data.target?.countStep?.per, loc("overview.countStep"), lv),
@@ -458,7 +489,7 @@ export function createSpellSheet(Base) {
       const lookups = { fromUuidSync: (uuid) => fromUuidSync(uuid), byCookbookId: creatureByStamp((type, id, prefer) => cookbookRow(type, id, { redraw: this, prefer }), (id) => game.actors?.get(id) ?? null, opens) };
       const seat = { resolve: (ref) => resolveCreature(ref, lookups), user: game.user, packOf, neutral: game.i18n.localize("ACKS-LIB.summons.neutral") };
       const nameOf = (ref) => seatNameOf(ref, seat);
-      this.previewLevel ??= ownerLevel(this.item);
+      this.previewLevel ??= await heldCasterLevel(this.item);
       Object.assign(context, mechanicsPage(data, this.previewLevel, { say: loc, nameOf, fieldLabel, areaText: (area) => areaExtentView(area, "").text }));
       return context;
     }
@@ -466,7 +497,7 @@ export function createSpellSheet(Base) {
     /** @override */
     async _preparePartContext(partId, context, options) {
       context = await super._preparePartContext(partId, context, options);
-      if (partId === "overview") context.tab = context.tabs[partId];
+      if (STAT_PAGES.includes(partId)) context.tab = context.tabs[partId];
       if (partId === "mechanics") {
         context.tab = context.tabs[partId];
         context.coreEffectsPartial = CORE_EFFECTS_PARTIAL;
@@ -540,7 +571,7 @@ export function createSpellSheet(Base) {
       const path = box?.dataset.figure;
       const input = box?.querySelector("input[data-kind-input]");
       if (!input || !LEVEL_VALUE_PATHS.includes(path) || !target.dataset.kind) return;
-      if (!kindAllowed(spellFigureStore(this.item).read(path), target.dataset.kind, this.isEditable === true)) return;
+      if (!kindAllowed(spellFigureStore(this.item).read(path), target.dataset.kind, this.isEditable)) return;
       this.rungs.discard([path]);
       input.value = target.dataset.kind;
       await this.submit();

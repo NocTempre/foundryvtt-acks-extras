@@ -50,6 +50,7 @@ const ROLLED_DOMAINS = new Set([EFFECT_DOMAINS.HIRING, EFFECT_DOMAINS.HENCHMAN_M
  * @property {boolean} situational - true → dialog toggle, false → auto-applied
  * @property {string} [condition] - localized condition text (why it's situational)
  * @property {string} source - "effect" | "influence-effect" | "ability"
+ * @property {boolean} [leading] - counts while its holder leads the troops in person
  * @property {string|null} itemId - the item the value rides, null for an effect on the actor itself
  */
 
@@ -158,6 +159,7 @@ export function collectEffectModifiers(actor, domain) {
         situational: mod.situational || draft || yields.has(mod),
         condition: mod.condition ?? (scopeNote || (draft ? localize("ACKS-ABILITIES.warn.unaudited") : (yields.get(mod) ?? null))),
         source: "ability",
+        leading: mod.leading && !draft,
         itemId: mod.itemId ?? null,
       });
     }

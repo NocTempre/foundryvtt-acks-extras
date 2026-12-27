@@ -25,6 +25,11 @@ export const FLAG_BOOK_ONLY = "bookOnly";
  */
 export const FLAG_HELD_FOR = "heldFor";
 /**
+ * Flag key under flags["acks-extras"] on a character's spell: `{set, last, forms}`, how a hand set it to be known, the
+ * book its formula was last lost from (`spell-known.mjs`), and by list the forms known of a reversible one (`spell-forms.mjs`).
+ */
+export const FLAG_KNOWN = "known";
+/**
  * Flag key under flags["acks-extras"] holding how a caster's magic looks (`signature.mjs`):
  * `{look, order}` on a caster, `{look}` on a spell item whose look is its own.
  */

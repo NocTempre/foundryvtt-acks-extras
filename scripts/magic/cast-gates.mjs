@@ -124,6 +124,36 @@ function immuneGate(actor, spell, /** @type {{conditions?: Iterable<string>}|nul
   return { why: null, immune: covered.map((condition) => ({ condition, label: found.conditions[condition].label })) };
 }
 
+/** @typedef {{target?: {hdCap?: object, hdBelow?: object, filters?: Iterable<string>}, save?: {exemptBelowHd?: object}, spell?: {id?: string, provides?: string[]}}|null} GateExtras */
+
+/** @typedef {{hdCap?: object, hdBelow?: object, exemptSizeFrom?: string, exemptSizeOver?: string, conditions?: string[]}|null} GateRow */
+
+/**
+ * Why a target is left out of the spell or the row: `why` is null where nothing refuses it, and `immune` the
+ * conditions of the row its records cover in part.
+ * @param {object} actor
+ * @param {number|null} hd
+ * @param {{extras: GateExtras, row: GateRow, level: number|null}} from
+ * @returns {{why: {key: string, parts: Array<{key: string, value: number|string}>}|null, immune: Array<{condition: string, label: string}>}}
+ */
+function refusalOf(actor, hd, { extras, row, level }) {
+  const reached = hdGate(hd, extras?.target, level) ?? hdGate(hd, row, level);
+  if (reached) return { why: reached, immune: [] };
+  const kind = kindGate(actor, extras?.target?.filters);
+  if (kind) return { why: { key: GATE_KEYS.kind, parts: kind }, immune: [] };
+  const immune = immuneGate(actor, extras?.spell ?? null, row);
+  if (immune.why) return immune;
+  const from = String(row?.exemptSizeFrom ?? "").trim();
+  const over = String(row?.exemptSizeOver ?? "").trim();
+  const key = sizeKeyOf(actor);
+  const at = rankOfSize(key);
+  const floor = from ? rankOfSize(from) : null;
+  const above = over ? rankOfSize(over) : null;
+  if (at !== null && floor !== null && at >= floor) return { ...immune, why: { key: GATE_KEYS.size, parts: [{ key: "size", value: key }, { key: "from", value: from }] } };
+  if (at !== null && above !== null && at > above) return { ...immune, why: { key: GATE_KEYS.size, parts: [{ key: "size", value: key }, { key: "over", value: over }] } };
+  return immune;
+}
+
 /**
  * What the spell's gates say of one target for one row.
  *
@@ -139,39 +169,38 @@ function immuneGate(actor, spell, /** @type {{conditions?: Iterable<string>}|nul
  *
  * @param {object} from
  * @param {object} from.actor  the target's actor
- * @param {{target?: {hdCap?: object, hdBelow?: object, filters?: Iterable<string>}, save?: {exemptBelowHd?: object}, spell?: {id?: string, provides?: string[]}}|null} [from.extras]  the spell's figures, and the spell as a record's immunity names it
- * @param {{hdCap?: object, hdBelow?: object, exemptSizeFrom?: string, exemptSizeOver?: string, conditions?: string[]}|null} [from.row]  the spell's own row; absent, the spell-wide gates only
+ * @param {GateExtras} [from.extras]  the spell's figures, and the spell as a record's immunity names it
+ * @param {GateRow} [from.row]  the spell's own row; absent, the spell-wide gates only
  * @param {number|null} [from.level]  the resolved caster level
- * @returns {{affected: boolean, noSave: boolean, why: {key: string, parts: Array<{key: string, value: number|string}>}, immune?: Array<{condition: string, label: string}>}}
+ * @param {boolean} [from.allowed]  a Judge let the target in: it is affected, and `allowed` is the reason it was refused for
+ * @returns {{affected: boolean, noSave: boolean, why: {key: string, parts: Array<{key: string, value: number|string}>}, immune?: Array<{condition: string, label: string}>, allowed?: {key: string, parts: Array<{key: string, value: number|string}>}}}
  */
-export function targetGate({ actor, extras = null, row = null, level = null } = {}) {
+export function targetGate({ actor, extras = null, row = null, level = null, allowed = false } = {}) {
   const clear = { affected: true, noSave: false, why: { key: "", parts: [] } };
   if (!actor) return clear;
   const hd = hdOf(actor);
-  const reached = hdGate(hd, extras?.target, level) ?? hdGate(hd, row, level);
-  if (reached) return { affected: false, noSave: false, why: reached };
-  const kind = kindGate(actor, extras?.target?.filters);
-  if (kind) return { affected: false, noSave: false, why: { key: GATE_KEYS.kind, parts: kind } };
-  const { why: immune, immune: covered } = immuneGate(actor, extras?.spell ?? null, row);
-  if (immune) return { affected: false, noSave: false, why: immune };
-  const partly = covered.length ? { immune: covered } : {};
-  const from = String(row?.exemptSizeFrom ?? "").trim();
-  const over = String(row?.exemptSizeOver ?? "").trim();
-  const key = sizeKeyOf(actor);
-  const at = rankOfSize(key);
-  const floor = from ? rankOfSize(from) : null;
-  const above = over ? rankOfSize(over) : null;
-  if (at !== null && floor !== null && at >= floor) {
-    return { affected: false, noSave: false, why: { key: GATE_KEYS.size, parts: [{ key: "size", value: key }, { key: "from", value: from }] } };
-  }
-  if (at !== null && above !== null && at > above) {
-    return { affected: false, noSave: false, why: { key: GATE_KEYS.size, parts: [{ key: "size", value: key }, { key: "over", value: over }] } };
-  }
+  const { why: refused, immune: covered } = refusalOf(actor, hd, { extras, row, level });
+  if (refused && !allowed) return { affected: false, noSave: false, why: refused };
+  const more = { ...(covered.length ? { immune: covered } : {}), ...(refused ? { allowed: refused } : {}) };
   const below = hd === null ? null : figureAt(extras?.save?.exemptBelowHd, level);
   if (below && hd < below.value) {
-    return { affected: true, noSave: true, why: { key: GATE_KEYS.noSave, parts: [{ key: "hd", value: hd }, { key: "below", value: below.value }, ...below.parts] }, ...partly };
+    return { affected: true, noSave: true, why: { key: GATE_KEYS.noSave, parts: [{ key: "hd", value: hd }, { key: "below", value: below.value }, ...below.parts] }, ...more };
   }
-  return { ...clear, ...partly };
+  return { ...clear, ...more };
+}
+
+/**
+ * What the gates say of one target for all of a cast's rows together: refused where the spell
+ * or every row leaves it out, and with `some`, the first row's reason, where only some rows do.
+ * @param {{actor: object, extras?: object|null, rows: object[], level?: number|null}} from  `rows` are the ones that take targets
+ * @returns {ReturnType<typeof targetGate> & {some?: {key: string, parts: Array<{key: string, value: number|string}>}}}
+ */
+export function castGate({ actor, extras = null, rows, level = null }) {
+  const wide = targetGate({ actor, extras, level });
+  if (!wide.affected) return wide;
+  const refused = rows.map((row) => targetGate({ actor, extras, row, level })).filter((gate) => !gate.affected);
+  if (!refused.length) return wide;
+  return refused.length === rows.length ? refused[0] : { ...wide, some: refused[0].why };
 }
 
 /**
@@ -231,3 +260,11 @@ export function gateTip(why, loc, { name = "", cite = "" } = {}) {
   const parts = (why.parts ?? []).map((p) => loc(`tip.gatePart.${p.key}`, { value: partValue(p) })).join(" · ");
   return loc(lead, { name, parts, cite });
 }
+
+/**
+ * Why a target is left out, in two or three words with no figure ("" for no refusal).
+ * @param {{key?: string}|null|undefined} why
+ * @param {(key: string, data?: object) => string} loc
+ * @returns {string}
+ */
+export const gateReason = (why, loc) => (why?.key && why.key !== GATE_KEYS.noSave ? loc(`gate.${why.key}`) : "");

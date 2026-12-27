@@ -37,11 +37,11 @@ export function influenceApi() {
  * which the sheet alone does not know. The employer's obedience and
  * henchman-morale powers ride in as offered rows: the page reads the
  * hireling's own morale effects, and no change key of its own carries these.
- * @param {{employer?: object|null, hireling?: {name: string, img: string}|null, effectiveMorale?: number, casualties?: boolean, context?: object}} o
+ * @param {{employer?: object|null, hireling?: {name: string, img: string}|null, effectiveMorale?: number, casualties?: boolean, asFilled?: boolean, context?: object}} o `asFilled` rolls the page unshown
  */
 export function openObedienceViaInfluence(o) {
   const employer = o.employer ?? null;
-  return influenceApi().open(employer, {
+  return influenceApi()[o.asFilled ? "roll" : "open"](employer, {
     mode: "obedience",
     targetActor: o.hireling ?? null,
     ctx: {
@@ -109,9 +109,10 @@ export function openHiringViaInfluence(o) {
 /**
  * Open the secret Hireling Loyalty roll as an influence-hosted page, the
  * employer's loyalty-roll Active Effects offered beside the page's own.
+ * `asFilled` rolls the page unshown.
  */
 export function openLoyaltyViaInfluence(o) {
-  return influenceApi().open(o.employer ?? null, {
+  return influenceApi()[o.asFilled ? "roll" : "open"](o.employer ?? null, {
     mode: "loyalty",
     targetActor: o.hireling ?? null,
     ctx: {

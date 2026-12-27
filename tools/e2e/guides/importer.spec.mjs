@@ -1,7 +1,7 @@
 // @ts-check
 /** The importer guide walked as written: its window and pickers opened, choices made, and one table saved as it stands. Nothing is imported, repaired or deleted; the walks of what the Judge's books brought in are marked for a world that holds them. */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, blocked, coreImporter, indexRows, label, live, openSheet, walkGuide } from "../fixtures.mjs";
+import { test, expect, blocked, coreImporter, indexRows, label, live, openSheet, regionList, stored, viewScene, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -23,6 +23,18 @@ test("Manage imports", { annotation: { type: "replaces", description: "guide:imp
   await expect(judge.locator(`section[data-tab="adventures"]`)).toBeVisible();
   await walkGuide(judge, "importer", "import-an-entry");
   await expect(judge.locator(`[data-action="entries"]`)).toBeEnabled();
+});
+
+test("Open a secret way", { annotation: { type: "replaces", description: "guide:importer#open-a-secret-way" } }, async ({ judge, ledger }) => {
+  const scene = await ledger.create("Scene", { name: "Old cellar", width: 1000, height: 1000 });
+  const shapes = [{ type: "rectangle", x: 300, y: 300, width: 200, height: 200, rotation: 0, hole: false }];
+  await ledger.create("Region", { name: "Cellar stairs", locked: true, shapes }, { parent: scene.uuid });
+  const region = await ledger.create("Region", { name: "Old well", locked: true, shapes }, { parent: scene.uuid });
+  const way = await ledger.create("RegionBehavior", { name: "Old well", type: "teleportToken", disabled: true }, { parent: region.uuid });
+  await viewScene(judge, scene.id);
+  await regionList(judge);
+  await walkGuide(judge, "importer", "open-a-secret-way");
+  await stored(judge, way.uuid, "disabled").toBe(false);
 });
 
 test("Pick proficiencies, powers and skills", { annotation: { type: "replaces", description: "guide:importer#pick-proficiencies-powers-and-skills" } }, async ({ judge }) => {

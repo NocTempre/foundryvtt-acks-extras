@@ -106,11 +106,16 @@ export function ledgerRows(kind, owner, waiting) {
 /** @type {(time: number) => number} a calendar with no months keeps one run of pages */
 const startOf = (time) => monthStart(time) ?? 0;
 
-/** The folder the ledgers' journals sit in, made when there is none. */
-async function folderOf() {
-  const held = game.folders.find((folder) => folder.type === "JournalEntry" && Boolean(folder.getFlag(MODULE_ID, "ledgers")));
+/**
+ * A folder of journals the module writes, found by its flag and made when there is none.
+ * @param {string} flag
+ * @param {string} name
+ * @returns {Promise<string | null>}
+ */
+export async function journalFolder(flag, name) {
+  const held = game.folders.find((folder) => folder.type === "JournalEntry" && Boolean(folder.getFlag(MODULE_ID, /** @type {never} */ (flag))));
   if (held) return held.id;
-  const made = await Folder.create({ name: game.i18n.localize("ACKS-LIB.ledger.folder"), type: "JournalEntry", flags: { [MODULE_ID]: { ledgers: true } } });
+  const made = await Folder.create({ name, type: "JournalEntry", flags: { [MODULE_ID]: { [flag]: true } } });
   return made?.id ?? null;
 }
 
@@ -130,7 +135,7 @@ async function writeRows(kind, owner, rows, name) {
     name: game.i18n.format("ACKS-LIB.ledger.page", { date: dateLabel(start) }), type: LEDGER_TYPE, sort: Math.round(start / secondsPerDay()), system: { kind, start, rows: own },
   }));
   if (!entry) {
-    const data = { name, folder: await folderOf(), ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE }, flags: { [MODULE_ID]: { [FLAG]: { kind, owner } } }, pages: made };
+    const data = { name, folder: await journalFolder("ledgers", game.i18n.localize("ACKS-LIB.ledger.folder")), ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE }, flags: { [MODULE_ID]: { [FLAG]: { kind, owner } } }, pages: made };
     await JournalEntry.create(/** @type {never} */ (data));
     return;
   }

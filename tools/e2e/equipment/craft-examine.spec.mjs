@@ -93,7 +93,7 @@ async function ground(judge, ledger, { secret = false } = {}) {
   const weapon = await ledger.create("Item", { name: `Examine weapon ${tag}`, type: "weapon", system: { melee: true } }, { parent: owner.uuid });
   const sheet = await openSheet(judge, weapon.uuid);
   await sheet.locator('[data-action="edit"]').click();
-  await tab(sheet, "details");
+  await tab(sheet, "price");
   const quality = await vary(judge, sheet, owner, `Examine quality ${tag}`, "masterwork.weaponToHit");
   const other = await vary(judge, sheet, owner, `Examine other ${tag}`, "appearance.examineSpec");
   await shut(sheet);
@@ -106,7 +106,7 @@ async function ground(judge, ledger, { secret = false } = {}) {
 async function conceal(judge, weapon, variations) {
   const sheet = await openSheet(judge, weapon.uuid);
   await sheet.locator('[data-action="edit"]').click();
-  await tab(sheet, "details");
+  await tab(sheet, "price");
   for (const variation of variations) {
     await sheet.locator(`[data-action="toggleVariationHidden"][data-variation="${variation.id}"]`).click();
     await stored(judge, variation.uuid, "system.hidden").toBe(true);
@@ -114,10 +114,10 @@ async function conceal(judge, weapon, variations) {
   await shut(sheet);
 }
 
-/** @type {(player: Page, item: Made) => Promise<Locator>} The player's sheet of the item on its Details tab, the pencil off. */
+/** @type {(player: Page, item: Made) => Promise<Locator>} The player's sheet of the item on its Price tab, the pencil off. */
 async function details(player, item) {
   const sheet = await openSheet(player, item.uuid);
-  await tab(sheet, "details");
+  await tab(sheet, "price");
   return sheet;
 }
 

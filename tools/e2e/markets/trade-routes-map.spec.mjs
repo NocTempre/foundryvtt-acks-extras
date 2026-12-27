@@ -4,7 +4,7 @@
  * and as a player sees them whose trader has been to no market. Every document is the test's own, and so
  * is every figure typed.
  */
-import { test, expect, live, drawRoad, fillSocket, headerMenu, label, openSheet, playerIds, pressMap, shut, stored, tab, viewScene } from "../fixtures.mjs";
+import { test, expect, live, drawRoad, fillSocket, headerMenu, label, openSheet, playerIds, pressMap, shut, stored, tab, viewScene, trading } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -37,7 +37,7 @@ async function country({ judge, ledger }) {
   return { ford, harbor, scene };
 }
 
-/** @type {(judge: Page, from: Made, to: Made) => Promise<void>} Open New route from a market's Demand view and name the other end. */
+/** @type {(judge: Page, from: Made, to: Made) => Promise<Locator>} Open New route from a market's Demand view and name the other end; answers the market's own window. */
 async function newRoute(judge, from, to) {
   const sheet = await openSheet(judge, from.uuid);
   await tab(sheet, "ventures");
@@ -45,6 +45,7 @@ async function newRoute(judge, from, to) {
   await sheet.locator('[data-route="add"]').click();
   await fillSocket(pane(judge, "new").locator('[data-bucket="to"]'), to.uuid);
   await expect(pane(judge, "new").locator('[data-action="pickWay"][aria-pressed="true"]')).toContainText(R("miles", { miles: 30 }));
+  return sheet;
 }
 
 test("a route follows its road, moves the smaller market alone, and is warned of the second time @corpus", NEW, async ({ judge, ledger }) => {
@@ -60,6 +61,7 @@ test("a route follows its road, moves the smaller market alone, and is warned of
 
   // A figure typed over a shift is marked, and the mark puts the worked one back.
   const page = pane(judge, "demand");
+  await trading.turnToGood(judge, GOOD);
   await page.locator(`[data-figure="shift"][data-key="${GOOD}"]`).fill("4");
   await page.locator(`[data-figure="shift"][data-key="${GOOD}"]`).press("Tab");
   await stored(judge, harbor.uuid, `${GOODS}.demandShifts.0.byHand`).toBe(4);
@@ -85,10 +87,11 @@ test("a route follows its road, moves the smaller market alone, and is warned of
 
 test("the map draws the routes, and a press on a line picks one", NEW, async ({ judge, ledger }) => {
   const { ford, harbor, scene } = await country({ judge, ledger });
-  await newRoute(judge, ford, harbor);
+  const sheet = await newRoute(judge, ford, harbor);
   await pane(judge, "new").locator('[data-action="ok"]').click();
   await stored(judge, ford.uuid, `${GOODS}.tradeRoutes.length`).toBe(1);
-  await shut(judge.getByRole("dialog").filter({ has: pane(judge, "demand") }));
+  // Both windows lie over the map.
+  for (const win of [trading.routesWindow(judge), sheet]) await shut(win);
   await viewScene(judge, scene.id);
   await judge.locator('button[data-action="control"][data-control="acksBattlemap"]').click();
   await judge.locator('button[data-tool="mapModes"]').click();
@@ -100,6 +103,15 @@ test("the map draws the routes, and a press on a line picks one", NEW, async ({ 
   await expect(modes).toContainText(R("between", { from: "Old ford", to: "Old harbor" }));
   await modes.locator('[data-act="open"]').click();
   await expect(pane(judge, "demand")).toBeVisible();
+
+  // The mode is kept, so the world opens on it before its tables are read; an error logged there fails the test.
+  await judge.reload();
+  await viewScene(judge, scene.id);
+  await judge.locator('button[data-action="control"][data-control="acksBattlemap"]').click();
+  await judge.locator('button[data-tool="mapModes"]').click();
+  await expect(modes).toContainText(R("pickOne"));
+  await pressMap(judge, { x: 450, y: 275 });
+  await expect(modes).toContainText(R("between", { from: "Old ford", to: "Old harbor" }));
 });
 
 test("a player's window holds no market their trader has not been to, and no way to make a route between markets", NEW, async ({ judge, player, ledger }) => {
@@ -118,7 +130,7 @@ test("a player's window holds no market their trader has not been to, and no way
   // The trader has been to neither market, so the route between them is not theirs to know.
   await expect(pane(player, "steady")).toBeVisible();
   for (const judges of ["new", "traffic"]) await expect(player.locator(`[data-action="tab"][data-tab="${judges}"]`)).toHaveCount(0);
-  await player.getByRole("dialog").filter({ has: pane(player, "steady") }).locator('[data-action="openTabGroup"]').filter({ hasText: R("group.routes") }).click();
+  await trading.routesWindow(player).locator('[data-action="openTabGroup"]').filter({ hasText: R("group.routes") }).click();
   await expect(pane(player, "all")).toContainText(R("noRoutes"));
   await expect(pane(player, "all")).not.toContainText("Old ford");
 });

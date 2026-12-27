@@ -1,36 +1,26 @@
-{{!-- The Encounters tab: where the creature is met and in what numbers, and the variants of its family. --}}
-<div class="content flexcol acksm-content acksm-content--captions">
-
-  <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.section.encounter"}}
-        <button type="button" class="acksm-recipe-door" data-action="organisation" data-tooltip="" aria-label="{{localize 'ACKS-MONSTERS.recipe.door.ecologyAria'}}">{{localize "ACKS-MONSTERS.recipe.door.ecology"}}</button>
-      </legend>
-      <p class="acksm-hint">{{localize "ACKS-MONSTERS.hint.encounter"}}</p>
-      <div class="flexrow">
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.lairChance"}}</label>
-          <div class="form-fields"><input type="number" name="{{x}}.encounter.lairChance" value="{{extras.encounter.lairChance}}" placeholder="%"></div></div>
-      </div>
-      <div class="acksm-enc">
-        <span></span><span class="acksm-enc__cap" aria-hidden="true">{{localize "ACKS-MONSTERS.field.noun"}}</span><span class="acksm-enc__cap" aria-hidden="true">{{localize "ACKS-MONSTERS.field.dice"}}</span><span class="acksm-enc__cap" aria-hidden="true">{{localize "ACKS-MONSTERS.field.unit"}}</span>
-        <span class="acksm-enc__cap">{{localize "ACKS-MONSTERS.field.dungeonWander"}}</span>
-        <input type="text" name="{{x}}.encounter.dungeon.wandering.noun" value="{{extras.encounter.dungeon.wandering.noun}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonWander"}}, {{localize "ACKS-MONSTERS.field.noun"}}">
-        <input type="text" name="{{x}}.encounter.dungeon.wandering.number" value="{{extras.encounter.dungeon.wandering.number}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonWander"}}, {{localize "ACKS-MONSTERS.field.dice"}}">
-        <input type="text" name="{{x}}.encounter.dungeon.wandering.unit" value="{{extras.encounter.dungeon.wandering.unit}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonWander"}}, {{localize "ACKS-MONSTERS.field.unit"}}">
-        <span class="acksm-enc__cap">{{localize "ACKS-MONSTERS.field.dungeonLair"}}</span>
-        <input type="text" name="{{x}}.encounter.dungeon.lair.noun" value="{{extras.encounter.dungeon.lair.noun}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonLair"}}, {{localize "ACKS-MONSTERS.field.noun"}}">
-        <input type="text" name="{{x}}.encounter.dungeon.lair.number" value="{{extras.encounter.dungeon.lair.number}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonLair"}}, {{localize "ACKS-MONSTERS.field.dice"}}">
-        <input type="text" name="{{x}}.encounter.dungeon.lair.unit" value="{{extras.encounter.dungeon.lair.unit}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonLair"}}, {{localize "ACKS-MONSTERS.field.unit"}}">
-        <span class="acksm-enc__cap">{{localize "ACKS-MONSTERS.field.wildernessWander"}}</span>
-        <input type="text" name="{{x}}.encounter.wilderness.wandering.noun" value="{{extras.encounter.wilderness.wandering.noun}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessWander"}}, {{localize "ACKS-MONSTERS.field.noun"}}">
-        <input type="text" name="{{x}}.encounter.wilderness.wandering.number" value="{{extras.encounter.wilderness.wandering.number}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessWander"}}, {{localize "ACKS-MONSTERS.field.dice"}}">
-        <input type="text" name="{{x}}.encounter.wilderness.wandering.unit" value="{{extras.encounter.wilderness.wandering.unit}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessWander"}}, {{localize "ACKS-MONSTERS.field.unit"}}">
-        <span class="acksm-enc__cap">{{localize "ACKS-MONSTERS.field.wildernessLair"}}</span>
-        <input type="text" name="{{x}}.encounter.wilderness.lair.noun" value="{{extras.encounter.wilderness.lair.noun}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessLair"}}, {{localize "ACKS-MONSTERS.field.noun"}}">
-        <input type="text" name="{{x}}.encounter.wilderness.lair.number" value="{{extras.encounter.wilderness.lair.number}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessLair"}}, {{localize "ACKS-MONSTERS.field.dice"}}">
-        <input type="text" name="{{x}}.encounter.wilderness.lair.unit" value="{{extras.encounter.wilderness.lair.unit}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessLair"}}, {{localize "ACKS-MONSTERS.field.unit"}}">
-      </div>
-  </fieldset>
-
-  {{> "modules/acks-extras/templates/lib/bucket.hbs" variants}}
-
+{{!-- Where the creature is met and in what numbers. Every field submits on change. --}}
+<div class="acks-extras-frame__stack">
+  <div class="acksm-enc" data-tooltip="{{localize 'ACKS-MONSTERS.hint.encounter'}}">
+    <label class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.lairChance"}}</span>
+      <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{x}}.encounter.lairChance" value="{{extras.encounter.lairChance}}">
+    </label>
+    <span class="acksm-enc__cap" aria-hidden="true">{{localize "ACKS-MONSTERS.field.noun"}}</span><span class="acksm-enc__cap" aria-hidden="true">{{localize "ACKS-MONSTERS.field.dice"}}</span><span class="acksm-enc__cap" aria-hidden="true">{{localize "ACKS-MONSTERS.field.unit"}}</span>
+    <span class="acksm-enc__cap">{{localize "ACKS-MONSTERS.field.dungeonWander"}}</span>
+    <input class="acks-input acks-extras-frame__fact-input" type="text" name="{{x}}.encounter.dungeon.wandering.noun" value="{{extras.encounter.dungeon.wandering.noun}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonWander"}}, {{localize "ACKS-MONSTERS.field.noun"}}">
+    <input class="acks-input acks-extras-frame__fact-input" type="text" name="{{x}}.encounter.dungeon.wandering.number" value="{{extras.encounter.dungeon.wandering.number}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonWander"}}, {{localize "ACKS-MONSTERS.field.dice"}}">
+    <input class="acks-input acks-extras-frame__fact-input" type="text" name="{{x}}.encounter.dungeon.wandering.unit" value="{{extras.encounter.dungeon.wandering.unit}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonWander"}}, {{localize "ACKS-MONSTERS.field.unit"}}">
+    <span class="acksm-enc__cap">{{localize "ACKS-MONSTERS.field.dungeonLair"}}</span>
+    <input class="acks-input acks-extras-frame__fact-input" type="text" name="{{x}}.encounter.dungeon.lair.noun" value="{{extras.encounter.dungeon.lair.noun}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonLair"}}, {{localize "ACKS-MONSTERS.field.noun"}}">
+    <input class="acks-input acks-extras-frame__fact-input" type="text" name="{{x}}.encounter.dungeon.lair.number" value="{{extras.encounter.dungeon.lair.number}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonLair"}}, {{localize "ACKS-MONSTERS.field.dice"}}">
+    <input class="acks-input acks-extras-frame__fact-input" type="text" name="{{x}}.encounter.dungeon.lair.unit" value="{{extras.encounter.dungeon.lair.unit}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonLair"}}, {{localize "ACKS-MONSTERS.field.unit"}}">
+    <span class="acksm-enc__cap">{{localize "ACKS-MONSTERS.field.wildernessWander"}}</span>
+    <input class="acks-input acks-extras-frame__fact-input" type="text" name="{{x}}.encounter.wilderness.wandering.noun" value="{{extras.encounter.wilderness.wandering.noun}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessWander"}}, {{localize "ACKS-MONSTERS.field.noun"}}">
+    <input class="acks-input acks-extras-frame__fact-input" type="text" name="{{x}}.encounter.wilderness.wandering.number" value="{{extras.encounter.wilderness.wandering.number}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessWander"}}, {{localize "ACKS-MONSTERS.field.dice"}}">
+    <input class="acks-input acks-extras-frame__fact-input" type="text" name="{{x}}.encounter.wilderness.wandering.unit" value="{{extras.encounter.wilderness.wandering.unit}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessWander"}}, {{localize "ACKS-MONSTERS.field.unit"}}">
+    <span class="acksm-enc__cap">{{localize "ACKS-MONSTERS.field.wildernessLair"}}</span>
+    <input class="acks-input acks-extras-frame__fact-input" type="text" name="{{x}}.encounter.wilderness.lair.noun" value="{{extras.encounter.wilderness.lair.noun}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessLair"}}, {{localize "ACKS-MONSTERS.field.noun"}}">
+    <input class="acks-input acks-extras-frame__fact-input" type="text" name="{{x}}.encounter.wilderness.lair.number" value="{{extras.encounter.wilderness.lair.number}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessLair"}}, {{localize "ACKS-MONSTERS.field.dice"}}">
+    <input class="acks-input acks-extras-frame__fact-input" type="text" name="{{x}}.encounter.wilderness.lair.unit" value="{{extras.encounter.wilderness.lair.unit}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessLair"}}, {{localize "ACKS-MONSTERS.field.unit"}}">
+  </div>
 </div>

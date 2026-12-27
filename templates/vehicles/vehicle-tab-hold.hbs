@@ -1,4 +1,4 @@
-<section class="tab acks-extras-vehicle-tab {{tab.cssClass}}" data-tab="hold" data-group="primary">
+<section class="tab acks-extras-vehicle-tab acks-extras-page--columns standard-form acks-extras-hints-under {{tab.cssClass}}" data-tab="hold" data-group="primary">
   {{#if hold.over}}<div class="acks-callout acks-callout--warning"><span>{{localize "ACKS-VEHICLES.warn.overloaded"}}</span></div>{{/if}}
 
   <fieldset>
@@ -35,27 +35,10 @@
     </div>
   </fieldset>
 
-  {{! Actor-shaped freight — a boat on the wagon. Full mass, no berth. Named
-      passengers sit in the stations on the Aboard tab. }}
-  {{#if cargoRiders.length}}
-  <fieldset>
-    <legend>{{localize "ACKS-VEHICLES.cargo.ridersLegend"}}</legend>
-    <ol class="acks-extras-vehicle-riders">
-      {{#each cargoRiders}}
-        <li><span>{{name}}</span> <span class="hint">{{localize "ACKS-VEHICLES.cargo.asCargo"}}</span>
-          <span class="acks-extras-vehicle-pull" data-tooltip="ACKS-VEHICLES.tip.stone">{{stone}} {{localize "ACKS-LIB.unit.stone"}}</span>
-          {{#if @root.editable}}<button type="button" class="acks-extras-ctl" data-action="disembark" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-VEHICLES.cargo.unload'}}"
-            data-tooltip="{{localize 'ACKS-VEHICLES.cargo.unload'}}"><i class="fa-solid fa-person-walking-arrow-right" inert></i></button>{{/if}}
-        </li>
-      {{/each}}
-    </ol>
-  </fieldset>
-  {{/if}}
-
   {{! The freight itself. Its weight is already in the bar above. }}
   <fieldset>
     <legend>{{localize "ACKS-VEHICLES.cargo.freightLegend"}}</legend>
-    <ol class="acks-extras-vehicle-cargo" data-accept-drop>
+    <ol class="acks-extras-vehicle-cargo acks-extras-page__list" data-accept-drop>
       {{#each cargo}}
         <li data-item-id="{{id}}">
           <img src="{{img}}" alt="" width="24" height="24">
@@ -84,4 +67,21 @@
     <p class="hint">{{localize "ACKS-VEHICLES.cargo.freightHint"}}</p>
     <p class="hint">{{localize "ACKS-VEHICLES.cargo.handOverHint"}}</p>
   </fieldset>
+
+  {{! Actor-shaped freight — a boat on the wagon. Full mass, no berth. Named
+      passengers sit in the stations on the Aboard tab. }}
+  {{#if cargoRiders.length}}
+  <fieldset>
+    <legend>{{localize "ACKS-VEHICLES.cargo.ridersLegend"}}</legend>
+    <ol class="acks-extras-vehicle-riders">
+      {{#each cargoRiders}}
+        <li><span>{{name}}</span> <span class="hint">{{localize "ACKS-VEHICLES.cargo.asCargo"}}</span>
+          <span class="acks-extras-vehicle-pull" data-tooltip="ACKS-VEHICLES.tip.stone">{{stone}} {{localize "ACKS-LIB.unit.stone"}}</span>
+          {{#if @root.editable}}<button type="button" class="acks-extras-ctl" data-action="disembark" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-VEHICLES.cargo.unload'}}"
+            data-tooltip="{{localize 'ACKS-VEHICLES.cargo.unload'}}"><i class="fa-solid fa-person-walking-arrow-right" inert></i></button>{{/if}}
+        </li>
+      {{/each}}
+    </ol>
+  </fieldset>
+  {{/if}}
 </section>

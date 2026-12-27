@@ -1,0 +1,16 @@
+{
+  "_id": "acksFldPeople000",
+  "_key": "!folders!acksFldPeople000",
+  "name": "Influence and Hirelings",
+  "type": "Macro",
+  "sorting": "a",
+  "folder": "acks420ff1a0388a",
+  "color": null,
+  "sort": 500,
+  "flags": {},
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  }
+}

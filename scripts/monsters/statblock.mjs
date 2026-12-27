@@ -630,10 +630,22 @@ export function statblockColumns(snap, loc) {
   return { columns, ids };
 }
 
+/** The groups that say how a creature is met: they stand on the page after the Statblock. */
+const FIELD_GROUPS = new Set(["encounter", "movement", "senses", "load", "defences", "spells"]);
+
+/**
+ * The groups one of the two pages shows, in columns as before.
+ * @template {{key: string}} Group
+ * @param {Group[][]} columns
+ * @param {boolean} inField  the page "In the field", else the Statblock
+ * @returns {Group[][]}
+ */
+export const statblockPage = (columns, inField) => columns.map((groups) => groups.filter(({ key }) => FIELD_GROUPS.has(key) === inField)).filter((groups) => groups.length > 0);
+
 /** The sheet tab each Statblock group's figures are fields of; a row named here overrides its group. */
 const FIELD_TAB = Object.freeze(/** @type {Record<string, string>} */ ({
-  saves: "classification", reactions: "classification", loyalty: "henchman", encounter: "ecology", treasure: "treasure", attacks: "classification",
-  hitPoints: "classification", movement: "classification", senses: "classification",
+  saves: "saves", reactions: "figures", loyalty: "henchman", encounter: "ecology", treasure: "treasure", attacks: "figures",
+  hitPoints: "figures", movement: "senses", senses: "senses",
 }));
 
 /**

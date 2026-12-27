@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { listWord } from "../lang-mock.mjs";
 import { readFileSync } from "node:fs";
 import { materializeEffects } from "../../scripts/importer/executor.mjs";
+import { inksOf } from "../../scripts/importer/transforms/attack-records.mjs";
 import { bindSpell, bindSpellNamed, summonNamesOf } from "../../scripts/importer/importing/variations.mjs";
 import { REPAIR, decidedPolicy, mergeRowsByOrigin, refreshPlan, rowTakeKey } from "../../scripts/importer/refresh.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
@@ -95,6 +96,31 @@ t("under onMiss blank a missed locator leaves its field unset, lists it as unrea
   assert.ok(!("extraordinary" in row), "the missed field is unset, not false");
   assert.deepEqual(row.unread, ["extraordinary"]);
   assert.equal(row.delivery, "none");
+});
+
+t("a damage mark's quality is read from its ink, and never from the prose", () => {
+  const spec = { ...ROW, onMiss: "blank", from: [...ROW.from.slice(0, 2), { into: "extraordinary", pattern: "(extraordinary|mundane)\\s*\\w+\\s*damage" }] };
+  /** @type {(quality?: string) => {extraordinary?: boolean, damage?: string[], unread?: string[]}} */
+  const read = (quality) => materializeEffects([spec], [{ text: "It takes 2d8 acidic damage.", ...(quality ? { marked: `It takes 2d8 ${quality} acidic damage.` } : {}) }])[0];
+  assert.deepEqual([read("extraordinary").extraordinary, read("mundane").extraordinary, read().unread], [true, false, ["extraordinary"]]);
+  assert.deepEqual(read("extraordinary").damage, ["acidic"], "the other locators read the prose as it stands");
+});
+
+t("each row of a template reads its own match's mark, and only damage its page tags neither way states its mark, as mundane", () => {
+  const spec = { key: "hit", type: "damage", each: { pattern: "\\w+:\\s*\\d+d\\d+\\s*\\w+" }, from: [{ into: "extraordinary", pattern: "\\d+d\\d+\\s*(extraordinary|mundane)" }] };
+  const rows = /** @type {{extraordinary?: boolean}[]} */ (materializeEffects([spec], [{ text: "low: 1d6 cold high: 2d6 fire", marked: "low: 1d6 mundane cold high: 2d6 extraordinary fire" }]));
+  assert.deepEqual(rows.map(({ extraordinary }) => extraordinary), [false, true]);
+  const said = (/** @type {object} */ more) => spellExtractionProblems({ effects: [{ key: "hit", type: "damage", ...more }] }).filter((/** @type {string} */ one) => one.includes("extraordinary"));
+  assert.deepEqual([said({ extraordinary: false }).length, said({ extraordinary: true }).length, said({ extraordinary: false, from: spec.from }).length], [0, 1, 1]);
+});
+
+t("a page's marks pair with their inks one to one, or not at all", () => {
+  const items = [{ str: "1d6 *" }, { str: "+" }];
+  const inked = [{ text: "*", fill: "red" }, { text: "+", fill: "black" }];
+  const marks = new Set(["*", "+"]);
+  assert.deepEqual([...(inksOf(items, inked, marks) ?? new Map()).values()], ["red", "black"]);
+  assert.equal(inksOf(items, [...inked].reverse(), marks), null);
+  assert.equal(inksOf(items, inked.slice(1), marks), null);
 });
 
 t("a word no vocabulary member answers to, and a malformed dice capture, are misses", () => {
@@ -240,6 +266,8 @@ t("a register row missing from the middle returns to its extraction place, and o
   assert.deepEqual(middle.rows, [reg("a", "2d2"), reg("b", "3d3"), reg("c", "4d4"), judge]);
   const first = mergeRowsByOrigin([judge, reg("b", "1d1")], [reg("a", "2d2"), reg("b", "3d3")]);
   assert.deepEqual(first.rows, [judge, reg("a", "2d2"), reg("b", "3d3")]);
+  const beforeEdited = mergeRowsByOrigin([judge, edited("b"), reg("c", "1d1")], [reg("a", "2d2"), reg("b", "3d3"), reg("c", "4d4")]);
+  assert.deepEqual(beforeEdited.rows, [judge, reg("a", "2d2"), edited("b"), reg("c", "4d4")], "an edited row keeps its place behind it");
 });
 
 t("an edited register row stands in for the fresh one, which is not added, and is held when it no longer covers it", () => {

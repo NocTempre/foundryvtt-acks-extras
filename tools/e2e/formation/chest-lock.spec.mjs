@@ -10,7 +10,7 @@ import { test, expect, live, play } from "../fixtures.mjs";
 live(import.meta.url);
 
 const {
-  FRIENDLY, HOSTILE, OBSERVER, OWNER, blocked, chat, faces, field, label, offered, openSheet, opens, party, person, picture, placeWith, playerIds, posts,
+  FRIENDLY, HOSTILE, OBSERVER, OWNER, blocked, chat, faces, field, fromLibrary, label, offered, openSheet, opens, party, person, picture, placeWith, playerIds, posts,
   postsNothing, put, shut, stored, tab, tagOf, told, visit, worked,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: chests and fixtures" } };
@@ -28,8 +28,8 @@ const THINGS = "flags.acks-extras.things";
 /** @type {(judge: Page, ledger: Ledger, tag: string, things: object[]) => Promise<Ground>} A party on a map with a place that holds these things, the player owning its one member. */
 async function ground(judge, ledger, tag, things) {
   const { player } = await playerIds(judge);
-  const hero = await person(ledger, `Reed opener ${tag}`, { adventuring: { dungeonbashing: 11, lockpicking: 11 } }, { ownership: { default: OBSERVER, [player]: OWNER } });
-  await ledger.create("Item", { name: "Thieves' Tools", type: "item", system: { quantity: 1, equipped: true } }, { parent: hero.uuid });
+  const hero = await person(ledger, `Reed opener ${tag}`, { adventuring: { dungeonbashing: 11 } }, { ownership: { default: OBSERVER, [player]: OWNER } });
+  await ledger.create("Item", { name: "Thieves' Tools", type: "item", system: { quantity: 1 } }, { parent: hero.uuid });
   const group = await party(judge, ledger, `Reed openers ${tag}`, [hero]);
   const place = await ledger.create("Actor", placeWith(`Reed vault ${tag}`, things));
   const { scene } = await field(judge, ledger, `Reed map ${tag}`, [{ actor: group, column: 6, row: 6, side: FRIENDLY }, { actor: place, column: 6, row: 6, side: HOSTILE }]);
@@ -54,11 +54,19 @@ async function pressFor(use) {
   await expect(who).toHaveCount(0);
 }
 
+/** @type {(judge: Page, ledger: Ledger, hero: Made) => Promise<void>} Give the member the thief's skill of the Judge's own books, without which no lock is picked. */
+async function picksLocks(judge, ledger, hero) {
+  const skill = await fromLibrary(judge, "ability", "def.skill.lockpicking");
+  if (!skill) blocked("needs import: the Revised Rulebook's thief skills (RR 31)");
+  else await ledger.create("Item", skill, { parent: hero.uuid });
+}
+
 test("a locked chest opens to its key, a hasty or a methodical pick, or a bash, and is searched only once it is open @corpus", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
   const key = await ledger.create("Item", { name: `Reed key ${tag}`, type: "item" });
   const chest = { id: "thing-1", kind: "container", hint: `Reed chest ${tag}`, hidden: false, params: { lock: { locked: true, keys: [{ uuid: key.uuid, name: key.name }] } } };
   const at = await ground(judge, ledger, tag, [chest]);
+  await picksLocks(judge, ledger, at.hero);
   const ref = `${at.place.uuid}::${chest.id}`;
   const open = async () => {
     const things = /** @type {{ state?: { lock?: { open?: boolean, jammed?: boolean } } }[]} */ (await worked(judge, at.place.uuid, THINGS));
@@ -122,7 +130,7 @@ test("a player uses a lever and reads one card, the Judge a second with what fol
   };
   const at = await ground(judge, ledger, tag, [lever, nook]);
   const wall = await ledger.create("Wall", { c: [1200, 500, 1200, 700], door: 1, ds: 0 }, { parent: at.scene.uuid });
-  const wired = (/** @type {boolean} */ once) => put(judge, at.place.uuid, { [THINGS]: [{ ...lever, params: { use: { ...lever.params.use, once, doors: [wall.uuid] } } }, nook] });
+  const wired = (/** @type {boolean} */ once) => put(judge, at.place.uuid, { [THINGS]: [{ ...lever, params: { use: { ...lever.params.use, once, doors: [wall.id] } } }, nook] });
   await wired(false);
   await visit(player, at.scene.id);
   const followed = U("followed");

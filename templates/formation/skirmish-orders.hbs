@@ -1,0 +1,33 @@
+{{!-- A commander's orders (scripts/formation/skirmish-orders.mjs): the points left, whom the platoon turns on, the platoons with what an order to each costs, and what the picked one does. --}}
+<section class="acks-extras-orders">
+  <div class="acks-extras-orders__top">
+    <span class="acks-extras-orders__points" role="img" aria-label="{{left}}">{{#each points}}<i class="fa-{{#if on}}solid{{else}}regular{{/if}} fa-circle" inert></i>{{/each}}</span>
+    <span class="acks-extras-orders__left">{{left}}</span>
+    <div class="acks-extras-orders__foe">
+      <span>{{localize "ACKS-FORMATION.skirmish.against"}}</span>
+      <div class="acks-extras-pick-socket acks-extras-orders__against">{{> "modules/acks-extras/templates/lib/bucket.hbs" against}}</div>
+    </div>
+    <span class="acks-extras-pages" data-cited="{{localize 'ACKS-FORMATION.fight.page.against'}}">{{localize "ACKS-FORMATION.fight.page.against"}}</span>
+  </div>
+  <div class="acks-extras-orders__platoons" role="group" aria-label="{{localize 'ACKS-FORMATION.fight.platoons'}}">
+    {{#each platoons}}
+    <button type="button" class="acks-extras-pick acks-extras-orders__platoon{{#if on}} is-on{{/if}}" data-action="pickPlatoon" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">
+      <img src="{{img}}" alt="">
+      <span class="acks-extras-orders__name"><strong>{{name}}</strong><span>{{strength}}</span><small>{{why}}</small></span>
+      <span class="acks-extras-orders__cost">{{#if ordered}}<i class="fa-solid fa-check" inert></i><small>{{localize "ACKS-FORMATION.skirmish.ordered"}}</small>{{else}}<strong class="acks-nums">{{cost}}</strong><small>{{point}}</small>{{/if}}</span>
+    </button>
+    {{/each}}
+  </div>
+  {{#unless platoons.length}}<p class="hint">{{localize "ACKS-FORMATION.skirmish.noneToOrder"}}</p>{{/unless}}
+  <div class="acks-extras-orders__acts">
+    <div class="acks-extras-orders__ask">
+      <span>{{localize "ACKS-FORMATION.skirmish.moveHead"}}</span>
+      <span class="acks-extras-orders__set" role="group" aria-label="{{localize 'ACKS-FORMATION.skirmish.moveHead'}}">{{#each moves}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="pickMove" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" aria-disabled="{{#if barred}}true{{else}}false{{/if}}" data-tooltip-text="{{tip}}">{{label}}</button>{{/each}}</span>
+    </div>
+    <div class="acks-extras-orders__ask">
+      <span>{{localize "ACKS-FORMATION.skirmish.actHead"}}</span>
+      <span class="acks-extras-orders__set" role="group" aria-label="{{localize 'ACKS-FORMATION.skirmish.actHead'}}">{{#each acts}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="pickAct" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" aria-disabled="{{#if barred}}true{{else}}false{{/if}}" data-tooltip-text="{{tip}}">{{label}}</button>{{/each}}</span>
+    </div>
+    <button type="button" class="acks-btn acks-btn--roll{{#if lock}} is-locked{{/if}}" data-action="giveOrder" aria-disabled="{{#if lock}}true{{else}}false{{/if}}" data-tooltip-text="{{giveTip}}"><i class="fa-solid fa-flag" inert></i> {{localize "ACKS-FORMATION.skirmish.give"}}</button>
+  </div>
+</section>

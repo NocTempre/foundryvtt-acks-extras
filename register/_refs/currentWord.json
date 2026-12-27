@@ -1,0 +1,13 @@
+{
+  "registry": "currentWord",
+  "shape": "table",
+  "note": "The words English gives a river's current by, each to the current the module keys it as (battlemap/water.mjs); read by the route-key reader. Language, not book content, and a word the table lacks reads nothing.",
+  "table": {
+    "gentle": "gentle",
+    "moderate": "moderate",
+    "placid": "placid",
+    "rapid": "rapid",
+    "slow": "slow",
+    "swift": "swift"
+  }
+}

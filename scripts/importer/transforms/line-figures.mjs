@@ -7,7 +7,7 @@
  *
  * `lines` maps an occupant's printed index in its place, or `LINE` for an entry
  * whose own line it is, to a record of `[from, to)` spans over the line's whole
- * printed text: `mv`, `hd`, `save`, `al`, `ac`, `ml`, `xp`, `hp`, and `attacks`, one
+ * printed text: `mv`, `hd`, `save`, `al`, `ac`, `ml`, `xp`, `hp`, `hpList` where it prints one for each, and `attacks`, one
  * `{name, throw, dmg}` per printed attack in printed order with each part the
  * line prints; and a caster's `perDay` and `repertoire`, as a person's row states
  * them (`person-facts.mjs`). A row states a figure only where the line's own reading misses
@@ -32,6 +32,13 @@ const STATED = new Set(["oys.npc1", "oys.npc3", "oys.npc5", "oys.npc9", "oys.npc
   "ax4.npc8", "ax4.npc9", "ax4.npc10", "ax4.npc11", "ax4.npc12", "ax4.npc13", "ax4.npc14",
   "ax5.npc11", "ax5.npc12", "ax5.npc13", "ax5.npc14", "ax5.npc15", "ax5.npc16", "ax5.npc17", "ax5.npc18", "ax5.npc19", "ax5.npc20",
   "ax5.npc21", "ax5.npc22", "ax5.npc23", "ax5.npc24", "ax5.npc25", "ax5.npc26", "ax5.npc27", "ax5.npc28", "ax5.npc29", "ax5.npc30"]);
+
+/** The people a book describes and gives no stat line: nothing of theirs is read as one. */
+const UNLINED = new Set(["oys.npc22", "oys.npc23", "oys.npc24", "oys.npc25", "oys.npc26", "oys.npc27", "oys.npc28", "oys.npc29", "oys.npc30", "oys.npc31", "oys.npc32",
+  "oys.npc33", "oys.npc34", "oys.npc35", "oys.npc36", "oys.npc37", "oys.npc38", "oys.npc39", "oys.npc40", "oys.npc41", "oys.npc42", "oys.npc43"]);
+
+/** @type {(id: string) => boolean} */
+export const unlined = (id) => UNLINED.has(id);
 
 /** @type {(id: string, entry: {lines?: object}) => boolean} */
 export const lineOwed = (id, { lines }) => STATED.has(id) && !lines;
@@ -74,6 +81,7 @@ const FIGURES = {
   ml: figure,
   xp: figure,
   hp: figure,
+  hpList: (text) => (/^\d+(?:, \d+)+$/u.test(text) ? text.split(", ").map(Number) : null),
 };
 
 /** The parts of a record that are no single figure. */

@@ -7,8 +7,9 @@
  * faltering runner of any kind is offered one more (RR p. 308), with what the map shows
  * of their path: a doorway, a hard turn, or neither, for the table to judge by.
  *
- * The state is the token's running condition (`STATUS_RUNNING`), which a move
- * sets (`lib/run-mark.mjs`), read as the runner's turn ends. The rounds in a row
+ * The state is the token's running condition (`STATUS_RUNNING`), or a retreat
+ * whose move went past the combat speed (RR p. 293); a move sets both
+ * (`lib/run-mark.mjs`), read as the runner's turn ends. The rounds in a row
  * and the saves owed are a flag on the runner. Nothing rolls by itself: a card carries one button for each save. A
  * failed one sets the ordinary Winded or Prone condition, which the token's own
  * palette takes off; a party's rest takes Winded off its members.
@@ -23,6 +24,8 @@ import { STATUS_RUNNING, TURN_ENDED_HOOK } from "../lib/constants.mjs";
 import { PROFICIENCY_QUERIES, proficiencyTerm, proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { conditionSet } from "../lib/conditions.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
+import { speedsOf } from "../lib/capacity.mjs";
+import { feetPerUnit } from "../lib/distance-units.mjs";
 import { asksBoard, askThrows, editedSave, saveRow } from "../lib/throw-dialog.mjs";
 import { naturalDecidedLine } from "../lib/throws.mjs";
 import { traceLine } from "../lib/roll-dialog.mjs";
@@ -58,6 +61,9 @@ const SAVE_ACTION = "runningSave";
 const SAVE = "paralysis";
 const COST = Object.freeze({ winded: "winded", ground: "prone", fear: "prone" });
 
+/** The condition of a combatant that runs from the enemies engaging it. */
+const RETREATING = "retreating";
+
 /** The conditions that make a run a flight. */
 const AFRAID = Object.freeze(["frightened", "faltering"]);
 
@@ -84,6 +90,20 @@ function roundsRun(last, { combatId, round }) {
  * @returns {number | null}
  */
 const roundsAllowed = (base, conMod) => (typeof base === "number" && base > 0 ? Math.max(1, base + conMod) : null);
+
+/**
+ * Whether a combatant's turn was spent at running speed: marked Running, or in a retreat longer than the combat speed.
+ * @param {Actor.Implementation} actor
+ * @param {TokenDocument.Implementation | null | undefined} token
+ * @param {Path} points
+ * @returns {boolean}
+ */
+function ranThisTurn(actor, token, points) {
+  if (actor.statuses.has(STATUS_RUNNING)) return true;
+  if (!actor.statuses.has(RETREATING) || !token || points.length < 2) return false;
+  const { combat } = speedsOf(actor);
+  return combat !== null && token.measureMovementPath(points).distance * feetPerUnit(token.parent?.grid.units) > combat;
+}
 
 /**
  * Whether the turn's own path cost more than its length: Foundry's measure of difficult ground.
@@ -247,7 +267,7 @@ export function registerRunning() {
   Hooks.on(TURN_ENDED_HOOK, (/** @type {Combat.Implementation} */ combat, /** @type {string} */ combatantId, /** @type {{round: number, path: Path}} */ turn) => {
     const combatant = isPrimaryGM() && automationOn("automateRunning") ? combat.combatants.get(combatantId) : null;
     const { actor } = combatant ?? {};
-    if (!combatant || !actor?.statuses.has(STATUS_RUNNING)) return;
+    if (!combatant || !actor || !ranThisTurn(actor, combatant.token, turn.path)) return;
     if (actor.type !== ACTOR_TYPE.character && AFRAID.every((id) => !actor.statuses.has(id))) return;
     endRunRead(combat, combatant, turn).catch((/** @type {unknown} */ error) => {
       console.error(`${MODULE_ID} | a runner's turn could not be read`, error);

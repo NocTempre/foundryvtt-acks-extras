@@ -16,6 +16,10 @@ rule of `styles/lib-parts.css`. How this module holds a rule is
 tooltip says is `ui-tooltips.md`. A correction changes the rule here and leaves
 no history.
 
+How the module looks is a style: a table in the Style window's socket. The
+shipped look and Foundry default are always on offer and can't be spoiled; a
+change to one is saved as a style of the GM's own.
+
 ## The numbers
 
 | What | Number |
@@ -71,10 +75,10 @@ is still cut to the screen.
    live in or act as, such as a party, a place, a faction, a domain or a school, has
    a thicker title bar with a scene across it. The scene is a picture of that very
    thing and of nothing else, set from the window's menu or by an import. The window's
-   picture or glyph and its name stand at the bar's foot on a strip of the bar's own
-   color, the faction's where the window wears one; menu and close stand at its top
-   right on the same color. The strip is solid, so the name reads the same over any
-   scene. With no scene the bar is lower, still thicker than a plain one, and all in
+   picture or glyph, its name, the edit switch, the menu and close stand in one row at
+   the bar's foot, on a strip of the bar's own color, the faction's where the window
+   wears one. No button stands on the scene. The strip is solid, so the row reads the
+   same over any scene. With no scene the bar is lower, still thicker than a plain one, and all in
    that color. Every other window with a frame has the plain bar: a person, a creature, a
    counted group of creatures, a vehicle, an item, a definition such as a class or a
    people, a record such as a route, a venture or a market's report, a holder such as a

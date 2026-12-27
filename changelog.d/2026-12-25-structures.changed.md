@@ -1,1 +1,0 @@
-- A stronghold's towers and walls are items you drop, choose, make and open (Actors sidebar tab, a Domain, Holdings → Stronghold). Importing the Revised Rulebook's tables makes its own structures to choose from, in the Structures folder of the item compendium.

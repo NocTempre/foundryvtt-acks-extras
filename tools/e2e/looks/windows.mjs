@@ -21,12 +21,12 @@ import { cutWords, shot, windowMeasure } from "../shot.mjs";
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
 /** @typedef {{ id: string, uuid: string, name: string }} Made */
-/** @typedef {{ create: (kind: string, data: object, options?: { parent: string }) => Promise<Made>, track: (uuid: string, kind: string) => unknown }} Ledger */
+/** @typedef {import("../play.mjs").Ledger} Ledger */
 /** @typedef {{ judge: Page, ledger: Ledger, tag: string }} Ground */
 /** @typedef {() => Promise<Locator>} Opens */
 /**
- * One window: what the test calls it, the class that draws it, and the fixtures it stands on, which answer how it is opened. `after` closes what is no framed window.
- * @typedef {{ name: string, shows: string, ground: (ground: Ground) => Promise<Opens>, after?: (judge: Page) => Promise<unknown> }} WindowRow
+ * One window: what the test calls it, the class that draws it, and the fixtures it stands on, which answer how it is opened. `after` closes what is no framed window, and `only` names the one look a row is held in, for a window with too many pages for one test.
+ * @typedef {{ name: string, shows: string, ground: (ground: Ground) => Promise<Opens>, after?: (judge: Page) => Promise<unknown>, only?: string }} WindowRow
  */
 /** @typedef {{ look: "book" | "core", scheme: "light" | "dark", font: number, sizes: boolean }} Look */
 /**
@@ -35,12 +35,13 @@ import { cutWords, shot, windowMeasure } from "../shot.mjs";
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(win: Locator, id: string) => Promise<void>} tab
  * @property {(win: Locator) => Locator} corner
+ * @property {(win: Locator) => Promise<string[]>} pagesOffered
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  * @property {(page: Page, scope: string, key: string, value: unknown) => Promise<unknown>} putSetting
  * @property {(sheet: Locator, classUuid: string) => Promise<void>} chooseClass
  * @property {(reason: string) => never} blocked
  */
-const { tagOf, openSheet, tab, corner, sidebarTab, putSetting, chooseClass, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ ({ ...clients, ...helpers, blocked: blocks }));
+const { tagOf, openSheet, tab, corner, pagesOffered, sidebarTab, putSetting, chooseClass, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ ({ ...clients, ...helpers, blocked: blocks }));
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const OUT = path.join(ROOT, "aia-tmp", "looks");
@@ -110,6 +111,7 @@ export const call = (page, file, name, ...args) => page.evaluate(async ([from, w
     "domains/apps/vagaries-window.mjs": () => import("/modules/acks-extras/scripts/domains/apps/vagaries-window.mjs"),
     "formation/door-app.mjs": () => import("/modules/acks-extras/scripts/formation/door-app.mjs"),
     "formation/formation-model.mjs": () => import("/modules/acks-extras/scripts/formation/formation-model.mjs"),
+    "formation/skirmish-orders.mjs": () => import("/modules/acks-extras/scripts/formation/skirmish-orders.mjs"),
     "formation/rest-prompt.mjs": () => import("/modules/acks-extras/scripts/formation/rest-prompt.mjs"),
     "formation/rewards-app.mjs": () => import("/modules/acks-extras/scripts/formation/rewards-app.mjs"),
     "formation/skill-audit.mjs": () => import("/modules/acks-extras/scripts/formation/skill-audit.mjs"),
@@ -124,6 +126,7 @@ export const call = (page, file, name, ...args) => page.evaluate(async ([from, w
     "lib/apps/hp-app.mjs": () => import("/modules/acks-extras/scripts/lib/apps/hp-app.mjs"),
     "lib/apps/repair-app.mjs": () => import("/modules/acks-extras/scripts/lib/apps/repair-app.mjs"),
     "lib/apps/status-palette-app.mjs": () => import("/modules/acks-extras/scripts/lib/apps/status-palette-app.mjs"),
+    "lib/apps/style-app.mjs": () => import("/modules/acks-extras/scripts/lib/apps/style-app.mjs"),
     "location/apps/blank-tables.mjs": () => import("/modules/acks-extras/scripts/location/apps/blank-tables.mjs"),
     "location/apps/games-setup.mjs": () => import("/modules/acks-extras/scripts/location/apps/games-setup.mjs"),
     "location/apps/occupants-window.mjs": () => import("/modules/acks-extras/scripts/location/apps/occupants-window.mjs"),
@@ -167,6 +170,9 @@ export const call = (page, file, name, ...args) => page.evaluate(async ([from, w
     await new Made(...ready).render({ force: true });
   } else await /** @type {(...all: unknown[]) => unknown} */ (module[what])(...ready);
 }, /** @type {const} */ ([file, name, args]));
+
+/** @type {(row: WindowRow) => WindowRow[]} One row for each look: together they hold a window of many pages to all that one row would. */
+export const eachLook = (row) => Object.keys(LOOKS).map((only) => ({ ...row, name: `${row.name}, ${only}`, only }));
 
 /** @type {(judge: Page, uuid: string, shows: string) => Opens} Opens a document's own sheet. */
 export const sheetOpens = (judge, uuid, shows) => async () => {
@@ -251,7 +257,7 @@ export async function readyToRise(sheet, classUuid) {
 }
 
 /** @type {(page: Page) => Promise<unknown>} Close every window of the page, and wait until each has gone. */
-const closeAll = (page) => page.evaluate(async () => {
+export const closeAll = (page) => page.evaluate(async () => {
   const { foundry: api } = /** @type {{ foundry: { applications: { instances: Map<string, { hasFrame: boolean, close: (options: object) => Promise<unknown> }> } } }} */ (/** @type {unknown} */ (globalThis));
   await Promise.all([...api.applications.instances.values()].filter((app) => app.hasFrame).map((app) => app.close({ animate: false })));
 });
@@ -298,6 +304,9 @@ async function axeOf(win) {
   }, AXE_RULES);
 }
 
+/** @type {(part: Locator) => Promise<string[]>} What axe-core finds wrong in one part of the page: a word too close to its ground, a press with no name. */
+export const misread = async (part) => (await axeOf(part)).wrong;
+
 /** @type {(win: Locator) => Promise<string[]>} How a window stands past the screen's edges. */
 const offScreen = async (win) => {
   const [box, view] = [await win.boundingBox(), win.page().viewportSize()];
@@ -308,7 +317,7 @@ const offScreen = async (win) => {
 
 /** @type {(win: Locator) => Promise<string[]>} The pages of a tabbed window, or one blank name where it has none. */
 export const pagesOf = async (win) => {
-  const ids = await win.locator('.tab[data-group="primary"][data-tab]:not(nav *)').evaluateAll((pages) => pages.map((page) => page.getAttribute("data-tab") ?? ""));
+  const ids = await pagesOffered(win);
   return ids.length > 0 ? ids : [""];
 };
 
@@ -325,6 +334,9 @@ async function shrink(win) {
   await mouse.up();
 }
 
+/** @type {(win: Locator) => Promise<unknown>} Wait until nothing in a window fades or moves: a tab's color halfway to its new one is no color it has. */
+const still = (win) => win.evaluate((root) => Promise.allSettled(root.getAnimations({ subtree: true }).filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity).map(({ finished }) => finished)));
+
 /** @typedef {{ faults: string[], unsure: string[], eye: string[], shots: string[] }} Report */
 /**
  * Hold every page of a window to the rules at the size it stands at, and picture it.
@@ -335,6 +347,7 @@ async function shrink(win) {
 async function read(win, { folder, at, axe }, report) {
   for (const id of await pagesOf(win)) {
     if (id) await tab(win, id);
+    await still(win);
     const where = id ? `${at}, ${id}` : at;
     const { faults, notes } = await windowMeasure(win);
     const wrong = [...faults, ...notes.filter((note) => BROKEN.test(note)), ...await offScreen(win), ...(await cutWords(win)).map((word) => `cut short: ${word}`)];
@@ -369,12 +382,14 @@ async function lookOver({ judge, ledger }, row) {
   await judge.setViewportSize(SCREEN);
   try {
     const open = await row.ground({ judge, ledger, tag: tagOf() });
-    for (const [name, look] of Object.entries(LOOKS)) {
+    // A window keeps the size it was dragged to, so every look opens it before any is drawn small.
+    const looks = Object.entries(LOOKS).filter(([name]) => row.only === undefined || name === row.only).map(([name, look]) => ({ name, look, small: false }));
+    for (const { name, look, small } of [...looks, ...looks.filter((each) => each.look.sizes).map((each) => ({ ...each, small: true }))]) {
       const undress = await dress(judge, look);
       try {
         const win = await open();
-        await read(win, { folder, at: `${name} opening`, axe: true }, report);
-        if (look.sizes && await corner(win).isVisible()) {
+        if (!small) await read(win, { folder, at: `${name} opening`, axe: true }, report);
+        else if (await corner(win).isVisible()) {
           await shrink(win);
           await read(win, { folder, at: `${name} smallest`, axe: false }, report);
         }

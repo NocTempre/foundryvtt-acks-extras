@@ -79,6 +79,16 @@ function cycle({ doc, press, rebuild, clock = 1000, finish = clock + 50, target 
   return { state, root: next, restored: state.restore(next, finish) };
 }
 
+/** A window whose first shortcut was pressed at 0, and the tracker that noted it. */
+function pressed() {
+  const doc = makeDocument();
+  const root = makeWindow(doc, [shortcut(doc, "a")]);
+  const state = new PressFocus();
+  doc.activeElement = root.children[0];
+  state.note(root.children[0], root, 0);
+  return { doc, root, state };
+}
+
 ok("a pill is told from its siblings by its whole data set, not its action alone", () => {
   const doc = makeDocument();
   const root = makeWindow(doc, [pill(doc, "x"), pill(doc, "y"), pill(doc, "z")]);
@@ -161,12 +171,20 @@ ok("a press on something with no action remembers nothing", () => {
   assert.equal(state.restore(makeWindow(doc, [node("INPUT", {}, [], doc)]), 10), null);
 });
 
-ok("focus that went to another window or field since the press is left where it is", () => {
+ok("the window's own cross is not remembered: a window opened again does not start on it", () => {
   const doc = makeDocument();
-  const root = makeWindow(doc, [shortcut(doc, "a")]);
+  const cross = button(doc, { action: "close" });
+  const root = makeWindow(doc, [cross]);
   const state = new PressFocus();
-  doc.activeElement = root.children[0];
-  state.note(root.children[0], root, 0);
+  doc.activeElement = cross;
+  state.note(cross, root, 0);
+  doc.activeElement = doc.body;
+  assert.equal(state.restore(makeWindow(doc, [button(doc, { action: "close" })]), 10), null);
+  assert.equal(doc.activeElement, doc.body);
+});
+
+ok("focus that went to another window or field since the press is left where it is", () => {
+  const { doc, state } = pressed();
   const next = makeWindow(doc, [shortcut(doc, "a")]);
   const dialogButton = button(doc, { action: "confirm" }, { root: true });
   doc.activeElement = dialogButton;
@@ -183,11 +201,7 @@ ok("a render nobody's press caused focuses nothing", () => {
 });
 
 ok("a render later than the window after a press is nobody's press", () => {
-  const doc = makeDocument();
-  const root = makeWindow(doc, [shortcut(doc, "a")]);
-  const state = new PressFocus();
-  doc.activeElement = root.children[0];
-  state.note(root.children[0], root, 0);
+  const { doc, state } = pressed();
   const next = makeWindow(doc, [shortcut(doc, "a")]);
   doc.activeElement = doc.body;
   assert.equal(state.restore(next, PRESS_FOCUS_TTL_MS + 1), null);
@@ -195,11 +209,7 @@ ok("a render later than the window after a press is nobody's press", () => {
 });
 
 ok("a press that writes twice is restored by each of its renders", () => {
-  const doc = makeDocument();
-  const root = makeWindow(doc, [shortcut(doc, "a")]);
-  const state = new PressFocus();
-  doc.activeElement = root.children[0];
-  state.note(root.children[0], root, 0);
+  const { doc, state } = pressed();
   const first = makeWindow(doc, [shortcut(doc, "a")]);
   doc.activeElement = doc.body;
   assert.equal(state.restore(first, 10), first.children[0]);
@@ -210,11 +220,7 @@ ok("a press that writes twice is restored by each of its renders", () => {
 });
 
 ok("a render that finds the control missing leaves the press for the next render", () => {
-  const doc = makeDocument();
-  const root = makeWindow(doc, [shortcut(doc, "a")]);
-  const state = new PressFocus();
-  doc.activeElement = root.children[0];
-  state.note(root.children[0], root, 0);
+  const { doc, state } = pressed();
   const middle = makeWindow(doc, []);
   doc.activeElement = doc.body;
   assert.equal(state.restore(middle, 10), null);
@@ -224,11 +230,7 @@ ok("a render that finds the control missing leaves the press for the next render
 });
 
 ok("a render that finds focus held ends the press, so a later render does not take it back", () => {
-  const doc = makeDocument();
-  const root = makeWindow(doc, [shortcut(doc, "a")]);
-  const state = new PressFocus();
-  doc.activeElement = root.children[0];
-  state.note(root.children[0], root, 0);
+  const { doc, state } = pressed();
   const first = makeWindow(doc, [shortcut(doc, "a")]);
   doc.activeElement = button(doc, { action: "elsewhere" }, { root: true });
   assert.equal(state.restore(first, 10), null);
@@ -239,11 +241,7 @@ ok("a render that finds focus held ends the press, so a later render does not ta
 });
 
 ok("a press ends at the window after it, however many renders come", () => {
-  const doc = makeDocument();
-  const root = makeWindow(doc, [shortcut(doc, "a")]);
-  const state = new PressFocus();
-  doc.activeElement = root.children[0];
-  state.note(root.children[0], root, 0);
+  const { doc, state } = pressed();
   const first = makeWindow(doc, [shortcut(doc, "a")]);
   doc.activeElement = doc.body;
   assert.equal(state.restore(first, PRESS_FOCUS_TTL_MS), first.children[0]);

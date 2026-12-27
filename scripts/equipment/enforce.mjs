@@ -278,8 +278,13 @@ function queueSync(actor, run) {
   return syncQueue(actor.uuid ?? actor.id, run);
 }
 
+/** @type {WeakMap<Actor, Promise<unknown>>} the rebuild each actor has queued and not begun */
+const queuedRebuilds = new WeakMap();
+
 /**
  * Rebuild the loadout effect without an equip toggle (e.g. style/prof change).
+ * One still waiting its turn reads the actor when that comes, so it answers for
+ * every plain ask made meanwhile: a delivery of twenty items asks twenty times.
  * Writes only from the tables it read: the loadout's tables are loaded first.
  * `anySeat` lifts the responder test for the seat that wrote a table, whichever
  * Judge's window that is, since the figure stored is the writer's to refresh.
@@ -288,12 +293,25 @@ function queueSync(actor, run) {
  */
 export async function refreshLoadout(actor, { anySeat = false, last = false } = {}) {
   if (!managesLoadout(actor) || !(anySeat || primaryResponder(actor))) return;
-  return queueSync(actor, equipmentSets.loadout.command(async () => {
+  const plain = !(anySeat || last);
+  const waiting = plain ? queuedRebuilds.get(actor) : undefined;
+  if (waiting) {
+    await waiting;
+    return;
+  }
+  const run = queueSync(actor, equipmentSets.loadout.command(async () => {
     await rowsSettled();
+    if (plain) queuedRebuilds.delete(actor);
     const loadout = getLoadout(actor);
     await syncLoadoutEffect(actor, loadout, { last });
     Hooks.callAll(HOOKS.LOADOUT_CHANGED, actor, loadout);
   }, { refuse: refuseQuiet }));
+  if (plain) queuedRebuilds.set(actor, run);
+  try {
+    await run;
+  } finally {
+    if (queuedRebuilds.get(actor) === run) queuedRebuilds.delete(actor);
+  }
 }
 
 /* -------------------------------------------- */

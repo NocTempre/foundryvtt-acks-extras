@@ -30,6 +30,7 @@ import { kitStatusChange, stashOnTurn } from "./mapper-kit.mjs";
 import { STATUS_SURPRISED } from "./mapper-kit-logic.mjs";
 import { SETTING_ABILITY_OVERRIDES, initLadders } from "./ability-bridge.mjs";
 import { journeyZones, registerEncounterZone } from "./encounter-zone.mjs";
+import { installLairGround } from "./lair-here.mjs";
 import { installZoneTableSocket } from "./zone-table-socket.mjs";
 import { installMonsterLevelRow } from "./monster-level-row.mjs";
 import { registerDistrictZone, findDistrict, DISTRICT_TYPE } from "./district-zone.mjs";
@@ -132,7 +133,7 @@ import { henchmenSets } from "../henchmen/rules.mjs";
 import { registerRequestSocket, requestBringIn, requestPartyAction } from "./player-requests.mjs";
 import { canJoin, gatherSummons, partyHolding, partyOnScene, refusalText, userOwnsMember } from "./membership.mjs";
 import { registerSkillFlagEditor } from "./skill-audit.mjs";
-import { markLeaving, unmarkLeaving } from "./scene-leaving.mjs";
+import { markLeaving, unmarkLeaving } from "../lib/leaving.mjs";
 import { RESIZE_OPTION, stepFinished, syncEnvironments, syncPartyTokenSize } from "./scene-sync.mjs";
 import { recordTrail } from "./column-trail.mjs";
 import { installColumnView } from "./column-view.mjs";
@@ -193,8 +194,13 @@ import {
 import { installEvasionActions } from "./evasion-card.mjs";
 import { installForayActions } from "./foray.mjs";
 import FightData from "./data/fight-data.mjs";
-import { installFights } from "./fight-open.mjs";
+import { bringPartyHere } from "./bring-party.mjs";
+import { installFights, openNewFight } from "./fight-open.mjs";
 import { redrawFights, registerFightSheet } from "./fight-sheet.mjs";
+import { installMarks } from "./skirmish-marks.mjs";
+import { installOrders } from "./skirmish-orders.mjs";
+import { installSkirmish } from "./skirmish-run.mjs";
+import { installTracker } from "./skirmish-tracker.mjs";
 import { installBattleArmy } from "./battle-army.mjs";
 import { installDisease } from "./disease.mjs";
 import { installTerrainFinds } from "./terrain-finds.mjs";
@@ -219,6 +225,8 @@ const enterZones = formationSets.party.command(enterWhereStandingNow, { refuse: 
  * The zone entry of an arrival: an entry of the party set, entered only where
  * the party stands in a zone or its clock holds one (`zoneEntryDue`), since a
  * throw is the only thing it reads tables for.
+ * @param {string} formationId
+ * @param {TokenDocument} tokenDoc
  */
 async function enterWhereStanding(formationId, tokenDoc) {
   if (!zoneEntryDue(formationId, readZoneMove(tokenDoc, {}))) return 0;
@@ -267,6 +275,7 @@ Hooks.once("init", () => {
   installDistrictInfluence();
   installDistrictPlaceRow();
   installZoneTableSocket();
+  installLairGround();
   registerHazardThingKinds();
   installRegionPlaceRow();
   installMonsterLevelRow();
@@ -277,6 +286,10 @@ Hooks.once("init", () => {
   installEvasionActions();
   installForayActions();
   installFights();
+  installSkirmish();
+  installMarks();
+  installOrders();
+  installTracker();
   installBattleArmy();
   installTerrainFinds();
   installShiftedReaction();
@@ -799,6 +812,8 @@ Hooks.once("init", () => {
       TRAP_ZONE_TYPE,
     },
     doors: { ...doors, openDoorApp },
+    /** Open a fight in the wilds that nobody has met for yet. */
+    fights: { open: openNewFight },
     // The obstacles a party crosses one member at a time: the Spelunking
     // table's targets and outcomes, and the throw read against them.
     obstacles,
@@ -812,6 +827,8 @@ Hooks.once("init", () => {
     ROLES,
     marchingOrders: marchingOrdersApi,
     open: openPartySheet,
+    /** Stand a party's token on the scene in view, asking which party when several fit. */
+    bringPartyHere,
     PartySheet,
     advanceTurns,
     advanceRounds,
@@ -848,6 +865,7 @@ Hooks.once("init", () => {
         "formation-crossing",
         "formation-tab-plan",
         "formation-clock-presses",
+        "formation-search-press",
         "formation-tab-night",
         "formation-camp-party",
         "formation-camp-heads",
@@ -876,11 +894,17 @@ Hooks.once("init", () => {
         "formation-tab-skills",
         "formation-tab-standing",
         "formation-tab-about",
+        "formation-tab-key",
         "formation-tab-camp",
         "formation-tab-judge",
         "foray-tab",
         "fight-figure",
         "fight-forces",
+        "fight-side",
+        "fight-heroes",
+        "fight-figures",
+        "fight-rated",
+        "skirmish-orders",
         "fight-roll",
         "fight-after",
         "fight-foot",
@@ -1024,7 +1048,8 @@ Hooks.on("updateToken", (tokenDoc, changes, options) => {
     resize: Boolean(options?.[RESIZE_OPTION]),
   };
   stepFinished(tokenDoc)
-    .then(() => recordTrail(tokenDoc, changes, options, flags, getFormation(formationId) ?? formation))
+    // A token taken off the map while it walked has no trail to keep.
+    .then(() => tokenStands(tokenDoc) && recordTrail(tokenDoc, changes, options, flags, getFormation(formationId) ?? formation))
     .catch((error) => console.error(`${MODULE_ID} | the party's trail could not be recorded`, error));
 });
 
@@ -1330,7 +1355,6 @@ Hooks.on("updateCombat", (combat, changes) => {
   onCombatRoundChange(combat).catch((error) => console.error(`${MODULE_ID} | combat round tick failed`, error));
 });
 
-Hooks.on("preDeleteScene", (scene) => markLeaving(scene));
 Hooks.on("preDeleteToken", (token) => markLeaving(token));
 Hooks.on("deleteToken", (token) => unmarkLeaving(token));
 
@@ -1571,7 +1595,7 @@ Hooks.on("createActor", (actor) => {
       if (!lead || !game.actors.get(actor.id)) return;
       if (actor.getFlag(MODULE_ID, FLAG_FORMATION_ID)) return; // module-created
       if (Object.values(getFormations()).some((f) => f.actorId === actor.id)) return;
-      return adoptPartyActor(actor);
+      return adoptPartyActor(actor).then(({ id }) => adoptStandingToken(id, actor.id));
     })
     .catch((error) => console.error(`${MODULE_ID} | party actor adoption failed`, error));
 });
@@ -1656,6 +1680,18 @@ Hooks.on("createToken", (tokenDoc) => {
 });
 
 /**
+ * A token the Judge set down before the party's record was written was read by
+ * `createToken` while no record named it: the new record takes it here.
+ * @param {string} formationId
+ * @param {string} actorId
+ */
+async function adoptStandingToken(formationId, actorId) {
+  const stands = game.scenes.contents.flatMap((scene) => scene.tokens.contents)
+    .find((token) => token.actorId === actorId && !token.getFlag(MODULE_ID, SHADOW_FLAG) && !token.getFlag(MODULE_ID, FLAG_FORMATION_ID));
+  if (stands && (await adoptPartyToken(formationId, stands))) await partyArrived(formationId, /** @type {TokenDocument} */ (/** @type {unknown} */ (stands)));
+}
+
+/**
  * A party's token has come to stand on a scene: the party takes the scene's
  * travel system, then enters the lair and the zones the token stands in. A
  * token deleted with its scene meanwhile has arrived nowhere.
@@ -1699,7 +1735,7 @@ function adoptSceneSystem(formationId, scene) {
  * already standing there. */
 Hooks.on("updateScene", (scene, changes) => {
   if (!isPrimaryGM()) return;
-  if (!foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.battlemap`) && !travel.sceneScaleChanged(changes)) return;
+  if (!foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.battlemap.mapSystem`) && !travel.sceneScaleChanged(changes)) return;
   for (const formation of Object.values(getFormations())) {
     if (formation.sceneId === scene.id) void adoptSceneSystem(formation.id, scene);
   }

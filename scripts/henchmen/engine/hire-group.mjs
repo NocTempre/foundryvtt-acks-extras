@@ -17,6 +17,7 @@
 import { MODULE_ID, HOOKS } from "../constants.mjs";
 import { noticeCard } from "../../lib/roll-card.mjs";
 import { holdOnce } from "../../lib/hold-once.mjs";
+import { drawnOnce } from "../../lib/press-safe-change.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE, commandByLeader, commandStatus, officerUnitFields, worldGroups } from "../../lib/group-logic.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
 import { hireHere, employerOwnership, writePlaceList, answerRow, claimResolution, hasBribery, tryAgainContent } from "./hire.mjs";
@@ -485,7 +486,8 @@ const onOffer = (candidate, fromQueue) => candidate.status === "available" || (f
  * @param {string|null} requesterId the user whose ownership of the card and the officer is checked, null for a Judge's seat
  */
 const hireAsGroupHere = henchmenSets.pay.command(async (location, employer, picks, requesterId = null) => {
-  return applyPress(location, employer, picks, requesterId, writeGroupHire);
+  // Every row hired writes the market, and a big market's sheet takes seconds to draw.
+  return drawnOnce(location, () => applyPress(location, employer, picks, requesterId, writeGroupHire));
 }, { refuse: refuseGroup });
 
 /**
@@ -661,6 +663,12 @@ function signingGpOf(employer, tier, wage) {
 /** The monthly wage a row's heads are priced a signing bonus on: what their stack bills, else the wage the row states. */
 const wageOfHeads = (candidate, service) => typedWage(candidate) ?? serviceFigures(service)?.each ?? monthlyWage(candidate.wageGp, candidate.wageUnit);
 
+/** The monthly wage a hired stack keeps as its own: the one a hand set on its row, else the row's for regular troops no table prices; null where the tables bill it. */
+const keptWage = (/** @type {unknown} */ candidate, /** @type {Parameters<typeof serviceFigures>[0]} */ service, /** @type {unknown} */ kind) => {
+  const { wageGp, wageUnit } = /** @type {{wageGp: number | string | null, wageUnit?: string}} */ (candidate);
+  return typedWage(candidate) ?? (kind === "regular" && (serviceFigures(service)?.each ?? null) === null ? monthlyWage(wageGp, wageUnit) : null);
+};
+
 /**
  * The writes of a settled hire. Each troop line is hired for the heads whose
  * answer hires (every head of a line never rolled): an answer of élan stands as
@@ -708,13 +716,12 @@ async function writeGroupHire(location, employer, picks, settled, requesterId) {
       const mounted = MOUNTED_TYPES.has(candidate.troopType);
       // An unread base is stored as null (unknown), never as a 0 that claims
       // the troop type adds nothing, and never the regular figure in a veteran's place.
-      const service = { type: serviceType, ...serviceOfKind(kind), ...(withElan ? { elan: true } : {}), wageTyped: typedWage(candidate) };
+      const service = { ...(serviceType ? { type: serviceType, ...serviceOfKind(kind) } : {}), ...(withElan ? { elan: true } : {}) };
+      service.wageTyped = keptWage(candidate, service, kind);
       const baseMorale = serviceFigures(service)?.morale ?? null;
       await groups.patchStack(group, key, (s) => {
-        if (candidate.troopType) {
-          s.template.label = troopName(candidate.troopType);
-          s.service = { ...s.service, ...service };
-        }
+        if (candidate.troopType) s.template.label = troopName(candidate.troopType);
+        s.service = { ...s.service, ...service };
         s.template.uuid = null;
         s.mounted = mounted;
         s.baseMorale = baseMorale;

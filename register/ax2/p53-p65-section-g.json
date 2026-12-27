@@ -201,7 +201,7 @@
       "space": "ax2.loc",
       "parent": "ax2.loc"
     },
-    "things": [{"kind": "container", "lock": {}, "name": [330, 353], "holds": [{"good": [430, 454], "cost": {"gp": [456, 459]}, "weight": {"at": [463, 464], "unit": [465, 467]}}, {"good": [598, 636]}, {"good": [684, 704]}, {"good": [815, 861], "at": [813, 814], "cost": {"gp": [863, 865]}, "weight": {"at": [869, 872], "unit": [873, 875]}}, {"good": [889, 911], "at": [887, 888], "cost": {"gp": [913, 915]}}]}]
+    "things": [{"kind": "container", "lock": {}, "name": [414, 416], "holds": [{"good": [430, 454], "cost": {"gp": [456, 459]}, "weight": {"at": [463, 464], "unit": [465, 467]}}]}, {"kind": "container", "lock": {}, "name": [592, 594], "holds": [{"good": [598, 636]}]}, {"kind": "container", "lock": {}, "name": [678, 680], "holds": [{"good": [684, 704]}]}, {"kind": "container", "lock": {}, "name": [809, 811], "holds": [{"good": [815, 861], "at": [813, 814], "cost": {"gp": [863, 865]}, "weight": {"at": [869, 872], "unit": [873, 875]}}, {"good": [889, 911], "at": [887, 888], "cost": {"gp": [913, 915]}}]}]
   },
   {
     "id": "ax2.locG6a",
@@ -467,7 +467,7 @@
         }
       ]
     },
-    "things": [{"kind": "container", "name": [568, 579], "holds": [{"good": [650, 655], "at": [564, 567], "cost": {"gp": [665, 668]}}]}]
+    "things": [{"kind": "container", "name": [568, 579], "holds": [{"good": [650, 655], "at": [564, 567], "cost": {"gp": [665, 668]}, "lot": true}]}]
   },
   {
     "id": "ax2.locG7b",
@@ -509,7 +509,7 @@
         }
       ]
     },
-    "things": [{"kind": "container", "name": [522, 533], "holds": [{"good": [604, 609], "at": [518, 521], "cost": {"gp": [620, 623]}}]}, {"kind": "exit", "name": [683, 694], "hidden": true}, {"kind": "trap", "name": [929, 949], "trap": {"text": [841, 1105], "save": "death", "rider": [1076, 1091], "trigger": [856, 901]}}]
+    "things": [{"kind": "container", "name": [522, 533], "holds": [{"good": [604, 609], "at": [518, 521], "cost": {"gp": [620, 623]}, "lot": true}]}, {"kind": "exit", "name": [683, 694], "hidden": true}, {"kind": "trap", "name": [929, 949], "trap": {"text": [841, 1105], "save": "death", "rider": [1076, 1091], "trigger": [856, 901]}}]
   },
   {
     "id": "ax2.locG8",
@@ -526,7 +526,7 @@
       "space": "ax2.loc",
       "parent": "ax2.loc"
     },
-    "things": [{"kind": "container", "name": [633, 639], "holds": [{"good": [748, 753], "at": [610, 613], "cost": {"gp": [763, 766]}}]}]
+    "things": [{"kind": "container", "name": [633, 639], "holds": [{"good": [748, 753], "at": [610, 613], "cost": {"gp": [763, 766]}, "lot": true}]}]
   },
   {
     "id": "ax2.locG9",
@@ -697,7 +697,7 @@
         }
       ]
     },
-    "things": [{"kind": "container", "name": [209, 220], "holds": [{"good": [347, 352], "at": [206, 208], "cost": {"gp": [362, 365]}}]}]
+    "things": [{"kind": "container", "name": [209, 220], "holds": [{"good": [347, 352], "at": [206, 208], "cost": {"gp": [362, 365]}, "lot": true}]}]
   },
   {
     "id": "ax2.locG15b",
@@ -738,7 +738,7 @@
         }
       ]
     },
-    "things": [{"kind": "container", "name": [358, 369], "holds": [{"good": [498, 503], "at": [355, 357], "cost": {"gp": [513, 516]}}]}]
+    "things": [{"kind": "container", "name": [358, 369], "holds": [{"good": [498, 503], "at": [355, 357], "cost": {"gp": [513, 516]}, "lot": true}]}]
   },
   {
     "id": "ax2.locG16",
@@ -776,7 +776,7 @@
       "space": "ax2.loc",
       "parent": "ax2.loc"
     },
-    "things": [{"kind": "container", "name": [230, 241], "holds": [{"good": [319, 324], "at": [227, 229], "cost": {"gp": [334, 336]}}]}]
+    "things": [{"kind": "container", "name": [230, 241], "holds": [{"good": [319, 324], "at": [227, 229], "cost": {"gp": [334, 336]}, "lot": true}]}]
   },
   {
     "id": "ax2.locG18",
@@ -843,7 +843,8 @@
       "space": "ax2.loc",
       "parent": "ax2.loc"
     },
-    "things": [{"kind": "trap", "name": [673, 688], "hidden": true, "trap": {"text": [572, 1172], "save": "blast", "damage": [964, 968], "trigger": [572, 597]}}, {"kind": "container", "lock": {"key": "ax2.locG6e-t0"}, "name": [1315, 1321], "copies": [1311, 1314], "holds": [{"coin": "sp", "at": [1327, 1332]}]}, {"kind": "container", "lock": {"key": "ax2.locG6e-t0"}, "name": [1345, 1350], "holds": [{"coin": "ep", "at": [1357, 1362]}]}, {"kind": "container", "lock": {"key": "ax2.locG6e-t0"}, "name": [1374, 1380], "holds": [{"coin": "gp", "at": [1387, 1392]}]}]
+    "things": [{"kind": "trap", "name": [673, 688], "hidden": true, "trap": {"text": [572, 1172], "save": "blast", "damage": [964, 968], "trigger": [572, 597]}}, {"kind": "container", "lock": {"key": "ax2.locG6e-t0"}, "name": [1315, 1321], "copies": [1311, 1314], "holds": [{"coin": "sp", "at": [1327, 1332]}]}, {"kind": "container", "lock": {"key": "ax2.locG6e-t0"}, "name": [1345, 1350], "holds": [{"coin": "ep", "at": [1357, 1362]}]}, {"kind": "container", "lock": {"key": "ax2.locG6e-t0"}, "name": [1374, 1380], "holds": [{"coin": "gp", "at": [1387, 1392]}]}],
+    "occupantRefs": {"0": "ax2.cobraMechanicalBronze"}
   },
   {
     "id": "ax2.locG22",

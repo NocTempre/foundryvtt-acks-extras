@@ -37,7 +37,7 @@ import { HOUSE_OWNER, STORAGE_KEY, emptyMoneyDeletes, rowOwnerOf } from "./stora
 import { arrivalOf } from "./bundles-logic.mjs";
 import { STONE, containedIn, isContainer, isShutAway, perStoneOf } from "./item-model.mjs";
 import { coinMayEnter, consolidateMoney, providers, resolveActorSync, vaultOwnerUuid } from "./storage.mjs";
-import { inGoodsTurn, landInTurn } from "./goods-turn.mjs";
+import { inGoodsTurn, landInTurn, needHolder, refuseMissing } from "./goods-turn.mjs";
 import { isGroundPile, isLocation } from "./place.mjs";
 import { openPacks } from "./library.mjs";
 import { inService } from "./actor-read.mjs";
@@ -540,9 +540,13 @@ async function credit(holder, credits, { ownerUuid = null, ownerName = "", into 
  * @param {string|null} [opts.into]  a store key that overrides the holder's order
  * @param {"all"|"hand"|Actor|Scene|null} [opts.within]  how far the coin may be sent
  * @returns {Promise<{updates: number, creates: number}>} what was written, for the caller's receipt
+ * @throws {Error} when the holder is not there (`needHolder`)
  */
 export const creditCoin = (holder, credits, { ownerUuid = null, ownerName = "", into = null, within = null } = {}) =>
-  inGoodsTurn(() => credit(holder, credits, { ownerUuid, ownerName, into, scope: scopeOf(within, holder) }));
+  inGoodsTurn(() => {
+    if (credits?.length) needHolder(holder);
+    return credit(holder, credits, { ownerUuid, ownerName, into, scope: scopeOf(within, holder) });
+  });
 
 /* -------------------------------------------- */
 /*  Taking coin, and change                      */
@@ -823,7 +827,6 @@ registerHandler("libMoveCoin", async ({ fromUuid, toUuid = null, atUuid = null, 
  * @returns {Promise<{updates: number, creates: number}>}
  */
 export async function mintCoin(holder, gp, opts = {}) {
-  if (!holder) return { updates: 0, creates: 0 };
   return creditCoin(holder, mintCredits(num(gp, 0) * 100), opts);
 }
 
@@ -915,13 +918,14 @@ export async function sinkCoin(holder, gp, { within = null } = {}) {
 export async function transferCoin({ from, to, gp, reason = "", at = null, gate = true, allowMint = false, upTo = false, within = null, judge = false } = {}) {
   const needCp = Math.round(num(gp, 0) * 100);
   if (needCp <= 0) return { ok: true };
-  if (!from || !to) return { ok: false, reason: "missing" };
+  if (!from || !to) return refuseMissing();
   const waived = gate && judge ? coinReach(from, to) : null;
   const { outOfReach, ...result } = await moveCoin({ from, to, needCp, at, gate: gate && !judge, allowMint, upTo, within });
   if (outOfReach) notifyGuidance("warn", `${reachRefusalText(result, from, to)} ${reason}`.trim());
   else if (result.ok && waived && !waived.can) noteJudgeOverride(waived, from, to, reason);
   else if (result.reason === "insufficient") notifyGuidance("warn", game.i18n.format("ACKS-LIB.money.insufficient", { name: from.name, detail: reason }));
   else if (result.reason === "noChange") notifyGuidance("warn", game.i18n.format("ACKS-LIB.money.noChange", { name: to.name, detail: reason }));
+  else if (result.reason === "missing") refuseMissing();
   return result;
 }
 
@@ -1115,13 +1119,15 @@ const GIVE_REFUSALS = new Set(["shut", "notCoin", "notPlace", "nothing", "notYou
  * @returns {Promise<{ok: boolean, reason?: string, paidCp?: number, parts?: Array<{name: string, count: number, cv: number}>}>}
  */
 export async function giveCoin({ from, to, coins, gate = true, judge = false } = {}) {
-  if (!from || !to) return { ok: false, reason: "missing" };
+  if (!from || !to) return refuseMissing();
   const waived = gate && judge ? coinReach(from, to) : null;
   const { outOfReach, ...result } = await moveGive({ from, to, coins, gate: gate && !judge });
+  const reason = String(result.reason ?? "");
   if (outOfReach) notifyGuidance("warn", reachRefusalText(result, from, to));
   else if (result.ok && waived && !waived.can) noteJudgeOverride(waived, from, to);
-  else if (result.reason === "insufficient") notifyGuidance("warn", game.i18n.format("ACKS-LIB.money.insufficient", { name: from.name, detail: "" }).trim());
-  else if (GIVE_REFUSALS.has(result.reason)) notifyGuidance("warn", game.i18n.localize(`ACKS-LIB.money.give.${result.reason}`));
+  else if (reason === "insufficient") notifyGuidance("warn", game.i18n.format("ACKS-LIB.money.insufficient", { name: from.name, detail: "" }).trim());
+  else if (reason === "missing") refuseMissing();
+  else if (GIVE_REFUSALS.has(reason)) notifyGuidance("warn", game.i18n.localize(`ACKS-LIB.money.give.${reason}`));
   return result;
 }
 

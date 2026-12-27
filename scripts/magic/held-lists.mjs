@@ -7,13 +7,14 @@ import { MODULE_ID, FLAG_BOOK_ONLY, FLAG_HELD_FOR, FLAG_SPELL } from "./constant
 import { cookbookId } from "../lib/library.mjs";
 import { foldKey, spellTraditions, extrasUnder } from "./spell-logic.mjs";
 import { sourceOf } from "../lib/magic-sources.mjs";
+import { formMarks } from "./spell-forms.mjs";
 
 /**
  * @typedef {{key?: string, label?: string, repertoire?: string}} Row a class's casting row
  * @typedef {{system?: {lvl?: unknown, class?: string} | null, flags?: Record<string, object | undefined>}} SpellItem
  * @typedef {{extras?: object, class?: string | undefined, cookbook?: string | undefined, heldFor?: string[]}} Held what of a spell says which lists it is on
  * @typedef {Held & {bookOnly?: boolean | string[]}} Marked
- * @typedef {{extras: object, lvl: unknown, class: string, cookbook: string | undefined, bookOnly: boolean | string[], heldFor: string[]}} SpellReading
+ * @typedef {{extras: object, lvl: unknown, class: string, cookbook: string | undefined, bookOnly: boolean | string[], heldFor: string[], forms: import("./spell-forms.mjs").FormMarks}} SpellReading
  * @typedef {{pool?: {max: number, used: number}, costs?: Record<string, number>}} PointsEntry a list's pool as `poolState` gives it
  * @typedef {{source?: string | null, cost?: number | null, tradition?: string | null, slotKey?: string | null} | null | undefined} Capacity
  */
@@ -44,13 +45,14 @@ const OWN_MISHAPS = new Set(["gnosis", "ceremonial", "ritual"]);
 
 /**
  * The failure throw that reaches a list's casts, by how its caster comes by the spells: a studious one is forgetful and
- * a prayerful one disfavored, whichever magic it is (RR p. 181). `kind`, the magic's own, where the list does not say.
+ * a prayerful one disfavored, whichever magic it is (RR p. 181), and one born with them neither (JJ p. 378). `kind`, the magic's own, where the list does not say.
  * @param {{kind?: string, repertoire?: string} | null | undefined} tradition
  * @param {string | null} kind
  * @returns {string | null}
  */
 export function failKindOf(tradition, kind) {
   if (!tradition?.repertoire || OWN_MISHAPS.has(tradition.kind ?? "")) return kind;
+  if (tradition.repertoire === INHERITED) return null;
   return choosesRepertoire(tradition) ? "arcane" : "divine";
 }
 
@@ -84,6 +86,7 @@ export function spellRead(item) {
     cookbook: cookbookId(item),
     bookOnly: /** @type {boolean | string[]} */ (own[FLAG_BOOK_ONLY] ?? false),
     heldFor: /** @type {string[]} */ (own[FLAG_HELD_FOR] ?? []),
+    forms: formMarks(item),
   };
 }
 

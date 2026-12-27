@@ -22,7 +22,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { langText } from "./lang-mock.mjs";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 
 /* --- stand-ins -------------------------------------------------------------- */
 class Stub {}
@@ -128,10 +128,9 @@ await ok("the choices function does not throw where no game stands, and localize
   assert.equal(typeof globalThis.game, "undefined");
   const choices = HazardData.defineSchema().key.options.choices();
   for (const key of HAZARD_KEYS) assert.equal(choices[key], hazardLabelKey(key), key);
-  globalThis.game = { i18n: { localize: (k) => `<${k}>` } };
-  try {
+  holding(globalThis, { game: { i18n: { localize: (k) => `<${k}>` } } }, () => {
     assert.equal(HazardData.defineSchema().key.options.choices().jump, `<${hazardLabelKey("jump")}>`);
-  } finally { delete globalThis.game; }
+  });
 });
 
 await ok("the Kind select groups obstacles before conditions and marks the stored key", () => {
@@ -367,16 +366,12 @@ await ok("the import's data holds one hazard per key, named and pictured by its 
 
 await ok("a hazard's stamp is its claim and its kind, with no book and no page", () => {
   const warned = [];
-  const warn = console.warn;
-  console.warn = (...args) => warned.push(args);
-  try {
+  holding(console, { warn: (...args) => warned.push(args) }, () => {
     for (const key of HAZARD_KEYS) {
       const stamp = bindHazard(key, langText).flags["acks-extras"].cookbook;
       assert.deepEqual(stamp, { id: `hazard.${key}`, kind: "kind.hazard", cite: "" });
     }
-  } finally {
-    console.warn = warn;
-  }
+  });
   assert.deepEqual(warned, []);
 });
 

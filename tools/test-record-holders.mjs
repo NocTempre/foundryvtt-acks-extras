@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { actorsHolding } from "../scripts/lib/record-holders.mjs";
-import { passed, testAsync as ok } from "./suite.mjs";
+import { holding, passed, testAsync as ok } from "./suite.mjs";
 
 const KEY = "acks-extras";
 const wants = (effect) => effect?.flags?.[KEY]?.marker !== undefined;
@@ -148,12 +148,9 @@ await ok("the result is deduped: an actor reached twice is answered once", () =>
 await ok("with no options it reads game.actors and game.scenes", () => {
   const a = worldActor("A", [marked("e1")]);
   const t = token({ effects: [marked("e2")] });
-  globalThis.game = { actors: [a], scenes: [sceneOf(t)] };
-  try {
+  holding(globalThis, { game: { actors: [a], scenes: [sceneOf(t)] } }, () => {
     assert.deepEqual(actorsHolding(wants), [a, t.synthetic]);
-  } finally {
-    delete globalThis.game;
-  }
+  });
 });
 
 console.log(`\n${passed} record-holder checks passed.`);

@@ -10,6 +10,7 @@ import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { rollAvailability } from "../../henchmen/rules/dice.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { now } from "../../henchmen/time.mjs";
+import { automationOn } from "../../lib/automations.mjs";
 import { judgeDeclares, senderOwns } from "../../lib/sockets.mjs";
 import { isMissingRow, optTable } from "../../lib/tables.mjs";
 import { actorAt, isPrimaryGM } from "../../lib/util.mjs";
@@ -30,7 +31,7 @@ import { alreadyWritten } from "./market-ledger.mjs";
  * @typedef {import("../rules/spell-services.mjs").PerpetualRow} PerpetualRow
  * @typedef {{id: string, actorUuid: string, kind: string, resolveTime: number}} SellingDay
  * @typedef {{id: string, buyerUuid: string, spell: string, service: string, qty: number, monthlyCp: number, nextDueTime: number, owedCp: number}} Sustained
- * @typedef {{month: number | null, stock: StockRow[], days: SellingDay[], perpetual: Sustained[]}} SpellState
+ * @typedef {{month: number | null, marketClass: number | null, stock: StockRow[], days: SellingDay[], perpetual: Sustained[]}} SpellState
  * @typedef {import("./caster-market.mjs").LogRow} LogRow
  * @typedef {import("./caster-market.mjs").Market} Market
  * @typedef {import("./caster-market.mjs").Person} Person
@@ -96,8 +97,8 @@ export function otherFaithTimes() {
  * @returns {SpellState}
  */
 function stateOf(location) {
-  const { month = null, stock = [], days = [], perpetual = [] } = location.system.market?.goods.spells ?? {};
-  return { month, ...foundry.utils.deepClone({ stock: [...stock], days: [...days], perpetual: [...perpetual] }) };
+  const { month = null, marketClass = null, stock = [], days = [], perpetual = [] } = location.system.market?.goods.spells ?? {};
+  return { month, marketClass, ...foundry.utils.deepClone({ stock: [...stock], days: [...days], perpetual: [...perpetual] }) };
 }
 
 /**
@@ -129,11 +130,17 @@ export function servicesAt(location) {
 }
 
 /**
- * Whether the month's castings are still to be rolled.
+ * Whether the month's castings are still to be rolled: none are yet, or they were rolled at another market class and none has been hired.
  * @param {unknown} location
  * @returns {boolean}
  */
-export const servicesDue = (location) => serviceRows().length > 0 && asMarket(location).system.marketClass !== null && stateOf(asMarket(location)).month !== marketMonthStart();
+export function servicesDue(location) {
+  const { marketClass } = asMarket(location).system;
+  if (!serviceRows().length || marketClass === null) return false;
+  const state = stateOf(asMarket(location));
+  if (state.month !== marketMonthStart()) return true;
+  return automationOn("marketsFollowClass") && state.marketClass !== null && state.marketClass !== marketClass && state.stock.every(({ used }) => used === 0);
+}
 
 /**
  * Roll how many castings of each service the market has a day, for the month (RR 172).
@@ -148,6 +155,7 @@ async function rollStock(state, marketClass) {
     stock.push({ service, total: quantity, detail, day: 0, used: 0 });
   }
   state.month = marketMonthStart();
+  state.marketClass = marketClass;
   state.stock = stock;
 }
 

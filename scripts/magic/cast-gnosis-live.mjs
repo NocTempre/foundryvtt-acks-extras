@@ -77,9 +77,10 @@ export function registerGnosis({ capAt = null, classFor = null } = {}) {
     postCastCard: (card, options = {}) => postCastCard(wordCard(card, loc), { ...options, speaker: ChatMessage.getSpeaker({ actor: fromUuidSync(card.casterUuid) }) }),
     now: () => game.time.worldTime,
   });
-  // The throw and the lost cast are the commands: they load the gnosis tables at their entry. The dialog's own reads (`band`, `verdicts`, `buckets`, `castingTime`) stay synchronous.
+  // The throw and the lost cast load the gnosis tables at their entry; the dialog's own reads (`band`, `verdicts`, `buckets`, `castingTime`) are synchronous, so the cast awaits `ready` first.
   const raw = {
     ...made,
+    ready: () => magicSets.gnosis.load(),
     perform: magicSets.gnosis.command(made.perform, { refuse: refuseUnloaded(REFUSED_PERFORM) }),
     lost: magicSets.gnosis.command(made.lost, { refuse: refuseUnloaded(undefined) }),
   };

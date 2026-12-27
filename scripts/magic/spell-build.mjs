@@ -11,10 +11,11 @@
  */
 import { MODULE_ID, FLAG_SPELL, LANG_PREFIX, SPELL_PIECE_TYPE } from "./constants.mjs";
 import { magicSets, refuseUnloaded } from "./rules.mjs";
-import { levelOfPoints, priceBuild } from "./spell-cost.mjs";
+import { countedRows, idleRows, levelOfPoints, priceBuild } from "./spell-cost.mjs";
 import { PIECES, WRITTEN, applyBuild, composeSpell, dealsDamage, ownRows, settles } from "./spell-pieces.mjs";
 import { limitsPage, offLimits } from "./spell-limits.mjs";
 import { HELD, PARTS, PART_MARKS, SPELL_CHARTS, behaviorView, chart, heldBy, isSpellPiece, leftOpen, pieceRows, piecesFor, rowWords } from "./piece-library.mjs";
+import { rowsOver } from "./printed-rows.mjs";
 import SpellExtras from "./spell-extras.mjs";
 import { effectRowView } from "./describe.mjs";
 import { coreFieldsFrom, splitList } from "./spell-logic.mjs";
@@ -27,7 +28,7 @@ import { notifyGuidance } from "../lib/notify.mjs";
 import { escape as esc, makeLoc, numOrNull } from "../lib/util.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { sourceOf, spellMark } from "../lib/magic-sources.mjs";
-import { vocabChoices } from "../lib/magic-vocab.mjs";
+import { BUILD_ORIGIN, PRINTED_ORIGIN, REGISTER_ORIGIN, vocabChoices } from "../lib/magic-vocab.mjs";
 import { byCookbookIdAsync, cookbookId } from "../lib/library.mjs";
 import { bindSockets, socketListView, socketView } from "../lib/document-socket.mjs";
 
@@ -41,6 +42,7 @@ const ROW_BOARD = `modules/${MODULE_ID}/templates/magic/build-row.hbs`;
 /** @typedef {import("./spell-cost.mjs").SpellBuild} SpellBuild */
 /** @typedef {import("./piece-library.mjs").PieceItem} PieceItem */
 /** @typedef {{lists?: {level?: number | null}[], build: SpellBuild}} SpellData */
+/** @typedef {import("./spell-pieces.mjs").SpellFlag & {build: SpellBuild}} BuiltSpell */
 /** @typedef {{update: (change: Record<string, unknown>) => Promise<unknown>}} Writable */
 /** @typedef {{item: Item.Stored, isEditable: boolean, submit: () => Promise<unknown>, render: () => Promise<unknown>}} BuildSheet the sheet a press comes from */
 
@@ -96,13 +98,13 @@ const pricedBy = (/** @type {BuildRow} */ { piece, numbers, figure }, /** @type 
 };
 
 /**
- * The effects a row may work on, by key, and whether it may work on one of them alone.
+ * The effects a row may work on, by key, and whether there is one to pick: of several, or in place of one that is gone.
  * @param {BuildRow[]} rows
  * @param {BuildRow} row
  */
-function reachOf(rows, { part, times }) {
+function reachOf(rows, { part, times, to }) {
   const effects = rows.filter((one) => one.part === "effect" && !one.times);
-  return { modifies: effects.length > 1 && (part !== "effect" || times), targets: Object.fromEntries(effects.map(({ key, label }) => [key, label])) };
+  return { modifies: (effects.length > 1 || Boolean(to && effects.every(({ key }) => key !== to))) && (part !== "effect" || times), targets: Object.fromEntries(effects.map(({ key, label }) => [key, label])) };
 }
 
 /** The glyph of a piece with no picture of its own: its type of spell for an effect, its part for any other. */
@@ -121,7 +123,8 @@ function rowView({ school, rows }, row, piece, warning) {
   const on = modifies ? targets[row.to] : "";
   // Every other part works on them all as a matter of course; an effect's modifier says so.
   const everywhere = modifies && row.part === "effect" ? loc("onAll", { words }) : words;
-  const caption = on ? loc("onEffect", { words, effect: on }) : everywhere;
+  const reach = on ? loc("onEffect", { words, effect: on }) : everywhere;
+  const caption = idleRows(rows).includes(row) ? loc("onNothing", { words }) : reach;
   const changed = piece !== null && piece.system.figure !== row.figure;
   const mark = PART_MARKS[/** @type {BuildPart} */ (row.part)];
   return {
@@ -154,9 +157,12 @@ const twiceSettled = (/** @type {BuildRow[]} */ rows) => rows.filter((row) => se
 const changeNothing = (/** @type {BuildRow[]} */ rows) => rows.filter((row) => changesDamage(row) && worked(rows, row).some((one) => !dealsDamage(one))).map(({ label }) => label);
 
 /** What is out of place in a build: a tag for each, and the rows it speaks of. */
-const warningsOf = (/** @type {SpellBuild} */ build) => Object.entries({ twice: twiceSettled(build.rows), noDamage: changeNothing(build.rows), offLimits: offLimits(build) })
-  .filter(([, rows]) => rows.length > 0)
-  .map(([key, rows]) => ({ rows, text: loc(key), tip: loc(`${key}Tip`, { rows: rows.join(", "), page: limitsPage(build.school) }) }));
+const warningsOf = (/** @type {SpellBuild} */ build) => {
+  const rows = countedRows(build.rows);
+  return Object.entries({ idle: idleRows(build.rows).map(({ label }) => label), twice: twiceSettled(rows), noDamage: changeNothing(rows), offLimits: offLimits({ ...build, rows }) })
+    .filter(([, named]) => named.length > 0)
+    .map(([key, named]) => ({ rows: named, text: loc(key), tip: loc(`${key}Tip`, { rows: named.join(", "), page: limitsPage(build.school) }) }));
+};
 
 /** What stands in the way of a level, or beside it, in lines. */
 function notesOf(/** @type {SpellBuild} */ build, /** @type {(PieceItem | null)[]} */ pieces, /** @type {import("./spell-cost.mjs").SpellPrice} */ price) {
@@ -170,13 +176,33 @@ function notesOf(/** @type {SpellBuild} */ build, /** @type {(PieceItem | null)[
   ];
 }
 
+/** What a build writes on its spell now, the book's own rows beside it where a printed build stood. */
+function composedOver(/** @type {BuiltSpell} */ spell) {
+  const composed = composeSpell(spell.build);
+  // The book's own build says less of some effects than their page did.
+  if (spell.effects?.some((row) => row["origin"] === PRINTED_ORIGIN)) composed.effects = [...rowsOver(composed.effects, spell.effects), ...composed.effects.filter(({ type }) => type === "limitation")];
+  return composed;
+}
+
+/** What the spell still has from before its build was changed, in lines: another level, and effects a press has yet to write. The order a form or the build wrote an object's fields in is no difference. */
+export function behindOf(/** @type {Item.Stored} */ item, /** @type {BuiltSpell} */ spell, /** @type {import("./spell-cost.mjs").SpellPrice} */ price) {
+  const level = numOrNull(/** @type {{lvl?: number}} */ (/** @type {unknown} */ (item.system)).lvl);
+  const other = price.level !== null && level !== null && level !== price.level ? [loc("otherLevel", { level })] : [];
+  if (!automationOn("automateSpellBuild") || !spell.effects?.some((row) => row["origin"] === BUILD_ORIGIN)) return other;
+  const { change } = applyBuild(spell, composedOver(spell), { parts: WRITTEN, school: spell.build.school, ownSave: !importedId(item) });
+  const clean = /** @type {Record<string, unknown>} */ (SpellExtras.normalize({ ...spell, ...change }));
+  const now = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (spell));
+  return Object.keys(change).every((path) => foundry.utils.equals(clean[path], now[path])) ? other : [...other, loc("notWritten")];
+}
+
 /**
  * What the Build tab draws. It reads the charts and the library, so the sheet asks for it once they are in hand.
  * @param {BuildSheet} sheet
  * @returns {Promise<Record<string, unknown>>}
  */
 async function buildView({ item, isEditable: editable }) {
-  const { build } = dataOf(item);
+  const spell = /** @type {BuiltSpell} */ (/** @type {unknown} */ (dataOf(item)));
+  const { build } = spell;
   const { school, rows, bonus } = build;
   const pieces = await Promise.all(rows.map(sourcePiece));
   const warnings = build.rows.length > 0 ? warningsOf(build) : [];
@@ -199,7 +225,7 @@ async function buildView({ item, isEditable: editable }) {
     types: { label: loc("type"), action: "buildType", editable, words: choices[school] ?? loc("noType"), options: Object.entries(choices).map(([key, label]) => ({ key, label, icon: spellMark({ type: key }, sourceOf(null)).icon, on: String(key === school) })) },
     columns: COLUMNS.map((column) => column.map(part)),
     warnings,
-    notes: notesOf(build, pieces, price),
+    notes: [...notesOf(build, pieces, price), ...behindOf(item, spell, price)],
     price: { level: price.level === null ? loc("levelUnknown") : loc("levelIs", { level: price.level }), sum: price.effectCost === null ? "" : sum },
     pressable: rows.length > 0,
     writes: automationOn("automateSpellBuild"),
@@ -235,7 +261,9 @@ async function addPiece(sheet, piece, over) {
   if (part === "effect" && copy.times) added.to = (effects.find((one) => one === over) ?? (changesDamage(added) ? effects.findLast(dealsDamage) : null))?.key ?? "";
   const swaps = over !== undefined && settles(added) !== "" && settles(added) === settles(over);
   const row = swaps ? { ...added, key: over.key, to: over.to } : added;
-  await writeRows(sheet.item, (now) => (swaps ? now.map((one) => (one.key === row.key ? row : one)) : [...now, row]));
+  // The first effect of a build takes up what the last one left behind.
+  const heir = effects.length === 0 && part === "effect" && !copy.times;
+  await writeRows(sheet.item, (now) => (swaps ? now.map((one) => (one.key === row.key ? row : one)) : [...(heir ? now.map((one) => ({ ...one, to: "" })) : now), row]));
   const apart = effects.length > 1 && twiceSettled([...rows.filter(({ key }) => key !== row.key), row]).includes(row.label);
   if (leftOpen(row) || apart) await editRow(sheet, row.key);
 }
@@ -256,7 +284,7 @@ async function nameOn(sheet, over, doc) {
 }
 
 /**
- * Take a row off; a modifier that worked on it works on all the effects.
+ * Take a row off; what worked on it alone stays, marked, until another effect is picked for it.
  * @param {BuildSheet} sheet
  * @param {string} part
  * @param {number} at
@@ -265,7 +293,7 @@ async function removeRow(sheet, part, at) {
   await sheet.submit();
   await writeRows(sheet.item, (rows) => {
     const gone = rowAt(rows, part, at)?.key;
-    return rows.filter(({ key }) => key !== gone).map((row) => (row.to === gone ? { ...row, to: "" } : row));
+    return rows.filter(({ key }) => key !== gone);
   });
 }
 
@@ -446,7 +474,7 @@ function priceCard(name, build, { points, bonus, level }) {
   const { effectCost } = priceBuild(build, null);
   const sections = PARTS.map((part) => ({
     title: loc(`part.${part}`),
-    rows: build.rows.filter((row) => row.part === part).map((row) => ({ name: row.label, total: shown(row.figure, row.times), detail: build.rows.find(({ key }) => key === row.to)?.label ?? "" })),
+    rows: countedRows(build.rows).filter((row) => row.part === part).map((row) => ({ name: row.label, total: shown(row.figure, row.times), detail: build.rows.find(({ key }) => key === row.to)?.label ?? "" })),
   }));
   return renderRollCard({
     title: loc("cardTitle", { level }),
@@ -509,11 +537,11 @@ function writtenCard(name, { build, wrote, kept, shape, timed, composed }) {
   const { factors } = priceBuild(build, null);
   const view = (/** @type {Record<string, unknown>} */ effect, /** @type {number} */ i) => {
     const read = /** @type {{kind: string, text: string}} */ (/** @type {unknown} */ (effectRowView(effect, i)));
-    const from = build.rows.find(({ key }) => `_${key}` === effect["key"]);
+    const from = build.rows.find(({ key }) => [key, `_${key}`].includes(String(effect["key"])));
     return { name: read.kind, detail: read.text, total: from ? shown(from.figure, from.times) : "" };
   };
   const line = (/** @type {string} */ key, /** @type {string[]} */ rows) => (rows.length > 0 ? [loc(key, { rows: rows.join("; ") })] : []);
-  const rest = shape.map((part) => ({ name: loc(`part.${part}`), detail: build.rows.filter((row) => row.part === part).map(({ label }) => label).join("; "), total: shown(factors.find((one) => one.part === part)?.factor ?? null, true) }));
+  const rest = shape.map((part) => ({ name: loc(`part.${part}`), detail: countedRows(build.rows).filter((row) => row.part === part).map(({ label }) => label).join("; "), total: shown(factors.find((one) => one.part === part)?.factor ?? null, true) }));
   const cast = timed ? build.rows.filter(({ piece }) => PIECES[piece]?.casting).slice(0, 1).map(({ label, figure }) => ({ name: loc("part.castingTime"), detail: label, total: shown(figure, true) })) : [];
   return renderRollCard({
     title: loc("writtenTitle"),
@@ -534,18 +562,20 @@ function writtenCard(name, { build, wrote, kept, shape, timed, composed }) {
 async function writeNow(sheet, event) {
   await sheet.submit();
   const { item } = sheet;
-  const spell = /** @type {import("./spell-pieces.mjs").SpellFlag & {build: SpellBuild}} */ (/** @type {unknown} */ (dataOf(item)));
+  const spell = /** @type {BuiltSpell} */ (/** @type {unknown} */ (dataOf(item)));
   const { build } = spell;
   if (build.rows.length === 0) {
     notifyGuidance("warn", loc("nothingToWrite"));
     return;
   }
+  // The page's own rows beside the book's build stand with it, so they are no reason to ask.
+  const given = spell.effects?.some((row) => row["origin"] === PRINTED_ORIGIN) === true;
   const made = new Set(build.rows.map(({ key }) => `_${key}`));
-  const others = ownRows(spell).filter((row) => !made.has(String(row["key"]))).length;
+  const others = ownRows(spell).filter((row) => !made.has(String(row["key"])) && !(given && row["origin"] === REGISTER_ORIGIN)).length;
   const said = asksBoard(event) || others > 0 ? await askWrite(item.name, others) : { parts: WRITTEN, clear: false };
   if (!said) return;
-  const composed = composeSpell(build);
-  const { change, wrote, kept } = applyBuild(spell, composed, { ...said, school: build.school });
+  const composed = composedOver(spell);
+  const { change, wrote, kept } = applyBuild(spell, composed, { ...said, school: build.school, ownSave: !importedId(item) });
   const clean = /** @type {Record<string, unknown>} */ (SpellExtras.normalize({ ...spell, ...change }));
   const core = /** @type {Record<string, string>} */ (coreFieldsFrom(clean));
   const flag = Object.fromEntries(Object.keys(change).map((path) => [`flags.${MODULE_ID}.${FLAG_SPELL}.${path}`, clean[path]]));

@@ -39,6 +39,19 @@ function dropMissingScene(head) {
 }
 
 /**
+ * Keep the picture that was there, showing what the fresh head's shows: a file picker opened from it writes to that
+ * element, so a render while the picker is open must not drop it.
+ * @param {Element[]} stale
+ * @param {Element} head
+ */
+function keepPicture(stale, head) {
+  const [was, now] = [...stale, head].map((each) => each.querySelector('img[data-action="editImage"]')).filter(isElement);
+  if (!now || was?.getAttribute("data-edit") !== now.getAttribute("data-edit")) return;
+  for (const { name, value } of now.attributes) was.setAttribute(name, value);
+  now.replaceWith(was);
+}
+
+/**
  * Move a rendered window's head into its header; a window that draws none is
  * left as it is. A field of the stale head that held focus holds it again in
  * the fresh one, with its caret and any text typed and not yet committed.
@@ -58,6 +71,7 @@ export function moveHeadIntoHeader(root) {
   const stale = heads.filter((each) => each !== head);
   // Core's part sync looks for a part's prior copy inside the content box only, so the copy in the header is this module's to carry.
   const held = heldField(stale);
+  keepPicture(stale, head);
   for (const old of stale) {
     old.addEventListener("change", swallow, { capture: true, once: true });
     old.remove();

@@ -135,7 +135,7 @@ On a hex map with three domains painted, in the Map modes window:
 
    ![](../releases/v11.8.0/domains-holdings.png)
 
-5. Open the **Holdings → Places** tab. Open the **Actors** sidebar tab. Drag **Dockside** from the sidebar onto the window. You see **Dockside**.
+5. Press **Close Window**. Open the **Holdings → Places** tab. Open the **Actors** sidebar tab. Drag **Dockside** from the sidebar onto the window. You see **Dockside**.
 
 A place dropped on the sheet is held where it is: the domain lists it, and the
 place's own sheet names the domain.

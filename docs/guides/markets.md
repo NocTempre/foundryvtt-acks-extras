@@ -240,8 +240,8 @@ road between them:
 
 1. Open the **Trade → Ventures** tab. Press **Demand**. Press **New route**.
    You see **Trade routes**.
-2. Drag **Old harbor** from the sidebar onto **Drop a market**. You see
-   **Ways between them**.
+2. Open the **Actors** sidebar tab. Drag **Old harbor** from the sidebar onto
+   **Drop a market**. You see **Ways between them**.
 3. Press **Add route**. You see **Shift**.
 
 A way is offered for each road and river that joins the two. One that passes
@@ -266,7 +266,10 @@ the price steps from the book, and the Judge can type over each.
 The same routes are on the map: **Trade routes** in the
 [Map modes](battlemap.md#map-modes) window. A player opens their trader's window
 from **Trade → Holdings** on the character's sheet, and sees the markets the trader has
-been in and the demand their own reports tell of.
+been in and the demand their own reports tell of. The **Trade Routes (GM)**
+macro in the *ACKS Extras Macros* compendium opens the world's without a market;
+**Market Parties (GM)** and **Shop Sources (GM)**, beside it, open those two
+settings.
 
 ## Market research
 
@@ -385,20 +388,23 @@ trade above the table; **Carriage**, **Investments and loans**, **Demand** and
   market report (RR 373). The bribe is paid to the market as the day is posted.
   From a player's seat the throw is secret and the player sees `???`.
 - **Solicit**, on a good's row in Goods, opens base stones × impact to trade
-  and reveals the month's price (rolled once per type per month).
+  and reveals the month's price (rolled once per type per month). Scarce goods
+  may open less than a stone a day. That cannot be traded yet (RR 373): the row
+  reads **Gathering**, and the part adds up with each day you solicit, in later
+  months and visits too, until a whole stone is open.
 - **Trade**, on a solicited good you have picked, takes buy or sell, the stones and the
   hold. **Haggle** first for a better price (RR 376): what comes of it (a step
   on the price, a concession to accept or decline, more talk, no more talk, or
   a merchant who will not deal) stands for that character and good until the
   month turns. The Judge can adjust the roll, and clear what stands with the x.
 - **Leave the market** when you are done, or to declare again: you pay your
-  stay, the toll and tariff stay with the gate, what you solicited closes, and
-  your party's days still queued are withdrawn. Leaving is refused while your
-  purse cannot cover the stay. Entering again pays the gate again. The Judge
+  stay, the toll and tariff stay with the gate, whole stones you solicited
+  close, and your party's days still queued are withdrawn. Leaving is refused
+  while your purse cannot cover the stay. Entering again pays the gate again. The Judge
   can type what the stay costs with a right click.
 - **A visit that runs past the month's end goes on.** The party is still in the
-  market when the new month begins and pays no second toll. What it solicited
-  last month has lapsed and the prices are new. It does not go on for a trader
+  market when the new month begins and pays no second toll. Whole stones
+  solicited last month have lapsed and the prices are new. It does not go on for a trader
   who has since entered another market, or who is no longer within reach of this
   one. The **Automations** switch **Carry a visit on when the month turns** turns
   this off: then the party enters again each month.
@@ -481,7 +487,7 @@ unit.
 
 ## Trade history
 
-**Trade history** on a market's Trade tab lists what your own traders did there,
+**Trade history** on a market's **Trade → Sales** tab lists what your own traders did there,
 newest first, with each row's coin and the net; the Judge sees every trader's
 rows. A character's **Trade tab → Ledger** has the same a month at a time, across
 every market. There the Judge begins a **venture**: who owns it, who ran it, the
@@ -494,7 +500,7 @@ Imports, commissions, searches and venture days resolve when world time
 advances (any worldTime clock), on the GM's client. What came due while no Judge
 was connected is settled by hand. On the market's sheet:
 
-1. Open the **Hire → Recruitment** tab. Press **Catch up**.
+1. Open the **Hire → Boards** tab. Press **Catch up**.
 
 While a Judge is connected, a market's own lists (its log, goods ledger, import
 orders, commissions, searches and venture days) are written on the Judge's seat,

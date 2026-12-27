@@ -24,13 +24,14 @@ import { bindSockets, socketView } from "../../lib/document-socket.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 import { ledgerLink } from "../../lib/ledger.mjs";
 import { spendableGp } from "../../lib/money.mjs";
+import { inTurn } from "../../lib/record-delete.mjs";
 import { boardView, bindBoard, pickedOn, pictureOf } from "../../lib/portrait-board.mjs";
 import { scaleOf } from "../../lib/scale.mjs";
 import { postView } from "../../lib/staff-posts.mjs";
 import { asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
 import { countKey, makeLoc } from "../../lib/util.mjs";
-import { daysPerWeek, daysUntil, monthsBetween, monthsPerYear } from "../../lib/world-time.mjs";
-import { askFighter, askMonth, askPassed, askRent, askSale, askSend, askStaff, askTake, orDash } from "./school-boards.mjs";
+import { daysPerWeek, daysUntil } from "../../lib/world-time.mjs";
+import { askFighter, askMonth, askPassed, askRent, askSale, askSend, askStaff, askTake, inYear, orDash } from "./school-boards.mjs";
 
 /** @typedef {import("../school/fields.mjs").School} School */
 /** @typedef {import("../school/fields.mjs").SchoolHouse} SchoolHouse */
@@ -44,7 +45,6 @@ const SCHOOL_PREFIX = `${LANG_PREFIX}.school`;
 const loc = makeLoc(SCHOOL_PREFIX);
 const MONEY_PREFIX = "ACKS-FACTIONS.money";
 const moneyLoc = makeLoc(MONEY_PREFIX);
-const YEAR = 12;
 /** The yard's sockets: one takes a trainee in, one sends a fighter to games. */
 const SOCKETS = Object.freeze({ take: "schoolTake", send: "schoolSend" });
 const ZONES = Object.freeze({ training: "fa-solid fa-person-running", ready: "fa-solid fa-house", games: "fa-solid fa-hand-fist", resting: "fa-solid fa-bed", gone: "fa-solid fa-skull" });
@@ -73,12 +73,6 @@ function trainingLeft({ ready }) {
   return loc(countKey("state.weeksLeft", n), { n });
 }
 
-/** @param {Fighter} fighter the contests fought in the last year */
-const thisYear = ({ fights }) => {
-  const now = nowTime();
-  return fights.filter((time) => monthsBetween(time, now) < (monthsPerYear() ?? YEAR)).length;
-};
-
 /**
  * What a Judge should know of a fighter: too many contests in a year, or a contract fought out.
  * @param {School} school
@@ -87,7 +81,7 @@ const thisYear = ({ fights }) => {
  */
 function warnings({ terms }, fighter, record) {
   if (fighter.state !== "ready") return [];
-  const year = thisYear(fighter);
+  const year = inYear(fighter).length;
   return [
     ...(terms.fightsYear !== null && year > terms.fightsYear ? [{ text: loc("warn.often", { n: year, most: terms.fightsYear }), tip: loc("warn.oftenTip") }] : []),
     ...(hasEarnedOut(record, terms) ? [{ text: loc("warn.free"), tip: loc("warn.freeTip") }] : []),
@@ -102,11 +96,12 @@ function warnings({ terms }, fighter, record) {
  * @returns {{zone: keyof typeof ZONES, reason: string}}
  */
 function placeOf(fighter, actor, record) {
-  const { state, booked } = fighter;
+  const { state } = fighter;
   if (state === "out" || state === "dead") return { zone: "gone", reason: loc(`state.${state}`) };
   if (bodyOf(fighter.uuid) === "dead") return { zone: "gone", reason: loc("state.dead") };
   if (state === "training") return { zone: "training", reason: trainingLeft(fighter) };
-  if (awaits(fighter)) return { zone: "games", reason: fighterAt(booked.place)?.name ?? "" };
+  const sent = awaits(fighter);
+  if (sent) return { zone: "games", reason: fighterAt(sent.place)?.name ?? "" };
   // Whoever runs the school sees its wounded.
   const hurt = hurtOf(actor, true);
   if (hurt) return { zone: "resting", reason: hurt };
@@ -142,7 +137,7 @@ function pickedView(house, school, fighter) {
   const kind = kindOfLevel(classLevel(/** @type {never} */ (actor)) || 0, championAt);
   const worth = fighter.worth ?? (kind === "ordinary" ? school.terms.worth : null);
   const { hp } = /** @type {{hp?: {value: number, max: number}}} */ (actor?.system ?? {});
-  const year = thisYear(fighter);
+  const year = inYear(fighter).length;
   const where = [loc(`zone.${zone}`), reason].filter(Boolean).join(": ");
   const free = isFree(fighter);
   const training = fighter.state === "training";
@@ -239,6 +234,8 @@ function schoolMoney(house, money) {
   const master = fighterAt(school.keeper);
   const purseGp = master ? spendableGp(/** @type {never} */ (master)) : 0;
   const purse = townPurse(house, school);
+  const lacks = Boolean(movesCoin() && master && owed > purseGp);
+  const waits = owed > 0 ? "refused.purse" : "nothingOwed";
   const each = (/** @type {number} */ n, /** @type {number | null} */ gp) => loc("eachOf", { n, gp: orDash(gp) });
   return {
     ...money,
@@ -250,10 +247,10 @@ function schoolMoney(house, money) {
     ],
     monthly: gpText(monthly),
     owed: months > 0 && owed > 0 ? moneyLoc(countKey("owed", months), { n: months }) : "",
-    short: movesCoin() && master && owed > purseGp ? moneyLoc("short", { gp: gpText(owed - purseGp) }) : "",
-    pay: months > 0 && owed > 0 ? loc(countKey("payMonths", months), { n: months, gp: gpText(owed) }) : "",
-    payIsDue: true,
-    payLocked: movesCoin() && master && owed > purseGp ? { why: loc(game.user.isGM ? "payLockedJudge" : "refused.purse"), held: !game.user.isGM } : null,
+    short: lacks && master ? moneyLoc("short", { gp: gpText(owed - purseGp) }) : "",
+    pay: owed > 0 ? loc(countKey("payMonths", months), { n: months, gp: gpText(owed) }) : loc("payNone"),
+    payIsDue: true, payAction: "payMonth", payTip: `${SCHOOL_PREFIX}.payTip`,
+    payLocked: lacks || owed <= 0 ? { why: loc(game.user.isGM ? `${waits}Judge` : waits), held: !game.user.isGM } : null,
     notes: school.terms.upkeep === null && heads > 0 ? loc("noUpkeep") : "",
     town: purse ? [["town", purse.town], ["share", purse.share], ["taken", purse.taken], ["left", purse.left]].map(([key = "", gp = 0]) => ({ label: loc(`purse.${key}`), gp: gpText(Number(gp)) })) : null,
     keeper: master ? loc(movesCoin() ? "keptBy" : "keptByPlain", { name: master.name, gp: gpText(purseGp) }) : loc("noKeeper"),
@@ -339,13 +336,25 @@ async function pressSend(house, chosen) {
  * @param {Fighter} fighter
  */
 async function setFighter(house, fighter) {
-  const said = game.user.isGM ? await askFighter(fighter) : null;
+  const said = game.user.isGM ? await askFighter(house, fighter) : null;
   if (!said) return;
   const actor = fighterAt(fighter.uuid);
   if (actor) await writeRecord(actor, said.record);
   if (actor && fighter.state === "dead" && said.row.state !== "dead") await markSlain(actor, false);
   await act(house, (school) => writeSchool(house, { fighters: withFighter(school, fighter.id, said.row) }));
+  await writeMember(house, fighter.uuid, said.member);
 }
+
+/**
+ * Write what a Judge's board said of a person's own row on the roster.
+ * @param {SchoolHouse} house
+ * @param {string} uuid
+ * @param {import("./school-boards.mjs").MemberSaid | null} said null for somebody with no row
+ */
+const writeMember = (house, uuid, said) => said && inTurn(house, async () => {
+  const { members } = /** @type {{system: {members: {uuid: string}[]}}} */ (house.toObject()).system;
+  await house.update(/** @type {never} */ ({ "system.members": members.map((row) => (row.uuid === uuid ? { ...row, ...said } : row)) }));
+});
 
 /** @type {(press: (house: SchoolHouse, fighter: Fighter, event: Event) => Promise<unknown>) => (this: Sheet, event: Event, target: HTMLElement) => Promise<void>} */
 const onFighter = (press) => async function pressed(event, target) {
@@ -396,14 +405,14 @@ export const SCHOOL_ACTIONS = {
   }),
   addStaff: run(async (house) => {
     const school = storedSchool(house);
-    const said = await askStaff(school, { id: "", role: "trainer", uuid: "", name: "", count: 1, wage: school.terms.wageTrainer, note: "" });
-    if (said) await ask(house, "hire", said);
+    const said = await askStaff(house, school, { id: "", role: "trainer", uuid: "", name: "", count: 1, wage: school.terms.wageTrainer, note: "" });
+    if (said) await ask(house, "hire", said.staff);
   }),
   editStaff: run(async (house, target) => {
     const school = storedSchool(house);
     const member = school.staff.find(({ id }) => id === target.dataset["staff"]);
-    const said = member && game.user.isGM ? await askStaff(school, member) : null;
-    if (said) await ask(house, "hire", said);
+    const said = member && game.user.isGM ? await askStaff(house, school, member) : null;
+    if (said && (await ask(house, "hire", said.staff))) await writeMember(house, member?.uuid ?? "", said.member);
   }),
   payMonth: rollAction(run(async (house, target, event) => {
     if (target.classList.contains("is-locked") && !(game.user.isGM && asksBoard(event))) return;

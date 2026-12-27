@@ -20,7 +20,7 @@ test("Search a place", { annotation: { type: "replaces", description: "guide:sce
   await tab(sheet, "order");
   await sidebarTab(judge, "actors");
   await judge.locator(`#sidebar [data-entry-id="${mara.id}"]`).dragTo(sheet);
-  await expect(sheet.getByText(mara.name).first()).toBeVisible();
+  await expect(sheet.getByText(mara.name).filter({ visible: true }).first()).toBeVisible();
   await rig(judge, 0);
   await walkGuide(judge, "scene-search", "search-a-place");
   await stored(judge, party.uuid, "flags.acks-extras.sceneSearch").toBeNull();

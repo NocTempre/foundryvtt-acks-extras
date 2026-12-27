@@ -33,7 +33,7 @@ import {
 } from "./api.mjs";
 import { resolveSceneRound } from "./round.mjs";
 import { announceSceneShown, openSceneScreen, registerSceneScreen } from "./screen.mjs";
-import { configureWaysIn, searchSceneHere, seatOwnsCardParty } from "./ways-in-live.mjs";
+import { configureWaysIn, searchForParty, searchSceneHere, seatOwnsCardParty } from "./ways-in-live.mjs";
 import { postRollCard, sceneReasonText } from "./words.mjs";
 
 Hooks.once("init", () => {
@@ -54,6 +54,8 @@ Hooks.once("init", () => {
   acksExtras.sceneSearch = {
     open: openSceneSearch,
     searchHere: searchSceneHere,
+    /** The same search with no party named: the selected one, the one on this scene, or the one picked. */
+    searchForParty,
     seatOwnsCardParty,
     end: endSceneSearch,
     show: showSceneSearch,

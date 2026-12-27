@@ -42,7 +42,8 @@ const TYPED = { number: "3", text: "Reed 3" };
  * @returns {Promise<string[]>}
  */
 async function moved(win, uuid) {
-  const ids = await looks.attributes(win.locator(PAGES), "data-tab");
+  // A page this document has no use for is drawn empty and has no tab.
+  const ids = await looks.pagesOf(win);
   /** @type {string[]} */
   const found = [];
   let typed = 0;

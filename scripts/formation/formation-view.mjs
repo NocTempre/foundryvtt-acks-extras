@@ -521,8 +521,7 @@ export function buildFormationView(formation) {
   // sits beside so the camp forecast and the city board are derived once.
   view.strip = buildStripView(formation, speed, view.travel);
   view.campNight = campNightView(formation, { isGM: Boolean(game.user?.isGM) });
-  // The night rows are drawn in one place at a time: on the Camp tab while a camp
-  // stands (a journey's or a city stay's), on the Night tab while a journey has none. The sheet reads them at the root.
+  // The night rows are the Night tab's, a journey's and any camp's. The sheet reads them at the root.
   view.campHeads = !view.travel.isSettlement || campTabStands(formation)
     ? campHeadsView(formation, travelOf(formation), { isGM: Boolean(game.user?.isGM), gmConnected: Boolean(game.users?.activeGM) })
     : null;
@@ -853,9 +852,9 @@ export function buildWarnings(formation, speed) {
 
 /**
  * Every carrier under a member — the mounts, the wagons, the horse in a
- * wagon's traces — deduplicated across the roster. Carriers are never
- * MEMBERS (their legs reach the party's pace through whoever rides them), so
- * this is the surface where they show: name, pace, and for a vehicle its
+ * wagon's traces — and every vehicle in the order itself, each once. A
+ * carrier's legs reach the party's pace through whoever rides it, so this is
+ * the surface where it shows: name, pace, and for a vehicle its
  * stations at a glance, with the carrier actually setting the party's pace
  * marked.
  */
@@ -901,8 +900,10 @@ function buildTrain(formation, partyPace) {
  * ground's own (`journeyTravel`): the zones under the party's token, or with
  * `zoneIds` the ones it stood in after its last spend, so a step the journey
  * prices reads the zone at the end of the leg its ground is read at.
+ *
+ * `driving` prices a wagon whose driver has the proficiency.
  */
-function marchReadout(formation, feet, { zoneIds = null } = {}) {
+function marchReadout(formation, feet, { zoneIds = null, driving = false } = {}) {
   const t = travelOf(formation);
   const kind = DAY_KINDS[t.day?.kind] ?? DAY_KINDS.march;
   const conditions = conditionsOf(t.weather);
@@ -914,6 +915,7 @@ function marchReadout(formation, feet, { zoneIds = null } = {}) {
     conditions,
     zone: journeyTravel(formation, { zoneIds }),
     footing: sureFooting(formation, t.ground),
+    driverProficient: driving,
   });
 
   // The mode decides which of those factors the order actually meets, and a
@@ -1486,7 +1488,7 @@ function buildSettlementView(formation, t) {
  * since every pack feeds the order; `mouths` is `mealsOf`, whose total the
  * forecast and both tips divide by, as the Mouths cell does.
  */
-function campSupplies(formation, t) {
+export function campSupplies(formation, t) {
   const mouths = mealsOf(formation ?? {});
   const actors = mouths.rows.map((r) => r.actor).filter(Boolean);
   const food = actors.reduce((n, a) => n + foodDaysOf(a), 0);

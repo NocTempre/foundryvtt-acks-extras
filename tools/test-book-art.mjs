@@ -245,6 +245,10 @@ ok("a stock picture is no picture of a thing's own", () => {
   }
   for (const img of ["x/bag.svg", "x/race.svg", MINTED_ITEM_IMG, "", null]) assert.equal(ownPicture(new Doc(img)), "", String(img));
   assert.equal(ownPicture(new Doc("x/mine.webp")), "x/mine.webp");
+  // A faction still wearing the sign it was made with shows its leader; the same sign on another type was picked.
+  const sign = "icons/svg/hanging-sign.svg";
+  assert.equal(ownPicture(Object.assign(new Doc(sign), { type: "acks-extras.faction" })), "");
+  assert.equal(ownPicture(new Doc(sign)), sign);
 });
 
 resetTables();

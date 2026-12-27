@@ -15,6 +15,7 @@ import { noticeCard } from "../../lib/roll-card.mjs";
 import { makeLoc, libStorage as storage, escape as esc, judgesAndOwners } from "../../lib/util.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 import { countView } from "../../lib/stack-count.mjs";
+import { afterPress } from "../../lib/press-safe-change.mjs";
 import { LANG_PREFIX } from "../constants.mjs";
 import { payOffer, paySpec, payTotalCp, payParts } from "../pay-house-logic.mjs";
 
@@ -155,10 +156,15 @@ export async function openStashDialog(sources, provider, { mode = "stash" } = {}
     render: (_event, dialog) => {
       // Switching character rebuilds the list: the picks belong to one actor.
       const root = dialog?.element;
-      root?.querySelector("select[name=source]")?.addEventListener("change", (event) => {
-        root.querySelector(".acks-location-pick-list").innerHTML = listHTML(pick(event.currentTarget.value), paying);
+      if (!root) return;
+      const calm = afterPress(root);
+      root.querySelector("select[name=source]")?.addEventListener("change", (event) => {
+        const list = listHTML(pick(event.currentTarget.value), paying);
+        calm(() => {
+          root.querySelector(".acks-location-pick-list").innerHTML = list;
+        });
       });
-      if (!paying || !root) return;
+      if (!paying) return;
       // On the root, so it survives the list being rebuilt; the chooser's own
       // listener above runs first, and the figures follow the new list.
       const refresh = () => {

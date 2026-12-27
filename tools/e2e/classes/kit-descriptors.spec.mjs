@@ -26,7 +26,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, tag: string) => Promise<{ uuid: string, kind: string }[]>} tagged
  * @property {(page: Page, type: string, fields: string[]) => Promise<{ name: string, at: Record<string, unknown> }[]>} indexRows
  */
-const { test, expect, pickFrom, editing } = fixtures;
+const { test, expect, pickFrom, editing, reach } = fixtures;
 const { live, printTemplates, tagOf, rig, card, openSheet, opens, shut, tab, stored, units, tagged, indexRows } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
@@ -130,9 +130,8 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
 
   // The player's own name stands in the row's place of both, and a blank one gives them back.
   const item = await openSheet(judge, `${actor.uuid}.Item.${id}`);
-  await tab(item, "details");
   await item.locator('[data-action="edit"]').click();
-  const shownAs = item.locator('input[name="flags.acks-extras.displayName"]');
+  const shownAs = await reach(item, 'input[name="flags.acks-extras.displayName"]');
   await expect(shownAs).toHaveAttribute("placeholder", full);
   const called = row.locator('[data-action="itemEdit"]').first();
   for (const [typed, reads] of [[`Named ${tag}`, `Named ${tag}`], ["", full]]) {

@@ -17,10 +17,10 @@
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { findByRefAsync } from "./registry.mjs";
-import { applyClass, readyToApply, syncClassTraining } from "./apply.mjs";
+import { PACKAGE_MARK, applyClass, readyToApply, syncClassTraining } from "./apply.mjs";
 import { templateSelection, setActorPath, actorPaths } from "./paths.mjs";
 import { slotRowAt } from "./casting.mjs";
-import { awardKey, awardsAt, choiceLists, grantAbility, grantAdventuring, grantDependents, grantFixed, learnedBy, offeredProficiencyType, rankedCopies, refOf, rungsTaken } from "./grants.mjs";
+import { awardKey, awardsAt, choiceLists, grantAbility, grantAdventuring, grantDependents, grantFixed, learnedBy, offeredProficiencyType, rankedCopies, refOf, roundPicks, rungsTaken, studiedLists } from "./grants.mjs";
 import { isOffer, mintPendingChoices } from "./pending-choices.mjs";
 import { writeStartingBook } from "../magic/spell-known-live.mjs";
 import { grantLanguages } from "./languages.mjs";
@@ -30,15 +30,17 @@ import { ITEM_TYPE, SELECTION_VOCAB_SET, slug } from "../lib/vocab.mjs";
 import { coinTemplate, creditCoin, ownCoin } from "../lib/money.mjs";
 import { bundleSizeOf, unitsOfCount, stackCountOf } from "../lib/item-model.mjs";
 import { nameWith } from "../lib/name-match.mjs";
-import { describedGoods } from "../lib/bundles.mjs";
+import { allDescribedGoods } from "../lib/bundles.mjs";
 import { withVariations } from "../equipment/variation-items.mjs";
 import { resolveBase, templateItemName, buildGearData } from "./template-packages.mjs";
 import { COIN_NAMES, applyShortfall, coinOf, expandTemplate, legalTemplates } from "./starting-templates.mjs";
 import { intBonusPicks } from "./chargen-values.mjs";
-import { placeItem } from "../equipment/placement.mjs";
+import { placeItems } from "../equipment/placement.mjs";
 import { isUnidentifiedWeapon } from "../equipment/profiles.mjs";
-import { unset } from "../lib/util.mjs";
+import { perfMark, unset } from "../lib/util.mjs";
+import { drawnOnce } from "../lib/press-safe-change.mjs";
 import { libraryRows } from "../lib/library.mjs";
+import { grantReversed } from "../magic/reversed-grants.mjs";
 import { VARIATION_TYPE } from "../lib/constants.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
 import { rollStartingAge, startingAgeOf } from "./starting-age.mjs";
@@ -100,9 +102,6 @@ export async function grantCoin(actor, coin = {}) {
  */
 export const netBonusPicks = (intScore, assumed = 0, actor = null) =>
   Math.max(0, intBonusPicks(intScore, actor) - (assumed || 0));
-
-/** @type {(system: unknown) => {key: string, label?: string, repertoire?: string}[]} Those of a class's spell lists that are learned and sized by Intellect, not given by an order. */
-const studiedLists = (system) => (/** @type {{casting?: {key: string, label?: string, repertoire?: string}[]} | null} */ (system)?.casting ?? []).filter(({ repertoire }) => repertoire === "studious" || repertoire === "arcaneInt");
 
 /**
  * What a template hands out that its character cannot hold (RR Ch. 2 §II.1).
@@ -214,9 +213,7 @@ async function grantRowEntries(actor, { abilities = [], items = [], spells = [] 
       delete data._id;
       await actor.createEmbeddedDocuments("Item", [data]);
       report.granted.push(doc.name);
-    } else if (name) {
-      report.unresolved.push(name);
-    }
+    } else if (name) await grantReversed(actor, name, report);
   }
 }
 
@@ -239,50 +236,74 @@ const cardName = (data, variations, count) =>
  * spells as spell items, and coin of any kind but the printed two on the
  * character's own row of it (the caller pays gold and silver). A thing that
  * stands at a wear slot is put on: one copy to a hand, the whole row anywhere else.
+ * @param {Actor} actor
+ * @param {(import("./starting-templates.mjs").OpenRow & {doc: Item.Stored})[]} rows
+ * @param {{granted: string[], items: string[], unresolved: string[]}} report
  */
 async function grantBundleRows(actor, rows, report) {
-  /** @type {{item: Item.Stored, slot: string}[]} */
+  // Everything but coin is created at once: each create is a trip to the server and a redraw of the sheet.
+  /** @typedef {{_id?: string, name: string, type: string, flags?: Record<string, Record<string, unknown>>}} Copy */
+  /** @type {(Copy & {_id: string})[]} */
+  const arriving = [];
+  /** @type {{id: string, slot: string}[]} */
   const worn = [];
-  const wear = (made, slots) => {
+  /** @type {{source: object, count: number}[]} */
+  const coins = [];
+  /** @type {(copies: Copy[], variations?: Copy[], slots?: string[]) => void} */
+  const arrive = (copies, variations = [], slots = []) => {
+    const made = /** @type {Copy[]} */ (withVariations(copies, variations)).map((row) => ({ ...row, _id: row._id ?? foundry.utils.randomID() }));
+    arriving.push(...made);
     const things = made.filter(({ type }) => type !== VARIATION_TYPE);
-    for (const [i, slot] of slots.entries()) if (things[i] ?? things[0]) worn.push({ item: things[i] ?? things[0], slot });
+    for (const [i, slot] of slots.entries()) worn.push({ id: (things[i] ?? things[0])?._id ?? "", slot });
   };
-  for (const r of rows) {
-    if (r.type === ITEM_TYPE.money && coinOf(r.name)) continue;
-    const goods = await describedGoods(r.doc);
+  const wanted = rows.filter((r) => !(r.type === ITEM_TYPE.money && coinOf(r.name)));
+  const described = /** @type {({data: Copy, variations: Copy[]} | null)[]} */ (await allDescribedGoods(wanted.map((r) => r.doc)));
+  perfMark(`${PACKAGE_MARK}goods read`);
+  for (const [at, r] of wanted.entries()) {
+    const goods = described[at];
     if (!goods) {
       report.unresolved.push(r.name);
       continue;
     }
     const { variations } = goods;
-    const data = stripForCopy(goods.data);
+    const data = /** @type {Copy} */ (stripForCopy(goods.data));
     const quantity = Math.max(1, r.quantity || 1);
+    /** @type {() => Copy[]} */
+    const copies = () => Array.from({ length: quantity }, () => foundry.utils.deepClone(data));
     if (r.type === ITEM_TYPE.ability) {
       const mine = data.flags?.[MODULE_ID] ?? {};
       data.flags = { ...data.flags, [MODULE_ID]: { ...mine, grantedFrom: mine.grantedFrom ?? refOf(r.doc) } };
-      const copies = Array.from({ length: quantity }, () => foundry.utils.deepClone(data));
-      await actor.createEmbeddedDocuments("Item", copies);
+      arrive(copies());
       report.granted.push(cardName(data, [], quantity));
     } else if (r.type === ITEM_TYPE.spell) {
-      await actor.createEmbeddedDocuments("Item", [data]);
+      arrive([data]);
       report.granted.push(data.name);
     } else if (r.type === ITEM_TYPE.money) {
-      // Coin lands on the character's row of its own kind, never a second.
-      await creditCoin(actor, [{ source: data, count: quantity }]);
+      coins.push({ source: data, count: quantity });
       report.items.push(cardName(data, [], quantity));
     } else if (stackCountOf(data) !== null) {
       const units = unitsOfCount(quantity, data);
       foundry.utils.setProperty(data, "system.quantity", units);
-      wear(await actor.createEmbeddedDocuments("Item", withVariations([data], variations), { keepId: true }), r.worn);
+      arrive([data], variations, r.worn);
       report.items.push(cardName(data, variations, Math.ceil(units / bundleSizeOf(data))));
     } else {
-      const copies = Array.from({ length: quantity }, () => foundry.utils.deepClone(data));
-      wear(await actor.createEmbeddedDocuments("Item", withVariations(copies, variations), { keepId: true }), r.worn);
+      arrive(copies(), variations, r.worn);
       report.items.push(cardName(data, variations, quantity));
     }
   }
+  const made = /** @type {Item.Stored[]} */ (arriving.length ? await actor.createEmbeddedDocuments("Item", /** @type {never} */ (arriving), { keepId: true }) : []);
+  const landed = new Map(made.map((item) => [item.id, item]));
+  perfMark(`${PACKAGE_MARK}goods written`);
+  // Coin lands on the character's row of its own kind, never a second.
+  if (coins.length) await creditCoin(actor, coins);
+  perfMark(`${PACKAGE_MARK}other coin landed`);
   // Last, so a weapon drawn for one hand is weighed against everything carried.
-  for (const { item, slot } of worn) await placeItem(actor, item, slot);
+  const places = worn.flatMap(({ id, slot }) => {
+    const item = landed.get(id);
+    return item ? [{ item, slot }] : [];
+  });
+  if (places.length) await placeItems(actor, places);
+  perfMark(`${PACKAGE_MARK}worn items placed`);
 }
 
 /**
@@ -335,13 +356,16 @@ export async function applyTemplate(actor, classItem, template, { generalRefs = 
   const short = intScore == null ? { profs: 0, spells: 0 } : templateShortfall(intScore, assumed, actor, classItem?.system);
 
   const { rows, missing, waiting } = await expandTemplate(template);
+  perfMark(`${PACKAGE_MARK}package opened`);
   const { kept, dropped } = applyShortfall([...rows, ...waiting], short);
   report.dropped.push(...dropped);
   report.unresolved.push(...missing);
   await grantBundleRows(actor, kept.filter((row) => "doc" in row), report);
   await grantRowEntries(actor, waitingEntries(kept.filter((row) => !("doc" in row))), report, offerCtx);
   if (intScore !== null) await grantRowEntries(actor, { spells: bonusSpellOffers(classItem, netBonusPicks(intScore, assumed, actor)) }, report, offerCtx);
+  perfMark(`${PACKAGE_MARK}offers written`);
   await grantCoin(actor, { gp, sp });
+  perfMark(`${PACKAGE_MARK}coin landed`);
   for (const ref of generalRefs) await grantRanked(actor, { ref, rank: 1 }, report);
   return report;
 }
@@ -372,13 +396,12 @@ export async function applyTemplate(actor, classItem, template, { generalRefs = 
  *   apply refused (a stub class, a dismissed damage-bonus election), in which
  *   case nothing was cleared or written
  */
-export async function applyChargen(
-  actor,
-  cls,
-  template,
-  { generalRefs = [], awardPicks = [], roll = null, gold = null, wipe = true } = {},
-) {
-  if (!actor || !cls) return null;
+export async function applyChargen(actor, cls, template, options = {}) {
+  return actor && cls ? drawnOnce(actor, () => buildCharacter(actor, cls, template, options)) : null;
+}
+
+/** `applyChargen`'s own writes, the character's open windows held. */
+async function buildCharacter(actor, cls, template, { generalRefs = [], awardPicks = [], roll = null, gold = null, wipe = true }) {
   const intScore = Number(actor.system?.scores?.int?.value) || 0;
 
   // Whatever the class apply would refuse on is settled before the sheet is
@@ -447,13 +470,15 @@ export async function applyChargen(
   // Adventuring is free with every class (RR Ch. 3 §III.4), so it is granted
   // rather than offered as a pick.
   await grantAdventuring(actor, startingGrants);
-  await grantFixed(actor, awardsAt(actor, cls, 1, rungsTaken(actor)).fixed.filter((rung) => !rung.needs), startingGrants);
+  const { before, after } = roundPicks(awardsAt(actor, cls, 1, rungsTaken(actor)).fixed.filter((rung) => !rung.needs), awardPicks);
+  await grantFixed(actor, before, startingGrants);
   // The picks arrive without their rungs, so each takes the proficiency type
   // the 1st-level rungs offering it agree on.
   const pickLists = awardPicks?.length ? await choiceLists() : null;
   for (const ref of awardPicks ?? []) {
     await grantAbility(actor, ref, startingGrants, { proficiencyType: offeredProficiencyType(cls, 1, ref, pickLists), learned: learnedBy(cls, null) });
   }
+  await grantFixed(actor, after, startingGrants);
   await grantDependents(actor, cls, 1, startingGrants);
   // Tongues are owed at 1st level like everything else here, and a generated
   // character was getting none: the granting rides `applyClass`'s grantAwards

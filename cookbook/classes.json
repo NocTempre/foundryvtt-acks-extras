@@ -448,7 +448,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2,
+          "gapMin": 1.5,
           "rowBands": [
             {
               "y0": 106.34990000000005,
@@ -1326,7 +1326,7 @@
               "x1": 578.1390000000006
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "slots": {
           "op": "grid",
@@ -2146,7 +2146,7 @@
               "x1": 556.3100000000004
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -2874,7 +2874,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -3540,7 +3540,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "hitDie": {
           "op": "value",
@@ -4071,7 +4071,7 @@
               "x1": 542.5602
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -4718,7 +4718,7 @@
               "x1": 521.1001
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -5346,7 +5346,7 @@
               "x1": 539.1001
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -7648,7 +7648,7 @@
               "x1": 569.33
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -9945,7 +9945,7 @@
               "x1": 483.8601
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -12164,7 +12164,7 @@
               "x1": 546.02
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -14440,7 +14440,7 @@
               "x1": 464.2401
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -16462,7 +16462,7 @@
               "x1": 543.2465000000001
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -18788,7 +18788,7 @@
               "x1": 547.6451999999999
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -21020,7 +21020,7 @@
               "x1": 550.2806
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -23151,7 +23151,7 @@
               "x1": 528.2366
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -25412,7 +25412,7 @@
               "x1": 551.18
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -27522,7 +27522,7 @@
               "x1": 528.24
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -28567,6 +28567,7 @@
           }
         ],
         "race": {
+          "key": "catgirl",
           "value": 2,
           "pages": [
             8,
@@ -29784,6 +29785,7 @@
           "value": 1
         },
         "race": {
+          "key": "catgirl",
           "value": 4,
           "pages": [
             8,
@@ -30649,6 +30651,7 @@
           "value": 1
         },
         "race": {
+          "key": "catgirl",
           "value": 3,
           "pages": [
             8,
@@ -33774,7 +33777,7 @@
               "x1": 502.04
             }
           ],
-          "gapMin": 2,
+          "gapMin": 1.5,
           "rowTol": 4
         },
         "attackSaves": {
@@ -34416,7 +34419,7 @@
               "x1": 530.7971
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -42607,7 +42610,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -43328,7 +43331,7 @@
               "x1": 548.1705
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -45093,7 +45096,7 @@
               "x1": 531.0975000000001
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -47155,7 +47158,7 @@
               "x1": 532.0784000000001
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -49311,7 +49314,7 @@
               "x1": 533.6850000000001
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -51378,7 +51381,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -53211,7 +53214,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -55410,7 +55413,7 @@
               "x1": 543.2628
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -57382,7 +57385,7 @@
               "x1": 529.2044
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -59503,7 +59506,7 @@
               "x1": 533.0784000000001
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -61808,7 +61811,7 @@
               "x1": 523.4442
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -63646,7 +63649,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -65432,7 +65435,7 @@
               "x1": 529.8825
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -67160,7 +67163,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "savesTable": {
           "op": "grid",
@@ -69245,7 +69248,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -71865,7 +71868,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -74425,7 +74428,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "savesTable": {
           "op": "grid",
@@ -76762,7 +76765,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -78750,7 +78753,7 @@
               "x1": 531.5475
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -80803,7 +80806,7 @@
               "x1": 529.83
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -83027,7 +83030,7 @@
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -85165,105 +85168,105 @@
           "op": "grid",
           "page": 94,
           "box": {
-            "x0": 64.8902,
-            "x1": 465.0318,
+            "x0": 66.8902,
+            "x1": 542.8887,
             "y0": 596.9766999999999,
             "y1": 730.7166
           },
           "label": {
-            "x0": 167.17515,
+            "x0": 210,
             "x1": 242.09195
           },
           "cols": [
             {
               "key": "xp",
               "x0": 64.8902,
-              "x1": 83.8032
+              "x1": 103.1
             },
             {
               "key": "title",
-              "x0": 83.8032,
-              "x1": 167.17515
+              "x0": 103.1,
+              "x1": 210
             },
             {
               "key": "hd",
-              "x0": 242.09195,
-              "x1": 282.64594999999997
+              "x0": 249.01749999999998,
+              "x1": 294.55505
             },
             {
               "key": "a1",
-              "x0": 282.64594999999997,
-              "x1": 316.5616,
+              "x0": 294.55505,
+              "x1": 316.85159999999996,
               "pattern": "intDash"
             },
             {
               "key": "a2",
-              "x0": 316.5616,
-              "x1": 336.88419999999996,
+              "x0": 316.85159999999996,
+              "x1": 337.45745,
               "pattern": "intDash"
             },
             {
               "key": "a3",
-              "x0": 336.88419999999996,
-              "x1": 347.0455,
-              "pattern": "intDash"
-            },
-            {
-              "key": "d3",
-              "x0": 347.0455,
-              "x1": 357.20675,
+              "x0": 337.45745,
+              "x1": 357.78,
               "pattern": "intDash"
             },
             {
               "key": "a4",
-              "x0": 357.20675,
-              "x1": 367.368,
-              "pattern": "intDash"
-            },
-            {
-              "key": "d4",
-              "x0": 367.368,
-              "x1": 377.52930000000003,
+              "x0": 357.78,
+              "x1": 378.10255,
               "pattern": "intDash"
             },
             {
               "key": "a5",
-              "x0": 377.52930000000003,
-              "x1": 387.6906,
-              "pattern": "intDash"
-            },
-            {
-              "key": "d5",
-              "x0": 387.6906,
-              "x1": 397.8519,
+              "x0": 378.10255,
+              "x1": 398.7919,
               "pattern": "intDash"
             },
             {
               "key": "a6",
-              "x0": 397.8519,
-              "x1": 408.0132,
-              "pattern": "intDash"
-            },
-            {
-              "key": "d6",
-              "x0": 408.0132,
-              "x1": 418.17449999999997,
+              "x0": 398.7919,
+              "x1": 418.74775,
               "pattern": "intDash"
             },
             {
               "key": "d1",
-              "x0": 418.17449999999997,
-              "x1": 438.4971,
+              "x0": 418.74775,
+              "x1": 438.78705,
               "pattern": "intDash"
             },
             {
               "key": "d2",
-              "x0": 438.4971,
-              "x1": 465.0318,
+              "x0": 438.78705,
+              "x1": 459.39290000000005,
+              "pattern": "intDash"
+            },
+            {
+              "key": "d3",
+              "x0": 459.39290000000005,
+              "x1": 479.7155,
+              "pattern": "intDash"
+            },
+            {
+              "key": "d4",
+              "x0": 479.7155,
+              "x1": 500.03805,
+              "pattern": "intDash"
+            },
+            {
+              "key": "d5",
+              "x0": 500.03805,
+              "x1": 520.7274,
+              "pattern": "intDash"
+            },
+            {
+              "key": "d6",
+              "x0": 520.7274,
+              "x1": 542.8887,
               "pattern": "intDash"
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",
@@ -87221,7 +87224,7 @@
               "x1": 529.83
             }
           ],
-          "gapMin": 2
+          "gapMin": 1.5
         },
         "attackSaves": {
           "op": "grid",

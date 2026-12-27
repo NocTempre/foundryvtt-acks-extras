@@ -421,6 +421,7 @@ export function templateGrantKeys(template) {
 export async function expandTemplate(template) {
   const state = kitOf(template?.bundle);
   const { list, worn, waiting } = state;
+  await loadUuids(list.map(({ uuid }) => uuid));
   const open = (await Promise.all(list.map(async ({ uuid, quantity, type, name }) => {
     const row = { uuid, doc: await load(uuid), type, name, worn: worn.filter((held) => held.uuid === uuid).map(({ at }) => at) };
     const paid = Math.min(quantity || 1, extraCount(state, uuid));

@@ -161,7 +161,7 @@ export function journeyMeasure(scene, from, to) {
  * The cadence the party's scene and the imported table agree on, for this
  * territory (`cadenceOf`): `scene` may be null for a journey with no map.
  */
-function cadenceFor(territory, scene) {
+export function cadenceFor(territory, scene) {
   return cadenceOf({
     isHex: scene ? isHexScene(scene) : false,
     milesPerCell: scene ? sceneMilesPerCell(scene) : 0,
@@ -333,18 +333,21 @@ function steppedTravel(t, { trace = null, reading = null } = {}) {
  * @param {{label: string}|null} [o.hex]  a hex named by the Judge, counted as one crossing
  * @param {{x: number, y: number}|null} [o.anchor]  the token position to measure the next drag from
  * @param {number|null} [o.crossings]  the hex steps the grid measured for the drag; the miles in cells stand in when absent
+ * @param {number|null} [o.pace]  miles an hour to price the walk at, in place of the party's own on this ground
+ * @param {boolean} [o.throws]  false leaves the encounter throws out
+ * @param {boolean} [o.clock]  false leaves the world's clock where it is, for hours it has passed already
  * @returns {Promise<{miles: number, hours: number, seconds: number, units: number,
  *   crossed: number, day: object, zoneEntered: boolean}|null>} null when the
  *   formation is gone; `zoneEntered` is whether the walk crossed into an
  *   `entry` zone
  */
-export async function spendJourneyMiles(formationId, miles, { scene = null, trace = null, reading = null, hex = null, anchor = null, crossings = null } = {}) {
+export async function spendJourneyMiles(formationId, miles, { scene = null, trace = null, reading = null, hex = null, anchor = null, crossings = null, pace = null, throws = true, clock = true } = {}) {
   const formation = getFormation(formationId);
   if (!formation) return null;
   const before = Array.isArray(formation.clock?.zoneIds) ? formation.clock.zoneIds : [];
   // The drag is priced on the ground the party stood on and the zones it stood in before it.
   const readout = travelReadout(formation, partySpeed(formation, { dark: false }), { zoneIds: before });
-  const milesPerHour = Number(readout.milesPerHour) || 0;
+  const milesPerHour = Number(pace ?? readout.milesPerHour) || 0;
   const arrived = steppedTravel(storedTravelOf(formation), { trace, reading: hex ? null : reading }).travel;
   const cadence = cadenceFor(trueTravelOf({ ...formation, travel: arrived }).territory, scene);
   const secondsPerHour = clockReading()?.secondsPerHour ?? SECONDS_PER_HOUR;
@@ -354,7 +357,7 @@ export async function spendJourneyMiles(formationId, miles, { scene = null, trac
   const zoneIds = zones.layers.map((layer) => layer.region?.id).filter(Boolean);
   const entryId = zoneCadence === "entry" ? zones.sources.journeyCadence?.region?.id ?? null : null;
   const zoneEntered = Boolean(entryId) && !before.includes(entryId);
-  const perUnit = zoneCadence !== "entry" && zoneCadence !== "periods";
+  const perUnit = throws && zoneCadence !== "entry" && zoneCadence !== "periods";
 
   let spent = null;
   let crossed = 0;
@@ -392,7 +395,7 @@ export async function spendJourneyMiles(formationId, miles, { scene = null, trac
   });
   if (!written || !spent) return null;
 
-  if (spent.seconds > 0) await advanceJourneyClock(formationId, spent.seconds);
+  if (spent.seconds > 0) await advanceJourneyClock(formationId, spent.seconds, { clock });
 
   if (spent.units > 0 || zoneEntered) {
     const fresh = getFormation(formationId);
@@ -409,7 +412,7 @@ export async function spendJourneyMiles(formationId, miles, { scene = null, trac
         });
         if (perUnit) await maybeHexThrow(fresh, { night, hex: context.hex });
       }
-      if (zoneEntered) await maybeHexThrow(fresh, { night, hex: context.hex, activity: "entry" });
+      if (zoneEntered && throws) await maybeHexThrow(fresh, { night, hex: context.hex, activity: "entry" });
     }
   }
   return { miles, hours: spent.hours, seconds: spent.seconds, units: spent.units, crossed, day: spent.day, zoneEntered };
@@ -441,12 +444,12 @@ export async function nextHex(formationId, label, { begin = beginEpisode } = {})
  * throw, no turn count.
  * @returns {Promise<{seconds: number, notes: object[]}>}
  */
-export async function advanceJourneyClock(formationId, seconds) {
+export async function advanceJourneyClock(formationId, seconds, { clock = true } = {}) {
   const whole = Math.max(0, Math.floor(Number(seconds) || 0));
   const formation = getFormation(formationId);
   if (!formation || !(whole > 0)) return { seconds: 0, notes: [] };
   const snapshot = snapshotRunningEffects(formation);
-  if (mayAdvanceWorldTime()) await game.time.advance(whole);
+  if (clock && mayAdvanceWorldTime()) await game.time.advance(whole);
 
   const notes = [];
   await patchFormation(formationId, (record) => {

@@ -4,7 +4,7 @@
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { resolveActor, variantAxisOf } from "../lib/template-logic.mjs";
 import { loadVariantCreatures } from "../lib/template-variants.mjs";
-import { docOf } from "../lib/util.mjs";
+import { wholeDoc } from "../lib/util.mjs";
 import { creatureWords, qualifierKeys, slug } from "../lib/vocab.mjs";
 import { creatureResolver, standInOf } from "./creature-link.mjs";
 
@@ -39,7 +39,7 @@ function memberNamed(name, doc) {
  */
 export async function creatureOf(name, uuid) {
   if (!uuid) return null;
-  const held = /** @type {Held | null} */ (/** @type {unknown} */ (docOf(uuid) ?? (await fromUuid(/** @type {never} */ (uuid)))));
+  const held = /** @type {Held | null} */ (/** @type {unknown} */ (wholeDoc(uuid) ?? (await fromUuid(/** @type {never} */ (uuid)))));
   return /** @type {Actor.Stored | null} */ (/** @type {unknown} */ (memberNamed(name, held)));
 }
 

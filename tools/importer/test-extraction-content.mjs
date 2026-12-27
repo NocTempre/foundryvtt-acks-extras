@@ -44,6 +44,7 @@ import { DAMAGE_TYPES } from "../../scripts/lib/vocab.mjs";
 import { parseArmourLimits } from "../../scripts/equipment/armour-limits.mjs";
 import { assembleEarshot } from "../../scripts/importer/transforms/earshot.mjs";
 import { assemblePeace } from "../../scripts/importer/transforms/peace-vagaries.mjs";
+import { buildsIn, halvesOf } from "../../scripts/importer/transforms/build-reader.mjs";
 import { assembleLivingStandards } from "../../scripts/importer/transforms/living-standards.mjs";
 import { SPELUNKING_COLUMNS, assembleFall, assembleJumping, assembleSpelunking, assembleSpelunkingOutcomes, assembleSqueezing, assemblePacePenalties, assemblePaceRates, assembleBash, assembleGrapple, assembleRigging, assembleBelay, assembleDoors, parseDie } from "../../scripts/importer/formation-binding.mjs";
 import { BUILDER_PART_CHECKS } from "./builder-part-checks.mjs";
@@ -90,7 +91,7 @@ const TABLES = {
   "conditions": ["escape", "prayerMissedProse", "studyMissedProse"], "wounds": ["scarring", "bedRestRaw", "bedRestProse", "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"],
   // The expedition speed grid and the sentences around it: the ratio, the hours of each day, the wilderness scale.
   "survival": ["rationProse"],
-  "travel": ["expeditionRows", "expeditionProse", "runPaceProse", "wideMarchProse", "sureFootProse"],
+  "travel": ["expeditionRows", "expeditionProse", "runPaceProse", "wideMarchProse", "sureFootProse", "roadLimitProse"],
   // The influence roller's two morale pages: a result column and a modifier
   // list each, every modifier with the wording of its own row.
   "morale": ["monsterMorale", "hirelingObedience", "moraleChecks"],
@@ -140,7 +141,7 @@ const TABLES = {
   // The four open proficiency families' example lists: what the selection picker's boxes are built from.
   "abilityVocab": ["artcraft", "labor", "performance", "profession"],
   "capacity": ["riderBody"],
-  "voyages": ["voyagesProse", "sailCrew", "windDirectionRaw", "seaDayProse"],
+  "voyages": ["voyagesProse", "sailCrew", "windDirectionRaw", "seaDayProse", "riverProse"],
   // The weapon lists' prose: the kinds each folio names, read into windows.
   "weaponProse": ["martialProse", "focusProse", "selectionProse", "narrowProse", "twoHandsFirst", "twoHandsSecond", "throwableProse", "damageTypeProse"],
   "domain": [
@@ -157,7 +158,7 @@ const TABLES = {
   // leaders, special troops, traits).
   "monsters": ["sizeFrontage", "sizeBands", "loadRule", "humanoidLoad", "defaultScore", "strengthAttack", "naturalWeaponDamage", "bodyForms", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanEquipment", "beastmanTroopRules", "beastmanTraitRules", "beastmanOrganisation"],
   // The armour limits on abilities, and the weapon-narrowing penalty's two figures.
-  "acks.classBuilder": ["thiefLimits", "tradeoffPenalty", "halflingPowers", "halflingPowersMore", "halflingLimits", "people1Limits", "arcaneBoost", "powerTradesRaw", "categoryAccess", "strongholdPower", "strongholdsRaw"],
+  "acks.classBuilder": ["thiefLimits", "tradeoffPenalty", "halflingPowers", "halflingPowersMore", "halflingLimits", "people1Limits", "arcaneBoost", "powerTradesRaw", "categoryAccess", "strongholdPower", "strongholdsRaw", "catgirlRungs", "catgirlRungsMore", "catgirlRungsLast"],
   // The jumping, fall and squeezing figures, the Spelunking grids' stretch and targets
   // and their missed-throw outcomes, and the street's two dice.
   // The door grid and the bash paragraph likewise.
@@ -1285,6 +1286,7 @@ for (const [id, verify] of Object.entries(BUILDER_PART_CHECKS)) VERIFY[`acks.cla
 for (const id of [
   "availability.marketRulesProse", "availability.bargainingProse", "availability.careProse", "availability.writerProse", "magicItems.priceProse",
   "mercantile.impactProse", "influence.agingRule",
+  "acks.classBuilder.catgirlRungs", "acks.classBuilder.catgirlRungsMore", "acks.classBuilder.catgirlRungsLast",
 ]) VERIFY[id] = (out, extraction, fail) => proseKeys(out, extraction, fail);
 // The market's prose tables: every figure the page states, with the sign it prints (`minus` names the keys below zero),
 // a die where one is thrown, a share within the whole, and figures that climb (`up`) or fall (`down`) in the page's order.
@@ -1394,6 +1396,12 @@ for (const { doc, table, valueBlocks } of plainTables) {
     }
     if ("values" in extraction) {
       proseKeys(out, extraction, fail);
+      return;
+    }
+    if ("boxes" in extraction) {
+      const builds = buildsIn(Object.values(out).map(({ text }) => String(text)));
+      if (builds.length === 0) fail("no build is read");
+      for (const { name, text } of builds) if (halvesOf(text).some(({ clauses, totals }) => clauses.length === 0 || totals.length === 0)) fail(`${name}: a build with no clause or no total`);
       return;
     }
     if (extraction.emit) {
@@ -1813,7 +1821,7 @@ const wanderingLists = (/** @type {RawCells} */ out, /** @type {{rows: {key: str
 VERIFY["delveEncounters.wanderingUpperRaw"] = wanderingLists;
 VERIFY["delveEncounters.wanderingLowerRaw"] = wanderingLists;
 for (const id of ["Healing", "Knowledge", "Performance", "Profession"]) VERIFY[`wages.earn${id}`] = earnRanks;
-for (const name of ["wages.earnLabor", "wages.earnGambling", "encounters.foodFindProse", "encounters.restfulFindProse", "encounters.obstacleProse", "encounters.stoppageProse", "encounters.terrainSightProse", "equipment.herbFigures", "equipment.holyBookFigure", "equipment.handGearFigures", "equipment.sawFigures", "equipment.garlicFigure", "equipment.wolfsbaneSave", "equipment.rebukedLength", "travel.wideMarchProse", "travel.sureFootProse", "survival.rationProse", "formation.runningProse", "formation.earshotWallProse", "formation.earplugProse"]) VERIFY[name] = proseKeys;
+for (const name of ["wages.earnLabor", "wages.earnGambling", "encounters.foodFindProse", "encounters.restfulFindProse", "encounters.obstacleProse", "encounters.stoppageProse", "encounters.terrainSightProse", "equipment.herbFigures", "equipment.holyBookFigure", "equipment.handGearFigures", "equipment.sawFigures", "equipment.garlicFigure", "equipment.wolfsbaneSave", "equipment.rebukedLength", "travel.wideMarchProse", "travel.sureFootProse", "travel.roadLimitProse", "survival.rationProse", "formation.runningProse", "formation.earshotWallProse", "formation.earplugProse", "voyages.riverProse"]) VERIFY[name] = proseKeys;
 
 for (const table of ["domainKinds", "rulerWork", "levies", "landRules"]) VERIFY[`domain.${table}`] = blockKeys;
 /** A `valueBlocks` extraction: every block read, and every value it declares present. */

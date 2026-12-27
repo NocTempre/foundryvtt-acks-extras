@@ -1,47 +1,20 @@
-  <div class="content flexcol acksm-content">
-
-    <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.section.animalRole"}}
-        {{#if animal.imported}}<span class="acksm-cat-tag">{{localize "ACKS-MONSTERS.animal.imported"}}</span>{{/if}}
-      </legend>
-
-      <div class="flexrow">
-        <div class="form-group">
-          <label>{{localize "ACKS-MONSTERS.field.animalSpecies"}}</label>
-          <div class="form-fields">
-            <input type="text" name="system.animal.species" value="{{animal.species}}" aria-label="{{localize 'ACKS-MONSTERS.field.animalSpecies'}}">
-          </div>
-        </div>
-        <div class="form-group">
-          <label>{{localize "ACKS-MONSTERS.field.animalCost"}}</label>
-          <div class="form-fields">
-            <input type="number" name="system.animal.cost" value="{{animal.cost}}" min="0" step="any" aria-label="{{localize 'ACKS-MONSTERS.field.animalCost'}}">
-          </div>
-        </div>
-      </div>
-
-      <div class="flexrow">
-        <div class="form-group">
-          <label>{{localize "ACKS-MONSTERS.field.animalTraining"}}</label>
-          <div class="form-fields" data-tooltip-text="{{animal.trainingView.tip}}">
-            <select name="system.animal.training" {{#unless animal.trainingView.imported}}disabled{{/unless}}>
-              {{selectOptions animal.trainingView.options selected=animal.training blank=""}}
-            </select>
-          </div>
-        </div>
-        <div class="form-group">
-          <span class="label">{{localize "ACKS-MONSTERS.field.animalMountable"}}</span>
-          <div class="form-fields">
-            <label class="acksm-cb">
-              <input type="checkbox" name="system.animal.mountable" {{#if animal.mountable}}checked{{/if}}/>
-              {{localize "ACKS-MONSTERS.animal.mountableLabel"}}
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <p class="hint">{{localize "ACKS-MONSTERS.animal.roleHint"}}</p>
-      <p class="hint">{{localize "ACKS-MONSTERS.animal.loadHint"}}</p>
-    </fieldset>
-
+{{!-- An animal's species, price and training. Every field submits on change. --}}
+<div class="acks-extras-frame__stack">
+  <div class="acks-extras-monster__facts">
+    <label class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.animalSpecies"}}</span>
+      {{#if animal.imported}}<span class="acksm-cat-tag">{{localize "ACKS-MONSTERS.animal.imported"}}</span>{{/if}}
+      <input class="acks-input acks-extras-frame__fact-input is-words" type="text" name="system.animal.species" value="{{animal.species}}">
+    </label>
+    <label class="acks-extras-frame__fact">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.animalCost"}}</span>
+      <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.animal.cost" value="{{animal.cost}}" min="0" step="any">
+    </label>
+    <label class="acks-extras-frame__fact" data-tooltip-text="{{animal.trainingView.tip}}">
+      <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.animalTraining"}}</span>
+      <select class="acks-input acks-extras-frame__fact-input" name="system.animal.training" {{#unless animal.trainingView.imported}}disabled{{/unless}}>{{selectOptions animal.trainingView.options selected=animal.training blank=""}}</select>
+    </label>
+    <label class="acks-extras-monster__cb" data-tooltip="ACKS-MONSTERS.animal.roleHint"><input type="checkbox" name="system.animal.mountable" {{#if animal.mountable}}checked{{/if}}> {{localize "ACKS-MONSTERS.animal.mountableLabel"}}</label>
   </div>
+  <p class="acks-extras-frame__hint">{{localize "ACKS-MONSTERS.animal.loadHint"}}</p>
+</div>

@@ -246,7 +246,7 @@ export const keySpacesOf = (entries) => new Set(Object.values(entries ?? {}).map
  * @param {string} id the entry's cookbook id
  * @param {Set<string>} spaces the book's `keySpacesOf`
  */
-export const isKeyedPlace = (entry, id, spaces) => entry?.kind === "kind.location" && (Boolean(entry.meta?.space ?? entry.carousing) || spaces.has(id));
+export const isKeyedPlace = (entry, id, spaces) => entry?.kind === "kind.location" && (Boolean(entry.meta?.space ?? entry.carousing ?? entry.lodging) || spaces.has(id));
 
 /**
  * The cookbook id of the place a keyed place sits inside: its parent, else its

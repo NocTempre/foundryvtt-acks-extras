@@ -9,7 +9,7 @@
  * Usage: node tools/test-reach-glyph.mjs
  */
 import assert from "node:assert/strict";
-import { passed, testAsync as t } from "./suite.mjs";
+import { holding, passed, testAsync as t } from "./suite.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 globalThis.foundry = {
@@ -138,18 +138,11 @@ await t("one pass over the scene scans its Regions once, however many tokens it 
 
 await t("a token's first draw works its own glyph, and its creation asks for the settled pass", async () => {
   const glyph = await import("../scripts/lib/reach-glyph.mjs");
-  const on = Hooks.on;
-  const debounce = foundry.utils.debounce;
   const heard = new Map();
   let settled = 0;
-  Hooks.on = (name, fn) => heard.set(name, fn);
-  foundry.utils.debounce = (fn) => () => { settled += 1; fn(); };
-  try {
+  holding(Hooks, { on: (name, fn) => heard.set(name, fn) }, () => holding(foundry.utils, { debounce: (fn) => () => { settled += 1; fn(); } }, () => {
     glyph.installReachGlyph();
-  } finally {
-    Hooks.on = on;
-    foundry.utils.debounce = debounce;
-  }
+  }));
   assert.equal(typeof heard.get("drawToken"), "function", "a token created inside a standing reach is drawn with no change the other listeners hear");
   let scans = 0;
   const scene = { id: "S1", get regions() { scans += 1; return []; } };

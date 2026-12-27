@@ -20,7 +20,7 @@ import { normalizeTraining } from "./training-logic.mjs";
 import { choiceSpecField } from "../lib/choice-spec.mjs";
 import { RUNG_OUTCOMES } from "../lib/vocab.mjs";
 import { KEY_ATTRIBUTES, REQUIREMENT_ATTRIBUTES } from "./attributes.mjs";
-import { MAGIC_SOURCES } from "../lib/magic-vocab.mjs";
+import { LIST_LOOKS } from "../lib/magic-vocab.mjs";
 import { CASTING_KINDS, CLASS_SCHEMA_VERSION, REPERTOIRE_KINDS } from "./constants.mjs";
 import { atLevelCap } from "./level-cap.mjs";
 import { worded } from "../lib/words.mjs";
@@ -99,7 +99,7 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
         key: str(), // "arcane" / "divine" — stable within the class
         label: str(),
         kind: choice(CASTING_KINDS, { initial: "vancian" }),
-        look: choice(MAGIC_SOURCES), // the source whose colour and icon it wears; blank goes by its name
+        look: choice(LIST_LOOKS), // the source whose colour and icon it wears; blank goes by its name
         repertoire: choice(REPERTOIRE_KINDS),
         spellList: refList(),
         // The level this class's own list prints for a listed spell, which may

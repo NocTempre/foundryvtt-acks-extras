@@ -25,6 +25,8 @@ import {
   inVenture,
   entryConflict,
   vehiclesEntered,
+  gatherDay,
+  tidyStones,
 } from "../rules/arbitrage.mjs";
 import { haggleOf, tradedCp } from "../rules/haggle.mjs";
 import { closeDayGap, nextDayEnd, visitOf } from "../rules/venture-days.mjs";
@@ -64,7 +66,7 @@ import { partyOf, partyMembers } from "./parties.mjs";
 import { marketMonthStart, storedTime, awayFromMarket } from "./trade.mjs";
 import { rankOf } from "../../lib/capabilities.mjs";
 import { impactLimits, assessmentBands, assessmentReveals, priceShifts, printedError } from "./printed.mjs";
-import { demandFor, goodsFor, mayTrade, merchandiseFor, ownDemandFor } from "./merchandise.mjs";
+import { demandFor, goodsFor, mayTrade, merchandiseFor } from "./merchandise.mjs";
 import { characteristicsFor, entryQuote, gateTollOf, settleToll, settleTariff, extraCpOf, stayCpPerDayOf, stabledAsOf } from "./gate.mjs";
 import { writeReport } from "./trade-objects.mjs";
 import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
@@ -854,7 +856,8 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
       // The goods this assessor may trade: a good that needs a power is not in the picture of one without it.
       const catalog = goodsFor(actor);
       const beliefs = [];
-      const believe = (category, dm, label) => beliefs.push({ category, dm, own: ownDemandFor(/** @type {object} */ (goods), String(category)), label });
+      // The report gives where each good stands, never the market's own part of it apart (RR p. 373).
+      const believe = (category, dm, label) => beliefs.push({ category, dm, own: null, label });
       // A partial picture is goods of the trader's choosing, and a false one
       // must look the same: both leave picks on the report, and the trader's
       // choice writes each good awaiting the Judge (`chooseGoods`).
@@ -971,15 +974,7 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
         continue;
       }
       const opened = solicitDay(location, actor, { good: merch, venture, known: marketKnownTo(location, actor, { at: storedTime(action.postedTime, t) }), use: usedBy(action) });
-      const srow
-        = solicitations.find((s) => inVenture(s, key) && s.category === action.category && Number(s.monthStartTime) === monthStart)
-          ?? (() => {
-            const fresh = { partyId: action.partyId, entrantUuid: key.entrantUuid, category: action.category, monthStartTime: monthStart, stones: 0, scarce: false };
-            solicitations.push(fresh);
-            return fresh;
-          })();
-      srow.stones += opened.gained;
-      srow.scarce = opened.scarce;
+      const srow = gatherDay({ solicitations, key, category: action.category, monthStart, opened });
       log.push({
         time: t,
         type: "ventureSolicited",
@@ -991,7 +986,7 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
         location,
         actor,
         `<strong>${game.i18n.format(`${LANG}.ventures.solicitedLine`, { name: actor.name, label: merch.label })}</strong><br>${
-          game.i18n.format(`${LANG}.ventures.solicitedDetail`, { stones: Math.floor(srow.stones), price: toGp(price.priceCp) })
+          game.i18n.format(`${LANG}.ventures.${srow.stones < 1 ? "solicitedPart" : "solicitedDetail"}`, { stones: srow.stones, price: toGp(price.priceCp) })
         }${opened.lines}`,
       );
     }
@@ -1074,7 +1069,7 @@ async function writeMerchandiseTrade(location, payload) {
   // What the trader's haggling left standing this month (engine/haggling.mjs).
   const haggled = haggleOf(goods.haggles, { actorUuid: String(actor.uuid), category: String(category), monthStart });
   if (haggled?.state === "outraged" && !judge) return err("negotiationOutrage");
-  const notNow = srow.scarce && !judge ? scarceRefusal(location, merch, direction) : "";
+  const notNow = srow.scarce && !judge ? scarceRefusal(location, merch, direction, srow.way) : "";
   if (notNow) return err(notNow, { good: merch.label });
   const favoured = tradeFavour(location, actor, merch);
   const typed = unitGp !== null && Number.isFinite(unitGp) && mayEditThrows(requesterOf(requestUserId));
@@ -1127,7 +1122,7 @@ async function writeMerchandiseTrade(location, payload) {
     });
   }
 
-  srow.stones -= stones;
+  srow.stones = tidyStones(srow.stones - stones);
   const wornLine = await wearPrice(location, price, { direction, stepCp, day: dayOfWorldTime(t) });
   const ventures = clone(goods.ventures);
   const loadingLine = noteHandled(visitOf(ventures, key, monthStart), stones, { t, stored, lot: { kind: direction, actorUuid: actor.uuid, category, label, valueCp: unitCp * stones, holdUuid: hold.uuid } });

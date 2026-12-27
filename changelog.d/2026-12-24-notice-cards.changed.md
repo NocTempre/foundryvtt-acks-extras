@@ -1,1 +1,0 @@
-- **One-line chat notices wear the same card as every other result** (chat sidebar tab): hires, training, levels gained, new characters, payments, cleaves, mounting, caltrops, examinations, spells that end and a party action that was refused.

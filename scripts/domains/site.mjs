@@ -20,7 +20,7 @@ import { calendarDay, ofMonth } from "../lib/world-time.mjs";
 import { domainsHolding, domainsRuledBy } from "./domains.mjs";
 import DEFINITIONS from "./rule-sets.mjs";
 import { addStructures } from "./structures.mjs";
-import { SITE_KINDS, WORKERS, costOf, crewOf, dayOf, designOf, laborOf, mostHeads, supervisionOf, upkeepOf, workFor } from "./site-logic.mjs";
+import { SITE_KINDS, WORKERS, costOf, crewOf, dayOf, designOf, laborOf, mostHeads, runWork, supervisionOf, upkeepOf } from "./site-logic.mjs";
 
 /** @typedef {import("./site-logic.mjs").Said} Said */
 /** @typedef {import("./site-logic.mjs").SiteTables} SiteTables */
@@ -152,7 +152,7 @@ function dayRows(work, tables, said) {
  */
 export async function workOn(place, work, said) {
   const tables = siteTables();
-  const got = workFor(work, tables, said);
+  const got = runWork(work, tables, said);
   const labor = laborOf(work, tables);
   if (!got || labor === null) return "blank";
   if (work.done >= labor && labor > 0) return "finished";

@@ -73,9 +73,7 @@
           {{#if this.derived}}
           <button type="button" class="acks-extras-ctl" data-action="keepOccupant" aria-label="{{localize 'ACKS-LOCATION.place.keepHint'}}" data-tooltip="ACKS-LOCATION.place.keepHint"><i class="fa-solid fa-thumbtack" inert></i></button>
           {{else if @root.editable}}
-          {{#if this.creature}}
-          <button type="button" class="acks-extras-ctl{{#if this.isLair}} is-on{{/if}}" data-action="toggleOccupantLair" aria-pressed="{{#if this.isLair}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-LOCATION.line.lairTip'}}" data-tooltip="ACKS-LOCATION.line.lairTip"><i class="fa-solid fa-dungeon" inert></i></button>
-          {{/if}}
+          <button type="button" class="acks-extras-ctl{{#if this.isLair}} is-on{{/if}}" data-action="toggleOccupantLair" aria-pressed="{{#if this.isLair}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-LOCATION.line.lairTip'}}" data-tooltip="ACKS-LOCATION.line.lairTip"><i class="fa-solid fa-mound acks-extras-gi--cave-entrance" inert></i></button>
           <button type="button" class="acks-extras-ctl" data-action="editOccupant" data-creature="{{#if this.creature}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-LOCATION.line.editTip'}}" data-tooltip="ACKS-LOCATION.line.editTip"><i class="fa-solid fa-pen" inert></i></button>
           {{#if @root.isGM}}
           <button type="button" class="acks-extras-ctl" data-action="toggleOccupantHidden" aria-pressed="{{#if this.hidden}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-LOCATION.place.hideHint'}}" data-tooltip="ACKS-LOCATION.place.hideHint"><i class="fa-solid {{#if this.hidden}}fa-eye-slash{{else}}fa-eye{{/if}}" inert></i></button>

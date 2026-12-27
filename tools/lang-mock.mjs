@@ -3,6 +3,7 @@
  * The English client's words for a suite: `lang/en.json` as `game.i18n`
  * answers it, for the module's own lists (`scripts/lib/words.mjs`).
  */
+import assert from "node:assert/strict";
 import EN from "../lang/en.json" with { type: "json" };
 
 /** @type {Map<string, string>} */
@@ -39,3 +40,17 @@ export function langText(asked) {
   const words = EN;
   return /** @type {string | undefined} */ (key in words ? words[key] : key.split(".").reduce((/** @type {unknown} */ at, part) => (/** @type {Record<string, unknown> | undefined} */ (at))?.[part], words));
 }
+
+/** `game.i18n` over the file: a key it does not hold is answered as itself where it is asked for plainly, and fails the suite where it is to be filled. */
+export const fileWords = {
+  localize: (/** @type {string} */ key) => {
+    const text = langText(key);
+    return typeof text === "string" ? text : key;
+  },
+  has: (/** @type {string} */ key) => typeof langText(key) === "string",
+  format(/** @type {string} */ key, /** @type {Record<string, string | number>} */ data = {}) {
+    const text = langText(key);
+    assert.equal(typeof text, "string", `lang key ${key} exists`);
+    return String(text).replaceAll(/\{\w+\}/gu, (slot) => String(data[slot.slice(1, -1)] ?? ""));
+  },
+};

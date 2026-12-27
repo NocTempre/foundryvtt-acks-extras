@@ -16,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bindClass, buildXp } from "../../scripts/importer/importing.mjs";
 import { REPAIR, refreshPlan } from "../../scripts/importer/refresh.mjs";
+import { isUnset } from "../../scripts/lib/util.mjs";
 import { holds as ok, passed as pass } from "../suite.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -107,11 +108,13 @@ ok("no name read, the entry's own label stands", bindClass(entry, node, "def.cla
 ok("the key stays the entry's own", bindClass(entry, headed("Quillfen Keeper"), "def.class.inventedWarden").system.key === bindClass(entry, node, "def.class.inventedWarden").system.key);
 
 const pricedClass = bindClass(entry, node, "def.class.inventedWarden", { recipe: recipeFor(price) });
-const prov = pricedClass.flags["acks-extras"].xpBuild;
-ok("the flag records what priced it", prov?.base === 1406 && prov.raceCost === 1111 && prov.race === 2 && prov.magic === "arcane 1, divine 1" && prov.tradeoffs === 7, JSON.stringify(prov));
-ok("an unpriced class carries no flag", !bindClass(entry, node, "def.class.inventedWarden", { recipe: recipeFor(null) }).flags["acks-extras"].xpBuild);
-const repairedPrice = refreshPlan({ type: "acks-extras.class", system: { levels: [] }, flags: {} }, pricedClass, REPAIR.class);
-ok("the repair carries the price's provenance onto a held class", repairedPrice.update.flags?.["acks-extras"]?.xpBuild?.base === 1406, JSON.stringify(repairedPrice.update.flags));
+/** @typedef {{enabled: boolean, fighting: {value: number}, race: {value: number}, magic: object[], tradeoffs: string[]}} Built */
+const { builder, race } = /** @type {{builder: Built, race: string}} */ (pricedClass.system);
+ok("the build that priced it stands in the class builder, with its race", builder.enabled && builder.fighting.value === 2 && builder.race.value === 2 && builder.magic.length === 2 && builder.tradeoffs.length === 7 && race === "def.race.catgirl", JSON.stringify(builder));
+globalThis.foundry = { data: { operators: { ForcedDeletion: class { gone = true; } } } };
+const recorded = { type: "acks-extras.class", system: { levels: [], builder: { notes: "Typed." } }, flags: { "acks-extras": { xpBuild: { base: 9 } } } };
+const repairedPrice = /** @type {{system: {builder: Built}, flags: Record<string, {xpBuild?: unknown}>}} */ (refreshPlan(recorded, pricedClass, REPAIR.class).update);
+ok("the repair fills the builder of a held class, leaves its note and takes the old record off", repairedPrice.system.builder.race.value === 2 && !("notes" in repairedPrice.system.builder) && isUnset(repairedPrice.flags["acks-extras"]?.xpBuild), JSON.stringify(repairedPrice.flags));
 
 /* --- the repair keeps what a Judge typed into an unread cell ----------------------------- */
 

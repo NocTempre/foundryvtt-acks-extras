@@ -35,6 +35,8 @@ const ROOMS = new Set([
   "ax1.fort11u-x-rx", "ax1.fort20e-f-re", "ax1.fort20e-f-rf", "ax1.fort20h-k-rh", "ax1.fort20h-k-ri", "ax1.fort20h-k-rj", "ax1.fort20h-k-rk",
   "ax1.fort23f-k-rf", "ax1.fort23f-k-rg", "ax1.fort23f-k-rh", "ax1.fort23f-k-ri", "ax1.fort23f-k-rj", "ax1.fort23f-k-rk", "ax1.l1-46-47-r46",
   "ax1.l1-46-47-r47", "ax1.l1-66-69-r66", "ax1.l1-66-69-r67", "ax1.l1-66-69-r68", "ax1.l1-66-69-r69",
+  "ax1.fort1-r1", "ax1.fort1-r2", "ax1.fort2-3-r1", "ax1.fort2-3-r2", "ax1.fort5-8-r1", "ax1.fort5-8-r2", "ax1.fort5-8-r3",
+  "ax1.fort10-r1", "ax1.fort15-17-r1", "ax1.fort24-r1",
   "ax3.special11u-8-9-r8", "ax3.special11u-8-9-r9", "ax3.special11u-12-13-r12", "ax3.special11u-12-13-r13", "ax3.special13u-2-r1",
   "ax3.special13u-2-r2", "ax3.special13u-2-r3", "ax3.special13u-2-r4", "ax3.special13u-3-r1", "ax3.special13u-3-r2", "ax3.special14u-6-r1",
   "ax3.special14u-6-r2", "ax3.special28u-3-r1", "ax3.special28u-3-r2", "ax3.special36u-10-r1", "ax3.special36u-10-r2", "ax3.special36u-11-r1",

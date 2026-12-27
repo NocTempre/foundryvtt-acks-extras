@@ -1,1 +1,0 @@
-- **Bedazzling Glamour reaches the reaction roll**: its bonus is a box to tick on the reaction roll (character sheet → **Influence** → **Proficiencies & Powers**), once the powers are imported again, and it does not add to Mystic Aura (JJ 310).

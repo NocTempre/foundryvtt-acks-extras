@@ -5,7 +5,8 @@
  * figures of the chapter's Doors section (RR pp. 266-267): the door grid and
  * the bash paragraph, the rounds a character may run (RR p. 263), and how far a
  * sound carries (RR pp. 142, 266); and for the `travel` document the width of a
- * marching order (RR p. 273) and a sure-footed beast's pace (RR p. 147). Geometry and anchors only; every size, share and row is
+ * marching order (RR p. 273), a sure-footed beast's pace (RR p. 147) and the most a
+ * road lets a vehicle make (RR p. 150). Geometry and anchors only; every size, share and row is
  * read from the Judge's own copy at import (docs/importer/PIPELINE.md), and
  * `formation-binding.mjs` parses the windows into the engine figures.
  *
@@ -32,8 +33,21 @@ const earshotCell = (env) => ({
  */
 export const tableExtractions = {
   travel: {
-    pages: "RR 17, 147, 273",
+    pages: "RR 17, 147, 150, 273",
     tables: {
+      // The most miles a day each kind of road lets a vehicle make (RR p. 150), for `transforms/march.mjs`.
+      roadLimitProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 150,
+        locate: "Roads increase the speed of creatures",
+        locateBare: true,
+        column: { xMin: 40, xMax: 325 },
+        values: [
+          { key: "earth", findRe: "earth\\s*roads[^.]*\\([^)]*\\)[^.]*per\\s*round\\s*or", take: "int", span: 5 },
+          { key: "gravel", findRe: "gravel\\s*roads[^.]*per\\s*round\\s*or", take: "int", span: 5 },
+        ],
+      },
       // What a sure-footed beast makes of mountains (RR p. 147), for `transforms/march.mjs`.
       sureFootProse: {
         shape: "proseValues",

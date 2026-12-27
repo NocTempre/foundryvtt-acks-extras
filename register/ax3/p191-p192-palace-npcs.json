@@ -17,10 +17,7 @@
       "group": "Palace District — Notable Residents",
       "actor": "character"
     },
-    "assists": {
-      "statLabelKey": "lluju1",
-      "sameColumnOnly": true
-    }
+    "assists": {"statLabelKey": "lluju1", "sameColumnOnly": true, "descAppend": [{"page": 191, "continues": true, "glue": true, "x0": 318, "x1": 590, "y0": 76, "y1": 130}, {"page": 191, "x0": 318, "x1": 590, "y0": 145, "y1": 223}]}
   },
   {
     "id": "ax3.npc49",

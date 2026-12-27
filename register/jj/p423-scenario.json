@@ -102,6 +102,7 @@
   },
   {
     "id": "jj.scenario7-1",
+    "occupantsInText": [{"ref": "jj.pc5", "named": [129, 149], "index": 0}, {"ref": "jj.pc6"}, {"ref": "jj.pc8"}, {"ref": "jj.pc9"}],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 7 1",
@@ -233,6 +234,7 @@
   },
   {
     "id": "jj.scenario7-8",
+    "occupantsInText": [{"ref": "jj.pc7"}],
     "things": [{ "kind": "container", "name": [384, 389], "holds": [{ "good": [410, 426], "cost": { "gp": [433, 439] }, "weight": { "at": [464, 466], "unit": [467, 472] } }] }, { "kind": "container", "name": [474, 495], "holds": [{ "good": [533, 540], "cost": { "gp": [547, 553] } }, { "good": [561, 580], "cost": { "gp": [639, 645] } }] }],
     "kind": "kind.location",
     "book": "jj",

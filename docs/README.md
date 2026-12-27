@@ -18,7 +18,7 @@ this file only indexes what this repo has.
 
 Per-feature, a `DECISIONS.md` and where work is open a `ROADMAP.md`: `abilities`, `battlemap`, `character-sheet`, `classes`,
 `domains`, `equipment`, `factions`, `formation`, `henchmen`, `importer`, `influence`, `lib`,
-`location`, `magic`, `magic-items`, `markets`, `monsters`, `scene-search`, `treasure`, `vehicles`.
+`judge-screen`, `location`, `magic`, `magic-items`, `markets`, `monsters`, `scene-search`, `treasure`, `vehicles`.
 The `lib` feature additionally splits by topic (API, GROUPS, ORGANISATION, PLACES)
 because it is the shared surface every other feature reads. The `importer`
 feature additionally splits by topic (COOKBOOK, PIPELINE, BINDING-FOUNDRY, EXTRACTION)

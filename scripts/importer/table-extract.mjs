@@ -2002,7 +2002,8 @@ export function extractProseValues(items, extraction) {
  * the last cell one step out. Rows whose first run sits left of `baseX` — a
  * heading, a drop-cap, a footnote marker — are dropped, as are runs taller
  * than `bodyMaxH`, which is what keeps the section title and the page
- * furniture out of the tree.
+ * furniture out of the tree. A run after the first that opens with a bracket is
+ * no part of a column's cell where the column names a cell for it (`aside`).
  *
  * @returns {{rows: {depth: number, parent: number|null, …columns}[]}}
  */
@@ -2017,13 +2018,13 @@ export function extractIndentTree(items, extraction) {
   for (const r of rows) {
     const cells = {};
     for (const col of extraction.columns ?? []) {
-      const text = r.items
-        .filter((it) => it.x >= col.xMin && it.x <= col.xMax)
-        .map((it) => it.str)
-        .join("")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (text) cells[col.key] = text;
+      const runs = r.items.filter((it) => it.x >= col.xMin && it.x <= col.xMax);
+      const cut = col.aside ? runs.findIndex((it, i) => i > 0 && it.str.trimStart().startsWith("(")) : -1;
+      const parts = cut < 0 ? [[col.key, runs]] : [[col.key, runs.slice(0, cut)], [col.aside, runs.slice(cut)]];
+      for (const [key, own] of parts) {
+        const text = own.map((it) => it.str).join("").replace(/\s+/g, " ").trim();
+        if (text) cells[key] = text;
+      }
     }
     const first = r.items.find((it) => it.x >= baseX - 1);
     if (!first || !Object.keys(cells).length) continue;
@@ -2053,7 +2054,7 @@ const extractStatedRow = (items, extraction) => readStatedRow([items], extractio
 
 /**
  * `paragraphs`: the running text of the pages of the extraction's span, a paragraph an entry (`prose-paragraphs.mjs`).
- * @type {(items: import("./extract.mjs").Item[], extraction: {bodyH: number, from?: number, span?: import("./extract.mjs").Item[][]}) => object}
+ * @type {(items: import("./extract.mjs").Item[], extraction: {bodyH: number, from?: number, boxes?: import("./prose-paragraphs.mjs").Box[], span?: import("./extract.mjs").Item[][]}) => object}
  */
 const extractParagraphs = (items, extraction) => readParagraphs(extraction.span ?? [items], extraction);
 
@@ -2113,7 +2114,7 @@ function bandLists(raw, { emit, cellColumns }, items) {
  * Shape the raw keyed extraction into the ruledata table's JSON, per
  * `extraction.emit`: `{container:"rows", keyField}` → `{rows:[{<keyField>, …}]}`
  * (each spec key becomes a row); `{wrap:"byMarketClass"}` → `{byMarketClass:
- * <keyed>}`; `{bands:"rows"}` → `{rows:[{min, max, text, …}]}`, a rolled list whose
+ * <keyed>}`; `{field: "text"}` → each key's one value under that field; `{bands:"rows"}` → `{rows:[{min, max, text, …}]}`, a rolled list whose
  * text is the first column and whose other columns stand beside it;
  * `{bands:"columns"}` → one rolled list per column, by its key; absent → the keyed object as-is.
  *
@@ -2135,6 +2136,7 @@ export function extractTable(items, extraction) {
     return { [extraction.emit.container]: extraction.rows.map((s) => (kf ? { [kf]: s.key, ...raw[s.key] } : raw[s.key])) };
   }
   if (extraction.emit?.bands) return bandLists(raw, extraction, items);
+  if (extraction.emit?.field) return Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, { [extraction.emit.field]: value }]));
   if (extraction.emit?.wrap) return { [extraction.emit.wrap]: raw };
   if (extraction.emit?.path) {
     // Nest the keyed result at a path, deep-merging any static structure

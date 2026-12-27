@@ -23,6 +23,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { cookbookId } from "../lib/library.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
 import { storedForm } from "../lib/stored-form.mjs";
+import { settleAsides } from "./importing/language-asides.mjs";
 import { countRepair, repairWrite, REPAIR, unrepaired } from "./refresh.mjs";
 
 /** The system's own item type for a language. Never `ability`. */
@@ -132,8 +133,9 @@ export async function applyLanguageImport(table, { repair = null } = {}) {
   const wanted = languageItems(table);
   if (!wanted.length) return { created: 0, present: 0, adopted: 0 };
 
-  const { byId, byName } = await libraryIndex();
   const fromSystem = await systemLanguages();
+  await settleAsides(table, languageId, fromSystem);
+  const { byId, byName } = await libraryIndex();
 
   const creates = [];
   const stamps = [];

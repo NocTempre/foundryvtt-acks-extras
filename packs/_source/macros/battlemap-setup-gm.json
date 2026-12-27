@@ -1,0 +1,18 @@
+{
+  "_id": "acksOpenSetup000",
+  "_key": "!macros!acksOpenSetup000",
+  "name": "Battlemap Setup (GM)",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/ruins.svg",
+  "command": "// Set up the scene in view.\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | only the Judge opens this window.\", { console: false });\nconst at = globalThis.acksExtras?.battlemap;\nif (typeof at?.openAssistant !== \"function\") return ui.notifications.warn(\"ACKS Extras | Battlemap Setup needs a newer build of this module.\", { console: false });\nawait at.openAssistant();",
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "13",
+    "createdTime": 1785551134915,
+    "modifiedTime": 1785551134915
+  },
+  "folder": "acksFldMaps00000"
+}

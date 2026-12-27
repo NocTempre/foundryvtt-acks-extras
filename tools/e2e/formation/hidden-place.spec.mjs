@@ -9,7 +9,7 @@
  * table's from the start. Every name is the test's own and every document,
  * the made places included, is swept at its end.
  */
-import { test, expect, live, openSheet, opens, tab, shut, sidebarTab, stored, storedSetting, actorRows, tokenPoint, viewScene, coreLabel, playerIds, tagOf, sheetSight, OWNER } from "../fixtures.mjs";
+import { test, expect, live, openSheet, opens, tab, shut, sidebarTab, stored, storedSetting, actorRows, tokenPoint, viewScene, coreLabel, playerIds, tagOf, sheetSight, OWNER, travelMode } from "../fixtures.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
@@ -51,7 +51,7 @@ async function ground(/** @type {Page} */ judge, /** @type {Ledger} */ ledger) {
   await storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { tokenId: partyToken.id, sceneId: scene.id } });
 
   const sheet = await openSheet(judge, party.uuid);
-  await sheet.locator('select[name="travel.mode"]').selectOption("journey");
+  await travelMode(sheet, "journey");
   await storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { travel: { mode: "journey" } } });
   await tab(sheet, "points");
   const stocking = await opens(sheet.locator('[data-action="hexStock"]'));
@@ -98,7 +98,7 @@ async function spotOf(/** @type {Page} */ page, /** @type {{ id: string }} */ to
 }
 
 /** A press on bare map, which closes a HUD left open by the last press, then a right press on the spot. */
-async function pressSpot(page, at) {
+async function pressSpot(/** @type {Page} */ page, /** @type {{ x: number, y: number }} */ at) {
   await page.mouse.click(at.x, at.y + 200);
   await expect(hud(page)).toBeHidden();
   await page.mouse.click(at.x, at.y);
@@ -121,7 +121,7 @@ async function noHud(/** @type {Page} */ page, /** @type {{ id: string }} */ tok
 }
 
 /** The player's page is pulled to the scene the Judge views: the Judge's own navigation bar offers the pull. */
-async function pullPlayer(judge, scene) {
+async function pullPlayer(/** @type {Page} */ judge, /** @type {{ id: string }} */ scene) {
   await viewScene(judge, scene.id);
   await judge.locator(`#scene-navigation-viewed [data-scene-id="${scene.id}"]`).click({ button: "right" });
   await judge.locator("#context-menu").getByText(await coreLabel(judge, "SCENE.PullEveryone"), { exact: true }).click();

@@ -5,7 +5,7 @@ import { draftPullOf } from "../vehicles/occupants.mjs";
 import { holdOf } from "../vehicles/hold.mjs";
 import { isEngine } from "../vehicles/engine.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
-import { borneWeight6, load6, loadStone, speedsOf } from "../lib/capacity.mjs";
+import { borneWeight6, creatureLoad, load6, loadStone, speedsOf } from "../lib/capacity.mjs";
 import { STONE } from "../lib/item-model.mjs";
 import { tenths } from "../lib/util.mjs";
 import {
@@ -47,7 +47,7 @@ import { serialLane } from "../lib/lanes.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { storedPosition } from "../lib/token-centre.mjs";
-import { isSceneLeaving, isTokenLeaving } from "./scene-leaving.mjs";
+import { isSceneLeaving, isTokenLeaving } from "../lib/leaving.mjs";
 
 /** World-setting key holding all formation records, keyed by formation id. */
 export const SETTING_FORMATIONS = "formations";
@@ -688,11 +688,25 @@ const paceBearing = (actor, stone) => {
   return max == null ? null : explorationSpeedBearing({ stone, max, mod: actor?.system?.movement?.mod });
 };
 
+const FINE = 1e6;
 /**
- * Exploration speed in feet/turn (lib's `speedsOf`).
+ * A creature's speed under what it bears, its rider and packs included (lib's
+ * `creatureLoad`); its own speed where its load or the load rule is unknown. A
+ * character's speeds already answer to their load.
+ * @returns {number | null}
+ */
+const underLoad = (actor, speed) => {
+  if (typeof speed !== "number") return null;
+  const share = actor?.type === ACTOR_TYPE.character ? null : creatureLoad(actor).speedFactor;
+  // Rounded first, so that a third of a speed never falls a foot short.
+  return share === null ? speed : Math.floor(Math.round(speed * share * FINE) / FINE);
+};
+
+/**
+ * Exploration speed in feet/turn (lib's `speedsOf`), a creature's under its load.
  */
 export function explorationSpeedOf(actor) {
-  return speedsOf(actor).exploration ?? 0;
+  return underLoad(actor, speedsOf(actor).exploration) ?? 0;
 }
 
 /**
@@ -709,7 +723,7 @@ const combatBearing = (actor, stone) => {
  * same actor's pace; null where nothing answers.
  */
 export function combatSpeedOf(actor) {
-  return speedsOf(actor).combat;
+  return underLoad(actor, speedsOf(actor).combat);
 }
 
 /**
@@ -725,14 +739,14 @@ export function realMembers(formation) {
 
 /**
  * The carriers under a party's members, each once by uuid, in the order the roster meets them:
- * the mounts, the wagons, the horse in a wagon's traces. Carriers are never members.
+ * the mounts, the wagons, the horse in a wagon's traces. A vehicle that stands in the order itself, with nobody aboard, is one too.
  */
 export function partyCarriers(formation) {
   const seen = new Map();
   for (const member of realMembers(formation)) {
     const actor = getMemberActor(member);
     if (!actor) continue;
-    for (const carrier of carrierChain(actor)) if (!seen.has(carrier.uuid)) seen.set(carrier.uuid, carrier);
+    for (const carrier of actor.type === VEHICLE_TYPE ? [actor, ...carrierChain(actor)] : carrierChain(actor)) if (!seen.has(carrier.uuid)) seen.set(carrier.uuid, carrier);
   }
   return [...seen.values()];
 }
@@ -1937,9 +1951,13 @@ export async function removeMember(formation, actorId, { restore = true } = {}) 
   return removeMembers(formation, [actorId], { restore });
 }
 
+/** Whether the scene the party stood on is deleted, or its delete is on its way. A party never placed on one has none to lose. */
+const partySceneGone = (formation) => Boolean(formation.sceneId) && (!getPartyScene(formation) || isSceneLeaving(formation.sceneId));
+
 /**
  * Dissolve a formation without touching its party actor: restore every
- * stashed member token, remove the party token, and delete the record.
+ * stashed member token, remove the party token, and delete the record. With the
+ * party's scene deleted no token is put back, and the Judge is told.
  * Both the second half of `disband` and the cleanup for a formation whose
  * party actor is already gone. See docs/formation/DECISIONS.md, "Phantom
  * records are pruned before anything else".
@@ -1949,7 +1967,10 @@ export async function dissolveFormation(formation) {
   await clearShadows(formation.id).catch((error) => console.error(`${MODULE_ID} | failed to clear shadow tokens`, error));
   try {
     await recallDeployed(formation, formation.members);
-    const restored = await restoreMemberTokens(formation, formation.members, { grid: true });
+    // Read after the recall, which waits on the server while a scene can go.
+    const stranded = partySceneGone(formation) && formation.members.some((m) => m?.tokenData);
+    if (stranded) notifyGuidance("warn", game.i18n.format("ACKS-FORMATION.warn.disbandSceneGone", { name: formation.name }));
+    const restored = stranded ? 0 : await restoreMemberTokens(formation, formation.members, { grid: true });
     // Clear every stash in one write, and only when there was a stash to clear.
     // The creation above is a single call, so there is no half-restored state to
     // guard against: either the tokens are on the canvas and the stashes go, or

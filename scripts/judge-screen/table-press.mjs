@@ -9,11 +9,11 @@ import { notifyGuidance } from "../lib/notify.mjs";
 import { asksBoard } from "../lib/throw-dialog.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { artOf } from "../lib/scene-art.mjs";
-import { isHeading, spotKey, spotOf } from "./blocks.mjs";
+import { isHeading, isPicture, spotKey, spotOf } from "./blocks.mjs";
 import { linesOf, readBlock } from "./pages.mjs";
 import { blockLabel, heldModifiers, runSpot } from "./rolls.mjs";
 import { changedIds, LANG } from "./state.mjs";
-import { chosenActors, runTool, takesPicks } from "./tools.mjs";
+import { chosenPayer, runTool, takesPicks } from "./tools.mjs";
 
 /** @typedef {import("./blocks.mjs").Spot} Spot */
 
@@ -23,9 +23,13 @@ const loc = makeLoc(LANG);
  * What a press on a block's heading or on one of its lines does, in words.
  * @param {import("./blocks.mjs").Block} block
  * @param {boolean} heading
+ * @param {boolean} [title] the block's own title, and not a column's heading
  * @returns {string}
  */
-function pressTip({ tool, press, mode }, heading) {
+function pressTip(block, heading, title = false) {
+  const { tool, press, mode } = block;
+  if (isPicture(block)) return loc("magnify", { name: blockLabel(block) });
+  if (tool === "saves" && title) return loc("tool.savesTitle");
   if (tool !== undefined && (press === true || heading)) return loc(`tool.${tool}`);
   return loc(heading && ["auto", "mod", "price"].includes(mode) ? "does.line" : `does.${mode}`);
 }
@@ -43,7 +47,7 @@ async function pressSpot(spot, event) {
   const isTools = tool !== undefined && (block.press === true || isHeading(spot));
   const isBlocked = heldModifiers().length > 0 && !takesPicks(tool) && ["band", "cols"].includes(block.mode);
   if (tool !== undefined && isTools && !isBlocked && (await runTool(tool, { spot, lines: await linesOf(block), event }))) return;
-  await runSpot(spot, event, { payer: chosenActors()[0] ?? null });
+  await runSpot(spot, event, { payer: chosenPayer });
 }
 
 /**
@@ -116,7 +120,8 @@ export function hearTables(root) {
   /** @param {Event} event */
   const press = (event) => {
     const spot = spotOf(at(event)?.dataset["spot"] ?? "");
-    if (!spot) return;
+    // A diagram with nothing to work pops out by its own action.
+    if (!spot || isPicture(spot.block)) return;
     event.preventDefault();
     event.stopPropagation();
     void work(spot, event);

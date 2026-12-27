@@ -5,6 +5,7 @@
  * before loyalty is tested. Pure module: every printed figure is read from the
  * `favorsDuties` table handed in.
  */
+import { isCharter } from "./charter-logic.mjs";
 
 /** @typedef {{name: string, min: number, max: number, side: "duty" | "favor" | "revoke", pays: string, gpPerFamily: number | null, capPerHexGp: number | null, garrison: boolean, arrives?: string, lasts: boolean, single: boolean, charter?: boolean, favorUpTo: number | null, sides: number | null}} FavorEntry  One row of the table. */
 /** @typedef {{id: string, label: string, note: string, gp: number | null, pays: string, garrison: boolean, arrives: string, lasts: boolean, capGp: number | null, paidGp: number, at: number | null, charter?: import("./charter-logic.mjs").Charter}} Bond  A favor held or a duty owed. */
@@ -97,7 +98,9 @@ export const garrisonOf = (bonds) => bonds.reduce((n, bond) => n + (bond.garriso
  */
 export function loyaltyRolls({ favors, duties, entries, henchman, granted, each }) {
   const single = new Set(entries.filter((entry) => entry.single).map((entry) => entry.name));
-  const counted = favors.filter((favor, i) => !single.has(favor.label) || favors.findIndex((f) => f.label === favor.label) === i);
+  // Every charter of monopoly is one favor together, whatever a Judge calls each.
+  const kinds = favors.map((favor) => (isCharter(favor, entries) ? null : favor.label));
+  const counted = kinds.filter((kind, i) => !(kind === null || single.has(kind)) || kinds.indexOf(kind) === i);
   const allowed = counted.length + (henchman ? 1 : 0) + (granted ? 1 : 0);
   return { allowed, rolls: Array.from({ length: Math.max(0, duties.length - allowed) }, (_, i) => 0 - i * each) };
 }

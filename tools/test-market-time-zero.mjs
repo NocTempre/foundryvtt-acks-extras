@@ -12,22 +12,19 @@
 import assert from "node:assert";
 import { queue, runQueued } from "./suite.mjs";
 import { CALENDAR, DAY, MONTH_DAYS } from "./time-unit-fixture.mjs";
-import { marketFoundry, statedTables } from "./foundry-mock.mjs";
+import { marketFoundry, setProperty, stage, statedTables } from "./foundry-mock.mjs";
 
 globalThis.foundry = marketFoundry();
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
 
 const cards = [];
-globalThis.game = {
-  i18n: { localize: (k) => k, format: (k) => k },
-  time: { worldTime: 0, calendar: CALENDAR },
+stage({ game: {
+  time: { calendar: CALENDAR },
   settings: { get: () => null },
   users: { filter: () => [], get: () => null, activeGM: null },
   user: { isGM: true, id: "gm" },
   actors: [],
-};
-globalThis.Hooks = { once() {}, on() {}, callAll() {} };
-globalThis.ui = { notifications: { warn() {}, info() {} } };
+} });
 globalThis.ChatMessage = { create: async (m) => void cards.push(m), getSpeaker: () => ({}) };
 // One class, one baseline, one impact cap: the entry branch needs nothing else.
 const TABLES = {
@@ -231,6 +228,27 @@ queue("a visit goes on into the next month", async () => {
   ])) assert.strictEqual((await sweep(world, row, at)).length <= 1, true, `no visit goes on where ${why}`);
 });
 
+queue("less than a stone gathers past the month and the visit", async () => {
+  const { gatherDay, leaveMarket, openedStones, tidyStones } = await import("../scripts/markets/rules/arbitrage.mjs");
+  const key = { partyId: "default", entrantUuid: "" };
+  const row = (/** @type {number} */ monthStartTime, /** @type {number} */ stones, more = {}) => ({ ...key, category: "gems", monthStartTime, stones, ...more });
+  const opened = (/** @type {ReturnType<typeof row>[]} */ rows, monthStart = 2 * MONTH) => {
+    const { stones, asked } = openedStones(rows, key, { category: "gems", monthStart });
+    return { stones, asked };
+  };
+  assert.deepStrictEqual([Array.from({ length: 10 }).reduce((/** @type {number} */ sum) => tidyStones(sum + 0.1), 0)], [1], "ten tenths are a whole stone");
+  assert.deepStrictEqual(opened([row(MONTH, 3.4), row(0, 0.9)]), { stones: 0.4, asked: false }, "the latest month's part goes on, its whole stones and older parts do not");
+  assert.deepStrictEqual(opened([row(MONTH, 0.9), row(2 * MONTH, 0)]), { stones: 0, asked: true }, "a part used up this month does not come back");
+  assert.deepStrictEqual(opened([row(MONTH, 0.9, { partyId: "other" }), row(MONTH, 0.8, { category: "silk" }), row(3 * MONTH, 0.7)]), { stones: 0, asked: false }, "another party's, another good's and a later month's do not count");
+  const state = { ventures: [standing({ monthStartTime: MONTH })], actions: [], solicitations: [row(MONTH, 2.3)] };
+  leaveMarket(state, { ...key, monthStart: MONTH });
+  assert.deepStrictEqual(opened(state.solicitations, MONTH), { stones: 0.3, asked: true }, "leaving closes the whole stones and keeps the part");
+  /** @type {{stones: number, way?: string, other?: number}[]} */
+  const both = [];
+  for (const [gained, way, monthStart] of /** @type {[number, string, number][]} */ ([[0.6, "sell", 0], [0, "", 0], [0.5, "buy", MONTH], [0.4, "sell", 2 * MONTH]])) gatherDay({ solicitations: both, key, category: "gems", monthStart, opened: { gained, way, scarce: true } });
+  assert.deepStrictEqual(both.map(({ stones, other }) => [stones, other]), [[0.6, 0], [0.5, 0.6], [1, 0.5]], "what gathers to sell and what gathers to buy are counted apart");
+});
+
 queue("a visit that went on does not make its own market known", async () => {
   const { knownSource, visitStartDay } = await import("../scripts/markets/rules/known.mjs");
   const dayOf = (/** @type {number} */ t) => Math.floor(t / DAY);
@@ -295,6 +313,72 @@ queue("a load carried between two markets", async () => {
   await new Promise(setImmediate);
   assert.strictEqual(visitsAt(there)[0]?.handled.length, 1, "the cargo is unloaded on the visit there");
   assert.strictEqual(/** @type {{trips: {status: string}[]}} */ (/** @type {unknown} */ (from.system.market.goods)).trips[0]?.status, "delivered");
+});
+
+/** @typedef {{name: string, type: string, system: {quantity: number}}} Ware */
+/** @typedef {{id: string, data: Ware, toObject: () => Ware}} Held */
+/** @typedef {import("../scripts/markets/engine/magic-stock.mjs")} StockEngine */
+/** @typedef {Parameters<StockEngine["performStockMagic"]>[0]} Shop */
+
+/**
+ * A market that stocks its own magic items, and what it holds.
+ * @param {string} mode
+ */
+function magicShop(mode) {
+  /** @type {Map<string, Held>} */
+  const items = new Map();
+  let made = 0;
+  const own = {
+    isOwner: true, items,
+    createEmbeddedDocuments: (/** @type {string} */ _kind, /** @type {Ware[]} */ rows) => Promise.resolve(rows.map((data) => {
+      made += 1;
+      const item = { id: `i${made}`, data, toObject: () => structuredClone(data) };
+      items.set(item.id, item);
+      return item;
+    })),
+    deleteEmbeddedDocuments: (/** @type {string} */ _kind, /** @type {string[]} */ ids) => Promise.resolve(ids.map((id) => items.delete(id))),
+  };
+  const magicStock = { mode, divisor: null, month: null, marketClass: null, listed: [], counts: [], unlisted: [] };
+  const shop = /** @type {Shop} */ (/** @type {unknown} */ (Object.assign(place({ goods: { magicStock } }), own)));
+  return { shop, wares: () => [...items.values()].map(({ data }) => data.system) };
+}
+
+queue("magic items rolled at another class", async () => {
+  const { performStockMagic, stockDue } = /** @type {StockEngine} */ (await import("../scripts/markets/engine/magic-stock.mjs"));
+  const services = await import("../scripts/lib/services.mjs");
+  services.register("magic-item-roll", { roll: () => Promise.resolve({ ok: true, item: { text: "Item", uuid: "Item.potion" } }) });
+  const plain = { type: "item", name: "Item", system: { cost: 9, quantity: 1 }, flags: { "acks-extras": { markets: { magic: true } } } };
+  Object.assign(actors, { "Item.potion": { toObject: () => structuredClone(plain) } });
+  Object.assign(TABLES, { "magicItems.availabilityByType": { rows: [{ type: "potion", byMarketClass: ["-", "9", "6", "-", "2", "-"] }] } });
+  const own = /** @type {{game: object, foundry: {utils: object}}} */ (/** @type {unknown} */ (globalThis));
+  Object.assign(own.game, { user: { isGM: true, id: "gm" } });
+  Object.assign(own.foundry.utils, { setProperty, getProperty: (/** @type {Ware} */ ware) => ware.system.quantity });
+  for (const { mode, small } of [{ mode: "replace", small: 0 }, { mode: "keep", small: 5 }]) {
+    advance(MONTH_DAYS * DAY);
+    const { shop, wares } = magicShop(mode);
+    const at = async (/** @type {number} */ marketClass) => {
+      shop.system.marketClass = marketClass;
+      const due = stockDue(shop);
+      await performStockMagic(shop);
+      return [due, wares().reduce((sum, { quantity }) => sum + quantity, 0)];
+    };
+    const sell = (/** @type {number} */ count) => Object.assign(wares()[0] ?? {}, { quantity: (wares()[0]?.quantity ?? 0) - count });
+    assert.deepStrictEqual(await at(3), [true, 6], `${mode}: the month's six`);
+    sell(1);
+    assert.deepStrictEqual(await at(3), [false, 5], "a sale rolls nothing");
+    assert.deepStrictEqual(await at(2), [true, 8], "of nine, one is sold");
+    sell(3);
+    assert.deepStrictEqual(await at(5), [true, small], "four sold are more than a small market has: nothing new, and what is unsold stays only where the shop keeps it");
+    assert.deepStrictEqual(await at(2), [true, 5], "and all four still count at the larger class");
+    advance(2 * MONTH_DAYS * DAY);
+    assert.deepStrictEqual(await at(2), [true, 9], "a new month owes nothing to the last");
+    if (mode !== "keep") continue;
+    const { magicStock } = shop.system.market.goods;
+    Object.assign(magicStock, { unlisted: [{ type: "potion", name: "Unpriced", qty: 2 }], counts: [] });
+    for (const [i, ware] of wares().entries()) ware.quantity = i ? 0 : 1;
+    assert.deepStrictEqual(await at(3), [true, 4], "two known by name alone count, and stay on the list");
+    assert.strictEqual(shop.system.market.goods.magicStock.unlisted.length, 1);
+  }
 });
 
 await runQueued("test-market-time-zero");
