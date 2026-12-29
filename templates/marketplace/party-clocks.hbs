@@ -1,0 +1,26 @@
+<section class="acks-marketplace-clocks">
+  <p class="acks-marketplace-clocks-now"><i class="fas fa-calendar-day"></i> {{localize "ACKS-MARKETPLACE.clocks.calendarNow"}} <strong>{{now}}</strong>
+    {{#if running}} · {{localize "ACKS-MARKETPLACE.clocks.running"}} <strong>{{running}}</strong>{{else}} · {{localize "ACKS-MARKETPLACE.clocks.noneRunning"}}{{/if}}</p>
+  <p class="acks-marketplace-clocks-hint">{{localize "ACKS-MARKETPLACE.clocks.hint"}}</p>
+  {{#if noRosters}}<p class="acks-marketplace-clocks-hint"><strong>{{localize "ACKS-MARKETPLACE.clocks.noRosters"}}</strong></p>{{/if}}
+  <table class="acks-marketplace-clocks-table">
+    <thead><tr><th>{{localize "ACKS-MARKETPLACE.clocks.party"}}</th><th>{{localize "ACKS-MARKETPLACE.clocks.date"}}</th><th></th></tr></thead>
+    <tbody>
+      {{#each rows}}
+      <tr class="{{#if active}}is-active{{/if}}">
+        <td><strong>{{name}}</strong><br><small>{{members}}</small></td>
+        <td>{{#if date}}{{date}}{{else}}<span class="acks-marketplace-clocks-hint">{{localize "ACKS-MARKETPLACE.clocks.noDate"}}</span>{{/if}}{{#if active}}<br><small class="acks-marketplace-clocks-running">{{localize "ACKS-MARKETPLACE.clocks.runningNow"}}</small>{{/if}}</td>
+        <td class="acks-marketplace-clocks-tools">
+          {{#unless active}}<button type="button" data-action="switch" data-party="{{id}}"><i class="fas fa-right-left"></i> {{localize "ACKS-MARKETPLACE.clocks.switch"}}</button>{{/unless}}
+          {{#unless active}}<button type="button" data-action="mark" data-party="{{id}}" data-tooltip="{{localize 'ACKS-MARKETPLACE.clocks.markHint'}}"><i class="fas fa-bookmark"></i></button>{{/unless}}
+          {{#if known}}<button type="button" data-action="forget" data-party="{{id}}" data-tooltip="{{localize 'ACKS-MARKETPLACE.clocks.forgetHint'}}"><i class="fas fa-trash"></i></button>{{/if}}
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  <footer class="acks-marketplace-clocks-footer">
+    <button type="button" data-action="parties"><i class="fas fa-users"></i> {{localize "ACKS-MARKETPLACE.clocks.editParties"}}</button>
+    {{#if anyRunning}}<button type="button" data-action="stop" data-tooltip="{{localize 'ACKS-MARKETPLACE.clocks.stopHint'}}"><i class="fas fa-link"></i> {{localize "ACKS-MARKETPLACE.clocks.stop"}}</button>{{/if}}
+  </footer>
+</section>

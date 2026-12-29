@@ -1,0 +1,3 @@
+- A market's Ventures tab can be laid out as steps, offer cards and tiles, with each character's readings kept on a market map they carry: Settings → Automations → Markets → Market floor on the Ventures tab. Off by default.
+- Market chat cards can carry buttons and be shown to the whole table, a day's work at a market can be answered at sunset or at once, and special treasure can arrive as goods with weight and worth: Settings → Automations → Markets. Each is off by default.
+- Parties can each keep their own date and their own months at every market: Settings → Party clocks.

@@ -47,6 +47,7 @@ const FEATURE_ORDER = [
   "location",
   "factions",
   "markets",
+  "marketplace",
   "monsters",
 ];
 
@@ -68,6 +69,7 @@ const FEATURE_LABEL = {
   location: "Locations",
   factions: "Factions",
   markets: "Item markets",
+  marketplace: "Marketplace",
   monsters: "Monsters",
 };
 

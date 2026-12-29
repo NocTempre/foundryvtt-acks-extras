@@ -42,6 +42,9 @@
  *   markets    after location — it consumes lib registries, equipment's gear
  *              grant, henchmen's coin adapter/time/market-class rules, and
  *              location's market subtree; nothing consumes it.
+ *   marketplace  after markets — it draws over the Ventures tab and stamps the
+ *              market's posted days; its world-time listener registers at init,
+ *              ahead of the markets' own at ready. Nothing imports it.
  *   treasure   after markets — its claims build the item the markets disguise,
  *              and deliver through lib bundles and money; nothing imports it.
  *   scene-search after treasure and formation — it registers its activities
@@ -82,6 +85,7 @@ import "./location/module.mjs";
 import "./factions/module.mjs";
 import "./domains/module.mjs";
 import "./markets/module.mjs";
+import "./marketplace/module.mjs";
 import "./treasure/module.mjs";
 import "./scene-search/module.mjs";
 import "./monsters/module.mjs";
