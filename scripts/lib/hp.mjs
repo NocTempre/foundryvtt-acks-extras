@@ -19,6 +19,7 @@
  */
 import { LANG_PREFIX, STATUS_NONLETHAL } from "./constants.mjs";
 import { makeLoc } from "./util.mjs";
+import { throwsAsDamage } from "./dice-parts.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import * as services from "./services.mjs";
 import { renderRollCard } from "./roll-card.mjs";
@@ -315,7 +316,7 @@ export const isFlatAmount = (amount) => /^\s*-?\d+\s*$/u.test(String(amount ?? "
 export async function rollAmounts(amount, count, { perTarget = false } = {}) {
   if (isFlatAmount(amount)) return { amounts: Array.from({ length: count }, () => parseInt(String(amount), 10)), rolls: [], formula: null };
   const formula = String(amount ?? "").trim();
-  if (!formula || !Roll.validate(formula)) throw new Error(loc("hp.badFormula", { formula }));
+  if (!formula || !throwsAsDamage(formula)) throw new Error(loc("hp.badFormula", { formula }));
   /** @type {Array<Roll.Evaluated<Roll>>} */
   const rolls = [];
   for (let i = 0; i < (perTarget ? count : 1); i++) rolls.push(await new Roll(formula).evaluate());

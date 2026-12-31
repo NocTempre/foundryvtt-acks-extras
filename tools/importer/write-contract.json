@@ -139,8 +139,7 @@
         "condition": "running state, toggled on the sheet",
         "mastStowed": "running state, toggled on the sheet",
         "driverProficient": "running state, toggled on the sheet",
-        "seafaringRank": "typed on the sheet, capped by an imported rank",
-        "engine": "a Judge picks what a piece of artillery is built as and may type each figure; a blank one is read from the imported warMachines table"
+        "seafaringRank": "typed on the sheet, capped by an imported rank"
       }
     }
   }

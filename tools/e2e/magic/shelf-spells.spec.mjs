@@ -34,7 +34,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {() => string} tagOf
  * @property {(why: string) => never} blocked
  */
-const { expect } = fixtures;
+const { expect, stage } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, label, indexRows, wholeOf, openSheet, opens, tab, shut, stored, cardsHolding, sidebarTab, viewScene, rig, advanceDay, tagOf, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -294,7 +294,7 @@ test("Invisibility ends on an attack or a cast and not on a move in a fight, Ina
     };
     for (const [spell, ends] of /** @type {[Doc, string[]][]} */ ([[hide, ["attack", "cast"]], [hush, ["damage", "save", "cast"]]])) {
       for (const cause of ends) {
-        await test.step(`${spell.name}: ${cause}`, async () => {
+        await stage(`${spell.name}: ${cause}`, async () => {
           await cast(judge, hider, spell, { at: [veiled] });
           await bears(judge, veiled, spell).toBe(true);
           await move(judge, token, cause === "cast" ? 700 : 600);
@@ -362,7 +362,7 @@ test("a caster's level raises Lightning Strike's dice to their most, Animate Und
     const { made } = await party(judge, ledger, tag, { Adept: 20, Subject: PLENTY });
     const [adept, subject] = [member(made, 0).actor, member(made, 1).actor];
 
-    await test.step("Lightning Strike", async () => {
+    await stage("Lightning Strike", async () => {
       const held = await give(ledger, adept, castable(strikes));
       /** @type {number[]} */
       const lost = [];
@@ -381,7 +381,7 @@ test("a caster's level raises Lightning Strike's dice to their most, Animate Und
       expect(higher, "the most holds at any level above it").toBe(high);
     });
 
-    await test.step("Cure Serious Injury", async () => {
+    await stage("Cure Serious Injury", async () => {
       const held = await give(ledger, adept, castable(cure));
       /** @type {number[]} */
       const healed = [];
@@ -399,7 +399,7 @@ test("a caster's level raises Lightning Strike's dice to their most, Animate Und
     });
 
     for (const [data, levels] of /** @type {[SpellData, number[]][]} */ ([[undead, [3, 6]], [hounds, [7, 20]]])) {
-      await test.step(data.name, async () => {
+      await stage(data.name, async () => {
         const held = await give(ledger, adept, castable(data));
         /** @type {string[]} */
         const most = [];
@@ -464,7 +464,7 @@ test("Spirit of Healing heals again on each of the caster's turns, and Trollbloo
     const [{ actor: healer }, hurt] = [member(made, 0), member(made, 1)];
     await aim(judge, hurt.token.id);
     for (const [data, who, moment] of /** @type {[SpellData, Doc, string][]} */ ([[spirit, hurt.actor, "casterTurn"], [troll, healer, "bearerStart"]])) {
-      await test.step(data.name, async () => {
+      await stage(data.name, async () => {
         const held = await give(ledger, healer, castable(data));
         const card = await cast(judge, healer, held, data === spirit ? { at: [hurt.actor] } : {});
         const prompts = judge.locator("#chat [data-message-id]").filter({ hasText: label("ACKS-MAGIC.cast.recur.title", { name: held.name }) });

@@ -5,7 +5,7 @@
  * tables `hoard-map.mjs` reads; the values never ship.
  */
 import { expectTables } from "../lib/tables.mjs";
-import { TREASURE_DOC_ID } from "../importer/treasure-binding.mjs";
+import { TREASURE_DOC_ID } from "../lib/rules/table-ids.mjs";
 
 /** The tables of the `treasure` document the hoard deal reads (`importer/treasure-binding.mjs` `PRODUCES` assembles each). */
 export const EXPECTED_TABLES = Object.freeze([

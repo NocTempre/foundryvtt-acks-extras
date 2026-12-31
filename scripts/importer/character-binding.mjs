@@ -13,8 +13,9 @@
 import { abilityEntry, splitOutside } from "../character-sheet/pdf/parse.mjs";
 import { COIN_KEYS, SCORE_KEYS, SHEET_ROWS } from "../character-sheet/pdf/plan.mjs";
 import { escapeText } from "./prose.mjs";
-import { parseHitDice } from "./stats.mjs";
+import { parseHitDice } from "../monsters/hit-dice.mjs";
 import { hdFormula } from "../lib/actor-read.mjs";
+import { plainArmOf } from "../magic-items/rolled-item.mjs";
 
 /** A quick-stat alignment letter as the system writes the alignment. */
 export const ALIGN_WORD = Object.freeze({ L: "Lawful", N: "Neutral", C: "Chaotic" });
@@ -50,6 +51,17 @@ export function isUnclassedPerson(sl) {
 
 /** An attack's name without the throw it prints, or a second alternative's: "<a> n+ or <b> m+" names <a>. */
 const attackName = (text) => String(text ?? "").replace(/\s*(?<![\w+-])-?\d+\+(?!\d).*$/, "").trim();
+
+/**
+ * The attack throw's box without the bonus of the weapon it is made with, which the weapon carried adds again.
+ * @param {unknown} attack the line's, or nothing
+ * @returns {{"attack.0"?: string}} empty where the weapon has no bonus
+ */
+export function ownThrow(attack) {
+  const { text, throw: printed } = /** @type {{text?: string, throw?: number}} */ (attack ?? {});
+  const bonus = plainArmOf(attackName(text))?.bonus;
+  return bonus && printed !== undefined ? { "attack.0": String(printed + bonus) } : {};
+}
 
 /**
  * The weapons a line names: the attack's own, then every one the damage

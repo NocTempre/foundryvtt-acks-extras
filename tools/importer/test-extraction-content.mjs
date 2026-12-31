@@ -22,7 +22,7 @@ import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { BODY_FORM_ICONS } from "../../scripts/monsters/statblock.mjs";
 import { assembleConditions } from "../../scripts/importer/transforms/missed-days.mjs";
 import { cultureNames, extractPlain, locatePageNumber, extractionLocates, extractionPages } from "../../scripts/importer/table-press.mjs";
-import { ROLE_ORDER } from "../../scripts/importer/leader-roles.mjs";
+import { ROLE_ORDER } from "../../scripts/monsters/roles.mjs";
 import { bodyExtractions } from "../../scripts/importer/books/mm/table-extractions-bodies.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { PRIORITY, bandDie, isMissingRow, missingRowKeys, quantity, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
@@ -70,7 +70,7 @@ const TABLES = {
     "sampleProse", "workshopProse", "ritualCostProse", "ritualWorkshopProse", "sacrificeTraits", "divineLifetime", "powerOfSacrifice",
   ],
   "availability": ["equipmentAvailability", "marketRulesProse", "bargainingProse", "arrivalProse", "careProse", "writerProse"], "chargen": ["scoreChanges", "startingAge"],
-  "magicItems": ["transactionsByMarketClass", "availabilityByType", "priceProse", "identifyProse"],
+  "magicItems": ["transactionsByMarketClass", "availabilityByType", "transactionsByRarity", "priceProse", "identifyProse"],
   "mercantile": [
     "marketCharacteristics", "merchandiseTypes", "impactProse",
     "assessmentProse", "priceShiftProse", "negotiationProse", "tariffProse",
@@ -116,7 +116,7 @@ const TABLES = {
   // The officer-role morale modifier: one signed figure.
   // The command ladder: three rungs, a minimum leader level and a count of each arm.
   // A mercenary officer's starting loyalty: one signed figure.
-  "wages": ["henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "livingExpenses", "livingStandardsRaw", "commandCapacity", "baseLoyalty", "mercenaryOfficers", "earnHealing", "earnKnowledge", "earnPerformance", "earnProfession", "earnLabor", "earnGambling"],
+  "wages": ["demiHumanTroops", "henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "livingExpenses", "livingStandardsRaw", "commandCapacity", "baseLoyalty", "mercenaryOfficers", "earnHealing", "earnKnowledge", "earnPerformance", "earnProfession", "earnLabor", "earnGambling"],
   // The domain month: every table its procedure runs on.
   // The equipment document's two one-sentence figures: the sizes Weapon
   // Finesse takes and the unarmed strike's die; and item loss's six figures
@@ -338,6 +338,16 @@ const VERIFY = {
   "magicItems.transactionsByMarketClass": (out, extraction, fail) => {
     const rows = declaredRows(out, extraction, fail);
     for (const r of rows) classCells(r, extraction, r.band, fail, (c, w) => availabilityCell(c, w, fail));
+    costLadder(rows, fail);
+  },
+  "magicItems.transactionsByRarity": (out, extraction, fail) => {
+    /** @type {unknown} */
+    const read = declaredRows(out, extraction, fail);
+    const rows = /** @type {{rarity: string, minCost: number, maxCost: number | null}[]} */ (read);
+    const checkCell = (/** @type {string} */ cell, /** @type {string} */ where) => {
+      availabilityCell(cell, where, fail);
+    };
+    for (const r of rows) classCells(r, extraction, r.rarity, fail, checkCell);
     costLadder(rows, fail);
   },
   "magicItems.availabilityByType": (out, extraction, fail) => {
@@ -563,7 +573,7 @@ VERIFY["influence.characterAging"] = (out, extraction, fail) => {
     if (row[categories[0]] == null) fail(`${key}: no first category`);
   }
 };
-VERIFY["influence.ageAdjustments"] = (({ ageDeltas }) => (out, extraction, fail) => { for (const { key } of extraction.rows) if (!Object.keys(ageDeltas(out?.[key]?.progressive) ?? {}).length) fail(`${key}: the stored cell does not read as score deltas`); })(await import("../../scripts/importer/transforms/age-adjustments.mjs")); VERIFY["chargen.startingAge"] = (({ startingAgeEntries }) => (out, extraction, fail) => { for (const { key } of extraction.rows) if (startingAgeEntries({ [key]: out?.[key] }).length !== 3) fail(`${key}: the row does not read as three label and formula bands`); })(await import("../../scripts/importer/transforms/starting-age.mjs"));
+VERIFY["influence.ageAdjustments"] = (({ ageDeltas }) => (out, extraction, fail) => { for (const { key } of extraction.rows) if (!Object.keys(ageDeltas(out?.[key]?.progressive) ?? {}).length) fail(`${key}: the stored cell does not read as score deltas`); })(await import("../../scripts/lib/age-deltas.mjs")); VERIFY["chargen.startingAge"] = (({ startingAgeEntries }) => (out, extraction, fail) => { for (const { key } of extraction.rows) if (startingAgeEntries({ [key]: out?.[key] }).length !== 3) fail(`${key}: the row does not read as three label and formula bands`); })(await import("../../scripts/importer/transforms/starting-age.mjs"));
 // The level-gain morale bonuses: whole levels, the rung the first names (one
 // above the level left) below the one the second reaches, and each bonus a
 // positive whole number, so the reader keeps both rungs.
@@ -895,7 +905,8 @@ VERIFY["throws.sizeStep"] = (out, extraction, fail) => {
 // The wounds codecs' round trip: the extraction written as the codec's RollTable data and read back through the documents' own columns is the table the readers parse. A failure names a band and a face, never a value.
 const { codecFor, decodeTable, toDocsOf } = await import("../../scripts/lib/table-codecs.mjs");
 await import("../../scripts/lib/wound-codecs.mjs");
-const { WOUND_FACES: FACES, woundBand: bandOf, woundTableProblems } = await import("../../scripts/importer/transforms/wound-cells.mjs");
+const { WOUND_FACES: FACES, woundBand: bandOf } = await import("../../scripts/lib/wound-cells.mjs");
+const { woundTableProblems } = await import("./wound-table-problems.mjs");
 const { assembleBedRest } = await import("../../scripts/importer/transforms/bed-rest.mjs");
 const { sameValue } = await import("../../scripts/importer/held-edits.mjs");
 const words = (s) => String(s ?? "").replaceAll(/\s+/g, " ").trim();
@@ -1625,8 +1636,6 @@ VERIFY["cityTravel.streetDieProse"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
   if (parseDie(out?.die) === null) fail("die: names no dice");
 };
-VERIFY["cityTravel.treasureProse"] = proseKeys;
-VERIFY["cityTravel.sludgeProse"] = proseKeys;
 VERIFY["cityTravel.afterDarkProse"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
   if (parseDie(out?.die) === null) fail("die: names no dice");
@@ -1818,10 +1827,12 @@ VERIFY["delveEncounters.monsterLevelsRaw"] = (/** @type {RawCells} */ out, /** @
 const wanderingLists = (/** @type {RawCells} */ out, /** @type {{rows: {key: string}[], cellColumns: {key: string}[]}} */ { rows, cellColumns }, /** @type {Fail} */ fail) => {
   for (const { key } of rows) for (const { key: level } of cellColumns) if (!/[a-z].*\(\d.*\)$/iu.test(out[key]?.[level] ?? "")) fail(`row ${key}, level ${level}: no creature with its number`);
 };
-VERIFY["delveEncounters.wanderingUpperRaw"] = wanderingLists;
-VERIFY["delveEncounters.wanderingLowerRaw"] = wanderingLists;
+for (const half of ["Upper", "Lower"]) VERIFY[`delveEncounters.wandering${half}Raw`] = wanderingLists;
+VERIFY["wages.demiHumanTroops"] = (/** @type {{rows?: object[]}} */ out, /** @type {{rows: object[]}} */ extraction, /** @type {Fail} */ fail) => {
+  for (const row of /** @type {Record<string, unknown>[]} */ (declaredRows(out, extraction, fail))) for (const figure of ["ac", "move", "hp", "saveLevel", "morale", "wage", ...(row["mounted"] ? ["hpMount"] : [])]) if (!isNum(row[figure])) fail(`row ${String(row["key"])}: ${figure} not read`);
+};
 for (const id of ["Healing", "Knowledge", "Performance", "Profession"]) VERIFY[`wages.earn${id}`] = earnRanks;
-for (const name of ["wages.earnLabor", "wages.earnGambling", "encounters.foodFindProse", "encounters.restfulFindProse", "encounters.obstacleProse", "encounters.stoppageProse", "encounters.terrainSightProse", "equipment.herbFigures", "equipment.holyBookFigure", "equipment.handGearFigures", "equipment.sawFigures", "equipment.garlicFigure", "equipment.wolfsbaneSave", "equipment.rebukedLength", "travel.wideMarchProse", "travel.sureFootProse", "travel.roadLimitProse", "survival.rationProse", "formation.runningProse", "formation.earshotWallProse", "formation.earplugProse", "voyages.riverProse"]) VERIFY[name] = proseKeys;
+for (const name of ["wages.earnLabor", "wages.earnGambling", "encounters.foodFindProse", "encounters.restfulFindProse", "encounters.obstacleProse", "encounters.stoppageProse", "encounters.terrainSightProse", "equipment.herbFigures", "equipment.holyBookFigure", "equipment.handGearFigures", "equipment.sawFigures", "equipment.garlicFigure", "equipment.wolfsbaneSave", "equipment.rebukedLength", "travel.wideMarchProse", "travel.sureFootProse", "travel.roadLimitProse", "survival.rationProse", "formation.runningProse", "formation.earshotWallProse", "formation.earplugProse", "voyages.riverProse", "cityTravel.treasureProse", "cityTravel.sludgeProse"]) VERIFY[name] = proseKeys;
 
 for (const table of ["domainKinds", "rulerWork", "levies", "landRules"]) VERIFY[`domain.${table}`] = blockKeys;
 /** A `valueBlocks` extraction: every block read, and every value it declares present. */

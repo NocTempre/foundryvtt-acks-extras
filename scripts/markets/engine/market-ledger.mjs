@@ -5,12 +5,13 @@
  * what the market did and for whom, and the fees paid for searches in it.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { LOCATION_TYPE } from "../../location/constants.mjs";
+import { LOCATION_TYPE } from "../../lib/place-kind.mjs";
 import { marketLedger, MARKET_LEDGER, SEARCH_LEDGER } from "../../location/data/market-log.mjs";
+import { BEGUN, defineActs, performHere, writeInTurn } from "../../lib/market-acts.mjs";
 import { registerLedger, settleLedger } from "../../lib/ledger.mjs";
-import { actorOfUuid } from "../../lib/util.mjs";
+import { actorOfUuid, primaryGMSettled } from "../../lib/util.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
-import { serializeMarketWrite } from "./market-writes.mjs";
+import { err } from "./market-writes.mjs";
 
 /**
  * @typedef {import("../../lib/ledger.mjs").LedgerRow} LedgerRow
@@ -34,6 +35,9 @@ const plain = (row) => row.toObject?.() ?? { ...row };
 
 /** @type {(place: Place | null, kind: string) => LedgerRow[]} */
 const waitingOf = (place, kind) => (place?.system.market?.[/** @type {"marketLog"} */ (FIELD[kind])] ?? []).map(plain);
+
+/** @type {(row: LedgerRow) => boolean} whether a row may go to the journal: that of a press under way stays on the place */
+const settledRow = ({ type }) => type !== BEGUN;
 
 /**
  * What a row of the market's ledger is called: the trade history's word, or the hiring set's.
@@ -67,14 +71,31 @@ const COLUMNS = Object.freeze({
   [SEARCH_LEDGER]: [DAY, { key: "paidByUuid", label: "ACKS-MARKETS.history.trader", value: ({ paidByUuid }) => nameOf(paidByUuid) }, COIN],
 });
 
+const REWRITE = "marketsLedger.rewrite";
+const LOOK = "marketsLedger.look";
+defineActs({
+  // The rows are changed by a function, which no relayed press can carry.
+  [REWRITE]: { run: async ({ location, given }) => {
+    const { kind, change } = /** @type {{kind: string, change?: (rows: LedgerRow[]) => LedgerRow[]}} */ (given);
+    if (!change) return err("notYours");
+    const rows = waitingOf(/** @type {Place} */ (/** @type {unknown} */ (location)), kind);
+    await writeInTurn(location, { [`system.market.${FIELD[kind]}`]: [...change(rows.filter(settledRow)), ...rows.filter((row) => !settledRow(row))] });
+    return { ok: true };
+  } },
+  // A turn of its own tells of what was cut short before it, so the act has nothing else to do.
+  [LOOK]: { yours: (location) => Promise.resolve([location]), run: () => Promise.resolve({ ok: true }) },
+});
+
 for (const kind of [MARKET_LEDGER, SEARCH_LEDGER]) {
   registerLedger(kind, {
     title: (uuid) => (nameOf(uuid) ? game.i18n.format(`ACKS-MARKETS.ledger.title.${kind}`, { name: nameOf(uuid) }) : ""),
     owners: () => [...game.actors].filter(({ type }) => String(type) === LOCATION_TYPE).map(({ uuid }) => uuid),
-    waiting: (uuid) => waitingOf(placeOf(uuid), kind),
+    waiting: (uuid) => waitingOf(placeOf(uuid), kind).filter(settledRow),
     rewrite: async (uuid, change) => {
       const place = placeOf(uuid);
-      if (place) await serializeMarketWrite(place, () => place.update({ [`system.market.${FIELD[kind]}`]: change(waitingOf(place, kind)) }));
+      if (!place) return;
+      const answer = await performHere(REWRITE, place, {}, { kind, change });
+      if ("error" in answer) throw new Error(`the ledger of ${place.name} could not be rewritten: ${String(answer.error)}`);
     },
     columns: COLUMNS[kind] ?? [],
   });
@@ -96,4 +117,22 @@ Hooks.on("updateActor", ({ uuid }, changed) => {
       console.error(`${MODULE_ID} | a market's ledger could not be moved to its journal`, error);
     });
   }
+});
+
+/** Tell the Judges of every press a computer closed on: as the Judge whose seat writes comes in, or takes over from one who left. */
+async function tellCutShort() {
+  if (!(await primaryGMSettled())) return;
+  for (const { uuid, type } of game.actors) {
+    const place = String(type) === LOCATION_TYPE ? placeOf(uuid) : null;
+    if (place && waitingOf(place, MARKET_LEDGER).some((row) => !settledRow(row))) await performHere(LOOK, place);
+  }
+}
+const lookForCutShort = () => {
+  tellCutShort().catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | the presses cut short at a market could not be told`, error);
+  });
+};
+Hooks.once("ready", lookForCutShort);
+Hooks.on("userConnected", (_user, connected) => {
+  if (!connected) lookForCutShort();
 });

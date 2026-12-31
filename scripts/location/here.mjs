@@ -18,8 +18,9 @@
  */
 import { LOCATION_TYPE } from "./constants.mjs";
 import { partyPoint } from "../formation/zones.mjs";
-import { isDeployed, isGroundPile } from "../lib/place.mjs";
-import { settled, tokenSize } from "../lib/token-centre.mjs";
+import { isDeployed } from "../lib/place.mjs";
+import { isGroundPile } from "../lib/place-kind.mjs";
+import { settled, tokenCentre, tokenSize } from "../lib/token-centre.mjs";
 
 /**
  * Does this token's actor stand on the map AS a place: a location, or a
@@ -73,23 +74,50 @@ function* placeTokensOn(scene, place = null, unseen = false) {
   }
 }
 
+/** @typedef {{scene: Scene.Implementation, point: {x: number, y: number}, elevation: number}} Spot */
+
+/**
+ * The tokens of one place that stand within reach of a spot, on its floor.
+ * @param {Actor.Implementation|null} place
+ * @param {Spot|null} spot
+ * @param {boolean} unseen
+ * @returns {TokenDocument.Implementation[]}
+ */
+function tokensReaching(place, spot, unseen) {
+  if (!place || !spot?.scene) return [];
+  const { scene, point, elevation } = spot;
+  const standing = /** @type {TokenDocument.Implementation[]} */ ([...placeTokensOn(scene, /** @type {never} */ (place), unseen)]);
+  return standing.filter((token) => sameFloor(token.elevation, elevation, scene) && footprintReaches(token, point, scene));
+}
+
 /**
  * Does a token of THIS place stand within reach of this spot?
  *
  * The predicate a reach gate asks; `placeUnderParty` answers with whichever
  * place it meets first and cannot stand in for it.
  *
- * @param {Actor} place the location actor
- * @param {{scene: object, point: {x: number, y: number}, elevation: number}} spot
+ * @param {Actor.Implementation} place the location actor
+ * @param {Spot} spot
  * @param {boolean} [unseen] count a GM-hidden token too
+ * @returns {boolean}
  */
 export function placeReachesSpot(place, spot, unseen = false) {
-  if (!place || !spot?.scene) return false;
-  for (const token of placeTokensOn(spot.scene, place, unseen)) {
-    if (!sameFloor(token.elevation, spot.elevation, spot.scene)) continue;
-    if (footprintReaches(token, spot.point, spot.scene)) return true;
-  }
-  return false;
+  return tokensReaching(place, spot, unseen).length > 0;
+}
+
+/**
+ * Whether a token of this place within reach of the spot stands with its centre in every one of these Regions.
+ * @param {Actor.Implementation} place
+ * @param {Spot} spot
+ * @param {RegionDocument.Implementation[]} regions
+ * @param {boolean} [unseen]
+ * @returns {boolean}
+ */
+export function placeStandsWithin(place, spot, regions, unseen = false) {
+  return tokensReaching(place, spot, unseen).some((token) => {
+    const at = { ...tokenCentre(token, spot.scene, settled(token)), elevation: token.elevation ?? 0 };
+    return regions.every((region) => region.testPoint(at));
+  });
 }
 
 /**

@@ -14,7 +14,7 @@ import { isRecord } from "./sheet-rows.mjs";
 import { actorFolder } from "./util.mjs";
 import { wordOf } from "./words.mjs";
 import { cookbookId } from "./library.mjs";
-import { namesakeAbility } from "../importer/stats-map.mjs";
+import { namesakeAbility } from "./namesake-ability.mjs";
 
 /** @typedef {import("./template-logic.mjs").TemplateSystem} TemplateSystem */
 /** @typedef {import("./template-logic.mjs").Patch} Patch */

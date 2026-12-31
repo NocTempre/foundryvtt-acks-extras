@@ -18,7 +18,7 @@
  * tables are RollTables" and, for what T3 added, "Table shapes for tails,
  * one-row records and per-part provenance".
  */
-import { LEGEND_LISTS, TREASURE_DOC_ID } from "../importer/treasure-binding.mjs";
+import { LEGEND_LISTS, TREASURE_DOC_ID } from "./rules/table-ids.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import { col, rowListCodec } from "./table-shapes.mjs";

@@ -179,9 +179,11 @@ export function getEncounterParams(formation, { zones: given = null, night = isN
     return [null, null];
   };
   const entryOnly = Boolean(zones.cadence?.only);
+  // The world's own cadence is a dungeon's (JJ p. 36): on any other map only a zone's is thrown.
+  const delved = formation.travel?.mode !== "together";
   const [every, everyFrom] = entryOnly
     ? [0, "zone"]
-    : pick(zone.encounterEvery, stated(game.settings.get(MODULE_ID, "encounterEvery")), imported.every, 0);
+    : pick(zone.encounterEvery, delved ? stated(game.settings.get(MODULE_ID, "encounterEvery")) : null, delved ? imported.every : null, 0);
   const [target, targetFrom] = pick(
     zone.encounterTarget, stated(game.settings.get(MODULE_ID, "encounterTarget")), imported.target, 1,
   );
@@ -520,7 +522,7 @@ async function onTurnCompleted(formation, notes, /** @type {boolean} */ resting,
       formation.clock.winded = false;
       notes.push({ type: "good", text: loc("chat.restedRecovered") });
     }
-  } else {
+  } else if (formation.travel?.mode !== "together") {
     formation.clock.turnsSinceRest += 1;
     const restEvery = restInterval(formation);
     if (restEvery != null && formation.clock.turnsSinceRest > restEvery && !formation.clock.winded) {
@@ -680,7 +682,7 @@ async function postTurnCard(formation, n, { resting, reason, notes }) {
   html += `<li>${loc(city ? "chat.elapsedCity" : "chat.elapsed", { turns: formation.clock.turnsTotal, time: formatTurns(formation.clock.turnsTotal) })}</li>`;
   if (formation.clock.winded) {
     html += `<li class="bad">${loc("chat.windedStatus")}</li>`;
-  } else if (!resting && restEnforced()) {
+  } else if (!resting && restEnforced() && formation.travel?.mode !== "together") {
     html += `<li>${loc("chat.restStatus", { n: rest, max: restInterval(formation) ?? "?" })}</li>`;
   }
   if (isHurried(formation)) html += `<li class="warn">${loc("chat.hurriedStatus")}</li>`;
@@ -771,7 +773,8 @@ const centreOf = (tokenDoc, at) => tokenCentre(tokenDoc, tokenDoc.parent, at);
  * bent or out-and-back drag costs its walked length; a drag that did not begin
  * at the last processed position (a move that followed a pause, a fight or a
  * scripted write of the baseline) and one with no path measured cost the
- * straight line from that position to the new one. `to` is the corner the
+ * straight line from that position to the new one, and a party kept together bills
+ * nothing. `to` is the corner the
  * move put the token at (`storedPosition`). A journeying formation never
  * reaches here: `journey.mjs` owns its movement.
  * @param {object} [options]
@@ -780,6 +783,11 @@ const centreOf = (tokenDoc, at) => tokenCentre(tokenDoc, tokenDoc.parent, at);
 export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPosition(tokenDoc), { walked = null } = {}) {
   const formation = getFormation(formationId);
   if (!formation) return;
+  // Off a dungeon the party is only kept together: its walking spends nothing.
+  if (formation.travel?.mode === "together") {
+    await followMove(formationId, to);
+    return;
+  }
   if (formation.clock.paused) return;
   // While members are deployed for combat, camp moves consume no turns.
   if (formation.combat?.active) return;
@@ -860,7 +868,7 @@ async function billMove(tokenDoc, formation, to, walked) {
     // A move ends the turn plan's open entries. Loaded late: the plan's
     // activities import this file. A failed cancel never stops the move being billed.
     try {
-      const { cancelPlanForMove } = await import("./turn-plan.mjs");
+      const { cancelPlanForMove } = await import("./turn-plan-store.mjs");
       await cancelPlanForMove(formation);
     } catch (error) {
       console.error(`${MODULE_ID} | turn plan: cancelling for the move failed`, error);

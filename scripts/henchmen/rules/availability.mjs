@@ -9,7 +9,7 @@ import { numOrNull } from "../../lib/util.mjs";
 import { rollAvailability, arrivalSplit } from "./dice.mjs";
 import { RARITY_TIERS } from "../config.mjs";
 import { MODULE_ID } from "../../lib/constants.mjs";
-import { FLAG_MARKET_CLASS } from "../../location/constants.mjs";
+import { FLAG_MARKET_CLASS } from "../../lib/place-kind.mjs";
 
 /** The imported document the arrival shares arrive in. */
 export const ARRIVALS_DOC = "availability";

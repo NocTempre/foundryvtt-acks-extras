@@ -5,9 +5,11 @@
  * move to the faction they belong to.
  */
 import { now } from "../../henchmen/time.mjs";
+import { defineActs, err, perform } from "../../lib/market-acts.mjs";
+import { judgeDeclares } from "../../lib/sockets.mjs";
 import { monthsToDays, secondsPerDay } from "../../lib/world-time.mjs";
 import { storedTreasure } from "./treasure-tax-figure.mjs";
-import { fenceShare, soldLately } from "../rules/treasure-tax.mjs";
+import { fenceShare, recentSales, soldLately } from "../rules/treasure-tax.mjs";
 
 /** @typedef {import("../rules/treasure-tax.mjs").TreasureSale} TreasureSale */
 /** @typedef {import("../rules/treasure-tax.mjs").TaxFigures} TaxFigures */
@@ -60,3 +62,27 @@ export function fenceTerms(location, partyId) {
  * @param {string} partyId
  */
 export const soldHere = (location, partyId) => soldLately(treasureGoods(location).treasureSales, partyId, now(), monthSeconds());
+
+/** @typedef {{treasureTax: Partial<TaxGoods>, treasureFence: FenceGoods, sold: Record<string, number>}} Terms `sold` is what the Judge typed that a party sold in the last month, for each party it was typed for */
+
+/**
+ * Keep the terms a Judge typed. A sale made since the form was opened stands, but for a party whose sum was typed.
+ * @param {import("./market-writes.mjs").MarketTurn<Terms & {requestUserId?: string | null}>} turn
+ * @returns {Promise<import("../../lib/market-acts.mjs").Answer>}
+ */
+async function writeTerms({ location, request: { treasureTax, treasureFence, sold, requestUserId = null }, save }) {
+  if (!judgeDeclares(requestUserId)) return err("notYours");
+  const time = now();
+  const typed = Object.entries(sold).map(([partyId, gp]) => ({ partyId, time, gp: gp - soldHere(location, partyId) })).filter(({ gp }) => gp !== 0);
+  await save({
+    "system.market.goods.treasureTax": treasureTax, "system.market.goods.treasureFence": treasureFence,
+    "system.market.goods.treasureSales": [...recentSales(treasureGoods(location).treasureSales, time, monthSeconds()), ...typed],
+  });
+  return { ok: true };
+}
+
+const TERMS = "marketsTreasure.terms";
+defineActs({ [TERMS]: { run: writeTerms } });
+
+/** @type {(market: unknown, terms: Terms) => Promise<import("../../lib/market-acts.mjs").Answer | undefined>} Keep a market's treasure terms, from any Judge's seat. */
+export const performTerms = (market, terms) => perform(TERMS, market, terms);

@@ -21,6 +21,7 @@ import {
   recallMembers,
   standsAs,
   standsElsewhere,
+  standUp,
 } from "./deployment.mjs";
 import { advanceRounds } from "./turn-engine.mjs";
 import { countRounds, spendsRounds } from "./fight-rounds.mjs";
@@ -385,7 +386,7 @@ async function reform(formation, combat, { inPlace = false } = {}) {
   formation.combat = null;
   // The fallen come back with the party: assign Carriers, or remove them from
   // the formation to abandon the body where it fell.
-  const { fallen, anchor } = await recallMembers(formation, { members: takenOver });
+  const { fallen, anchor, floor } = await recallMembers(formation, { members: takenOver });
 
   // Re-anchor movement tracking at the reform position before the token moves.
   // In place, the move being spent measures from the baseline as it stands.
@@ -397,11 +398,7 @@ async function reform(formation, combat, { inPlace = false } = {}) {
   }
   await updateFormation(formation);
 
-  if (partyToken) {
-    const update = { hidden: false };
-    if (anchor && !inPlace) Object.assign(update, anchor);
-    await partyToken.update(update);
-  }
+  if (partyToken) await standUp(formation, partyToken, inPlace ? {} : { anchor, floor });
 
   await announce(formation, loc("chat.combatReformed", { rounds }));
   if (fallen.length) {

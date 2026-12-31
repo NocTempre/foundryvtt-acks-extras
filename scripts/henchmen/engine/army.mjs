@@ -7,25 +7,29 @@
  * This file raises such troops, takes some away, rests them and lists them.
  * Other features ask for it as the `army` service.
  */
-import { writePlaceList } from "./hire.mjs";
+import { writePlaceList } from "./market-lists.mjs";
 import { createCompany, dressStack, MOUNTED_TYPES, troopBodyFlags } from "./hire-group.mjs";
-import { CONSCRIPT_TYPE, printedHp, serviceMorale, serviceOfKind, troopClassName, troopRow, troopTypes } from "../rules/troops.mjs";
+import { CONSCRIPT_TYPE, peopleOf, printedHp, qualityOf, serviceFigures, serviceMorale, serviceOfKind, troopClassName, troopRow, troopTypes } from "../rules/troops.mjs";
 import { henchmenSets } from "../rules.mjs";
 import { hiredUnitsOf } from "./service-tree.mjs";
+import { troopCreature } from "./troop-creature.mjs";
+import { fightsAs } from "../rules/wages.mjs";
 import { countCalamities, pressUnitLoyalty } from "./unit-loyalty-roll.mjs";
+import { troopTitle } from "../spec-label.mjs";
 import { stackWage } from "../unit-wage-figure.mjs";
 import { addStack, applyCasualties, patchStack, removeStack, splitStack } from "../../lib/group.mjs";
 import { groupTree, mergeStack } from "../../lib/group-logic.mjs";
+import { HUMAN, peopleKept } from "../../lib/peoples.mjs";
 import * as services from "../../lib/services.mjs";
 import { STOCK_HIT_DICE } from "../../lib/stock-dice.mjs";
-import { docOf, locOr } from "../../lib/util.mjs";
+import { docOf } from "../../lib/util.mjs";
 
 /** @typedef {"mercenary" | "conscript" | "militia" | "clanhold" | "vassal" | "follower"} Source */
 /** @typedef {{type?: string, veteran?: boolean, source?: Source, domain?: string, raisedAt?: number, shift?: number, qualify?: number, unpaid?: boolean, home?: boolean, rest?: {until: number | null, note: string}, people?: string}} Service */
 /** @typedef {{key: string, size: {current: number}, service: Service, mounted: boolean, template: {label: string}}} Stack */
 /** @typedef {Actor.Stored & {system: {toObject: () => object, stacks: Stack[], unit: {officerUuid: string, employerUuid: string, loyalty: number | null}, stackOf: (key: string) => Stack | null, unitMoraleOf: (stack: Stack) => number}}} Group */
-/** @typedef {{group: Group, stack: string, name: string, type: string, people: string, troops: number, mounted: boolean, source: Source, domain: string, morale: number, loyalty: number | null, wage: number | null, worth: number | null, veteran: boolean, home: boolean, out: boolean, until: number | null}} Troops `wage` is what the whole body is paid a month and `worth` what its kind earns; `out` is resting. */
-/** @typedef {{type: string, veteran?: boolean, count: number, source?: Source, name?: string, unpaid?: boolean, morale?: number | null, hitDie?: string, service?: Service}} Raised `morale` is the base where the tables hold none for the type */
+/** @typedef {{group: Group, stack: string, name: string, type: string, people: string, quality: string, troops: number, mounted: boolean, source: Source, domain: string, morale: number, loyalty: number | null, wage: number | null, worth: number | null, veteran: boolean, home: boolean, out: boolean, until: number | null}} Troops `wage` is what the whole body is paid a month and `worth` what its kind earns; `out` is resting. */
+/** @typedef {{type: string, veteran?: boolean, count: number, source?: Source, name?: string, unpaid?: boolean, people?: string, morale?: number | null, hitDie?: string, service?: Service}} Raised `morale` is the base where the tables hold none for the type */
 
 /** Whether a body of troops is out of action now. */
 const isResting = (/** @type {Service} */ { rest }) => rest !== undefined && (rest.until === null || rest.until > game.time.worldTime);
@@ -47,7 +51,8 @@ function troopsOf(group) {
       stack: stack.key,
       name: stack.template.label,
       type: service.type ?? "",
-      people: service.people ?? "human",
+      people: peopleOf(service),
+      quality: qualityOf(service),
       troops: stack.size.current,
       mounted: stack.mounted,
       source: service.source ?? "mercenary",
@@ -80,14 +85,15 @@ export function armyOf(group) {
 }
 
 /**
- * Raise a body of troops onto a group, as a hire stands them: their kind's stat block, gear, morale and wage.
+ * Raise a body of troops onto a group, as a hire stands them: their people's and kind's stat block, gear, morale and wage.
  * @param {Group} group
  * @param {Raised} raised
  * @returns {Promise<string | null>} the new stack's key
  */
-async function raise(group, { type, veteran = false, count, source = "mercenary", name = "", unpaid = false, morale = null, hitDie = "", service: own = {} }) {
-  const row = troopRow({ type, veteran });
-  const label = name || /** @type {string} */ (locOr(`ACKS-HENCHMEN.troop.${type}`, type));
+async function raise(group, { type, veteran = false, people = HUMAN, count, source = "mercenary", name = "", unpaid = false, morale = null, hitDie = "", service: own = {} }) {
+  const row = troopRow({ type, veteran, people });
+  const label = name || troopTitle(type, people);
+  const creature = await troopCreature(people, type);
   /** @type {unknown} */
   const className = troopClassName(row);
   const Implementation = /** @type {new (data: never) => Actor} */ (/** @type {unknown} */ (Actor.implementation));
@@ -101,12 +107,12 @@ async function raise(group, { type, veteran = false, count, source = "mercenary"
   /** @type {unknown} */
   const fixedHp = printedHp(row);
   /** @type {unknown} */
-  const key = await addStack(/** @type {never} */ (group), /** @type {never} */ (proto), { count, ...(hitDie ? {} : { fixedHp: /** @type {never} */ (fixedHp) }) });
+  const key = await addStack(/** @type {never} */ (group), /** @type {never} */ (creature ?? proto), { count, ...(hitDie ? {} : { fixedHp: /** @type {never} */ (fixedHp) }) });
   if (typeof key !== "string") return null;
-  const service = /** @type {Service} */ ({ type, ...serviceOfKind(veteran ? "veteran" : "regular"), source, ...(unpaid ? { unpaid } : {}), ...own });
+  const service = /** @type {Service} */ ({ type, ...serviceOfKind(veteran ? "veteran" : "regular"), source, ...peopleKept(people), ...(unpaid ? { unpaid } : {}), ...own });
   await patchStack(group, key, (/** @type {{template: {label: string, uuid: string | null}, service: object, mounted: boolean, baseMorale: number | null}} */ stack) => {
     stack.template.label = label;
-    stack.template.uuid = null;
+    if (!creature) stack.template.uuid = null;
     stack.service = { ...stack.service, ...service };
     stack.mounted = MOUNTED_TYPES.has(type);
     stack.baseMorale = serviceMorale(service) ?? (morale === null ? null : morale + (own.shift ?? 0));
@@ -190,12 +196,16 @@ const newCompany = (leader, { name, ...how }) => /** @type {Promise<Group | null
 /**
  * Put mercenaries found across the realm on a place's market, where Hire as Group makes them an offer (RR 427-428).
  * @param {Actor.Stored} place
- * @param {{type: string, troops: number, leader: string}} found `leader` is whose search it was
+ * @param {{type: string, people?: string, troops: number, leader: string}} found `leader` is whose search it was
  * @returns {Promise<{error?: string}>}
  */
-const offer = (place, { type, troops, leader }) => /** @type {Promise<{error?: string}>} */ (writePlaceList(/** @type {never} */ (place), "addCandidate", {
-  row: { segment: `mercenary:${type}`, kind: "mercenary", name: locOr(`ACKS-HENCHMEN.troop.${type}`, type), quantity: troops, level: 0, troopType: type, wageGp: troopRow({ type })?.wage ?? null, wageUnit: "month", availableFromTime: game.time.worldTime, status: "available", monthLong: true, highlightFor: leader },
-}));
+function offer(place, { type, people = HUMAN, troops, leader }) {
+  const wageGp = /** @type {number | null} */ (serviceFigures({ type, people })?.each ?? null);
+  return /** @type {Promise<{error?: string}>} */ (writePlaceList(/** @type {never} */ (place), "addCandidate", {
+    // Its own id, so that two alike found at once are two rows and not one press sent twice.
+    row: { id: foundry.utils.randomID(), segment: `mercenary:${type}`, kind: "mercenary", name: troopTitle(type, people), quantity: troops, level: 0, troopType: type, people, wageGp, wageUnit: "month", availableFromTime: game.time.worldTime, status: "available", monthLong: true, highlightFor: leader },
+  }));
+}
 
 services.register("army", {
   armyOf, addTroops, dropTroops, restTroops, setService, newCompany, offer, fold, countCalamities,
@@ -203,6 +213,10 @@ services.register("army", {
   split: splitStack,
   unitsUnder: hiredUnitsOf,
   types: troopTypes,
+  title: troopTitle,
+  fights: fightsAs,
+  quality: qualityOf,
+  wage: (/** @type {string} */ type, /** @type {string} */ people) => serviceFigures({ type, people })?.each ?? null,
   row: troopRow,
   ready: () => henchmenSets["pay"]?.load(),
 });

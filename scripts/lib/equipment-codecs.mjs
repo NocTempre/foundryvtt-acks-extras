@@ -25,7 +25,6 @@
  * rules-compendium tables, and a shield's weight is stored on the loadout
  * effect (T4c)".
  */
-import { SHIELD_VARIANTS_DOC_ID } from "../importer/transforms/shield-variants.mjs";
 import { rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import {
@@ -49,7 +48,7 @@ import {
 /** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
 
 /** The document id of the equipment tables. */
-export const EQUIPMENT_DOC_ID = SHIELD_VARIANTS_DOC_ID;
+export const EQUIPMENT_DOC_ID = "equipment";
 
 /** The four scavenged condition grids. */
 const SCAVENGED_TABLES = Object.freeze(["scavengedPiercingSlashing", "scavengedBludgeoning", "scavengedArmorEquipment", "scavengedVesselsVehicles"]);

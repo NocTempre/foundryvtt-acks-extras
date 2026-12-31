@@ -63,8 +63,8 @@
 import { version } from "../../vendor/pdfjs/pdf.mjs";
 import { placementsOfPage, textRuns, traceExtractionWalls } from "./extract.mjs";
 import { wallTraceInputs } from "./wall-trace.mjs";
-import { releaseDoc } from "./release-doc.mjs";
-import { progressBar } from "./progress.mjs";
+import { releaseDoc } from "../lib/pdf.mjs";
+import { progressBar } from "../lib/progress.mjs";
 import { BOOKS } from "./books.mjs";
 import { LANG_PREFIX } from "./constants.mjs";
 import { locOr } from "../lib/util.mjs";
@@ -764,7 +764,7 @@ export class ParsedBooks {
       await releaseDoc(doc);
     }
     // A book re-staged while it parsed is another file: the pointer would name a parse of the old one.
-    if (this.#srcOf(bookId) !== src) throw new Error(`${bookId}: its file changed while it was parsed`);
+    if (this.#srcOf(bookId) !== src) throw Object.assign(new Error(`${bookId}: its file changed while it was parsed`), { kind: "moved" });
     // A text a peer made current meanwhile stands, and nothing is uploaded.
     const peer = force ? null : this.pointer(bookId);
     if (peer) return { pointer: peer, fresh: false };

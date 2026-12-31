@@ -63,7 +63,7 @@
         {{/if}}{{/if}}
       </article>
       {{else}}
-      <p class="acks-extras-ss-soft">{{localize "ACKS-LOCATION.sceneSearch.screen.nothingOpen"}}</p>
+      {{#if @root.paged}}<p class="acks-extras-ss-soft">{{localize "ACKS-LOCATION.sceneSearch.screen.nothingOpen"}}</p>{{/if}}
       {{/each}}
     </div>
   </div>

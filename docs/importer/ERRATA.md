@@ -35,7 +35,8 @@ changes wears the Errata mark. An entry marked
   figures on the page.
 - **What the importer does:** reads row 21's figures onto site 29's place, and
   each of rows 22–25 onto the market named one row above it (sites 34, 36, 42
-  and 43). It writes no figures from this page for site 44's market. On a
+  and 43). It writes no figures from this page for site 44's market, whose
+  families AX3 p.30 prints and whose class AX5 p.6 and AX6 p.5 print. On a
   world imported before the correction, it moves the base demand and class
   this page wrote onto the right market. It also clears them from site 44's
   market. A base or class from another book, or one you set yourself, stays.
@@ -175,4 +176,5 @@ A wrong letter, number, name or page reference whose meaning is plain. A line op
 - **mm-p360-cave-bear:** MM p.360, the riding cave bear's juvenile value "8300", meant 830, and the plain one's baby value "40", meant 440 (MM p.45). No tool reads the table; the bear's values come from its own entry.
 - **rr-p387-example-monster:** RR pp. 387-388, a cyclops worth "2,400" experience in two examples, meant 1,400 (MM p.94, JJ p.102), and the results worked out from it. Nothing reads them.
 - **rr-p518-doubled-word:** RR pp. 518, 520 and 521: "both arms burned off both", the second "both" stray.
-- **rr-p522-scar-word:** RR pp. 522-523, Piercing band 6 face 4, band 7 face 3, band 8 face 2 and Poisonous band 7 face 3: "noticeable" scarring, meant "notable". `SCAR_WORDS` (`transforms/wound-cells.mjs`) reads it as the middle tier.
+- **rr-p522-scar-word:** RR pp. 522-523, Piercing band 6 face 4, band 7 face 3, band 8 face 2 and Poisonous band 7 face 3: "noticeable" scarring, meant "notable". `SCAR_WORDS` (`lib/wound-cells.mjs`) reads it as the middle tier.
+- **tt-p21-very-rare:** TT p.21, Gritty type I, magic items: "2% very rare" with no number, meant 1, as its "uncommon" and "rare" say. Imported with that number, marked in the deal.

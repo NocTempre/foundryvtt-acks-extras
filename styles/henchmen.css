@@ -327,7 +327,7 @@
   white-space: nowrap;
 }
 
-.acks-extras.acks-extras-location-sheet .row-actions a {
+.acks-extras.acks-extras-location-sheet .row-actions :is(a, button) {
   margin: 0 var(--acks-sp-1);
 }
 
@@ -939,6 +939,7 @@
 }
 
 .acks-extras-hire__end {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: var(--acks-sp-4);

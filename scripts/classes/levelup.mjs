@@ -20,9 +20,8 @@
  * what the climbs above it closed.
  *
  * Experience is tracked for player characters and henchmen
- * (`earnsExperience`): the cap, the ready notice and the sheet's level-up
- * control are theirs. An NPC's level is whatever the Judge sets, and its
- * experience only follows that level.
+ * (`earnsExperience`): the cap is theirs. The ready notice and the level-up
+ * control come for any character that holds the experience.
  *
  * A 0th-level character has no class to climb, so its threshold is the
  * 0th-level gate's (`zero-level.mjs`), and its level-up control opens the class
@@ -49,7 +48,7 @@ import {
 import { awardKeyLevel, awardsAt, choiceLists, grantAbility, grantDependents, grantFixed, learnedBy, roundPicks, rungProficiencyType } from "./grants.mjs";
 import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
 import { grantRepertoire, owedRepertoire, repertoireHtml } from "./order-repertoire.mjs";
-import { FLAG_ZERO_XP, isZeroLevel, readyForFirst, settleZeroThreshold, zeroLevelXp } from "./zero-level.mjs";
+import { FLAG_ZERO_XP, holdsFirst, isZeroLevel, ownNext, settleZeroThreshold, zeroLevelXp } from "./zero-level.mjs";
 import { noticeCard } from "../lib/roll-card.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { elementOf, unset } from "../lib/util.mjs";
@@ -394,7 +393,8 @@ export async function rerollRefusal(actor) {
  * - **A level set by hand carries its class row** (`followLevel`), raised or
  *   lowered, and the experience moves into the new level's band. An apply's
  *   own write (it records `appliedLevel`) already does both.
- * - **A 0th-level character** gets the gate's threshold as its next one, and
+ * - **A 0th-level character** gets the gate's threshold as its next one,
+ *   unless a person typed one there (`ownNext`), and
  *   the mark that says it was stored, on every experience write, and nothing
  *   else here. The threshold is stored only from a table in hand: with the
  *   table still unloaded the write goes without it, and the writing client
@@ -409,6 +409,8 @@ export async function rerollRefusal(actor) {
  *   points capped beneath it — unless the write sets the maximum itself.
  *   The hit point record loses its steps above the new level. Abilities the
  *   higher rungs granted stay on the sheet.
+ * - **A raised level says what it leaves undone:** abilities and hit points,
+ *   unless the write sets the maximum itself.
  * - **A rebuilt maximum ends the record.** A write that sets the level and the
  *   maximum together has rolled a fresh total, and the climbs' record is
  *   replaced by that one figure.
@@ -426,7 +428,7 @@ export function guardLevelWrite(actor, changes, options) {
   // A 0th-level character's next threshold is the gate's; a write that moves
   // the level off 0th is the class picker's and goes on below.
   if (isZeroLevel(actor) && (writtenLevel === undefined || sameValue(writtenLevel, 0))) {
-    const need = writtenXp !== undefined && earnsExperience(actor) ? zeroLevelXp(actor) : null;
+    const need = writtenXp === undefined || ownNext(actor, changes.system?.details?.xp?.next) ? null : zeroLevelXp(actor);
     // The threshold and the mark that makes it a stored one go in the same write.
     if (need != null) {
       setProperty(changes, "system.details.xp.next", need);
@@ -467,7 +469,8 @@ export function guardLevelWrite(actor, changes, options) {
   if (level === held) return;
   // A roll kept for the climb from the held level is that level's, not the new one's.
   if (flag[ROLL_KEY] != null) setProperty(changes, `${flagPath}.${ROLL_KEY}`, unset());
-  if (getProperty(changes, `${flagPath}.appliedLevel`) === undefined) {
+  const byHand = getProperty(changes, `${flagPath}.appliedLevel`) === undefined;
+  if (byHand) {
     if (classItem && !lending) followLevel(actor, classItem, changes, level);
     else if (settle) settle.follow = true;
   }
@@ -475,7 +478,10 @@ export function guardLevelWrite(actor, changes, options) {
   const writtenMax = getProperty(changes, "system.hp.max");
   const setsMax = writtenMax !== undefined && Number(writtenMax) !== Number(actor.system?.hp?.max);
   if (setsMax) setProperty(changes, `${flagPath}.hpAt`, [{ level, max: Number(writtenMax) || 0 }]);
-  if (level > held) return;
+  if (level > held) {
+    if (byHand && !setsMax) notifyGuidance("info", game.i18n.format(`${LANG_PREFIX}.levelup.typed`, { name: actor.name, level }));
+    return;
+  }
 
   const taken = getProperty(changes, `${flagPath}.awardsTaken`) ?? flag.awardsTaken ?? [];
   const kept = taken.filter((key) => (awardKeyLevel(key) ?? 0) <= level);
@@ -571,7 +577,7 @@ const notifyReady = (actor, level) =>
   ui.notifications?.info(game.i18n.format(`${LANG_PREFIX}.${level === 0 ? "zero" : "levelup"}.ready`, { name: actor.name, level: level + 1 }));
 
 /**
- * Notify (once per level) when a tracked character's XP reaches its threshold.
+ * Notify (once per level) when a character's XP reaches its threshold.
  * The seat that wrote the experience tells itself; the character's other owners
  * are told when the record of that notice arrives, so an owner whose Judge
  * awarded the experience hears it too.
@@ -587,13 +593,12 @@ async function onActorUpdate(actor, changes, options, userId) {
   const settle = settling.get(token);
   settling.delete(token);
   if (settle) await settleLevelWrite(actor, settle).catch((error) => console.error(`${MODULE_ID} | the level write's class half failed`, error));
-  if (!(actor instanceof Actor) || !earnsExperience(actor)) return;
-  if (foundry.utils.getProperty(changes, XP_PATH) === undefined) return;
+  if (!(actor instanceof Actor) || foundry.utils.getProperty(changes, XP_PATH) === undefined) return;
   if (isZeroLevel(actor)) {
     // The threshold is stored from the loaded table (an entry of the `experience` set), and the ready notice decided from the stored one.
     await settleZeroThreshold(actor);
     const flag = actor.getFlag(MODULE_ID, FLAG_CLASSES) ?? {};
-    if (readyForFirst(actor) && flag.notifiedLevel !== 0) {
+    if (holdsFirst(actor) && flag.notifiedLevel !== 0) {
       notifyReady(actor, 0);
       actor.update({ [`flags.${MODULE_ID}.${FLAG_CLASSES}.notifiedLevel`]: 0 });
     }
@@ -612,10 +617,10 @@ async function onActorUpdate(actor, changes, options, userId) {
   }
 }
 
-/** Is the level-up control this user's to press: a tracked character with the experience for the next level? */
-export function levelUpReady(actor) {
-  if (!earnsExperience(actor) || !actor.isOwner) return false;
-  if (isZeroLevel(actor)) return readyForFirst(actor);
+/** Does a character this user owns hold the experience for the next level? */
+export function levelUpDue(actor) {
+  if (!actor.isOwner) return false;
+  if (isZeroLevel(actor)) return holdsFirst(actor);
   const classItem = classForActor(actor);
   if (!classItem) return false;
   const threshold = classItem.system.nextXp(levelOf(actor));
@@ -630,10 +635,13 @@ function onRenderCharacterSheet(app, element) {
   if (!(doc instanceof Actor) || doc.type !== ACTOR_TYPE.character) return;
   const pick = root.querySelector(".acks-extras-classes-pick");
   if (!pick || pick.parentElement.querySelector(".acks-extras-classes-levelup")) return;
-  if (!levelUpReady(doc)) return;
+  if (!levelUpDue(doc)) return;
   const btn = document.createElement("a");
   btn.className = "acks-extras-classes-levelup";
-  btn.dataset.tooltip = game.i18n.localize(isZeroLevel(doc) ? `${LANG_PREFIX}.zero.tooltip` : `${LANG_PREFIX}.levelup.tooltip`);
+  const says = game.i18n.localize(isZeroLevel(doc) ? `${LANG_PREFIX}.zero.tooltip` : `${LANG_PREFIX}.levelup.tooltip`);
+  btn.setAttribute("role", "button");
+  btn.setAttribute("aria-label", says);
+  btn.dataset["tooltipText"] = says;
   btn.innerHTML = '<i class="fa-solid fa-arrow-up-right-dots"></i>';
   btn.addEventListener("click", (event) => {
     event.preventDefault();

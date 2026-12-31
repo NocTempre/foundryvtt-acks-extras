@@ -5,11 +5,13 @@
  * sludge a turn in them breathes. The tunnels are lines along their middles, in
  * page points, each piece laid as a strip. The figures fill themselves from the
  * imported table (`formation/sludge-place.mjs`), and a map that holds its
- * Region already keeps it as it stands.
+ * Region already keeps it as it stands. The Region states its visibility:
+ * core's default draws a locked Region on no layer.
  */
 import { SLUDGE_BEHAVIOR_TYPE } from "../../formation/constants.mjs";
 import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID } from "../constants.mjs";
+import { REGION_VISIBILITY_LAYER } from "../scene-binding.mjs";
 import { bookPicture } from "./book-pictures.mjs";
 import { stripsOf } from "../transforms/tunnel-strips.mjs";
 
@@ -27,7 +29,7 @@ export async function laySludge({ bookId, id, name, stated, scene, placed }) {
   if (held) return false;
   const picture = await bookPicture(bookId, "sludge", stated.picture);
   const shapes = stripsOf(stated.lines, stated.width).map((ring) => ({ type: "polygon", points: ring.flatMap(([x, y]) => placed.toScene(x, y).map((at) => Math.round(at))), hole: false }));
-  await scene.createEmbeddedDocuments("Region", [{ name, locked: true, shapes, behaviors: [{ type: SLUDGE_BEHAVIOR_TYPE, name, system: { picture } }], flags: { [MODULE_ID]: { cookbook: { sludge: id, book: bookId } } } }]);
+  await scene.createEmbeddedDocuments("Region", [{ name, visibility: REGION_VISIBILITY_LAYER, locked: true, shapes, behaviors: [{ type: SLUDGE_BEHAVIOR_TYPE, name, system: { picture } }], flags: { [MODULE_ID]: { cookbook: { sludge: id, book: bookId } } } }]);
   return true;
 }
 

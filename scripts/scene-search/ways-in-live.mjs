@@ -9,12 +9,13 @@ import { partyMeant } from "../formation/bring-party.mjs";
 import { requestPartyPress } from "../formation/player-requests.mjs";
 import { userOwnsMember } from "../formation/membership.mjs";
 import { placesAround } from "../location/places-around.mjs";
-import { normalizeRecord } from "../treasure/search-logic.mjs";
+import { MODULE_ID } from "../lib/constants.mjs";
+import { SEARCH_FLAG, normalizeRecord } from "../treasure/search-logic.mjs";
 import { SESSION_REFUSAL } from "./constants.mjs";
 import { readSession } from "./session.mjs";
 import { sceneReasonText } from "./words.mjs";
 import { createWaysIn } from "./ways-in.mjs";
-import { partyOfRecord } from "./ways-in-logic.mjs";
+import { closestOf, partyOfRecord } from "./ways-in-logic.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { pickOne } from "../lib/ask.mjs";
 
@@ -30,6 +31,37 @@ function ownedPartyOfCard(messageId, recordOf) {
   const id = partyOfRecord(Object.values(getFormations()), normalizeRecord(raw));
   const formation = id ? getFormation(id) : null;
   return formation && userOwnsMember(formation, game.user) ? formation : null;
+}
+
+/** @type {() => Array<{id: string, sceneId?: string|null}>} */
+const everyParty = () => Object.values(getFormations());
+
+/** @type {(formation: unknown) => TokenDocument|null} */
+const tokenOf = (formation) => (formation ? getPartyToken(formation) : null);
+
+/**
+ * The places a fight was at: the closest to each of the fallen's tokens, and to its party's own.
+ * @param {{sceneId: string|null}} record
+ * @param {TokenDocument[]} tokens
+ * @returns {string[]} their uuids
+ */
+export function foughtAt(record, tokens) {
+  const own = tokenOf(getFormation(partyOfRecord(everyParty(), record)));
+  const stood = own && own.parent?.id === record.sceneId ? [own, ...tokens] : tokens;
+  return [...new Set(stood.flatMap((token) => closestOf(placesAround(token, token.parent)).map(({ place }) => place.uuid)))];
+}
+
+/**
+ * The cards of fights at a place that no search has taken in, the oldest first. A card that names another party is not this one's.
+ * @param {{id: string}} formation
+ * @param {string|null|undefined} placeUuid
+ * @returns {string[]} their message ids
+ */
+function waitingCards({ id }, placeUuid) {
+  const parties = everyParty();
+  /** @type {(record: import("../treasure/search-logic.mjs").SearchRecord) => boolean} */
+  const waits = (record) => !record.opened && record.foughtAt.includes(placeUuid ?? "") && [id, null].includes(partyOfRecord(parties, record));
+  return game.messages.filter((message) => waits(normalizeRecord(message.getFlag(MODULE_ID, SEARCH_FLAG)))).map((message) => message.id);
 }
 
 /**
@@ -53,22 +85,25 @@ async function choosePlace(places) {
  * warning is never raised.
  * @param {object} real the parts only the module's wiring can supply
  * @param {(args: object) => Promise<object>} real.open the scene search api's `open`
+ * @param {(args: object) => Promise<object>} real.join the scene search api's `join`
  * @param {(partyId: string) => *} real.openScreen
  * @param {(messageId: string, made: object) => Promise<*>} real.stamp
  * @param {(messageId: string) => object|null} real.record
  * @returns {ReturnType<typeof createWaysIn>}
  */
-export function createLiveWaysIn({ open, openScreen, stamp, record }) {
+export function createLiveWaysIn({ open, join, openScreen, stamp, record }) {
   return createWaysIn({
     isGM: () => Boolean(game.user?.isGM),
-    parties: () => Object.values(getFormations()),
+    parties: everyParty,
     formationOf: (id) => getFormation(id),
     hasSession: (formation) => Boolean(readSession(formation)),
-    tokenOf: (formation) => getPartyToken(formation),
+    tokenOf,
     around: placesAround,
     choose: choosePlace,
     record,
     open,
+    join,
+    waiting: (formation, placeUuid) => waitingCards(formation, placeUuid ?? readSession(formation)?.placeUuid),
     openScreen,
     stamp,
     relayCard: async (messageId) => {

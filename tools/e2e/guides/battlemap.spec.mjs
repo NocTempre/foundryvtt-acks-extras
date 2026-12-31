@@ -1,7 +1,7 @@
 // @ts-check
 /** The map setup guide walked as written, each test on a scene of its own. */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, live, openSheet, stored, viewScene, walkGuide } from "../fixtures.mjs";
+import { test, expect, drawRegion, label, live, openSheet, stored, viewScene, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -69,11 +69,15 @@ test("Say how a party travels, and size tokens", { annotation: { type: "replaces
   await stored(judge, uuid, `${SETUP}.autoScale`).toBe(true);
 });
 
-test("Set the brush and the map mode", { annotation: { type: "replaces", description: "guide:battlemap#painting-the-country, #map-modes" } }, async ({ judge, ledger }) => {
-  await fields(judge, ledger, { grid: { type: 2, size: 100 } });
-  await controls(judge, "terrain");
+test("Say what country a Region is, and set the map mode", { annotation: { type: "replaces", description: "guide:battlemap#painting-the-country, #map-modes" } }, async ({ judge, ledger }) => {
+  const { uuid } = await fields(judge, ledger, { grid: { type: 2, size: 100 } });
+  const { width, height } = judge.viewportSize() ?? { width: 0, height: 0 };
+  const win = await drawRegion(judge, { x: width / 2, y: height / 2 });
   await walkGuide(judge, "battlemap", "painting-the-country");
-  await expect(judge.locator('[data-action="pickSize"][data-radius="1"]')).toHaveAttribute("aria-pressed", "true");
+  await win.locator('button[type="submit"]').click();
+  await stored(judge, uuid, "regions.0.flags.acks-extras").toEqual({ terrain: "swampMarshy", territory: "borderlands", domain: "" });
+  await stored(judge, uuid, "regions.0.name").toBe(label("ACKS-FORMATION.travel.enc.terrain.swampMarshy"));
+  await controls(judge, "mapModes");
   await walkGuide(judge, "battlemap", "map-modes");
   await expect(judge.locator('[data-action="pickMode"][data-mode="terrain"]')).toHaveAttribute("aria-pressed", "true");
 });

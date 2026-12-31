@@ -16,9 +16,7 @@
  * smaller die.
  */
 import { hoardTerms, specialTerms } from "./transforms/hoard-cells.mjs";
-
-/** The registry document the treasure tables are read into. */
-export const TREASURE_DOC_ID = "treasure";
+import { TREASURE_DOC_ID } from "../lib/rules/table-ids.mjs";
 
 /** The special-treasure lists: each kind of lot, and the raw segments it is read from, top to bottom. */
 export const SPECIAL_RAW_KEYS = Object.freeze({
@@ -46,15 +44,6 @@ export const UNIT_RAW_KEYS = Object.freeze({ typeClassicUnitsRaw: "classic", typ
 
 /** The raw dice legends printed above the value lists, and the engine table each becomes. */
 export const DICE_RAW_KEYS = Object.freeze({ gemDiceRaw: "gemDice", jewelryDiceRaw: "jewelryDice" });
-
-/**
- * The special lists each dice legend's rows stand for, in the page's order: a
- * legend row is tagged with one of these by the extraction map.
- */
-export const LEGEND_LISTS = Object.freeze({
-  gemDice: Object.freeze(["ornamental", "gem", "brilliant"]),
-  jewelryDice: Object.freeze(["trinket", "jewelry", "regalia"]),
-});
 
 /** The coin columns a unit line sits under. */
 const COIN_KEYS = Object.freeze(["cp", "sp", "ep", "gp", "pp"]);

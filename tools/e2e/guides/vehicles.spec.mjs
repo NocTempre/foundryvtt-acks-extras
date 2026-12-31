@@ -1,7 +1,7 @@
 // @ts-check
 /** The vehicles guide walked as written: one made, loaded, deployed, ridden, harnessed and thrown for. */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, actorRows, advanceDay, advanceMonths, live, openSheet, putSetting, stored, tab, viewScene, walkGuide } from "../fixtures.mjs";
+import { test, expect, actorRows, advanceDay, advanceMonths, live, openSheet, putSetting, stored, tab, trading, viewScene, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -131,11 +131,12 @@ async function dayPasses(judge) {
 test("Bring a cart to the gate @corpus", { annotation: { type: "replaces", description: "guide:vehicles#bring-a-cart-to-the-gate, #load-the-cart" } }, async ({ judge, ledger }) => {
   // The two days' work and the trade fall in one month of the world calendar.
   await advanceMonths(judge, 1);
-  const { uuid: marcus } = await ledger.create("Actor", { name: "Marcus", type: "character" });
+  const { id: standing, uuid: marcus } = await ledger.create("Actor", { name: "Marcus", type: "character" });
   await ledger.create("Item", { name: "Gold", type: "money", system: { quantity: 5000, coppervalue: 100 } }, { parent: marcus });
   await ledger.create("Actor", { name: "Oswin", type: "character" });
   const wagon = await cart(ledger);
-  const { uuid } = await ledger.create("Actor", { name: "Ford market", type: "acks-extras.location" });
+  const { id, uuid } = await ledger.create("Actor", { name: "Ford market", type: "acks-extras.location" });
+  await trading.mapOf(ledger, [{ id }, { id: standing }], 0);
   await openSheet(judge, uuid);
   await walkGuide(judge, "location", "add-a-market");
   await walkGuide(judge, "vehicles", "bring-a-cart-to-the-gate");

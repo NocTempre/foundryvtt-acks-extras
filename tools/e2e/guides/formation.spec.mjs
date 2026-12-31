@@ -5,7 +5,7 @@
  * hand. Every document but the made party and trap is the ledger's.
  */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, actorRows, coreLabel, editView, indexRows, label, live, opens, openSheet, rig, sceneScale, select, shut, sidebarTab, stored, storedSetting, tab, tokenPoint, viewScene, walkGuide } from "../fixtures.mjs";
+import { test, expect, actorRows, coreLabel, editView, indexRows, label, live, opens, openSheet, play, rig, sceneScale, select, shut, sidebarTab, stored, storedSetting, tab, tokenPoint, viewScene, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -133,22 +133,30 @@ async function onTheRoad({ judge, ledger }) {
   return { fid, party, token };
 }
 
+/** @type {(judge: Seats["judge"], party: string, hour: string) => Promise<void>} Set the world's hour by hand on the party's Sky page: a march after dark asks whether the day is done. */
+async function setHour(judge, party, hour) {
+  await tab(await openSheet(judge, party), "sky");
+  await judge.getByRole("button", { name: label("ACKS-FORMATION.travel.clock.set"), exact: true }).click();
+  await judge.getByLabel(label("ACKS-FORMATION.travel.clock.hour"), { exact: true }).fill(hour);
+  await judge.getByRole("button", { name: label("ACKS-FORMATION.travel.clock.setTitle"), exact: true }).click();
+}
+
 /** @type {(judge: Seats["judge"], party: string, token: { id: string, uuid: string }) => Promise<void>} Put the party's sheet away and drag its token onto the next hex. */
 async function march(judge, party, token) {
   await shut(await openSheet(judge, party));
-  const at = await tokenPoint(judge, token.id);
-  await judge.mouse.down();
-  await judge.mouse.move(at.x + 60, at.y, { steps: 15 });
-  await judge.mouse.up();
-  await stored(judge, token.uuid, "x").toBeGreaterThan(1400);
+  // The walk is not what these steps show, so the table is asked nothing.
+  await play.withSettings(judge, { automateTableTime: false }, async () => {
+    const at = await tokenPoint(judge, token.id);
+    await judge.mouse.down();
+    await judge.mouse.move(at.x + 60, at.y, { steps: 15 });
+    await judge.mouse.up();
+    await stored(judge, token.uuid, "x").toBeGreaterThan(1400);
+  });
 }
 
 test("When the day has been walked", { annotation: { type: "replaces", description: "guide:formation#when-the-day-has-been-walked" } }, async ({ judge, ledger }) => {
   const { fid, party, token } = await onTheRoad({ judge, ledger });
-  await tab(await openSheet(judge, party.uuid), "sky");
-  await judge.getByRole("button", { name: label("ACKS-FORMATION.travel.clock.set"), exact: true }).click();
-  await judge.getByLabel(label("ACKS-FORMATION.travel.clock.hour"), { exact: true }).fill("23");
-  await judge.getByRole("button", { name: label("ACKS-FORMATION.travel.clock.setTitle"), exact: true }).click();
+  await setHour(judge, party.uuid, "23");
   await march(judge, party.uuid, token);
   await walkGuide(judge, "formation", "when-the-day-has-been-walked");
   await storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { travel: { day: { offered: true } } } });
@@ -216,7 +224,8 @@ test("On a journey", { annotation: { type: "replaces", description: "guide:forma
   await walkGuide(judge, "formation", "give-your-own-word-for-the-country");
   await expect(judge.locator('input[name="travel.shown"][value="believed"]')).toBeChecked();
   await walkGuide(judge, "formation", "make-and-break-camp");
-  // They can only stray once the journey has moved them on the map.
+  // They can only stray once the journey has moved them on the map. It sets out in the morning, whatever hour the tests before left.
+  await setHour(judge, party.uuid, "9");
   await march(judge, party.uuid, token);
   await openSheet(judge, party.uuid);
   await walkGuide(judge, "formation", "declare-them-astray-and-end-it");

@@ -28,6 +28,25 @@ export const cropsOf = (plan) => [/** @type {Plan} */ (plan).crop, ...storeyCrop
 export const inCrop = ([x, y], c) => x >= c.x && y >= c.y && x <= c.x + c.w && y <= c.y + c.h;
 
 /**
+ * Whether a point lies inside a flat `[x, y, ...]` ring, even-odd.
+ * @param {number} x
+ * @param {number} y
+ * @param {number[]|null|undefined} ring
+ * @returns {boolean}
+ */
+export function pointInRing(x, y, ring) {
+  let inside = false;
+  const list = ring ?? [];
+  const n = Math.floor(list.length / 2);
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const [xi = 0, yi = 0] = list.slice(i * 2, i * 2 + 2);
+    const [xj = 0, yj = 0] = list.slice(j * 2, j * 2 + 2);
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/**
  * Whether two storeys are read off one drawing: a passage that runs under a room drawn over it.
  * @type {(a: Crop, b: Crop) => boolean}
  */

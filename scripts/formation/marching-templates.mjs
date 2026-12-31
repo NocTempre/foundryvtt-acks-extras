@@ -2,7 +2,7 @@
 import { askOne } from "../lib/ask.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { getFormation, getFrontage, getMemberActor, getPartyToken, missingRoleGear, updateFormation } from "./formation-model.mjs";
-import { isMemberDeployed, recallMembers } from "./deployment.mjs";
+import { isMemberDeployed, recallMembers, standUp } from "./deployment.mjs";
 import { formationSets, sayUnloaded } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { storedPosition } from "../lib/token-centre.mjs";
@@ -332,7 +332,7 @@ export const formUp = formationSets.party.command(async (formation, template) =>
     // prepared corner part way along.
     else if (partyToken) formation.clock.lastPosition = storedPosition(partyToken);
     await updateFormation(formation);
-    if (partyToken) await partyToken.update({ hidden: false, ...recall.anchor });
+    if (partyToken) await standUp(formation, partyToken, recall);
   }
   return { ...result, recalled: out.length, fallen };
 }, { refuse: () => (sayUnloaded(), null) });

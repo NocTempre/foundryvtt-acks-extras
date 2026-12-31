@@ -24,9 +24,11 @@ import { ThrowDialog, openThrowDialog } from "./apps/throw-dialog.mjs";
 import { openHiringBoard } from "./apps/board-window.mjs";
 import { openRecruitDialog, openRecruitSpecial } from "./apps/recruit-dialog.mjs";
 import { createPosting, followMarketClass, processLocation, processAllLocations, effectiveMarketClass } from "./engine/recruitment.mjs";
-import { materializePendingHires } from "./apps/recruit-dialog.mjs";
+import { materializePendingHires } from "./engine/offer-acts.mjs";
 import { postSlaveMarketCard, slaveryEnabled } from "./engine/slavery-market.mjs";
-import { enrollHenchman, hire, checkHenchmanLimit, addSpecialHire, hireExistingActor, payOwedSigningBonus, forgiveSigningBonus } from "./engine/hire.mjs";
+import { addSpecialHire } from "./engine/market-lists.mjs";
+import { enrollHenchman, hire, hireExistingActor, payOwedSigningBonus, forgiveSigningBonus } from "./engine/hire.mjs";
+import { checkHenchmanLimit } from "./engine/hire-limits.mjs";
 import { onTimeAdvanced, advanceDays, now } from "./time.mjs";
 import { bindCardListeners, registerCardAction } from "./chat/cards.mjs";
 
@@ -112,7 +114,7 @@ Hooks.once("setup", async () => {
     try {
       globalThis.acksExtras?.lib.tables.expectTables?.("availability", ["henchmanAvailability", "mercenaryAvailability", "specialistAvailability", "searchFees", "arrivalProse"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("rarity", ["classRarityTables", "rarityAvailability", "randomHenchmanLevel", "classDistribution", "specificQualificationMods"]);
-      globalThis.acksExtras?.lib.tables.expectTables?.("wages", ["henchmanWageByLevel", "signingBonus", "mercenaryWages", "henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "earnings", "livingExpenses", "livingStandards", "commandCapacity", "baseLoyalty", "mercenaryOfficers", "humanTroops", "humanTroopsVeteran", "veteranShare", "eliteTroops", "eliteMarines", "commonGear", "manualOfArms", "conscriptShares", "conscriptPool", "troopTraining"]);
+      globalThis.acksExtras?.lib.tables.expectTables?.("wages", ["henchmanWageByLevel", "signingBonus", "mercenaryWages", "henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "earnings", "livingExpenses", "livingStandards", "commandCapacity", "baseLoyalty", "mercenaryOfficers", "humanTroops", "humanTroopsVeteran", "demiHumanTroops", "veteranShare", "eliteTroops", "eliteMarines", "commonGear", "manualOfArms", "conscriptShares", "conscriptPool", "troopTraining"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("people", ["cultures", "classPercentages", "occupationTypes", "occupationSubTables", "occupationPackages", "classRestrictions", "cultureAppearance", "ageByClass", "hirelingAttributes", "proficienciesByAge", "hd0", "dwarvenCastes"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("slavery", ["commonSlaves", "slaveTroopCosts", "slaveLoyalty", "soldierRules"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("settlement", ["marketClassByFamilies"]);
@@ -174,7 +176,7 @@ Hooks.once("setup", async () => {
     // special hires (real actors: GM-placed or found on adventures)
     addSpecialHire,
     /** Adds an actor found on an adventure to a location's special hires, with origin "found". */
-    registerFoundRecruit: (location, actor, opts = {}) => addSpecialHire(location, actor, { ...opts, origin: "found" }),
+    registerFoundRecruit: (location, /** @type {Actor.Stored} */ actor, opts = {}) => addSpecialHire(location, actor, { ...opts, origin: "found" }),
     hireExistingActor,
     payOwedSigningBonus,
     forgiveSigningBonus,

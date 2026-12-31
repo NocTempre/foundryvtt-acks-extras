@@ -1,0 +1,34 @@
+{{!-- The demand generator page of every good: its Step A roll, each step's share and the base Apply writes. --}}
+<section class="tab acks-extras-page acks-extras-markets-generator-page {{tabs.goods.cssClass}}" data-group="primary" data-tab="goods">
+  <p class="hint">{{localize "ACKS-MARKETS.demand.rollsHint"}}{{#if stepARoll}} ({{stepARoll}}){{/if}}</p>
+  <div class="acks-extras-markets-generator-actions">
+    <button type="button" class="acks-btn--roll" data-action="rollA" {{#unless stepARoll}}disabled{{/unless}}><i class="fas fa-dice"></i> {{localize "ACKS-MARKETS.demand.rollA"}}</button>
+  </div>
+  <p class="hint">{{localize "ACKS-MARKETS.demand.previewHint"}}</p>
+  <div class="acks-extras-page__list">
+    <table class="acks-table acks-table--compact acks-extras-markets-generator-table">
+      <thead>
+        <tr>
+          <th>{{localize "ACKS-MARKETS.demand.col.good"}}</th>
+          <th class="acks-nums">{{localize "ACKS-MARKETS.demand.col.a"}}</th>
+          <th class="acks-nums">{{localize "ACKS-MARKETS.demand.col.b"}}</th>
+          <th class="acks-nums">{{localize "ACKS-MARKETS.demand.col.c"}}</th>
+          <th class="acks-nums">{{localize "ACKS-MARKETS.demand.col.d"}}</th>
+          <th class="acks-nums">{{localize "ACKS-MARKETS.demand.col.base"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+        <tr>
+          <td>{{label}}</td>
+          <td class="acks-nums"><input type="number" name="a.{{index}}" step="1" value="{{a}}" aria-label="{{label}}"></td>
+          <td class="acks-nums" data-tooltip="ACKS-MARKETS.tip.demandB">{{b}}</td>
+          <td class="acks-nums" data-tooltip="ACKS-MARKETS.tip.demandC">{{c}}</td>
+          <td class="acks-nums" data-tooltip="ACKS-MARKETS.tip.demandD">{{d}}</td>
+          <td class="acks-nums acks-extras-markets-generator-base" data-tooltip="ACKS-MARKETS.tip.demandBase">{{base}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</section>

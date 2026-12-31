@@ -59,6 +59,8 @@
                 {{#if rolledText}}<span class="acks-extras-treasure-card__note">{{rolledText}}</span>{{/if}}
                 <span class="acks-extras-treasure-card__note">{{worthText}}</span>
                 <span class="acks-extras-treasure-card__note">{{weightText}}</span>
+                {{#if goodsText}}<span class="acks-extras-treasure-card__note">{{goodsText}}</span>{{/if}}
+                {{#if eitherText}}<span class="acks-extras-treasure-card__note is-cut" data-tooltip-text="{{eitherText}}">{{eitherText}}</span>{{/if}}
                 <span class="acks-extras-treasure-card__note">{{stateText}}</span>
                 {{#if foundText}}<span class="acks-extras-treasure-card__note">{{foundText}}</span>{{/if}}
               </div>
@@ -69,6 +71,9 @@
                   {{#if canFlip}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="flip" data-card-id="{{id}}" aria-label="{{backLabel}}">{{localize "ACKS-TREASURE.card.turn"}}</button>{{/if}}
                   {{#if canTake}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="take" data-card-id="{{id}}"{{#if takeTip}} data-tooltip-text="{{takeTip}}"{{/if}}>{{takeText}}</button>{{/if}}
                   {{#if ../staging}}<button type="button" class="acks-btn acks-btn--sm acks-btn--quiet" data-action="removeCard" data-card-id="{{id}}" aria-label="{{removeLabel}}">{{localize "ACKS-TREASURE.card.remove"}}</button>{{/if}}
+                  {{#if goods}}<button type="button" class="acks-btn acks-btn--sm acks-btn--quiet" data-action="editGoods" data-card-id="{{id}}" aria-label="{{goodsLabel}}" data-tooltip-text="{{goodsLabel}}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>{{/if}}
+                  {{#if versus}}<button type="button" class="acks-btn acks-btn--sm acks-btn--quiet" data-action="editVersus" data-card-id="{{id}}" aria-label="{{versusLabel}}" data-tooltip-text="{{versusLabel}}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>{{/if}}
+                  {{#if either}}<button type="button" class="acks-btn acks-btn--sm acks-btn--quiet" data-action="giveInstead" data-card-id="{{id}}" aria-label="{{eitherLabel}}" data-tooltip-text="{{eitherLabel}}"><i class="fa-solid fa-right-left" aria-hidden="true"></i></button>{{/if}}
                 {{/if}}
               </div>
             </li>

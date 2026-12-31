@@ -21,7 +21,7 @@
  * `docs/lib/DECISIONS.md`, "Encounter, rarity and people tables are RollTables".
  */
 import { LANG_PREFIX } from "./constants.mjs";
-import { hash36 } from "../importer/printed-name.mjs";
+import { hash36 } from "./source-stamp.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
 import { bandDie } from "./tables.mjs";

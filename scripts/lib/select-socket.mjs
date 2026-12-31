@@ -72,13 +72,14 @@ function legendOf(select) {
 }
 
 /**
- * What tells a select from the others of its window: its own tag, without what drawing or locking it changes.
+ * What tells a select from the others of its window: its own tag, without what drawing or locking it changes, and
+ * without what the window's bindings add after its page stands (`associateLabels`, `data-wired`), since a socket may be drawn before them.
  * @param {HTMLSelectElement} select
  * @returns {string}
  */
 function tagOf(select) {
   const bare = /** @type {HTMLSelectElement} */ (select.cloneNode(false));
-  for (const name of ["style", "disabled", "hidden"]) bare.removeAttribute(name);
+  for (const name of ["style", "disabled", "hidden", "id", "aria-labelledby", "data-wired"]) bare.removeAttribute(name);
   return bare.outerHTML;
 }
 
@@ -91,7 +92,7 @@ function tagOf(select) {
 const tagged = (home, tag) => [...home.querySelectorAll("select")].filter((one) => tagOf(one) === tag);
 
 /**
- * The select that stands in a window now for one it drew earlier, since a window may be drawn again while a socket's list is open; undefined where none, or more than one, answers.
+ * The select that stands in a window now for one it drew earlier, since a window may be drawn again while a socket's list is open; undefined where none answers, or several and none by its id.
  * @param {HTMLSelectElement} select
  * @returns {HTMLSelectElement | undefined}
  */
@@ -99,7 +100,7 @@ function standing(select) {
   const home = homes.get(select);
   if (!home || home.contains(select)) return select;
   const same = tagged(home, tagOf(select));
-  return same.length === 1 ? same[0] : undefined;
+  return same.length > 1 ? same.find(({ id }) => id !== "" && id === select.id) : same[0];
 }
 
 /**

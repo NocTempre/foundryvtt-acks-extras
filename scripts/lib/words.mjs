@@ -18,6 +18,13 @@ export function wordOf(key) {
 }
 
 /**
+ * A stored value as the text it prints: a word or a figure, and nothing for anything else.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export const printedText = (value) => (typeof value === "string" || typeof value === "number" ? String(value) : "");
+
+/**
  * A list with a `label` on every member that reads `<prefix><member key>` at each use, so a list built before lang loads holds no stale word.
  *
  * @template {Record<string, object>} T

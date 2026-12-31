@@ -9,7 +9,8 @@
  */
 import { makeLoc } from "../lib/util.mjs";
 import { isHexScene } from "../battlemap/terrain-paint.mjs";
-import { HEX_FACES, rollStrayFace, tokenCentre, travelOf } from "./travel.mjs";
+import { HEX_FACES, rollStrayFace, tokenCentre } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { beginEpisode, discoverEpisode, endEpisode, episodeScene, reanchorEpisode, walkAstray } from "./lost-episode.mjs";
 import { canFake } from "./lost-fog.mjs";
 import { shadowFor, shadowsOf } from "./shadow.mjs";

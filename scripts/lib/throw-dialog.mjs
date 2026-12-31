@@ -584,26 +584,72 @@ export async function askThrowUnder({ title, row, boxes, hint = "" }) {
   return made ? { edit: made.edits[LONE] ?? {}, ticked: boxes.filter((box) => made.said[box.name] === "1").map((box) => box.name) } : null;
 }
 
+/**
+ * What the board's fields hold as it opens, read as a press reads them.
+ * @param {import("./roll-dialog.mjs").DialogField[]} fields
+ * @returns {Record<string, unknown>}
+ */
+const openingOf = (fields) => Object.fromEntries(fields.map(({ name, kind, value }) => {
+  if (kind === "checkbox") return [name, value === true ? "1" : ""];
+  return [name, String(value ?? "")];
+}));
+
+/**
+ * Draw the rows again as a field over them changes. A target typed for a roller stays theirs.
+ * @param {HTMLElement} root
+ * @param {{fields: import("./roll-dialog.mjs").DialogField[], rowsFor: (said: Record<string, unknown>) => ThrowRow[], valueOf: (name: string) => string | null}} board
+ */
+function followFields(root, { fields, rowsFor, valueOf }) {
+  const place = root.querySelector("[data-board-rows]");
+  if (!place) return;
+  const saidNow = () => Object.fromEntries(fields.map(({ name }) => [name, valueOf(name)]));
+  let shown = rowsFor(openingOf(fields));
+  const redraw = () => {
+    const edits = changedEdits(shown, valueOf);
+    shown = rowsFor(saidNow());
+    place.replaceChildren(.../** @type {HTMLElement} */ (foundry.utils.parseHTML(`<div>${tableHtml(shown, loc("modifier"))}</div>`)).childNodes);
+    for (const [i, { key }] of shown.entries()) {
+      const input = /** @type {HTMLInputElement | null} */ (place.querySelector(`[name="target.${i}"]`));
+      const typed = edits[key]?.target;
+      if (input && typed !== undefined) input.value = String(typed);
+    }
+  };
+  for (const { name } of fields) {
+    const control = root.querySelector(`[name="${name}"]`);
+    for (const type of ["input", "change"]) control?.addEventListener(type, redraw);
+  }
+}
+
 /** @typedef {{edits: ThrowEdits, said: Record<string, unknown>}} MadeUnder The rows' edits, and each field's answer by its name. */
 
 /**
  * Several throws' board under fields of the caller's own. `keep` is what a save
  * does with the fields beside the rows' figures; without it they are read for this press alone.
- * @param {{title: string, rows: ThrowRow[], fields: import("./roll-dialog.mjs").DialogField[], hint?: string, tables?: import("./table-swaps.mjs").BoardTables | null, keep?: ((said: Record<string, unknown>) => Promise<unknown>) | null}} opts
+ * @param {{title: string, rows: ThrowRow[] | ((said: Record<string, unknown>) => ThrowRow[]), fields: import("./roll-dialog.mjs").DialogField[], hint?: string, foot?: string, tables?: import("./table-swaps.mjs").BoardTables | null, keep?: ((said: Record<string, unknown>) => Promise<unknown>) | null}} opts `rows` a function where the figures follow the fields; `foot` a line under the rows
  * @returns {Promise<MadeUnder | null>} null when nothing is to be rolled
  */
-export async function askThrowsUnder({ title, rows, fields, hint = "", tables = null, keep = null }) {
-  const savable = Boolean(keep) || rows.some(maySave);
+export async function askThrowsUnder({ title, rows, fields, hint = "", foot = "", tables = null, keep = null }) {
+  const follows = typeof rows === "function";
+  const rowsFor = follows ? rows : () => rows;
+  const opened = rowsFor(openingOf(fields));
+  const savable = Boolean(keep) || opened.some(maySave);
   const hints = [hint, loc(savable ? "hint" : "hintOnce")].filter(Boolean).map((text) => `<p class="hint">${esc(text)}</p>`);
+  const table = opened.length > 0 ? tableHtml(opened, loc("modifier")) : "";
   return askBoard({
     title,
     tables,
-    content: `${hints.join("")}${fields.map(fieldHtml).join("")}${rows.length > 0 ? tableHtml(rows, loc("modifier")) : ""}`,
-    read: (valueOf) => ({ edits: changedEdits(rows, valueOf), said: Object.fromEntries(fields.map(({ name }) => [name, valueOf(name)])) }),
+    content: `${hints.join("")}${fields.map(fieldHtml).join("")}${follows ? `<div data-board-rows>${table}</div>` : table}${foot ? `<p class="hint">${esc(foot)}</p>` : ""}`,
+    read: (valueOf) => {
+      const said = Object.fromEntries(fields.map(({ name }) => [name, valueOf(name)]));
+      return { edits: changedEdits(rowsFor(said), valueOf), said };
+    },
     save: savable ? async ({ edits, said }) => {
-      await saveEdits(rows, edits);
+      await saveEdits(rowsFor(said), edits);
       await keep?.(said);
     } : null,
+    ...(follows ? { render: (_event, { element }) => {
+      followFields(element, { fields, rowsFor, valueOf: (name) => fieldAnswer(element.querySelector(`[name="${name}"]`)) });
+    } } : {}),
   });
 }
 

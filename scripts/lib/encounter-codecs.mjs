@@ -19,8 +19,8 @@
  * Where this is stored and why is `docs/lib/DECISIONS.md`, "Encounter, rarity
  * and people tables are RollTables".
  */
-import { MONSTER_RAW_KEYS } from "../importer/encounters-binding.mjs";
-import { hash36 } from "../importer/printed-name.mjs";
+import { MONSTER_TERRAINS } from "./rules/table-ids.mjs";
+import { hash36 } from "./source-stamp.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import {
@@ -81,9 +81,6 @@ const recordIn = (held) => (isRecord(held) ? held : {});
 
 /** The kinds a lair throw may become: the substitution table's `kind`, read by `formation/encounters.mjs`. */
 export const LAIR_KINDS = Object.freeze(["lair", "valuable", "dangerous", "unique"]);
-
-/** The terrains a monster grid is filed under: the values of `MONSTER_RAW_KEYS`. */
-export const MONSTER_TERRAINS = Object.freeze(Object.values(MONSTER_RAW_KEYS));
 
 /* ------------------------- evasion and visibility ------------------------- */
 

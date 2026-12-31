@@ -1,7 +1,7 @@
 // @ts-check
 /** The Actor class of the world an importer suite writes to (`world-mock.mjs`). */
 import { applyPatch } from "./update-mock.mjs";
-import { getFlag, id16, seat } from "./world-mock.mjs";
+import { getFlag, madeId, seat } from "./world-mock.mjs";
 
 /** @typedef {import("./world-mock.mjs").Data} Data */
 /** @typedef {import("./world-mock.mjs").Doc} Doc */
@@ -21,8 +21,9 @@ export class MockActor {
    * @param {Where} [where]
    */
   static create(data, { pack } = {}) {
-    const actor = new MockActor({ ...data, _id: data._id ?? id16("ac") }, pack ?? null);
-    (pack ? seat().packs.get(pack)?.docs : seat().actors)?.set(actor.id, asDoc(actor));
+    const docs = pack ? seat().packs.get(pack)?.docs : seat().actors;
+    const actor = new MockActor({ ...data, _id: madeId(data, docs, "ac") }, pack ?? null);
+    docs?.set(actor.id, asDoc(actor));
     MockActor.created.push(actor);
     return Promise.resolve(actor);
   }

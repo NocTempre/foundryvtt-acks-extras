@@ -4,21 +4,28 @@
  * the engine's own answer, `{error}` where it was refused, for the window to say.
  */
 import { actorSocket } from "../../lib/actor-socket.mjs";
+import { actingActors } from "../../lib/acting-actors.mjs";
+import { automationOn } from "../../lib/automations.mjs";
 import { deliverDrop } from "../../lib/bundles.mjs";
+import { gpText } from "../../lib/figure-text.mjs";
+import { passOf } from "../../lib/greyed.mjs";
 import { askBoard, asksBoard } from "../../lib/throw-dialog.mjs";
 import { handOver } from "../../lib/storage.mjs";
 import { openAtTab } from "../../lib/open-at-tab.mjs";
 import { attach } from "../../lib/attachment.mjs";
 import { actorOfUuid, makeLoc, numOrNull } from "../../lib/util.mjs";
-import { PARTY_TYPE } from "../../formation/constants.mjs";
+import { PARTY_TYPE } from "../../lib/formation-kind.mjs";
 import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
 import { routeActorDrop } from "../../vehicles/drop-dialog.mjs";
-import { LANG } from "../constants.mjs";
+import { LANG, MODULE_ID } from "../constants.mjs";
+import { marketSets } from "../rules.mjs";
 import { tenth } from "../rules/caravan-trip.mjs";
 import { performCarriage } from "../engine/carriage.mjs";
 import { formation } from "../engine/caravan-party.mjs";
 import { changeDay, clockPassed, moveByHand, nextDay } from "../engine/caravan-day.mjs";
 import { carriageOn, partiesSeen, performCaravan, traderOf } from "../engine/caravan-trips.mjs";
+import { LEAVE_SWITCH, leavingsAt } from "../engine/setting-out.mjs";
+import { askFigures, typedOver } from "./figures-form.mjs";
 import { planCarriage } from "./carriage-desk.mjs";
 import { dueOn, roomiest, tripBoard } from "./trip-pages.mjs";
 
@@ -33,12 +40,10 @@ import { dueOn, roomiest, tripBoard } from "./trip-pages.mjs";
 const TRIP_PREFIX = `${LANG}.trip`;
 const loc = makeLoc(TRIP_PREFIX);
 const STONE_PARTS = 6;
+const CP_PER_GP = 100;
 
 const uuidOf = (/** @type {Trip} */ { caravan }) => caravan.actor.uuid;
 const change = (/** @type {Trip} */ trip, /** @type {NonNullable<Parameters<typeof performCaravan>[0]["change"]>} */ changes) => performCaravan({ partyUuid: uuidOf(trip), act: "change", change: changes });
-
-/** Whether a greyed button was pressed in a way that does nothing: only the Judge's right click passes it. */
-export const isShut = (/** @type {Event} */ event, /** @type {HTMLElement} */ target) => target.getAttribute("aria-disabled") === "true" && !(asksBoard(event) && game.user.isGM);
 
 /** @type {(uuid: string) => {actor: Being, party: import("../engine/caravan-party.mjs").Party} | null} the party an actor is, or marches with */
 function partyFor(uuid) {
@@ -146,8 +151,50 @@ export const setStage = (/** @type {Trip} */ trip, /** @type {string} */ stage) 
 /** Turn the trip round: one under way goes back the miles it came, with its log. */
 export const swapEnds = (/** @type {Trip} */ trip) => change(trip, { from: trip.ends[1].uuid });
 
-/** Set out: the trip is under way. */
-export const setOut = (/** @type {Trip} */ trip) => performCaravan({ partyUuid: uuidOf(trip), act: "setOut" });
+/**
+ * The Judge's board over leaving the market set out from: who leaves, and what their stay costs, for each visit there.
+ * @param {Trip} trip
+ * @returns {Promise<import("../engine/setting-out.mjs").Typed[] | null>} null when the caravan stays
+ */
+async function askLeaving({ caravan: { party }, ends: [from] }) {
+  await /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["venture"]).load();
+  const visits = leavingsAt(from, party);
+  if (!visits.length) return [];
+  const answers = await askFigures({
+    title: loc("leaveBoard", { market: from.name }), label: loc("setOut"), icon: "fa-solid fa-play",
+    hint: visits.map(({ days, visit, queued }) => loc("stayHint", { days, gp: gpText(visit.stayCpPerDay / CP_PER_GP), queued: queued.join("; ") || "—" })).join(" "),
+    fields: visits.flatMap(({ leavers, payer, cp }, at) => [
+      { name: `leave${at}`, label: loc("leaves", { names: leavers.map(({ name }) => name).join(", ") }), check: true, value: "1" },
+      { name: `stay${at}`, label: loc("staySum", { name: payer.name }), type: "number", min: 0, value: cp / CP_PER_GP },
+    ]),
+  });
+  return answers && visits.map(({ key, cp }, at) => {
+    const stayGp = typedOver(answers[`stay${at}`]);
+    return { key, goes: Boolean(answers[`leave${at}`]), stayGp: stayGp === cp / CP_PER_GP ? null : stayGp };
+  });
+}
+
+/** Set out: the trip is under way, and who goes leaves the market. The Judge's right click opens the board of that. */
+export async function setOut(/** @type {Trip} */ trip, /** @type {Event} */ event) {
+  const asks = asksBoard(event) && game.user.isGM && automationOn(LEAVE_SWITCH) && trip.caravan.trip.stage === "planning";
+  const leave = asks ? await askLeaving(trip) : [];
+  return leave ? performCaravan({ partyUuid: uuidOf(trip), act: "setOut", leave }) : {};
+}
+
+/**
+ * Open the last market where its gate is paid, as the caravan's own trader where this seat may act for them.
+ * @param {Trip} trip
+ */
+export async function openGate({ caravan: { party, trip }, ends: [from, to] }) {
+  const { sheet } = /** @type {{sheet: import("../../lib/open-at-tab.mjs").TabbedWindow & {_ventureDrafts?: Map<string, unknown>}}} */ (/** @type {unknown} */ (to));
+  const trader = traderOf(party, trip, from);
+  if (trader && automationOn("marketsFillGate") && actingActors().some(({ uuid }) => uuid === trader.uuid)) {
+    const { settings } = /** @type {{settings: {set: (scope: string, key: string, value: string) => Promise<unknown>}}} */ (/** @type {unknown} */ (game));
+    await settings.set(MODULE_ID, "marketsActingTrader", trader.uuid);
+    sheet._ventureDrafts?.delete(trader.uuid);
+  }
+  await openAtTab(sheet, "ventures");
+}
 
 /** Take a wagon, mount or walker out of the caravan, with everyone it carries. */
 export async function takeOut(/** @type {Trip} */ { caravan: { party }, journey }, /** @type {string} */ uuid) {
@@ -188,11 +235,12 @@ export async function findCargo(/** @type {Trip} */ { caravan: { party, trip }, 
  * Unload and settle: every carriage aboard for the last market is delivered, for the rest of its fee.
  * @param {Trip} trip
  * @param {Record<string, number>} rests the rest of a fee as typed over, by its carriage
+ * @param {Event} event the Judge's right click goes past what refuses a delivery
  * @returns {Promise<Answer>}
  */
-export async function settle(trip, rests) {
+export async function settle(trip, rests, event) {
   for (const { id } of dueOn(trip)) {
-    const answer = /** @type {Answer | undefined} */ (await performCarriage(/** @type {never} */ (trip.ends[0]), "deliver", { tripId: id, restGp: rests[id] ?? null }));
+    const answer = /** @type {Answer | undefined} */ (await performCarriage(/** @type {never} */ (trip.ends[0]), "deliver", { tripId: id, restGp: rests[id] ?? null, ...passOf(event) }));
     if (answer?.error) return answer;
   }
   return trip.caravan.trip.stage === "arrived" ? {} : setStage(trip, "arrived");

@@ -194,7 +194,6 @@ test("a school kept on a place becomes a faction seated there, once", NEW, async
   const seated = async () => (await actorRows(judge, "acks-extras.faction")).filter(({ name }) => name === yard.name).map(({ uuid }) => uuid);
   try {
     for (const _again of [1, 2]) {
-      await judge.reload();
       await rejoin(judge);
       await expect.poll(async () => (await seated()).length).toBe(1);
       const [house = ""] = await seated();

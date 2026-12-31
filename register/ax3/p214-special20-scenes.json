@@ -16,7 +16,8 @@
         "h": 278
       },
       "place": "ax3.poi20",
-      "travel": "delve",
+      "travel": "together",
+      "travelWas": "delve",
       "grid": {
         "family": "square",
         "box": {
@@ -51,7 +52,8 @@
       },
       "place": "ax3.poi20",
       "part": 1,
-      "travel": "delve",
+      "travel": "together",
+      "travelWas": "delve",
       "grid": {
         "family": "square",
         "box": {

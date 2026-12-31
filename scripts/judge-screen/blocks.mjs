@@ -10,6 +10,8 @@
  */
 import { STATUS_RUNNING } from "../lib/constants.mjs";
 
+export { PAGES } from "../lib/judge-pages.mjs";
+
 /**
  * What a press on a line does: `line` shows it to the Judges, `band` rolls the table and
  * finds the line by its die band, `cols` the same where each column holds the bands,
@@ -46,9 +48,6 @@ import { STATUS_RUNNING } from "../lib/constants.mjs";
 
 /** The size of a page, in points. */
 export const PAGE_SIZE = Object.freeze({ width: 792, height: 612 });
-
-/** The pages that hold tables; the first page of the file is its cover. */
-export const PAGES = Object.freeze(Array.from({ length: 23 }, (_, i) => i + 2));
 
 /** @typedef {Omit<Block, "box" | "xs" | "ys" | "spans" | "joins" | "opens" | "again" | "holds"> & {box: string, xs: string, ys: string, spans?: string, joins?: string, opens?: string, again?: string, holds?: string}} MapLine a block as the map states it: its positions as text, each merged cell parted by a comma */
 

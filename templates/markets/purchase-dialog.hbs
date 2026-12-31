@@ -5,7 +5,6 @@
     <strong>{{item.name}}</strong>
     <span data-tooltip="ACKS-MARKETS.tip.cost">{{item.costGp}}{{localize "ACKS-LIB.unit.gp"}}</span>
     <span class="hint">{{availability.label}}</span>
-    {{#unless terms.editable}}<span class="hint" data-tooltip="ACKS-MARKETS.tip.buyPreview">{{localize "ACKS-MARKETS.purchase.previewLabel"}}: {{previewGp}}{{localize "ACKS-LIB.unit.gp"}}</span>{{/unless}}
   </div>
 
   <div class="acks-extras-markets-terms">
@@ -41,5 +40,6 @@
     {{/if}}
   </div>
 
+  <p data-trade-line role="status" data-tooltip="ACKS-MARKETS.terms.lineTip"></p>
   {{> "modules/acks-extras/templates/markets/trade-terms.hbs"}}
 </div>

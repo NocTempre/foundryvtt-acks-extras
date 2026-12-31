@@ -17,7 +17,7 @@ unfinished work.
 
 A page cannot be pressed in a tooltip, so it never stays in one
 (`ui-style.md`, "Page references"). The string still ends in its reference,
-"(RR 162)": `importer/page-links.mjs` takes it out as the window or card is
+"(RR 162)": `lib/page-links.mjs` takes it out as the window or card is
 drawn and puts the link on the line of pages under the figure's group. Nothing
 is written in a template for it.
 

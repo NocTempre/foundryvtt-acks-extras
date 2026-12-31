@@ -1,9 +1,11 @@
 [
-  {"id": "ax3.special25-1", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 1", "anchor": {"number": "1.", "as": "runin"}, "pages": [118, 119, 120], "occupantNotes": {"0": [855, 1262], "1": [1429, 1661], "2": [855, 1262], "3": [855, 1262]}, "occupantRefs": {"0": null, "1": null, "2": null, "3": null}, "meta": {"space": "ax3.special25", "parent": "ax3.special25"}, "assists": {"excludeBoxes": [{"page": 118, "x0": 300, "x1": 575, "y0": 78, "y1": 312}], "columns": [36, 306], "flowColumns": {"119": [55, 325], "120": [36, 306]}}, "things": [
-      {"kind": "container", "name": [2605, 2609], "holds": [{"coin": "cp", "at": [2709, 2713]}, {"coin": "sp", "at": [2717, 2721]}, {"coin": "gp", "at": [2729, 2731]}]}
+  {"id": "ax3.special25-1", "lines": {"0": {"list": [155, 178], "profs": [{"name": [155, 163]}, {"name": [165, 178]}]}, "1": {"list": [156, 179], "profs": [{"name": [156, 164]}, {"name": [166, 179]}]}, "2": {"list": [122, 152], "profs": [{"name": [122, 133], "selection": [135, 140]}, {"name": [143, 152]}]}}, "kind": "kind.location", "book": "ax3", "name": "Special Location 25 1", "anchor": {"number": "1.", "as": "runin"}, "pages": [118, 119, 120], "occupantNotes": {"0": [855, 1262], "1": [1429, 1661], "2": [855, 1262], "3": [855, 1262]}, "occupantRefs": {"0": null, "1": null, "2": null, "3": null}, "meta": {"space": "ax3.special25", "parent": "ax3.special25"}, "assists": {"excludeBoxes": [{"page": 118, "x0": 300, "x1": 575, "y0": 78, "y1": 312}], "columns": [36, 306], "flowColumns": {"119": [55, 325], "120": [36, 306]}}, "things": [
+      {"kind": "container", "name": [2605, 2609], "lock": {"key": ["ax3.npc8-t0", "ax3.npc9-t0", "ax3.npc10-t0"]}, "holds": [{"coin": "cp", "at": [2709, 2713]}, {"coin": "sp", "at": [2717, 2721]}, {"coin": "gp", "at": [2729, 2731]}]}
     ], "occupantCounts": {"0": {"text": [1095, 1098]}, "1": {"text": [1560, 1563]}, "2": {"text": [1197, 1200]}}, "occupantsInText": [{"named": [1047, 1054], "of": "ax3.poi12", "index": 0, "count": [1041, 1046], "note": [855, 1262]}, {"of": "ax3.special25-1", "index": 3, "count": [1449, 1450], "note": [1429, 1661]}, {"of": "ax3.special25-1", "index": 2, "count": [1469, 1472], "note": [1429, 1661]}, {"named": [1532, 1539], "of": "ax3.poi12", "index": 0, "count": [1526, 1531], "note": [1429, 1661]}, {"of": "ax3.special25-1", "index": 0, "count": [1541, 1546], "note": [1429, 1661]}, {"ref": "ax3.npc9", "note": [1662, 1734]}]},
   {
     "id": "ax3.special25-2",
+    "keys": [{"at": [897, 911], "held": ["ax3.special25-2-o0"]}],
+    "lines": {"0": {"list": [111, 133], "profs": [{"name": [111, 121]}, {"name": [123, 131], "rank": [132, 133]}]}},
     "kind": "kind.location",
     "book": "ax3",
     "name": "Special Location 25 2",
@@ -30,11 +32,12 @@
         }
       ]
     },
-    "things": [{"kind": "container", "name": [1097, 1109], "holds": [{"coin": "gp", "at": [1055, 1060]}, {"good": [1068, 1085]}]}],
+    "things": [{"kind": "container", "name": [1097, 1109], "lock": {"key": "ax3.special25-2-t1"}, "holds": [{"coin": "gp", "at": [1055, 1060]}, {"good": [1068, 1085]}]}],
     "occupantsInText": [{"named": [535, 542], "of": "ax3.poi12", "index": 0, "count": [529, 534], "note": [503, 586]}, {"of": "ax3.special25-1", "index": 3, "note": [587, 659]}, {"of": "ax3.special25-1", "index": 2, "count": [606, 609], "note": [587, 659]}, {"ref": "ax3.npc8", "note": [660, 740]}]
   },
   {
     "id": "ax3.special25-3",
+    "lines": {"0": {"either": [99, 148]}},
     "kind": "kind.location",
     "book": "ax3",
     "name": "Special Location 25 3",
@@ -59,10 +62,11 @@
     "occupantRefs": {"0": null},
     "occupantNames": {"0": [0, 4]},
     "occupantNotes": {"0": [462, 524]},
-    "occupantsInText": [{"named": [496, 504], "index": 1, "note": [462, 524]}]
+    "occupantsInText": [{"named": [496, 504], "index": 1, "line": 0, "note": [462, 524]}]
   },
   {
     "id": "ax3.special25-4",
+    "lines": {"0": {"list": [177, 199], "profs": [{"name": [177, 189]}, {"name": [191, 199]}]}},
     "kind": "kind.location",
     "book": "ax3",
     "name": "Special Location 25 4",
@@ -86,6 +90,7 @@
   },
   {
     "id": "ax3.special25-5",
+    "lines": {"0": {"list": [105, 129], "profs": [{"name": [105, 121]}, {"name": [123, 129]}]}},
     "kind": "kind.location",
     "book": "ax3",
     "name": "Special Location 25 5",
@@ -107,8 +112,8 @@
       ]
     }
   },
-  {"id": "ax3.special25-6", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 6", "anchor": {"number": "6.", "as": "runin"}, "pages": [120, 121], "occupantNotes": {"0": [523, 580]}, "occupantRefs": {"0": null}, "meta": {"space": "ax3.special25", "parent": "ax3.special25"}, "assists": {"columns": [36, 306], "flowColumns": {"121": [55, 325]}}, "things": [
-      {"kind": "container", "holds": [{"coin": "gp", "at": [958, 961]}, {"coin": "sp", "at": [965, 969]}, {"coin": "cp", "at": [977, 981]}]}
+  {"id": "ax3.special25-6", "lines": {"0": {"list": [178, 211], "profs": [{"name": [178, 187]}, {"name": [189, 201]}, {"name": [203, 211]}]}}, "kind": "kind.location", "book": "ax3", "name": "Special Location 25 6", "anchor": {"number": "6.", "as": "runin"}, "pages": [120, 121], "occupantNotes": {"0": [523, 580]}, "occupantRefs": {"0": null}, "meta": {"space": "ax3.special25", "parent": "ax3.special25"}, "assists": {"columns": [36, 306], "flowColumns": {"121": [55, 325]}}, "things": [
+      {"kind": "container", "lock": {"key": ["ax3.npc8-t0", "ax3.npc9-t0", "ax3.npc10-t0"]}, "holds": [{"coin": "gp", "at": [958, 961]}, {"coin": "sp", "at": [965, 969]}, {"coin": "cp", "at": [977, 981]}]}
     ], "occupantsInText": [{"ref": "ax3.npc9", "note": [342, 434]}, {"ref": "ax3.npc8", "note": [435, 522]}]},
   {
     "id": "ax3.special25-7",

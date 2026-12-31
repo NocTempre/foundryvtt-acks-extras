@@ -19,7 +19,7 @@ import { askThrows, editedSave, saveRow } from "../lib/throw-dialog.mjs";
 import { lengthSeconds, rolledCount } from "../lib/timed-condition.mjs";
 import { isPrimaryGM, makeLoc } from "../lib/util.mjs";
 import { secondsPerDay } from "../lib/world-time.mjs";
-import { WOUND_FLAG } from "../character-sheet/constants.mjs";
+import { WOUND_FLAG } from "../lib/sheet-names.mjs";
 import { holdsAbility } from "./ability-bridge.mjs";
 import { getFormationForActor, getPartyToken } from "./formation-model.mjs";
 import { bodiesOf, isParty } from "./party-record.mjs";

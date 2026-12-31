@@ -598,6 +598,23 @@ await ok("a fixture with nothing set is offered like any other, and only the Jud
   assert.ok(!cardAt(0).content.includes("did."));
 });
 
+/* --- a search of a place with no area ---------------------------------------- */
+await ok("a search of a place with no area lists the secret doors in the party's reach and those it already looked at", async () => {
+  const { derivedInputs, readWorld } = await import("../scripts/scene-search/session.mjs");
+  await furnish({ id: "rug", kind: "floor" });
+  const wall = (/** @type {string} */ id, /** @type {number} */ x) => ({ id, door: 2, c: [x, 0, x, 100], levels: new Set() });
+  scene.walls = Object.assign([wall("near", 150), wall("pole", 350), wall("seen", 1050), wall("far", 2050)], { get: () => undefined });
+  const session = { sceneId: "S1", placeUuid: "Actor.P2", states: { "wall:seen": { layers: { hasty: { done: true } } } }, bodies: [], lots: [], log: [] };
+  Object.assign(globalThis, { fromUuidSync: () => Object.assign(room, { documentName: "Actor" }) });
+  Object.assign(globalThis.game, { actors: { get: (/** @type {string} */ id) => (id === "PA" ? { id, getFlag: () => session } : null), filter: () => [] } });
+  const listed = (/** @type {string[]} */ ...roles) => readWorld({ ...formation, id: "", actorId: "PA", members: [{ actorId: "Alder", roles }] })?.entries.map(({ key }) => key).filter((key) => key.startsWith("wall:"));
+  assert.deepEqual(listed(), ["wall:near", "wall:pole", "wall:seen", "wall:far"], "with no reach imported none can be told out of it");
+  T.registerTable({ id: "formation", source: { pages: "ZZ p. 4" }, tables: { searchReachFeet: 8, poleSearchReachFeet: 16 } }, { priority: T.PRIORITY.WORLD });
+  assert.deepEqual([listed(), listed("pole")], [["wall:near", "wall:seen"], ["wall:near", "wall:pole", "wall:seen"]]);
+  assert.equal(derivedInputs(/** @type {never} */ (room), /** @type {never} */ (scene)).doors.length, 4, "the place's own page still lists its map's");
+  T.unregisterTable("formation");
+});
+
 /* --- foes that gave up ------------------------------------------------------ */
 await ok("a foe that surrendered counts as overcome once, though it falls in a later fight", async () => {
   const { countFight } = await import("../scripts/formation/foes.mjs");

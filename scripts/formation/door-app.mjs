@@ -138,16 +138,12 @@ const SECTION_SLOT = "acks-extras-door-part";
 // no-scroll: a part's classes, not a window's; the window scrolls at its content box.
 const doorPart = (file, slot) => ({ template: `modules/${MODULE_ID}/templates/formation/${file}.hbs`, classes: [slot] });
 
-/** The two columns the sections stand in, over the pinned footer. */
-// no-scroll: a container inside the window; the window scrolls at its content box.
-const BODY = Object.freeze({ id: "body", classes: ["acks-extras-door-body"] });
-
 /**
- * A section of the window, in its columns.
+ * A section of the window; its column is the style sheet's.
  * @param {string} file the template's name
  * @returns {foundry.applications.api.HandlebarsApplicationMixin.HandlebarsTemplatePart} the part
  */
-const doorSection = (file) => ({ ...doorPart(file, SECTION_SLOT), container: BODY });
+const doorSection = (file) => doorPart(file, SECTION_SLOT);
 
 /**
  * What a part of the door window draws from: the shared pass's stored fields, and what the table parts add once their figures land.
@@ -159,7 +155,7 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-door-window", "acks-extras-flush", "acks-extras-win--sheet", "acks-extras-least--page"],
     tag: "form",
-    window: { title: `${LANG_PREFIX}.title`, icon: "fa-solid fa-door-closed" },
+    window: { contentClasses: ["acks-extras-door-content"], title: `${LANG_PREFIX}.title`, icon: "fa-solid fa-door-closed" },
     form: { handler: formationSets.party.command(DoorApp.#submit), submitOnChange: true, closeOnSubmit: false },
     actions: formationSets.party.actions({
       bash: rollAction(DoorApp.#onBash),

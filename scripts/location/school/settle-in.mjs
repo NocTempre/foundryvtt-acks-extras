@@ -9,7 +9,7 @@ import { newcomer } from "./acts.mjs";
 import { act, nowTime, schoolPatch, storedSchool } from "./store.mjs";
 import { LANG_PREFIX } from "../constants.mjs";
 import { fighterAt } from "../games/record.mjs";
-import { importPerson } from "../occupants.mjs";
+import { importPerson } from "../../lib/world-person.mjs";
 import { libraryCopyOf } from "../../lib/doc-copy.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 

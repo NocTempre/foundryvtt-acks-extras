@@ -17,24 +17,15 @@
  *    re-import replaces its own work and never someone else's.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { blockSum } from "./held-edits.mjs";
+import { BOOK_TEXT_BLOCK, CITE_CLASS, CITE_LINK_CLASS, REF_ENTRY_ATTR, readableText, stampedBlocks } from "../lib/book-prose.mjs";
+import { blockSum } from "../lib/source-stamp.mjs";
 import { printedRefs } from "./printed-refs.mjs";
 
 /** The wrapper an import stamps around materialized book text. */
 export const BOOK_TEXT_CLASS = "acks-extras-importer-book-text";
-/** The closing line: which book and page the text above was read from. */
-export const CITE_CLASS = "acks-extras-importer-cite";
-/**
- * The citation as a link: `data-book` names the register book and `data-page`
- * the PDF page the text was read from, so a click can open the shelved copy at
- * that page. A real anchor with an href, so it is reachable from the keyboard.
- */
-export const CITE_LINK_CLASS = "acks-extras-importer-cite-link";
+
 /** A materialized book table — rows the page printed, headed by authored words. */
 export const BOOK_TABLE_CLASS = "acks-extras-importer-table";
-
-/** Matches a stamped block of imported book text. */
-const BOOK_TEXT_BLOCK = /<div\b[^>]*\bdata-acks-entry=[^>]*>[\s\S]*?<\/div>/gi;
 
 /** Extracted text is never markup. */
 export const escapeText = (value) =>
@@ -48,9 +39,6 @@ export const escapeText = (value) =>
  * description, while one unescaped quote in an attribute ends it.
  */
 const escapeAttr = (value) => escapeText(value).replaceAll('"', "&quot;");
-
-/** The entry a page link stands for, on the link: pressed once that entry is imported, it opens the document. */
-export const REF_ENTRY_ATTR = "data-entry";
 
 /** @typedef {(ref: import("./printed-refs.mjs").PrintedRef, words: string) => (import("./importing/ref-targets.mjs").RefTarget | null)} RefFinder */
 
@@ -242,29 +230,6 @@ export const entryTable = (node, id, cite, columns = []) =>
  */
 export const stripBookText = (html) => String(html ?? "").replaceAll(BOOK_TEXT_BLOCK, " ");
 
-const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-
-/**
- * What a reader sees of a block, as one line: tags dropped (an image keeps its
- * source), entities decoded, runs of whitespace collapsed. Everything the
- * editor re-serializes without changing a word falls away: attribute order and
- * quoting, a cell's text wrapped in a paragraph, a reflowed line, an
- * `&nbsp;`. Tags go before entities are decoded, so escaped angle brackets stay
- * text.
- */
-export function readableText(html) {
-  return String(html ?? "")
-    .replaceAll(/<img\b[^>]*?\bsrc\s*=\s*(["'])(.*?)\1[^>]*>/gi, " [image $2] ")
-    .replaceAll(/<[^>]*>/g, " ")
-    .replaceAll(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code) => {
-      const point = /^#x/i.test(code) ? Number.parseInt(code.slice(2), 16) : code.startsWith("#") ? Number(code.slice(1)) : null;
-      if (point === null) return NAMED_ENTITIES[code.toLowerCase()] ?? whole;
-      return Number.isInteger(point) && point > 0 && point <= 0x10_FF_FF ? String.fromCodePoint(point) : whole;
-    })
-    .replaceAll(/\s+/g, " ")
-    .trim();
-}
-
 /**
  * The checksum a document's stamp records for a block it was written with
  * (`readableText` of the block, through `blockSum`): a stored block whose
@@ -273,26 +238,6 @@ export function readableText(html) {
  * line break) is not seen.
  */
 export const blockDigest = (block) => blockSum(readableText(block));
-
-const BLOCK_ID = /\bdata-acks-entry=(["'])(.*?)\1/i;
-
-const unescapeAttr = (value) =>
-  value.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
-
-/**
- * The stamped blocks a stored string holds, by entry id: every block of one id
- * joined in order, since one field can carry two (a character's biography has
- * the page's text and its "as printed" block under the same id).
- * @returns {Map<string, string>}
- */
-export function stampedBlocks(html) {
-  const out = new Map();
-  for (const block of String(html ?? "").match(BOOK_TEXT_BLOCK) ?? []) {
-    const id = unescapeAttr(BLOCK_ID.exec(block)?.[2] ?? "");
-    out.set(id, out.has(id) ? `${out.get(id)}${block}` : block);
-  }
-  return out;
-}
 
 /**
  * The key a block's digest is recorded under in a document's stamp
@@ -368,20 +313,4 @@ export function insertBookTextAfter(html, after, block) {
   const text = String(html ?? "");
   const held = bookTextBlock(text, after);
   return held ? text.replace(held, () => `${held}${block}`) : `${block}${text}`;
-}
-
-/**
- * A stamped block kept to the paragraphs `ordinals` names, 1-based in the
- * order they were printed, with its citation line: what `bookText` builds from
- * those paragraphs alone. "" when there is no block.
- */
-export function keepParagraphs(block, ordinals) {
-  const m = /^(<div\b[^>]*>)([\s\S]*)<\/div>$/.exec(String(block ?? ""));
-  if (!m) return "";
-  const keep = new Set(ordinals);
-  const paras = m[2].match(/<p\b[^>]*>[\s\S]*?<\/p>/g) ?? [];
-  const cite = `<p class="${CITE_CLASS}">`;
-  let n = 0;
-  const kept = paras.filter((p) => p.startsWith(cite) || keep.has(++n));
-  return `${m[1]}${kept.join("")}</div>`;
 }

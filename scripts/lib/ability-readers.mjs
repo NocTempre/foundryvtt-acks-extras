@@ -75,7 +75,7 @@ const READERS = /** @type {Readonly<Record<string, readonly Known[]>>} */ (Objec
     { token: "kw:lightlessvision", name: /lightless\s*vision|infravision|darkvision|dark\s*sight/iu },
   ],
   "magic.declaration": [{ token: "kw:unflappablecasting", name: /^unflappable casting$/iu }],
-  "markets.bargaining": [called("Bargaining", "kw:bargaining")],
+  "markets.bargaining": [called("Bargaining", "kw:bargaining"), called("Expert Bargaining", "kw:bargaining"), called("Expert Bargainer", "kw:bargaining")],
   "markets.identify": [
     called("Alchemy", "kw:alchemy"),
     called("Arcane Dabbling", "kw:arcanedabbling"),

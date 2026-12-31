@@ -8,11 +8,11 @@
  * none.
  */
 import { noteBlank } from "../blank-reads.mjs";
-import { placedValue } from "../placed-values.mjs";
+import { placedValue } from "../../lib/placed-values.mjs";
 import { CONDITION_KEYS, DAMAGE_TYPES, EFFECT_KEYS } from "../../monsters/config.mjs";
 
 /** @typedef {[number, number]} Span */
-/** @typedef {import("../placed-values.mjs").Place} Place */
+/** @typedef {import("../../lib/placed-values.mjs").Place} Place */
 /** @typedef {{damage?: Span[], effects?: Span[], conditions?: Span[], mundane?: Span, extraordinary?: Span, silver?: Span, note?: Span, factor?: Place, save?: Place}} BandStatement */
 /** @typedef {{[side: string]: BandStatement}} Statement by `immunities`, `resistances` or `susceptibilities` */
 /** @typedef {{damage: string[], effects: string[], conditions: string[], mundane: boolean, extraordinary: boolean, silverFlaw: boolean, note?: string, factor?: number, save?: number}} Band */

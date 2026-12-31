@@ -24,7 +24,7 @@ import {
 import { CLASS_TYPE, MAGIC_TYPE, RACE_TYPE, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID, ACKS1_SETTING, ACKS1_EDITIONS } from "./constants.mjs";
 import { libraryHeld, libraryPacks, libraryDocsWhere, libraryRows, loadIds, redrawOnRead, redrawOpen, cookbookRow, byCookbookId, byCookbookIdAsync } from "../lib/library.mjs";
 import { sourceBookOf, sourcePageOf } from "../lib/source-stamp.mjs";
-import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
+import { skillLadderRungs } from "../lib/skill-ladders.mjs";
 
 /**
  * One printed rung of a class's ladder, as the Item holds it.
@@ -497,7 +497,7 @@ export const templatePartOf = (doc) => doc?.flags?.[MODULE_ID]?.[FLAG_TEMPLATE_P
  * names its class by `classUuid`; `classGone(uuid)` says whether that class is
  * being removed. A part with no class (`{kind, key}`, a kit description,
  * specialized proficiency or copied spell shared by every class that prints
- * it) never leaves with one, and neither does a document that is no part.
+ * it) never leaves with one, save one a repair takes (`sharedPartsLeft`), and neither does a document that is no part.
  * Whatever else such a part carries, a copied ability's source stamp included,
  * does not make it the removal's.
  */
@@ -613,7 +613,7 @@ export function effectiveLevel(atLevel = null, level = 1, round = "up") {
  * and so cannot tell from "absent"; both read rungs through this rule.
  *
  * A ladder the class Item does not carry is read from the world's imported
- * skill of that key (`abilities/skill-ladders.mjs`), whatever `as` names.
+ * skill of that key (`lib/skill-ladders.mjs`), whatever `as` names.
  *
  * @returns {{atLevel: number, value: number|null, text: string, outcome: string}|null}
  */

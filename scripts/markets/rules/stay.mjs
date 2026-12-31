@@ -66,10 +66,12 @@ export function stayPerDay({ rates, at = "berth", ships = [], vehicles = [], ani
 /**
  * The days a stay is charged for, from the calendar day of arrival to the
  * day of departure. Both are charged, so a visit begun and ended on one day
- * is one day, and so is a stay whose days cannot be read.
+ * is one day, and so is a stay whose days cannot be read. A stay paid through
+ * today and counted on from tomorrow has none yet.
  */
 export function stayDays(arrivalDay, departureDay) {
   const days = Math.floor(Number(departureDay) - Number(arrivalDay)) + 1;
+  if (days === 0) return 0;
   return Number.isFinite(days) ? Math.max(1, days) : 1;
 }
 

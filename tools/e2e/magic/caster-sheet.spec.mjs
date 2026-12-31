@@ -103,7 +103,7 @@ test("a board cell opens its list at its level, a right click writes what is lef
   await expect(classes.cellOf(sheet, "slot-ink-1")).toContainText("2");
 
   await tab(sheet, "casting");
-  await sheet.locator('[data-action="rest"]').click();
+  await sheet.locator('[data-action="rest"]').click({ button: "right" });
   await expect(classes.cellOf(sheet, "slot-dew-1")).toContainText("2");
   await expect(classes.rowOn(played, "dew", low.name).locator('[data-action="spellCast"]')).toBeEnabled();
 });

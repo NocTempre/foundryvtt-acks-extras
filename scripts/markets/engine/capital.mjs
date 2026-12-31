@@ -9,15 +9,21 @@ import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 import { abilitiesNamed } from "../../lib/capabilities.mjs";
+import { defineActs } from "../../lib/market-acts.mjs";
 import { judgeDeclares } from "../../lib/sockets.mjs";
 import { isPrimaryGM, makeLoc } from "../../lib/util.mjs";
 import { monthsToDays, secondsPerDay } from "../../lib/world-time.mjs";
 import { monthlyCeiling } from "../rules/investments.mjs";
-import { asMarket, billMonths, err, logged, marketWriter, personHere } from "./caster-market.mjs";
+import { asMarket, billMonths, err, personHere, pressOf, rowOwner, TRADE, unlessPassed, writeInTurn } from "./caster-market.mjs";
 import { printedError } from "./printed.mjs";
 import { capitalTerms } from "./printed-trade.mjs";
 import { postCard } from "./receipt.mjs";
-import { marketMonthStart } from "./trade.mjs";
+import { marketMonthStart, traderIn } from "./trade.mjs";
+
+/**
+ * @template R
+ * @typedef {import("./market-writes.mjs").MarketTurn<R>} MarketTurn
+ */
 
 /**
  * @typedef {import("./caster-market.mjs").Market} Market
@@ -52,8 +58,8 @@ export function sizeOf(location) {
   return { marketClass: system.marketClass ?? 0, families: urbanFamilies };
 }
 
-/** @type {(location: Market, loans: Loan[], rows: LogRow[], more?: object) => Promise<unknown>} */
-const save = (location, loans, rows, more = {}) => location.update({ "system.market.goods.loans": loans, ...more, ...logged(location, rows) });
+/** @type {(loans: Loan[]) => Record<string, unknown>} */
+const loansNow = (loans) => ({ "system.market.goods.loans": loans });
 
 /** @type {(actorUuid: string, note: string, gp: number) => LogRow} */
 const row = (actorUuid, note, gp) => ({ time: now(), type: "loan", note, actorUuid, gp });
@@ -89,22 +95,27 @@ export function capitalLeft(location) {
  */
 export const mayBorrow = (actor) => abilitiesNamed(/** @type {Actor.Implementation} */ (actor), CAPITAL_POWER).length > 0;
 
+/** @type {(actor: Person) => import("../../lib/market-queue.mjs").Refusal | null} the rule against a character who may raise no capital */
+export const borrowRule = (actor) => (mayBorrow(actor) ? null : err("noCapitalPower", { name: actor.name }));
+
 /**
  * Lend a character coin.
- * @param {Market} location
- * @param {Request & {actorUuid: string, gp: number, pledge?: string, ratePct?: number | null}} request `pledge` names the collateral, `ratePct` an interest typed over the page's
+ * @param {MarketTurn<Request & {actorUuid: string, gp: number, pledge?: string, ratePct?: number | null}>} turn `pledge` names the collateral, `ratePct` an interest typed over the page's
  * @returns {Promise<Answer>}
  */
-async function writeBorrow(location, { actorUuid, gp: asked, pledge = "", ratePct = null, requestUserId = null }) {
+async function writeBorrow({ location, request: { actorUuid, gp: asked, pledge = "", ratePct = null, requestUserId = null }, save }) {
   const terms = capitalTerms();
   if (!terms) return /** @type {Answer} */ (printedError("capitalProse"));
   const { person, refusal } = await personHere(location, actorUuid, requestUserId);
   if (!person) return refusal;
   const judge = judgeDeclares(requestUserId);
-  if (!judge && !mayBorrow(person)) return err("noCapitalPower", { name: person.name });
+  const barred = unlessPassed(location, borrowRule(person));
+  if (barred) return barred;
   const cp = Math.round(asked * 100);
   const left = capitalLeft(location) ?? 0;
-  if (cp < 1 || (!judge && cp > left * 100)) return err("noCapital", { remaining: gpText(left) });
+  const short = err("noCapital", { remaining: gpText(left) });
+  const over = cp < 1 ? short : unlessPassed(location, cp > left * 100 ? short : null);
+  if (over) return over;
   const printed = pledge.trim() ? terms.pledgedPct : terms.openPct;
   const rate = ratePct !== null && judge ? ratePct : printed;
   const got = await adapter.grantGold(/** @type {never} */ (person), cp / 100, /** @type {never} */ ({ from: location, at: location, allowMint: true, within: location, judge }));
@@ -113,18 +124,17 @@ async function writeBorrow(location, { actorUuid, gp: asked, pledge = "", ratePc
   const month = marketMonthStart(t);
   const { lent } = goodsOf(location);
   const loan = { id: foundry.utils.randomID(), actorUuid: person.uuid, principalCp: cp, pledge: pledge.trim(), borrowedTime: t, nextDueTime: t + monthSeconds(), monthlyCp: Math.round((cp * rate) / 100), owedCp: 0 };
-  await save(location, [...loansOf(location), loan], [row(person.uuid, `${person.name}: borrowed ${cp / 100}gp at ${rate}% a month`, cp / 100)], { "system.market.goods.lent": { month, cp: cp + (lent.month === month ? lent.cp : 0) } });
+  await save({ ...loansNow([...loansOf(location), loan]), "system.market.goods.lent": { month, cp: cp + (lent.month === month ? lent.cp : 0) } }, [row(person.uuid, `${person.name}: borrowed ${cp / 100}gp at ${rate}% a month`, cp / 100)]);
   await postCard(location, person, `<strong>${loc("borrowed", { name: esc(person.name), gp: gpText(cp / 100) })}</strong><br>${loc("interestLine", { gp: gpText(loan.monthlyCp / 100), pct: rate })}`);
   return { ok: true };
 }
 
 /**
  * Pay a loan: what interest is owed first, then the loan itself, its interest falling with it.
- * @param {Market} location
- * @param {Request & {id: string, gp: number}} request
+ * @param {MarketTurn<Request & {id: string, gp: number}>} turn
  * @returns {Promise<Answer>}
  */
-async function writeRepay(location, { id, gp, requestUserId = null }) {
+async function writeRepay({ location, request: { id, gp, requestUserId = null }, save }) {
   const loans = loansOf(location);
   const loan = loans.find((held) => held.id === id);
   if (!loan) return err("noLoan");
@@ -138,22 +148,21 @@ async function writeRepay(location, { id, gp, requestUserId = null }) {
   const principalCp = loan.principalCp - (cp - interest);
   const monthlyCp = loan.principalCp ? Math.round((loan.monthlyCp * principalCp) / loan.principalCp) : 0;
   Object.assign(loan, { owedCp: loan.owedCp - interest, principalCp, monthlyCp });
-  await save(location, loans.filter((held) => held.principalCp + held.owedCp > 0), [row(person.uuid, `${person.name}: paid ${cp / 100}gp on a loan, ${principalCp / 100}gp left`, -cp / 100)]);
+  await save(loansNow(loans.filter((held) => held.principalCp + held.owedCp > 0)), [row(person.uuid, `${person.name}: paid ${cp / 100}gp on a loan, ${principalCp / 100}gp left`, -cp / 100)]);
   return { ok: true };
 }
 
 /**
  * Strike a loan off by the Judge's word.
- * @param {Market} location
- * @param {Request & {id: string}} request
+ * @param {MarketTurn<Request & {id: string}>} turn
  * @returns {Promise<Answer>}
  */
-async function writeForgive(location, { id, requestUserId = null }) {
+async function writeForgive({ location, request: { id, requestUserId = null }, save }) {
   if (!judgeDeclares(requestUserId)) return err("notYours");
   const loans = loansOf(location);
   const loan = loans.find((held) => held.id === id);
   if (!loan) return err("noLoan");
-  await save(location, loans.filter((held) => held !== loan), [row(loan.actorUuid, `a loan of ${loan.principalCp / 100}gp struck off`, 0)]);
+  await save(loansNow(loans.filter((held) => held !== loan)), [row(loan.actorUuid, `a loan of ${loan.principalCp / 100}gp struck off`, 0)]);
   return { ok: true };
 }
 
@@ -181,12 +190,15 @@ export async function settleLoans(location, t) {
     }
     rows.push({ ...row(loan.actorUuid, `${payer?.name ?? "?"}: loan interest, ${dueGp}gp ${paid ? "paid" : "owed"}`, paid ? -dueGp : 0), time: t });
   }
-  await save(location, loans, rows);
+  await writeInTurn(location, loansNow(loans), rows);
   return due.length;
 }
 
-/**
- * Run a loan's write (`borrow`, `repay`, `forgive`) on the market's one writer.
- * @type {ReturnType<typeof marketWriter>}
- */
-export const performLoan = marketWriter("marketsLoan", { borrow: writeBorrow, repay: writeRepay, forgive: writeForgive });
+defineActs({
+  "marketsLoan.borrow": { rules: TRADE, writes: traderIn("actorUuid"), run: writeBorrow },
+  "marketsLoan.repay": { rules: TRADE, writes: rowOwner(loansOf, ({ actorUuid }) => actorUuid), run: writeRepay },
+  "marketsLoan.forgive": { rules: TRADE, run: writeForgive },
+});
+
+/** Ask for a loan's act (`borrow`, `repay`, `forgive`) from any seat. */
+export const performLoan = pressOf("marketsLoan");

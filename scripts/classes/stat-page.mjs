@@ -667,6 +667,12 @@ function wrapRolls(app, root) {
       const original = app.options?.actions?.[action];
       if (typeof original !== "function") continue;
       app.options.actions[action] = async function wrapped(event, target) {
+        // Counted at the press: a second one made before the dice land finds them spent.
+        const held = action === "rollScore" ? states.get(app) : undefined;
+        if (held) {
+          held.rolledWith[target.dataset.score] = target.dataset.formula;
+          applyRule(root, held, game.user.isGM && held.judge);
+        }
         await withLegacyRollModes(() => original.call(this, event, target));
         const state = states.get(app);
         if (!state) return;

@@ -46,14 +46,14 @@ design system, approved as a board the same day.
 | How a spell is known | A chip on its row that opens it: a book and its pages, an ankh for a deity, a scroll for loose pages, a double helix for blood; gold when given or set by hand, orange when its book is gone | `acks-extras-known`, `magic/spell-known.mjs` |
 | What sets a thing up | Shown in edit mode alone, by the switch in the title bar | `lib/edit-mode.mjs` |
 | A roll | A filled die: a click rolls, a right click opens its numbers | `acks-extras-frame__mini` |
-| A page of a book | A dotted underline, in the sentence or on the line of pages under a group | `importer/page-links.mjs`, `acks-extras-pages` |
+| A page of a book | A dotted underline, in the sentence or on the line of pages under a group | `lib/page-links.mjs`, `acks-extras-pages` |
 | How much is left of what runs down | A cell filled from its foot, in a list's color or burgundy, its words plain ink | `--acks-extras-left`, `acks-extras-frame__board` |
 | A result in chat | Head, result, reasons, then buttons | `lib/roll-card.mjs`, `acks-chat` |
 | Scenery, or the one creature or people a window is about | Across the title bar, or the whole picture beside the fields | `headScene` in `lib/window-head.hbs`, `acks-extras-portrait` |
 
 **Glyphs** are Font Awesome's, which Foundry ships. Which one means what is the
 session's choice: `fa-pen` edits, `fa-xmark` takes off a list and leaves the
-thing, `fa-trash` deletes it (with `acks-extras-ctl--danger`), `fa-plus` adds,
+thing, `fa-trash` deletes it (with `acks-extras-ctl--danger`), `fa-plus` adds, `fa-right-left` exchanges two things,
 `fa-star` marks a favourite, `fa-mound` a lair (`acks-extras-gi--cave-entrance`), `fa-thumbtack` keeps a thing here, `fa-dice-d20` rolls against a number, `fa-dice`
 rolls anything else, `fa-spell-check` marks errata,
 `fa-hands-holding` what is given or changed by hand, `fa-triangle-exclamation` careful,

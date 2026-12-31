@@ -1,0 +1,13 @@
+{{!-- The demand generator page of the races present, read off the merchandise catalogue. --}}
+<section class="tab acks-extras-page acks-extras-markets-generator-page {{tabs.races.cssClass}}" data-group="primary" data-tab="races">
+  {{#if raceBoxes.length}}
+  <div class="acks-extras-markets-generator-checks">
+    {{#each raceBoxes}}
+    <label class="checkbox acks-extras-markets-generator-race"><input type="checkbox" name="race.{{index}}" {{#if checked}}checked{{/if}}> {{label}}</label>
+    {{/each}}
+  </div>
+  <p class="hint">{{localize "ACKS-MARKETS.demand.racesHint"}}</p>
+  {{else}}
+  <p class="hint">{{localize "ACKS-MARKETS.demand.racesNone"}}</p>
+  {{/if}}
+</section>

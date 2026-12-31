@@ -9,17 +9,19 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { journalCookbookId } from "../adventure-binding.mjs";
+import { isOwnImport } from "../../lib/imported-items.mjs";
+import { takeKeptId } from "../../lib/kept-ids.mjs";
 import { bookPicture } from "./book-pictures.mjs";
 import { rowsOfBook } from "./games.mjs";
 import { lineOf, stampForEntry } from "./state.mjs";
 import { heldDocs, importedActor, packFor } from "./target.mjs";
-import { heldMapOf } from "./adventure-places.mjs";
+import { heldMapOf } from "../../location/shelf-map.mjs";
 
 /** @typedef {import("./book-pictures.mjs").StatedPicture & {title?: string, group?: string, maps?: string[]}} Scenery a picture with a `title` is a page of the journal `group`, else the entry's own scene; `maps` are the maps it opens with */
 /** @typedef {{cite?: string, meta?: {group?: string}, scenery?: Scenery[]}} SceneryRow */
 /** @typedef {{id?: string, _id?: string, flags?: Record<string, {cookbook?: {id?: string}} | undefined>}} Flagged */
 /** @typedef {Flagged & {pages: Iterable<Flagged>}} HeldJournal */
-/** @typedef {HeldJournal & {createEmbeddedDocuments: (type: string, data: object[]) => Promise<unknown>}} OpenJournal */
+/** @typedef {HeldJournal & {createEmbeddedDocuments: (type: string, data: object[], options?: object) => Promise<unknown>}} OpenJournal */
 /** @typedef {{journal?: unknown, update: (data: object) => Promise<unknown>}} HeldMap */
 
 /** Where a picture page stands: after the pages of text, which are numbered in the order of the book. */
@@ -68,10 +70,10 @@ export async function fillScenery(book) {
       await wearScene(bookId, id, picture);
       continue;
     }
-    const holder = journals.find((one) => claimOf(one) === journal);
+    const holder = journals.find((one) => claimOf(one) === journal && isOwnImport(one));
     if (!holder || [...holder.pages].some((one) => claimOf(one) === page)) continue;
     const src = await bookPicture(bookId, "page", { page: on, ...(crop ? { crop } : { box, size }) });
-    if (src) await holder.createEmbeddedDocuments("JournalEntryPage", [{ name: title, type: "image", src, sort: LAST, flags: { [MODULE_ID]: { cookbook: stamped({}, { id: page, cite, book: bookId }) } } }]);
+    if (src) await holder.createEmbeddedDocuments("JournalEntryPage", [{ ...takeKeptId(page), name: title, type: "image", src, sort: LAST, flags: { [MODULE_ID]: { cookbook: stamped({}, { id: page, cite, book: bookId }) } } }], { keepId: true });
   }
 }
 

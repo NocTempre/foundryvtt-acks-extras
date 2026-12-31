@@ -141,3 +141,19 @@ export async function xpBonusForAsync(actor) {
 
 /** `amount` with an adjustment of `bonus` percent applied, to the nearest point (RR p. 10). */
 export const withXpBonus = (amount, bonus) => roundHalfEven(amount + (amount * (Number(bonus) || 0)) / 100);
+
+/** A percentage's whole. */
+const WHOLE = 100;
+
+/**
+ * What to hand the system so that, once it adds its own percentage, the character gains `xp` and never more.
+ * @param {unknown} row a division's row
+ * @returns {number}
+ */
+export function beforeBonus(row) {
+  const { xp, bonus } = /** @type {{xp: number, bonus: number}} */ (row);
+  if (bonus <= -WHOLE) return xp;
+  let handed = Math.floor((xp * WHOLE) / (WHOLE + bonus));
+  while (withXpBonus(handed + 1, bonus) <= xp) handed += 1;
+  return handed;
+}

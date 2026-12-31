@@ -2,6 +2,7 @@
  * Importing runtime: binding a class entry: prose parsers, ladders, training, paths, provenance, class updates.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
+import { finished, isUnfinished } from "../import-run.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { classTrainingData, trainingIsBlank } from "../../classes/training-logic.mjs";
 import { knownWeaponGrants, readTrainingReads } from "../training-terms.mjs";
@@ -34,9 +35,9 @@ import { listed, pressedNode, wanted as wantedRows } from "./entry-import.mjs";
 import { counted, countedDocs } from "../progress.mjs";
 import * as classRecords from "../transforms/class-records.mjs";
 import {
-  packFor, createDoc, claimImport, importedDocs, importedItem, ensureFolderPath, ensureItemFolder,
+  packFor, stillHeld, createDoc, claimImport, importedDocs, importedItem, ensureFolderPath, ensureItemFolder,
 } from "./target.mjs";
-import { byCategory } from "./abilities.mjs";
+import { byCategory } from "../../lib/ability-names.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import { rowsSettled } from "../../equipment/weapon-rows.mjs";
 import { importNotice, notice, runNotice, said, tallied } from "../notice.mjs";
@@ -849,14 +850,26 @@ export async function importClasses({ only = null } = {}) {
     return [];
   }
   const made = [];
+  const owing = [];
   /** @type {Map<string, object[]>} */
   const printed = new Map();
+  const keep = (/** @type {unknown} */ id, /** @type {unknown} */ templates) => printed.set(String(id), /** @type {object[]} */ (templates ?? []));
   let skipped = 0;
   const passed = passedOver();
   const build = /** @type {ClassBuild} */ (await classBuilder());
-  for (const [id, entry] of counted("classes", wantedRows(CLASS_SPEC, classEntries(), only))) {
-    if (await importedItem(id)) {
+  for await (const [id, entry] of counted("classes", wantedRows(CLASS_SPEC, classEntries(), only))) {
+    const have = await importedItem(id);
+    if (have) {
       skipped++;
+      // A class whose templates an import never came to is read again for them alone.
+      if (isUnfinished(have) === TEMPLATES_OWED) {
+        const { node } = await pressedNode(id, CLASS_SPEC);
+        if (node) {
+          const { templates } = await build(id, entry, node);
+          keep(id, templates);
+          owing.push(have);
+        }
+      }
       continue;
     }
     const doc = await claimImport(id, async () => {
@@ -864,19 +877,22 @@ export async function importClasses({ only = null } = {}) {
       if (!node) return passed.count(reason);
       const { built, templates, reason: unread } = await build(id, entry, node);
       if (!built) return passed.count(unread);
-      printed.set(id, templates ?? []);
+      keep(id, templates);
       const folder = (await ensureItemFolder(id))?.id ?? null;
-      return createDoc(Item, { ...built, folder });
+      return createDoc(Item, { ...built, folder }, { unfinished: templates?.length ? TEMPLATES_OWED : false });
     });
     if (doc) made.push(doc);
   }
   await syncHeldRaceTongues();
-  await materializeClassTemplates(made, printed);
+  await materializeClassTemplates([...owing, ...made], printed);
   ui.notifications?.info(
     importNotice("classes", made.length, skipped, passed.lines),
   );
   return made;
 }
+
+/** The mark of a class whose starting templates are still to be made. */
+const TEMPLATES_OWED = "templates";
 
 /**
  * Write the starting templates of a set of class documents: each printed
@@ -896,7 +912,8 @@ async function materializeClassTemplates(docs, printed = null) {
   const rowsOf = (/** @type {{flags?: Record<string, {cookbook?: {id?: string}} | undefined>}} */ doc) => printed?.get(doc.flags?.[MODULE_ID]?.cookbook?.id ?? "") ?? [];
   const tableOf = (/** @type {{system?: {templateTable?: string}}} */ doc) => doc.system?.templateTable;
   const rows = (docs ?? []).filter((doc) => doc.type === CLASS_ITEM_TYPE && Boolean(printed ? rowsOf(doc).length : tableOf(doc)));
-  for (const doc of countedDocs("class templates", rows)) {
+  for await (const doc of countedDocs("class templates", rows)) {
+    if (!stillHeld(doc)) continue;
     const line = lineOfData(doc);
     const pack = await packFor("Item", line);
     const tablePack = await packFor("RollTable", line);
@@ -906,6 +923,7 @@ async function materializeClassTemplates(docs, printed = null) {
     const options = { folder, sharedFolder, tableFolder, pack, tablePack };
     const report = printed ? await materializeTemplates(doc, rowsOf(doc), options) : await fillTemplates(doc, options);
     for (const key of Object.keys(totals)) totals[key] += report?.[key]?.length ?? 0;
+    if (printed) await finished(doc);
     touched++;
   }
   return touched ? totals : null;
@@ -1001,7 +1019,7 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
   const printed = new Map();
   let unread = closed;
   const build = await classBuilder();
-  for (const item of countedDocs("classes", readable)) {
+  for await (const item of countedDocs("classes", readable)) {
     const id = item.flags[MODULE_ID].cookbook.id;
     const entry = byId.get(id);
     const found = cookbookEntry(id);

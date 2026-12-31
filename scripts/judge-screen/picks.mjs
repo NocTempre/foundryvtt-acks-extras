@@ -6,7 +6,7 @@
  * (reactions, hiring, morale, loyalty and obedience) it opens.
  */
 import { addAttackContributor } from "../lib/patches/attack-throw.mjs";
-import { HOOKS } from "../influence/constants.mjs";
+import { HOOKS } from "../lib/influence-hooks.mjs";
 import { heldModifiers, takeHeld } from "./rolls.mjs";
 
 /** @returns {{label: string, value: number}[]} */

@@ -24,6 +24,28 @@
     <label for="{{rootId}}-ac">{{localize "ACKS-VEHICLES.vessel.ac"}}</label>
     <div class="form-fields"><input type="number" id="{{rootId}}-ac" name="system.ac" value="{{system.ac}}" placeholder="{{engine.ac}}"></div>
   </div>
+  {{#each engine.body}}
+  <div class="form-group">
+    <label for="{{@root.rootId}}-{{name}}">{{label}}</label>
+    <div class="form-fields"><input type="number" step="any" min="0" id="{{@root.rootId}}-{{name}}" name="{{name}}" value="{{value}}" placeholder="{{placeholder}}"></div>
+  </div>
+  {{/each}}
+  <table class="acks-table acks-table--compact">
+    <thead><tr><th>{{localize "ACKS-VEHICLES.engine.stepCrew"}}</th><th>{{localize "ACKS-VEHICLES.engine.stepShots"}}</th><th>{{localize "ACKS-VEHICLES.engine.stepRounds"}}</th></tr></thead>
+    <tbody>
+    {{#each engine.steps}}
+    <tr>
+      <td><input type="number" min="0" name="system.engine.steps.{{index}}.crew" value="{{own.crew}}" placeholder="{{crew}}" aria-label="{{localize 'ACKS-VEHICLES.engine.stepCrew'}}"></td>
+      <td><input type="number" min="0" step="any" name="system.engine.steps.{{index}}.shots" value="{{own.shots}}" placeholder="{{shots}}" aria-label="{{localize 'ACKS-VEHICLES.engine.stepShots'}}"></td>
+      <td><input type="number" min="0" step="any" name="system.engine.steps.{{index}}.rounds" value="{{own.rounds}}" placeholder="{{rounds}}" aria-label="{{localize 'ACKS-VEHICLES.engine.stepRounds'}}"></td>
+    </tr>
+    {{/each}}
+    </tbody>
+  </table>
+  <p class="hint">{{localize "ACKS-VEHICLES.engine.figuresHint" cite=engine.cite}}</p>
+</fieldset>
+<fieldset>
+  <legend>{{localize "ACKS-VEHICLES.engine.shotLegend"}}</legend>
   <div class="form-group">
     <label for="{{rootId}}-damageType">{{localize "ACKS-VEHICLES.engine.damageType"}}</label>
     <div class="form-fields">
@@ -48,17 +70,4 @@
     <div class="form-fields">{{#if text}}<input type="text" id="{{@root.rootId}}-{{name}}" name="{{name}}" value="{{value}}" placeholder="{{placeholder}}">{{else}}<input type="number" step="any" min="0" id="{{@root.rootId}}-{{name}}" name="{{name}}" value="{{value}}" placeholder="{{placeholder}}">{{/if}}</div>
   </div>
   {{/each}}
-  <table class="acks-table acks-table--compact">
-    <thead><tr><th>{{localize "ACKS-VEHICLES.engine.stepCrew"}}</th><th>{{localize "ACKS-VEHICLES.engine.stepShots"}}</th><th>{{localize "ACKS-VEHICLES.engine.stepRounds"}}</th></tr></thead>
-    <tbody>
-    {{#each engine.steps}}
-    <tr>
-      <td><input type="number" min="0" name="system.engine.steps.{{index}}.crew" value="{{own.crew}}" placeholder="{{crew}}" aria-label="{{localize 'ACKS-VEHICLES.engine.stepCrew'}}"></td>
-      <td><input type="number" min="0" step="any" name="system.engine.steps.{{index}}.shots" value="{{own.shots}}" placeholder="{{shots}}" aria-label="{{localize 'ACKS-VEHICLES.engine.stepShots'}}"></td>
-      <td><input type="number" min="0" step="any" name="system.engine.steps.{{index}}.rounds" value="{{own.rounds}}" placeholder="{{rounds}}" aria-label="{{localize 'ACKS-VEHICLES.engine.stepRounds'}}"></td>
-    </tr>
-    {{/each}}
-    </tbody>
-  </table>
-  <p class="hint">{{localize "ACKS-VEHICLES.engine.figuresHint" cite=engine.cite}}</p>
 </fieldset>

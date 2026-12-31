@@ -6,7 +6,7 @@
  * party and about one of it, and a stored attitude with its favors wherever the
  * module draws it.
  */
-import { test, expect, live, play, travelMode } from "../fixtures.mjs";
+import { test, expect, live, play, stage, travelMode } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -143,7 +143,7 @@ test("Standing lists factions, people, animals and troops, opens each from its p
 
   await tab(made.sheet, "standing");
   for (const { name, uuid } of [faction, smith, hound]) {
-    const held = made.sheet.locator('section[data-tab="standing"] tr').filter({ hasText: name }).first();
+    const held = made.sheet.locator('div[data-tab="standing"] tr').filter({ hasText: name }).first();
     await expect(held).toBeVisible();
     const face = held.locator(`[data-action="regardOpen"][data-uuid="${uuid}"]`).first();
     const opened = await opens(face);
@@ -152,24 +152,36 @@ test("Standing lists factions, people, animals and troops, opens each from its p
   }
   await picture(info, "party-standing", made.sheet);
   const hidden = I("regard.hiddenTotal", { value: "" }).trim();
-  await expect(made.sheet.locator('section[data-tab="standing"]')).toContainText(hidden);
+  await expect(made.sheet.locator('div[data-tab="standing"]')).toContainText(hidden);
   const seen = await openSheet(player, made.uuid);
   await tab(seen, "standing");
-  await expect(seen.locator('section[data-tab="standing"]')).toContainText(faction.name);
-  await expect(seen.locator('section[data-tab="standing"]')).not.toContainText(hidden);
+  await expect(seen.locator('div[data-tab="standing"]')).toContainText(faction.name);
+  await expect(seen.locator('div[data-tab="standing"]')).not.toContainText(hidden);
 
-  const secret = `Reed reason -1 ${tag}`;
+  const H = (/** @type {string} */ key, data = {}) => label(`ACKS-FACTIONS.hiddenRoll.${key}`, data);
+  /** @type {(page: Page, who: Made) => { open: Locator, whispered: Locator }} A member's throw as everybody reads it, and the Judges' card beside it. */
+  const cards = (page, who) => ({ open: chat(page, who.name).filter({ hasNotText: H("title") }), whispered: chat(page, who.name).filter({ hasText: H("title") }) });
   // +1 for the first; +1, -3 for the member itself and -2 for its club for the second.
   for (const [who, sum] of /** @type {[Made, RegExp][]} */ ([[mine, /\+1\b/u], [theirs, /[-\u{2212}]4\b/u]])) {
     const win = await influence(judge, who, faction);
     const line = win.locator("label, li, .form-group, tr").filter({ hasText: faction.name }).last();
     await expect(line).toContainText(sum);
     await faces(judge, [[3, 6], [4, 6]]);
-    const thrown = await posts(judge, who.name, () => win.locator('[data-action="roll"]').click());
-    await expect(thrown).toContainText(faction.name);
-    const mineOnly = chat(judge).filter({ hasText: secret });
-    await expect(mineOnly.first(), "the hidden row reaches the Judge").toHaveClass(/whisper/u);
-    await expect(chat(player).filter({ hasText: secret })).toHaveCount(0);
+    const { open, whispered } = cards(judge, who);
+    await expect(open.or(whispered)).toHaveCount(0);
+    await win.locator('[data-action="roll"]').click();
+    await expect(whispered, "the hidden row reaches the Judge, once").toHaveCount(1);
+    await expect(open).toHaveCount(1);
+    await expect(open).toContainText(faction.name);
+    await expect(whispered).toHaveClass(/whisper/u);
+    const told = (/** @type {string} */ name) => whispered.locator("tr").filter({ hasText: name });
+    await expect(told(H("row", { name: faction.name }))).toContainText(/[-\u{2212}]1\b/u);
+    const figure = async (/** @type {string} */ name) => Number(/-?\d+/u.exec((await told(name).innerText()).replaceAll("\u{2212}", "-"))?.[0]);
+    expect(await figure(H("total"))).toBe(await figure(H("saw")) - 1);
+    const theirSeat = cards(player, who);
+    await expect(theirSeat.open).toHaveCount(1);
+    await expect(theirSeat.whispered, "a player is shown nothing of it").toHaveCount(0);
+    await expect(chat(player, `Reed reason -1 ${tag}`)).toHaveCount(0);
     await shut(win);
   }
 });
@@ -253,7 +265,7 @@ test("the attitude's line is drawn the same in the item's Appearance, a hireling
   const other = await ledger.create("Actor", { name: `Reed other ${tag}`, type: "acks-extras.faction" });
   const faction = await ledger.create("Actor", { name: `Reed guild ${tag}`, type: "acks-extras.faction", system: { relations: [{ uuid: other.uuid, name: other.name, stance: "neutral" }] } });
   for (const [what, { uuid }, page] of /** @type {[string, Made, string][]} */ ([["appearance", ring, "appearance"], ["service", hand, "service"], ["relations", faction, "relations"]])) {
-    await test.step(what, async () => {
+    await stage(what, async () => {
       const sheet = await openSheet(judge, uuid);
       await tab(sheet, page);
       const scale = sheet.locator(PART.scale).first();

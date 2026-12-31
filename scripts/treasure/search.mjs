@@ -121,7 +121,9 @@ export function recordCombat(combat) {
     const hoards = dealRows(actor).flatMap((row) => (row.letter ? new Array(row.hoards).fill(row.letter) : []));
     return entryOf(facts, { goods: goodsOf(actor), treasure: actor.system?.details?.treasure ?? {}, hoards, parts: combatantDown(byId.get(facts.id)) ? actor.items.contents.filter(isPart).length : 0 });
   });
-  return recordOf({ combatId: combat.id, sceneId: combat.scene?.id ?? combat.sceneId ?? null, entries });
+  const record = recordOf({ combatId: combat.id, sceneId: combat.scene?.id ?? combat.sceneId ?? null, entries });
+  // Read now: the party walks on and the bodies' tokens may go.
+  return record && { ...record, foughtAt: acksExtras.sceneSearch?.foughtAt?.(record, entries.flatMap((entry) => /** @type {object|null|undefined} */ (byId.get(entry.combatantId)?.token) ?? [])) ?? [] };
 }
 
 /**
@@ -245,12 +247,16 @@ export async function takeOffBodies(pile, { cardIds = null } = {}) {
   if (!plan.settled.length) return 0;
   await pile.update({ [`${originPath}.taken`]: [...(Array.isArray(pot.origin.taken) ? pot.origin.taken : []), ...plan.settled] });
   let removed = 0;
-  for (const { actorUuid, itemId } of plan.take) {
+  // One delete to a body: a container that goes alone hands its contents out while they are being taken too.
+  for (const [actorUuid, goods] of Map.groupBy(plan.take, (each) => each.actorUuid)) {
     try {
-      await actorOfUuid(actorUuid)?.items?.get(itemId)?.delete();
-      removed++;
+      const body = actorOfUuid(actorUuid);
+      const ids = goods.map(({ itemId }) => itemId).filter((id) => body?.items.has(id));
+      if (!body || ids.length === 0) continue;
+      await body.deleteEmbeddedDocuments("Item", ids);
+      removed += ids.length;
     } catch (error) {
-      console.error(`${MODULE_ID} | search the fallen could not take an item off a body`, error);
+      console.error(`${MODULE_ID} | search the fallen could not take the goods off a body`, error);
     }
   }
   return removed;

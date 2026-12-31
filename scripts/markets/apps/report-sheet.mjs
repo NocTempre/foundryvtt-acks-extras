@@ -3,7 +3,8 @@ import { MODULE_ID, LANG, REPORT_TYPE } from "../constants.mjs";
 import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "../engine/merchandise.mjs";
 import { marketSets } from "../rules.mjs";
 import { plainReport, performNotes, performChoose, answerFromMarket } from "../engine/trade-objects.mjs";
-import { ownerOf, resolveActorSync } from "../../lib/storage.mjs";
+import { ownerOf } from "../../lib/storage.mjs";
+import { resolveActorSync } from "../../lib/storage-read.mjs";
 import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
 import { REPORT_OUTCOMES, shownOutcome, htmlToNotes, isAwaiting, dmLabel, storedDm, beliefTip } from "../rules/reports.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
@@ -92,6 +93,8 @@ const marketGoodsOf = (market) => {
 export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplicationMixin(ItemSheetV2))) {
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-report-sheet", "acks-extras-win--prompt", "acks-extras-least--page"],
+    // A height core settles while the body still stands as an outline would stay the window's.
+    position: { height: /** @type {const} */ ("auto") },
     tag: "div",
     window: { resizable: true },
     actions: { saveNotes: ReportSheet.#onSaveNotes, removeBelief: ReportSheet.#onRemoveBelief, toggleGood: ReportSheet.#onToggleGood, ...marketSets.catalogue.actions({ chooseGoods: ReportSheet.#onChooseGoods, answerFromMarket: ReportSheet.#onAnswerFromMarket }) },

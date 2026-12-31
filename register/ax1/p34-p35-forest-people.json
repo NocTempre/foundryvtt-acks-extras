@@ -1,0 +1,4 @@
+[
+  {"id": "ax1.npc17", "kind": "kind.npc", "book": "ax1", "name": "NPC 17", "anchor": {"hash": "tacvve", "as": "label"}, "pages": [35], "meta": {"group": "Forest Encounters"}, "assists": {"anchorAtStatline": true, "statLabelKey": "16cb6sq", "nameAt": {"x": 38, "y": 253.27}}, "lines": {"line": {"attacks": [{"name": [49, 58], "dmg": [63, 66]}]}}},
+  {"id": "ax1.npc18", "facts": {"class": [0, 7], "level": [8, 9], "save": [134, 136], "list": [173, 221], "profs": [{"name": [173, 187], "selection": [189, 206]}, {"name": [209, 221]}]}, "weapons": [["atk", 0, 5]], "kind": "kind.npc", "book": "ax1", "name": "NPC 18", "anchor": {"hash": "19ohew2", "as": "label"}, "pages": [35], "meta": {"group": "Forest Encounters", "actor": "character"}, "assists": {"anchorAtStatline": true}}
+]

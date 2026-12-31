@@ -19,16 +19,19 @@
  * `marketPlaceId`, which `poi-binding.mjs` holds and this file re-exports), which
  * the domain step reaches through `adventure-places.mjs`'s re-export.
  */
+import { pausePoint } from "../import-run.mjs";
 import { pictureMarket } from "./book-pictures.mjs";
 import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
-import { bookTextBlock, keepParagraphs, stampedHtml, sumsUpdate } from "../prose.mjs";
+import { bookTextBlock, stampedHtml, sumsUpdate } from "../prose.mjs";
+import { keepParagraphs } from "../../lib/book-prose.mjs";
 import { textOccupants } from "../transforms/place-occupants.mjs";
 import { isListedRoom, occupantsByEntry, roomOccupants, roomsHoldOccupants } from "../transforms/place-rooms.mjs";
-import { claimIds, groupJoin, nameClaim, placePairs, rowBlockPatch } from "../place-pair.mjs";
+import { claimIds } from "../../lib/source-stamp.mjs";
+import { groupJoin, nameClaim, placePairs, rowBlockPatch } from "../place-pair.mjs";
 import { unrepaired } from "../refresh.mjs";
 import { coversFigure, decides, heldEdit } from "../held-edits.mjs";
-import { progressBar } from "../progress.mjs";
+import { progressBar } from "../../lib/progress.mjs";
 import {
   goodLabel, goodsResolver, heldErratumNotes, marketActorData, marketEntryId, marketOrdinal, marketProfiles, marketProfileUpdate,
   placeName, unprintedMarketUpdate, withErratumNote,
@@ -291,7 +294,7 @@ async function rosterRows(bookId, id, node, run) {
     const { node: printing } = /** @type {{node?: {fields?: import("../transforms/place-rooms.mjs").EntryFields}}} */ ((await pressedRow(bookId, printed, entries[printed])) ?? {});
     if (printing) rows.push(...(await run.roomRows(bookId, printed, roomOccupants(id, { occupants }, printing.fields ?? {}), printing)));
   }
-  return [...rows, ...(await run.linkRows(row, rows))];
+  return [...rows, ...(await run.linkRows(row, rows, { book: bookId, id }))];
 }
 
 /**
@@ -371,10 +374,10 @@ async function writeMapPlace({ bookId, id, e }, tally, run) {
 }
 
 /**
- * Whether a joined place takes this row's roster: only a bind fills one, and only an empty one.
- * @type {(paired: {takesOver: boolean, place: {system?: {roster?: object[]}}}) => boolean}
+ * Whether a held place takes a row's roster: only an empty one is filled.
+ * @type {(place: {system?: {roster?: object[]}}) => boolean}
  */
-const fillsRoster = ({ takesOver, place }) => !takesOver && !place.system?.roster?.length;
+const fillsRoster = (place) => !place.system?.roster?.length;
 
 /**
  * Give a place two books share what this row states and the place has none of, as a repair writes the row's block onto it.
@@ -383,7 +386,7 @@ const fillsRoster = ({ takesOver, place }) => !takesOver && !place.system?.roste
  * @returns {Promise<P>} the place
  */
 async function stockShared({ place, bookId, id, built, run }) {
-  const roster = place.system.roster?.length ? [] : await rosterRows(bookId, id, built.node, run);
+  const roster = fillsRoster(place) ? await rosterRows(bookId, id, built.node, run) : [];
   if (roster.length) await place.update({ "system.roster": roster });
   if (owesThings(place, bookId, id)) await holdThings({ place, bookId, id, run, built });
   return place;
@@ -457,7 +460,10 @@ export async function writeRegionPlace({ bookId, id, e, region }, tally, run) {
       await held.update({ "system.role": role });
       tally.stamped++;
     }
-    if (owesThings(held, bookId, id)) await holdThings({ place: held, bookId, id, run, built: await read() });
+    // A place imported without the creatures its row counts is given them.
+    const bare = Boolean(e.occupantsInText) && fillsRoster(held);
+    const built = bare || owesThings(held, bookId, id) ? await read() : null;
+    if (built) await stockShared({ place: held, bookId, id, built, run });
     return void tally.already++;
   }
   // A place another printing took over still answers for the claim: this row's
@@ -492,7 +498,7 @@ export async function writeRegionPlace({ bookId, id, e, region }, tally, run) {
     const paired = await pairedPlace(run.pairs, id);
     if (paired) {
       const parentUuid = await parentFor(await pairWritesParent(paired, claim.claimId));
-      const roster = fillsRoster(paired) ? await countedRoster({ bookId, id, e, node: built.node, run }) : [];
+      const roster = fillsRoster(paired.place) ? await countedRoster({ bookId, id, e, node: built.node, run }) : [];
       await holdThings({ place: await joinPaired(paired, { id, book: bookId, name, notes, parentUuid, region: label, role, roster }), bookId, id, run, built });
       return void tally.paired++;
     }
@@ -607,7 +613,7 @@ export async function writeKeyedRegionPlace(bookId, id, run) {
   if (block) return stockShared({ place: await writeRowBlock(block, pairRow(run.pairs, { id, name, notes, cite: e.cite ?? "" }, block)), bookId, id, built, run });
   const paired = await pairedPlace(run.pairs, id);
   if (paired) {
-    const roster = fillsRoster(paired) ? await rosterRows(bookId, id, built.node, run) : [];
+    const roster = fillsRoster(paired.place) ? await rosterRows(bookId, id, built.node, run) : [];
     tally.paired++;
     const joined = await joinPaired(paired, { id, book: bookId, name, notes, parentUuid: parent?.uuid ?? "", region: label, roster });
     await holdThings({ place: joined, bookId, id, run, built });
@@ -692,6 +698,33 @@ export async function columnPlace(pairs, placeId) {
 }
 
 /**
+ * What a record alone says of its market: its class and families, and no demand.
+ * @param {string} market
+ * @param {object} record one `marketBuild` record
+ * @returns {ReturnType<typeof marketProfiles>[number]}
+ */
+const recordProfile = (market, record) => marketProfiles({ grids: [{ rows: [{ key: market, cells: {} }] }], records: { [market]: record }, resolve: () => null })[0];
+
+/**
+ * Writes a profile onto its place by the write rule, or by what `repair` takes; a repair counts each place once.
+ * @param {{system?: {market?: object|null}, update: (change: object) => Promise<unknown>}} place
+ * @param {ReturnType<typeof marketProfiles>[number]} profile
+ * @param {{book: string, page: string}} source
+ * @param {{corrected?: boolean, repair?: object|null}} options
+ * @returns {Promise<boolean>} whether a figure was written
+ */
+async function landProfile(place, profile, source, { corrected = false, repair = null }) {
+  const merged = Boolean(repair) && "decision" in repair;
+  const force = merged ? marketTakes(place, profile, source, { corrected, repair, cite: source.page }) : Boolean(repair?.force);
+  const { update, wrote } = marketProfileUpdate(place.system?.market ?? null, profile, source, { corrected, force });
+  if (Object.keys(update).length) {
+    await place.update(update);
+    if ((repair?.force || merged) && unrepaired(repair, place)) repair.replaced++;
+  }
+  return Object.values(wrote).some(Boolean);
+}
+
+/**
  * Market profiles: a setting book's regional demand grid and domain records,
  * as market class, urban families and base demand on location actors
  * (`market-profile-binding.mjs` holds the translation and the write rule). A
@@ -703,7 +736,8 @@ export async function columnPlace(pairs, placeId) {
  * stubbed: the column lands on the place that answers for it, else on the
  * place its group already stands as, else it is counted `waiting`), or a later
  * book's market it pairs with (`claimMarketPlace`). A corrected market no band
- * holds is found the same way and counted `waiting` where no place is held.
+ * holds is found the same way and counted `waiting` where no place is held, and
+ * so is a market a record alone prints.
  * A class or family count the place already holds is left standing, and a
  * base demand unless an earlier printing wrote it (`baseIsImportable`). Goods
  * that translate to no merchandise, and a record whose class differs from its
@@ -737,13 +771,14 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
         records: entries.filter(([, e]) => e.kind === "kind.marketRecord"),
       };
     })
-    .filter((b) => b.grids.length);
-  // Narrowed to books that print no grid, the step has nothing to say.
+    .filter((b) => b.grids.length || b.records.length);
+  // Narrowed to books that print no market, the step has nothing to say.
   if (!books.length) return only ? { made: 0, updated: 0, kept: 0, paired: 0, waiting: 0, refused: 0 } : notifyGuidance("warn", notice("noMarkets"));
   // The goods a market grid names resolve against the catalogue, whose table rows load first.
-  await marketSets.catalogue.load();
+  const goods = books.some((b) => b.grids.length);
+  if (goods) await marketSets.catalogue.load();
   // Resolved against a catalogue whose price rows did not load, a grid would write a partial demand: the step writes nothing and says so.
-  if (!marketSets.catalogue.inHand()) {
+  if (goods && !marketSets.catalogue.inHand()) {
     notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.localize(`${LANG_PREFIX}.markets.tablesUnloaded`)}`);
     return { made: 0, updated: 0, kept: 0, paired: 0, waiting: 0, refused: 0, unmapped: [], duplicates: [], conflicts: [] };
   }
@@ -761,9 +796,16 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
     const { recordOf } = built;
     counts.refused += built.refused;
     const label = bookLabel(bookId);
+    const landed = new Set();
+    const placeOf = (/** @type {string} */ market) => columnPlace(pairs, marketPlaceId(bookId, market, cb.entries));
+    const landRecord = (/** @type {Parameters<typeof landProfile>[0]} */ place, /** @type {string} */ market) => {
+      const { cite } = /** @type {{cite: string}} */ (recordOf[market]);
+      return landProfile(place, recordProfile(market, recordOf[market]), { book: String(bookId), page: cite }, { repair });
+    };
     const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressMarkets`), grids.length);
     try {
       for (const [id, e] of grids) {
+        await pausePoint();
         bar.step(e.name);
         const grid = built.grids.get(id);
         if (!grid) {
@@ -826,21 +868,14 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
             continue;
           }
           const corrected = errata[profile.market] ?? null;
-          const merged = Boolean(repair) && "decision" in repair;
-          const force = merged ? marketTakes(place, profile, source, { corrected: Boolean(corrected), repair, cite: e.cite ?? "" }) : Boolean(repair?.force);
-          const { update, wrote } = marketProfileUpdate(place.system?.market ?? null, profile, source, { corrected: Boolean(corrected), force });
-          if (Object.keys(update).length) {
-            await place.update(update);
-            // A forced or merged repair counts each place it wrote a profile onto, once.
-            if ((repair?.force || merged) && unrepaired(repair, place)) repair.replaced++;
-          }
+          const wrote = await landProfile(place, profile, source, { corrected: Boolean(corrected), repair });
           await pictureMarket(bookId, place, profile);
           if (corrected) await noteErratum(place, entryId, "erratumMoved", corrected);
           else if (record?.gridClassErratum) await noteErratum(place, entryId, "erratumClass", record.gridClassErratum);
           else if (record?.familiesErratum) await noteErratum(place, entryId, "erratumFamilies", record.familiesErratum, record);
           if (fresh) counts.made++;
           else if (paired) counts.paired++;
-          else if (Object.values(wrote).some(Boolean)) counts.updated++;
+          else if (wrote) counts.updated++;
           else counts.kept++;
         }
         // A corrected market no band holds: the page prints its name and no
@@ -849,19 +884,30 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
         const banded = new Set((grid.rows ?? []).map((row) => row?.key));
         for (const [market, erratum] of Object.entries(errata)) {
           if (banded.has(market)) continue;
+          landed.add(market);
           const entryId = marketEntryId(bookId, market);
-          const place = await columnPlace(pairs, marketPlaceId(bookId, market, cb.entries));
+          const place = await placeOf(market);
           if (!place) {
             counts.waiting++;
             continue;
           }
           const update = unprintedMarketUpdate(place.system?.market ?? null, source);
-          if (Object.keys(update).length) {
-            await place.update(update);
-            counts.updated++;
-          }
+          if (Object.keys(update).length) await place.update(update);
+          const wrote = Boolean(recordOf[market]) && await landRecord(place, market);
+          if (wrote || Object.keys(update).length) counts.updated++;
           await noteErratum(place, entryId, "erratumUnprinted", erratum);
         }
+        for (const market of banded) landed.add(market);
+      }
+      // A record no band carries lands on the place its market stands on, and never makes one.
+      for (const market of Object.keys(recordOf)) {
+        const { marketClass, families } = recordProfile(market, recordOf[market]);
+        if (landed.has(market) || (marketClass === null && families === null)) continue;
+        await pausePoint();
+        const place = await placeOf(market);
+        if (!place) counts.waiting++;
+        else if (await landRecord(place, market)) counts.updated++;
+        else counts.kept++;
       }
     } finally {
       bar.finish();

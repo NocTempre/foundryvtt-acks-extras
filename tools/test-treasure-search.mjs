@@ -109,7 +109,7 @@ const truthB = { source: { uuid: "Actor.a1.Item.i2", data: { name: "Bent ladle" 
 /* --- reading a record back --- */
 {
   const r = normalizeRecord({ combatId: 5, fallen: "x", opened: "yes", drawnText: [1, "a"] });
-  eq(r, { combatId: "", sceneId: null, fallen: [], opened: false, drawnText: ["1", "a"], potUuid: null, placeUuid: null, lots: [], deal: null }, "only a real true is opened");
+  eq(r, { combatId: "", sceneId: null, fallen: [], opened: false, drawnText: ["1", "a"], potUuid: null, placeUuid: null, lots: [], foughtAt: [], deal: null }, "only a real true is opened");
   eq(normalizeRecord(null).fallen, []);
   eq(normalizeRecord({ opened: true }).opened, true, "a card whose scene was opened says so");
   const kept = normalizeRecord({

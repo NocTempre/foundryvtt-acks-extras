@@ -109,6 +109,9 @@ export function itemHasCapability(item, token) {
  */
 const abilityItems = (actor) => [...(actor?.items ?? [])].filter((item) => item.type === ITEM_TYPE.ability);
 
+/** Class powers the page counts as a proficiency of another name, by that proficiency's slug (RR 40). */
+const POWERS_AS = Object.freeze(/** @type {Record<string, string[]>} */ ({ bargaining: ["Expert Bargaining", "Expert Bargainer"] }));
+
 /**
  * Does this ability item's name read as `name`: the slug-folded bare name, or "Name (…)" or "Name: …"?
  * @param {AbilityItem} item
@@ -189,7 +192,8 @@ export function hasAdventuring(actor) {
  * @returns {AbilityItem[]}
  */
 export function abilitiesNamed(actor, name, token = `${CAPABILITY_PREFIX}${slug(name)}`) {
-  return abilityItems(actor).filter((item) => namedAs(item, name) || (token && itemHasCapability(item, token)));
+  const names = [name, ...(POWERS_AS[slug(name)] ?? [])];
+  return abilityItems(actor).filter((item) => names.some((one) => namedAs(item, one)) || (token && itemHasCapability(item, token)));
 }
 
 /**

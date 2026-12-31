@@ -12,8 +12,11 @@
  * types and a `null` result column into a roll that names no result, or into
  * a page that refuses to roll.
  */
-import { optTable, quantity, resultText } from "../lib/tables.mjs";
+import { quantity, resultText } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
+import { MORALE_DOC, printedBands, tableOf } from "../lib/morale-bands.mjs";
+
+export { MORALE_DOC, printedBands } from "../lib/morale-bands.mjs";
 
 /**
  * What a printed ladder keeps of its declared row to be filled by: nothing where it names no `auto` source.
@@ -25,15 +28,6 @@ const autoFill = (row) => {
   if (!auto) return {};
   return rungs ? { auto, rungs } : { auto };
 };
-
-/** Ruledata document holding the morale pages' printed tables. */
-export const MORALE_DOC = "morale";
-
-/** One table of a printed document as a flat object of keys, or null. */
-function tableOf(tableId, docId = MORALE_DOC) {
-  const table = optTable(docId, tableId);
-  return table && typeof table === "object" && !Array.isArray(table) ? table : null;
-}
 
 /** The figure a page prints beside one of its modifiers, or null. Zero is a figure. */
 export function printedFigure(tableId, key, docId = MORALE_DOC) {
@@ -207,27 +201,6 @@ export function toneRows(groups, tableId, docId) {
       : { ...rest, value, showFigure: true, figureFrom: from };
   };
   return groups.map(({ mods, ...group }) => ({ ...group, mods: (mods ?? []).map(row) }));
-}
-
-/**
- * A page's result column as the roller's bands, worst first: `{min, max, key}`
- * with an open end left undefined. The page supplies the edges and `keys`
- * names the rungs in order, so a column holding any other number of rungs is
- * not this page's and reads as absent.
- * @param {string} tableId
- * @param {string[]} keys the mode's result keys, worst first
- * @param {string} [docId] the ruledata document holding the table
- * @returns {Array<{min?: number, max?: number, key: string}>|null}
- */
-export function printedBands(tableId, keys, docId = MORALE_DOC) {
-  const bands = tableOf(tableId, docId)?.bands;
-  if (!Array.isArray(bands) || !Array.isArray(keys) || bands.length !== keys.length) return null;
-  const out = bands.map((band, i) => {
-    const min = numOrNull(band?.min);
-    const max = numOrNull(band?.max);
-    return { ...(min === null ? {} : { min }), ...(max === null ? {} : { max }), key: keys[i] };
-  });
-  return out.every((band) => band.min !== undefined || band.max !== undefined) ? out : null;
 }
 
 /**

@@ -33,7 +33,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {typeof import("../by-hand-school.mjs")} ring
  * @property {typeof import("../school-kit.mjs")} yard
  */
-const { expect } = fixtures;
+const { expect, stage } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, label, opens, card, shownPage, stored, tab, removeDoc, cardsHolding, ring, yard } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -73,7 +73,7 @@ test("each result of a rented contest's throw does what the terms say of it", NE
   const { house, keeper, fighters } = await schoolOf(ledger, throws.map(() => ({})), { terms: { slain: 3, lost: 6, slainDeath: 5, deathTimes: 2 } });
   const win = await pageOf(judge, house);
   for (const [i, [what, face, death, fate, gp]] of throws.entries()) {
-    await test.step(what, async () => {
+    await stage(what, async () => {
       await tab(win, "terms");
       await setTerm(judge, win, house, "fateRoll", `1d1 + ${face - 1}`);
       await tab(win, "yard");

@@ -28,6 +28,8 @@ const {
   dmLabel,
   storedDm,
   beliefTip,
+  namesGood,
+  tradeNamed,
 } = await import("../scripts/markets/rules/reports.mjs");
 
 /* ------------------------- outcomes ------------------------- */
@@ -403,6 +405,11 @@ check("isTrader: a report of their own on the house", isTrader(person([], { uuid
 check("isTrader: the Judge's flag", isTrader(person([], { getFlag: (scope, key) => (scope === "acks-extras" && key === "markets" ? { trader: true } : undefined) })));
 check("isTrader: none of them", !isTrader(person([ability("Alertness"), ability("Profession (sailor)")])));
 check("isTrader: no actor", !isTrader(null));
+
+/* ------------------------- the goods an expert's trades name ------------------------- */
+
+for (const [name, trade] of [["Craft (weaving)", "weaving"], ["Art/Craft: Brewing", "brewing"], ["Profession - tailor", "tailor"], ["Craft", ""], ["Profession ( )", ""], ["Crafty Tongue", ""], ["Weaving", ""], ["Profession (tailor) 2", "tailor"]]) same(`the trade of ${name}`, tradeNamed(name), trade);
+for (const [name, label, named] of [["Craft (cloth)", "Cloth, common", true], ["Knowledge of Cloth", "Cloth", true], ["Craft", "Cloth", false], ["Profession", "Cloth", false], ["Craft (cloth)", "Salt", false], ["Craft (cloth)", " ", false], ["Craft (stools)", "Tools", false], ["Craft (tool)", "Tools", true], ["Cartography", "Art", false]]) same(`${name} and ${label}`, namesGood(name, label), named);
 
 /* ------------------------- the surfaces the tests cannot reach ------------------------- */
 

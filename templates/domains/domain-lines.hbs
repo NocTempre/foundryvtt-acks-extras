@@ -3,7 +3,8 @@
       Tribute,
       duties and the total follow them. Context: {lines, others, othersArray, lock, canEdit, revenue}. --}}
 <div class="acks-extras-domain-sheet__block">
-  <table class="acks-table acks-extras-domain-table acks-extras-domain-lines">
+  <div class="acks-extras-page__list">
+  <table class="acks-table acks-table--compact acks-extras-domain-table acks-extras-domain-lines">
     <thead>
       <tr>
         <th>{{localize "ACKS-DOMAINS.field.line"}}</th>
@@ -65,14 +66,14 @@
       </tr>
       {{else}}
       <tr>
-        <td colspan="5">{{localize "ACKS-DOMAINS.field.tributeOut"}}</td>
+        <td colspan="5">{{localize "ACKS-DOMAINS.field.tributeOut"}}{{#unless @root.ledger.tributeOwed}} <span class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.hint.noLiege"}}</span>{{/unless}}</td>
         <td class="acks-nums">
           {{#if @root.ledger.tributeOwed}}
           <input type="number" min="0" step="any" name="system.tributeGp" value="{{@root.system.tributeGp}}" placeholder="{{@root.month.tributeWorked}}" {{@root.lock}}
                  aria-label="{{localize 'ACKS-DOMAINS.field.tributeOut'}}">
           {{else}}—{{/if}}
         </td>
-        <td class="acks-extras-domain-hint">{{#unless @root.ledger.tributeOwed}}{{localize "ACKS-DOMAINS.hint.noLiege"}}{{/unless}}</td>
+        <td></td>
       </tr>
       {{#each @root.month.duties}}
       <tr><td colspan="5">{{localize "ACKS-DOMAINS.field.duty"}}: {{label}}</td><td class="acks-nums">{{gp}}</td><td class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.hint.duty"}}</td></tr>
@@ -83,6 +84,7 @@
       {{/if}}
     </tbody>
   </table>
+  </div>
   <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.hint.lines"}}</p>
   {{#if canEdit}}
   <div class="acks-extras-domain-sheet__actions">

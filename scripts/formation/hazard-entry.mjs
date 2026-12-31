@@ -16,14 +16,15 @@
  * a Begin opens are `hazard-entry-logic.mjs`.
  */
 import { HAZARD_ITEM_TYPE, MODULE_ID } from "./constants.mjs";
-import { beginCrossing, endCrossing, readCrossing } from "./crossing.mjs";
+import { beginCrossing, endCrossing } from "./crossing.mjs";
+import { readCrossing } from "./crossing-record.mjs";
 import { getFormation, getPartyActor, getPartyToken } from "./formation-model.mjs";
 import { figureRefKey, hazardLabelKey } from "./hazard-keys.mjs";
 import { entryModel, moveHalted, newlyEntered, refsOf, seedForThing } from "./hazard-entry-logic.mjs";
 import { penaltyPicksOf } from "./hazard-logic.mjs";
 import { waterPenaltySteps } from "./swimming.mjs";
 import { formationSets, refuseCard } from "./rules.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { drawOnEntry } from "../location/pool.mjs";
 import { thingsOf } from "../lib/place-things.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";

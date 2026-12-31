@@ -4,25 +4,10 @@
 import { getTable, optCite } from "./tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { roundHalfEven } from "../../lib/hp-logic.mjs";
+import { HUMAN, TROOP_ORDER } from "../../lib/peoples.mjs";
 import { currentCalendar, ofMonthOf, perMonthOf } from "../../lib/world-time.mjs";
 
-/** A level rounded and held between a ladder's own lowest and highest rung. */
-function onLadder(rungs, level) {
-  const levels = rungs.map(Number).filter(Number.isInteger);
-  const at = Math.round(Number(level) || 0);
-  return levels.length ? Math.max(Math.min(...levels), Math.min(Math.max(...levels), at)) : at;
-}
-
-/** Monthly wage in gp for a henchman of a level (HD for monsters, MM 351). */
-export function henchmanWage(level) {
-  const byLevel = optTable("wages", "henchmanWageByLevel")?.byLevel;
-  if (byLevel) return byLevel[String(onLadder(Object.keys(byLevel), level))] ?? 0;
-  // Before the wage ladder is imported: the henchman availability table (RR)
-  // carries the same per-level monthly wage, so market hiring still works.
-  const rows = optTable("availability", "henchmanAvailability")?.rows ?? [];
-  const at = onLadder(rows.map((r) => r.level), level);
-  return rows.find((r) => r.level === at)?.wage ?? 0;
-}
+export { henchmanWage } from "../../lib/henchman-wage.mjs";
 
 /** True where a table `henchmanWage` reads is imported, so its 0 is a wage and not an absence. */
 export function henchmanWageImported() {
@@ -79,23 +64,55 @@ export function typedWage(candidate) {
 /** The combined composite/longbow market entry's id; a settlement has one of the two. */
 export const COMPOSITE_TROOP = "compositeBowmanLongbowman";
 
-/**
- * The troop type a market candidate's wage row is keyed by: the combined
- * composite/longbow entry resolves to the settlement's variant
- * (`market.compositeVariant`), any other type is its own.
- */
-export function wageTroopType(troopType, compositeVariant) {
-  if (troopType !== COMPOSITE_TROOP) return troopType;
-  return compositeVariant === "longbow" ? "longbowman" : "compositeBowman";
+/** The columns of the mercenary wage grid by people (RR 169); the rest have their figures only in the armies' tables (RR 429). */
+const GRID_RACES = Object.freeze({ human: "man", dwarf: "dwarf", elf: "elf", goblin: "goblin", orc: "orc" });
+
+/** One people's cell in an armies' table (RR 429): undefined where the table or its row is not read, null where the page prints a dash. */
+function armyCell(/** @type {string} */ tableId, /** @type {string} */ troopType, /** @type {string} */ people) {
+  const at = TROOP_ORDER.indexOf(troopType);
+  const table = /** @type {Record<string, Record<string, unknown> | undefined> | null} */ (optTable("armyTables", tableId));
+  const row = at === -1 ? undefined : table?.[`row${at + 1}`];
+  if (!row || typeof row !== "object" || row["__missing"] || !(people in row)) return undefined;
+  const cell = row[people];
+  return typeof cell === "number" && Number.isFinite(cell) ? cell : null;
 }
 
 /**
- * Base morale for a mercenary troop type (RR 166), read from its imported
- * `wages.mercenaryWages` row, or null where the table or the type's row is not
- * imported or the row's figure is blank or not a whole number. Null is
- * unknown, never zero.
+ * Whether a people fights as a troop type (RR 429): false only where the page
+ * prints a dash for it, so a table not imported holds nothing off.
  */
-export function mercenaryMorale(troopType) {
+export const fightsAs = (/** @type {string} */ troopType, people = HUMAN) => armyCell("mercenaryWages", troopType, people) !== null;
+
+/** The troop types the armies' table gives a people a wage for (RR 429), in its order; none where it is not read. */
+export const armyTypes = (/** @type {string} */ people) => TROOP_ORDER.filter((type) => typeof armyCell("mercenaryWages", type, people) === "number");
+
+/** The monthly wage of a people's mercenary: the wage grid's (RR 169), else the armies' table's (RR 429), or null. */
+export const peopleWage = (/** @type {string} */ troopType, people = HUMAN) => /** @type {number | null} */ (mercenaryWage(troopType, /** @type {Record<string, string | undefined>} */ (GRID_RACES)[people] ?? people)) ?? armyCell("mercenaryWages", troopType, people) ?? null;
+
+/**
+ * The troop type a market candidate's wage row is keyed by: the combined
+ * composite/longbow entry resolves to the settlement's variant
+ * (`market.compositeVariant`), or to the bow its people carries where that is
+ * the other one. Any other type is its own.
+ * @param {string} troopType
+ * @param {string | null | undefined} compositeVariant
+ * @param {string} [people]
+ * @returns {string}
+ */
+export function wageTroopType(troopType, compositeVariant, people = HUMAN) {
+  if (troopType !== COMPOSITE_TROOP) return troopType;
+  const [chosen, other] = compositeVariant === "longbow" ? ["longbowman", "compositeBowman"] : ["compositeBowman", "longbowman"];
+  return !fightsAs(chosen, people) && fightsAs(other, people) ? other : chosen;
+}
+
+/**
+ * Base morale for a people's mercenary troop type (RR 166, 429), read from the imported
+ * `wages.mercenaryWages` row for humans and from the armies' table for any
+ * other people, or null where it is not imported or the figure is blank or
+ * not a whole number. Null is unknown, never zero.
+ */
+export function mercenaryMorale(/** @type {string} */ troopType, people = HUMAN) {
+  if (people !== HUMAN) return armyCell("mercenaryMorale", troopType, people) ?? null;
   const row = (optTable("wages", "mercenaryWages")?.rows ?? []).find((r) => r.type === troopType);
   return Number.isInteger(row?.morale) ? row.morale : null;
 }
@@ -127,9 +144,15 @@ export function specialistMorale(specialistType) {
  * imported figure (`mercenaryMorale`, read by the wage row's type) or a
  * specialist's (`specialistMorale`), and null for a henchman, whose sheet
  * keeps its own morale field. Null is unknown, never zero.
+ * @param {string} category
+ * @param {string} troopType
+ * @param {string | null | undefined} compositeVariant
+ * @param {string} specialistType
+ * @param {string} [people]
+ * @returns {number | null}
  */
-export function hiredMorale(category, troopType, compositeVariant, specialistType) {
-  if (category === "mercenary") return mercenaryMorale(wageTroopType(troopType, compositeVariant));
+export function hiredMorale(category, troopType, compositeVariant, specialistType, people = HUMAN) {
+  if (category === "mercenary") return mercenaryMorale(wageTroopType(troopType, compositeVariant, people), people);
   return category === "specialist" ? specialistMorale(specialistType) : null;
 }
 

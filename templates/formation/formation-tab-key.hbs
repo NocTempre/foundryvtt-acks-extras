@@ -3,19 +3,18 @@
   {{#if formation}}
   <section class="acks-extras-party-sheet__key" aria-label="{{frame.key.title}}">
     <header class="acks-extras-party-sheet__key-head">
-      <p>{{frame.key.sub}}</p>
+      <p>{{frame.key.sub}} {{frame.key.foot}}</p>
     </header>
     {{#each frame.key.groups}}
     <div class="acks-extras-party-sheet__key-group" data-group-key="{{key}}">
       <h3>{{title}}</h3>
       <ul>
         {{#each rows}}
-        <li><i class="{{icon}}" inert></i><b>{{short}}</b><span>{{label}}</span></li>
+        <li><i class="{{icon}}" inert></i>{{#if short}}<b>{{short}}</b>{{/if}}<span>{{label}}</span></li>
         {{/each}}
       </ul>
     </div>
     {{/each}}
-    <p class="acks-extras-party-sheet__key-foot">{{frame.key.foot}}</p>
   </section>
   {{/if}}
 </div>

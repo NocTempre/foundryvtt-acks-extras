@@ -130,7 +130,7 @@
       <div class="acks-extras-fire__side">
         <p class="acks-extras-fire__lead">{{localize "ACKS-LOCATION.fire.causedLast"}}</p>
         <h3 class="acks-extras-frame__rule-title" data-prose>{{#if cause}}{{cause}}{{else}}{{localize "ACKS-LOCATION.fire.causeUnknown"}}{{/if}}</h3>
-        <div class="acks-extras-fire__acts"><button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="fireCause" data-tooltip="ACKS-LOCATION.fire.causeTip"{{#unless setup.mayRoll}} aria-disabled="true"{{/unless}}><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.fire.causeRoll"}}</button></div>
+        <div class="acks-extras-fire__acts"><button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="fireCause" data-tooltip="{{#if setup.mayRoll}}ACKS-LOCATION.fire.causeTip{{else}}ACKS-LOCATION.fire.causeNone{{/if}}"{{#unless setup.mayRoll}} aria-disabled="true"{{/unless}}><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.fire.causeRoll"}}</button></div>
         <div class="acks-extras-fire__past">
           <table class="acks-table acks-table--compact">
             <thead><tr><th scope="col">{{localize "ACKS-LOCATION.fire.day"}}</th><th scope="col">{{localize "ACKS-LOCATION.fire.causedLast"}}</th><th scope="col">{{localize "ACKS-LOCATION.fire.blamedLast"}}</th></tr></thead>

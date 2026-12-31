@@ -159,6 +159,31 @@ test("a seat with a look of its own keeps it while the Style window is open, unt
   });
 });
 
+test("a seat with a look of its own sees what it saves or puts in use, after the window closes too", { annotation: { type: "replaces", description: "none: a saved style vanished on a seat with a look of its own" } }, async ({ judge, ledger }) => {
+  await under(judge, "acks", async () => {
+    await putSetting(judge, "acks-extras", "look", "book");
+    const shipped = await drawnColor(judge, "light", PAPER);
+    const win = await openStyleWindow(judge);
+    await tab(win, "controls");
+    await win.locator(`input[data-value="light ${PAPER}"]`).fill(GREEN.typed);
+    await save(win).click();
+    await expect(judge.locator("#notifications")).toContainText(label("ACKS-LIB.styleWindow.drawsWorlds"));
+    await tab(win, "use");
+    const uuid = await nameIt(win, ledger, `Reed green ${tagOf()}`);
+    await shut(win);
+    expect(await drawnColor(judge, "light", PAPER), "saved, with the window closed").toBe(GREEN.drawn);
+
+    await putSetting(judge, "acks-extras", "style", "acks");
+    await putSetting(judge, "acks-extras", "look", "book");
+    await expect.poll(() => drawnColor(judge, "light", PAPER)).toBe(shipped);
+    const again = await openStyleWindow(judge);
+    await dropTable(socket(again), uuid);
+    await expect.poll(() => drawnColor(judge, "light", PAPER)).toBe(GREEN.drawn);
+    await shut(again);
+    expect(await drawnColor(judge, "light", PAPER), "put in use, with the window closed").toBe(GREEN.drawn);
+  });
+});
+
 test("a world that never picked a style keeps the look its default sheets ask for, and a seat its own", NEW, async ({ judge }) => {
   await under(judge, "", async () => {
     const was = await putSetting(judge, "acks-extras", "uiPreset", "foundry");

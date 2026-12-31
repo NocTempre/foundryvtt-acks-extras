@@ -4,7 +4,7 @@
  * the keyboard alone: the list opens on Enter, the arrows pick, Enter takes,
  * and the focus is back on the list button.
  */
-import { test, live, play, reach } from "../fixtures.mjs";
+import { test, live, play, reach, stage } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -18,19 +18,19 @@ test("the party sheet, a troop's roster and a weapon set are filled by keyboard,
   const people = [await person(ledger, `Reed lantern ${tag}`), await person(ledger, `Reed second ${tag}`)];
   const [first, second] = people;
   if (!first || !second) return;
-  await test.step("the party's light bearer", async () => {
+  await stage("the party's light bearer", async () => {
     const { sheet } = await party(judge, ledger, `Reed keys ${tag}`, people);
     await tab(sheet, "kit");
     await byKeyboard(judge, sheet, '[data-pick="lightBearer"]', second.name);
     await shut(sheet);
   });
-  await test.step("a troop's employer", async () => {
+  await stage("a troop's employer", async () => {
     const troop = await ledger.create("Actor", { name: `Reed troop ${tag}`, type: "acks-extras.group" });
     const sheet = await openSheet(judge, troop.uuid);
     await reach(sheet, '[name="system.unit.employerUuid"]');
     await byKeyboard(judge, sheet, '[name="system.unit.employerUuid"]', first.name);
   });
-  await test.step("a weapon set", async () => {
+  await stage("a weapon set", async () => {
     const blade = await weapon(ledger, first, `Reed blade ${tag}`, "1d6");
     const sheet = await openSheet(judge, first.uuid);
     await editing(sheet);

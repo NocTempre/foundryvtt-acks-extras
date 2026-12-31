@@ -9,38 +9,11 @@
  * (`decides`): per edit by its key, or all at once. With no decision every
  * edit is kept.
  */
+import { stableJson } from "../lib/held-edits.mjs";
+import { blockSum } from "../lib/source-stamp.mjs";
 
-/** The key an edit is decided by: the document and the field, one per stored value. */
-export const editKey = (uuid, path) => `${uuid}#${path}`;
-
-/**
- * What the caller decided for one edit: "take" writes the page's value over
- * the Judge's, "keep" leaves the Judge's standing. A decision is "keep" or
- * "take" for every edit, or `{keep?: Set<key>, take?: Set<key>, all?: "keep"|"take"}`
- * per key with `all` for the rest; none, or a key it does not name, keeps.
- * @param {"keep"|"take"|{keep?: Set<string>, take?: Set<string>, all?: "keep"|"take"}|null|undefined} decision
- * @param {string} key an `editKey`
- * @returns {"keep"|"take"}
- */
-export function decides(decision, key) {
-  if (decision === "take" || decision === "keep") return decision;
-  if (decision?.take?.has?.(key)) return "take";
-  if (decision?.keep?.has?.(key)) return "keep";
-  return decision?.all === "take" ? "take" : "keep";
-}
-
-/**
- * One edit, as a repair reports it to the caller that decides it: the
- * document, the field, the value the document holds, the value the page gives
- * and the page reference. `unstamped` marks a value the import wrote before
- * it recorded what it wrote, so the difference may be the page's own change
- * as readily as the Judge's; it is present only when true.
- * @param {{uuid: string, name?: string, path: string, current: unknown, page: unknown, cite?: string, unstamped?: boolean}} edit
- * @returns {{key: string, uuid: string, name: string, path: string, current: unknown, page: unknown, cite: string,
- *   unstamped?: true}}
- */
-export const heldEdit = ({ uuid, name = "", path, current, page, cite = "", unstamped = false }) =>
-  ({ key: editKey(uuid, path), uuid, name, path, current, page, cite, ...(unstamped ? { unstamped: true } : {}) });
+export { blockSum } from "../lib/source-stamp.mjs";
+export { decides, editKey, heldEdit, sameValue } from "../lib/held-edits.mjs";
 
 /**
  * Whether a stored figure still holds what the page gives, for a figure no
@@ -76,15 +49,6 @@ export function asRead(stored, page) {
   const read = new Map(Object.entries(page));
   return [...read.keys()].every((k) => k in stored) && Object.entries(stored).every(([k, v]) => (read.has(k) ? asRead(v, read.get(k)) : isBlank(v)));
 }
-
-/**
- * Whether two stored values are the same figure, whatever the order their
- * object keys were written in.
- * @param {unknown} a
- * @param {unknown} b
- * @returns {boolean}
- */
-export const sameValue = (a, b) => stableJson(a) === stableJson(b);
 
 /**
  * The key a leaf's path takes in a read stamp. A dot in a key would nest when a
@@ -141,16 +105,6 @@ export function pregenAnswer(decision, uuid) {
   return PREGEN_ANSWERS.includes(answer) ? answer : "leave";
 }
 
-/** JSON with every object's keys in sorted order and undefined members dropped, so equal data writes equal text. */
-const stableJson = (value) => {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
-  if (value && typeof value === "object") {
-    const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort();
-    return `{${keys.map((k) => `${JSON.stringify(k)}:${stableJson(value[k])}`).join(",")}}`;
-  }
-  return JSON.stringify(value ?? null);
-};
-
 /**
  * The play stamp of a pregenerated character: a checksum (`blockSum`) over
  * what play can change on it — its name, its `system` (the biography included)
@@ -198,19 +152,3 @@ export function actorChange({ stamp, data, edits }) {
  * @returns {"restore"|"leave"}
  */
 export const pregenDefault = (pregen) => (pregen?.changed === false ? "leave" : "restore");
-
-/**
- * A short checksum of a written text block (FNV-1a, 32 bits, hex): the read
- * stamp a block write records, so a later write can tell a Judge's edit inside
- * the block from the block as the import wrote it.
- * @param {string} text
- * @returns {string}
- */
-export function blockSum(text) {
-  let h = 0x81_1C_9D_C5;
-  for (const ch of String(text ?? "")) {
-    h ^= ch.codePointAt(0);
-    h = Math.imul(h, 0x01_00_01_93) >>> 0;
-  }
-  return h.toString(16).padStart(8, "0");
-}

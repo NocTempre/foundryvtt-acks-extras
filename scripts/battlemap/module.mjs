@@ -1,4 +1,4 @@
-/* global game, canvas, ui, Hooks, document */
+/* global game, ui, Hooks, document */
 /**
  * The battlemap feature — map alignment and token scaling: a GM assistant that best-fits the scene grid to a battlemap image
  * from canvas samples, converts the confirmed scale into grid.distance, and
@@ -24,19 +24,13 @@ import {
 import { footprintFeet, hasOverride, tokenSpan } from "./footprint.mjs";
 import { CAPTURE_MODES, session } from "./session.mjs";
 import {
-  terrainPaint,
-  openCountryBrush,
-  openTerrainPalette,
   terrainAtPoint,
   terrainRegionsOf,
   hexLabelFromOffset,
-  paintHexAt,
   isHexScene,
-  markBrushControl,
   layerRegionsOf,
   layerValueAt,
   paintableValues,
-  registerTerrainPaintHooks,
   PAINT_LAYERS,
   TERRAIN_COLORS,
   TERRITORY_COLORS,
@@ -78,6 +72,8 @@ import { derivedRoutesOf, nodePoint, routesOf, stepBetweenHexes } from "./hex-ro
 import { elementOf } from "../lib/util.mjs";
 import { battlemapSets } from "./rules.mjs";
 import { sceneIdRow } from "./scene-id.mjs";
+import { installRegionCountry } from "./region-country.mjs";
+import { installRegionFit } from "./region-fit.mjs";
 
 /** `footprintFeet` for a caller of the namespace: a figure that reads the size tables answers after the `sizing` set loads; an override reads none and answers without it. */
 const sizedFeet = battlemapSets.sizing.command(footprintFeet, { refuse: () => null });
@@ -86,7 +82,8 @@ Hooks.once("init", () => {
   installSceneControls();
   installSceneConfigRow();
   installTokenAutoScale();
-  registerTerrainPaintHooks();
+  installRegionCountry();
+  installRegionFit();
   registerRoadHooks();
   installRoadControls();
   registerWaterHooks();
@@ -160,12 +157,10 @@ Hooks.once("ready", () => {
       stepBetweenHexes,
     },
     /**
-     * Hex painting (terrain-paint.mjs): the map-prep brush on its layers
-     *  and the reads the journey hangs off — a value by hex, labels from
-     *  offsets.
+     * The country Regions say (terrain-paint.mjs): the reads the journey hangs
+     *  off — a value by hex, labels from offsets.
      */
     terrain: {
-      paintHexAt,
       terrainAtPoint,
       terrainRegionsOf,
       layerValueAt,
@@ -173,8 +168,6 @@ Hooks.once("ready", () => {
       paintableValues,
       hexLabelFromOffset,
       isHexScene,
-      openTerrainPalette,
-      openCountryBrush,
       PAINT_LAYERS,
       TERRAIN_COLORS,
       TERRITORY_COLORS,
@@ -256,8 +249,7 @@ function restAtOff() {
  *
  * Entering the group arms nothing, by two means. `activeTool` is `off` for a
  * group entered for the first time; for one entered again, core re-activates
- * the tool last used there, and each canvas-arming tool (the capture modes and
- * the country brush) answers that press on the group's button by resting the
+ * the tool last used there, and each capture mode answers that press on the group's button by resting the
  * group at `off` instead of arming. A tool picked on purpose, by a press on its
  * own button or by a scripted `activate`, arms as usual.
  *
@@ -294,21 +286,6 @@ export function installSceneControls() {
         },
       };
     });
-    // The country brush is a canvas-arming tool like the capture modes, so
-    // Foundry's one-active-tool rule is the exclusivity: arming it disarms
-    // calibration, and vice versa. Hex map prep, GM-only, hex grids only; the
-    // palette picks which of its layers it paints.
-    tools.terrain = {
-      name: "terrain",
-      title: game.i18n.localize(`${LANG_PREFIX}.terrain.tool`),
-      icon: "fa-solid fa-paintbrush",
-      order: CAPTURE_MODES.length + 1,
-      onChange: (event, active) => {
-        if (active && isGroupPress(event)) restAtOff();
-        else if (active) openCountryBrush({ by: "tool" });
-        else terrainPaint.disarm();
-      },
-    };
     // Roads are drawn as WALLS with core's own wall tool. Each of these is a
     // PRESET (arms what the next wall is created as), so they are buttons, not
     // canvas modes — the "one is live" pip belongs to the wall tool, not here.
@@ -404,16 +381,6 @@ export function installSceneControls() {
         else session.disarm();
       },
     };
-  });
-  // The brush's button is drawn off on a scene with no hex grid, and the tools
-  // are redrawn when the scene in view changes its grid type.
-  Hooks.on("renderSceneControls", (_app, element) => {
-    // Core's Walls group has a tool of the brush's own name, so only this
-    // group's tools are marked.
-    if (game.user.isGM && ui.controls?.control?.name === CONTROL_GROUP) markBrushControl(elementOf(element), canvas?.scene);
-  });
-  Hooks.on("updateScene", (scene, changes) => {
-    if (game.user.isGM && scene === canvas?.scene && changes?.grid?.type !== undefined) ui.controls?.render?.({ parts: ["tools"] });
   });
 }
 

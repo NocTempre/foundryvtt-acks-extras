@@ -17,7 +17,7 @@ import { wornArmourType } from "./containers.mjs";
 import { hasEffectFlag } from "./effects.mjs";
 import { asUnarmedDie } from "./gear-rules-figure.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
-import { armorRank } from "./proficiency.mjs";
+import { armorRank } from "./armour-rank.mjs";
 import { addAttackContributor, attackInFlight } from "../lib/patches/attack-throw.mjs";
 import { ensure, optTable, peeking } from "../lib/tables.mjs";
 import { makeLoc, numOrNull } from "../lib/util.mjs";

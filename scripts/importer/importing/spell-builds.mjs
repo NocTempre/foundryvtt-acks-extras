@@ -7,6 +7,7 @@
  * shape or a build of the hand's own stands. The shelf's spells and the copies
  * characters carry are written alike; one given its build before is a repair's.
  */
+import { pausePoint } from "../import-run.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { FLAG_SPELL, SPELL_TYPE } from "../../magic/constants.mjs";
 import { SPELL_CHARTS, chart } from "../../magic/piece-library.mjs";
@@ -22,7 +23,7 @@ import * as spellRecords from "../transforms/spell-records.mjs";
 import { notice } from "../notice.mjs";
 import { repairFromPress } from "./entry-import.mjs";
 import { spellEntries } from "./state.mjs";
-import { importedDocs } from "./target.mjs";
+import { importedDocs, stillHeld } from "./target.mjs";
 import { bindSpellRead } from "./variations.mjs";
 
 /** @typedef {import("../../magic/spell-pieces.mjs").SpellFlag} SpellFlag */
@@ -97,6 +98,8 @@ export async function importSpellBuilds({ quiet = false } = {}) {
   const unread = new Set();
   const open = new Set();
   for (const doc of await waiting(entries)) {
+    await pausePoint();
+    if (!stillHeld(doc)) continue;
     const id = doc.flags[MODULE_ID]?.cookbook?.id ?? "";
     const entry = entries.get(id);
     if (!entry) continue;
@@ -107,7 +110,8 @@ export async function importSpellBuilds({ quiet = false } = {}) {
       if (unsettled) open.add(entry.name);
       if (change) took.add(id);
       else unread.add(entry.name);
-      return change ? takenOn(doc, plain, { item, change, model }) : { type: SPELL_TYPE };
+      // A repair drops every imported row its build leaves out, so the page's own are said again.
+      return change ? takenOn(doc, plain, { item, change, model }) : { type: SPELL_TYPE, flags: { [MODULE_ID]: { [FLAG_SPELL]: { effects: effectsOf(plain.flags[MODULE_ID]?.spell) } } } };
     }, POLICY, null, /** @type {(press: object, id: string) => object | null} */ (/** @type {unknown} */ (spellRecords.nodeOf)));
     if (typeof wrote === "string") closed++;
     else if (took.size > 0) given++;

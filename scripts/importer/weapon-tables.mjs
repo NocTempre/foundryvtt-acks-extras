@@ -13,7 +13,8 @@
  * are named and parsed by `transforms/weapon-grid-records.mjs` `weaponRows`;
  * this module binds them.
  */
-import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
+import { MODULE_ID } from "./constants.mjs";
+import { DEFAULT_IMG } from "../lib/constants.mjs";
 import { bookText } from "./prose.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
 

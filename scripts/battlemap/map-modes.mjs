@@ -10,9 +10,8 @@
  * differs from the one it would take otherwise.
  *
  * The mode, the overlay's opacity and the handout switch are this client's
- * view (`mapView`, a client setting the Map modes window writes) and outlive
- * the brush; a pick of either stands until a stroke on a layer the view is
- * not showing switches it to that layer's mode. The handout switch hides
+ * view (`mapView`, a client setting the Map modes window writes) and stand
+ * until another is picked. The handout switch hides
  * every GM overlay, the road markers included (`acksExtrasMapView`). A player
  * is drawn none.
  *
@@ -22,10 +21,10 @@ import { actOn, drawPainted, isPainted, panelOf } from "./painted-mode.mjs";
 import { MODULE_ID, LANG_PREFIX, MAP_MODES_ID } from "./constants.mjs";
 import {
   PAINT_LAYERS, PAINT_LAYER_CHANGED_HOOK, climateLabelFor, derivedHexes, hexKeyOf, isHexScene, layerCellsOf, layerColorFor,
-  layerLabelFor, paintableValues, terrainPaint,
+  layerLabelFor, paintableValues,
 } from "./terrain-paint.mjs";
 import { sceneCountry } from "./scene-setup.mjs";
-import { TERRITORY_KEYS } from "../formation/country-keys.mjs";
+import { TERRITORY_KEYS } from "../lib/country-keys.mjs";
 
 /** The client setting the view is held in. */
 export const MAP_VIEW_SETTING = "mapView";
@@ -77,8 +76,7 @@ let overlay = null;
 let legendWindow = null;
 
 /**
- * Register a map mode. `label` is its i18n key; `layer`, where given, is the
- * paint layer whose palette pill shows the mode; `plan(scene)` lists the hexes
+ * Register a map mode. `label` is its i18n key; `plan(scene)` lists the hexes
  * it draws, `[{key, value, color, stripe?}]` by offset key, `stripe` the colour
  * a hex is striped in or null; `legend(scene)` returns `{rows: [{color,
  * label, weight?}], unpainted, stripes?}`, `unpainted` the label of what a hex the mode
@@ -89,18 +87,18 @@ let legendWindow = null;
  * dark edge along each line, for colours the terrain can swallow. Throws, naming the
  * mode, on a key already taken (Terrain's included) or a missing function.
  *
- * @param {{key: string, label: string, layer?: string|null, plan: Function, legend: Function,
+ * @param {{key: string, label: string, plan: Function, legend: Function,
  *   weights?: Function|null, edged?: boolean}} spec
  * @returns {() => void} a handle that takes the mode out again
  */
-export function registerMapMode({ key, label, layer = null, plan, legend, weights = null, edged = false }) {
+export function registerMapMode({ key, label, plan, legend, weights = null, edged = false }) {
   if (typeof key !== "string" || !key) throw new Error(`${MODULE_ID} | a map mode needs a key`);
   if (key === TERRAIN_MODE || modes.has(key)) throw new Error(`${MODULE_ID} | map mode "${key}" is already registered`);
   if (typeof plan !== "function" || typeof legend !== "function") {
     throw new Error(`${MODULE_ID} | map mode "${key}" needs a plan and a legend`);
   }
   if (weights != null && typeof weights !== "function") throw new Error(`${MODULE_ID} | map mode "${key}" has weights that are no function`);
-  const entry = { key, label: label ?? `${LANG_PREFIX}.mapMode.${key}`, layer, plan, legend, weights, edged };
+  const entry = { key, label: label ?? `${LANG_PREFIX}.mapMode.${key}`, plan, legend, weights, edged };
   modes.set(key, entry);
   refreshMapView();
   return () => {
@@ -110,17 +108,12 @@ export function registerMapMode({ key, label, layer = null, plan, legend, weight
   };
 }
 
-/** Every mode a Judge can pick, Terrain first: `[{key, label, layer}]`, labels as i18n keys. */
+/** Every mode a Judge can pick, Terrain first: `[{key, label}]`, labels as i18n keys. */
 export function mapModes() {
   return [
-    { key: TERRAIN_MODE, label: `${LANG_PREFIX}.mapMode.terrain`, layer: "terrain" },
-    ...[...modes.values()].map(({ key, label, layer }) => ({ key, label, layer })),
+    { key: TERRAIN_MODE, label: `${LANG_PREFIX}.mapMode.terrain` },
+    ...[...modes.values()].map(({ key, label }) => ({ key, label })),
   ];
-}
-
-/** The mode a paint layer's pill shows: the one registered for it, else Terrain. */
-export function modeForLayer(layer) {
-  return [...modes.values()].find((m) => m.layer === layer)?.key ?? TERRAIN_MODE;
 }
 
 /**
@@ -169,7 +162,7 @@ export function registerMapViewSetting() {
 
 /**
  * A paint layer's painted hexes as a plan: `[{key, value, color}]`, one per hex
- * (the first region of the layer to claim it, as the read answers), coloured
+ * (the last made region of the layer to hold it, as the read answers), coloured
  * as the layer colours the value.
  */
 export function layerPlan(scene, layer) {
@@ -354,52 +347,9 @@ function stroke(g, segments, widthOf) {
 }
 
 /**
- * Write a patch to the view and, for any mode but Terrain, open the Map modes
- * window beside it. The two ways the view follows the brush share it.
- */
-function showMode(mode, patch) {
-  setMapView(patch).catch((error) => console.error(`${MODULE_ID} | map mode not saved`, error));
-  if (mode !== TERRAIN_MODE) openMapModes();
-}
-
-/**
- * Following the brush: arming it, or switching its layer, shows the mode the
- * layer's pill names. A disarm leaves the mode as it is, and so does a mode or
- * the handout picked while the brush is armed: only a stroke (`showStrokeLayer`)
- * shows the layer again.
- */
-let followed = null;
-function followBrush() {
-  if (!terrainPaint.brush) {
-    followed = null;
-    return;
-  }
-  if (terrainPaint.layer === followed) return;
-  followed = terrainPaint.layer;
-  const mode = modeForLayer(followed);
-  if (mode !== mapView().mode) showMode(mode, { mode });
-  else if (mode !== TERRAIN_MODE) openMapModes();
-}
-
-/**
- * A stroke that opens on a layer whose overlay the view is not drawing shows
- * it: the mode the layer's pill names, with the handout off, in one write. A
- * layer whose mode is Terrain is drawn by core's own regions, which neither
- * the mode nor the handout switch hides, so its stroke changes nothing. A view
- * already showing the layer is left alone.
- */
-function showStrokeLayer(layer) {
-  const mode = modeForLayer(layer);
-  if (mode === TERRAIN_MODE) return;
-  const view = mapView();
-  if (view.mode === mode && !view.handout) return;
-  showMode(mode, { mode, handout: false });
-}
-
-/**
  * Hooks: redraw on a new scene, on a change to the viewed scene's regions,
  * and on its setup record (the legend reads the scene default and the
- * climate); follow the brush. Call once, at init.
+ * climate). Call once, at init.
  */
 export function installMapModes() {
   const later = foundry.utils.debounce(() => refreshMapView(), 50);
@@ -414,8 +364,6 @@ export function installMapModes() {
   });
   // A layer whose values changed meaning with no region written: a domain renamed, re-lieged or reclassified.
   Hooks.on(PAINT_LAYER_CHANGED_HOOK, later);
-  terrainPaint.onChange(followBrush);
-  terrainPaint.onStroke(showStrokeLayer);
 }
 
 /* -------------------------------------------------------------------- */
@@ -428,7 +376,6 @@ export function installMapModes() {
 registerMapMode({
   key: "territory",
   label: `${LANG_PREFIX}.mapMode.territory`,
-  layer: "territory",
   plan: territoryPlan,
   weights: () => territoryWeight,
   edged: true,
@@ -463,7 +410,7 @@ export class MapModesApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: MAP_MODES_ID,
     classes: ["acks-ui", "acks-extras", "acks-extras-map-modes", "acks-extras-scroll", "acks-extras-win--slim"],
-    // As far right as the screen lets it: the map between it and the brush's palette stays free.
+    // As far right as the screen lets it: the map beside it stays free.
     position: { left: Number.MAX_SAFE_INTEGER, top: 70 },
     window: { title: `${LANG_PREFIX}.mapMode.title`, icon: "fa-solid fa-layer-group" },
     tag: "form",
@@ -527,7 +474,7 @@ export class MapModesApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 }
 
-/** Open (or front) the Map modes window, clear of the brush's palette. */
+/** Open (or front) the Map modes window. */
 export function openMapModes() {
   legendWindow ??= new MapModesApp();
   void /** @type {foundry.applications.api.ApplicationV2.Any} */ (/** @type {unknown} */ (legendWindow)).render({ force: true });

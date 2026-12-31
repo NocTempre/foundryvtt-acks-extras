@@ -76,12 +76,25 @@ export function pointAt(points, length) {
  * @template {{point: Point}} T
  * @param {Point[]} points
  * @param {T[]} places
- * @param {number} reach how far off the line still counts as on it
- * @returns {{place: T, at: number}[]} without those that stand at either end
+ * @param {{off: number, end: number}} reach how far off the line still counts as on it, and how close to an end is the end itself
+ * @returns {{place: T, at: number, off: number}[]} without those that stand at either end
  */
-export function placesOn(points, places, reach) {
+export function placesOn(points, places, { off: reach, end }) {
   const whole = lineLength(points);
   return places.map((place) => ({ place, ...alongLine(points, place.point) }))
-    .filter(({ at, off }) => off <= reach && at > reach && at < whole - reach)
-    .sort((a, b) => a.at - b.at).map(({ place, at }) => ({ place, at }));
+    .filter(({ at, off }) => off <= reach && at > end && at < whole - end)
+    .sort((a, b) => a.at - b.at).map(({ place, at, off }) => ({ place, at, off }));
+}
+
+/** Where along a line it is held against others. Its ends are left out: each market is joined to the road by a hop of its own. */
+const PARTS = 10;
+const SAMPLES = Object.freeze(Array.from({ length: PARTS - 1 }, (_, at) => (at + 1) / PARTS));
+
+/** How far off another line, as a share of its own length, a line still runs along it. */
+const ALONG = 0.02;
+
+/** @type {(points: Point[], others: Point[][]) => boolean} whether a line runs along others the whole way */
+export function liesAlong(points, others) {
+  const whole = lineLength(points);
+  return SAMPLES.every((share) => others.some((other) => alongLine(other, pointAt(points, whole * share)).off <= whole * ALONG));
 }

@@ -13,7 +13,7 @@ import { feetPerUnit } from "../../lib/distance-units.mjs";
 import { docOf } from "../../lib/util.mjs";
 import { regionRings } from "../../lib/regions.mjs";
 import { segmentDistance } from "../../lib/wall-geometry.mjs";
-import { regionOfLocation, sceneOfLocation } from "../scene-link.mjs";
+import { regionOnScene, sceneOfLocation } from "../scene-link.mjs";
 import { reachOf } from "./logic.mjs";
 import { soundTo } from "./sound.mjs";
 
@@ -54,7 +54,7 @@ export function noiseScene(place) {
  */
 export function lairRegion({ uuid }, scene) {
   const place = docOf(uuid);
-  const region = /** @type {{parent: unknown, polygonTree?: never, testPoint: (point: {x: number, y: number, elevation: number}) => boolean} | null} */ (/** @type {unknown} */ (place ? regionOfLocation(place) : null));
+  const region = /** @type {{parent: unknown, polygonTree?: never, testPoint: (point: {x: number, y: number, elevation: number}) => boolean} | null} */ (/** @type {unknown} */ (place ? regionOnScene(/** @type {Actor.Implementation} */ (place), /** @type {object} */ (scene)) : null));
   return region?.parent === scene ? region : null;
 }
 

@@ -57,9 +57,8 @@ T.registerTable(BODY);
 const { VEHICLE_TYPE } = await import("../scripts/vehicles/constants.mjs");
 const { attach, attachmentOf, registerAttachmentIndex } = await import("../scripts/lib/attachment.mjs");
 const { calendarDay, dawnWithin, secondsToNextDawn } = await import("../scripts/lib/world-time.mjs");
-const {
-  addMember, carriedLoad, derivedMovementMode, explorationSpeedOf, getFormation, memberPace, paceSetter, partyCarriers,
-} = await import("../scripts/formation/formation-model.mjs");
+const { carriedLoad, derivedMovementMode, explorationSpeedOf, getFormation, memberPace, paceSetter, partyCarriers } = await import("../scripts/formation/formation-model.mjs");
+const { addMember } = await import("../scripts/formation/party-changes.mjs");
 const { storedTravelOf, travelOf } = await import("../scripts/formation/travel.mjs");
 const conveyance = await import("../scripts/formation/conveyance.mjs");
 const {

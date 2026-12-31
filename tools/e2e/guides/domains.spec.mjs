@@ -4,7 +4,7 @@
  * steps done on one domain, and the figures they type read back.
  */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, live, blocked, openSheet, tab, stored, actorRows, viewScene, walkGuide } from "../fixtures.mjs";
+import { test, drawRegion, expect, live, blocked, openSheet, tab, stored, actorRows, viewScene, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -167,20 +167,19 @@ test("The Domains map mode", { annotation: { type: "replaces", description: "gui
   await ledger.create("Actor", { name: "Barony of Dale", type: "acks-extras.domain" });
   const scene = await ledger.create("Scene", { name: "Reed marshes", width: 1400, height: 1000, padding: 0, grid: { type: 2, size: 100 } });
   await viewScene(judge, scene.id);
-  await judge.locator('button[data-action="control"][data-control="acksBattlemap"]').click();
-  await judge.locator('button[data-tool="terrain"]').click();
-  const palette = judge.locator('[id="acks-extras-terrain-palette"]');
-  await palette.locator('[data-action="pickLayer"][data-layer="domain"]').click();
-  await palette.locator('[data-action="pickSize"][data-radius="1"]').click();
-  const board = /** @type {{ x: number, y: number, width: number, height: number }} */ (await judge.locator("#board").boundingBox());
-  const [x, y] = [board.x + board.width / 2, board.y + board.height / 2];
-  // Each domain is painted by a press on the map, side by side and clear of the windows.
-  for (const [name, at] of /** @type {[string, number][]} */ ([["Barony of Reed", 220], ["March of Eels", 320], ["Barony of Dale", 420]])) {
-    await palette.getByRole("button", { name, exact: true }).click();
-    await judge.mouse.move(x + at, y);
-    await judge.mouse.down();
-    await judge.mouse.up();
+  const { width, height } = judge.viewportSize() ?? { width: 0, height: 0 };
+  // Each domain has a Region of its own, side by side, its domain taken from the socket's list.
+  for (const [name, at] of /** @type {[string, number][]} */ ([["Barony of Reed", -200], ["March of Eels", 0], ["Barony of Dale", 200]])) {
+    const [x, y] = [width / 2 + at, height / 2];
+    const win = await drawRegion(judge, { x: x - 80, y: y - 80 }, { x: x + 80, y: y + 80 });
+    await win.locator('[data-action="socketList"]').click();
+    await judge.locator("dialog[open] li").filter({ hasText: name }).locator('input[type="radio"]').check();
+    await judge.locator('dialog[open] [data-action="ok"]').click();
+    await expect(win).toContainText(name);
+    await win.locator('button[type="submit"]').click();
+    await expect(win).toHaveCount(0);
   }
+  await judge.locator('button[data-action="control"][data-control="acksBattlemap"]').click();
   await judge.locator('button[data-tool="mapModes"]').click();
   await walkGuide(judge, "domains", "on-the-map");
   await expect(judge.locator('[data-action="pickMode"][data-mode="domain"]')).toHaveAttribute("aria-pressed", "true");

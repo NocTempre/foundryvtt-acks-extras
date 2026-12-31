@@ -484,7 +484,7 @@ The owner, on the Ventures tab: "revise the frontend to match as much as possibl
 
 **Cost.** A world imported before this holds no Will figure for a precious merchant, so haggling over precious goods refuses until the Rules tables are imported again.
 
-## 2026-12-19 — A market may roll its magic items each month and sell only those
+## 2026-12-19 — A market may roll its magic items each month and sell only those — SUPERSEDED IN PART 2026-12-30
 
 The owner: "rolling the magic items each month and only showing the found results for example, that is a better way to do it and still RAW". It answers the importer roadmap's question of whether markets stock from the Tome's table by type: yes, where a market is set to.
 
@@ -643,3 +643,181 @@ Narrows "solicitations lapse" in the entry on visits that outlast their month. N
 **Ruled** (the session's reading of RR 373, for the owner to overturn). The page bars a trade of less than a stone and has the fraction add up over the days the trader solicits, naming nothing that resets it. So the part under a stone stays with the trader's venture at that market through a new month and a departure; whole stones left untraded still lapse with either. Goods move in whole stones, since the page counts up to a stone and the system counts a load in whole ones, and what is over goes on gathering. A good offered only at an extreme of demand gathers for buying and for selling apart, as supply and demand.
 
 **Rejected.** Selling hundredths of a stone, which the page's amounts seem to invite and its text forbids.
+
+## 2026-12-29 — The sale's profit, the month's price and expertise on the desk
+
+| Control, on a place's Trade tab, Ventures, Goods | Page | Idea |
+| --- | --- | --- |
+| Cost and profit beside the trade button | RR 424 | Ugh-that-guy, PR 13 |
+| Base price, this month's price and its die | RR 375 | Ugh-that-guy, PR 13 |
+| The report of an assessment that asks for expertise | RR 373 | Ugh-that-guy, PR 13 |
+
+**Ruled** (the session's reading, for the owner to overturn). A sale shows on every seat what the goods cost and what it earns over that, by the sum the ledger keeps. What a price was rolled from is the Judge's alone, since the steps give away the market's demand. The Judge may roll or type a price before anyone solicits. An Art, Craft or Profession that names no trade matches no good, and one that does fills in only the goods it names; the Judge adds the rest on the report, which is written even when nothing matched.
+
+**Rejected.** A list in the code of the goods each trade covers: the page leaves that to the Judge, and nobody could see or change it.
+
+## 2026-12-29 — A day's work at a market is answered when its hours are over
+
+**Ruled** (the session's reading, for the owner to overturn; idea: Ugh-that-guy, PR 13). Entering, assessing, soliciting and asking for cargo or travellers are each a dedicated activity (RR 372, 373, 375, 379), so the answer comes after that activity's imported hours and not a full day later. A character still has one a calendar day: the next starts a day after the last one began, or at once on a later day. Until the travel table is imported each takes the whole day. Days already queued in a world keep their time.
+
+**Rejected.** Ending the work at sunset, which the page does not say.
+
+## 2026-12-29 — Smuggling is thrown on the gate's card, and a good's row says more
+
+| Control | Page | Idea |
+| --- | --- | --- |
+| Throw to smuggle and Take the goods, on the gate's card | RR 362, 365 | Ugh-that-guy, PR 13 (the throw itself is our Hijinks page's) |
+| What a day of asking opens, on a good's row (Trade tab, Ventures, Goods) | RR 374, 375 | Ugh-that-guy, PR 13 |
+| A grey button that says why | RR 376 | Ugh-that-guy, PR 13 |
+| The market that wants a good more | none needed | Ugh-that-guy, PR 13 |
+| The card of a day that came to nothing | none needed | ours |
+
+**Ruled** (the owner approved the drawing; the rest is the session's reading, for the owner to overturn). A player reads of a good offered only at an extreme of demand that it is so, and never the stones or the way: either gives the demand away. Goods that were not moved are not held back from sale, since loads of one kind lie in one stack and nothing tells which stones are outside; the card says it and the Judge holds to it. The goods of one caught leave their carrier on the Judge's press alone. Whether the smuggler laid low is a box on the board, unticked at first, since nothing records it at a gate. A Judge's right click passes a grey button, but not a purse, a hold or a load that is short.
+
+**Rejected.** Taking the goods with the throw, which leaves the Judge nothing to overrule. A field that marks stones as outside the walls, for one line on a card.
+
+## 2026-12-29 — Bargaining is in the price before the press, and counts for magic items and services
+
+**Ruled by the owner:** "Yes, services and magic items too", each with a switch. RR 40 and RR 107 speak of goods bought and sold and do not settle whether a magic item's market price or a service's fee is one of them, so this is the owner's choice and not a reading of the page.
+
+**The session's reading, for the owner to overturn.**
+
+- Covered: goods, magic items bought and sold, hired castings (the first fee and the monthly one), jobs, and a caster's own day of selling. Not covered: a commissioned magic item, wages, warehouses, guildhouses and carriage, none of which was asked about.
+- One helper says whose Bargaining a price takes (`markets/engine/bargain.mjs`); the shop, the sale list, the two windows and the three writes all ask it. Where both sides bargain nothing is thrown before the press, and the window names the two sums between which the throw decides.
+- The swing is rounded once, on the trade's total.
+- A fence pays its share of the value whatever the market does, so no Bargaining is thrown for it (AX3 57).
+- An item called Expert Bargaining or Expert Bargainer counts as ranks of the proficiency.
+- **The month's price stays the market's.** RR 371 lets a trader of no impact count a market as a lower class, and RR 375 shifts the month's price by the market's class. The price is one for the market, the good and the month, so a class of one trader's cannot move it. Read as printed, no change.
+
+**Rejected.** A throw made when the window opens, which would let a player look and close.
+
+## 2026-12-30 — A caravan's goods are one list, and a day left behind is not worked
+
+**Ruled** (the session's reading, for the owner to overturn). A gate looks at what the trader's covenant brings, whoever stands at the market, and at what the caravan's own people and their mounts carry; the trip's Load page lists the same. One of another covenant riding along goes through a gate on their own. A day of asking comes to nothing for a trader whose caravan has set out since it was posted, and is answered for one who stayed. A token moved off by hand, with no trip, still counts as there: the Judge moves tokens for other reasons.
+
+## 2026-12-30 — Setting out leaves the market, arriving fills in the gate, and carried cargo is counted there
+
+**Ruled by the owner:** "Yes, bugs and links", to setting out leaving the market, arrival filling in the gate, and cargo for others counting there.
+
+**The session's reading, for the owner to overturn.**
+
+- Setting out leaves through the market's own leave (`engine/setting-out.mjs`): the stay so far is paid, and the queued days of those who go are withdrawn. Where somebody of the covenant or in its service is still at the market the visit goes on for them: one of them pays from tomorrow, the wagons that went are off the day's fee, and the impact stays as entered. A purse that is short refuses the trip, as it refuses a leave; the Judge's right click types the sum or leaves the visit standing.
+- A player's press ends only visits a character of theirs is in; the card names the others.
+- Setting a trip's stage by hand moves no money and leaves no market.
+- Arriving fills the form in and enters nothing.
+- Cargo carried for others is the shipper's: no tariff or duty on it (RR 372, 382), its stones count for a toll by the stone (AX3 56). Smuggled and caught, it is confiscated (RR 365), what was still owed for it is not earned and what was paid stays paid; what more the shipper asks is the Judge's to say. Its worth is unknown, so a throw for it opens the board.
+
+**Rejected.** A second way to leave; a tick for each person on the Judge's board, since a visit is left or kept as one.
+
+## 2026-12-30 — Every change to a market is an act in one table, run by one writer
+
+**Ruled by the owner:** "One way to write to a market", for the next release; and of a rule that refuses, the Judge included, "Greyed, right click passes it", which lands with the last of the moves.
+
+**What it is.** `lib/market-acts.mjs` holds the table. An act states the rules it loads, the documents it writes and creates, its rule and its run; the writer decides whose computer runs it, keeps the order, checks the asker owns what is asked of them, and settles what is left when a press is refused, lost or cut short. Every service of a market is on it.
+
+**The session's reading, for the owner to overturn.**
+
+- The table stands in `lib` and not beside the trade engine: hiring writes to markets too, and the folder order lets it read only what stands before it.
+- With no Judge connected a seat runs an act where Foundry makes its user an owner of every document the act writes and lets them create what it creates.
+- A press carries a key, and its ledger row keeps it. A press whose answer is lost leaves its key for the next press of that act, so the next one finds the first already done, or does it.
+- Dice thrown before a refusal wait on the writer's computer for the next press; what a throw found out about the market is saved with the market.
+- A press that stops after something was written undoes nothing and tells the Judges what was done and what was not.
+
+**Known gap, closed the same day.** The key reaches the ledger with the market's own write, which comes after the coin. Should the Judge's computer close between the two, the next press pays again and no note exists. A row written before the payment would close it, at the price of a second kind of ledger row.
+
+**A press its computer never finished.** That row is now written: a row under the key is written before the first coin or good moves, and the market's own write replaces it. A row still there when no press is under way is told to the Judges once and stays in the history as cut short; that key is never done again, and the player it was for is told at their next press there, which does nothing. The price is one more write for each act that moves something, and two for one refused at the payment.
+
+**Which press takes a lost one's key.** The same press again, and no other. The reading above, that a lost key goes to the next press of that act, is replaced: two tries at hiring showed that a press for something else was told that it went through, or was written in the lost one's place.
+
+**Buying and selling.** The month's shelf is worked out in one place for the figure shown and the figure charged. A refused buy or sale keeps what the month's dice said of the market.
+
+**Orders, and what comes due.** An import order, a commission and a directed search are acts, and so is the sweep of all that has come due at a market: one act, which loads every table its parts read before it takes the market's turn. Its parts write one after another. One that fails before anything moved is left for the next sweep. One that fails after coin or goods moved stops the sweep, and the Judges are told what it was. An order counts as delivered from the write that marks its goods as on their way, so goods that did not arrive whole are the Judges' to put right and never come twice. What moves coin is settled before the deliveries. With no Judge connected, only a seat that owns every buyer and spell seller it would hand goods or coin sweeps. A hub that had none of a good this month has none at the next press either, until the writing computer reloads. The price of loading first: where one of the tables fails to load, deliveries wait for the next sweep too; a table never imported holds up nothing.
+
+**Cargo seized from another market's trip.** The fee is lowered in a turn of that market's own, which the seizure never waits on: two seizures crossing between the same markets would wait on each other for good.
+
+**Ventures, haggling, scarce goods and the magic shelf.** The session's reading, for the owner to overturn.
+
+- A venture names its holds among the documents it writes, so with no Judge connected a seat sells from and loads into only what it owns.
+- An entry refused at the gate keeps the month's prices with the market and its own throws for the trader's next try.
+- Haggling writes a row in the history, for a throw, an answer and the Judge's clearing. Without it an answer lost with the Judge's computer could be thrown a second time.
+- A load that sells for no more than the warehouse's workers cost is refused in those words, and not as a market out of coin.
+- The magic shelf is asked for by a window's draw and by no user (`unasked`): it says nothing to a player where it cannot run, and takes no message meant for a player.
+
+**The old ways are gone.** The twelve services, the ledger's own rewrite, the unloading of a carried load and the Judge's treasure terms are acts, and a market's lists are written from inside an act's turn alone. A lint rule (`analysis/market-lists.mjs`) refuses an update that names one of a market's lists elsewhere. It does not hold what one seat alone writes: the demand and trade route lists, the till, the switches. The session's reading, for the owner to overturn.
+
+- A press whose dice were thrown on the asker's own computer names those fields (`thrown`). Pressed again after a lost answer with other dice, it is the same press, and is told the first went through.
+- The month's price and a class shift write a row in the history, so that the same press after the Judge's computer closed is found too. The row of a price names the good and no figure.
+- A month's fortune names how many months waited when it was asked, so two Judges who settle the same month settle it once.
+- The treasure terms send only the sums that were typed, so a sale made while the form stands open is kept.
+- With no Judge connected, a delivery is written by a seat that owns the carrier, the holds and the market it arrives at. Any other is told that a Judge must be connected, as for every act on what the seat does not own.
+
+**Rejected.** An automatic undo: a second write that can fail as the first did, over goods that may have moved on.
+
+## 2026-12-30 — A market buys so many magic items of each rarity a month
+
+The owner approved the import of "Magic Item Transactions by Rarity" (TT 27) and its monthly limit for the next release.
+
+**Supersedes in part** "A market may roll its magic items each month and sell only those" (2026-12-19), its line that selling keeps the price grid's limits. New since: the owner's approval, and the table itself, which was never imported.
+
+**Ruled** (the session's reading of TT 27 and 28, with the advisor, for the owner to overturn).
+
+- With the table imported and its automation on, the limit by rarity counts a sale of a magic item in place of the grid by price (JJ 131). Buying is untouched. Off or not imported, the grid by price stands.
+- The count is the market's, every covenant's sales together; what each covenant sold is kept beside it. A rarity is read from the item's base cost, as the price band is.
+- A chance is thrown once a month for a rarity, by the first sale that needs it or by whoever owns the place. The throw is kept and set against the chance at the seller's class, so a venturer who sells at a better class reads their own chance from the same throw.
+- The share of the market that counts is typed for sales, and blank takes the one set for the monthly magic stock. A chance with a fraction takes a second pair of percentile dice for the hundredths.
+- A player selling an item whose magic nobody has found is answered as for any other goods, and the sale is not counted by rarity, so neither the words nor the count give the magic away.
+- The Judge's right click goes past the limit, and the sale still counts.
+
+**Rejected.** Both limits at once: two tables would answer one question. A limit written into a field each month: a class shift or an import would leave it stale.
+
+## 2026-12-30 — A trade route joins two neighbours, and a longer one is read off them
+
+The owner: "a trade route that goes A to C should use A-B then B-C, not a separate route on top A-C. The markets/trade should control how to manage that correctly". On a card, asked whether a book's demand figures already count the trade routes: "Yes, printed figures are final". And: "a trade route (the route with path and demands) is different than the network of regular trades a venturer sets up on them."
+
+**Supersedes in part** three entries. New evidence: the owner's words above.
+
+- "A trade route follows its road…" (2026-12-25): an overlap was the same two markets by the same way. It is now also a way that passes another market.
+- "A route's way is read off the map…" (2026-12-25): its line that an imported route moves the printed figures. That entry argued from AX1 p. 26, where joined markets differ by one step on many goods. This does not settle it, since a market moved once can be moved again by its next neighbour.
+- "A trade route between markets is a row of one of them…" (2026-12-24): a longer route has a row only for what a hand wrote over it.
+
+**Ruled** (the session's reading of JJ 203, for the owner to overturn).
+
+- One check answers whether a route lies on others (`overlapOf`), for the window, an import and a route being parted. It refuses, and the Judge may go past it.
+- A to C trade where both are in range by the whole distance, though a small market between them is out of range of either. JJ 203 asks only for a road or water and the two ranges.
+- A road too long for its markets does not stand in the way of a shorter way round.
+- A route between two markets with a book's figures moves nothing until the Judge unchecks it on the route. One with a market of the Judge's own at an end moves as ever, the printed end included.
+- A trader's steady route (RR 41) is bound by none of this, and moves no demand.
+- A way partly by road and partly by water is not read as one route: no range is printed for it.
+
+**Rejected.** Storing A to C beside its legs: two rows for one road drift apart. Refusing outright: the Judge decides.
+
+## 2026-12-30 — The Judge can have a map's missing routes found
+
+The owner: "An automation of routes given paths available (roads) should be considered", and on a card, whether to add a button that finds every missing trade route on a map: "Yes, in the next release".
+
+**Ruled** (the session's reading, for the owner to overturn). The search is a press and never runs by itself, and it writes only what the Judge leaves checked. It names each road and river between two neighbours, those out of range too, since a class can change. It reads the ways and the overlap check that one new route uses.
+
+**Rejected.** Adding routes as roads are drawn: a Judge still drawing would be given routes that change under them.
+
+## 2026-12-30 — Every waterway on the region's map carries its trade routes
+
+The owner: "Water and road don't overlap even when they show up similar. I am fairly confident I had you map water routes before, including loops around the lakes". The lines are there since "The lake the river runs through is navigable water" (importer, 2026-12-04).
+
+**Ruled** (the session's reading). Each stretch of river and lake shore between two neighbouring markets is a route of its own, beside the road between them or not: the drawn line is proof enough of a navigable waterway (JJ 203), and no page need name the trade. A port may stand a cell and a half off the water, since a shore can be drawn in the next cell; a road still has to pass within one.
+
+**Rejected.** Waiting for a page that names trade on a river: that left out every fort on one of them.
+
+## 2026-12-30 — Every market of the region takes its families and class from the page that prints them
+
+The owner: "One of the books supplies all the market stats for the region, that is important for the modules". The book is AX3: its grid (pp. 222-223) prints class and demand, its domain records (pp. 27-33) the families of seven towns. The rest had none.
+
+**Ruled** (the session's reading, for the owner to overturn).
+
+- A fort's urban families are the second figure of its line in its liege's vassal list (AX3 pp. 28-31), read by a record marked `meta.listed`. The line opens with the ruler, so it never names the place.
+- A figure a sentence prints is read by position (`assists.figureSpans`): six towns of JJ p.200, and the class of site 44's fort, which AX3's grid leaves out and AX5 p.6 and AX6 p.5 print.
+- A record no grid row carries lands on the place its market stands on and never makes one. With no place held it is counted as waiting, and a later run of the import lands it.
+- AX3's grid stands over JJ p.200's one class for every fort: the grid names each fort. JJ's sentence is not imported.
+
+**Rejected.** Reading the vassal grids of the domain records at the market step: their rows are keyed to people and domains, and one row would then answer to two steps.
+
+*Cost:* a world that holds AX3 gains the families when its markets are imported again.

@@ -12,7 +12,7 @@
  * PDF's pageItems) and in Node (the dev tools under `tools/importer/`).
  */
 import { BOOKS } from "./books.mjs";
-import { cellPatternOf } from "./cell-types.mjs";
+import { cellPatternOf } from "../lib/rules/cell-types.mjs";
 import { extractPageCells } from "./page-cells.mjs";
 import { findHeading, holdsKey, keyTokenAt } from "./printed-name.mjs";
 import { readStatedRow, readStatedRows, rowTake } from "./prose-rows.mjs";

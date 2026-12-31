@@ -2,23 +2,25 @@
 /**
  * The purchase question — buy one catalog item at a market: pick the buyer, the
  * quantity, and (GM) the merchant's Bargaining profile. Shows a price
- * preview; the engine re-derives everything on submit.
+ * line that follows the fields; the engine re-derives everything on submit.
  */
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { performPurchase, availabilityFor, buyQuote, profiteersAt } from "../engine/trade.mjs";
 import { performImportOrder } from "../engine/imports.mjs";
 import { hubWait, marketRules } from "../engine/printed.mjs";
 import { refusalText, availabilityText } from "../engine/refusal.mjs";
-import { toGp } from "../rules/pricing.mjs";
+import { buyRule } from "../engine/why-not.mjs";
 import { magicBasisOf } from "../rules/goods.mjs";
 import { partySize, partyOf } from "../engine/parties.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { typedOver } from "./figures-form.mjs";
 import { askMarketForm } from "./market-form.mjs";
-import { termsFields, termsTyped } from "./terms-fields.mjs";
+import { followTerms, termsFields, termsTyped } from "./terms-fields.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { marketSets } from "../rules.mjs";
+import { passedBy } from "../../lib/greyed.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { actorOfUuid } from "../../lib/util.mjs";
 import { sceneOf } from "../../lib/scene-art.mjs";
 
 /**
@@ -45,12 +47,6 @@ function purchaseContext(location, item, buyer) {
         magic,
         magicBaseGp: baseGp,
       });
-  // Preview at list conditions: demand steps included, Bargaining not —
-  // the swing depends on who buys and what the merchant rolls. Magic stock
-  // has neither: the flat Tower price. A price the imported tables cannot
-  // support previews as zero.
-  const goods = location.system.market.goods;
-  const preview = buyQuote({ itemData: item, costGp: item.costGp, magic, magicBaseGp: baseGp, goods, dearerPct: profiteersAt(location) });
   const crowd = marketRules(["crowdSize"]);
   // A hub's wait shows only as imported; unread, the option names the hub alone.
   const waitText = (hub) => {
@@ -62,8 +58,7 @@ function purchaseContext(location, item, buyer) {
     item,
     buyers,
     availability: { ...avail, label: availabilityText(avail) },
-    previewGp: preview.error ? 0 : toGp(preview.unitCp),
-    terms: termsFields(first, preview.error ? null : toGp(preview.unitCp), `${LANG}.terms.unitTip`),
+    terms: termsFields(first, null, `${LANG}.terms.unitTip`),
     partyLarge: Boolean(first && crowd && partySize(partyOf(first).id) >= crowd.crowdSize),
     hubWaits: { local: waitText("local"), regional: waitText("regional") },
   };
@@ -83,6 +78,27 @@ function waitForHub(root) {
 }
 
 /**
+ * What the form buys as it stands: the magic price or the demand price, at the Bargaining asked for.
+ * @param {{system: {market: {goods: object}}}} location
+ * @param {{costGp: number}} item
+ * @param {HTMLElement} root
+ * @returns {import("./terms-fields.mjs").Trade}
+ */
+function purchaseNow(location, item, root) {
+  const { magic, baseGp } = magicBasisOf(item);
+  const { goods } = location.system.market;
+  const picked = /** @type {HTMLSelectElement | null} */ (root.querySelector('[name="buyerUuid"]'));
+  return {
+    trader: actorOfUuid(picked?.value ?? ""),
+    kind: magic ? "magic" : "goods",
+    priceAt: (bargain) => {
+      const priced = buyQuote({ itemData: item, costGp: item.costGp, magic, magicBaseGp: baseGp, goods, bargain, dearerPct: profiteersAt(location) });
+      return priced.error ? null : priced;
+    },
+  };
+}
+
+/**
  * Ask what to buy of the catalog row `item` at `location`, and buy it or order it from a hub on the answer.
  * @param {{name: string}} location
  * @param {{name: string, img: string, sourceUuid?: string, held?: boolean, heldItemId?: string}} item
@@ -99,7 +115,11 @@ export async function openPurchaseDialog(location, item, buyer = null) {
     label: game.i18n.localize(`${LANG}.purchase.submit`),
     icon: "fas fa-coins",
     size: "form",
-    wire: waitForHub,
+    wire: (root) => {
+      waitForHub(root);
+      followTerms(root, context.terms, () => purchaseNow(location, item, root));
+    },
+    why: buyRule(location, item),
   });
   if (!data) return;
   // A held row is bought off the shelf; there is no hub to order it from.
@@ -112,6 +132,7 @@ export async function openPurchaseDialog(location, item, buyer = null) {
         sourceUuid: item.sourceUuid ?? "",
         qty: Number(data.qty) || 1,
         hub,
+        ...passedBy(data),
         ...terms,
         waitDays: typedOver(data.waitDays),
         resolutionId: foundry.utils.randomID(),
@@ -122,6 +143,7 @@ export async function openPurchaseDialog(location, item, buyer = null) {
         sourceUuid: item.sourceUuid ?? "",
         qty: Number(data.qty) || 1,
         dedicated: Boolean(data.dedicated),
+        ...passedBy(data),
         ...terms,
         resolutionId: foundry.utils.randomID(),
         ...(item.held ? { heldItemId: item.heldItemId } : {}),

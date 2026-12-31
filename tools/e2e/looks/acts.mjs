@@ -30,7 +30,7 @@ export async function openDevotion(page, uuid) {
 }
 /** @type {(page: Page, uuid: string) => Promise<Locator>} */
 export async function openSacrifice(page, uuid) {
-  await call(page, "magic/sacrifice-record-live.mjs", "openSacrifice", { doc: uuid });
+  await call(page, "magic/sacrifice-open.mjs", "openSacrifice", { doc: uuid });
   return windowOf(page, "SacrificeWindow");
 }
 /** @type {(page: Page) => Promise<Locator>} */
@@ -45,7 +45,7 @@ export async function openKits(page, uuid) {
 }
 /** @type {(page: Page) => Promise<Locator>} */
 export async function openImports(page) {
-  await call(page, "importer/apps/import-manager.mjs", "openImportManager", {});
+  await call(page, "importer-stub/api.mjs", "openImportManager", {});
   return windowOf(page, "ImportManagerApp");
 }
 /** @type {(page: Page, id: string) => Promise<Locator>} One table of the Judge's screen in a window of its own, wherever its panel stands. */

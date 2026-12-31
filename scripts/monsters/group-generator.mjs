@@ -30,7 +30,7 @@ import { bindSockets, rulesTableUuid, socketView } from "../lib/document-socket.
 import { libraryRows } from "../lib/library.mjs";
 import * as org from "../lib/org.mjs";
 import { emptyKeys, familyOfRows, subtreeView } from "../lib/org-chart-ui-logic.mjs";
-import { isLocation } from "../lib/place.mjs";
+import { isLocation } from "../lib/place-kind.mjs";
 import { ownPicture } from "../lib/scene-art.mjs";
 import { templateCite } from "../lib/template-logic.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
@@ -511,7 +511,7 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     return this._rulesShared(this.#read, () => {
       const { family, lone, variants, variant, slots } = this.#facts;
       const described = family && variant?.hasLine
-        ? orgRollService.describe({ family, variant: this.#variant, context: this.#context, state: this.#state, rules: this.#ticked, chosen: this.#choices, slots: slots.map(({ key, depth, topKind }) => ({ key, depth, topKind })) })
+        ? orgRollService.describe({ family, variant: this.#variant, context: this.#context, state: this.#state, rules: this.#ticked, chosen: this.#choices, ...this.#sources, slots: slots.map(({ key, depth, topKind }) => ({ key, depth, topKind })) })
         : null;
       return { described, reason: lone ? null : unavailableReason({ family, variants, variant: this.#variant, described }) };
     });

@@ -4,7 +4,8 @@
  * every window that writes as it is typed in: hit points, a congregation, the
  * map's modes, a band's kits and a spell's two ladders. Beside them, what a
  * window keeps while it is drawn again: a list sorted by keyboard, a file picked
- * twice and dropped, and the targets of a cast and of a sacrifice.
+ * twice and dropped, and the targets of a cast and of a sacrifice. And a sheet
+ * closed is let go of, however often it is opened again.
  */
 import * as fixtures from "../fixtures.mjs";
 
@@ -67,6 +68,19 @@ test("hit points typed and applied at once are taken once, a blank is refused, a
   const told = await card(judge, hero.name);
   await expect(told).toContainText(await coreLabel(judge, "ACKS.Health"));
   await ledger.track(`ChatMessage.${(await told.getAttribute("data-message-id")) ?? ""}`, "ChatMessage");
+});
+
+test("a sheet opened and closed many times leaves none of its closed windows in memory", NEW, async ({ judge, ledger }) => {
+  const hero = await ledger.create("Actor", { name: `Reopened ${tagOf()}`, type: "character" });
+  const memory = await looks.windowMemory(judge);
+  for (let i = 0; i < 12; i++) {
+    const sheet = await openSheet(judge, hero.uuid);
+    await memory.follow(sheet);
+    await shut(sheet);
+  }
+  // The last one closed may still be held by the press that closed it.
+  await expect.poll(memory.held, "closed windows still in memory").toBeLessThanOrEqual(2);
+  await memory.stop();
 });
 
 test("a congregation's count typed and its worship pressed at once keep the count", NEW, async ({ judge, ledger }) => {

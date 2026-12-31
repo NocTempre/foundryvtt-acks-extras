@@ -67,6 +67,19 @@ function standAsPage(app, partId, element) {
   element.classList.toggle("active", app.tabGroups[group] === partId);
 }
 
+/**
+ * Leave out of a draw of named parts those the window has gone without since it was asked for. A name no window of the class has is left for Foundry to report.
+ * @template T
+ * @param {{PARTS?: object}} cls
+ * @param {RulesRenderOptions} options
+ * @param {T & object} parts what the window has now
+ * @returns {T & object} the same
+ */
+function stillAsked({ PARTS = {} }, options, parts) {
+  if (Array.isArray(options.parts)) options.parts = options.parts.filter((id) => Object.hasOwn(parts, id) || !Object.hasOwn(PARTS, id));
+  return parts;
+}
+
 /** The element of a window a press is refused inside while the window is busy: the header's controls are not. */
 const CONTENT = ".window-content";
 
@@ -154,7 +167,7 @@ export function RulesMixin(Base) {
       const proto = /** @type {RulesApplication} */ (Reflect.getPrototypeOf(this));
       const { _prepareContext, _preparePartContext, _configureRenderParts, _attachPartListeners, _onRender, _onFirstRender } = proto;
       /** @param {RulesRenderOptions} options */
-      this._configureRenderParts = (options) => waits.configure(_configureRenderParts.call(this, options));
+      this._configureRenderParts = (options) => waits.configure(stillAsked(/** @type {{PARTS?: object}} */ (this.constructor), options, _configureRenderParts.call(this, options)));
       /** @param {foundry.applications.api.ApplicationV2.RenderOptions & RulesRenderOptions} options */
       this._prepareContext = (options) => waits.buildContext(options.parts, () => _prepareContext.call(this, options), {});
       /**

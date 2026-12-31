@@ -13,7 +13,7 @@
  */
 import { openPinned, pictureAtBox, scaledPicture, createReader } from "./ocr.mjs";
 import { LANG_PREFIX } from "./constants.mjs";
-import { progressBar } from "./progress.mjs";
+import { progressBar } from "../lib/progress.mjs";
 import { SCALE, BOX_PAD, pictureReadInputs } from "./picture-reads.mjs";
 
 // The read's fixed geometry (the scale, and the padding of a cut box) is declared

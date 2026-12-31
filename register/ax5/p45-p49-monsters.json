@@ -74,6 +74,7 @@
   },
   {
     "id": "ax5.opticSergeant",
+    "attackCells": [{"strikes": [{"name": [3, 17], "dice": [0, 6]}, {"name": [22, 30], "words": [8, 15]}]}],
     "kind": "kind.monsterLegacy",
     "book": "ax5",
     "name": "Optic Sergeant",

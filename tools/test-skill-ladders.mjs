@@ -1,6 +1,6 @@
 /**
  * The imported skills' ladders as a borrowed throw reads them
- * (scripts/abilities/skill-ladders.mjs, through `ladderRungAt` in
+ * (scripts/lib/skill-ladders.mjs, through `ladderRungAt` in
  * scripts/classes/registry.mjs).
  *
  * Stand-in documents; every figure is invented. What this pins: a borrowed
@@ -22,7 +22,7 @@ stage({ Hooks: { on(hook, fn) { (handlers[hook] ??= []).push(fn); } }, foundry: 
 const { ladderRungAt, resolveLevelOutcome } = await import("../scripts/classes/registry.mjs");
 /** @typedef {{ key: string, label: string, values: { atLevel: number, value: number }[] }} Ladder */
 const { skillLadderMap } = /** @type {{ skillLadderMap: (builder: object) => Map<string, Ladder> }} */ (/** @type {unknown} */ (await import("../scripts/classes/builder.mjs")));
-const { importedLadderFor, importedSkillFor, skillLadderRungs, refreshLadders, initLadders, LADDER_REFRESH_QUIET_MS } = await import("../scripts/abilities/skill-ladders.mjs");
+const { importedLadderFor, importedSkillFor, skillLadderRungs, refreshLadders, initLadders, LADDER_REFRESH_QUIET_MS } = await import("../scripts/lib/skill-ladders.mjs");
 
 /* --- fixtures ---------------------------------------------------------------- */
 let serial = 0;
@@ -110,11 +110,9 @@ function worldPack(list) {
   };
   return pack;
 }
-const withWarnings = async (fn) => {
+const withWarnings = async (/** @type {() => unknown} */ fn) => {
   const warned = [];
-  await holding(console, { warn: (...args) => warned.push(args) }, async () => {
-    await fn();
-  });
+  await holding(console, { warn: (...args) => warned.push(args) }, fn);
   return warned;
 };
 

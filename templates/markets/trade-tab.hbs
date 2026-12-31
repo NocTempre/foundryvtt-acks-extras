@@ -6,8 +6,7 @@
       <i class="fas fa-right-left"></i> {{localize "ACKS-MARKETS.market.exchange"}}
     </button>
     {{#if extendedSearchOn}}
-    <button type="button" class="acks-location-btn" data-action="marketsSearchDay"
-            data-tooltip="{{localize 'ACKS-MARKETS.trade.searchDayHint'}}">
+    <button type="button" class="acks-location-btn" data-action="marketsSearchDay"{{#if whyShop.searchDay}} aria-disabled="true" data-tooltip-text="{{whyShop.searchDay}}"{{else}} data-tooltip="ACKS-MARKETS.trade.searchDayHint"{{/if}}>
       <i class="fas fa-scale-balanced acks-extras-gi--scales"></i> {{localize "ACKS-MARKETS.trade.searchDay"}}
     </button>
     {{/if}}

@@ -155,7 +155,7 @@ export async function importEntries(spec, { only = null, repair = null } = {}) {
   const made = [];
   let skipped = 0;
   const passed = passedOver();
-  for (const [id, entry] of counted(spec.label, wanted(spec, spec.entries(), only))) {
+  for await (const [id, entry] of counted(spec.label, wanted(spec, spec.entries(), only))) {
     const have = await importedItem(id);
     if (have) {
       skipped++;

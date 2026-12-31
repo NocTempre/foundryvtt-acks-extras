@@ -1,7 +1,7 @@
 /**
  * Every notification the importer raises leads with the module id once. The
  * runtime half drives `openBookPage` (the one exported notice path of
- * module.mjs); the source half reads every `ui.notifications` call and every
+ * lib/book-links.mjs); the source half reads every `ui.notifications` call and every
  * `notifyGuidance` / `notifyFault` call (the way a warning or error is raised) in
  * scripts/importer and holds its argument to a form that adds the prefix.
  */
@@ -31,7 +31,7 @@ globalThis.game = {
 };
 globalThis.foundry = { applications: { api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (Base) => class extends Base {} } } };
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
-const { openBookPage } = await import("../../scripts/importer/module.mjs");
+const { openBookPage } = await import("../../scripts/lib/book-links.mjs");
 
 {
   const before = notices.length;
@@ -45,7 +45,7 @@ const { openBookPage } = await import("../../scripts/importer/module.mjs");
     getFlag: (_scope, key) => (key === "shelf" ? { book: "rr" } : null),
     pages: [{ type: "pdf", src: "books/rr.pdf", testUserPermission: () => false }],
   });
-  const { SHELF_FLAG: flagKey } = await import("../../scripts/importer/world-write.mjs");
+  const { SHELF_FLAG: flagKey } = await import("../../scripts/lib/shelf-records.mjs");
   ok("the shelf flag key is found", Boolean(flagKey));
   journals[0].getFlag = (_scope, key) => (key === flagKey ? { book: "rr" } : null);
   const before = notices.length;
@@ -57,15 +57,16 @@ const { openBookPage } = await import("../../scripts/importer/module.mjs");
 
 /* --- the source: every call's text arrives through a form that prefixes ------------------------ */
 
-const root = fileURLToPath(new URL("../../scripts/importer/", import.meta.url));
-const files = [];
-(function walk(dir) {
+const root = fileURLToPath(new URL("../../scripts/", import.meta.url));
+const files = [join(root, "lib", "book-links.mjs")];
+const walk = (/** @type {string} */ dir) => {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) walk(path);
     else if (name.endsWith(".mjs")) files.push(path);
   }
-})(root);
+};
+for (const dir of ["importer", "importer-stub"]) walk(join(root, dir));
 
 /** The text between a call's opening parenthesis and its match, skipping strings and template literals. */
 function argsOf(src, open) {
@@ -99,12 +100,12 @@ function argsOf(src, open) {
 }
 
 // An argument holds a text that leads with the module id, or a call that builds one.
-const LEADS = [/`\$\{MODULE_ID\} \| /, /\b(?:noticeText|prefixed|notice|runNotice|importNotice|say|fingerprintNotice)\(/, /^\s*message\s*$/, /\bsaid\b/];
+const LEADS = [/`\$\{MODULE_ID\} \| /, /\b(?:noticeText|prefixed|notice|runNotice|importNotice|say|fingerprintNotice)\(/, /^\s*(?:message|notice)\s*$/, /\bsaid\b/];
 // A lang lookup is only ever read as the body of a prefixed text, or as the tail a prefixed text is followed by.
 const BARE_LOOKUP = /(?<!\$\{MODULE_ID\} \| \$\{)(?<!prefixed\()(?<!prefixed\(\s{0,40})(?<!` \$\{)game\.i18n\.(?:format|localize)\(/;
 // `message` (ingestBook) and `said` (readNotifier) are built from noticeText above their calls;
 // progress.mjs labels a bar, not a notice.
-const SKIPPED = new Set(["progress.mjs"]);
+const SKIPPED = new Set(["importer/progress.mjs"]);
 
 let seen = 0;
 for (const path of files) {

@@ -5,6 +5,7 @@
  * suite passes what its own documents do beyond this.
  */
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
+import { stableDocId } from "../../scripts/lib/source-stamp.mjs";
 import { Coll } from "./coll-mock.mjs";
 
 /** @typedef {Record<string, unknown>} Data */
@@ -25,6 +26,21 @@ const ID_LENGTH = 16;
  * @param {string} tag
  */
 export const id16 = (tag) => `${tag}${String(++serial)}`.padEnd(ID_LENGTH, "0").slice(0, ID_LENGTH);
+
+/**
+ * The id a document created here takes: the one it states, else the one its claim derives, as the import's own do,
+ * else an invented one. A second document of the same claim is a copy, and takes an invented one.
+ * @param {Data & {_id?: string}} data
+ * @param {Coll<string, Doc> | undefined} held  where it is filed
+ * @param {string} tag
+ * @returns {string}
+ */
+export function madeId(data, held, tag) {
+  const { flags } = /** @type {{flags?: Record<string, {cookbook?: {id?: string}}>}} */ (data);
+  const claim = flags?.["acks-extras"]?.cookbook?.id;
+  const own = claim ? stableDocId(claim) : "";
+  return data._id ?? (own && !held?.has(own) ? own : id16(tag));
+}
 
 /**
  * A document's `getFlag`.
@@ -114,7 +130,7 @@ export function itemClass(packs, own = {}, onDelete = () => undefined) {
      * @param {Where} [where]
      */
     create(data, { pack } = {}) {
-      const _id = data._id ?? id16("it");
+      const _id = madeId(data, shelfOf(pack), "it");
       /** @type {Doc} */
       const doc = {
         ...structuredClone(data),
@@ -185,7 +201,7 @@ export const noticesTo = (notices) => ({
 export const gameOver = (packs, format = (key, data) => `${key}|${JSON.stringify(data)}`) => ({
   user: { isGM: true },
   i18n: { localize: (/** @type {string} */ key) => key, format },
-  settings: { get: () => undefined },
+  settings: { get: () => undefined, set: () => Promise.resolve() },
   items: new Coll(),
   actors: new Coll(),
   journal: new Coll(),

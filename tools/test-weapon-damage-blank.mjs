@@ -53,6 +53,155 @@ ok("an answer is kept only when the roller accepts it", () => {
   }
   tally("a layer's damage over a blank or a stated formula goes to the damage bonus and writes no die");
 }
+// A damage written as a book lists it: the die of each hand on a weapon, an attack for each on a creature.
+{
+  const { dividesByDice, listedDamage } = await import("../scripts/lib/dice-parts.mjs");
+  const { listedAttacks, settleListedDamage } = await import("../scripts/equipment/listed-damage.mjs");
+  ok("a list of damages is told from a division by a number", () => {
+    assert.deepEqual(listedDamage("1d5 / 1D9+1"), ["1d5", "1D9+1"]);
+    assert.deepEqual(listedDamage("1/1/1d2"), ["1", "1", "1d2"]);
+    for (const text of ["1d6", "1d6/2", "", null, "2d6 fire/1d4", "1d6//1d8"]) assert.equal(listedDamage(text), null);
+    for (const text of ["1d5/1d9", "2/(1d4)", "(1d6)/(1+1d4)", "1d6/d8"]) assert.equal(dividesByDice(text), true, text);
+    for (const text of ["1d6/2", "2d6[a/1d4]", "1d6+1d8", ""]) assert.equal(dividesByDice(text), false, text);
+  });
+  ok("each damage takes the name the list gives it, else the one name numbered", () => {
+    const names = (/** @type {string} */ name, /** @type {string[]} */ damages) => listedAttacks(name, damages).map((one) => one.name);
+    assert.deepEqual(names("2 claws/bite", ["1", "2", "3"]), ["Claws", "Claws 2", "Bite"]);
+    assert.deepEqual(listedAttacks("2 claws/bite", ["1", "2"]).map((one) => `${one.name} ${one.damage}`), ["Claws 1", "Claws 2 1", "Bite 2"], "each kind has its damage, as often as it counts");
+    assert.deepEqual(names("Reed arm", ["1", "2"]), ["Reed arm", "Reed arm 2"]);
+  });
+  const world = (/** @type {string} */ type, /** @type {Record<string, unknown>} */ over = {}) => {
+    const made = /** @type {{name: string, damage: string}[]} */ ([]);
+    const parent = { type, documentName: "Actor", createEmbeddedDocuments: (/** @type {string} */ _kind, /** @type {{name: string, system: {damage: {base: {formula: string}}}}[]} */ data) => Promise.resolve(made.push(...data.map((one) => ({ name: one.name, damage: one.system.damage.base.formula })))) };
+    const item = {
+      id: "a", uuid: `${type}.a`, type: "weapon", name: "Reed arm", isOwner: true, parent, flags: {},
+      system: { cost: 0, damage: { base: { formula: "1d3/1d3/1d9" }, alternate: { formula: "" } } }, ...over,
+      collection: { get: () => item },
+      toObject: () => ({ _id: "a", name: item.name, flags: item.flags, system: structuredClone(item.system) }),
+      update: (/** @type {Record<string, unknown>} */ patch) => {
+        for (const hand of ["base", "alternate"]) if (`system.damage.${hand}.formula` in patch) item.system.damage[hand].formula = patch[`system.damage.${hand}.formula`];
+        if (patch["system"]) Object.assign(item, { name: patch["name"], system: patch["system"] });
+        return Promise.resolve(item);
+      },
+    };
+    return { item, made };
+  };
+  const told = /** @type {string[]} */ ([]);
+  const held = { game: globalThis.game, ui: globalThis.ui };
+  Object.assign(globalThis, { game: { i18n: { format: (/** @type {string} */ id) => id, localize: (/** @type {string} */ id) => id } }, ui: { notifications: { info: (/** @type {string} */ text) => told.push(text) } } });
+  const creature = world("monster");
+  await Promise.all([settleListedDamage(/** @type {never} */ (creature.item)), settleListedDamage(/** @type {never} */ (creature.item))]);
+  assert.equal(creature.item.system.damage.base.formula, "1d3", "the attack keeps the first damage");
+  assert.deepEqual(creature.made, [{ name: "Reed arm 2", damage: "1d3" }, { name: "Reed arm 3", damage: "1d9" }], "the others are made once, pressed twice");
+  assert.equal(told.length, 1, "the split is told once");
+  const arm = world("character", { system: { cost: 5, damage: { base: { formula: "1d5/1d9" }, alternate: { formula: "" } } } });
+  await settleListedDamage(/** @type {never} */ (arm.item));
+  assert.deepEqual([arm.item.system.damage.base.formula, arm.item.system.damage.alternate.formula, arm.made.length], ["1d5", "1d9", 0]);
+  const boxes = (/** @type {string} */ name, /** @type {string} */ base, /** @type {string} */ both, over = {}) => world("monster", { name, system: { cost: 0, damage: { base: { formula: base }, alternate: { formula: both } } }, ...over });
+  const inBoth = boxes("Reed arm", "1d3", "1d5/1d9");
+  await settleListedDamage(/** @type {never} */ (inBoth.item));
+  assert.deepEqual([inBoth.item.system.damage.base.formula, inBoth.made.length], ["1d3", 0], "a list in the box for both hands makes no attack and takes nothing away");
+  const marked = boxes("Spikes", "1d5/1d9", "", { flags: { "acks-extras": { naturalWeapon: "spine" } } });
+  await settleListedDamage(/** @type {never} */ (marked.item));
+  assert.deepEqual([marked.item.system.damage.base.formula, marked.made.length], ["1d5", 1], "a natural attack is never two grips");
+  await assert.doesNotReject(settleListedDamage(null), "an attack that names no weapon settles nothing");
+  Object.assign(globalThis, held);
+  const theirs = world("monster", { isOwner: false });
+  await settleListedDamage(/** @type {never} */ (theirs.item));
+  assert.equal(theirs.item.system.damage.base.formula, "1d3/1d3/1d9", "another's creature is left as it stands");
+  tally("a listed damage on a creature becomes an attack each, on a weapon the die of each hand");
+}
+// A creature's strike made with whatever it wields becomes the weapon picked, its fellows' with it.
+{
+  const { armedPatch, fellowStrikes, isOrdinaryWeapon, isWieldedStrike } = await import("../scripts/equipment/wielded-prompt.mjs");
+  const strikeOf = (name = "Arms", formula = "By weapon", isOwner = true) => {
+    const system = { damage: { base: { formula } }, bonus: { attack: 1, damage: 2 }, counter: { value: 1, max: 2 }, equipped: true };
+    return { name, type: "weapon", isOwner, system, toObject: () => ({ name, system: structuredClone(system) }) };
+  };
+  ok("a strike by whatever is wielded is told from a die and from a blank", () => {
+    assert.deepEqual(["By weapon", "by weapon", "By weapon ×2", "weapon × 2", "1d6", "1d6*2", ""].map((formula) => isWieldedStrike(strikeOf("Arms", formula))), [true, true, true, true, false, false, false]);
+    assert.equal(isWieldedStrike(null), false);
+  });
+  ok("the picked weapon's fields go on the strike, which keeps its uses, hand and adjustments", () => {
+    const picked = { _id: "x", folder: "f", name: "Reed pike", img: "p.webp", type: "weapon", system: { damage: { base: { formula: "1d4", types: ["piercing"] }, alternate: { formula: "1d6" } }, bonus: { attack: 0, damage: 0 }, counter: { value: 0, max: 0 }, equipped: false, cost: 3 }, flags: { "acks-extras": { cookbook: { id: "def.weapon.x" }, gear: { per: 1 } } } };
+    const patch = armedPatch(picked, strikeOf().toObject(), "1d4+1");
+    assert.deepEqual([patch.name, patch.img, "_id" in patch], ["Reed pike", "p.webp", false]);
+    assert.deepEqual(patch.system, { damage: { base: { formula: "1d4+1", types: ["piercing"], extraordinary: false }, alternate: { formula: "1d6" } }, bonus: { attack: 1, damage: 2 }, counter: { value: 1, max: 2 }, equipped: true, cost: 3 });
+    assert.deepEqual(patch.flags, { "acks-extras": { gear: { per: 1 }, naturalWeapon: "weapon" } }, "not the library's own row, and marked as an arm in hand");
+    assert.deepEqual(armedPatch(null, strikeOf().toObject(), "1d8"), { [DAMAGE_FIELD]: "1d8" }, "with none picked the typed damage alone is written");
+    const twice = strikeOf("Arms", "By weapon ×2").toObject();
+    twice.system.damage.base.extraordinary = true;
+    const { damage } = armedPatch(picked, twice, "2d4").system;
+    assert.deepEqual([damage.base.extraordinary, damage.alternate.formula], [true, "2d6"], "a creature's damage stays extraordinary, and both hands' dice are multiplied");
+    const plain = { ...picked, system: { ...picked.system, damage: { base: { formula: "1d4" }, alternate: { formula: null } } } };
+    assert.equal(armedPatch(plain, twice, "2d4").system.damage.alternate.formula, null, "a weapon for one hand gains no die for two");
+  });
+  ok("the list holds the imported lists' weapons and the world's own ordinary ones", () => {
+    const row = (uuid, own = {}, type = "weapon") => ({ uuid, type, flags: { "acks-extras": own } });
+    const rows = [row("Compendium.a.b.Item.1", { cookbook: { id: "def.weapon.reed" } }), row("Item.2"), row("Item.3", { markets: { magic: true } }), row("Compendium.a.b.Item.4", { cookbook: { id: "tt.reed" } }), row("Compendium.a.b.Item.5"), row("Item.6", {}, "armor")];
+    assert.deepEqual(rows.filter(isOrdinaryWeapon).map(({ uuid }) => uuid), ["Compendium.a.b.Item.1", "Item.2"]);
+  });
+  ok("the fellows are the other unlinked bodies of one creature, in its fight or on its map", () => {
+    const scene = { id: "s", tokens: [] };
+    const body = (id, more = {}, items = [strikeOf()]) => ({ id, actorId: "imp", actorLink: false, parent: scene, actor: { items }, ...more });
+    const [first, second, other, linked, armed, foreign] = [body("1"), body("2"), body("3", { actorId: "ox" }), body("4", { actorLink: true }), body("5", {}, [strikeOf("Arms", "1d6")]), body("6", {}, [strikeOf("Arms", "By weapon", false)])];
+    const third = body("7");
+    scene.tokens.push(first, second, other, linked, armed, foreign, third);
+    globalThis.game = { combats: [] };
+    assert.equal(fellowStrikes(first, { name: "Arms" }).length, 2, "out of a fight, those on the map that still hold the strike and may be written");
+    const combatants = [first, second].map((token) => ({ token, tokenId: token.id, sceneId: "s" }));
+    globalThis.game = { combats: [{ started: true, combatants }] };
+    assert.deepEqual(fellowStrikes(first, { name: "Arms", flags: { "acks-extras": { attackMode: 1 } } }), [], "another routine's strike of the same name is another strike");
+    assert.deepEqual(fellowStrikes(first, { name: "Arms" }), [second.actor.items[0]], "in a fight, those in it");
+    assert.deepEqual(fellowStrikes(linked, { name: "Arms" }), [], "a body that is the creature itself has none");
+    assert.deepEqual(fellowStrikes(null, { name: "Arms" }), []);
+  });
+  // The attack rolls the strike as its write left it, and the creature its tokens share is never written.
+  {
+    const { prepareWieldedStrike } = await import("../scripts/equipment/wielded-prompt.mjs");
+    const answers = { formula: { value: "1d8" }, all: { checked: true, value: "1" } };
+    const wait = (/** @type {{buttons: {callback: (event: null, button: object) => unknown}[]}} */ { buttons }) => buttons[0]?.callback(null, { form: { elements: { ...answers, namedItem: (/** @type {"formula" | "all"} */ name) => answers[name] } } });
+    globalThis.foundry = { utils: { escapeHTML: String }, applications: { api: { DialogV2: { wait: (/** @type {Parameters<typeof wait>[0]} */ config) => Promise.resolve(wait(config)) } } } };
+    globalThis.game = { combats: [], i18n: { localize: String, format: String }, user: { isGM: true } };
+    globalThis.Roll = { validate: () => true };
+    const written = [];
+    const stored = (owner) => {
+      const strike = strikeOf();
+      const items = new Map([["w", strike]]);
+      return Object.assign(strike, {
+        id: "w", collection: items, clone: () => Object.assign(strikeOf(), { copy: true, updateSource: (patch) => written.push(["copy", patch]) }),
+        // The write leaves another document in the strike's place, as a token's first one may.
+        update: (/** @type {Record<string, string>} */ patch) => { written.push([owner, patch]); items.set("w", { ...strikeOf("Arms", patch[DAMAGE_FIELD]), id: "w" }); return Promise.resolve(); },
+      });
+    };
+    const scene = { id: "s", tokens: [] };
+    const token = (id) => { const strike = stored(id); const one = { id, actorId: "imp", actorLink: false, parent: scene, actor: { name: "Imp", isToken: true, items: strike.collection } }; one.actor.items[Symbol.iterator] = () => [strike][Symbol.iterator](); scene.tokens.push(one); return { one, strike }; };
+    const [first, second] = [token("first"), token("second")];
+    const ctx = { actor: first.one.actor, token: first.one, weapon: first.strike, item: first.strike, type: "melee" };
+    assert.equal(await prepareWieldedStrike(ctx), true);
+    assert.deepEqual(written, [["first", { [DAMAGE_FIELD]: "1d8" }], ["second", { [DAMAGE_FIELD]: "1d8" }]]);
+    assert.equal(ctx.item.system.damage.base.formula, "1d8", "the attack rolls the document the write left");
+    assert.equal(ctx.weapon, ctx.item);
+    // Another window armed the fellow while this one was open: what it was given stays.
+    written.length = 0;
+    scene.tokens.length = 0;
+    const [late, met] = [token("late"), token("met")];
+    foundry.applications.api.DialogV2.wait = (/** @type {Parameters<typeof wait>[0]} */ config) => {
+      met.strike.system.damage.base.formula = "1d6";
+      return Promise.resolve(wait(config));
+    };
+    assert.equal(await prepareWieldedStrike({ actor: late.one.actor, token: late.one, weapon: late.strike, item: late.strike, type: "melee" }), true);
+    assert.deepEqual(written.map(([who]) => who), ["late"]);
+    scene.tokens.splice(0, 2, first.one, second.one);
+    written.length = 0;
+    const base = stored("base");
+    const own = { actor: { name: "Imp", isToken: false, items: base.collection }, token: first.one, weapon: base, item: base, type: "melee" };
+    assert.equal(await prepareWieldedStrike(own), true);
+    assert.deepEqual(written.map(([who]) => who), ["copy", "first", "second"], "from the shared creature's sheet the attack takes a copy, and the tokens are armed");
+    assert.equal(own.item.copy, true);
+    tally("the attack rolls the armed strike, and the creature its tokens share is never written");
+  }
+}
 // A spell carrier is built per cast and is never asked. A stored weapon asks as
 // it did. The unarmed strike has a window of its own: it keeps what is typed on
 // the world, where the seat may modify world settings, and asks again where not.
@@ -379,9 +528,18 @@ ok("an answer is kept only when the roller accepts it", () => {
 
     const plain = new CONFIG.Item.documentClass({ type: "weapon", name: "blank", system: { damage: { base: { formula: "" } } } });
     assert.equal(isUnarmedStrike(plain), false);
-    assert.equal(await prepareDamageFormula({ weapon: plain }), false, "an ordinary blank weapon still asks, and a closed prompt cancels the attack");
-    assert.equal(prompts.length, 1, "the stored-weapon prompt opened once");
-    assert.equal(shown.length, windows, "not the strike's window");
+    const run = prepareDamageFormula({ weapon: plain });
+    await tick();
+    assert.equal(shown.length, windows + 1, "an ordinary blank weapon still asks");
+    /** @type {{config: {content: string}, keep: unknown, closed: boolean, press: (formula: string) => Promise<void>}} */
+    const w = shown.at(-1);
+    assert.ok(w.config.content.includes("damagePrompt.hint<") && !w.keep, "in the weapon's own words, with no keep choice");
+    await w.press("");
+    assert.equal(w.closed, false, "an empty answer is refused on the window, which stays open");
+    assert.equal(shown.length, windows + 1, "and no second one opens over it");
+    await w.press("0");
+    assert.equal(await run, true, "a hit that deals nothing is an answer");
+    assert.equal(plain.system.damage.base.formula, "0", "and is kept on the weapon");
     const copy = new CONFIG.Item.documentClass({ ...strike });
     assert.equal(isUnarmedStrike(copy), false, "a copy of the strike is an ordinary unsaved weapon and asks as one");
     assert.equal(isUnarmedStrike(null), false);

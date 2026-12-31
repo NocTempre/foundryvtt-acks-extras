@@ -33,10 +33,12 @@ Extras → Macros → ACKS Extras Macros → ACKS Extras → Your Books**:
 - A GM can also open the window from the settings (*Managing imports*, below) or
   with the **Manage Imports (GM)** macro, in the same pack's *Import from your
   books* folder. Every macro this guide names is in one of those two folders.
-- On a seat with no book connected, the window opens by itself on join, with the
-  **Getting Started — ACKS II Content** walkthrough open at its head. Its tick
-  *Don't open this automatically again (this seat)* stops that. The window also
-  opens on join when books this browser remembers are waiting.
+- In a world with no book, a GM whose browser remembers none is asked on join
+  whether to bring them in. **Manage Imports** opens the window with the
+  **Getting Started — ACKS II Content** walkthrough open at its head;
+  *Don't open this automatically again (this seat)* stops the question.
+- The importer loads when its window is first opened, or when something needs it.
+  The window opens on the Books tab when books this browser remembers are waiting.
 - The edition is identified by **page count plus metadata title**, never by file
   hash: DriveThruRPG watermarks each customer's copy, so the bytes differ from
   person to person and a hash would only ever match one buyer's file.
@@ -221,8 +223,8 @@ already holds it. In Manage Imports:
 3. Tick **Hide already imported**. Press **Clear**. Press **Select all**. Press **Clear**. Press **Close Window**.
 
 - **Reimport**, at the foot of the picker, takes the ticked entries: each one
-  the world lacks is imported, and each it already holds is repaired in place
-  (*Repair in place*, below). **Import everything** on the **Import** tab
+  the world lacks is imported, and each it already holds is deleted and imported
+  again (*Repair*, below). **Import everything** on the **Import** tab
   imports everything the cookbook ships at once.
 - What you get depends on the entry's kind: a monster becomes an Actor with its
   weapons and abilities as embedded Items; a proficiency becomes an `ability`
@@ -231,9 +233,8 @@ already holds it. In Manage Imports:
   this world holds no text of, with its PDF not on this seat, is passed over,
   and the step's notice says how many it passed over and why. Running the step
   again with the book connected imports them.
-- An import never rewrites a document the world already holds; a **repair**
-  does. A description you edited is put to you before it is written over (*Your
-  edits and the book*, below). Where spells of an older import hold no effects
+- An import only adds: it never rewrites a document the world already holds. A
+  **repair** does, and does not keep your changes (*Repair*, below). Where spells of an older import hold no effects
   yet, the spells' notice counts them and names the **Rebuild** tab, which fills
   them in.
 - The descriptor text is read from your PDF as the document is created and saved
@@ -351,7 +352,7 @@ Judges Journal's class-creation procedure, its experience is priced that way
 from the class-builder tables your Judges Journal import holds; the hover of an
 experience cell shows the build. Where nothing prices a level, the class sheet
 says so above its tabs and names the page, and each level's experience goes on
-the **Progression** tab from your copy. You type it once; a repair keeps it.
+the **Progression** tab from your copy. A repair of the class clears it.
 Olle Skogren's Dwarven Trader is a book in the list too: class, powers,
 templates, trade good.
 
@@ -424,10 +425,11 @@ A family whose page names its leaders, casters and dependants gains a **Role**
 axis from the import ([A family's leaders](monsters.md#a-familys-leaders) says
 what it generates).
 
-### Repair in place
+### Repair
 
-Every control that brings imported documents back from your books repairs them
-in place:
+An import adds what your world lacks. A repair takes back what the import made
+and imports it again, as a new world with the same books would have it. These
+controls repair:
 
 - the **Reimport One Shelf (GM)** macro (*Import from your books* folder), for a
   shelf, a book or the rules tables;
@@ -435,71 +437,32 @@ in place:
   tab, its **Adventures** tab, and **(Re)import individual entries** on its
   **Tools** tab, for entries ticked one at a time.
 
-A repair reads the entries again and writes the fresh reading over the documents
-you already have. Each keeps its id, so every character carrying it and every
-link to it still finds it. It also keeps its folder and owners, and what play
-has set on it: a trap's level, a vehicle's crew and damage, a stack's quantity.
-Entries your world does not hold yet are imported.
+It asks first, with the count of what it deletes, and **No** changes nothing.
 
-It asks first, with the count of what it will write over, and **No** writes
-nothing. A document whose book this world holds no text of, with its PDF not on
-this seat, is left as it is, and so is one whose book the cookbook does not
-carry; the repair counts both. A repair run with the book connected takes them.
+- **Every change to those entries is lost**, without a further question: your
+  edits, and what play set on the book's own characters, creatures and places,
+  such as hit points, experience, morale, families and what they carry. A
+  character a player owns is no exception.
+- **A map in your world is set back too**: every token, fog, drawing and change
+  of yours on it is lost, and it is no longer the active scene. A map the repair
+  cannot draw again, for want of its book's pictures, stays as it was.
+- **Copies are never touched**: a creature on a scene you made, a document you
+  dragged out of a compendium into the sidebar, one the book's Adventure set up
+  in the world, a duplicate. Nor is anything you made yourself.
+- To keep an entry you changed, make a copy before you repair. For an entry, that
+  is one dragged from its compendium into the sidebar; for a map, a duplicate made
+  in the **Scenes** tab.
+- An entry comes back under the id it had, so a link to it still works.
+- An entry whose book this world holds no text of, with its PDF not on this
+  seat, is left as it is and counted.
+- A repair is an import too: it also brings in whatever else your open books
+  hold that the world lacks.
+- When it is done, the notice names the first entries that did not read and says
+  how many more there are. Those parts are blank.
 
-- **A class** is written whole, except a description you wrote, training you
-  edited on its sheet, and a level's experience or title you typed where neither
-  the book nor the class's build could supply one.
-- **A monster** is read again whole: its stats, its token size, and the attacks
-  and abilities its page yields replace the imported ones. Attacks you added
-  stay.
-- **An ability** is refreshed wherever it is carried, characters included. Effects
-  and throws you added to a character's copy stay.
-- **A spell** is written over in the library and on every character that carries
-  a copy, keeping each copy's cast count, memorized mark and favourite star.
-- **An item a book introduces** gets the transferred effects its grants make
-  that it lacks (**Repair everything**). An effect already on the item is left
-  as it stands, a Judge's own effects are untouched, and one a Judge deleted is
-  created again.
-
-The Weapons, Armor, Languages and Races shelves, the price list, monster
-templates and families, NPCs, and adventure stat blocks are written over in
-place too, from the same open book.
-
-#### Your edits and the book
-
-A repair resets the library's copies to the book, name and picture included.
-Where it meets something you changed (a description, a note on a place, a
-roster, an organisation's figures), it opens a window titled **Your edits and
-the book** once its first pass has run. Each edited document stands in a frame of
-its own, one row per edit, to read before it is written: **Yours** above **The
-book's**. The hover of either value says where it came from; a row marked
-**Unstamped** has no record of what the import wrote, so the difference may be
-the book's own change rather than yours.
-
-**Apply these choices** resets every edit listed. Closing the window resets none
-of them and leaves every actor below as it stands, and the next repair lists
-them again. An edit is kept for good on a copy, a document dragged out of the
-library into the sidebar.
-
-**Actors you changed** are never written over without asking. Each is listed in
-the same window, under **Changed in the library since its import**, with a note
-and three answers:
-
-- **Keep a copy, then reset it**: yours stays, renamed *(kept)* and no longer the
-  book's, and the library's is the book's again.
-- **Leave it as it stands.**
-- **Reset it.**
-
-The note says why it is listed. A changed actor, or one with no record of what
-was imported, starts at the first answer; a pregenerated character marked
-**Matches what was imported** starts at **Leave it as it stands**. **For every
-actor with no record** answers all of those at once. A character a player owns
-is not listed.
-
-**Copies outside the library** lists each copy in the sidebar whose library
-document the repair changed. **Bring up to the library**, ticked, gives it the
-fields it still holds as the library had them; an unticked copy is left as it
-is.
+An entry imported before the module gave entries ids of its own (28 October
+2026) counts as yours: neither an import nor a repair touches it, and the book's
+own is imported beside it.
 
 ### Managing imports
 
@@ -521,12 +484,9 @@ is.
   runs the whole chain; **Run** beside a step runs that one, for when its
   documents were deleted or a book was connected after the chain ran. Every step
   passes over what the world already holds. **Repair everything**, beside it,
-  repairs in place every book open on this seat and every open adventure book,
-  after one confirm that lists the parts. Once you confirm, it reads the rules
-  tables before the first book is repaired, and when the last pass is done it
-  applies them to the races, classes, skills and languages those tables
-  describe.
-- **Rebuild**: a shelf, a book or the rules tables, repaired in place by **Go**,
+  does the same after deleting what the import made from every open book, and
+  sets the rules tables back to the book (*Repair*, above).
+- **Rebuild**: a shelf, a book or the rules tables, repaired by **Go**,
   with the same choices as **Reimport One Shelf**.
 - **Adventures**: each adventure book open on this seat, with what its Adventure
   carries (*Repair an adventure book*, below).
@@ -540,6 +500,30 @@ before it deletes. **Remove ALL imports** deletes every document this module
 imported, after one confirm that counts them; imported characters a player owns
 stay, and so do the kit parts of a class you made (Items sidebar tab → Class
 Templates). The **Delete Everything Imported (GM)** macro does the same.
+
+#### Pause, resume or stop an import
+
+While an import runs, a strip under the tabs says which step it is at.
+
+- **Pause** finishes the entries in hand, then the import waits. You can play,
+  reload or close Foundry meanwhile. What you change or delete in the world
+  stays as you left it. Other imports are greyed until this one is finished or
+  stopped.
+- **Resume** goes on from the next entry. After a reload or a crash the window
+  opens by itself on the paused import; **Resume** then starts the step in hand
+  again and passes over what is finished. An entry of that step you deleted
+  meanwhile is made again, and so is one a crash left half made. A PDF
+  added meanwhile joins from that step on, and **Import everything** later adds
+  the rest of it.
+- **Stop here** ends the import and keeps what it made. **Import everything**
+  later adds the rest.
+
+Another GM can resume it while the first one is offline, with the same books
+connected. **Resume** is greyed while a PDF the import started with is not
+connected or no longer opens, and the strip names the book: connect it on the
+**Books** tab and **Resume** lights. A right click resumes without it. While another GM runs an import, a right click on the greyed
+**Pause** pauses it and hands it to you. Two tabs of one GM never run it
+together: the one that pressed **Resume** last goes on.
 
 #### Overhead tokens
 
@@ -573,19 +557,19 @@ calendar lacks reads as its last.
 
 The rules tables arrive with **Import everything**. They materialize as Foundry
 documents in your world, register into the shared tables registry, and the
-henchmen and location features read them. They can also be read again on their
-own, in place and with nothing deleted, under **Rules tables** on the
+henchmen and location features read them. They can also be put back to the book on
+their own, which loses your changes to them, under **Rules tables** on the
 **Rebuild** tab or in **Reimport One Shelf**: every table at once, or one
 table's own entry beneath it, so the formation's figures or the travel tables
 can be read by themselves. In Manage Imports:
 
-1. Open the **Rebuild** tab. Pick **Every rules table (re-read in place; nothing is deleted)** under **Shelf, book or tables**.
+1. Open the **Rebuild** tab. Pick **Every rules table** under **Shelf, book or tables**.
 
    ![](../releases/v11.4.0/importer-rules-tables-formation.png)
 
    *The Rebuild tab with every rules table picked.*
 
-**Go**, beside the pick, runs the read.
+**Go**, beside the pick, asks first and then runs the read.
 
 - From the Revised Rulebook, **Import everything** reads the tables the
   character sheet's
@@ -694,9 +678,9 @@ keeps the squares their tokens have explored. A walled map is indoors: its
 darkness is locked, so a module that runs the day and night leaves it dark, and
 a Region over the whole map keeps that module's weather out. A building is lit
 by day only with **Darkness Level Lock** unchecked in its Scene Configuration. A
-map without walls is outdoors and takes the day, the night and the weather. A
-map already in your world is never re-drawn; deleting the scene and taking it
-out again draws it anew. A wall trace that fails leaves the map without its
+map without walls is outdoors and takes the day, the night and the weather. An
+import never re-draws a map already in your world; a **Repair** of its book does,
+and so does deleting the scene and taking it out again. A wall trace that fails leaves the map without its
 walls, and the Adventures notice says how many.
 
 ### A book's passages, as journal pages
@@ -715,9 +699,11 @@ the step.
 
 ### An adventure book, as one Adventure
 
-AX4, AX5, AX6, Lairs & Encounters and the scenarios of the Judges Journal are
-still in progress: they import, but not everything in them yet. The row of such
-a book on the **Books** tab says so.
+AX4, AX5 and AX6 are switched off until their import is finished: the **Books**
+tab does not list them, and what your world already holds of them stays as it is.
+An Adventure of theirs on the shelf keeps its row on the **Adventures** tab. Lairs & Encounters and the scenarios of the Judges Journal are still in
+progress: they import, but not everything in them yet. The row of such a book on
+the **Books** tab says so.
 
 The last step of **Import everything** keeps each open adventure book in your
 library as one **Adventure**, on the book's Adventure shelf. It carries every
@@ -783,21 +769,15 @@ again.
 ### Repair an adventure book
 
 The **Adventures** tab lists each adventure book open on this seat. **Repair**
-beside a book repairs it in place: it writes over what your world holds of the
-book's creatures and people, its places and organisations, the market profiles
-on them, its items and its roll tables; imports what your world lacks of the
-book; mends the maps your world holds, leaving the rest on the shelf; and writes
-its Adventure anew. Every document keeps its id, so pins on its maps and seats
-in its organisations still point at the right thing.
+beside a book deletes what the import made of it, its creatures and people, its
+places and organisations, its items, its roll tables and its Adventure, and
+imports it again (*Repair*, above). Every document comes back under its id, so
+links to its maps and seats in its organisations still point at the right thing.
 
-- It asks first, with the count of each and of what it writes later, and **No**
-  writes nothing. An edit you made to what the import wrote (text on a place or
-  a person, a roster, an organisation's figures or relations, a market's
-  figures) is put to you in **Your edits and the book**, as in *Repair in place*
-  above, and so is each pregenerated character. Your **maps are kept**, with
-  your regions, fog and tokens, and refreshed in place. A copy you dragged out
-  of the library, a character a player owns, and a document another book took
-  over are kept too.
+- It asks first, with the count, and **No** changes nothing. A **map** of the
+  book in your world is set back as well, and your regions, pins, fog and tokens
+  on it are lost. A duplicate of a map, and a copy you dragged out of the
+  library, are kept.
 - **Write Adventure** writes the Adventure alone, as the last step of **Import
   everything** does.
 - A map is built again by deleting the scene and then taking it out (*Taking a
@@ -842,9 +822,8 @@ A person the page prints with scores and no class (AX3's five such people) is a
 attack throw, morale, alignment, equipment, languages and proficiencies the page
 prints, and blank where it prints nothing. An attack that is no weapon, a
 nonlethal blow among them, makes no item. A person imported earlier stays a
-monster until you repair it: with **Repair** on AX3 (**Adventures** tab), *Reset
-it* under *Changed in the library since its import*, chosen for each held
-person, changes them to characters, keeping their ids. A `Languages:` line on
+monster until you repair it: **Repair** on AX3 (**Adventures** tab)
+makes them characters, under the ids they had. A `Languages:` line on
 any person's stat line is read and granted too.
 
 A stat line that gives alternative attacks in one bracket puts the first
@@ -990,8 +969,8 @@ step (**Importing points of interest…**).
   upright. A plate drawn on a larger scale, with gridded insets, is a map with
   insets: the full plate is a gridless Scene at its own scale, and each inset is
   a Scene of its own, linked from its dot on the full map. A party that moves
-  onto a dot is asked whether to go in. A map already in your world is never
-  re-drawn (*A dungeon map's walls*, above).
+  onto a dot is asked whether to go in. An import never re-draws a map
+  already in your world (*A dungeon map's walls*, above).
 - **A lair has its monster.** A lair whose listing names an ACKS II monster
   carries that monster, never a copy of it, and finds it whenever the Monstrous
   Manual is imported: nothing needs repairing. The first line of the place's
@@ -1043,15 +1022,13 @@ whole and resolve against the character who owns the item.
 present; a duplicate usually means the first copy was renamed or moved out of
 the folder it was created in.
 
-**Will a repair touch my own copy?** Only if you tick it. A document you dragged
-out of the library into the sidebar, or duplicated there, is yours. A repair
-writes the library's own document and offers yours the change, unticked, in
-**Your edits and the book** (*Repair in place*). Only **Remove ALL imports** (or the **Delete Everything Imported
-(GM)** macro) removes it.
+**Will a repair touch my own copy?** No. A document you dragged out of the
+library into the sidebar, or duplicated, is yours, and so is a duplicate of a map. Only **Remove ALL imports**
+(or the **Delete Everything Imported (GM)** macro) removes it.
 
-**Reimporting lost my edits.** A repair resets the library's documents to the
-book, and lists what it will reset in **Your edits and the book** first
-(*Repair in place*). Keep your own version as a copy in the sidebar.
+**Reimporting lost my edits.** A repair makes the library's documents again from
+the book and keeps no change (*Repair*). Keep your own version as a copy in the
+sidebar.
 
 ## Browsing, auditing and fixing entries
 

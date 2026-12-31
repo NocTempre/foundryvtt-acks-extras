@@ -486,3 +486,21 @@ taking hides or venom as crafts of their own.
 - A fixture that works once is made ready by hand or by a Reset.
 
 **Rejected.** A new kind of thing for a lever: a fixture is one already, and imports write fixtures.
+
+## 2026-12-31 — The fallen are in the search whichever button opens it
+
+The owner, 2026-12-30: "Fix both found faults", one of them that Search here pressed before the fight's card left the fallen out and the card then only showed that search. **Chosen in the building, not by the owner:**
+
+- **A card keeps the places its fight was at**: the closest to its party's token and to each of the fallen, read as the fight ends. Search here takes in the cards of fights at its place that no search has taken in. Naming the map alone would bring the dead of one room into the next.
+- **A card pressed while a search is open joins it**, wherever it was fought, as a card pressed with none open opens where the party stands.
+- **A card whose own search has ended joins only at the place it was at.** Its bodies come as that search left them, what still waits on them moves to the open search's pot, and nothing is dealt again.
+
+**Cost.** Search here does not know a card posted before this; its own button brings its fallen in.
+
+## 2026-12-31 — A fight's card opens at the place the fight was at
+
+Changes one clause of the entry on the fallen: a card pressed with no search open opened where the party stood.
+
+- **New evidence.** A fight's end gathers the party where its first member stood. In a played adventure that was past a small room's edge, so the card opened the whole level's search and the room's things were in none.
+- **It opens where the party stands only if the fight was there too**, else at the first place the card holds, the party's own as the fight ended.
+- **A whole map counts only as that first place.** A big creature felled in a small room lay past its edge, which put the map among the fight's places, and the party gathered on the map. **Cost.** Members who walk out of a room and fight on the open map leave the same record, so that card opens the room; Search here still opens the map there, with the fallen.

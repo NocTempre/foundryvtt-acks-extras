@@ -1,5 +1,5 @@
 /**
- * Stage 2 transform: the stored Human Troops gear clauses (RR 439-440, 169) to
+ * Stage 2 transform: the stored gear clauses of the human, dwarven and elven troops (RR 439-440, 169) to
  * kit specs, one for each stored row. It reads the rules-tables registry only
  * (`henchmen/rules/troops.mjs`): it opens no book, parses no prose and searches
  * no library by name.
@@ -27,7 +27,8 @@
  * Page references: RR 439-440 (the rows), RR 169 (the common gear).
  */
 import { readClause } from "./gear-terms.mjs";
-import { HUMAN_VARIANT, commonGear, troopCite, troopKitKey, troopKitRef, troopRows } from "../../henchmen/rules/troops.mjs";
+import { HUMAN } from "../../lib/peoples.mjs";
+import { commonGear, troopCite, troopKitKey, troopKitRef, troopRows } from "../../henchmen/rules/troops.mjs";
 
 /** What the missile list's ammunition clause is, by the kind of launcher the row's own gear holds. */
 const AMMO = {
@@ -35,6 +36,12 @@ const AMMO = {
   crossbow: { ids: ["def.weapon.case20Bolts"] },
   sling: { judge: true },
 };
+
+/** A clause that is three words from its first, as an armor of two kinds is. */
+const THREE_WORDS = [0, 3];
+/** Where the second of two weapons a row offers stands, after a two-word one and its "or". */
+const CHOICE_FROM = 3;
+const CHOICE_TO = 5;
 
 /** Each stored row's clause positions: `[from, to, countAt?]` for each clause in order. */
 const ROWS = {
@@ -47,8 +54,8 @@ const ROWS = {
   regularLightInfantryF: [[0, 1], [0, 1], [1, 2, 0], [0, 2], [0, 1]],
   regularLightInfantryG: [[0, 1], [0, 1], [0, 1], [0, 2]],
   regularLightInfantryH: [[0, 1], [0, 2], [1, 2, 0], [0, 2]],
-  regularHeavyInfantryA: [[0, 1], [0, 1], [0, 1], [0, 3]],
-  regularHeavyInfantryB: [[0, 1], [0, 1], [0, 3]],
+  regularHeavyInfantryA: [[0, 1], [0, 1], [0, 1], THREE_WORDS],
+  regularHeavyInfantryB: [[0, 1], [0, 1], THREE_WORDS],
   regularHeavyInfantryC: [[0, 1], [0, 1], [0, 1], [0, 2]],
   regularHeavyInfantryD: [[0, 2], [0, 2]],
   regularSlinger: [[0, 1], [0, 2], [0, 1]],
@@ -68,6 +75,16 @@ const ROWS = {
   veteranLightInfantryH: [[0, 1], [0, 2], [1, 2, 0], [0, 1]],
   veteranSlinger: [[0, 1], [0, 2], [0, 1], [0, 2]],
   veteranCamelLancer: [[0, 1], [0, 1], [0, 1], [0, 2], [0, 1]],
+  dwarfMilitia: [[CHOICE_FROM, CHOICE_TO], [0, 1], [0, 2]],
+  dwarfHeavyInfantryA: [[0, 1], [0, 2], [0, 1], [0, 2]],
+  dwarfHeavyInfantryB: [[0, 2], [0, 2], [0, 2]],
+  dwarfHeavyInfantryD: [[0, 2], [0, 1], THREE_WORDS],
+  dwarfCrossbowman: [[0, 1], [0, 2], [0, 1], [0, 2]],
+  dwarfMountedCrossbowman: [[0, 1], [0, 2], [0, 1], [0, 2]],
+  elfMilitia: [[0, 1], [0, 2], [0, 1], [0, 2]],
+  elfLightCavalry: [[1, 2, 0], [0, 1], [0, 1], [0, 2], [0, 2]],
+  elfBowman: [[0, 2], [0, 2], [0, 2]],
+  elfHorseArcher: [[0, 2], [0, 1], [0, 1], [0, 2]],
 };
 
 /** A row whose clause positions are another row's. */
@@ -91,6 +108,12 @@ const ALIASES = {
   veteranHeavyCavalry: "regularHeavyCavalry",
   veteranCataphractCavalry: "regularCataphractCavalry",
   veteranCamelArcher: "regularCamelArcher",
+  elfLightInfantry: "elfMilitia",
+  elfHeavyInfantryA: "elfMilitia",
+  elfHeavyInfantryB: "elfMilitia",
+  elfLongbowman: "elfBowman",
+  elfCataphractCavalry: "regularCataphractCavalry",
+  dwarfHeavyInfantryC: "regularHeavyInfantryB",
 };
 
 /** The common gear's three lists' clause positions, as `ROWS` gives a row's. */
@@ -99,6 +122,9 @@ const COMMON = {
   cavalry: [[1, 2], [0, 1], [1, 2, 0], [0, 2]],
   missile: [[1, 4]],
 };
+
+/** The grids the kits are read from: the regular and the veteran humans, the dwarves and the elves. */
+const GRIDS = [{ people: HUMAN, veteran: false }, { people: HUMAN, veteran: true }, { people: "dwarf", veteran: false }, { people: "elf", veteran: false }];
 
 /** The clauses of a stored note: the text between its commas. */
 const clausesOf = (text) => String(text ?? "").split(",").map((c) => c.trim()).filter(Boolean);
@@ -142,7 +168,7 @@ function kitOf(row, common) {
 }
 
 /**
- * The kit specs of every stored Human Troops row (`importing/kit-bundles.mjs`
+ * The kit specs of every stored troop row (`importing/kit-bundles.mjs`
  * mints them as bundles, `kit-presets.mjs` `kitBundleData` shapes them), with
  * the rows that left a clause unmapped and the crewed rows left out. Nothing is
  * returned for a table that is not imported.
@@ -152,8 +178,8 @@ function kitOf(row, common) {
 export function humanKitSpecs() {
   const common = commonGear();
   const out = { specs: [], unmatched: {}, crewed: [] };
-  for (const veteran of [false, true]) {
-    for (const row of troopRows({ veteran })) {
+  for (const { people, veteran } of GRIDS) {
+    for (const row of troopRows({ veteran, people })) {
       if (!row.note) continue;
       if (row.crewed) {
         out.crewed.push(row.key);
@@ -162,12 +188,12 @@ export function humanKitSpecs() {
       const { words, mount, unmatched } = kitOf(row, common);
       if (unmatched) out.unmatched[row.key] = unmatched;
       out.specs.push({
-        id: troopKitRef(row.key),
+        id: troopKitRef(row.key, people),
         rowKey: row.key,
         type: row.type,
         veteran,
         loadout: row.loadout,
-        variantKey: HUMAN_VARIANT,
+        variantKey: people,
         variant: "",
         troop: row.type,
         name: "",
@@ -175,8 +201,8 @@ export function humanKitSpecs() {
         note: row.note,
         words,
         stat: null,
-        suits: { variants: [HUMAN_VARIANT], roles: [], troops: [troopKitKey({ type: row.type, veteran })], tags: [] },
-        cite: troopCite(veteran ? "humanTroopsVeteran" : "humanTroops") ?? "",
+        suits: { variants: [people], roles: [], troops: [troopKitKey({ type: row.type, veteran })], tags: [] },
+        cite: troopCite({ dwarf: "demiHumanTroops", elf: "demiHumanTroops" }[people] ?? (veteran ? "humanTroopsVeteran" : "humanTroops")) ?? "",
         // The source the stored records carry, stamped on the bundle they make
         book: "rr",
         kitExtra: { row: row.key, ...(mount ? { mount } : {}) },

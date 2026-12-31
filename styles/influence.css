@@ -38,6 +38,9 @@
   margin: 0;
 }
 
+/* A gap of the letters' size, held to a share of the screen. */
+.acks-influence-dialog .influence-body fieldset { gap: min(1rem, 2.1vh); }
+
 .acks-influence-dialog fieldset legend {
   font-family: var(--acks-font-banner);
   font-variant: var(--acks-caps-variant, small-caps);
@@ -58,7 +61,20 @@
 
     > * { grid-column: 1; }
     > :is(.influence-tracker, .influence-footer) { grid-column: 1 / -1; }
-    > .influence-groups { grid-area: 2 / 2 / span 3; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); align-content: start; }
+    > .influence-groups { grid-area: 2 / 2 / span 3; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 18.8vh), 1fr)); align-content: start; }
+  }
+}
+
+/* A long group stands in two columns. */
+@container influence (min-width: 46em) {
+  .acks-influence-dialog .influence-group:has(> .influence-mod:nth-of-type(7)) {
+    display: grid;
+    grid-column: span 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    column-gap: var(--acks-sp-4);
+
+    > :not(.influence-mod) { grid-column: 1 / -1; }
   }
 }
 
@@ -221,8 +237,8 @@
   display: flex;
   align-items: center;
   gap: var(--acks-sp-1);
-  flex: 0 0 4.5rem;
-  width: 4.5rem;
+  flex: 0 0 min(4.5rem, 9.6vh);
+  min-width: max-content;
 }
 
 .acks-influence-dialog .influence-mod-field select {
@@ -255,8 +271,12 @@
 
 .acks-influence-dialog .influence-mod-wide .influence-mod-field {
   flex: 0 0 auto;
+  min-width: 0;
   width: 100%;
 }
+
+/* Letters large for the screen: a tick box keeps no more room than its own. */
+.acks-influence-dialog .influence-mod-field:has(> input[type="checkbox"]) { flex-basis: clamp(1.2rem, (100vh - 32rem) * 99, 4.5rem); }
 
 /* The currency marker on a bribe field is a word, not a glyph, so it is set in
    ink rather than the gilt accent: gold is theme-fixed and reads at 2.34:1 on

@@ -324,22 +324,23 @@ export function cancelVerdict(action, { isGM, ownsActor }) {
  * declaration and a fresh toll. Another venture's rows, the same party's
  * included, are untouched. Mutates the given copies; `error` when the
  * venture is not in.
+ * With `only`, those characters leave a venture that goes on: their days are withdrawn, and nothing else ends.
  * @param {{ventures:object[], actions:object[], solicitations:object[]}} state - cloned goods rows
- * @param {{partyId:string, entrantUuid?:string, monthStart:number}} o
+ * @param {{partyId:string, entrantUuid?:string, monthStart:number, only?: string[]|null}} o
  * @returns {{ok:true, cancelledIds:string[]}|{error:"notEntered"}}
  */
-export function leaveMarket({ ventures, actions, solicitations }, { partyId, entrantUuid = "", monthStart }) {
+export function leaveMarket({ ventures, actions, solicitations }, { partyId, entrantUuid = "", monthStart, only = null }) {
   const key = { partyId, entrantUuid };
   const venture = (ventures ?? []).find((v) => inVenture(v, key) && Number(v.monthStartTime) === monthStart);
   if (!venture?.entered) return { error: "notEntered" };
-  venture.entered = false;
+  if (!only) venture.entered = false;
   const cancelledIds = [];
   for (const a of actions ?? []) {
-    if (a.status !== "pending" || !inVenture(a, key) || !["enter", "assess", "solicit", "shippers", "travellers"].includes(a.kind)) continue;
+    if (a.status !== "pending" || !inVenture(a, key) || !["enter", "assess", "solicit", "shippers", "travellers"].includes(a.kind) || (only && !only.includes(a.actorUuid))) continue;
     a.status = "cancelled";
     cancelledIds.push(a.id);
   }
-  for (const s of solicitations ?? []) if (inVenture(s, key) && Number(s.monthStartTime) === monthStart) Object.assign(s, { stones: partStone(s.stones), other: partStone(s.other) });
+  for (const s of only ? [] : (solicitations ?? [])) if (inVenture(s, key) && Number(s.monthStartTime) === monthStart) Object.assign(s, { stones: partStone(s.stones), other: partStone(s.other) });
   return { ok: true, cancelledIds };
 }
 
@@ -350,6 +351,12 @@ export function leaveMarket({ ventures, actions, solicitations }, { partyId, ent
  * below one step. Every shift is a printed figure passed in.
  *
  * @param {object} o
+ * @param {number} o.basePriceCp
+ * @param {number} o.stepCp
+ * @param {number} [o.dm] - the demand modifier
+ * @param {number} o.marketClass
+ * @param {string | null} [o.season] - the season's key
+ * @param {boolean} [o.grain] - whether the good follows the grain season
  * @param {number} o.rolled - the price roll's dice
  * @param {number} o.stepLess - what the page takes off that roll
  * @param {number} o.largeClassEdge - classes at or below this number shift up
@@ -376,7 +383,7 @@ export function merchMarketPriceCp({
   sowingShift,
   harvestShift,
 }) {
-  let steps = requireNumber("rolled", rolled) - requireNumber("stepLess", stepLess) + (Number(dm) || 0);
+  let steps = requireNumber("rolled", rolled) - requireNumber("stepLess", stepLess) + (dm || 0);
   if (marketClass <= requireNumber("largeClassEdge", largeClassEdge)) steps += requireNumber("largeClassShift", largeClassShift);
   if (marketClass >= requireNumber("smallClassEdge", smallClassEdge)) steps -= requireNumber("smallClassShift", smallClassShift);
   if (grain && season === "spring") steps += requireNumber("sowingShift", sowingShift);

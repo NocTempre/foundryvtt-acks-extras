@@ -10,7 +10,7 @@
  */
 import { parseSaveAs } from "../stats.mjs";
 import { saveLevelMax } from "../stat-ranges.mjs";
-import { saveLevelOf, saveValues } from "../leader-roles.mjs";
+import { saveLevelOf, saveValues } from "../../monsters/leader-cell.mjs";
 import { NORMAL_HUMAN, monsterSaveRow, saveClassOfAbbr } from "../../monsters/save-progressions.mjs";
 import { SAVE_CLASSES } from "../../monsters/config.mjs";
 

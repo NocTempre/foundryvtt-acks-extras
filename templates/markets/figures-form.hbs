@@ -4,7 +4,7 @@
   <div class="form-group"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>
     <label>{{label}}</label>
     {{#if options}}<select name="{{name}}" aria-label="{{label}}">{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}</select>
-    {{else if check}}<input type="checkbox" name="{{name}}" aria-label="{{label}}">
+    {{else if check}}<input type="checkbox" name="{{name}}" aria-label="{{label}}"{{#if value}} checked{{/if}}>
     {{else}}<input type="{{type}}" name="{{name}}" value="{{value}}" min="{{min}}" step="any" aria-label="{{label}}">{{/if}}
   </div>
   {{/each}}

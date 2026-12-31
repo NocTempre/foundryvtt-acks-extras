@@ -13,7 +13,8 @@
  */
 import { LANG } from "./constants.mjs";
 import { familyOf } from "./variations.mjs";
-import { variationItemsOf, revealVariation, isVariationItem } from "./variation-items.mjs";
+import { revealVariation } from "./variation-items.mjs";
+import { variationItemsOf, isVariationItem } from "../lib/variation-read.mjs";
 import { noticeCard } from "../lib/roll-card.mjs";
 import { abilitiesNamed, rankOf } from "../lib/capabilities.mjs";
 import { capabilityForId, slug } from "../lib/vocab.mjs";

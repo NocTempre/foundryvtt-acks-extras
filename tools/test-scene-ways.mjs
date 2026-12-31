@@ -31,13 +31,13 @@ const { createWaysIn } = await import("../scripts/scene-search/ways-in.mjs");
 /* --- what a press does --- */
 {
   eq(planPress({ partyId: null, hasSession: false, busy: false }), { action: "refuse", reason: WAYS_REFUSAL.NO_PARTY_HERE }, "no party is refused");
-  eq(planPress({ partyId: "f1", hasSession: true, busy: false }), { action: "screen" }, "a session already open opens its screen");
-  eq(planPress({ partyId: "f1", hasSession: true, busy: true, record: { opened: true } }), { action: "screen" }, "and that is so whatever the card says");
+  eq(planPress({ partyId: "f1", hasSession: true, busy: false }), { action: "join" }, "a session already open takes in the fallen the press brings");
+  eq(planPress({ partyId: "f1", hasSession: true, busy: true, record: { opened: true } }), { action: "screen" }, "and while an earlier press is at that, only its screen opens");
   eq(planPress({ partyId: "f1", hasSession: false, busy: true }), { action: "wait" }, "a second press while the first opens one does nothing");
   eq(planPress({ partyId: "f1", hasSession: false, busy: false, record: { opened: true } }), { action: "refuse", reason: WAYS_REFUSAL.CARD_SPENT }, "a card whose scene was opened and has ended is refused, for a press the caller does not say may reopen it");
   eq(planPress({ partyId: "f1", hasSession: false, busy: false, record: { opened: true }, mayReopen: false }), { action: "refuse", reason: WAYS_REFUSAL.CARD_SPENT }, "and for one it says may not");
   eq(planPress({ partyId: "f1", hasSession: false, busy: false, record: { opened: true }, mayReopen: true }), { action: "reopen" }, "a press the caller authorizes (a Judge's, or a member-owner's the Judge's client has checked) reopens it");
-  eq(planPress({ partyId: "f1", hasSession: true, busy: false, record: { opened: true }, mayReopen: true }), { action: "screen" }, "or opens the screen where a session is open");
+  eq(planPress({ partyId: "f1", hasSession: true, busy: false, record: { opened: true }, mayReopen: true }), { action: "join" }, "or joins the session that is open");
   eq(planPress({ partyId: "f1", hasSession: false, busy: true, record: { opened: true }, mayReopen: true }), { action: "wait" }, "or waits while one is opening");
   eq(planPress({ partyId: "f1", hasSession: false, busy: false, record: { opened: false }, mayReopen: true }), { action: "open" }, "and a fresh card still opens one for an authorized press");
   eq(planPress({ partyId: null, hasSession: false, busy: false, record: { opened: true }, mayReopen: true }), { action: "refuse", reason: WAYS_REFUSAL.NO_PARTY_HERE }, "a party no one could name is still refused");
@@ -47,9 +47,11 @@ const { createWaysIn } = await import("../scripts/scene-search/ways-in.mjs");
 
 /* --- the call, over a fake world --- */
 const world = () => {
-  const log = { opened: [], screens: [], stamped: [], made: [], warned: [] };
+  const log = { opened: [], /** @type {string[]} */ joined: [], screens: [], stamped: [], made: [], warned: [] };
   const state = {
     isGM: true,
+    waiting: [],
+    joins: { ok: true, joined: true, session: { potUuid: "Cards.pot", placeUuid: "Actor.close", lots: [] } },
     sessions: new Set(),
     token: { parent: { id: "s1" } },
     places: [{ place: { uuid: "Actor.close" } }, { place: { uuid: "Actor.wide" } }],
@@ -65,6 +67,11 @@ const world = () => {
     around: () => state.places,
     record: (id) => state.records[id] ?? null,
     open: async (args) => (log.opened.push(args), typeof state.answer === "function" ? state.answer(args) : await state.answer),
+    join: (/** @type {{recordMessageId: string}} */ { recordMessageId }) => {
+      log.joined.push(recordMessageId);
+      return Promise.resolve(state.joins);
+    },
+    waiting: () => state.waiting,
     openScreen: (id) => log.screens.push(id),
     stamp: async (id, made) => (log.stamped.push(id), log.made.push(made)),
     confirmLair: () => true,
@@ -82,6 +89,19 @@ const world = () => {
   eq(log.opened.map(({ confirmLair, ...rest }) => rest), [{ partyId: "f1", placeUuid: "Actor.close", sceneId: "s1", recordMessageId: "m1" }], "for the party on the fight's scene, at the closest place the party's token stands in, with the card's record");
   eq([log.opened[0].confirmLair(), log.screens, log.stamped], [true, ["f1"], ["m1"]], "the lair warning is answered, the screen opens and the card is stamped");
 
+  const card = { ...state.records.m1, sceneId: "s0", foughtAt: ["Actor.room", "Actor.hall"] };
+  const opensAt = async (/** @type {string[]} */ foughtAt, /** @type {string[]} */ wanted, /** @type {string} */ said, area = "region") => {
+    const near = world();
+    near.state.places = [{ place: { uuid: "Actor.close" }, area }];
+    near.state.records.m1 = { ...card, foughtAt };
+    await near.search({ recordMessageId: "m1" });
+    eq([near.log.opened[0].placeUuid, near.log.opened[0].sceneId], wanted, said);
+  };
+  await opensAt(card.foughtAt, ["Actor.room", "s0"], "a party that gathered outside the room it fought in still searches that room, on the fight's scene");
+  await opensAt([...card.foughtAt, "Actor.close"], ["Actor.close", "s0"], "one that stands where some of the fallen lie searches there");
+  await opensAt([...card.foughtAt, "Actor.close"], ["Actor.room", "s0"], "but a whole map is no such place: a body past the room's edge doesn't take the search from the room", "map");
+  await opensAt(["Actor.close", "Actor.room"], ["Actor.close", "s0"], "unless the party itself stood in no room as it fought", "map");
+
   const tab = await search({ partyId: "f1" });
   eq([tab.ok, log.opened.at(-1).recordMessageId, log.stamped.length], [true, null, 1], "the tab opens one with no record and stamps no card");
 
@@ -89,11 +109,24 @@ const world = () => {
   const before = log.opened.length;
   eq(await search({ partyId: "f1" }), { ok: true, opened: false }, "an open session opens its screen");
   eq([log.opened.length, log.screens.length], [before, 3], "and deals nothing");
+  eq([(await search({ recordMessageId: "m1" })).ok, log.joined, log.stamped.length, log.screens.length], [true, ["m1"], 2, 4], "a card pressed while it is open brings its fallen in and is stamped");
+  state.joins = { ok: true, joined: false };
+  await search({ recordMessageId: "m1" });
+  eq([log.stamped.length, log.screens.length], [2, 5], "one whose fallen are in it already only opens the screen");
+  state.joins = { ok: false, reason: SESSION_REFUSAL.DEAL_FAILED, detail: "failed" };
+  eq([(await search({ recordMessageId: "m1" })).ok, log.stamped.length, log.warned.length], [false, 2, 1], "and a deal that failed is told and leaves the card fresh");
   state.sessions.delete("f1");
 
   state.isGM = false;
   eq([(await search({ partyId: "f1" })).reason, log.opened.length], [SESSION_REFUSAL.NOT_ALLOWED, before], "a player opens nothing");
   state.isGM = true;
+}
+{
+  const { log, state, search } = world();
+  state.waiting = ["m1", "m2"];
+  state.records.m1.deal = { style: "heroic", special: true, metInLair: true, armsSetting: "" };
+  await search({ partyId: "f1" });
+  eq([log.opened[0].recordMessageId, log.opened[0].style, log.joined, log.stamped], ["m1", "heroic", ["m2"], ["m1", "m2"]], "Search here opens on the card of a fight at the place, on its choices, and takes in the next");
 }
 {
   const { log, state, search } = world();

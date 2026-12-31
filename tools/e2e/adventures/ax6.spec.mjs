@@ -18,11 +18,12 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
  * @property {(page: Page, type: string, fields: string[]) => Promise<{ uuid: string, at: Record<string, unknown> }[]>} actorRows
  */
-const { bookGaps, expect, live, playAdventure } = fixtures;
+const { bookGaps, expect, live, onlyWhenOn, playAdventure, sittings } = fixtures;
 const { openSheet, tab, opens, card, stored, rig, wholeOf, actorRows } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 const test = /** @type {import("@playwright/test").TestType<Seats, object>} */ (/** @type {unknown} */ (fixtures.test));
 
 live(import.meta.url);
+onlyWhenOn("ax6");
 
 const NEW = { annotation: { type: "replaces", description: "none: new surface" } };
 const HOURS = 3_600_000;
@@ -30,15 +31,20 @@ const ADVENTURE = { book: "ax6", party: ["jj.pc5", "jj.pc6", "jj.pc7", "jj.pc8",
 /** Each part stands alone and is played in a sitting. */
 const PARTS = 4;
 
-test("AX6 holds what the book prints @corpus @world-wide", NEW, async ({ judge, ledger }) => {
-  test.setTimeout(HOURS);
-  expect(await bookGaps({ judge, ledger }, ADVENTURE), "where the world and the book differ").toEqual([]);
-});
+const WHOLE = sittings("ax6.", PARTS);
 
-for (let part = 1; part <= PARTS; part++) {
-  test(`AX6 plays through, part ${part} of ${PARTS}: its maps, ways, places, fights, traps and finds @corpus @world-wide`, NEW, async ({ judge, ledger }) => {
+// Asked for a few steps alone, only they are played.
+if (WHOLE.length === PARTS) {
+  test("AX6 holds what the book prints @corpus @world-wide", NEW, async ({ judge, ledger }) => {
+    test.setTimeout(HOURS);
+    expect(await bookGaps({ judge, ledger }, ADVENTURE), "where the world and the book differ").toEqual([]);
+  });
+}
+
+for (const { part, of } of WHOLE) {
+  test(`AX6 plays through, part ${part} of ${of}: its maps, ways, places, fights, traps and finds @corpus @world-wide`, NEW, async ({ judge, ledger }) => {
     test.setTimeout(3 * HOURS);
-    expect(await playAdventure({ judge, ledger }, ADVENTURE, { part, of: PARTS }), "what went wrong, place by place").toEqual([]);
+    expect(await playAdventure({ judge, ledger }, ADVENTURE, { part, of }), "what went wrong, place by place").toEqual([]);
   });
 }
 

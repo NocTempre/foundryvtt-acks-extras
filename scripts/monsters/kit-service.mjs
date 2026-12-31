@@ -12,6 +12,7 @@ import { GIVEN_FLAG, chipOf, heldKit, kitGroups, kitOf, skipReason } from "./kit
 import { memberName } from "../lib/group-logic.mjs";
 import { countKey, makeLoc } from "../lib/util.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
+import { tellResults } from "./kit-tell.mjs";
 
 const say = makeLoc("ACKS-MONSTERS");
 const ICON = "fa-solid fa-bag-shopping";
@@ -19,47 +20,6 @@ const ICON = "fa-solid fa-bag-shopping";
 /** Open the Kits window onto a group, preset to a scope. The window loads on first use. */
 export async function openKitsFor(group, opts = {}) {
   return (await import("./kits-app.mjs")).openKits(group, opts);
-}
-
-/**
- * The words a batch of results is told in, as the Kits window and a drop on the sheet both say them:
- * a warning for each stack that was off-suit or could not take the kit (the held ones are named),
- * and the returned line for how many took it.
- * A batch that reached nested groups adds one clause for the stacks it held and one for the
- * nested groups the seat does not own, which are counted and not warned of one by one.
- * @param {{label: string, result?: object, state?: string, nested?: boolean, skippedGroup?: boolean}[]} results `giveKit`'s, `drawKits`' or `takeKitOff`'s answer
- * @param {Item|null} [bundle] the kit given by hand, none for a draw
- * @returns {string}
- */
-export function tellResults(results, bundle = null) {
-  let given = 0;
-  for (const { label, result, state, skippedGroup } of results) {
-    if (state === "hand" || state === "none" || skippedGroup) continue;
-    if (result?.ok) {
-      given++;
-      if (result.off) notifyGuidance("warn", say("kits.result.off", { label, kit: result.name }));
-      if (result.missing?.length) notifyGuidance("warn", say("kits.result.missing", { kit: result.name ?? bundle?.name ?? "", words: result.missing.join(", ") }));
-    } else if (result) notifyGuidance("warn", say(`kits.refused.${result.reason}`, { label }));
-  }
-  const rest = results.filter((r) => !r.skippedGroup).length - given;
-  const tail = nestedClauses(results);
-  if (!given) return `${say("kits.result.nothing")}${tail}`;
-  if (bundle) return `${given === 1 ? say("kits.result.given", { kit: bundle.name, label: results.find((r) => r.result?.ok)?.label ?? "" }) : say("kits.result.givenMany", { kit: bundle.name, n: given })}${tail}`;
-  return `${say(countKey("kits.result.drawn", given), { n: given })} ${say(countKey("kits.result.left", rest), { rest })}${tail}`;
-}
-
-/**
- * What a batch that spanned nested groups adds to its one line: how many stacks were held (bodies on
- * the map, no creature, or a creature this seat may not change) and how many nested groups this seat does not own. Empty for a batch
- * inside one group, and for a clause that counts none.
- * @param {{result?: object, nested?: boolean, skippedGroup?: boolean}[]} results
- * @returns {string}
- */
-export function nestedClauses(results) {
-  if (results.every((r) => !r.nested)) return "";
-  const held = results.filter((r) => !r.skippedGroup && !r.result?.ok && ["out", "label", "base"].includes(r.result?.reason)).length;
-  const skipped = results.filter((r) => r.skippedGroup).length;
-  return [held ? say(countKey("kits.result.held", held), { n: held }) : "", skipped ? say(countKey("kits.result.skipped", skipped), { n: skipped }) : ""].filter(Boolean).map((c) => ` ${c}`).join("");
 }
 
 /**

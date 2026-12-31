@@ -22,6 +22,7 @@
  * got is the die it asked for.
  */
 import { bandDie, bracketRow } from "../lib/tables.mjs";
+import { facesAny, facing } from "../lib/open-foe.mjs";
 
 /** The most hops one walk follows; a chain longer than this ends flagged `too-deep`. */
 export const MAX_HOPS = 8;
@@ -92,9 +93,11 @@ function hopsList(bands) {
   return bands.some((b) => Object.hasOwn(b, "hop") || (b.sub ?? []).some((s) => Object.hasOwn(s, "hop")));
 }
 
+/** @typedef {{kind: "scroll" | "map", name: string, count?: string, levels?: number, ritual?: number | null, types?: string[], times?: number}} Holds what a scroll or a map row holds */
+
 /**
  * @typedef {{list: string, text: string, fields: Record<string, unknown>, flag: string | null, hop?: string, uuid: string | null, ref?: string | null, arms?: object,
- *   holds?: import("../importer/transforms/item-contents.mjs").Holds}} ChainItem
+ *   holds?: Holds, foe?: {name: string, kind: string}}} ChainItem
  */
 
 /**
@@ -182,4 +185,46 @@ export async function armsTypeOf({ tables, arms, setting, roll }) {
   const typed = await walkChain({ tables, from: `${grid}.${setting}`, roll });
   const type = typed.error || typed.item?.flag ? null : typed.item?.fields["type"];
   return typeof type === "string" && type ? type : null;
+}
+
+/** The list of the kinds of creature an arm's second bonus can count against. */
+const CREATURES = "creatureType.bands";
+
+/** A result of that list that means two more throws. */
+const TWICE = /^roll\s+twice$/iu;
+
+/** The most throws for one arm. */
+const MAX_THROWS = 8;
+
+/**
+ * `walkChain`, and where the arm it reaches leaves open the kind of creature its
+ * bonus counts against, that kind rolled on the imported list: the item names it
+ * (`foe`) and its throws follow the walk's own. A result that means two more
+ * throws gives two kinds; a list that is not imported leaves the walk as it was.
+ *
+ * @param {Parameters<typeof walkChain>[0]} args
+ * @returns {ReturnType<typeof walkChain>}
+ */
+export async function walkFaced({ tables, from, roll }) {
+  const walked = await walkChain({ tables, from, roll });
+  const { item } = walked;
+  if (!item?.arms || typeof item.text !== "string" || !facesAny(item.text)) return walked;
+  /** @type {object[]} */
+  const steps = [];
+  /** @type {Set<string>} */
+  const kinds = new Set();
+  for (let owed = 1; owed > 0 && steps.length < MAX_THROWS;) {
+    const thrown = await walkChain({ tables, from: CREATURES, roll });
+    const kind = thrown.error ? "" : (thrown.item?.text ?? "").trim();
+    if (!kind) return walked;
+    steps.push(...thrown.steps);
+    if (TWICE.test(kind)) owed += 1;
+    else {
+      kinds.add(kind);
+      owed -= 1;
+    }
+  }
+  if (kinds.size === 0) return walked;
+  const name = [...kinds].join(" / ");
+  return { ...walked, steps: [...walked.steps, ...steps], item: { ...item, text: facing(item.text, name), foe: { name, kind: "" } } };
 }

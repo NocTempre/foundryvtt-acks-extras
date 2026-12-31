@@ -4,8 +4,10 @@
  * session for a party at the place the party stands in (the place whose area
  * holds the party token, the closest first as a map drop picks it), deals the
  * haul, and opens the screen; a party whose session is already open gets its
- * screen and nothing else. A fight's record, when the press came from its card,
- * makes the fallen the scene's bodies. A card whose scene was opened once and
+ * screen. A fight's card opens at the place the fight was at, wherever the party
+ * has gathered since. A fight's record makes the fallen the scene's bodies, those of an open
+ * session too: the card's the press came from, else every card of a fight at that
+ * place nobody has searched yet. A card whose scene was opened once and
  * has ended reopens it on a press its seat may make (the Judge's, or a
  * member-owner's of the card's party), at the place the first opening used
  * and with the pot it dealt reattached, and deals nothing again. The deal runs
@@ -27,12 +29,18 @@ import { REFUSAL } from "../treasure/constants.mjs";
 import { DEAL_REFUSAL } from "../treasure/deal-logic.mjs";
 import { normalizeRecord } from "../treasure/search-logic.mjs";
 import { SESSION_REFUSAL, WAYS_REFUSAL } from "./constants.mjs";
-import { partyOfRecord, planPress } from "./ways-in-logic.mjs";
+import { closestOf, partyOfRecord, planPress } from "./ways-in-logic.mjs";
 
+/** @type {(reason: string, extra?: {detail?: string}) => Refused} */
 const refuse = (reason, extra = {}) => ({ ok: false, reason, ...extra });
 
 /** The deal answers a Judge who cancelled a warning knows about: nothing is said. */
 const SILENT = new Set(["lairDeclined"]);
+
+/** @typedef {{ok: boolean, reason?: string, detail?: string}} Told  A call of the api, as far as a press answers for it. */
+/** @typedef {{ok: false, reason: string, detail?: string}} Refused */
+/** @typedef {import("../treasure/search-logic.mjs").SearchRecord} SearchRecord */
+/** @typedef {import("./constants.mjs").SceneSession} SceneSession */
 
 /**
  * The scene search's ways in over their dependencies.
@@ -42,10 +50,12 @@ const SILENT = new Set(["lairDeclined"]);
  * @param {(partyId: string) => object|null} deps.formationOf
  * @param {(formation: object) => boolean} deps.hasSession
  * @param {(formation: object) => TokenDocument|null} deps.tokenOf the party's token
- * @param {(token: TokenDocument, scene: Scene) => Array<{place: Actor}>} deps.around `placesAround`
+ * @param {(token: TokenDocument, scene: Scene) => Array<{place: Actor, area?: string}>} deps.around `placesAround`
  * @param {(places: Actor[]) => Promise<Actor|null>} [deps.choose] asks the Judge which of the places that hold the party equally closely to search
  * @param {(messageId: string) => object|null} deps.record the fight's record on a card
- * @param {(args: object) => Promise<{ok: boolean, reason?: string, detail?: string, potUuid?: string|null}>} deps.open the scene search api's `open`
+ * @param {(args: object) => Promise<Told & {potUuid?: string|null, potGone?: boolean, session?: SceneSession|null}>} deps.open the scene search api's `open`
+ * @param {(args: object) => Promise<Told & {session?: SceneSession|null}>} deps.join the scene search api's `join`, which answers the session where the fallen joined it
+ * @param {(formation: object, placeUuid?: string) => string[]} deps.waiting the cards of the party's fights at a place that no search has taken in, the session's place where none is named
  * @param {(partyId: string) => *} deps.openScreen
  * @param {(messageId: string, made: {potUuid: string|null, placeUuid: string, lots: object[]}) => Promise<*>} deps.stamp marks a card as opened and keeps what the opening made
  * @param {(warning: {letters: string[]}) => (boolean|Promise<boolean>)} deps.confirmLair the deal's lair warning, asked only where the card's choices (or none) leave "Met in their lair" off
@@ -56,16 +66,46 @@ const SILENT = new Set(["lairDeclined"]);
  */
 export function createWaysIn(deps) {
   const busy = new Set();
-  const tell = (reason, detail) => {
+  const tell = (/** @type {string} */ reason, detail = "") => {
     if (!SILENT.has(detail)) deps.warn(deps.reasonText(reason));
   };
 
-  /** The closest place that holds the party: null for none, undefined where the Judge chose none of several as close. */
-  const placeHere = async (/** @type {TokenDocument|null} */ token) => {
-    const [first, ...others] = token?.parent ? deps.around(token, token.parent) : [];
-    const tied = others.filter((held) => held.area && held.area === first.area).map((held) => held.place);
-    if (!tied.length || !deps.choose) return first?.place?.uuid ?? null;
-    return (await deps.choose([first.place, ...tied]))?.uuid;
+  /** The closest place that holds the party: null for none, undefined where the Judge chose none of several as close. A fight's card stays with the places it was `fought` at, the party's own first: the party gathers where its first member stood, which may be past the room's edge. So a whole map that holds it wins only where it is that first place, since every fight in one of the map's rooms is on the map too. */
+  const placeHere = async (/** @type {TokenDocument|null} */ token, /** @type {string[]} */ fought = []) => {
+    const held = closestOf(token?.parent ? deps.around(token, token.parent) : []);
+    const atFight = held.filter(({ place: { uuid }, area }) => (area === "map" ? fought.slice(0, 1) : fought).includes(uuid));
+    const close = (fought.length > 0 ? atFight : held).map(({ place }) => place);
+    if (close.length === 0 && fought.length > 0) return fought[0];
+    if (close.length < 2 || !deps.choose) return close[0]?.uuid ?? null;
+    return (await deps.choose(close))?.uuid;
+  };
+
+  /** What went wrong, as a press is answered. A seat's press never confirms the lair: the deal's own refusal is the block, in treasure's word for it. */
+  const failed = (/** @type {Told} */ { reason = "", detail }, /** @type {boolean} */ fromSeat) => {
+    if (fromSeat && detail === DEAL_REFUSAL.lairDeclined) return refuse(REFUSAL.lairUnmet);
+    if (!fromSeat) tell(reason, detail);
+    return refuse(reason, detail ? { detail } : {});
+  };
+
+  /** What a card asks of its deal. The choices it recorded are the deal's own; a press with no card, or a card posted without them, asks for none and the pot starts as a hand-made one does. */
+  const dealAsked = (/** @type {SearchRecord|null} */ record, /** @type {boolean} */ fromSeat) => ({ ...record?.deal, confirmLair: fromSeat ? () => false : deps.confirmLair });
+
+  /** Take the fallen of these cards into the party's open session: null once all are in, else the refusal. */
+  const takeIn = async (/** @type {string} */ partyId, /** @type {string[]} */ cards, /** @type {boolean} */ fromSeat) => {
+    for (const recordMessageId of cards) {
+      const joined = await deps.join({ partyId, recordMessageId, ...dealAsked(normalizeRecord(deps.record(recordMessageId)), fromSeat) });
+      if (!joined.ok) return failed(joined, fromSeat);
+      if (joined.session) await deps.stamp(recordMessageId, joined.session);
+    }
+    return null;
+  };
+
+  /** A press while a search is open: the fallen of the card pressed join it, else those of the cards that wait at its place, and its screen opens. A card pressed that cannot join refuses the press; one that waits is told of and goes on waiting. */
+  const joinOpen = async (/** @type {string} */ partyId, /** @type {object} */ formation, /** @type {string|null} */ pressed, /** @type {boolean} */ fromSeat) => {
+    const refused = await takeIn(partyId, pressed ? [pressed] : deps.waiting(formation), fromSeat);
+    if (refused && pressed) return refused;
+    deps.openScreen(partyId);
+    return { ok: true, opened: false };
   };
 
   /**
@@ -89,37 +129,34 @@ export function createWaysIn(deps) {
       deps.openScreen(id);
       return { ok: true, opened: false };
     }
-    const reopen = plan.action === "reopen";
     busy.add(id);
     try {
+      if (plan.action === "join") return await joinOpen(id, formation, recordMessageId, fromSeat);
+      const reopen = plan.action === "reopen";
       const token = deps.tokenOf(formation);
       const scene = token?.parent ?? null;
       // A reopened search is at the place the first opening used, not wherever the party stands now.
       const stamped = reopen && record.placeUuid;
-      const placeUuid = stamped ? record.placeUuid : await placeHere(token);
+      const placeUuid = stamped ? record.placeUuid : await placeHere(token, record?.foughtAt);
       if (placeUuid === undefined) return refuse(WAYS_REFUSAL.NOT_CHOSEN);
       if (!placeUuid) {
         if (!fromSeat) tell(WAYS_REFUSAL.NO_PLACE_HERE);
         return refuse(WAYS_REFUSAL.NO_PLACE_HERE);
       }
-      // The choices a card recorded are the deal's own; a press with no card, or a card posted without them, asks for none and the pot starts as a hand-made one does.
-      const asked = !reopen && record?.deal ? { ...record.deal } : {};
-      const args = { partyId: id, placeUuid, sceneId: stamped ? (record.sceneId ?? scene?.id ?? null) : (scene?.id ?? null), recordMessageId, ...asked, confirmLair: fromSeat ? () => false : deps.confirmLair };
+      const [card = null, ...others] = recordMessageId ? [recordMessageId] : deps.waiting(formation, placeUuid);
+      const args = { partyId: id, placeUuid, sceneId: stamped || record?.foughtAt.length ? (record.sceneId ?? scene?.id ?? null) : (scene?.id ?? null), recordMessageId: card, ...dealAsked(reopen || !card ? null : normalizeRecord(deps.record(card)), fromSeat) };
       let opened = await deps.open(args);
       // A deal that rolled nothing still opens the scene, with the bodies and no pot: pressing again would roll again.
       if (!reopen && !opened.ok && opened.detail === REFUSAL.empty) opened = await deps.open({ ...args, sources: [] });
-      if (!opened.ok) {
-        // A seat's press never confirms the lair: the deal's own refusal is the block, in treasure's word for it.
-        if (fromSeat && opened.detail === DEAL_REFUSAL.lairDeclined) return refuse(REFUSAL.lairUnmet);
-        if (!fromSeat) tell(opened.reason, opened.detail);
-        return refuse(opened.reason, opened.detail ? { detail: opened.detail } : {});
-      }
+      if (!opened.ok) return failed(opened, fromSeat);
       if (reopen) {
         // The card's first opening kept its pot, and the pot is gone: the scene is open with its bodies and nothing to find.
         if (opened.potGone) deps.warn(deps.potGoneText());
-      } else if (recordMessageId) {
-        await deps.stamp(recordMessageId, { potUuid: opened.potUuid ?? null, placeUuid, lots: opened.session?.lots ?? [] });
+      } else if (card) {
+        await deps.stamp(card, { potUuid: opened.potUuid ?? null, placeUuid, lots: opened.session?.lots ?? [] });
       }
+      // The search is open whatever becomes of these: a refusal is told, and their cards still wait.
+      await takeIn(id, others, fromSeat);
       deps.openScreen(id);
       return { ok: true, opened: true, ...(reopen ? { reopened: true } : {}), potUuid: opened.potUuid ?? null };
     } finally {

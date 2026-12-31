@@ -102,15 +102,6 @@ export async function clearRecord(actor) {
 export const refusal = (reason) => loc(`refused.${Object.values(REFUSED).includes(reason) || reason === "noGm" ? reason : "failed"}`);
 
 /**
- * Open the Blood sacrifice window for a caster; one window per caster. The window's file is read on first use.
- * @param {Actor} actor
- */
-export async function openSacrifice(actor) {
-  const { SacrificeWindow } = await import("./apps/sacrifice-window.mjs");
-  return SacrificeWindow.open(actor);
-}
-
-/**
  * What each power panel of the casting strip draws for a caster's Sacrifice button, or null where this seat sees none: a Judge's seat on
  * every caster the strip draws for (`casts`), a Player's on a divine caster who is chaotic or one a Judge marked as holding the class power
  * (`openerVisible`). `tip` is the tooltip, and the button's name as well.

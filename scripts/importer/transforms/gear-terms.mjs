@@ -59,6 +59,7 @@ export const VOCAB = {
   "ka12nn": { ids: ["def.weapon.morningStar"] }, // morningStar
   "afkorc": { ids: ["def.weapon.net"] }, // net
   "15bqixu": { ids: ["def.armor.plateArmor"] }, // plate
+  "1jrrwg3": { ids: ["def.armor.plateArmor"] }, // plate
   "lm0k9f": { ids: ["def.weapon.polearm"] }, // polearm
   "19cmjgd": { ids: ["def.equip.rope50"] }, // rope
   "157mse6": { ids: ["def.equip.saddleTack"] }, // saddle
@@ -79,6 +80,8 @@ export const VOCAB = {
   "1kxduv3": { ids: ["def.weapon.sword"] }, // sword
   "s1krgd": { ids: ["def.priced.tent-small", "def.equip.tent"] }, // tent
   "68eoos": { ids: ["def.equip.tunic"] }, // tunic
+  "kbc7t3": { ids: ["def.weapon.warhammer"] }, // warhammer
+  "1vtf0do": { mount: "mm.equineMule" }, // mule
   "c4s29y": { ids: ["def.weapon.twoHandedSword"] }, // twoHandedSword
   "6897q1": { ids: ["def.equip.waterskinWineskin", "def.priced.waterskin"] }, // waterskin
   "1t51gcj": { within: true }, // within

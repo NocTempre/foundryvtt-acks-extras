@@ -21,7 +21,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { isNoncombatant, monsterHitDice } from "./actor-read.mjs";
 import { isCurrency, canWear, isWorn, stackCountOf } from "./item-model.mjs";
 import { offersCount } from "./storage-logic.mjs";
-import { divertsEquip } from "../equipment/item-sheet/stack.mjs";
+import { divertsEquip } from "./equip-divert.mjs";
 import { characterSpeeds, load6 } from "./capacity.mjs";
 import { coinOrderView } from "./coin-order.mjs";
 import { attackOptionsFor, damageTypeIcon, damageTypeLabel } from "./damage-type.mjs";

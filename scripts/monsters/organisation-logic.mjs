@@ -78,7 +78,7 @@ export function rollBanded(rows, variant, rng) {
 }
 
 /** The role a Role cell key names: the part after the variant ("variant|role"), or the whole key. */
-const roleOfCell = (cell) => String(cell ?? "").split("|").pop();
+export const roleOfCell = (cell) => String(cell ?? "").split("|").pop();
 
 /**
  * The recipe with the village table's cells in place of the page's guards and
@@ -114,6 +114,14 @@ export function withTableVillage(recipe, villageRows, variant, cite = "") {
   const keep = (recipe ?? []).filter((p) => !(p.role === "guard" && fromTable.length) && !(p.role === "captive" && captives.length));
   return [...keep, ...fromTable, ...captives];
 }
+
+/**
+ * The recipe a Roll evaluates and the window's reading reads: the page's own, or with the village table's cells where the Judge took that table.
+ * @param {object[]} recipe
+ * @param {{org?: object, variant?: string, villageSource?: string}} picks
+ * @returns {object[]}
+ */
+export const recipeFrom = (recipe, { org = {}, variant = "", villageSource = "page" }) => (villageSource === "table" && org.village?.rows?.length ? withTableVillage(recipe, org.village.rows, variant, org.village.cite ?? "") : recipe);
 
 /**
  * A unit a line prints as holding exactly one unit by a fixed count (no dice) is
@@ -186,7 +194,7 @@ export function planOrganisationRoll({
 } = {}) {
   const findings = [];
   const on = { troops: Boolean(rules.troops), traits: Boolean(rules.traits), gear: Boolean(rules.gear) };
-  const parts = villageSource === "table" && org.village?.rows?.length ? withTableVillage(recipe, org.village.rows, variant, org.village.cite ?? "") : recipe;
+  const parts = recipeFrom(recipe, { org, variant, villageSource });
 
   const { shares, missing: unsplit } = splitShares({ org, rules: on });
   if (on.troops && !shares) findings.push({ what: "split", missing: unsplit });

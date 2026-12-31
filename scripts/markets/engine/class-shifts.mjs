@@ -5,13 +5,21 @@
  * months are over.
  */
 import { LANG } from "../constants.mjs";
-import { now } from "../../henchmen/time.mjs";
+import { marketRows, rowAdded, rowsRemoved } from "../../henchmen/engine/market-lists.mjs";
 import { bindCardButtons } from "../../lib/card-buttons.mjs";
+import { defineActs } from "../../lib/market-acts.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 import { askBoard, asksBoard } from "../../lib/throw-dialog.mjs";
 import { makeLoc, wholeDoc } from "../../lib/util.mjs";
 import { shiftEnds } from "../../location/class-shifts.mjs";
-import { err, logged, marketWriter } from "./caster-market.mjs";
+import { err, pressOf, TRADE, writeInTurn } from "./caster-market.mjs";
 import { postCard } from "./receipt.mjs";
+import { refusalText } from "./refusal.mjs";
+
+/**
+ * @template R
+ * @typedef {import("./market-writes.mjs").MarketTurn<R>} MarketTurn
+ */
 
 /**
  * @typedef {import("../../location/class-shifts.mjs").ClassShift} ClassShift
@@ -25,9 +33,6 @@ const PRESS = "acksExtrasShiftMarket";
 
 /** @type {(steps: number) => string} */
 const wayOf = (steps) => loc(steps < 0 ? "smaller" : "larger", { n: Math.abs(steps) });
-
-/** @type {(location: Market) => ClassShift[]} */
-const shiftsOf = (location) => location.system.market?.classShifts ?? [];
 
 /**
  * A card's button that moves a market's class: a click moves it as the card says, a right click opens the figures.
@@ -54,20 +59,26 @@ function askShift({ steps, months }) {
   });
 }
 
+/** @type {(shift: {steps: number, note: string}) => string} a shift as the history writes it */
+const shiftNote = ({ steps, note }) => `${wayOf(steps)}${note ? ` (${note})` : ""}`;
+
 /**
  * Add a shift that runs from now, the Judge's alone.
- * @param {Market} location
- * @param {Moved & {note: string, requestUserId?: string | null}} shift
+ * @param {MarketTurn<Moved & {note: string, requestUserId?: string | null}>} turn
  * @returns {Promise<import("./caster-market.mjs").Answer>}
  */
-async function writeShift(location, { steps, months, note, requestUserId = null }) {
+async function writeShift({ location, request: { steps, months, note, requestUserId = null }, save }) {
   if (requestUserId && !game.users.get(requestUserId)?.isGM) return err("gmOnly");
-  await location.update({ "system.market.classShifts": [...shiftsOf(location), { id: foundry.utils.randomID(), steps, months, since: now(), note }] });
+  await save(rowAdded(location, "classShifts", { steps, months, note }), [{ type: "classShiftBegun", note: shiftNote({ steps, note }) }]);
   await postCard(location, location, `<strong>${loc("begun", { way: wayOf(steps), months })}</strong>`);
   return { ok: true };
 }
 
-const write = marketWriter("marketsClassShift", { begin: writeShift });
+defineActs({
+  "marketsClassShift.begin": { rules: TRADE, run: writeShift },
+});
+
+const write = pressOf("marketsClassShift");
 
 /**
  * Write a card's shift on its market.
@@ -81,7 +92,10 @@ async function pressShift({ dataset }, event) {
   const shift = asksBoard(event) ? await askShift(said) : said;
   if (!place?.system.market || !shift) return false;
   const answer = await write(place, "begin", { ...shift, note: dataset["note"] ?? "" });
-  return Boolean(answer && "ok" in answer);
+  if (!answer || !("error" in answer)) return Boolean(answer);
+  const text = refusalText(String(answer.error), answer);
+  if (text) notifyGuidance("warn", text);
+  return ["receiptFailed", "wentThrough"].includes(String(answer.error));
 }
 
 /**
@@ -91,10 +105,9 @@ async function pressShift({ dataset }, event) {
  * @returns {Promise<number>} how many ended
  */
 export async function endShifts(location, t) {
-  const rows = shiftsOf(location);
-  const over = rows.filter((row) => shiftEnds(row) <= t);
+  const over = /** @type {ClassShift[]} */ (/** @type {unknown} */ (marketRows(location, "classShifts"))).filter((row) => shiftEnds(row) <= t);
   if (!over.length) return 0;
-  await location.update({ "system.market.classShifts": rows.filter((row) => !over.includes(row)), ...logged(location, over.map(({ steps, note }) => ({ time: t, type: "classShiftEnded", note: `${wayOf(steps)}${note ? ` (${note})` : ""}` }))) });
+  await writeInTurn(location, rowsRemoved(location, "classShifts", over.map(({ id }) => id)), over.map(({ steps, note }) => ({ time: t, type: "classShiftEnded", note: shiftNote({ steps, note }) })));
   await postCard(location, location, `<strong>${loc("ended")}</strong>`);
   return over.length;
 }

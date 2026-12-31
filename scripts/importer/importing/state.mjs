@@ -2,8 +2,9 @@
  * Importing runtime: the cookbook's loaded data and context, entry listers and predicates, small parsers, the debugging `api`.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
+import { rawApi } from "../import-run.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { BOOKS, bookIsJudges, bookLine, offeredBookFiles, registryBookOf } from "../books.mjs";
+import { BOOKS, REGISTRY, bookIsJudges, bookLine, offeredBookFiles, registryBookOf } from "../books.mjs";
 import { groupBookOf } from "../import-kinds.mjs";
 import { isSceneExtraction } from "../scene-binding.mjs";
 import { judgeLine } from "../../lib/library.mjs";
@@ -12,6 +13,7 @@ import { playerOwned } from "../character-binding.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { slugLabel } from "../table-extract.mjs";
 import { acksExtras } from "../../namespace.mjs";
+import { isTraced } from "../wall-join.mjs";
 import { POST_SOURCE_IDS } from "../post-sources.mjs";
 import { withOtherForms } from "../creature-forms.mjs";
 
@@ -101,28 +103,34 @@ export const lineOfData = (data) => {
  *  - `posts`   per-source extraction maps of web posts (`cookbook/posts/<source>.json`),
  *    in a subdirectory the compiler's index does not list.
  */
-export const data = { registers: null, books: new Map(), content: new Map(), posts: new Map() };
+export const data = { registers: null, books: new Map(), content: new Map(), posts: new Map(), unread: [] };
 /** The sources whose posts have an extraction map under `cookbook/posts/`. */
 const POST_MAP_SOURCES = POST_SOURCE_IDS;
 /** Content-type cookbooks, named by what they extract rather than the source book. */
 const CONTENT_FILES = ["proficiencies", "powers", "skills", "equipment"];
 /** Injected module state (session docs + prose memory) — set by initCookbook. */
 export let ctx = null;
-/** Name collisions already reported this session, so a bulk import says each once. */
-export const warnedAmbiguous = new Set();
 
 /** Stores the module context the cookbook reads its session documents from. */
 export function initCookbook(moduleCtx) {
   ctx = moduleCtx;
 }
 
-/** Fetches the compiled cookbook files into the shared data; resolves false when no cookbook shipped. */
+/** The shipped cookbook files the last load could not read. */
+export const unreadFiles = () => data.unread;
+
+/** Notes a file that did not arrive, where the index lists it as shipped. */
+const missed = (index, name) => index && data.unread.push(name);
+
+/** Fetches the compiled cookbook files into the shared data, and names in `data.unread` those shipped and not read; resolves false when no cookbook shipped. */
 export async function loadCookbook() {
   const base = `modules/${MODULE_ID}/cookbook`;
+  data.unread = [];
   try {
     data.registers = await foundry.utils.fetchJsonWithTimeout(`${base}/registers.json`);
   } catch {
     console.log(`${MODULE_ID} | no cookbook shipped (registers.json missing) — cookbook features disabled.`);
+    data.unread.push("registers");
     return false;
   }
   // The compiler's index names exactly the files it produced, so no book id is
@@ -131,7 +139,7 @@ export async function loadCookbook() {
   try {
     index = await foundry.utils.fetchJsonWithTimeout(`${base}/index.json`);
   } catch {
-    /* no index: fall back to probing */
+    data.unread.push("index"); // fall back to probing
   }
   // A book the module does not offer is never fetched, listed or not.
   const bookFiles = offeredBookFiles(index?.books, BOOKS);
@@ -142,7 +150,7 @@ export async function loadCookbook() {
       const cb = await foundry.utils.fetchJsonWithTimeout(`${base}/${bookId}.json`);
       if (cb?.entries) data.books.set(bookId, { ...cb, entries: withOtherForms(cb.entries) });
     } catch {
-      /* book without a cookbook yet */
+      missed(index, bookId);
     }
   }
   for (const name of contentFiles) {
@@ -150,7 +158,7 @@ export async function loadCookbook() {
       const cb = await foundry.utils.fetchJsonWithTimeout(`${base}/${name}.json`);
       if (cb?.entries) data.content.set(name, cb);
     } catch {
-      /* this content type isn't compiled yet */
+      missed(index, name);
     }
   }
   for (const source of POST_MAP_SOURCES) {
@@ -264,14 +272,14 @@ export const cookbookScenePages = (bookId) => {
 
 /**
  * The scene extractions of a book that carry a `walls` block, by cookbook id,
- * ordered by id: the traces a parse saves with the book's text
+ * ordered by id, a plan joined of others' walls left out: the traces a parse saves with the book's text
  * (`parsed-book.mjs`). Empty until the cookbook has loaded, and for a book
  * with no walled scene.
  * @returns {{id: string, extraction: object}[]}
  */
 export const cookbookWalledScenes = (bookId) =>
   Object.entries(data.books.get(bookId)?.scenes ?? {})
-    .filter(([, row]) => isSceneExtraction(row) && row.scene.walls)
+    .filter(([, row]) => isSceneExtraction(row) && isTraced(row.scene.walls))
     .map(([id, row]) => ({ id, extraction: row.scene }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
@@ -316,10 +324,10 @@ export const capitalize = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s
  * any message about it uses. The registry's label, else the name a Judge typed
  * for a registered source, else the id.
  */
-export const bookLabel = (bookId) => BOOKS[bookId]?.label ?? bookId;
+export const bookLabel = (bookId) => REGISTRY[bookId]?.label ?? bookId;
 
 /** The module's own api, for `SHELF_REFILL` to name a run without importing it. */
-export const api = () => acksExtras.importer ?? {};
+export const api = () => rawApi(acksExtras.importer) ?? {};
 
 /**
  * The cookbook id an imported document claims, or "" when it claims none. Read
@@ -474,10 +482,19 @@ export function* abilityEntries() {
 export const cookbookAbilityIds = () => [...abilityEntries()].map(([id]) => id);
 
 /** Can this seat file animals as creatures? False before `game.actors` exists. */
-export const canImportAnimals = () => Boolean(game.actors);
+const canImportAnimals = () => Boolean(game.actors);
 
 /** Does this entry describe a creature rather than a thing? */
-export const isAnimalEntry = (entry) => entry?.meta?.group === "animal";
+export const isAnimalEntry = (/** @type {unknown} */ entry) => /** @type {{meta?: {group?: string}} | null | undefined} */ (entry)?.meta?.group === "animal";
+
+/** The group of the entries that are artillery. */
+export const ENGINE_GROUP = "engine";
+
+/** Does this entry describe a piece of artillery, which is a vehicle (`meta.engine` names its type)? */
+export const isEngineEntry = (/** @type {unknown} */ entry) => /** @type {{meta?: {group?: string}} | null | undefined} */ (entry)?.meta?.group === ENGINE_GROUP;
+
+/** Is this equipment entry filed as an actor on this seat: an animal, or a piece of artillery? */
+export const isActorEntry = (/** @type {unknown} */ entry) => canImportAnimals() && (isAnimalEntry(entry) || isEngineEntry(entry));
 
 /** All equipment ids in the shipped cookbook (empty when none compiled). */
 export const cookbookEquipmentIds = () =>

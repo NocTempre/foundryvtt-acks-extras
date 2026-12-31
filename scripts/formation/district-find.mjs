@@ -8,13 +8,11 @@
  * the travel engine and the hunt feed can import them without dragging the
  * class along.
  */
-import { MODULE_ID } from "./constants.mjs";
 import { findZone } from "./zones.mjs";
 import { regionsAt } from "../lib/regions.mjs";
-import { SCENE_PART_FLAG } from "../location/constants.mjs";
+import { DISTRICT_TYPE } from "../lib/scene-districts.mjs";
 
-/** The district behaviour's sub-type id. */
-export const DISTRICT_TYPE = `${MODULE_ID}.district`;
+export { DISTRICT_TYPE, sceneHasDistrict, sceneHasDungeonLevel, sceneHasMarket } from "../lib/scene-districts.mjs";
 
 /**
  * The district the party token currently stands in, if any.
@@ -31,28 +29,4 @@ export function findDistrict(formation) {
  */
 export function districtAt(scene, point, elevation = 0, level) {
   return regionsAt(scene, point, { elevation, level }, DISTRICT_TYPE)[0] ?? null;
-}
-
-/**
- * Whether any shown region of a scene carries an enabled district behaviour — the
- * map itself says it is a settlement, wherever the party stands on it.
- */
-export function sceneHasDistrict(scene) {
-  for (const region of scene?.regions ?? []) {
-    if (!region.hidden && region.behaviors?.some((b) => b.type === DISTRICT_TYPE && !b.disabled)) return true;
-  }
-  return false;
-}
-
-/**
- * Whether the place a scene is a map of has a market of its own. A building
- * inside a city is a place with none, whatever city stands round it, and a
- * scene that is one part of its place (`SCENE_PART_FLAG`) is not its map.
- * @param {unknown} drawn
- */
-export function sceneHasMarket(drawn) {
-  const scene = /** @type {{getFlag?: (scope: string, key: string) => unknown} | null | undefined} */ (drawn);
-  if (!scene || scene.getFlag?.(MODULE_ID, SCENE_PART_FLAG)) return false;
-  const { acksExtras } = /** @type {{acksExtras?: {location?: {scenes?: {locationOfScene?: (scene: object) => {system?: {hasMarket?: boolean}} | null}}}}} */ (/** @type {unknown} */ (globalThis));
-  return Boolean(acksExtras?.location?.scenes?.locationOfScene?.(scene)?.system?.hasMarket);
 }

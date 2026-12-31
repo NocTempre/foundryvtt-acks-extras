@@ -20,7 +20,7 @@ import { optTable } from "./tables.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { raceOfCharacter } from "./actor-read.mjs";
 import { holdsAbility } from "./capabilities.mjs";
-import { ageDeltas } from "../importer/transforms/age-adjustments.mjs";
+import { ageDeltas } from "./age-deltas.mjs";
 
 /** The five age categories in the order the table prints them. */
 export const AGE_CATEGORIES = Object.freeze(["youth", "adult", "middleAged", "old", "ancient"]);

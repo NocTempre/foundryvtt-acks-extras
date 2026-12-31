@@ -3737,6 +3737,26 @@
             ]
           }
         }
+      },
+      "lines": {
+        "0": {
+          "list": [
+            103,
+            112
+          ],
+          "profs": [
+            {
+              "name": [
+                103,
+                110
+              ],
+              "rank": [
+                111,
+                112
+              ]
+            }
+          ]
+        }
       }
     },
     "ax1.fort11c-l": {
@@ -6411,6 +6431,24 @@
                 75
               ]
             }
+          ],
+          "list": [
+            138,
+            166
+          ],
+          "profs": [
+            {
+              "name": [
+                138,
+                147
+              ]
+            },
+            {
+              "name": [
+                149,
+                166
+              ]
+            }
           ]
         }
       },
@@ -7452,6 +7490,24 @@
               "dmg": [
                 70,
                 75
+              ]
+            }
+          ],
+          "list": [
+            138,
+            166
+          ],
+          "profs": [
+            {
+              "name": [
+                138,
+                147
+              ]
+            },
+            {
+              "name": [
+                149,
+                166
               ]
             }
           ]
@@ -10021,6 +10077,24 @@
                 75
               ]
             }
+          ],
+          "list": [
+            138,
+            166
+          ],
+          "profs": [
+            {
+              "name": [
+                138,
+                147
+              ]
+            },
+            {
+              "name": [
+                149,
+                166
+              ]
+            }
           ]
         }
       }
@@ -10458,6 +10532,24 @@
               "dmg": [
                 70,
                 75
+              ]
+            }
+          ],
+          "list": [
+            138,
+            166
+          ],
+          "profs": [
+            {
+              "name": [
+                138,
+                147
+              ]
+            },
+            {
+              "name": [
+                149,
+                166
               ]
             }
           ]
@@ -12555,6 +12647,28 @@
               2
             ]
           }
+        }
+      },
+      "lines": {
+        "0": {
+          "list": [
+            120,
+            148
+          ],
+          "profs": [
+            {
+              "name": [
+                120,
+                129
+              ]
+            },
+            {
+              "name": [
+                131,
+                148
+              ]
+            }
+          ]
         }
       }
     },
@@ -17071,6 +17185,56 @@
             }
           ]
         }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            173,
+            266
+          ],
+          "profs": [
+            {
+              "name": [
+                173,
+                182
+              ]
+            },
+            {
+              "name": [
+                184,
+                191
+              ]
+            },
+            {
+              "name": [
+                193,
+                207
+              ],
+              "selection": [
+                209,
+                226
+              ]
+            },
+            {
+              "name": [
+                229,
+                239
+              ]
+            },
+            {
+              "name": [
+                241,
+                258
+              ]
+            },
+            {
+              "name": [
+                260,
+                266
+              ]
+            }
+          ]
+        }
       }
     },
     "ax1.npc2": {
@@ -17208,6 +17372,54 @@
               "dmg": [
                 38,
                 41
+              ]
+            }
+          ],
+          "list": [
+            95,
+            196
+          ],
+          "profs": [
+            {
+              "name": [
+                95,
+                105
+              ]
+            },
+            {
+              "name": [
+                107,
+                116
+              ]
+            },
+            {
+              "name": [
+                118,
+                127
+              ],
+              "selection": [
+                129,
+                139
+              ]
+            },
+            {
+              "name": [
+                142,
+                151
+              ],
+              "selection": [
+                153,
+                163
+              ]
+            },
+            {
+              "name": [
+                166,
+                176
+              ],
+              "selection": [
+                178,
+                195
               ]
             }
           ]
@@ -17399,6 +17611,38 @@
                   14
                 ]
               }
+            }
+          ]
+        }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            182,
+            220
+          ],
+          "profs": [
+            {
+              "name": [
+                182,
+                197
+              ]
+            },
+            {
+              "name": [
+                199,
+                206
+              ],
+              "rank": [
+                207,
+                208
+              ]
+            },
+            {
+              "name": [
+                210,
+                220
+              ]
             }
           ]
         }
@@ -17630,6 +17874,44 @@
             }
           ]
         }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            172,
+            240
+          ],
+          "profs": [
+            {
+              "name": [
+                172,
+                179
+              ],
+              "rank": [
+                180,
+                181
+              ]
+            },
+            {
+              "name": [
+                183,
+                202
+              ]
+            },
+            {
+              "name": [
+                204,
+                220
+              ]
+            },
+            {
+              "name": [
+                222,
+                240
+              ]
+            }
+          ]
+        }
       }
     },
     "ax1.npc5": {
@@ -17743,6 +18025,44 @@
                   4
                 ]
               }
+            }
+          ]
+        }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            199,
+            277
+          ],
+          "profs": [
+            {
+              "name": [
+                199,
+                206
+              ]
+            },
+            {
+              "name": [
+                208,
+                222
+              ],
+              "selection": [
+                224,
+                241
+              ]
+            },
+            {
+              "name": [
+                244,
+                258
+              ]
+            },
+            {
+              "name": [
+                260,
+                277
+              ]
             }
           ]
         }
@@ -17918,6 +18238,42 @@
             }
           ]
         }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            152,
+            199
+          ],
+          "profs": [
+            {
+              "name": [
+                152,
+                162
+              ]
+            },
+            {
+              "name": [
+                164,
+                174
+              ]
+            },
+            {
+              "name": [
+                176,
+                186
+              ],
+              "selection": [
+                188,
+                196
+              ],
+              "rank": [
+                198,
+                199
+              ]
+            }
+          ]
+        }
       }
     },
     "ax1.npc7": {
@@ -18075,6 +18431,56 @@
             }
           ]
         }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            153,
+            243
+          ],
+          "profs": [
+            {
+              "name": [
+                153,
+                172
+              ]
+            },
+            {
+              "name": [
+                174,
+                183
+              ],
+              "selection": [
+                185,
+                192
+              ],
+              "rank": [
+                194,
+                195
+              ]
+            },
+            {
+              "name": [
+                197,
+                214
+              ]
+            },
+            {
+              "name": [
+                216,
+                227
+              ],
+              "selection": [
+                229,
+                240
+              ],
+              "rank": [
+                242,
+                243
+              ]
+            }
+          ]
+        }
       }
     },
     "ax1.npc8": {
@@ -18199,6 +18605,38 @@
                   17
                 ]
               }
+            }
+          ]
+        }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            178,
+            235
+          ],
+          "profs": [
+            {
+              "name": [
+                178,
+                188
+              ]
+            },
+            {
+              "name": [
+                190,
+                207
+              ]
+            },
+            {
+              "name": [
+                209,
+                219
+              ],
+              "selection": [
+                221,
+                234
+              ]
             }
           ]
         }
@@ -18336,6 +18774,34 @@
                   9
                 ]
               }
+            }
+          ]
+        }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            206,
+            232
+          ],
+          "profs": [
+            {
+              "name": [
+                206,
+                215
+              ]
+            },
+            {
+              "name": [
+                217,
+                224
+              ]
+            },
+            {
+              "name": [
+                226,
+                232
+              ]
             }
           ]
         }
@@ -18492,6 +18958,38 @@
                   10
                 ]
               }
+            }
+          ]
+        }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            180,
+            237
+          ],
+          "profs": [
+            {
+              "name": [
+                180,
+                187
+              ]
+            },
+            {
+              "name": [
+                189,
+                203
+              ],
+              "selection": [
+                205,
+                220
+              ]
+            },
+            {
+              "name": [
+                223,
+                237
+              ]
             }
           ]
         }
@@ -19191,6 +19689,222 @@
             "y0": 148,
             "y1": 158
           }
+        }
+      },
+      "brings": {
+        "r2": {
+          "who": [
+            {
+              "ref": "mm.wolfDire"
+            }
+          ]
+        },
+        "r4": {
+          "who": [
+            {
+              "ref": "ax1.npc17",
+              "count": [
+                139,
+                143
+              ]
+            }
+          ]
+        },
+        "r5": {
+          "who": [
+            {
+              "ref": "mm.dwarf",
+              "count": [
+                77,
+                79
+              ]
+            }
+          ]
+        },
+        "r6": {
+          "who": [
+            {
+              "ref": "mm.manBrigand",
+              "count": [
+                219,
+                222
+              ]
+            },
+            {
+              "ref": "mm.manBrigand"
+            },
+            {
+              "ref": "ax1.npc18"
+            },
+            {
+              "ref": "mm.equineLightHorse",
+              "count": [
+                219,
+                222
+              ]
+            },
+            {
+              "ref": "mm.equineHeavyHorse",
+              "count": [
+                51,
+                55
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "ax1.npc17": {
+      "kind": "kind.npc",
+      "name": "NPC 17",
+      "cite": "AX1 p.34",
+      "pages": [
+        35
+      ],
+      "meta": {
+        "group": "Forest Encounters"
+      },
+      "fields": {
+        "statline": {
+          "op": "value",
+          "page": 35,
+          "pattern": "statline",
+          "box": {
+            "x0": 56.6,
+            "x1": 283.418,
+            "y0": 304.2699,
+            "y1": 336.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              3,
+              4
+            ],
+            "drop": [
+              0
+            ]
+          }
+        },
+        "name": {
+          "op": "heading",
+          "page": 35,
+          "box": {
+            "x0": 36,
+            "x1": 40,
+            "y0": 250.7699,
+            "y1": 255.7699
+          },
+          "hash": "tacvve"
+        }
+      },
+      "lines": {
+        "line": {
+          "attacks": [
+            {
+              "name": [
+                49,
+                58
+              ],
+              "dmg": [
+                63,
+                66
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "ax1.npc18": {
+      "kind": "kind.npc",
+      "name": "NPC 18",
+      "cite": "AX1 p.34",
+      "pages": [
+        35
+      ],
+      "meta": {
+        "group": "Forest Encounters",
+        "actor": "character"
+      },
+      "weapons": {
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
+      },
+      "facts": {
+        "class": [
+          0,
+          7
+        ],
+        "level": [
+          8,
+          9
+        ],
+        "save": [
+          134,
+          136
+        ],
+        "list": [
+          173,
+          221
+        ],
+        "profs": [
+          {
+            "name": [
+              173,
+              187
+            ],
+            "selection": [
+              189,
+              206
+            ]
+          },
+          {
+            "name": [
+              209,
+              221
+            ]
+          }
+        ]
+      },
+      "fields": {
+        "statline": {
+          "op": "value",
+          "page": 35,
+          "pattern": "statline",
+          "box": {
+            "x0": 338.6,
+            "x1": 565.4500000000005,
+            "y0": 412.2699,
+            "y1": 468.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              6
+            ],
+            "drop": [
+              0
+            ]
+          }
+        },
+        "name": {
+          "op": "heading",
+          "page": 35,
+          "box": {
+            "x0": 339.6,
+            "x1": 343.6,
+            "y0": 413.7699,
+            "y1": 418.7699
+          },
+          "hash": "19ohew2"
         }
       }
     },
@@ -20409,6 +21123,17 @@
             }
           ]
         },
+        "counts.r5": {
+          "op": "value",
+          "page": 37,
+          "pattern": "dice",
+          "box": {
+            "x0": 160,
+            "x1": 190,
+            "y0": 710,
+            "y1": 720
+          }
+        },
         "roll": {
           "op": "value",
           "page": 37,
@@ -20419,6 +21144,16 @@
             "y0": 644,
             "y1": 656
           }
+        }
+      },
+      "brings": {
+        "r5": {
+          "who": [
+            {
+              "ref": "ax1.npc17",
+              "counted": true
+            }
+          ]
         }
       }
     },
@@ -24498,7 +25233,21 @@
             }
           ]
         }
-      }
+      },
+      "things": [
+        {
+          "kind": "fixture",
+          "name": [
+            214,
+            227
+          ],
+          "use": [
+            442,
+            694
+          ],
+          "table": "ax1.pool"
+        }
+      ]
     },
     "ax1.l1-25": {
       "kind": "kind.location",
@@ -30447,6 +31196,74 @@
             ]
           }
         }
+      },
+      "lines": {
+        "0": {
+          "list": [
+            150,
+            173
+          ],
+          "profs": [
+            {
+              "name": [
+                150,
+                163
+              ]
+            },
+            {
+              "name": [
+                165,
+                173
+              ]
+            }
+          ]
+        },
+        "1": {
+          "list": [
+            147,
+            189
+          ],
+          "profs": [
+            {
+              "name": [
+                147,
+                159
+              ]
+            },
+            {
+              "name": [
+                161,
+                180
+              ]
+            },
+            {
+              "name": [
+                182,
+                189
+              ]
+            }
+          ]
+        },
+        "2": {
+          "list": [
+            161,
+            181
+          ],
+          "profs": [
+            {
+              "name": [
+                161,
+                172
+              ]
+            },
+            {
+              "name": [
+                174,
+                181
+              ]
+            }
+          ]
+        }
       }
     },
     "ax1.l1-72": {
@@ -31777,6 +32594,18 @@
               ]
             }
           ]
+        },
+        {
+          "kind": "fixture",
+          "name": [
+            204,
+            221
+          ],
+          "use": [
+            3997,
+            4119
+          ],
+          "once": true
         }
       ]
     },
@@ -32210,6 +33039,17 @@
             }
           ]
         },
+        "counts.r6": {
+          "op": "value",
+          "page": 54,
+          "pattern": "dice",
+          "box": {
+            "x0": 150,
+            "x1": 180,
+            "y0": 718,
+            "y1": 728
+          }
+        },
         "roll": {
           "op": "value",
           "page": 54,
@@ -32220,6 +33060,16 @@
             "y0": 630,
             "y1": 640
           }
+        }
+      },
+      "brings": {
+        "r6": {
+          "who": [
+            {
+              "ref": "mm.ghoulGrave",
+              "counted": true
+            }
+          ]
         }
       }
     },
@@ -34818,7 +35668,20 @@
             ]
           }
         }
-      }
+      },
+      "things": [
+        {
+          "kind": "fixture",
+          "name": [
+            481,
+            494
+          ],
+          "use": [
+            812,
+            1770
+          ]
+        }
+      ]
     },
     "ax1.mutations": {
       "kind": "kind.rolltable",
@@ -36118,7 +36981,20 @@
             }
           ]
         }
-      }
+      },
+      "things": [
+        {
+          "kind": "fixture",
+          "name": [
+            119,
+            132
+          ],
+          "like": {
+            "of": "ax1.l2-16",
+            "thing": 0
+          }
+        }
+      ]
     },
     "ax1.npc16": {
       "kind": "kind.npc",
@@ -36638,6 +37514,26 @@
         }
       },
       "lines": {
+        "0": {
+          "list": [
+            191,
+            213
+          ],
+          "profs": [
+            {
+              "name": [
+                191,
+                203
+              ]
+            },
+            {
+              "name": [
+                205,
+                213
+              ]
+            }
+          ]
+        },
         "1": {
           "attacks": [
             {
@@ -36656,6 +37552,11 @@
             911,
             916
           ],
+          "use": [
+            657,
+            1004
+          ],
+          "once": true,
           "holds": [
             {
               "good": [
@@ -37175,7 +38076,20 @@
             }
           ]
         }
-      }
+      },
+      "things": [
+        {
+          "kind": "fixture",
+          "name": [
+            99,
+            119
+          ],
+          "like": {
+            "of": "ax1.l2-16",
+            "thing": 0
+          }
+        }
+      ]
     },
     "ax1.l2-26": {
       "kind": "kind.location",
@@ -40687,6 +41601,30 @@
           ]
         }
       },
+      "attackCells": [
+        {
+          "strikes": [
+            {
+              "dice": [
+                0,
+                3
+              ]
+            },
+            {
+              "dice": [
+                4,
+                7
+              ]
+            },
+            {
+              "dice": [
+                8,
+                11
+              ]
+            }
+          ]
+        }
+      ],
       "defenseCells": {
         "immunities": {
           "effects": [
@@ -41752,6 +42690,38 @@
             }
           ]
         }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            381,
+            429
+          ],
+          "profs": [
+            {
+              "name": [
+                381,
+                392
+              ]
+            },
+            {
+              "name": [
+                394,
+                405
+              ],
+              "selection": [
+                407,
+                412
+              ]
+            },
+            {
+              "name": [
+                415,
+                429
+              ]
+            }
+          ]
+        }
       }
     },
     "ax1.pc2": {
@@ -41942,6 +42912,38 @@
                   8
                 ]
               }
+            }
+          ]
+        }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            347,
+            410
+          ],
+          "profs": [
+            {
+              "name": [
+                347,
+                358
+              ]
+            },
+            {
+              "name": [
+                360,
+                374
+              ],
+              "selection": [
+                376,
+                393
+              ]
+            },
+            {
+              "name": [
+                396,
+                410
+              ]
             }
           ]
         }
@@ -42168,6 +43170,32 @@
             }
           ]
         }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            341,
+            363
+          ],
+          "profs": [
+            {
+              "name": [
+                341,
+                352
+              ]
+            },
+            {
+              "name": [
+                354,
+                361
+              ],
+              "rank": [
+                362,
+                363
+              ]
+            }
+          ]
+        }
       }
     },
     "ax1.pc4": {
@@ -42329,6 +43357,42 @@
                   13
                 ]
               }
+            }
+          ]
+        }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            403,
+            454
+          ],
+          "profs": [
+            {
+              "name": [
+                403,
+                414
+              ]
+            },
+            {
+              "name": [
+                416,
+                429
+              ]
+            },
+            {
+              "name": [
+                431,
+                442
+              ],
+              "selection": [
+                444,
+                451
+              ],
+              "rank": [
+                453,
+                454
+              ]
             }
           ]
         }
@@ -42531,6 +43595,46 @@
                   8
                 ]
               }
+            }
+          ]
+        }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            571,
+            627
+          ],
+          "profs": [
+            {
+              "name": [
+                571,
+                582
+              ]
+            },
+            {
+              "name": [
+                584,
+                593
+              ]
+            },
+            {
+              "name": [
+                595,
+                606
+              ]
+            },
+            {
+              "name": [
+                608,
+                617
+              ]
+            },
+            {
+              "name": [
+                619,
+                627
+              ]
             }
           ]
         }
@@ -42755,6 +43859,54 @@
             }
           ]
         }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            523,
+            611
+          ],
+          "profs": [
+            {
+              "name": [
+                523,
+                534
+              ]
+            },
+            {
+              "name": [
+                536,
+                546
+              ]
+            },
+            {
+              "name": [
+                548,
+                553
+              ],
+              "selection": [
+                555,
+                569
+              ],
+              "rank": [
+                571,
+                572
+              ]
+            },
+            {
+              "name": [
+                574,
+                592
+              ]
+            },
+            {
+              "name": [
+                594,
+                611
+              ]
+            }
+          ]
+        }
       }
     },
     "ax1.pc7": {
@@ -42947,6 +44099,40 @@
                   7
                 ]
               }
+            }
+          ]
+        }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            729,
+            778
+          ],
+          "profs": [
+            {
+              "name": [
+                729,
+                740
+              ]
+            },
+            {
+              "name": [
+                742,
+                758
+              ]
+            },
+            {
+              "name": [
+                760,
+                769
+              ]
+            },
+            {
+              "name": [
+                771,
+                778
+              ]
             }
           ]
         }
@@ -43207,6 +44393,38 @@
             "w": 421,
             "h": 593.5
           }
+        }
+      },
+      "lines": {
+        "line": {
+          "list": [
+            829,
+            877
+          ],
+          "profs": [
+            {
+              "name": [
+                829,
+                840
+              ]
+            },
+            {
+              "name": [
+                842,
+                857
+              ],
+              "selection": [
+                859,
+                863
+              ]
+            },
+            {
+              "name": [
+                866,
+                877
+              ]
+            }
+          ]
         }
       }
     },
@@ -56477,8 +57695,11 @@
           }
         ],
         "place": "ax1.fort1",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "places": [
           {
@@ -56744,8 +57965,11 @@
           }
         ],
         "place": "ax1.fort2-3",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "places": [
           {
@@ -57015,8 +58239,11 @@
           }
         ],
         "place": "ax1.fort5-8",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "places": [
           {
@@ -57499,8 +58726,11 @@
           "h": 70.8
         },
         "place": "ax1.fort9",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "covers": [
           {
@@ -59859,8 +61089,11 @@
           "h": 70.8
         },
         "place": "ax1.fort10",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "places": [
           {
@@ -61355,7 +62588,8 @@
         },
         "place": "ax1.fort9",
         "part": 1,
-        "travel": "delve",
+        "travel": "together",
+        "travelWas": "delve",
         "feetPerPoint": 0.04975,
         "cell": {
           "distance": 5,
@@ -61419,8 +62653,11 @@
           "h": 343
         },
         "place": "ax1.fort11",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "places": [
           {
@@ -64131,8 +65368,11 @@
           "h": 51.6
         },
         "place": "ax1.fort14",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "covers": [
           {
@@ -65210,8 +66450,11 @@
           "h": 51.6
         },
         "place": "ax1.fort15-17",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "places": [
           {
@@ -66047,7 +67290,8 @@
         },
         "place": "ax1.fort14",
         "part": 1,
-        "travel": "delve",
+        "travel": "together",
+        "travelWas": "delve",
         "feetPerPoint": 0.06689,
         "cell": {
           "distance": 5,
@@ -66111,8 +67355,11 @@
           "h": 402
         },
         "place": "ax1.fort18",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "places": [
           {
@@ -66571,8 +67818,11 @@
           "h": 302
         },
         "place": "ax1.fort19",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "places": [
           {
@@ -67565,8 +68815,11 @@
           "h": 336
         },
         "place": "ax1.fort20",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "places": [
           {
@@ -68350,8 +69603,11 @@
           "h": 332
         },
         "place": "ax1.fort23",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "places": [
           {
@@ -68909,8 +70165,11 @@
           "h": 426
         },
         "place": "ax1.fort24",
-        "travel": "delve",
-        "travelWas": "settlement",
+        "travel": "together",
+        "travelWas": [
+          "settlement",
+          "delve"
+        ],
         "windows": true,
         "places": [
           {
@@ -78560,10 +79819,10 @@
             },
             {
               "line": [
-                228,
-                141.3,
+                229.8,
+                140.7,
                 232,
-                139.8
+                140.7
               ],
               "is": "secret"
             },
@@ -78575,6 +79834,16 @@
                 302.5
               ],
               "wide": 0.6,
+              "as": "floor"
+            },
+            {
+              "paint": [
+                235,
+                291.7,
+                241,
+                291.7
+              ],
+              "wide": 0.15,
               "as": "floor"
             }
           ]

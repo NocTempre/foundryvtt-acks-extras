@@ -1,6 +1,7 @@
 [
   {
     "id": "ax2.npc1",
+    "lines": {"line": {"attacks": [{"name": [63, 68], "throw": [69, 71], "dmg": [95, 101]}, {"name": [76, 84], "throw": [85, 87], "dmg": [117, 123]}], "list": [364, 460], "profs": [{"name": [364, 379], "selection": [381, 410]}, {"name": [413, 425], "selection": [427, 433], "aside": [436, 459]}]}},
     "kind": "kind.npc",
     "book": "ax2",
     "name": "NPC 1",
@@ -17,6 +18,7 @@
   },
   {
     "id": "ax2.npc2",
+    "lines": {"line": {"attacks": [{"name": [63, 68], "throw": [69, 71], "dmg": [95, 101]}, {"name": [76, 84], "throw": [85, 87], "dmg": [117, 123]}], "list": [364, 460], "profs": [{"name": [364, 379], "selection": [381, 410]}, {"name": [413, 425], "selection": [427, 433], "aside": [436, 459]}]}},
     "kind": "kind.npc",
     "book": "ax2",
     "name": "NPC 2",

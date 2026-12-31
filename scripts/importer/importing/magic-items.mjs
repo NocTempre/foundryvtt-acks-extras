@@ -9,20 +9,23 @@
  * the entry press and `transforms/magic-item-records.mjs`; `magicItemData` binds
  * the node it yields.
  */
+import { pausePoint } from "../import-run.mjs";
 import { noteLost } from "../blank-reads.mjs";
-import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
+import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { DEFAULT_IMG } from "../../lib/constants.mjs";
+import { progressBar } from "../../lib/progress.mjs";
 import { entryText } from "../prose.mjs";
 import { REPAIR, countRepair, unrepaired } from "../refresh.mjs";
 import { printedNameOf } from "../printed-name.mjs";
+import { fileKey } from "../item-links.mjs";
 import { bindPatch, magicItemPairs, pairStep, takeoverPatch, writesOver } from "../magic-item-pair.mjs";
 import { pressEntry } from "../entry-press.mjs";
-import { progressBar } from "../progress.mjs";
 import { BOOKS } from "../books.mjs";
 import { data, ctx, cookbookEntry, entriesOfKind } from "./state.mjs";
 import { listed, repairFromPress } from "./entry-import.mjs";
 import { passedOver } from "./read.mjs";
 import * as magicItemRecords from "../transforms/magic-item-records.mjs";
-import { createDoc, claimImport, importedItem, importedItemUuid, targetFolder } from "./target.mjs";
+import { createDoc, itemBatch, claimImport, importedItem, targetFolder } from "./target.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { REGISTER_ORIGIN } from "../../lib/magic-vocab.mjs";
@@ -69,7 +72,7 @@ export const magicItemEntries = () => [...entriesOfKind(data.books, "kind.magicI
 /**
  * Each book's magic-item entries by key, `{<book id>: {<itemKey>: <entry id>|null}}`:
  * the key a compiled entry carries (`key`) and every spelling it is also named by
- * (`alsoKeys`). A key that two entries of one book answer for maps to null, so a
+ * (`alsoKeys`), each also under the entry's category (`fileKey`). A key that two entries of one book answer for maps to null, so a
  * row never links to the wrong entry. Pure over `books`, a map of book id to
  * cookbook (`{entries}`); the loaded books by default.
  */
@@ -81,25 +84,12 @@ export function keysByBook(books = data.books) {
       if (e?.kind !== "kind.magicItem") continue;
       for (const key of [e.key, ...(e.alsoKeys ?? [])]) {
         if (!key) continue;
-        index[key] = Object.hasOwn(index, key) && index[key] !== id ? null : id;
+        fileKey(index, metaOf(e).category, key, id);
       }
     }
   }
   return out;
 }
-
-/**
- * The `cookbook-items` service (docs/lib/API.md): `documentOf(id)` answers the
- * Item the importer made of a cookbook entry, an id merged into another document
- * included, as `{uuid}`, or null when none stands. The magic-item roller asks it
- * to fill the rolled item's `uuid`.
- */
-export const cookbookItemsProvider = Object.freeze({
-  documentOf: async (id) => {
-    const uuid = await importedItemUuid(id);
-    return uuid ? { uuid } : null;
-  },
-});
 
 /**
  * What a row says of its item apart from the page.
@@ -222,12 +212,16 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
   }
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressMagicItems`), jobs.length);
   try {
+    const batch = itemBatch();
     for (const { bookId, id, entry } of jobs) {
+      await pausePoint(batch.drain);
       bar.step(entry.name);
       const owedBefore = owedNow();
       const pair = pairs.get(id);
       const docs = new Map();
-      for (const x of new Set([id, pair?.earlier, pair?.later].filter(Boolean))) {
+      const keys = new Set([id, pair?.earlier, pair?.later].filter(Boolean));
+      await batch.clear(keys);
+      for (const x of keys) {
         const doc = await importedItem(x);
         if (doc) docs.set(x, doc);
       }
@@ -287,16 +281,19 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
         }
         continue;
       }
-      const doc = await claimImport(id, () => importMagicItem(bookId, id, entry, passed)).catch((error) => {
-        noteLost(id);
-        console.error(`${MODULE_ID} | magic item ${id} failed`, error);
-        return null;
+      await batch.step(keys, async () => {
+        const doc = await claimImport(id, () => importMagicItem(bookId, id, entry, passed)).catch((error) => {
+          noteLost(id);
+          console.error(`${MODULE_ID} | magic item ${id} failed`, error);
+          return null;
+        });
+        if (doc) {
+          counts.made++;
+          counts.created.items.push(doc.uuid);
+        } else if (owedNow() === owedBefore) counts.refused++;
       });
-      if (doc) {
-        counts.made++;
-        counts.created.items.push(doc.uuid);
-      } else if (owedNow() === owedBefore) counts.refused++;
     }
+    await batch.drain();
   } finally {
     bar.finish();
   }

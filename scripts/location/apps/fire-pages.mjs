@@ -15,6 +15,7 @@ import { askPicture } from "../../lib/ask.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { bindSockets, isRollTable, socketView } from "../../lib/document-socket.mjs";
 import { gpLabel, gpText } from "../../lib/figure-text.mjs";
+import { isShut as isGreyed } from "../../lib/greyed.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { fieldHtml } from "../../lib/roll-dialog.mjs";
 import { artOf, loadArt, ownPicture } from "../../lib/scene-art.mjs";
@@ -226,8 +227,6 @@ function say({ ok, reason = "gone" }) {
   if (!ok && reason !== "relay") notifyGuidance("warn", loc(`refused.${reason}`));
 }
 
-const isLocked = (/** @type {HTMLElement} */ target) => target.getAttribute("aria-disabled") === "true";
-
 /**
  * Choose for a side; a Judge's right click opens the deed it is worth, and chooses anew.
  * @this {Sheet}
@@ -235,12 +234,9 @@ const isLocked = (/** @type {HTMLElement} */ target) => target.getAttribute("ari
  * @param {HTMLElement} target
  */
 async function pressChoose(event, target) {
+  if (isGreyed(event, target)) return;
   const { side = "", stage = "", act = "" } = target.dataset;
   const board = asksBoard(event) && game.user.isGM;
-  if (isLocked(target) && !board) {
-    notifyGuidance("warn", loc("refused.chosen"));
-    return;
-  }
   const ask = { placeUuid: this.actor.uuid, subject: side, stage, act };
   if (board) await askDeed(this.actor, ask);
   else say(await choose(ask));
@@ -259,13 +255,6 @@ async function payer() {
   return /** @type {Actor.Stored | null} */ (picked);
 }
 
-/** @type {(target: HTMLElement) => boolean} Say why a press on the rebuilding is locked. */
-function stopped(target) {
-  if (!isLocked(target)) return false;
-  notifyGuidance("warn", loc(game.user.isGM ? "noCostJudge" : "noCost"));
-  return true;
-}
-
 /** @param {ValueOf} valueOf */
 const readHire = (valueOf) => ({
   worker: /** @type {Worker} */ (valueOf("worker") ?? ""),
@@ -277,11 +266,11 @@ const readHire = (valueOf) => ({
 /**
  * Hire workers for the rebuilding, their price shown as it is typed.
  * @this {Sheet}
- * @param {Event} _event
+ * @param {Event} event
  * @param {HTMLElement} target
  */
-async function pressHire(_event, target) {
-  if (stopped(target)) return;
+async function pressHire(event, target) {
+  if (isGreyed(event, target)) return;
   const judge = game.user.isGM;
   const known = WORKERS.filter((worker) => worker !== WORKERS[0] && hireFigures({ worker }).rate !== null && hireFigures({ worker }).wage !== null);
   if (!known.length && !judge) {
@@ -326,11 +315,11 @@ async function pressHire(_event, target) {
 /**
  * Buy timber for the rebuilding.
  * @this {Sheet}
- * @param {Event} _event
+ * @param {Event} event
  * @param {HTMLElement} target
  */
-async function pressTimber(_event, target) {
-  if (stopped(target)) return;
+async function pressTimber(event, target) {
+  if (isGreyed(event, target)) return;
   const actor = await payer();
   if (!actor) return;
   const gp = await askBoard({
@@ -359,8 +348,10 @@ const either = (handler) => rollAction(handler);
  * Roll again what caused the last fire; a right click opens it to be typed.
  * @param {FirePlace} place
  * @param {Event} event
+ * @param {HTMLElement} target
  */
-async function pressCause(place, event) {
+async function pressCause(place, event, target) {
+  if (isGreyed(event, target)) return;
   if (!asksBoard(event)) {
     await causeAnew(place);
     return;

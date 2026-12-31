@@ -17,6 +17,7 @@ import { finishTraining, inspectionOf, stopTraining } from "./engine/training.mj
 import { now } from "./time.mjs";
 import { dateLabel } from "../lib/world-time.mjs";
 import { locOr, makeLoc } from "../lib/util.mjs";
+import * as services from "../lib/services.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.train";
 const loc = makeLoc(LANG_PREFIX);
@@ -98,3 +99,16 @@ export function trainRowControls(group, stack) {
   }
   return controls.length ? controls : null;
 }
+
+// The lib service the group sheet's Unit section asks for its Inspect press: a label and a tooltip for a hired
+// unit this seat owns that has an inspector to pick, and the press itself. The dialog is opened lazily so a
+// world that never inspects never loads it.
+services.register("unit-inspect", {
+  of(group) {
+    if (!group?.isOwner || !group.system?.unit?.employerUuid || !group.system.stacks?.some((s) => s.service?.type)) return null;
+    return { label: loc("inspect"), tip: loc("inspectTip") };
+  },
+  async press(group) {
+    await (await import("./apps/train-dialog.mjs")).openInspectDialog(group);
+  },
+});

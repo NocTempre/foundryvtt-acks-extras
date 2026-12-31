@@ -20,7 +20,8 @@ import {
   tableFor, importedTable, importedNeedsReroll, accumulateImported,
 } from "./overlays/scavenged.mjs";
 import { recomputeItemFields, scavengedOf, itemLossAcOf, heldMasterwork } from "./properties.mjs";
-import { replaceFamily, seenByUser } from "./variation-items.mjs";
+import { replaceFamily } from "./variation-items.mjs";
+import { seenByUser } from "../lib/variation-read.mjs";
 import { libraryVariationOrWarn } from "./printed-layers.mjs";
 import { unset } from "../lib/util.mjs";
 import { weaponBaseDamage } from "../lib/damage-type.mjs";

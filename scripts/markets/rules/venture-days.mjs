@@ -1,44 +1,47 @@
 // @ts-check
 /**
  * How a trader's days in a market follow each other. Entering, assessing and
- * soliciting each take the whole of a character's day (RR pp. 372, 373, 375),
- * so one trader's days run one after another, and two traders' side by side.
+ * soliciting each take a dedicated activity's hours (RR pp. 372, 373, 375), and a
+ * character has one such activity a day, so one trader's days run one after
+ * another, and two traders' side by side.
  * Pure module; every time is in seconds.
  */
 
 /** @typedef {{actorUuid: string, status: string, resolveTime: number}} Day */
 
 /**
- * The trader's days still waiting, soonest first.
- * @param {Day[]} days
- * @param {string} actorUuid
- * @returns {Day[]}
+ * The clock a day is laid out on.
+ * @typedef {object} Clock
+ * @property {number} now
+ * @property {number} day the calendar's day
+ * @property {number} length how long the activity takes, a day at most
+ * @property {(time: number) => number | null} dayOf the calendar day a time falls in
  */
-const waitingOf = (days, actorUuid) => days.filter((d) => d.status === "pending" && d.actorUuid === actorUuid).toSorted((a, b) => a.resolveTime - b.resolveTime);
 
 /**
- * When a trader's next day ends: a day from now, or a day after the last of theirs still waiting.
+ * When a trader's next day of work ends. It starts now, or where the last one
+ * they did not withdraw started today or is still going, a day after that start.
  * @param {Day[]} days
- * @param {{actorUuid: string, now: number, day: number}} o
+ * @param {Clock & {actorUuid: string}} o
  * @returns {number}
  */
-export function nextDayEnd(days, { actorUuid, now, day }) {
-  return Math.max(now, waitingOf(days, actorUuid).at(-1)?.resolveTime ?? now) + day;
+export function nextDayEnd(days, { actorUuid, now, day, length, dayOf }) {
+  const last = Math.max(...days.filter((d) => d.status !== "cancelled" && d.actorUuid === actorUuid).map((d) => d.resolveTime));
+  const free = last === -Infinity || (last <= now && Number(dayOf(last - length)) < Number(dayOf(now)));
+  return (free ? now : last - length + day) + length;
 }
 
 /**
- * Bring a trader's later days forward over one just withdrawn, none to end
- * sooner than a day from now. Changes the given rows.
+ * Bring a trader's later days forward over one just withdrawn, each to the
+ * soonest it can be worked and none to a later time. Changes the given rows.
  * @param {Day[]} days
  * @param {Day} withdrawn
- * @param {{now: number, day: number}} o
+ * @param {Clock} clock
  */
-export function closeDayGap(days, withdrawn, { now, day }) {
-  let soonest = now;
-  for (const d of waitingOf(days, withdrawn.actorUuid)) {
-    if (d.resolveTime > withdrawn.resolveTime) d.resolveTime = Math.max(d.resolveTime - day, soonest + day);
-    soonest = d.resolveTime;
-  }
+export function closeDayGap(days, withdrawn, clock) {
+  const { actorUuid } = withdrawn;
+  const later = days.filter((d) => d.status === "pending" && d.actorUuid === actorUuid && d.resolveTime > withdrawn.resolveTime).toSorted((a, b) => a.resolveTime - b.resolveTime);
+  for (const d of later) d.resolveTime = Math.min(d.resolveTime, nextDayEnd(days.filter((other) => other !== d && other.resolveTime < d.resolveTime), { ...clock, actorUuid }));
 }
 
 /**

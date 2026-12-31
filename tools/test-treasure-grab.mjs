@@ -9,10 +9,12 @@
  */
 import { PHASE, REFUSAL } from "../scripts/treasure/constants.mjs";
 import { grabLots, ownsAnyMember, planGrabStart, resolveParty, slowestSpeed, speedOfRank, splitCoin, valueGpsOf } from "../scripts/treasure/grab-pot.mjs";
-import { goodsWeights6, normalizePot, normalizeTruth } from "../scripts/treasure/pot-logic.mjs";
+import { givesGoods, goodsItems, goodsTruth } from "../scripts/treasure/goods-logic.mjs";
+import { claimItemData, goodsWeights6, normalizePot, normalizeTruth } from "../scripts/treasure/pot-logic.mjs";
 import { createRelay } from "../scripts/treasure/pot-relay.mjs";
 import { createCardDrop } from "../scripts/treasure/sheet-drop.mjs";
 import { sumWeight6 } from "../scripts/lib/item-model.mjs";
+import { potStandIn } from "./foundry-mock.mjs";
 import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
 const GM = { id: "gm", isGM: true };
@@ -29,6 +31,17 @@ const OUT = { id: "out", isGM: false };
   eq(weights.reduce((a, b) => a + b, 0), sumWeight6([stack, single, none]), "the weights sum to what the documents weigh together");
   eq(goodsWeights6([single]), [6], "a lone document weighs all of it");
   eq(goodsWeights6(null), [], "no goods weigh nothing");
+}
+
+/* --- what a claimed find keeps of where it is from --- */
+{
+  const data = { _id: "a", name: "Bent Pin", type: "item", system: {} };
+  const claimed = (/** @type {object} */ more, uuid = "Compendium.world.lib.Item.a") => /** @type {{_stats?: object}} */ (claimItemData(/** @type {object} */ (normalizeTruth({ source: { uuid, data }, ...more })), (/** @type {object} */ own, /** @type {{name: string}} */ mask) => ({ ...own, name: mask.name })));
+  eq(claimed({})._stats, { compendiumSource: "Compendium.world.lib.Item.a" }, "a library find keeps its link, by which a lock knows its key");
+  eq(claimed({}, "Item.a")._stats, undefined, "a world item's is no library link");
+  eq(claimed({ detected: false })._stats, undefined, "magic not yet detected does not say what it is");
+  eq(claimed({ mask: { name: "Dull Pin" } })._stats, undefined, "nor does what wears another name");
+  eq(data._stats, undefined, "the card's own snapshot is left as it was");
 }
 
 /* --- the party a pot answers to --- */
@@ -139,9 +152,8 @@ function world({ members, cards, pot = {}, deliver, failSplit = false, owns = an
   const relay = createRelay({
     user: (id) => ({ gm: GM, anna: ANNA, out: OUT })[id] ?? null,
     self: () => GM,
-    readPot: (id) => (id === "pot1" ? { id, pot: store.pot, cards: store.cards } : null),
+    ...potStandIn(store, log, levels, { split: (truth, count) => (failSplit ? null : splitCoin(truth, count)), idOf: (cardId, nth) => `${cardId}-s${nth}` }),
     writeFlip: async () => {},
-    seated: (_id, user) => user.isGM || (levels[user.id] ?? NONE) >= LIMITED,
     owns,
     hasActor: (uuid) => members.some((m) => m.uuid === uuid),
     ownedByTable: () => false,
@@ -156,18 +168,6 @@ function world({ members, cards, pot = {}, deliver, failSplit = false, owns = an
       store.cards.find((c) => c.id === cardId).truth.claimedBy = claim;
     },
     party: (id) => (id === "pot1" && members.length ? { members, paceWith: (mid, add) => 0 - speedAt(store.loads[mid] + add) } : null),
-    splitCard: async (_id, cardId, count) => {
-      if (failSplit) return null;
-      const original = store.cards.find((c) => c.id === cardId);
-      const split = splitCoin(original.truth, count);
-      if (!split) return null;
-      const child = { id: `${cardId}-s${log.splits.length + 1}`, face: 0, value: original.value, truth: split.taken };
-      store.cards.push(child);
-      original.truth = split.rest;
-      store.pot.order.splice(store.pot.order.indexOf(cardId) + 1, 0, child.id);
-      log.splits.push([cardId, count, child.id]);
-      return child.id;
-    },
     setGrab: async (_id, grab) => {
       store.pot.grab = grab;
       log.grabs.push(grab);
@@ -336,6 +336,23 @@ const stack = () => [
   ok(r.ok, "a split that fails does not fail the grab");
   eq(w.store.cards.length, 1, "no card is made for a split that failed");
   eq(r.leftover[0].count, 100, "the coin is still whole in the pot");
+}
+
+/* --- special treasure is handed over as its goods --- */
+{
+  const lot = (category, rest = {}) => normalizeTruth({ pool: "special", ...goodsTruth({ name: "crates", count: 3, each6: 5, category, valueGp: 60, ...rest }, String) });
+  const load = (asked) => Promise.resolve({ asked });
+  const items = async (truth, deps = {}) => (await goodsItems(truth, { img: "x", load, ...deps })).map((d) => d.system ? [d.name, d.system.quantity, d.system.cost, d.system.weight6, d.flags?.["acks-extras"].markets.category ?? ""] : Object.values(d.asked));
+  const plain = [["crates", 3, 20, 5, ""]];
+  eq(await items(lot("")), plain, "goods that are no trade good arrive as so many pieces, each with its worth and weight");
+  eq(await items(lot("salt")), [["salt", 2, 24, "3 × crates"], ["crates", 1, 12, 3, "salt"]], "a trade good arrives as whole stones and what is left under one, worth the lot together");
+  eq(await items(lot("salt", { each6: 1 })), [["crates", 3, 20, 1, "salt"]], "a lot under a stone keeps its pieces and its good");
+  eq(await items(lot("salt"), { load: () => Promise.resolve(null) }), [["crates", 3, 20, 5, "salt"]], "a good the markets no longer list arrives as its pieces");
+  eq(await items(lot("salt"), { load: null }), [["crates", 3, 20, 5, "salt"]], "and so it does with no markets to ask");
+  const [crates, coin] = [lot(""), normalizeTruth({ pool: "special", label: "3 × crates", valueGp: 60, weight6: 15 })];
+  eq([givesGoods(crates), givesGoods(coin)], [true, false], "a card dealt before it held goods still pays its worth");
+  const view = { pot: normalizePot({ phase: PHASE.open, order: ["a", "b"] }), cards: [{ id: "a", face: 0, value: 0, truth: crates }, { id: "b", face: 0, value: 0, truth: coin }] };
+  eq([valueGpsOf(view), grabLots(view, { valueWeight6: () => 1 }).map((l) => l.weight6)], [[60], [15, 1]], "a grab weighs goods as they are and a paid worth as its coin");
 }
 
 /* --- a card dragged onto an actor's sheet --- */

@@ -1,5 +1,5 @@
 // @ts-check
-/* global CONFIG, game, Hooks, Roll */
+/* global CONFIG, game, Hooks */
 /**
  * A charge on the attack throw: the Charge row in the system's attack window
  * and the rows it puts on the throw (RR 293, 295).
@@ -17,6 +17,7 @@ import { CHARGE_KINDS, chargeKindOf, impactDice, isStraight } from "./cleave-log
 import { addAttackContributor, attackInFlight, POST_ATTACK_HOOK } from "../lib/patches/attack-throw.mjs";
 import { carryOf } from "../lib/attack-retarget.mjs";
 import { attackMath, conditionLabel, conditionSet, conditionValues, CONDITIONS_DOC, CONDITIONS_TABLE, ensureConditionTables, forbiddenBy, subjectOf } from "../lib/conditions.mjs";
+import { throwsAsDamage } from "../lib/dice-parts.mjs";
 import { inHand } from "../lib/tables.mjs";
 import { conditionSteps } from "../lib/roll-mods.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
@@ -170,7 +171,7 @@ const contributor = Object.freeze({
    */
   damage(ctx, type, rows) {
     const dice = type === "melee" ? impactOf(ctx) : "";
-    return dice && Roll.validate(dice) ? [...rows, { label: loc("impactRow"), value: dice }] : rows;
+    return dice && throwsAsDamage(dice) ? [...rows, { label: loc("impactRow"), value: dice }] : rows;
   },
   /**
    * @param {Item.Implementation} item

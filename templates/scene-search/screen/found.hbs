@@ -6,7 +6,7 @@
     {{#each rows}}<li><span class="acks-extras-ss-find">{{name}}</span><span class="acks-extras-ss-soft">{{state}}</span></li>{{/each}}
   </ul>
   {{else}}
-  <p class="acks-extras-ss-soft">{{localize "ACKS-LOCATION.sceneSearch.found.none"}}</p>
+  {{#if @root.paged}}<p class="acks-extras-ss-soft">{{localize "ACKS-LOCATION.sceneSearch.found.none"}}</p>{{/if}}
   {{/each}}
   {{#if unfoundText}}<p class="acks-extras-ss-dash">{{unfoundText}}</p>{{/if}}
   {{#if finds.length}}<button type="button" class="acks-btn acks-btn--secondary" data-action="openPot">{{localize "ACKS-LOCATION.sceneSearch.found.share"}}</button>

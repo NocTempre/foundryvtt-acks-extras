@@ -1,0 +1,77 @@
+/* The table's question and the hours that run (scripts/lib/apps/table-count-app.mjs). */
+
+.acks-extras-table-count .form-footer {
+  display: flex;
+  gap: var(--acks-sp-3);
+  margin: var(--acks-sp-4) 0 0;
+}
+
+.acks-extras-table-count .form-footer > button {
+  flex: 1;
+  margin: 0;
+}
+
+.acks-extras-table-count__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-4);
+}
+
+.acks-extras .acks-extras-table-count__body p {
+  margin: 0;
+}
+
+/* Who a seat answers for is read whole: a seat alone in its zone has the zone's width, and a long line wraps. */
+.acks-extras-table-count .acks-extras-people__zone:not(.is-crowded) .acks-extras-people__stand {
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--acks-extras-figure-size) * 1.3), 1fr));
+}
+
+.acks-extras-table-count .acks-extras-people__zone .acks-extras-person > :is(strong, small) {
+  min-height: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.acks-extras-table-count__line {
+  display: flex;
+  gap: var(--acks-sp-3);
+  align-items: baseline;
+}
+
+.acks-extras .acks-extras-table-count__line .acks-input[type="number"] {
+  flex: none;
+  width: 5em;
+}
+
+.acks-extras .acks-extras-table-count__figure {
+  font-family: var(--acks-font-display);
+  font-size: var(--acks-extras-fs-title);
+  font-weight: var(--acks-weight-bold);
+}
+
+/* An hour to a cell, eight to a row; one that is still to come wears the fill of what is left. */
+.acks-extras .acks-extras-table-count__hours {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--acks-sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras .acks-extras-table-count__hours > li {
+  display: grid;
+  place-items: end center;
+  min-height: calc(36px * var(--acks-extras-k));
+  margin: 0;
+  padding: var(--acks-sp-1);
+  border: var(--acks-rule-hair) solid var(--acks-ink);
+  background: var(--acks-paper-pure);
+  color: var(--acks-ink);
+  font-size: var(--acks-fs-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.acks-extras .acks-extras-table-count__hours > .is-left {
+  background: var(--acks-extras-left);
+}

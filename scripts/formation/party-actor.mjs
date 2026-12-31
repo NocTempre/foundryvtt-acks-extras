@@ -32,7 +32,7 @@ import { baseShown } from "./base-view.mjs";
 import { crossingShown } from "./crossing.mjs";
 import { drawPlate } from "./plate.mjs";
 import { attachPlanNotes } from "./turn-plan.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { isNotInHand, peeking } from "../lib/tables.mjs";
 import { acksCompatStubs } from "../lib/actor-compat.mjs";
 import { refuseGoods } from "../lib/bundles.mjs";
@@ -642,23 +642,6 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
   /** @override — an actor dropped on the party joins its order (`dropMember`). */
   async _onDropActor(_event, actor) {
     return dropMember(this, actor);
-  }
-
-  /**
-   * A rendered sheet that this seat can no longer view (the ownership mirror
-   * dropped its access, or the member that gave it is gone) closes instead of
-   * drawing again: core's check throws for any render of a sheet the seat may
-   * not see, and the throw surfaces as a permission warning. Core's own
-   * `isVisible` decides; the first render of a sheet the seat may not open
-   * still takes core's refusal.
-   * @override
-   */
-  _canRender(options) {
-    if (this.rendered && !this.isVisible) {
-      this.close().catch(() => {});
-      return false;
-    }
-    return super._canRender(options);
   }
 
   /** @override — a party carries nothing itself; its members do. */

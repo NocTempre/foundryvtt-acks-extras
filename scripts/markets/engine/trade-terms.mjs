@@ -69,6 +69,17 @@ function wayOf(ways) {
 }
 
 /**
+ * What a trader may be told of a day of asking before it is spent, by whether each standing open to them offers the
+ * good only at an extreme of demand: where some do and some do not, the one taken gives the demand away.
+ * @param {boolean[]} scarceAt
+ * @returns {"stones" | "extreme" | ""}
+ */
+function toldOf(scarceAt) {
+  if (!scarceAt.includes(true)) return "stones";
+  return scarceAt.includes(false) ? "" : "extreme";
+}
+
+/**
  * What a day of soliciting opens for this trader at the best standing they may
  * trade at: the venture's own or their network's (RR p. 371), lifted by their
  * steady route in the good, and as many times that as their charter over the
@@ -76,7 +87,7 @@ function wayOf(ways) {
  * @param {Place} location
  * @param {Holder} actor
  * @param {{good: Good, venture: Venture, known: boolean, use?: {cls: number | null, imp: number | null}}} o `use` a class or impact typed over the worked one
- * @returns {{gained: number, scarce: boolean, way: string, used: string, lines: string, at: Standing}} `lines` is the card's, one for each thing that counted; `way` the one way a scarce good opened
+ * @returns {{gained: number, scarce: boolean, way: string, told: ReturnType<typeof toldOf>, used: string, lines: string, at: Standing}} `lines` is the card's, one for each thing that counted; `way` the one way a scarce good opened
  */
 export function solicitDay(location, actor, { good, venture, known, use = { cls: null, imp: null } }) {
   const trueClass = location.system.marketClass;
@@ -94,6 +105,8 @@ export function solicitDay(location, actor, { good, venture, known, use = { cls:
   const stonesAt = (/** @type {number} */ cls, /** @type {number} */ imp) => opened(lifted({ cls, imp }));
   const steps = known ? /** @type {{classStep: number, impactStep: number}} */ (networkSteps(/** @type {Actor.Implementation} */ (/** @type {unknown} */ (actor)))) : { classStep: 0, impactStep: 0 };
   const options = networkOptions({ impact: base.imp, effectiveClass: base.cls, rawImpact: venture.rawImpact, trueClass, cap, ...steps });
+  const standings = [base, options.classOption, options.impactOption].filter((option) => option !== null);
+  const told = toldOf(standings.map((option) => scarce(lifted(option))));
   const pick = pickNetworkOption({ base, ...options, mode: venture.networkMode, stonesAt });
   const worked = lifted(pick);
   const at = { cls: use.cls ?? worked.cls, imp: use.imp ?? worked.imp };
@@ -103,7 +116,7 @@ export function solicitDay(location, actor, { good, venture, known, use = { cls:
     charter && times !== 1 ? loc("ventures.charter.volume", { name: foundry.utils.escapeHTML(charter.name), n: times }) : "",
     use.cls === null && use.imp === null ? "" : loc("board.byHand", at),
   ];
-  return { gained: opened(at), scarce: scarce(at), way: scarce(at) ? wayOf(ways) : "", used: pick.used, at, lines: lines.filter(Boolean).map((line) => `<br>${line}`).join("") };
+  return { gained: opened(at), scarce: scarce(at), way: scarce(at) ? wayOf(ways) : "", told, used: pick.used, at, lines: lines.filter(Boolean).map((line) => `<br>${line}`).join("") };
 }
 
 /**

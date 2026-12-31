@@ -25,7 +25,8 @@ import { aidsOf, intBonusOf, levelOf, scribeRanksOf } from "./research-people.mj
 import { researcherReads } from "./research-books.mjs";
 import { barringOrder } from "./research-order.mjs";
 import { bindReplaces, isReplaces, onPayMaterial, onShowProject, showNewProject, showOne } from "./research-tab-parts.mjs";
-import { researchApi, linkedCharacters, recordOf, liveDeps, loc, announce, projectEntries, formulasOf, cookbookOf, giftedOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-project-live.mjs";
+import { researchApi, linkedCharacters, recordOf, liveDeps, loc, announce, projectEntries, formulasOf, cookbookOf, giftedOf, subjectTypeOf, partEffectsOf, heldItemInfo } from "./research-project-live.mjs";
+import { takeEffectNow } from "./research-effect-live.mjs";
 import { FACILITY_KEYS, PACE, PACES, RANGE_MAX, POWER_PILLS, PLACEMENT, placementState, panelModel, componentPolicy, withPowerRow } from "./research-project.mjs";
 import { bindSubjects, isSubject, startProject } from "./research-subjects.mjs";
 import { askResearch } from "./research-throw.mjs";
@@ -477,7 +478,7 @@ export function bindResearchTab(sheet) {
       const project = recordOf(location).projects.find((p) => p.id === id);
       if (!project) return;
       const held = (await entriesFromAnswer(project.bucket, resolveDoc)).entries;
-      const made = await entryFromDrop(data, resolveDoc, { policy: componentPolicy(project, { partXp: partXpOf }), present: held });
+      const made = await entryFromDrop(data, resolveDoc, { policy: componentPolicy(project, { effectsOf: partEffectsOf }), present: held });
       if (made.refused) {
         notifyGuidance("warn", loc(`refused.drop.${made.refused}`, { name: made.name ?? "" }));
         return;

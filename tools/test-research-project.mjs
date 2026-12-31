@@ -6,9 +6,11 @@
  */
 import assert from "node:assert/strict";
 import { PRIORITY, registerTable } from "../scripts/lib/tables.mjs";
-import { chargeRefusal, creditDue, facilityGate, facilityVerdicts, finishState, progressOf, projectOps, readRecord, throwPlan, throwResult } from "../scripts/magic/research-project.mjs";
+import { entryFromDrop } from "../scripts/lib/bucket.mjs";
+import { chargeRefusal, componentPolicy, creditDue, facilityGate, facilityVerdicts, finishState, progressOf, projectOps, readRecord, throwPlan, throwResult } from "../scripts/magic/research-project.mjs";
 import { researchAids } from "../scripts/magic/research-aids.mjs";
 import { materialOwed, withWorkedCosts } from "../scripts/magic/research-costs.mjs";
+import { partEffectsOf } from "../scripts/magic/research-outcome-live.mjs";
 import { readResearchFigures } from "../scripts/magic/research-figures.mjs";
 import { levelShort } from "../scripts/magic/research-needs.mjs";
 import { barsOf, changedRooms, formulasIn, pickRoom, roomGate } from "../scripts/magic/research-rooms.mjs";
@@ -254,6 +256,18 @@ t("the tab says who may use the room, what they owe, and offers a copy only to a
   assert.deepEqual([view().room?.copy !== null, view({ people: [person("Actor.pupil", false)] }).room?.copy, view({ rooms: [] }).room, view({ order: null }).order], [true, null, null, null]);
   assert.deepEqual([view().membersShown, view({ room: "members" }).membersShown, view({ rooms: [] }).membersShown], [false, true, true]);
   assert.deepEqual(view().room?.access.map(({ line }) => line.tone), ["ok", "warn"]);
+});
+
+await testAsync("a monster's part opens matched on the thing made or an effect of its design, and is worth its own price in every kind", async () => {
+  const doc = { documentName: "Item", uuid: "Item.gland", name: "Gland", system: { cost: 40 }, flags: { "acks-extras": { component: true, researchEffects: ["Slow Fog"] } } };
+  const opened = async (/** @type {Record<string, unknown>} */ over) => {
+    const policy = componentPolicy(/** @type {never} */ (project(over)), { effectsOf: /** @type {never} */ (partEffectsOf) });
+    const { entry } = /** @type {{entry: {fit: string, value: {gp: number}}}} */ (await entryFromDrop({ type: "Item", uuid: doc.uuid }, () => doc, { policy }));
+    return [entry.fit, entry.value.gp];
+  };
+  const design = { form: "", effects: [{ id: "a", name: "Slow fog", type: "" }] };
+  assert.deepEqual(await Promise.all([{ kind: "spell", subject: { name: "Slow fog" } }, { itemDesign: design }, { kind: "ritual" }, { kind: "necromancy", subject: { name: "Fog" } }].map(opened)),
+    [["matched", 40], ["matched", 40], ["substitute", 40], ["substitute", 40]]);
 });
 
 console.log(`research project: ${passed} assertions passed`);

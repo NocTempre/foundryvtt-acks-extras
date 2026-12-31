@@ -1,14 +1,11 @@
-/* global game, ui, foundry, Hooks, ChatMessage, Roll, fromUuid */
+/* global game, ui, foundry, Hooks, ChatMessage, Roll */
 /**
  * The goods-trade engine: the ONLY writer of `system.market.goods`.
  *
- * One atomic entry point per action (purchase, sale, extended search day).
- * While a GM is connected the action runs on that GM's client, whoever asks
- * (`market-writes.mjs`); with none connected a seat that can write both the
- * location and the trader acts directly. Each entry point runs inside the
- * market's write chain, so it reads the market only after the write before it
- * has landed. Every action re-derives band, caps and price from current data —
- * a dialog's numbers are a preview, never an input to the ledger.
+ * A purchase, a sale and an extended search day are acts of the one table
+ * (`lib/market-acts.mjs`), which says whose computer runs each and in what
+ * order. Every act re-derives band, caps and price from current data: a
+ * dialog's numbers are a preview, never an input to the ledger.
  */
 import { MODULE_ID, LANG, HOOKS, ITEM_FLAG } from "../constants.mjs";
 import { getSetting } from "../settings.mjs";
@@ -19,20 +16,21 @@ import {
   pctMarketStock,
   itemKeyOf,
 } from "../rules/availability.mjs";
-import { quote, magicQuote, magicBandValueGp, bargainWinner, merchantFigures, toGp } from "../rules/pricing.mjs";
+import { quote, magicQuote, magicBandValueGp, merchantFigures, swungCp, toGp, totalCpOf } from "../rules/pricing.mjs";
 import { demandFor } from "./merchandise.mjs";
+import { TREASURE_ROUTES } from "../rules/treasure-tax.mjs";
 import { marketsFlagOf, isMasterwork, isTemplateCopy, magicBasisOf, capVerdict } from "../rules/goods.mjs";
-import { registerHandler, executeAsGM, judgeDeclares, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
-import { actorAt } from "../../lib/util.mjs";
-import { serializeMarketWrite } from "./market-writes.mjs";
-import { coinReach } from "../../lib/money.mjs";
+import { defineActs, perform, performHere, writeInTurn } from "../../lib/market-acts.mjs";
+import { judgeDeclares } from "../../lib/sockets.mjs";
+import { actorAt, actorOfUuid } from "../../lib/util.mjs";
+import { err, outOfReach, unlessPassed } from "./market-writes.mjs";
 import { apparentValueOf } from "../../lib/item-model.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { abilityRank } from "../../lib/capabilities.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { marketCard, postCard } from "./receipt.mjs";
-import { opposedBargain, pricedByHand } from "./by-hand.mjs";
+import { settleBargain } from "./bargain.mjs";
+import { pricedByHand } from "./by-hand.mjs";
 import { ownerOf } from "../../lib/storage.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { getTable } from "../../henchmen/rules/tables.mjs";
@@ -44,7 +42,8 @@ import { marketSets, refuseAnswer } from "../rules.mjs";
 import { monthStart as calendarMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
-import { variationDataOf, variationsByBase, withVariations } from "../../equipment/variation-items.mjs";
+import { variationsByBase } from "../../equipment/variation-items.mjs";
+import { variationDataOf, withVariations } from "../../lib/variation-copy.mjs";
 import { costSeenBy } from "../../equipment/properties.mjs";
 import { costSeenFrom } from "../../equipment/item-sheet/price-ledger.mjs";
 import { excludedSources, listedSource, shopListsWorld, shopPacks } from "./catalog-sources.mjs";
@@ -54,7 +53,7 @@ import { quantityOf } from "../../lib/storage-logic.mjs";
 import { partyOf, partySize } from "./parties.mjs";
 import { marketRules, bargaining, magicPrices, stepFractionFor, printedError } from "./printed.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
-import { alreadyWritten } from "./market-ledger.mjs";
+import { countSale, foundBy, salesLimitRule, salesRoom } from "./magic-sales.mjs";
 import { officialAsks, routePrice, salesWith, treasureOf } from "./treasure-sale.mjs";
 
 /** Item types the goods market trades. */
@@ -114,6 +113,22 @@ function ensureRow(rows, pred, blank) {
 /** Masterwork gear is Judge-gated (RR §IV.6); the rule reads in `rules/goods.mjs`. */
 export { isMasterwork };
 
+/** The rule against a masterwork at a market where the Judge has set no contact for it, or null. */
+export function masterworkRule(/** @type {unknown} */ location, /** @type {unknown} */ itemData, /** @type {unknown} */ variations) {
+  const { market } = /** @type {{system: {market: {goods: {masterworkContact?: boolean}}}}} */ (location).system;
+  return isMasterwork(/** @type {object} */ (itemData), /** @type {object[] | undefined} */ (variations)) && !market.goods.masterworkContact ? err("masterworkGated") : null;
+}
+
+/** @type {(qty: number, remaining: number) => import("../../lib/market-queue.mjs").Refusal | null} the rule against more than the month's limit, null in a world that keeps none */
+export const capRule = (qty, remaining) => (capVerdict({ qty, remaining, enforce: Boolean(getSetting("marketsEnforceCaps")) }) === "exceeded" ? err("capExceeded", { remaining }) : null);
+
+/** What more than the month's limit comes to in the turn of the press: the refusal, null where it is passed, and the room a world that keeps no limits says was gone past. */
+export function overCap(location, /** @type {unknown} */ asked, /** @type {unknown} */ room) {
+  const [qty, remaining] = /** @type {[number, number]} */ ([asked, room]);
+  const rule = capRule(qty, remaining);
+  return { refusal: unlessPassed(location, rule), capWaived: !rule && qty > remaining ? remaining : null };
+}
+
 /**
  * Merchandise category for demand pricing: explicit per-item flag override,
  * else weapons and armor fall in the book's weapons-and-armor demand category (RR p. 371); clothing subtype
@@ -134,7 +149,7 @@ export function demandStepsFor(goods, category) {
 
 /**
  * The unit price of buying one item: the printed Tower price for a magic
- * item, else base cost with the category's demand steps and the Bargaining
+ * item, else base cost with the category's demand steps, and the Bargaining
  * swing (`bargain` names the winner). A price whose printed figures are not
  * imported comes back `{error: "printedMissing", table}`; nothing is guessed.
  *
@@ -146,14 +161,14 @@ export function demandStepsFor(goods, category) {
  * @param {object} o.goods - the market's goods (its demand layers, read by `trueDemand`)
  * @param {"party"|"merchant"|null} [o.bargain]
  * @param {number} [o.dearerPct] - the percent profiteers put on mundane goods here (`profiteersAt`)
- * @returns {{unitCp:number, breakdown:{label:string, cp:number}[]}|{error:string, table:string}}
+ * @returns {{unitCp:number, exactCp:number, breakdown:{label:string, cp:number}[]}|{error:string, table:string}}
  */
 export function buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain = null, dearerPct = 0 }) {
   if (magic) {
     const prices = magicPrices(["buyPct"]);
     if (!prices) return printedError("priceProse");
     const m = magicQuote({ baseCostGp: magicBaseGp, identified: "full", direction: "buy", buyPct: prices.buyPct });
-    return { unitCp: m.unitCp, breakdown: [{ label: m.basis, cp: m.unitCp }] };
+    return bargained(m, { bargain, direction: "buy" });
   }
   const swing = bargain ? bargaining() : null;
   if (bargain && !swing) return printedError("bargainingProse");
@@ -167,8 +182,24 @@ export function buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain 
     bargainPct: swing ? { buy: swing.buyPct, sell: swing.sellPct } : null,
   });
   if (dearerPct === 0 || priced.error) return priced;
-  const more = Math.round((priced.unitCp * dearerPct) / 100);
-  return { ...priced, unitCp: priced.unitCp + more, breakdown: [...priced.breakdown, { label: "profiteers", cp: priced.unitCp + more }] };
+  const exactCp = (priced.exactCp * (100 + dearerPct)) / 100;
+  const unitCp = Math.round(exactCp);
+  return { ...priced, unitCp, exactCp, breakdown: [...priced.breakdown, { label: "profiteers", cp: unitCp }] };
+}
+
+/**
+ * A magic item's market price with the Bargaining swing in it.
+ * @param {{unitCp: number, basis: string}} priced
+ * @param {{bargain: "party"|"merchant"|null, direction: "buy"|"sell"}} trade
+ * @returns {{unitCp: number, exactCp: number, breakdown: {label: string, cp: number}[]}}
+ */
+function bargained({ unitCp: listed, basis }, { bargain, direction }) {
+  const base = { label: basis, cp: listed };
+  const swing = bargain ? bargaining() : null;
+  if (!bargain || !swing) return { unitCp: listed, exactCp: listed, breakdown: [base] };
+  const exactCp = swungCp(listed, { direction, bargain, bargainPct: { buy: swing.buyPct, sell: swing.sellPct } });
+  const unitCp = Math.round(exactCp);
+  return { unitCp, exactCp, breakdown: [base, { label: "bargaining", cp: unitCp }] };
 }
 
 /**
@@ -199,29 +230,60 @@ async function postGmNote({ location, trader, html }) {
 const gmDetailLines = ({ existRow }) =>
   [existRow ? `${game.i18n.localize(`${LANG}.trade.existence`)}: ${existRow.detail}` : null].filter(Boolean);
 
-/** Add a line to the market's ledger. */
-function appendLog(logRows, entry) {
-  logRows.push(entry);
-  return logRows;
-}
-
-const err = (error, data = {}) => ({ error, ...data });
-
 /**
- * The refusal a trader meets for not standing at this market, or null. Asked
- * before anything is rolled or written, so a trade that cannot be paid costs
- * no bargaining roll and removes no goods. The Judge's own act is never
- * refused here: the payment carries it and says so (`transferCoin`'s `judge`).
- * @param {string|null} requestUserId  The relayed sender, null for the seat's own act.
- * @returns {{error: string, name: string, market: string, scene: string}|null}
+ * What one item's shelf is made of this month for a trader: its band, the
+ * trader's and the market's cells, and the keys its rows go by. The party reads
+ * its cell at its effective class (mercantile networks); the market total stays
+ * the town's true class: a bigger share, not a bigger market. The preview and
+ * the charge both start here.
+ * `grid` is the magic or the equipment grid where the caller has read it (`bandGridFor`).
+ * @returns {{refusal: object, grid?: object, band?: object} | {refusal: null, grid: object, band: object, cell: object, marketCell: object, monthStart: number, key: string, party: object, rules: object}}
  */
-export function awayFromMarket(trader, location, requestUserId = null) {
-  if (judgeDeclares(requestUserId)) return null;
-  const reach = coinReach(trader, location);
-  if (reach.can) return null;
-  const onMap = reach.reason === "notHere" && Boolean(reach.scene);
-  return err(onMap ? "notAtMarket" : "noMarketAccess", { name: trader.name, market: location.name, scene: reach.scene ?? "" });
+function shelfOf(location, { itemName, bandValueGp, magic, trader, grid = bandGridFor(magic) }) {
+  if (!grid) return { refusal: err("tablesMissing") };
+  const rules = marketRules(["marketTotalMultiplier"]);
+  if (!rules) return { refusal: printedError("marketRulesProse") };
+  const band = priceBandOf(bandValueGp, grid.rows);
+  if (!band) return { refusal: err("untradeable"), grid };
+  const trueClass = location.system.marketClass;
+  const marketClass = trader ? effectiveMarketClass(location, trader) : trueClass;
+  // The tables are in hand, so a null class is one nobody set: the one thing every cell reads by.
+  if (marketClass == null) return { refusal: err("noClass", { market: location.name }) };
+  const cell = cellFor(band, marketClass);
+  if (cell.kind === "none") return { refusal: err("unavailable"), grid, band };
+  return { refusal: null, grid, band, cell, marketCell: cellFor(band, trueClass ?? marketClass), monthStart: marketMonthStart(), key: itemKeyOf(itemName), party: partyOf(trader), rules };
 }
+
+/** The month's rows of one shelf, each undefined where none is written yet. */
+function shelfRows(goods, { key, party, monthStart }) {
+  const mine = (r) => r.partyId === party.id && Number(r.monthStartTime) === monthStart;
+  return {
+    ledgerRow: (goods.ledger ?? []).find((r) => mine(r) && r.itemKey === key),
+    totalsRow: (goods.totals ?? []).find((r) => r.itemKey === key && Number(r.monthStartTime) === monthStart),
+    partyMonth: (goods.partyMonths ?? []).find(mine),
+    existRow: (goods.existenceRolls ?? []).find((r) => mine(r) && r.itemKey === key),
+  };
+}
+
+/** The room one shelf has left in a direction, and the caps it comes from. */
+function shelfRoom({ cell, marketCell, rules }, { ledgerRow, totalsRow, partyMonth, existRow }, { direction, crowdMultiplier }) {
+  return remainingFor({
+    cell,
+    marketCell,
+    direction,
+    ledgerRow,
+    totalsRow,
+    doubled: Boolean(partyMonth?.dedicated),
+    crowdMultiplier,
+    marketTotalMultiplier: rules.marketTotalMultiplier,
+    extraSearchDays: Number(partyMonth?.searchDays ?? 0),
+    exists: cell.kind === "qty" ? marketCell.kind !== "qty" : Boolean(existRow?.exists),
+    pctStock: Number(totalsRow?.pctStock ?? 0),
+  });
+}
+
+/** The refusals of a shelf that a preview names; any other is a table or a class that is not there. */
+const SHOWN_REFUSALS = new Set(["untradeable", "unavailable"]);
 
 /**
  * Availability snapshot for one named item, for display and for the
@@ -229,58 +291,29 @@ export function awayFromMarket(trader, location, requestUserId = null) {
  * than rolling. A magic item passes `magic` and the value that picks its band
  * as `magicBaseGp` (base cost when buying, apparent-or-base value when selling,
  * as `salePlan` reports it); it reads the magic grid, and the result carries
- * `gridFallback` when only the equipment grid was available.
+ * `gridFallback` when only the equipment grid was available. Magic to sell is
+ * answered by the month's limit by rarity where that counts (`salesRoom`),
+ * with `found` false where the reader does not know the item is magic. A list
+ * of many items reads each grid once and hands it in as `grid`.
  */
-export function availabilityFor(location, { itemName, costGp, trader = null, direction = "bought", magic = false, magicBaseGp = null }) {
+export function availabilityFor(location, { itemName, costGp, trader = null, direction = "bought", magic = false, magicBaseGp = null, found = true, ...given }) {
   const goods = location.system.market?.goods;
   if (!goods) return { status: "noMarket" };
-  const grid = bandGridFor(magic);
-  const rules = marketRules(["marketTotalMultiplier"]);
-  if (!grid || !rules) return { status: "tablesMissing" };
-  const tag = (result) => (grid.fallback ? { ...result, gridFallback: true } : result);
-  const band = priceBandOf(magic ? magicBaseGp ?? costGp : costGp, grid.rows);
-  if (!band) return tag({ status: "untradeable" });
-  const trueClass = location.system.marketClass;
-  const marketClass = trader ? effectiveMarketClass(location, trader) : trueClass;
-  // A market whose class is not known shows no label: the class is the one thing every cell reads by.
-  if (marketClass == null) return { status: "tablesMissing" };
-  const cell = cellFor(band, marketClass);
-  const marketCell = cellFor(band, trueClass ?? marketClass);
-  if (cell.kind === "none") return tag({ status: "unavailable", band: band.band });
-
-  const monthStart = marketMonthStart();
-  const key = itemKeyOf(itemName);
-  const party = partyOf(trader);
-  const ledgerRow = (goods.ledger ?? []).find(
-    (r) => r.partyId === party.id && r.itemKey === key && Number(r.monthStartTime) === monthStart,
-  );
-  const totalsRow = (goods.totals ?? []).find((r) => r.itemKey === key && Number(r.monthStartTime) === monthStart);
-  const partyMonth = (goods.partyMonths ?? []).find(
-    (r) => r.partyId === party.id && Number(r.monthStartTime) === monthStart,
-  );
-  const existRow = (goods.existenceRolls ?? []).find(
-    (r) => r.partyId === party.id && r.itemKey === key && Number(r.monthStartTime) === monthStart,
-  );
-  if (cell.kind === "pct" && !existRow) return tag({ status: "pending", band: band.band, chance: cell.chance });
+  const limited = magic && found && direction === "sold" ? salesRoom(location, trader, Number(magicBaseGp)) : null;
+  if (limited) return limited;
+  const shelf = shelfOf(location, { itemName, bandValueGp: magic ? magicBaseGp ?? costGp : costGp, magic, trader, ...given });
+  const { refusal, grid, band } = shelf;
+  if (refusal && !SHOWN_REFUSALS.has(refusal.error)) return { status: "tablesMissing" };
+  const tag = (result) => ({ ...result, ...(band ? { band: band.band } : {}), ...(grid.fallback ? { gridFallback: true } : {}) });
+  if (refusal) return tag({ status: refusal.error });
+  const rows = shelfRows(goods, shelf);
+  if (shelf.cell.kind === "pct" && !rows.existRow) return tag({ status: "pending", chance: shelf.cell.chance });
 
   // A party that claimed the dedicated-shopping month reads its printed multiple.
-  const crowd = partyMonth?.dedicated ? marketRules(["crowdMultiplier"]) : null;
-  if (partyMonth?.dedicated && !crowd) return { status: "tablesMissing" };
-
-  const { remaining, capParty, capMarket } = remainingFor({
-    cell,
-    marketCell,
-    direction,
-    ledgerRow,
-    totalsRow,
-    doubled: Boolean(partyMonth?.dedicated),
-    crowdMultiplier: crowd?.crowdMultiplier,
-    marketTotalMultiplier: rules.marketTotalMultiplier,
-    extraSearchDays: Number(partyMonth?.searchDays ?? 0),
-    exists: cell.kind === "qty" ? marketCell.kind !== "qty" : Boolean(existRow?.exists),
-    pctStock: Number(totalsRow?.pctStock ?? 0),
-  });
-  return tag({ status: remaining > 0 ? "available" : "exhausted", band: band.band, remaining, capParty, capMarket });
+  const crowd = rows.partyMonth?.dedicated ? marketRules(["crowdMultiplier"]) : null;
+  if (rows.partyMonth?.dedicated && !crowd) return { status: "tablesMissing" };
+  const { remaining, capParty, capMarket } = shelfRoom(shelf, rows, { direction, crowdMultiplier: crowd?.crowdMultiplier });
+  return tag({ status: remaining > 0 ? "available" : "exhausted", remaining, capParty, capMarket });
 }
 
 /** The index fields a catalog read takes from a compendium: what `shopListable`, a row and its shelf read. */
@@ -377,22 +410,6 @@ export async function buildCatalog(location, { gm = Boolean(game.user?.isGM) } =
 }
 
 /**
- * The atomic purchase, run inside the market's write chain. A relayed request
- * acts for its user, who must own the buyer; `performPurchase` is the seat's
- * way in. Delivery is `deliverGoods`: a stackable merges into the buyer's
- * existing row, anything else arrives one row per unit. A purchase that went
- * over the month's cap with the world's setting allowing it reports `capWaived`
- * (the room that was left), for the asking seat to tell its user.
- * A `heldItemId` payload buys one of the market's own holdings (a magic item a
- * sale left on the location): the embedded item MOVES to the buyer, priced as
- * magic stock and outside the monthly grid — it is a physical thing on the
- * shelf, not a roll of the market.
- */
-export const purchase = marketSets.trade.command((location, payload) => {
-  return serializeMarketWrite(location, () => writePurchase(location, payload));
-}, { refuse: refuseAnswer });
-
-/**
  * The unit price a listed item (`listedSource`'s entry, or a held one's) is
  * charged at for the seat that asked: the Judge's, the item's own `system.cost`,
  * for a request no user relayed from a Judge's client; any other seat's, with
@@ -413,35 +430,51 @@ export function unitCostFor(entry, requestUserId = null) {
  * @param {{magic?: boolean, itemData: unknown, bandValueGp: unknown, trader: unknown, direction: string, claimDedicated?: boolean}} asked
  * @returns {Promise<Awaited<ReturnType<typeof resolveMonthlyAvailability>> | null>}
  */
-const monthsLimit = async (location, goods, { magic = false, ...item }) => (bandGridFor(magic) ? resolveMonthlyAvailability(location, goods, { magic, ...item }) : null);
+async function monthsLimit(location, goods, { magic = false, ...item }) {
+  if (!bandGridFor(magic)) return null;
+  const month = /** @type {{error?: string} | null} */ (await resolveMonthlyAvailability(location, goods, { magic, ...item }));
+  // Any other refusal is a price, a figure or a class that is not there, which no right click passes.
+  return month?.error === "unavailable" ? unlessPassed(location, month) : month;
+}
 
-/** `purchase` run inside the market's write chain. */
-async function writePurchase(location, payload) {
-  const {
-    buyerUuid,
-    itemName,
-    qty: rawQty,
-    dedicated = false,
-    requestUserId = null,
-    resolutionId = "",
-    heldItemId = null,
-    sourceUuid = "",
-  } = payload;
-  const { merchantRanks, merchantCha } = merchantFigures(payload, judgeDeclares(requestUserId));
+/**
+ * What the month's dice said of the market stays with it, whatever becomes of the press.
+ * @param {import("../../lib/market-acts.mjs").Turn} turn
+ */
+export function keepRolls({ keep }, goods, monthState) {
+  if (monthState?.rolled) keep({ "system.market.goods.existenceRolls": goods.existenceRolls, "system.market.goods.totals": goods.totals });
+}
+
+/** The month's rows a trade counted against, as the market's write takes them; none where it counted against none. */
+const monthRows = (goods, monthState) => (monthState ? {
+  "system.market.goods.ledger": goods.ledger,
+  "system.market.goods.existenceRolls": goods.existenceRolls,
+  "system.market.goods.totals": goods.totals,
+  "system.market.goods.partyMonths": goods.partyMonths,
+} : {});
+
+/** The ledger's words for coin and for goods, which the Judge reads should the act stop there. */
+const movedText = (name, qty, itemName, totalGp) => ({ coin: `${name}, ${totalGp}gp`, goods: `${name}, ${qty}× ${itemName}` });
+
+/**
+ * Buy an item. Delivery is `deliverGoods`: a stackable merges into the buyer's
+ * existing row, anything else arrives one row per unit. A purchase that went
+ * over the month's cap with the world's setting allowing it reports `capWaived`
+ * (the room that was left), for the asking seat to tell its user.
+ * A `heldItemId` request buys one of the market's own holdings (a magic item a
+ * sale left on the location): the embedded item moves to the buyer, priced as
+ * magic stock and outside the monthly grid, since it is a physical thing on the
+ * shelf and not a roll of the market.
+ * @param {import("../../lib/market-acts.mjs").Turn} turn
+ */
+async function buy(turn) {
+  const { location, request: payload, judge, dice, step, save } = turn;
+  const { buyerUuid, itemName, qty: rawQty, dedicated = false, requestUserId = null, heldItemId = null, sourceUuid = "" } = payload;
+  const { merchantRanks, merchantCha } = merchantFigures(payload, judge);
 
   const qty = Math.max(1, Math.floor(Number(rawQty) || 1));
   const buyer = await actorAt(buyerUuid);
   if (!buyer) return err("noBuyer");
-  if (!location?.system?.market?.goods) return err("noMarket");
-
-  // A relayed request acts for its user: they must own the buyer.
-  if (!senderOwns(requestUserId, buyer)) return err("notYours");
-  const away = awayFromMarket(buyer, location, requestUserId);
-  if (away) return away;
-
-  // Idempotency: a resolution delivered twice (two GM windows) applies once.
-  const log = (location.system.market.marketLog ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
-  if (alreadyWritten(location, resolutionId)) return err("duplicate");
 
   // A held row names an item already on the location: it must still be there
   // and never a character's stored goods.
@@ -459,10 +492,11 @@ async function writePurchase(location, payload) {
   if (qty > heldQty) return err("heldShort", { remaining: heldQty });
 
   // Masterwork needs the Judge's contact at this market (RR §IV.6).
-  if (isMasterwork(itemData, entry.variations) && !location.system.market.goods.masterworkContact) return err("masterworkGated");
+  const gated = unlessPassed(location, masterworkRule(location, itemData, entry.variations));
+  if (gated) return gated;
 
   // A magic item buys as Tower stock (JJ ch.4): banded by base cost on the
-  // transaction grid, priced at the printed share of base, no demand or Bargaining.
+  // transaction grid, priced at the printed share of base, with no demand.
   const { magic, baseGp: magicBaseGp } = magicBasisOf(itemData, costGp);
   const goods = goodsOf(location);
   let monthState = null;
@@ -477,56 +511,41 @@ async function writePurchase(location, payload) {
       claimDedicated: dedicated,
     });
     if (monthState?.error) return monthState;
+    keepRolls(turn, goods, monthState);
     const remaining = monthState?.room.remaining ?? Infinity;
-    const verdict = capVerdict({ qty, remaining, enforce: Boolean(getSetting("marketsEnforceCaps")) });
-    if (verdict === "exceeded") return err("capExceeded", { remaining });
-    if (verdict === "waived") capWaived = remaining;
+    const limit = overCap(location, qty, remaining);
+    if (limit.refusal) return limit.refusal;
+    ({ capWaived } = limit);
   }
 
-  // Price: demand steps by category and the Bargaining swing — or, for a
-  // magic item, the flat Tower price.
-  const partyRanks = abilityRank(buyer, "Bargaining");
-  const swing = !magic && (partyRanks > 0 || merchantRanks > 0) ? bargaining() : null;
-  if (!magic && (partyRanks > 0 || merchantRanks > 0) && !swing) return printedError("bargainingProse");
-  let opposed = null;
-  if (swing && partyRanks > 0 && merchantRanks > 0) {
-    opposed = await opposedBargain({ trader: buyer, partyRanks, merchantRanks, merchantCha, rankBonus: swing.rankBonus, payload });
-  }
-  const bargain = magic ? null : bargainWinner({ partyRanks, merchantRanks, opposedWinner: opposed?.winner ?? null });
+  // Price: demand steps by category, or a magic item's Tower price; then the Bargaining swing.
+  const talks = await settleBargain({ trader: buyer, kind: magic ? "magic" : "goods", merchantRanks, merchantCha, payload, dice });
+  if (talks.error) return talks;
+  const { bargain, opposed } = talks;
   const priced = pricedByHand(buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain, dearerPct: profiteersAt(location) }), payload);
   if (priced.error) return priced;
-  const totalGp = toGp(priced.unitCp * qty);
+  const totalGp = toGp(totalCpOf(priced, qty));
 
   // A purchase is paid at this market: with coin on hand, or coin it keeps.
-  const paid = await adapter.spendGold(buyer, totalGp, game.i18n.format(`${LANG}.trade.buyReason`, { qty, name: itemData.name }), { to: location, at: location, within: location, judge: judgeDeclares(requestUserId) });
+  const moved = movedText(buyer.name, qty, itemData.name, totalGp);
+  const reason = game.i18n.format(`${LANG}.trade.buyReason`, { qty, name: itemData.name });
+  const paid = await step("coin", () => adapter.spendGold(buyer, totalGp, reason, { to: location, at: location, within: location, judge }), moved.coin);
   if (!paid) return err("insufficientGold");
 
-  await deliverGoods(buyer, { entry, qty });
-  if (held) await takeHeld(held, qty);
-  else if (monthState) {
+  // A row of the catalog leaves nothing to take off the shelf, said first so that a failed delivery does not name it.
+  if (!held) await step("shelf", () => Promise.resolve(null));
+  await step("goods", () => deliverGoods(buyer, { entry, qty }), moved.goods);
+  if (held) await step("shelf", () => takeHeld(held, qty), moved.goods);
+  if (monthState) {
     monthState.ledgerRow.bought += qty;
     monthState.totalsRow.bought += qty;
   }
-  const newLog = appendLog(log, {
-    time: now(),
+  await save(monthRows(goods, monthState), [{
     type: "purchase",
     note: `${buyer.name}: ${qty}× ${itemData.name} @ ${toGp(priced.unitCp)}gp = ${totalGp}gp`,
-    ref: resolutionId,
     actorUuid: buyer.uuid,
     gp: -totalGp,
-  });
-
-  await location.update(
-    held
-      ? { "system.market.marketLog": newLog }
-      : {
-          "system.market.goods.ledger": goods.ledger,
-          "system.market.goods.existenceRolls": goods.existenceRolls,
-          "system.market.goods.totals": goods.totals,
-          "system.market.goods.partyMonths": goods.partyMonths,
-          "system.market.marketLog": newLog,
-        },
-  );
+  }]);
 
   // The receipt reaches the buyer's owners, so it carries prices only; the
   // scarce-goods roll record and any grid diagnostic go to the GM alone.
@@ -584,38 +603,18 @@ export async function deliverGoods(buyer, { entry, qty }) {
  * cached %-rolls (party find first, then the town's stock), and the room
  * left in `direction`. Shared by purchases, sales, and directed searches;
  * mutates `goods` in place so the caller's write persists what was rolled.
- * `gridFallback` is true when a magic item was banded on the equipment grid
+ * `rolled` says that dice were thrown for it, and `gridFallback` is true when a magic item was banded on the equipment grid
  * because the magic transaction grid is not imported.
  */
 export const resolveMonthlyAvailability = marketSets.trade.command(async (location, goods, { itemData, bandValueGp, magic = false, trader, direction, claimDedicated = false }) => {
   await placesReady(location);
   await ensureMarketClass(location);
-  const grid = bandGridFor(magic);
-  if (!grid) return err("tablesMissing");
-  const rules = marketRules(["marketTotalMultiplier"]);
-  if (!rules) return printedError("marketRulesProse");
-  const band = priceBandOf(bandValueGp, grid.rows);
-  if (!band) return err("untradeable");
-  // The party reads its cell at its EFFECTIVE class (mercantile networks);
-  // the market total stays the town's TRUE class — a bigger share, not a
-  // bigger market.
-  const trueClass = location.system.marketClass;
-  const marketClass = effectiveMarketClass(location, trader);
-  // The market is here (its goods are read) and the tables are in hand, so a null class is one nobody set.
-  if (marketClass == null) return err("noClass", { market: location.name });
-  const cell = cellFor(band, marketClass);
-  const marketCell = cellFor(band, trueClass ?? marketClass);
-  if (cell.kind === "none") return err("unavailable");
-
-  const monthStart = marketMonthStart();
-  const key = itemKeyOf(itemData.name);
-  const party = partyOf(trader);
+  const shelf = shelfOf(location, { itemName: itemData.name, bandValueGp, magic, trader });
+  if (shelf.refusal) return shelf.refusal;
+  const { grid, band, cell, marketCell, monthStart, key, party, rules } = shelf;
 
   // Monthly rows: stale months prune on this write.
-  goods.ledger = thisMonth(goods.ledger, monthStart);
-  goods.existenceRolls = thisMonth(goods.existenceRolls, monthStart);
-  goods.totals = thisMonth(goods.totals, monthStart);
-  goods.partyMonths = thisMonth(goods.partyMonths, monthStart);
+  for (const rows of ["ledger", "existenceRolls", "totals", "partyMonths"]) goods[rows] = thisMonth(goods[rows], monthStart);
 
   const partyMonth = ensureRow(
     goods.partyMonths,
@@ -630,7 +629,8 @@ export const resolveMonthlyAvailability = marketSets.trade.command(async (locati
     const crowd = marketRules(["crowdSize", "crowdMultiplier"]);
     if (!crowd) return printedError("marketRulesProse");
     if (claimDedicated && !partyMonth.dedicated) {
-      if (partySize(party.id) < crowd.crowdSize) return err("partyTooSmall", { crowd: crowd.crowdSize });
+      const small = unlessPassed(location, partySize(party.id) < crowd.crowdSize ? err("partyTooSmall", { crowd: crowd.crowdSize }) : null);
+      if (small) return small;
       partyMonth.dedicated = true;
     }
     crowdMultiplier = crowd.crowdMultiplier;
@@ -651,6 +651,7 @@ export const resolveMonthlyAvailability = marketSets.trade.command(async (locati
   // all-parties stock (true class) — both rolled once per month and cached so a
   // re-ask can never re-roll.
   let existRow = null;
+  let rolled = false;
   if (cell.kind === "pct") {
     existRow = ensureRow(
       goods.existenceRolls,
@@ -661,6 +662,7 @@ export const resolveMonthlyAvailability = marketSets.trade.command(async (locati
       const roll = await d100();
       existRow.exists = roll <= cell.chance;
       existRow.detail = `d100 ${roll} vs ${cell.chance}%`;
+      rolled = true;
     }
   }
   if (marketCell.kind === "pct" && !totalsRow.pctStockRolled) {
@@ -673,22 +675,11 @@ export const resolveMonthlyAvailability = marketSets.trade.command(async (locati
     totalsRow.pctStock = plan.stock;
     totalsRow.pctStockRolled = true;
     totalsRow.pctStockDetail = plan.detail;
+    rolled = true;
   }
 
-  const room = remainingFor({
-    cell,
-    marketCell,
-    direction,
-    ledgerRow,
-    totalsRow,
-    doubled: Boolean(partyMonth.dedicated),
-    crowdMultiplier,
-    marketTotalMultiplier: rules.marketTotalMultiplier,
-    extraSearchDays: Number(partyMonth.searchDays ?? 0),
-    exists: cell.kind === "qty" ? marketCell.kind !== "qty" : Boolean(existRow?.exists),
-    pctStock: Number(totalsRow.pctStock ?? 0),
-  });
-  return { band, cell, marketCell, monthStart, key, party, partyMonth, totalsRow, ledgerRow, existRow, room, gridFallback: grid.fallback };
+  const room = shelfRoom(shelf, { ledgerRow, totalsRow, partyMonth, existRow }, { direction, crowdMultiplier });
+  return { band, cell, marketCell, monthStart, key, party, partyMonth, totalsRow, ledgerRow, existRow, room, rolled, gridFallback: grid.fallback };
 }, { refuse: refuseAnswer });
 
 const marketsFlag = marketsFlagOf;
@@ -708,7 +699,7 @@ const marketsFlag = marketsFlagOf;
  * item data's own `system.cost`, which holds every variation; a seat that reads
  * no figure (null: a magic item it has not identified, with no apparent value
  * printed) prices at zero, never at the item's own `system.cost`.
- * @returns {{unitCp:number, basis:string, bandValueGp:number, magic:boolean, breakdown:object[], missing:string|null}}
+ * @returns {{unitCp:number, exactCp:number, basis:string, bandValueGp:number, magic:boolean, breakdown:object[], missing:string|null}}
  */
 export function salePlan(itemData, { demandSteps = 0, bargain = null, costGp: seatCostGp } = {}) {
   const costGp = seatCostGp === undefined ? Number(itemData.system?.cost ?? 0) : Number(seatCostGp ?? 0);
@@ -723,11 +714,10 @@ export function salePlan(itemData, { demandSteps = 0, bargain = null, costGp: se
       selfMadeTimes: magicPrices(["selfMadeTimes"])?.selfMadeTimes ?? null,
     });
     return {
-      unitCp: m.unitCp,
+      ...bargained(m, { bargain, direction: "sell" }),
       basis: m.basis,
       bandValueGp: magicBandValueGp({ baseCostGp: costGp, apparentValueGp: apparentValueOf(itemData) ?? 0, identified: flag.identified ?? "none" }),
       magic: true,
-      breakdown: [{ label: m.basis, cp: m.unitCp }],
       missing: m.unpriced ? "priceProse" : null,
     };
   }
@@ -746,6 +736,7 @@ export function salePlan(itemData, { demandSteps = 0, bargain = null, costGp: se
   });
   return {
     unitCp: priced.unitCp,
+    exactCp: priced.exactCp,
     basis: "base",
     bandValueGp: costGp,
     magic: false,
@@ -781,44 +772,35 @@ function noteGridFallback() {
   console.warn(`${MODULE_ID} | the magic-item transaction grid is not imported; magic trades use the equipment availability grid`);
 }
 
-/**
- * The atomic sale: same monthly cells as buying, charged to the independent
- * `sold` counters. The sold document is destroyed, a stack's count lowered
- * (docs/markets/DECISIONS.md, on what a sale destroys). Runs inside
- * the market's write chain; a relayed request acts for its user, who must own
- * the seller, and a sale over the month's cap that the world's setting allows
- * reports `capWaived` as a purchase does.
- */
-export const sell = marketSets.trade.command((location, payload) => {
-  return serializeMarketWrite(location, () => writeSale(location, payload));
-}, { refuse: refuseAnswer });
+/** Put `qty` of a sold item among the market's own holdings. */
+function shelve(location, item, qty) {
+  const kept = item.toObject();
+  delete kept._id;
+  const stack = quantityOf(kept);
+  if (stack) foundry.utils.setProperty(kept, stack.path, qty);
+  return location.createEmbeddedDocuments("Item", [kept]);
+}
 
-/** `sell` run inside the market's write chain. */
-async function writeSale(location, payload) {
-  const {
-    sellerUuid,
-    itemId,
-    qty: rawQty,
-    requestUserId = null,
-    resolutionId = "",
-  } = payload;
-  const { merchantRanks, merchantCha } = merchantFigures(payload, judgeDeclares(requestUserId));
+/**
+ * Sell an item: the same monthly cells as buying, charged to the independent
+ * `sold` counters. The sold document is destroyed, a stack's count lowered
+ * (docs/markets/DECISIONS.md, on what a sale destroys). A sale over the month's
+ * cap that the world's setting allows reports `capWaived` as a purchase does.
+ * @param {import("../../lib/market-acts.mjs").Turn} turn
+ */
+async function vend(turn) {
+  const { location, request: payload, judge, dice, step, save } = turn;
+  const { sellerUuid, itemId, qty: rawQty } = payload;
+  const { merchantRanks, merchantCha } = merchantFigures(payload, judge);
 
   const seller = await actorAt(sellerUuid);
   if (!seller) return err("noBuyer");
-  if (!location?.system?.market?.goods) return err("noMarket");
-  if (!senderOwns(requestUserId, seller)) return err("notYours");
-  const away = awayFromMarket(seller, location, requestUserId);
-  if (away) return away;
   const item = seller.items.get(itemId);
   if (!item) return err("noItem");
   const itemData = item.toObject();
   if (![ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item].includes(itemData.type)) return err("untradeable");
   // Merchandise loads trade as stones through the venture engine, never here.
   if (marketsFlag(itemData).merchandise) return err("untradeable");
-
-  const log = (location.system.market.marketLog ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
-  if (alreadyWritten(location, resolutionId)) return err("duplicate");
 
   // A sale counts units off the row and makes no second row, so every row that
   // holds a count sells by it, one that cannot be divided included.
@@ -828,22 +810,22 @@ async function writeSale(location, payload) {
 
   // Price first (the plan also names the band value), then availability.
   const goods = goodsOf(location);
-  const partyRanks = abilityRank(seller, "Bargaining");
-  const flag = marketsFlag(itemData);
-  const swing = !flag.magic && (partyRanks > 0 || merchantRanks > 0) ? bargaining() : null;
-  if (!flag.magic && (partyRanks > 0 || merchantRanks > 0) && !swing) return printedError("bargainingProse");
-  let opposed = null;
-  if (swing && partyRanks > 0 && merchantRanks > 0) {
-    opposed = await opposedBargain({ trader: seller, partyRanks, merchantRanks, merchantCha, rankBonus: swing.rankBonus, payload });
-  }
-  const bargain = flag.magic ? null : bargainWinner({ partyRanks, merchantRanks, opposedWinner: opposed?.winner ?? null });
-  // The price is the one the requesting seat reads, whichever client runs the write.
   const treasure = treasureOf(location, seller, payload);
-  const plan = pricedByHand(routePrice(salePlan(itemData, { demandSteps: demandStepsFor(goods, categoryOf(itemData)), bargain, costGp: costSeenBy(item, { gm: judgeDeclares(requestUserId) }) }), location, treasure), payload);
+  // A fence's price takes no Bargaining, so nothing is thrown for it.
+  const talks = treasure?.route === TREASURE_ROUTES.fence
+    ? { bargain: null, opposed: null }
+    : await settleBargain({ trader: seller, kind: marketsFlag(itemData).magic ? "magic" : "goods", merchantRanks, merchantCha, payload, dice });
+  if (talks.error) return talks;
+  const { bargain, opposed } = talks;
+  // The price is the one the requesting seat reads, whichever client runs the write.
+  const plan = pricedByHand(routePrice(salePlan(itemData, { demandSteps: demandStepsFor(goods, categoryOf(itemData)), bargain, costGp: costSeenBy(item, { gm: judge }) }), location, treasure), payload);
   if (plan.missing) return printedError(plan.missing);
   if (!(plan.unitCp > 0) || !(plan.bandValueGp > 0)) return err("untradeable");
 
-  const monthState = await monthsLimit(location, goods, {
+  // The month's limit by rarity counts a magic item in place of the grid by price.
+  const limited = foundBy(/** @type {object} */ (itemData), judge) ? await countSale(turn, { trader: seller, valueGp: plan.bandValueGp, qty }) : null;
+  if (limited && "error" in limited) return limited;
+  const monthState = limited ? null : await monthsLimit(location, goods, {
     itemData,
     bandValueGp: plan.bandValueGp,
     magic: plan.magic,
@@ -851,55 +833,41 @@ async function writeSale(location, payload) {
     direction: "sold",
   });
   if (monthState?.error) return monthState;
+  keepRolls(turn, goods, monthState);
   const { existRow, ledgerRow, totalsRow, gridFallback } = monthState ?? {};
   const remaining = monthState?.room.remaining ?? Infinity;
-  const verdict = capVerdict({ qty, remaining, enforce: Boolean(getSetting("marketsEnforceCaps")) });
-  if (verdict === "exceeded") return err("capExceeded", { remaining });
-  const capWaived = verdict === "waived" ? remaining : null;
+  const { refusal, capWaived: overGrid } = overCap(location, qty, remaining);
+  if (refusal) return refusal;
+  const capWaived = overGrid ?? limited?.waived ?? null;
 
-  const totalGp = toGp(plan.unitCp * qty);
+  const totalGp = toGp(totalCpOf(plan, qty));
   // The proceeds are paid out here: onto the seller, or into coin this market keeps for them.
   // Goods leave the seller only once the coin has landed.
-  const earned = await adapter.grantGold(seller, totalGp, { from: location, at: location, allowMint: true, within: location, judge: judgeDeclares(requestUserId) });
+  const moved = movedText(seller.name, qty, itemData.name, totalGp);
+  const earned = await step("coin", () => adapter.grantGold(seller, totalGp, { from: location, at: location, allowMint: true, within: location, judge }), moved.coin);
   if (!earned) return err("payoutRefused");
 
   // Sold mundane goods leave play. A MAGIC item is the exception: it is a
   // unique physical thing, so it passes into the market's own holdings —
   // embedded on the location actor, markets flag intact — where it remains a
   // real object a party could buy back or steal.
-  if (plan.magic) {
-    const kept = item.toObject();
-    delete kept._id;
-    const stack = quantityOf(kept);
-    if (stack) foundry.utils.setProperty(kept, stack.path, qty);
-    await location.createEmbeddedDocuments("Item", [kept]);
-  }
-  if (own && carried > qty) {
-    await item.update({ [own.path]: carried - qty });
-  } else {
-    await item.delete();
-  }
+  await step("shelf", () => (plan.magic ? shelve(location, item, qty) : Promise.resolve(null)), moved.goods);
+  await step("goods", () => (own && carried > qty ? item.update({ [own.path]: carried - qty }) : item.delete()), moved.goods);
 
   if (monthState) {
     ledgerRow.sold += qty;
     totalsRow.sold += qty;
   }
-  const newLog = appendLog(log, {
-    time: now(),
+  await save({
+    ...monthRows(goods, monthState),
+    ...limited?.counted,
+    ...(treasure ? { "system.market.goods.treasureSales": salesWith(location, treasure.partyId, plan.bandValueGp * qty) } : {}),
+  }, [{
     type: "sale",
     note: `${seller.name}: sold ${qty}× ${itemData.name} @ ${toGp(plan.unitCp)}gp = ${totalGp}gp`,
-    ref: resolutionId,
     actorUuid: seller.uuid,
     gp: totalGp,
-  });
-  await location.update({
-    "system.market.goods.ledger": goods.ledger,
-    "system.market.goods.existenceRolls": goods.existenceRolls,
-    "system.market.goods.totals": goods.totals,
-    "system.market.goods.partyMonths": goods.partyMonths,
-    ...(treasure ? { "system.market.goods.treasureSales": salesWith(location, treasure.partyId, plan.bandValueGp * qty) } : {}),
-    "system.market.marketLog": newLog,
-  });
+  }]);
 
   const lines = [
     `<strong>${game.i18n.format(`${LANG}.trade.soldLine`, { seller: seller.name, qty, name: itemData.name, location: location.name })}</strong>`,
@@ -908,7 +876,7 @@ async function writeSale(location, payload) {
     `<strong>${game.i18n.format(`${LANG}.trade.earnedLine`, { total: totalGp })}</strong>`,
   ].filter(Boolean);
   await postCard(location, seller, lines.join("<br>"));
-  const gmLines = gmDetailLines({ existRow });
+  const gmLines = [...gmDetailLines({ existRow }), limited?.detail].filter(Boolean);
   if (gmLines.length) await postGmNote({ location, trader: seller, html: gmLines.join("<br>") });
   if (treasure) await officialAsks({ location, seller, treasure, goods: `${qty}× ${itemData.name}`, valueGp: plan.bandValueGp * qty });
 
@@ -922,25 +890,18 @@ async function writeSale(location, payload) {
  * here). Like every dedicated day it POSTS now and RESOLVES when its day
  * has passed — the due-work sweep then raises the party's per-item cap by
  * one base increment and takes a fresh look for scarce goods.
+ * @param {import("../../lib/market-acts.mjs").Turn} turn
  */
-export function postSearchDay(location, request) {
-  return serializeMarketWrite(location, () => writeSearchDay(location, request));
-}
-
-/** `postSearchDay` run inside the market's write chain. */
-async function writeSearchDay(location, { actorUuid, requestUserId = null, resolutionId = "" }) {
+async function searchDay({ location, request: { actorUuid, resolutionId }, save }) {
   if (!getSetting("marketsExtendedSearch")) return err("searchDisabled");
-  if (!location?.system?.market?.goods) return err("noMarket");
   const trader = await actorAt(actorUuid);
   if (!trader) return err("noBuyer");
-  if (!senderOwns(requestUserId, trader)) return err("notYours");
   const goods = location.system.market.goods;
   const actions = (goods.actions ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
-  if (resolutionId && actions.some((a) => a.id === resolutionId)) return err("duplicate");
   const t = now();
   const party = partyOf(trader);
   actions.push({
-    id: resolutionId || foundry.utils.randomID(),
+    id: resolutionId,
     kind: "extraSearch",
     partyId: party.id,
     actorUuid: trader.uuid,
@@ -951,9 +912,7 @@ async function writeSearchDay(location, { actorUuid, requestUserId = null, resol
     status: "pending",
     detail: "",
   });
-  const log = (location.system.market.marketLog ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
-  const newLog = appendLog(log, { time: t, type: "extraSearch", note: `${trader.name}: extended search day posted`, actorUuid: trader.uuid, gp: 0 });
-  await location.update({ "system.market.goods.actions": actions, "system.market.marketLog": newLog });
+  await save({ "system.market.goods.actions": actions }, [{ type: "extraSearch", note: `${trader.name}: extended search day posted`, actorUuid: trader.uuid, gp: 0 }]);
   return { ok: true, resolveTime: t + secondsPerDay() };
 }
 
@@ -962,7 +921,7 @@ async function writeSearchDay(location, { actorUuid, requestUserId = null, resol
  * its own write, so the rest of the sweep reads the raised caps). Each one
  * adds a base increment to the party's month and clears its failed %-finds
  * so the next ask re-rolls — successes stay found. It runs inside the
- * market's write chain, which `processImports` holds for the whole sweep.
+ * sweep's own turn at the market.
  */
 export async function resolveSearchDayActions(location, t = now()) {
   const goodsRaw = location.system.market?.goods;
@@ -974,7 +933,7 @@ export async function resolveSearchDayActions(location, t = now()) {
   const goods = goodsOf(location);
   goods.partyMonths = thisMonth(goods.partyMonths, monthStart);
   goods.existenceRolls = thisMonth(goods.existenceRolls, monthStart);
-  const log = (location.system.market.marketLog ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
+  const rows = [];
   for (const action of due) {
     action.status = "done";
     const partyMonth = ensureRow(
@@ -984,40 +943,44 @@ export async function resolveSearchDayActions(location, t = now()) {
     );
     partyMonth.searchDays += 1;
     goods.existenceRolls = goods.existenceRolls.filter((r) => r.partyId !== action.partyId || r.exists);
-    log.push({ time: t, type: "extraSearch", note: game.i18n.format(`${LANG}.trade.searchDayLog`, { party: action.partyId, days: partyMonth.searchDays }) });
+    rows.push({ time: t, type: "extraSearch", note: game.i18n.format(`${LANG}.trade.searchDayLog`, { party: action.partyId, days: partyMonth.searchDays }) });
     const trader = await actorAt(action.actorUuid);
     if (trader) {
       await postCard(location, trader, `<strong>${game.i18n.format(`${LANG}.trade.searchDayDone`, { name: trader.name, days: partyMonth.searchDays })}</strong>`);
     }
   }
-  await location.update({
+  await writeInTurn(location, {
     "system.market.goods.actions": actions,
     "system.market.goods.partyMonths": goods.partyMonths,
     "system.market.goods.existenceRolls": goods.existenceRolls,
-    "system.market.marketLog": log,
-  });
+  }, rows);
   return due.length;
 }
 
-/* ------------------------- socket relays ------------------------- */
+/* ------------------------- the acts ------------------------- */
 
-registerHandler("marketsPurchase", async ({ locationUuid, ...payload }) => {
-  const location = await actorAt(locationUuid);
-  if (!location) return err("noMarket");
-  return purchase(location, payload);
+/** @type {(key: string) => (location: import("../../lib/market-acts.mjs").MarketPlace, request: never) => Promise<(import("../../lib/market-acts.mjs").Written | null)[]>} the trader a request names, as the documents an act writes */
+export const traderIn = (key) => async (_location, request) => [await actorAt(request[key])];
+/** The rule against a trader who does not stand at the market. */
+export const reachRule = (key) => (location, request) => {
+  const trader = actorOfUuid(request[key]);
+  return trader ? outOfReach(trader, location) : null;
+};
+
+/** The rules against a sale: the seller away from the market, or the month's limit on magic items. */
+const saleRule = (location, /** @type {Parameters<typeof salesLimitRule>[1]} */ request) => reachRule("sellerUuid")(location, request) ?? salesLimitRule(location, request);
+
+defineActs({
+  "marketsTrade.buy": { rules: marketSets.trade, writes: traderIn("buyerUuid"), steps: ["coin", "goods", "shelf"], refuses: reachRule("buyerUuid"), run: buy },
+  "marketsTrade.sell": { rules: marketSets.trade, writes: traderIn("sellerUuid"), steps: ["coin", "shelf", "goods"], refuses: saleRule, run: vend },
+  "marketsTrade.searchDay": { writes: () => Promise.resolve([]), yours: traderIn("actorUuid"), run: searchDay },
 });
 
-registerHandler("marketsSale", async ({ locationUuid, ...payload }) => {
-  const location = await actorAt(locationUuid);
-  if (!location) return err("noMarket");
-  return sell(location, payload);
-});
+/** Buy on this seat, which is the market's writer, for the user the request names. */
+export const purchase = (location, payload) => performHere("marketsTrade.buy", location, payload);
 
-registerHandler("marketsSearchDay", async ({ locationUuid, ...payload }) => {
-  const location = await actorAt(locationUuid);
-  if (!location) return err("noMarket");
-  return postSearchDay(location, payload);
-});
+/** Sell on this seat, as `purchase` buys. */
+export const sell = (location, payload) => performHere("marketsTrade.sell", location, payload);
 
 /**
  * Tell this seat's user that a purchase, sale or order went over the month's
@@ -1032,29 +995,11 @@ export function noteCapWaived(result) {
   return result;
 }
 
-/**
- * Buy: relay to the connected GM's client, whoever asks; with no GM connected
- * write here when this seat owns the location and the buyer, else ask the GM.
- */
-export async function performPurchase(location, payload) {
-  if (writerElsewhere()) return noteCapWaived(await executeAsGM("marketsPurchase", { locationUuid: location.uuid, ...payload }));
-  const canLocal = game.user.isGM || (location.isOwner && (await fromUuid(payload.buyerUuid).catch(() => null))?.isOwner);
-  if (canLocal) return noteCapWaived(await purchase(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id }));
-  return noteCapWaived(await executeAsGM("marketsPurchase", { locationUuid: location.uuid, ...payload }));
-}
+/** Buy from any seat. */
+export const performPurchase = async (location, payload) => noteCapWaived(await perform("marketsTrade.buy", location, payload));
 
-/** Sell, routed as `performPurchase` is, by the seller's ownership. */
-export async function performSell(location, payload) {
-  if (writerElsewhere()) return noteCapWaived(await executeAsGM("marketsSale", { locationUuid: location.uuid, ...payload }));
-  const canLocal = game.user.isGM || (location.isOwner && (await fromUuid(payload.sellerUuid).catch(() => null))?.isOwner);
-  if (canLocal) return noteCapWaived(await sell(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id }));
-  return noteCapWaived(await executeAsGM("marketsSale", { locationUuid: location.uuid, ...payload }));
-}
+/** Sell from any seat. */
+export const performSell = async (location, payload) => noteCapWaived(await perform("marketsTrade.sell", location, payload));
 
-/** Post an extended-search day: relayed to the connected GM's client, else written here by a seat that owns the location. */
-export async function performSearchDay(location, payload) {
-  if (writerElsewhere()) return executeAsGM("marketsSearchDay", { locationUuid: location.uuid, ...payload });
-  const canLocal = location.isOwner;
-  if (canLocal) return postSearchDay(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
-  return executeAsGM("marketsSearchDay", { locationUuid: location.uuid, ...payload });
-}
+/** Post an extended search day from any seat. */
+export const performSearchDay = (location, payload) => perform("marketsTrade.searchDay", location, payload);

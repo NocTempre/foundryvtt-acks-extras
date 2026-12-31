@@ -64,10 +64,13 @@ globalThis.game = {
   user: { isGM: true },
   i18n: { localize: (k) => k, format: (k, d) => (d ? `${k}|${JSON.stringify(d)}` : k) },
 };
+
+globalThis.Hooks = { on: () => 1, off: () => 1, once: () => 1 };
 globalThis.foundry = { applications: { api: { ApplicationV2: MockApplication, HandlebarsApplicationMixin: (Base) => class extends Base {} } } };
 
-const { progressBar, runLost } = await import("../../scripts/importer/progress.mjs");
-const { ImportManagerApp, ImportManagerMenu, installImportManager, openImportManager } = await import("../../scripts/importer/apps/import-manager.mjs");
+const { progressBar } = await import("../../scripts/lib/progress.mjs");
+const { runLost } = await import("../../scripts/importer/progress.mjs");
+const { ImportManagerApp, installImportManager, openImportManager } = await import("../../scripts/importer/apps/import-manager.mjs");
 
 /* --- the host: an api that counts what is read, and a panel that counts its build ------ */
 
@@ -219,27 +222,33 @@ installImportManager({
   ok("a second call raises the window and moves its tab", second === first && second.tab?.[0] === "rebuild" && second.focused >= 2);
 }
 
-/* --- a menu press during the first render hands off, so one app opens -------------------- */
+/* --- a press during the first render hands off, so one app opens -------------------- */
 {
   const prev = openImportManager();
   await new Promise((r) => setTimeout(r, 0));
   prev._onClose(); // the previous blocks' window is closed
   const opening = openImportManager(); // first render starts: state RENDERING, not yet rendered
   ok("the opening window is mid-render", opening.state === 2 && !opening.rendered);
-  const menu = new ImportManagerMenu();
-  await menu.render(true);
-  ok("the settings menu opened during the first render renders no second app", menu.renders === 0 && opening.renders === 1);
+  ok("a press during the first render makes no second window", openImportManager() === opening);
   await new Promise((r) => setTimeout(r, 0));
   ok("the window rendered is the one open", opening.rendered && openImportManager() === opening);
   await new Promise((r) => setTimeout(r, 0));
+  const turn = () => new Promise((r) => {
+    setTimeout(r, 0);
+  });
   const raise = opening.focused;
-  await new ImportManagerMenu().render(true);
-  ok("a menu press on a rendered window raises it", opening.focused === raise + 1);
+  openImportManager();
+  await turn();
+  ok("a press on a rendered window raises it", opening.focused === raise + 1);
   opening._onClose();
-  const reopened = new ImportManagerMenu();
-  await reopened.render(true);
-  ok("a menu press with nothing open renders its own window", reopened.renders === 1);
+  const reopened = openImportManager();
+  await turn();
+  ok("a press with nothing open renders a window of its own", reopened !== opening && reopened.renders === 1);
   reopened._onClose();
+  const stub = readFileSync(new URL("../../scripts/importer-stub/module.mjs", import.meta.url), "utf8");
+  ok("the settings menu opens that window and draws none itself", /class ImporterMenu [\s\S]*?async render\(\) \{\s*await openImportManager\(\);\s*return this;/u.test(stub) && /registerMenu\(MODULE_ID, "importManager", \{[^}]*\btype: ImporterMenu,/u.test(stub));
+  const standIn = readFileSync(new URL("../../scripts/importer-stub/api.mjs", import.meta.url), "utf8");
+  ok("and the stand-in's open passes on to the importer's own", stub.includes('import { openImportManager, standIn } from "./api.mjs";') && /async function openImportManager\(options = \{\}\) \{\s*const \{ api, pending \} = await loadImporter\(\);\s*return api\["openImportManager"\]\?\.\(/u.test(standIn));
 }
 
 /* --- the importer's entry points all open this tab, and no window of its own ------------- */
@@ -252,7 +261,7 @@ installImportManager({
 
 /* --- the template: one panel in the Books section, the rest GM-only, no literal id ------- */
 {
-  const hbs = readFileSync(new URL("../../templates/importer/import-manager.hbs", import.meta.url), "utf8");
+  const hbs = ["", "-progress"].map((part) => readFileSync(new URL(`../../templates/importer/import-manager${part}.hbs`, import.meta.url), "utf8")).join("");
   ok("the Books section prints the panel unescaped", /data-tab="books">[\s\S]*?\{\{\{booksHtml\}\}\}[\s\S]*?<\/section>/.test(hbs));
   ok("the other four sections sit under the GM check", /\{\{#if isGM\}\}[\s\S]*data-tab="import"[\s\S]*data-tab="tools"[\s\S]*\{\{\/if\}\}/.test(hbs));
   ok("no literal id", !/\sid=/.test(hbs));
@@ -268,5 +277,6 @@ installImportManager({
 
 delete globalThis.foundry;
 delete globalThis.game;
+delete globalThis.Hooks;
 delete globalThis.ui;
 console.log(`test-import-manager: ${pass} checks passed`);

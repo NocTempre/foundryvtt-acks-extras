@@ -132,7 +132,7 @@ function comingRowHtml(book, { esc, L }) {
  * @param {{esc: Escape, L: Localize}} tools
  * @returns {string}
  */
-export const comingGroupHtml = ({ esc, L }) => `<details class="acks-extras-importer-book-group" data-coming-group>
+export const comingGroupHtml = ({ esc, L }) => `<details class="acks-extras-importer-book-group" data-books-fold="coming" data-coming-group>
       <summary><span data-tooltip-text="${esc(L("comingHeadTip"))}">${esc(L("comingHead", { count: COMING.length }))}</span></summary>
       ${COMING.map((book) => comingRowHtml(book, { esc, L })).join("")}
     </details>`;

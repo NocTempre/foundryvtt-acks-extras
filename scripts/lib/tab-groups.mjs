@@ -6,6 +6,7 @@
  * static `TAB_GROUPS`; its tabs, its panes and `changeTab` stay Foundry's. With a static
  * `TAB_PAGES` the open group's tabs stand under it in the column and the row on top goes,
  * until the column is folded to icons, by a press or because its rows are higher than the window;
+ * a column without pages folds too where the letters are large for the screen;
  * a group marked `onTop` keeps its row there all the same.
  */
 import { dressTabs } from "./compact-tabs.mjs";
@@ -56,10 +57,16 @@ function fitRow(nav) {
   if (wraps()) nav.classList.replace(TIGHT_CLASS, ICONS_CLASS);
 }
 
-/** @type {(rail: Element) => boolean} Is the column higher than the window? Marked, so that a column folded for it keeps the window's least width. */
-function isCrowded(rail) {
+/** A screen lower than this many root letters shows a page too little of its height, so the page needs the column's width. */
+const LOW_SCREEN = 32;
+
+/** @type {(rail: Element, paged: boolean) => boolean} Is the column higher than the window, or are the letters large for the screen? Marked, so that a column folded for it keeps the window's least width. Folding a column of pages brings their row back, so only its own height folds that one. */
+function isCrowded(rail, paged) {
   rail.classList.remove("is-crowded");
-  return rail.scrollHeight > rail.clientHeight + 1 && rail.classList.toggle("is-crowded", true);
+  const { documentElement: { clientHeight }, defaultView } = rail.ownerDocument;
+  const letters = Number.parseFloat(defaultView?.getComputedStyle(rail.ownerDocument.documentElement).fontSize ?? "");
+  const low = !paged && clientHeight < LOW_SCREEN * letters;
+  return (low || rail.scrollHeight > rail.clientHeight + 1) && rail.classList.toggle("is-crowded", true);
 }
 
 /** @type {(rail: Element | null) => string} The group's or the page's button that holds the keyboard, as a selector. */
@@ -376,7 +383,7 @@ export function TabGroupsMixin(Base) {
         for (const tab of row) tab.hidden = (paged && !narrow && !this.#keepsRow(open)) || most < 2 || !mates.includes(idOf(tab));
       };
       showRow(this.#folded ?? false);
-      if (this.#folded === null && isCrowded(rail)) showRow(true);
+      if (this.#folded === null && isCrowded(rail, paged)) showRow(true);
       const nav = row[0]?.closest("nav");
       if (nav) fitRow(nav);
       const fold = rail.querySelector(`.${RAIL_CLASS}__fold`);

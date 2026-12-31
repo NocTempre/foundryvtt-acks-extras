@@ -43,9 +43,29 @@
  * is rolled through the same modifier question (`magicDamageSpec`). Both are
  * applied by the cast, never by the system's Apply button.
  */
-import { proportionalHeal } from "./proportional-heal.mjs";
 import { MODULE_ID, FLAG_SPELL, SPELL_TYPE } from "./constants.mjs";
-import { rowsOf, rowsForMode, rowNeedsThrow, savedAfterThrow, throwLeader, hasReversedRows, spellSaves, saveGoverns, keyedRows, effectRowsOf, pickGroups, aimedAtSelf, resistedDamage, rowsOfMode, damageBlank, optionTokenOf, resolvesAtCast, awaitsFail, isRecurring, castersTurnRecurs, recurringRows, castAt, flattenAt, rowAt, readsInvocation, selfAnchors, CAST_MODES } from "./cast-rows.mjs";
+import {
+  rowsOf,
+  rowsForMode,
+  rowNeedsThrow,
+  savedAfterThrow,
+  throwLeader,
+  hasReversedRows,
+  spellSaves,
+  effectRowsOf,
+  pickGroups,
+  rowsOfMode,
+  damageBlank,
+  optionTokenOf,
+  resolvesAtCast,
+  isRecurring,
+  castersTurnRecurs,
+  recurringRows,
+  castAt,
+  readsInvocation,
+  selfAnchors,
+  CAST_MODES,
+} from "./cast-rows.mjs";
 import { casterLevel, levelNeeded, invocationLevel, invocationFigure, invocationOffered } from "./cast-level.mjs";
 import { askAmount, withAdded } from "./cast-amount.mjs";
 import { askEnds } from "./cast-dispel.mjs";
@@ -55,8 +75,7 @@ import { castAbilitiesOf, castSaveParts, abilityDamageContributor } from "./cast
 import { spellCapacity, spendsFromPool, spentBy, spellRead } from "./cast-capacity.mjs";
 import { payListsOf } from "./held-lists.mjs";
 import { castVerdicts, blocked } from "./cast-plan.mjs";
-import { cappedDuration, castDuration, heldByConjuration, rowDuration } from "./cast-duration.mjs";
-import { roundsCount, roundsFormulaOf } from "./cast-life.mjs";
+import { heldByConjuration, rowDuration } from "./cast-duration.mjs";
 import { castMoment, declarationOf, MOMENT } from "./cast-moment.mjs";
 import { heldFight } from "./cast-fight.mjs";
 import { declaredFightOf } from "./declared-fight.mjs";
@@ -65,17 +84,18 @@ import { heldRecordData, endCasterHeld } from "./cast-held.mjs";
 import { liveDeclare, answerFromPending, ANSWER_FIELDS } from "./cast-declare.mjs";
 import { spellEffectData, spellEffectOf, newCastId } from "./spell-effect.mjs";
 import { describeSpellEffect } from "./describe.mjs";
-import { requestApply, requestUndo, requestWrite, WRITE_OPS, registerCastRelay, entryId, conditionRecords } from "./cast-apply.mjs";
-import { cardOf, postCastCard, updateEntry, addTargets, newTargetKey, registerCastCardHooks, setRowTotal, CARD_ACTIONS, canPressCard, canWriteCard, markReverted } from "./cast-card.mjs";
+import { requestApply, requestUndo, requestWrite, WRITE_OPS, entryId, conditionRecords } from "./cast-apply.mjs";
+import { registerCastRelay } from "./cast-relay.mjs";
+import { cardOf, postCastCard, addTargets, registerCastCardHooks, setRowTotal, CARD_ACTIONS, canPressCard, canWriteCard, markReverted } from "./cast-card.mjs";
 import { isModRow, modParts, needsBearer, dryYields, modifierFigure, ownSaveRows, spellSaveParts, saveModifierOf, ROW_ON } from "./cast-mods.mjs";
 import { modResisted } from "./cast-spared.mjs";
 import { poolOf, rangeFeet, rangeVerdicts, targetCount, targetRangeFeet } from "./cast-range.mjs";
-import { instanceCount, instanceRow, thrownRow, allocate, assignedOf, wholeSplit } from "./cast-instances.mjs";
+import { instanceCount, allocate, assignedOf, wholeSplit } from "./cast-instances.mjs";
 import { withOnlyTarget } from "../lib/one-target.mjs";
-import { OFF_SCENE, waitingInstances, instancesState, throwInstances, splitFor, pendingRequests, requestOf } from "./cast-throw.mjs";
+import { OFF_SCENE, waitingInstances, instancesState, throwInstances, pendingRequests, requestOf } from "./cast-throw.mjs";
 import { areaExtent } from "./cast-area.mjs";
-import { placeOf, kindOf, rowOpens, rowResisted, livesKind, entryOf, pickWeapon, takesTargets, stepOf, lightRowsOnCaster, rollsDispel, writesRecipientRecord } from "./cast-kinds.mjs";
-import { castGate, hdOf, targetGate, noSaveResist } from "./cast-gates.mjs";
+import { placeOf, kindOf, pickWeapon, takesTargets, stepOf, lightRowsOnCaster, rollsDispel, writesRecipientRecord } from "./cast-kinds.mjs";
+import { castGate, hdOf, targetGate } from "./cast-gates.mjs";
 import { isSummonSpell, resolveSummonRef } from "./summon-spell.mjs";
 import { summonRowsOf, summonRowsAt, summonCeiling, summonOffer, summonRoll, judgeSummon, summonIsConjuration } from "./cast-summon.mjs";
 import { SEAL_ROW_TYPE } from "./cast-seal.mjs";
@@ -88,23 +108,26 @@ import { figureValuesOf } from "../lib/condition-figure-keys.mjs";
 import { byCookbookId, cookbookId, creatureByCookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { sourceReadable } from "../lib/summons-logic.mjs";
 import { addSpellUseClaimant, removeSpellUseClaimant } from "../lib/patches/spell-use.mjs";
-import { MAGIC_ATTACK_TYPE, spellCarrier, magicDamageSpec, actorToken, addAttackContributor } from "../lib/patches/attack-throw.mjs";
+import { MAGIC_ATTACK_TYPE, spellCarrier, actorToken, addAttackContributor } from "../lib/patches/attack-throw.mjs";
 import { asksBoard, keepEntry, mayEditThrows, savedEntry } from "../lib/throw-dialog.mjs";
-import { saveThrow, saveSpec } from "../lib/saves.mjs";
-import { defenseCite } from "../lib/defenses.mjs";
+import { saveSpec } from "../lib/saves.mjs";
 import { actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { heldAbility } from "../lib/capabilities.mjs";
 import { tokenGapFeet } from "../lib/distance-units.mjs";
-import { spellLevelCap, spellTypeCap } from "../lib/vocab.mjs";
 import { isMagical } from "../lib/item-model.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { castGear } from "./cast-gear.mjs";
-import { powerLevel, powerLimits, powerOfSpell, powerSpellReady, spellOfUuid } from "./item-spell.mjs";
+import { powerLevel, powerOfSpell, powerSpellReady, spellOfUuid } from "./item-spell.mjs";
 import { POWER_ACTIVATION } from "./item-power.mjs";
-import { spanSeconds } from "../lib/world-time.mjs";
+import { castDurationOf, castFiguresOf, castGateExtrasOf, durationShapeOf, rawFiguresOf, rollRow, saveOf } from "./cast-figures.mjs";
+import { aimedKeys, applyTargetsFrom, buildTargets, dealThrows, rowOfCard, targetsBuilt, writeThrown } from "./cast-targets.mjs";
+
+export { buildTargets } from "./cast-targets.mjs";
+
+export { castFiguresOf, castGateExtrasOf, rollResist, rowSpecOf } from "./cast-figures.mjs";
 
 /** Lib's `gmReachable`, loaded when a press asks: the transport joins its seat's election as it loads, so this file stays loadable without a running game. */
 const gmReachable = async () => (await import("../lib/sockets.mjs")).gmReachable();
@@ -260,129 +283,8 @@ export function castTimeOf(spell, lookups) {
   return flagOf(twin).castingTime ?? own ?? null;
 }
 
-/**
- * The duration of a cast: the spell's own duration object, else its twin's, with the
- * resolved level. In the reversed mode the reverse's own duration (`reversedDuration`,
- * the copy's else its twin's) stands where it prints a shape, and the plain duration
- * where it does not.
- */
-export function castDurationOf(spell, lookups, level, roll, mode = CAST_MODES.normal) {
-  const printed = durationShapeOf(spell, lookups, mode);
-  // An item's power is held to the item's own longest times.
-  return cappedDuration(castDuration(printed, { casterLevel: level, roll }), { ...powerLimits(spell), shape: printed?.shape, roll, secondsOf: spanSeconds });
-}
-
-/** The duration object a cast reads (the spell's own, else its twin's; the reverse's in the reversed mode where it prints one): the imported shape, not yet resolved at a level. */
-export function durationShapeOf(spell, lookups, mode = CAST_MODES.normal) {
-  const own = flagOf(spell);
-  const id = spell.flags?.[MODULE_ID]?.cookbook?.id;
-  const twin = id ? lookups?.byCookbookId?.("Item", id) : null;
-  if (mode === CAST_MODES.reversed) {
-    const reverse = own.reversedDuration?.shape ? own.reversedDuration : flagOf(twin).reversedDuration;
-    if (reverse?.shape) return reverse;
-  }
-  return own.duration?.shape ? own.duration : (flagOf(twin).duration ?? own.duration);
-}
-
-/**
- * The roll spec of one row, as the cast and its relay both read it: a damage row
- * through lib's magic question, a heal row its own dice. A row with no throw
- * rolls once for all its instances, so its roll is scaled by its count at the
- * card's caster level (`cast-instances.mjs`), here, where both clients read it,
- * so the roll and its bounds are one formula. A row with a throw is the spec of
- * one instance.
- */
-export async function rowSpecOf(caster, spell, card, keyed) {
-  const row = (rowNeedsThrow(keyed.row) ? thrownRow : instanceRow)(keyed.row, card.casterLevel?.value);
-  const { key } = keyed;
-  if (row.type === "heal") return row.roll ? { formula: (await proportionalHeal({ spell, targets: card.targets })) ?? String(row.roll), data: caster.getRollData?.() ?? {} } : null;
-  if (row.type !== "damage") return null;
-  const carrier = spellCarrier(caster, row, { spell, castId: card.castId, rowKey: key });
-  return magicDamageSpec(caster, carrier);
-}
-
 /** The begun fight that holds this actor on a scene it stands on, with the actor's combatant in it; null where there is none. */
 const castFight = (actor) => heldFight(actor);
-
-/** The figures of `castFiguresOf` as the spell prints them, before the invocation scale is read. */
-function rawFiguresOf(spell, lookups) {
-  const own = flagOf(spell);
-  const id = spell?.flags?.[MODULE_ID]?.cookbook?.id;
-  const twin = (!own.range?.shape || !own.target?.model) && id ? flagOf(lookups?.byCookbookId?.("Item", id)) : {};
-  return {
-    range: own.range?.shape ? own.range : (twin.range ?? own.range ?? null),
-    target: own.target?.model ? own.target : (twin.target ?? own.target ?? null),
-    // The page reference of whichever copy the range is read from.
-    cite: (own.range?.shape ? own.cite : (twin.cite || own.cite)) ?? "",
-  };
-}
-
-/**
- * The save a cast of this spell reads: the copy's own where it names a category, else
- * its library twin's, as the rows and the figures are read. A copy made before the
- * twin's save was imported holds none of its own.
- */
-export function saveOf(spell, lookups) {
-  const own = flagOf(spell).save;
-  if (own?.category) return own;
-  const id = spell?.flags?.[MODULE_ID]?.cookbook?.id;
-  return (id ? flagOf(lookups?.byCookbookId?.("Item", id)).save : null) ?? own ?? null;
-}
-
-/**
- * The spell's range and target figures: the copy's own, else its library
- * twin's where the copy prints none (the twin is read as the duration's is).
- * A figure keyed on the invocation level is read at `at` (`flattenAt`): null
- * below its first rung and with no level set. The spell's own range is a
- * distance and never follows the level; the target's own (`target.range`) may.
- * `reads` says, per figure, whether the raw one was keyed on the invocation
- * level, which the flatten leaves no sign of (`targetCount`, `targetRangeFeet`).
- *
- * @param {{invocationLevel?: number|null}|null} [at]
- * @returns {{range: object|null, target: object|null, cite: string, reads: {count: boolean, range: boolean}}}
- */
-export function castFiguresOf(spell, lookups, at = null) {
-  const raw = rawFiguresOf(spell, lookups);
-  const { range, target, cite } = raw;
-  return { ...flattenAt({ range, target }, at), cite, reads: { count: readsInvocation([target?.count, target?.countStep]), range: readsInvocation(target?.range) } };
-}
-
-/**
- * The figures the target gates read (`cast-gates.mjs`): the Hit Dice cap from the
- * target figures (the copy's own, else its twin's, as `castFiguresOf` reads
- * them) and the Hit Dice below which no save is made from the copy's own save.
- * The cast, the card's presses and the relay's GM client all read them here, so
- * a gate is the same on each. `spell` is the spell as a record's immunity names
- * it (`{id, provides}`: the definition id the record stacks as, and its kinds), null for a spell with neither.
- * The figures are read at `at`, the invocation level (`castFiguresOf`), and
- * `reads` is that function's, for the count (`targetCount`).
- *
- * @param {{invocationLevel?: number|null}|null} [at]
- */
-export function castGateExtrasOf(/** @type {Parameters<typeof spellKindsOf>[0]} */ spell, /** @type {Parameters<typeof spellKindsOf>[1]} */ lookups, at = null) {
-  const id = cookbookId(spell) || null;
-  const figures = castFiguresOf(spell, lookups, at);
-  const provides = spellKindsOf(spell, lookups);
-  return { target: figures.target, reads: figures.reads, save: flattenAt(saveOf(spell, lookups), at), spell: id || provides.length ? { id, provides } : null };
-}
-
-/** The schools a spell item stores. */
-const schoolsOf = (/** @type {object | null | undefined} */ item) => Array.from(/** @type {{schools?: string[]}} */ (flagOf(item)).schools ?? []);
-
-/**
- * The kinds of spell the stat line prints (its schools) and its level, each as the `kw:spell-` capability a
- * record's immunity names it by; the kinds are the copy's own, else its library twin's.
- * @param {{system?: {lvl?: number}, flags?: Record<string, {cookbook?: {id?: string}}>}|null} spell
- * @param {{byCookbookId?: (type: string, id: string) => object|null}|null} [lookups]
- * @returns {string[]}
- */
-function spellKindsOf(spell, lookups) {
-  const id = spell?.flags?.[MODULE_ID]?.cookbook?.id;
-  const twin = id ? lookups?.byCookbookId?.("Item", id) : null;
-  const kinds = [spell, twin].map((/** @type {object | null | undefined} */ item) => schoolsOf(item)).find((list) => list.length) ?? [];
-  const level = Number(spell?.system?.lvl);
-  return [...kinds.map(spellTypeCap), ...(level > 0 ? [spellLevelCap(level)] : [])];
-}
 
 /**
  * Does a cast of this spell read the invocation level: a row bounded by it or
@@ -649,85 +551,9 @@ const bucketOf = (token) => ({ ...targetOf(token), img: token.texture?.src || to
 // The ruling-14 kinds that write the recipient's record are the dispatch's (`cast-kinds.mjs`); the cast's tests reach them here.
 export { RECORD_KINDS, writesRecipientRecord } from "./cast-kinds.mjs";
 
-/** The Roll of one non-thrown row, with the figures the card shows. */
-export async function rollRow(caster, spell, card, keyed) {
-  const spec = await rowSpecOf(caster, spell, card, keyed);
-  if (!spec) return { total: null, formula: "", detail: "", roll: null };
-  const roll = await new Roll(spec.formula, spec.data).evaluate();
-  return { total: roll.total, formula: spec.formula, detail: String(roll.result ?? roll.total), roll };
-}
-
-/**
- * A save's resist, as the card keeps it, or null where the creature has no
- * stored target. `against` is the caster and its token, what the throw is made
- * against, and `bearerToken` the saver's own; the relay recomputes the target
- * with the same two, so a scoped figure never reads as a forged one.
- *
- * `damage` is what the save resists (`cast-rows.mjs` `resistedDamage`): the
- * target's defenses against it join the throw (`lib/saves.mjs`). A target immune
- * to all of it passes with no roll, and its resist is `{success: true, total:
- * null, auto: {label, source, types, cite}}`. A defense case the module does not
- * price is listed as `defensePending` and changes nothing in the throw.
- *
- * `gate` is the spell-wide gate of this target (`cast-gates.mjs`): a target it
- * leaves unaffected rolls nothing and keeps no resist, and a target below the Hit
- * Dice that save rolls nothing and keeps a failed save marked as no save
- * (`noSaveResist`).
- *
- * `parts` are the caster's abilities' parts on the throw (`castSaveParts`): the
- * relay and every press that rolls a cast's save pass the same ones.
- *
- * `ownRows` are the spell's own save rows (`ownSaveRows`): each is tested for this
- * saver by lib, a row that holds is a part of the throw, and one that cannot be
- * told yet is kept on the resist as `pendingParts`, never added to the number.
- *
- * The resist keeps the die's first face as `natural` beside the `total`: `success` is the
- * save reader's (`saveSucceeds`) on both, and the relay recomputes it from the same two.
- */
-export async function rollResist(actor, save, situational, { against = null, bearerToken = null, damage = null, gate = null, parts = [], ownRows = [] } = {}) {
-  if (gate?.affected === false) return { resist: null, roll: null };
-  if (gate?.noSave === true) return { resist: noSaveResist(save, gate.why), roll: null };
-  const made = await saveThrow(actor, save.category, { situational, against, bearerToken, damage, parts, ownRows });
-  const auto = made.auto ?? null;
-  if (!auto && (made.target == null || made.total == null)) return { resist: null, roll: null };
-  const { roll, ...kept } = made;
-  const pending = (kept.pending ?? []).filter((p) => p.when === "defense").map(({ label, why }) => ({ label, ...(why ? { why } : {}) }));
-  const undecided = (kept.pending ?? []).filter((p) => p.label && p.when !== "defense").map(({ label, value, when }) => ({ label, value, when }));
-  const resist = {
-    kind: "save",
-    category: save.category,
-    formula: kept.formula,
-    total: auto ? null : kept.total,
-    natural: auto ? null : kept.natural,
-    target: kept.target,
-    baseTarget: kept.baseTarget,
-    success: kept.success,
-    ...(auto ? { auto: { label: auto.label, source: auto.source, types: [...auto.types], cite: defenseCite(actor) } } : {}),
-    parts: kept.parts.map(({ key, label, value }) => ({ key, label, value })),
-    ...(pending.length ? { defensePending: pending } : {}),
-    ...(undecided.length ? { pendingParts: undecided } : {}),
-  };
-  return { resist, roll };
-}
-
 /** @typedef {{uuid: string, name?: string, actor: Actor}} TokenRead */
 
 /** @typedef {NonNullable<ReturnType<typeof targetGate>["allowed"]> & {rows: string[]}} LetIn Why a target a Judge let in was refused, and the rows that refused it. */
-
-/**
- * A token's gate for each row a cast opens, whether a Judge let it in (`allowed`, token uuids), and in `passed` what its target keeps of that.
- * @param {TokenRead} token
- * @param {Array<{key: string, row: import("./cast-rows.mjs").SpellRow}>} entered
- * @param {{extras: import("./cast-gates.mjs").GateExtras, level: number|null, allowed: string[]|undefined}} from
- * @returns {{gates: Record<string, ReturnType<typeof targetGate>>, letIn: boolean, passed: {allowed?: LetIn}}}
- */
-function gatesOf(token, entered, { extras, level, allowed = [] }) {
-  const letIn = allowed.includes(token.uuid);
-  const read = entered.map(({ key, row }) => ({ key, row, gate: targetGate({ actor: token.actor, extras, row, level, allowed: letIn }) }));
-  const past = read.filter(({ row, gate }) => gate.allowed && !aimedAtSelf(row));
-  const why = past[0]?.gate.allowed;
-  return { gates: Object.fromEntries(read.map(({ key, gate }) => [key, gate])), letIn, passed: why ? { allowed: { ...why, rows: past.map(({ key }) => key) } } : {} };
-}
 
 /**
  * What leaves each token out of a whole cast (`castGate`), by its uuid.
@@ -735,82 +561,6 @@ function gatesOf(token, entered, { extras, level, allowed = [] }) {
  * @param {Omit<Parameters<typeof castGate>[0], "actor">} from
  */
 const castGatesOf = (tokens, from) => Object.fromEntries(tokens.map(({ uuid, actor }) => [uuid, castGate({ actor, ...from })]));
-
-/**
- * The targets, each with the resist it rolled, and the entries each row opens:
- * a thrown row waits for its throw and the rest wait for their application.
- * Targets the cast is aimed at take the rows that are not the caster's own;
- * the caster, where a row is, takes the rest.
- *
- * `extras` are the gates' figures (`castGateExtrasOf`) and the card's caster level
- * is the level they are read at. A condition row that lasts a number of rounds
- * opens its entry with `life {kind, count, formula, detail}`, the formula rolled
- * once for that target's record (`count` null where it is blank or will not
- * roll). A target a row's gate leaves unaffected has the
- * entry `{state: "exempt", gate}` for that row, a thrown row's included: nothing
- * is rolled, written or recorded for it. A target the spell's gate leaves with
- * no save keeps the failed resist that says so (`rollResist`). The caster's own
- * target is gated by none. With no `extras` nothing is gated. `saveParts` are
- * the caster's abilities' parts on each target's save (`castSaveParts`), with the
- * spell's own save modifier where the seat switched it on (`spellSaveParts`).
- * `items` is the weapon picked for each holder, by token uuid: a row of a kind that
- * names a weapon opens that holder's entry with it. `allowed` are the token uuids a Judge let in past the gates;
- * the target's `allowed` keeps the reason it was refused for and the `rows` that refused it.
- * @param {{rows: import("./cast-rows.mjs").KeyedRow[], [key: string]: unknown}} from
- */
-export async function buildTargets({ tokens, card, rows, save, situational, caster, casterToken = null, randomID, extras = null, saveParts = [], items = {}, allowed = [] }) {
-  const targets = {};
-  const entries = {};
-  const rolls = [];
-  const level = card.casterLevel?.value ?? null;
-  const opens = (r) => (isModRow(r) ? r.blank !== true : kindOf(r.type) ? rowOpens(r) : r.total != null);
-  const open = rows.filter(({ key }) => card.rows[key] && opens(card.rows[key]));
-  // A thrown row's entry opens at its throw, so it is listed with the rows that open one only to be marked exempt.
-  const entered = rows.filter(({ key, row }) => card.rows[key] && (opens(card.rows[key]) || (rowNeedsThrow(row) && card.rows[key].blank !== true)));
-  const hasSelf = rows.some(({ row }) => aimedAtSelf(row));
-  // A condition that lasts a number of rounds opens with its count rolled, once for this target's record and shown on the card; a formula the import left blank, or one that will not roll, opens with no count.
-  const opened = async (row) => {
-    if (!livesKind(row.type) || row.lasts !== "rounds" || awaitsFail(row)) return {};
-    const formula = roundsFormulaOf(row);
-    const none = { life: { kind: "rounds", count: null, formula } };
-    if (!formula) return none;
-    try {
-      const roll = await new Roll(formula).evaluate();
-      const count = roundsCount(roll.total);
-      if (count == null) return none;
-      rolls.push(roll);
-      return { life: { kind: "rounds", count, formula, detail: String(roll.result ?? roll.total) } };
-    } catch {
-      return none;
-    }
-  };
-  const add = async (key, target, forRow, gates = null, actor = null, pick = null) => {
-    targets[key] = target;
-    for (const { key: rowKey, row } of entered) {
-      if (!forRow(row)) continue;
-      const gate = gates?.[rowKey];
-      if (gate && !gate.affected) entries[entryId(key, rowKey)] = { state: "exempt", gate: gate.why };
-      else if (open.some((o) => o.key === rowKey) && !rowNeedsThrow(row)) entries[entryId(key, rowKey)] = { state: "pending", ...(await opened(row)), ...entryOf(row, actor, pick) };
-    }
-  };
-  // A save is rolled only where it governs an entry this cast opens on the target: a damage, heal, condition or modifier row (`modResisted`) that the target takes, no
-  // throw decides, no gate exempts and no `none` effect frees from it. A willing recipient's modifier, the caster's own row, a thrown row and a row that is only a card line (its type opens no entry, or its figure was left unread) call for none.
-  const saves = spellSaves(save);
-  // What the save resists is read from the spell's rows for the mode and picks, as the relay reads it, so a defense joins the throw the same way on both clients.
-  const damage = resistedDamage(rows);
-  for (const token of tokens) {
-    const { gates, letIn, passed } = gatesOf(token, entered, { extras, level, allowed });
-    const resists = ({ row, key }) => (isModRow(row) ? modResisted(row, save) : rowResisted(row, token.actor) && !aimedAtSelf(row) && saveGoverns(row, save)) && gates[key].affected;
-    const resisting = saves && (open.some((r) => !rowNeedsThrow(r.row) && resists(r)) || entered.some((r) => savedAfterThrow(r.row) && resists(r)));
-    const made = resisting
-      ? await rollResist(token.actor, save, situational, { against: caster ? { actor: caster, token: casterToken } : null, bearerToken: token, damage, parts: saveParts, ownRows: ownSaveRows(rows, { level, label: card.spellName, cite: card.cite }), gate: targetGate({ actor: token.actor, extras, level, allowed: letIn }) })
-      : { resist: null, roll: null };
-    if (made.roll) rolls.push(made.roll);
-    await add(newTargetKey(randomID), { ...targetOf(token), resist: made.resist, ...passed }, (row) => !aimedAtSelf(row), gates, token.actor, items?.[token.uuid] ?? null);
-  }
-  if (hasSelf && caster) await add(newTargetKey(randomID), { uuid: caster.uuid, name: caster.name, self: true, resist: null }, aimedAtSelf, null, caster);
-  return { targets, entries, rolls };
-}
 
 /**
  * The Actor a summon row's `ref` names, as the live world resolves it: a uuid,
@@ -1653,25 +1403,6 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   return { ok: true, castId, messageId: message?.id, applied: results, ...(placed ? { placed } : {}) };
 }
 
-/** The card's targets a throw can be aimed at: every one but the caster's own. */
-const aimedKeys = (card) => Object.entries(card.targets).filter(([, t]) => !t.self).map(([k]) => k);
-
-/**
- * How a thrown row's throws are dealt among the card's targets, by target key, each with at least one. A target the row's gate exempts is
- * thrown at never: the default split deals only among the others, and a throw a typed split assigns to an exempt target is spent.
- * @param {object} card
- * @param {string} rowKey
- * @param {Record<string, unknown>|null} [typed]  the seat's split, by token uuid
- * @returns {Record<string, number>}
- */
-function dealThrows(card, rowKey, typed = null) {
-  const keys = aimedKeys(card);
-  const count = card.rows[rowKey].count.value;
-  const open = keys.filter((k) => card.entries[entryId(k, rowKey)]?.state !== "exempt");
-  const dealt = count > 1 && typed ? splitFor(count, keys, typed, keys.map((k) => card.targets[k].uuid)) : splitFor(count, open, null);
-  return Object.fromEntries(open.map((k) => [k, dealt[k] ?? 0]).filter(([, n]) => n > 0));
-}
-
 /**
  * One thrown row at one target: its instances thrown in turn, each core throw
  * aimed at that one token, and the entry they leave with what it adds to the
@@ -1743,16 +1474,6 @@ export function castSpellClaimant(deps, { classFor = null, classForAsync = null 
 /*  The card's buttons                           */
 /* -------------------------------------------- */
 
-/** The spell of a card and the keyed row it names, from the caster's own spell, read at the card's invocation level (`castAt`), once the spell's library twin is held. */
-async function rowOfCard(card, rowKey) {
-  const spell = spellOfUuid(card.spellUuid);
-  const caster = fromUuidSync(card.casterUuid);
-  await libraryTwinReady(spell);
-  const found = spell ? keyedRows(rowsOf(spell, worldLookups()).rows).find((r) => r.key === rowKey) : null;
-  const keyed = found ? { ...found, row: rowAt(found.row, castAt(card)) } : null;
-  return { spell, caster, keyed };
-}
-
 /** Apply on a press: the card's targets stand, or the presser's targeted tokens become them (the card had none). */
 async function pressApply(message, { target, row }) {
   const card = cardOf(message);
@@ -1782,34 +1503,6 @@ function tellWrite(result, { name = "", revert = false } = {}) {
   notifyGuidance("warn", loc(key, { name }));
 }
 
-/**
- * Write a throw's result to the card: a target the card did not have yet is added
- * with the row's throws allocated to it, and the entry and the card row's figures
- * follow. Run on the client that can edit the card, for its own throw or, from the
- * write relay, for a seat's.
- *
- * @param {object} message  the cast card's chat message
- * @param {object} o
- * @param {string|null} [o.targetKey]  the card's target, or null to add the token as a new one
- * @param {string} o.rowKey
- * @param {object} o.token  the token a new target is made from
- * @param {object[]} o.instances  the instances as the throws left them
- * @param {object} [o.row]  the damage roll's figures to merge into the card's row
- * @param {object|null} [o.allowed]  why a new target a Judge let in was refused
- * @returns {Promise<{targetKey: string, entry: object}>}
- */
-export async function writeThrown(message, { targetKey = null, rowKey, token, instances, row = {}, allowed = null }) {
-  const key = targetKey || newTargetKey();
-  if (!targetKey) {
-    await addTargets(message, { [key]: { ...targetOf(token), resist: null, ...(allowed ? { allowed } : {}) } }, {});
-    await message.update({ [`flags.${MODULE_ID}.castCard.allocation.${rowKey}.${key}`]: instances.length });
-  }
-  const entry = { state: instancesState(instances), instances };
-  await updateEntry(message, entryId(key, rowKey), entry);
-  if (Object.keys(row).length) await message.update({ [`flags.${MODULE_ID}.castCard.rows.${rowKey}`]: { ...cardOf(message).rows[rowKey], ...row } });
-  return { targetKey: key, entry };
-}
-
 /** @typedef {{resist: object|null, self?: boolean, allowed?: LetIn}} BuiltTarget */
 
 /** The one target built for a token, with its key. */
@@ -1817,48 +1510,6 @@ const letInTarget = (/** @type {{targets: Record<string, BuiltTarget>}} */ { tar
   const [key = "", made = { resist: null }] = Object.entries(targets).find(([, t]) => !t.self) ?? [];
   return { key, made };
 };
-
-/**
- * The targets and entries a posted card's cast opens on tokens, read from the spell's rows at the card's own levels,
- * and those rows.
- * @param {object} card
- * @param {{spell: object, caster: object, tokens: TokenRead[], allowed?: string[]}} from  `allowed` as `buildTargets` takes it
- */
-async function targetsBuilt(card, { spell, caster, tokens, allowed = [] }) {
-  await racesReady();
-  const kept = rowsForMode(rowsOf(spell, worldLookups()).rows, card.mode, card.picks, castAt(card));
-  const built = await buildTargets({ tokens, allowed, card, rows: kept, save: card.save, situational: card.situational, caster, casterToken: actorToken(caster), extras: castGateExtrasOf(spell, worldLookups(), castAt(card)), saveParts: [...castSaveParts(castAbilitiesOf(caster, spell, worldLookups(), card.mode)), ...spellSaveParts(saveOf(spell, worldLookups()), { level: card.casterLevel?.value ?? null, applied: card.saveMod === true, label: card.spellName })] });
-  return { built, kept };
-}
-
-/**
- * Build a card's targets from the given tokens and apply what is pending on them.
- * Run on the client that can edit the card: the card's own, or the GM's for a seat
- * that owns the caster (`magicCastWrite`), with the presser's tokens as the
- * argument since targets are per client.
- *
- * @param {object} message  the cast card's chat message
- * @param {object[]} tokens  token documents with an actor
- * @returns {Promise<{ok: boolean, reason?: string}>}
- */
-export async function applyTargetsFrom(message, tokens) {
-  const card = cardOf(message);
-  const { spell, caster } = await rowOfCard(card, "");
-  if (!spell || !caster) return { ok: false, reason: "noCard" };
-  const { built, kept } = await targetsBuilt(card, { spell, caster, tokens });
-  // A thrown row waits for its throw at each target, as one cast at them would.
-  const seated = { ...card, targets: built.targets, entries: built.entries };
-  const splits = Object.fromEntries(kept.filter(({ key, row }) => rowNeedsThrow(row) && card.rows[key]?.count?.value != null).map(({ key }) => [key, dealThrows(seated, key)]));
-  for (const [key, split] of Object.entries(splits)) for (const [k, n] of Object.entries(split)) built.entries[entryId(k, key)] = { state: "throw", instances: waitingInstances(n) };
-  await addTargets(message, built.targets, built.entries);
-  if (Object.keys(splits).length) await message.update({ [`flags.${MODULE_ID}.castCard.allocation`]: splits });
-  const fresh = cardOf(message);
-  for (const targetKey of Object.keys(built.targets)) {
-    const requests = pendingRequests(fresh, targetKey);
-    if (requests.length) await requestApply(message, targetKey, requests);
-  }
-  return { ok: true };
-}
 
 /**
  * Judge the presser's tokens against the card's spell as the cast judged them

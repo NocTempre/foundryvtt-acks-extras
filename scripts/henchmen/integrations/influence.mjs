@@ -15,21 +15,15 @@
  * hirelings are logged into their HenchmanRecord.
  */
 import { MODULE_ID, EFFECT_DOMAINS, LOCATION_TYPE } from "../constants.mjs";
-import { HOOKS } from "../../influence/constants.mjs";
+import { HOOKS } from "../../lib/influence-hooks.mjs";
 import { isPrimaryGM } from "../../lib/util.mjs";
-import { subjectsOf } from "../../lib/subject-logic.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { offeredRows, unvaluedNoteRows } from "../effects.mjs";
 import { hiringOffer } from "../rules/hiring-offer.mjs";
+import { influenceApi, slanderSubjectsOf } from "./influence-open.mjs";
 
-/**
- * The influence surface (`open()`). The influence feature is part of this
- * module and publishes it at `init`, so every call made after init finds it.
- */
-export function influenceApi() {
-  return globalThis.acksExtras.influence;
-}
+export { influenceApi, openHiringViaInfluence, slanderSubjectsOf } from "./influence-open.mjs";
 
 /**
  * Open the secret Hireling Obedience throw (RR 167) as an influence-hosted
@@ -77,31 +71,6 @@ export function openIrrefusableViaInfluence(o) {
       targetName: o.monster?.name ?? "",
       targetImg: o.monster?.img ?? "",
     },
-    context: { module: MODULE_ID, ...o.context },
-  });
-}
-
-/**
- * Open the Reaction to Hiring Offer as an influence-hosted page. The page
- * reads the influence reaction key and the abilities' reaction values itself;
- * the employer's hiring-key Active Effects are offered beside them.
- * @param {object} o - { employer, targetActor, targetName, targetImg,
- *   signingBonusOptions, signingTiers, previousRefusals, slanderCount,
- *   context } — context is echoed back on the completion hook.
- */
-export function openHiringViaInfluence(o) {
-  return influenceApi().open(o.employer, {
-    mode: "hiring",
-    targetActor: o.targetActor ?? null,
-    ctx: {
-      signingBonusOptions: o.signingBonusOptions ?? [],
-      previousRefusals: o.previousRefusals ?? 0,
-      slanderCount: o.slanderCount ?? 0,
-      targetName: o.targetName ?? "",
-      targetImg: o.targetImg ?? "",
-      offeredModifiers: offeredRows(o.employer, EFFECT_DOMAINS.HIRING, { sources: ["effect"] }),
-    },
-    modifiers: unvaluedNoteRows(o.employer, EFFECT_DOMAINS.HIRING),
     context: { module: MODULE_ID, ...o.context },
   });
 }
@@ -188,8 +157,7 @@ export function registerInfluenceIntegration() {
             signingBonus: signingTier,
             heads: context.heads ?? null,
             press: context.press ?? null,
-            // one id per ROLL: every GM socket that receives this delivery
-            // claims with the same id, so exactly one applies it
+            // One id per ROLL: the market's writer refuses a second answer under it.
             resolutionId: foundry.utils.randomID(),
           });
         } else if (payload.mode === "loyalty") {
@@ -245,19 +213,6 @@ export function registerInfluenceIntegration() {
     }
   });
   console.log(`${MODULE_ID} | influence integration active`);
-}
-
-/**
- * The subject set a place's slander is read against for one actor: the actor
- * itself as the one character, and the party they march in (read through the
- * `acksExtras.factions` api, blank in a world without it). Another member of
- * the party is not in the set, so a refusal made to one recruiter does not
- * count against a second.
- * @param {Actor|null} actor
- */
-export function slanderSubjectsOf(actor) {
-  const partyUuid = globalThis.acksExtras?.factions?.subjectsOfActor?.(actor)?.partyUuid ?? "";
-  return subjectsOf({ partyUuid, memberUuids: actor?.uuid ? [actor.uuid] : [] });
 }
 
 /**

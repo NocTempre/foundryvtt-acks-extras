@@ -14,7 +14,7 @@ import * as fixtures from "../fixtures.mjs";
 /** @typedef {import("@playwright/test").Locator} Locator */
 /** @typedef {{ id: string, uuid: string }} Made */
 /** @typedef {{ actor: Made, row: Made | null, uuid: string }} Person */
-/** @typedef {{ create: (kind: string, data: object, options?: { parent: string }) => Promise<Made>, track: (uuid: string, kind: string) => unknown }} Ledger */
+/** @typedef {{ create: (kind: string, data: object, options?: object) => Promise<Made>, track: (uuid: string, kind: string) => unknown }} Ledger */
 /** @typedef {{ judge: Page, player: Page, ledger: Ledger }} Seats */
 /** @typedef {{ toBe: (want: unknown) => Promise<void>, toEqual: (want: unknown) => Promise<void>, toHaveLength: (want: number) => Promise<void>, toMatchObject: (want: object) => Promise<void>, toBeGreaterThan: (want: number) => Promise<void>, toBeLessThan: (want: number) => Promise<void> }} Asked */
 /**
@@ -67,6 +67,8 @@ async function market(ledger, more = {}) {
   const buyer = await person(ledger, `Marcus ${tag}`, { gp: 5000 });
   const other = await person(ledger, `Livia ${tag}`, { gp: 5000 });
   const town = await ledger.create("Actor", { name: `Reed harbor ${tag}`, type: LOCATION, system: { market: { marketClassOverride: 3, ...more } } });
+  // Who trades stands at the market.
+  await fixtures.trading.mapOf(ledger, [town, buyer.actor, other.actor], 0);
   return { town, buyer, other, ware, tag };
 }
 
@@ -141,6 +143,7 @@ test("the gate takes the toll and tariff typed, and what it works out where they
   const [TOLL, TARIFF, CARGO] = [17, 6, 400];
   const enter = async (/** @type {boolean} */ typed) => {
     const town = await ledger.create("Actor", { name: `Sedge harbor ${typed ? "typed" : "blank"} ${tag}`, type: LOCATION, system: { market: { marketClassOverride: 3 } } });
+    await fixtures.trading.mapOf(ledger, [town, buyer.actor], 0);
     const sheet = await openSheet(judge, town.uuid);
     await tab(sheet, "ventures");
     await pickFrom(sheet.locator('[data-tab="ventures"] [data-trade-trader]'), buyer.uuid);
@@ -176,6 +179,7 @@ test("a spellcaster is paid the fee typed, and a magic item on order keeps the t
   const order = { id: "reedorder0000001", buyerUuid: "", itemName: `Reed wand ${tag}`, sourceUuid: "", level: 9, target: 12, researchCp: 90_000, completionTime: 9e12, made: false };
   const { town, buyer } = await market(ledger);
   const shop = await ledger.create("Actor", { name: `Sedge harbor ${tag}`, type: LOCATION, system: { market: { marketClassOverride: 1, goods: { enchanting: [{ ...order, buyerUuid: buyer.uuid }] } } } });
+  await fixtures.trading.mapOf(ledger, [shop, buyer.actor], 0);
   const orders = await openSheet(judge, shop.uuid);
   await tab(orders, "orders");
   const pen = await opens(orders.locator(`[data-action="marketsAdjustMagic"][data-id="${order.id}"]`));

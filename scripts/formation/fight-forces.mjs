@@ -107,11 +107,13 @@ function scaleView(/** @type {FightItem} */ { system }, /** @type {ReturnType<ty
   const offered = system.skirmish.scale || (automationOn("automateSkirmishScale") ? now.worked : null);
   const n = String(now.counted);
   const from = now.from === null ? "" : String(now.from);
+  // The figures come from two books: with one of them read, a step still without its figure says so, so every step has a line or none has.
+  const missing = now.from === null && now.battleFrom === null ? "" : say("scale.missing");
   const steps = [
     { value: "combat", why: from && say("scale.fewer", { from }) },
     { value: "skirmish", why: from && say("scale.count", { n, from }) },
     { value: "battle", why: now.battleFrom === null ? "" : say("scale.battleFrom", { from: String(now.battleFrom) }) },
-  ].map(({ value, why }) => ({ value, why, label: say(`scale.${value}`), tip: say(`scale.${value}Tip`) }));
+  ].map(({ value, why }) => ({ value, why: why || missing, label: say(`scale.${value}`), tip: say(`scale.${value}Tip`) }));
   return { at: offered, view: scaleOf({ label: say("scale.head"), steps, on: offered, action: "fightScale", locked: !editable }), blank: now.from === null ? say("scale.unread") : "" };
 }
 

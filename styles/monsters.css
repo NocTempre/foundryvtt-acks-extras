@@ -219,7 +219,7 @@
   min-width: 7em;
 }
 
-.acks-extras-monster .acks-extras-monster__editrow > select.acks-extras-frame__fact-input {
+.acks-extras-monster :is(.acks-extras-monster__editrow, .acks-extras-monster__ages > .acks-extras-frame__fact) > select.acks-extras-frame__fact-input {
   flex: 1 1 8ch;
   min-width: 0;
 }
@@ -1013,6 +1013,9 @@
   min-width: 0;
 }
 
+/* The pick stands in a column, where a socket's width would be its height. */
+.acks-extras-gen .acks-extras-gen-pick > .acks-extras-pick-socket { flex: none; }
+
 .acks-extras-gen .acks-extras-gen-check {
   display: inline-flex;
   align-items: center;
@@ -1123,6 +1126,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(calc(140px * var(--acks-extras-k)), 1fr));
   column-gap: var(--acks-sp-7);
+}
+
+/* A body form is a sentence, so its list takes two fields' room. */
+.acks-extras-monster__ages > .acks-extras-frame__fact:has(> [name$=".bodyForm"]) {
+  grid-column: span 2;
 }
 
 /* The disguise has a page to itself here, so its fields stand two to a row. */

@@ -2,9 +2,9 @@
 /**
  * The travel system a map declares, on its navigation card: one icon per
  * scene in core's Scene Navigation bar showing the system the scene's setup
- * record names (a dungeon, a wilderness map, a settlement) or that it names
+ * record names (a dungeon, a wilderness map, a settlement, a party kept together) or that it names
  * none, and for a GM the control that declares one. A left click opens a
- * picker over the three systems and the clearing entry; a right click on the
+ * picker over the systems and the clearing entry; a right click on the
  * icon clears the declaration. Players see no icon.
  *
  * See docs/battlemap/DECISIONS.md, "The map's declaration is on its navigation card".
@@ -20,7 +20,7 @@
 import { LANG_PREFIX, MODULE_ID, FLAG_BATTLEMAP, TRAVEL_MODES, HEX_TYPES } from "./constants.mjs";
 import { familyOfScene, sceneSetup, writeSceneSystem } from "./scene-setup.mjs";
 import { unitKey } from "../lib/distance-units.mjs";
-import { SETTING_LOOKS } from "../lib/looks.mjs";
+import { SETTING_LOOKS, TOGETHER_ICON } from "../lib/looks.mjs";
 import { elementOf } from "../lib/util.mjs";
 
 /** The icon's class: the picker's selector, the stylesheet's hook, and what a walk finds it by. */
@@ -34,6 +34,7 @@ export const SYSTEM_GLYPHS = Object.freeze({
   delve: SETTING_LOOKS.delve.icon,
   journey: SETTING_LOOKS.journey.icon,
   settlement: SETTING_LOOKS.settlement.icon,
+  together: TOGETHER_ICON,
   none: "fa-circle-question",
 });
 
@@ -73,7 +74,7 @@ export function declareSceneSystem(scene, mapSystem) {
 const sceneOf = (control) => game.scenes.get(control?.closest?.(".scene")?.dataset?.sceneId) ?? null;
 
 /**
- * The picker's entries for one scene: the three systems, the declared one
+ * The picker's entries for one scene: the systems, the declared one
  * marked, and the clearing entry where one is declared. Labels are lang
  * keys; core localizes them as it draws the menu.
  */
@@ -120,7 +121,7 @@ export function decorateSceneNavigation(root) {
     control.dataset.tooltip = face.tooltip;
     control.setAttribute("aria-label", face.label);
     control.setAttribute("aria-haspopup", "menu");
-    if (face.system) control.dataset.setting = face.system;
+    if (face.system && face.system in SETTING_LOOKS) control.dataset.setting = face.system;
     const glyph = document.createElement("i");
     glyph.className = `fa-solid ${face.glyph}`;
     glyph.setAttribute("inert", "");

@@ -347,7 +347,7 @@ switches its party to journey without a word on the panel.
 
 **Cost.** None found.
 
-## 2026-11-16 — Paint is a core grid shape per value
+## 2026-11-16 — Paint is a core grid shape per value — SUPERSEDED IN PART 2026-12-30
 
 **Ruled** (owner, 2026-11-16, on the maps' regions): "Both should be fixed to
 using the foundry native regions instead of polygons with unreachable
@@ -426,7 +426,7 @@ carried through the next write untouched. Every write replaces the Region's
 whole `shapes` array (about 16 bytes a cell; the offsets field has no maximum),
 and an Apply takes a read of every grid cell before it writes.
 
-## 2026-11-25 — Closing the palette disarms every brush, and a stroke shows its layer
+## 2026-11-25 — Closing the palette disarms every brush, and a stroke shows its layer — SUPERSEDED 2026-12-30
 
 **Ruled** (owner, 2026-11-25, on the B02 design board for ledger rows T-0599,
 T-0600 and T-0602): "A on all three".
@@ -697,7 +697,7 @@ remain the explicit ways to re-fit.
 **Cost.** A token placed at a prototype size that the prototype later changed
 keeps the old size through a re-create, until Rescale or the reset chip re-fits it.
 
-## 2026-11-27 — The brush paints a neighbourhood, Escape puts it down, and its layer pick is a tab
+## 2026-11-27 — The brush paints a neighbourhood, Escape puts it down, and its layer pick is a tab — SUPERSEDED 2026-12-30
 
 Three calls from defect batch B18, drawn on one board and approved by the batch
 under the owner's "Bugs: just fix them" ruling (2026-11-25) and its three
@@ -1040,3 +1040,15 @@ The owner, on hiding printed secrets on imported maps: "Yes, AX2 first, then the
 - A map without walls gets covers too, and players keep their access to it. No door or trap lifts them there: the Judge hides a place's tile when the party finds the place.
 
 **Cost.** A map already in a world keeps its picture as it is: it gains covers by being deleted and imported again, or by hand.
+
+## 2026-12-30 — A Region says its country in its own window
+
+The owner: "make sure that region draws in scenes, use the region tool correctly, not a hidden bespoke tool".
+
+**Chosen in the building, not by the owner.** The Country brush, its palette and its macro are gone. Terrain, territory and domain are fields of core's own Region window, on a hex map. A Region of any shape holds the hexes whose centre is inside it, its holes left out.
+
+The owner, the same day: "See on the screen and behave like a region are what I want to ensure are the same". Built on it: a Region that says a country is rewritten to core's hex shape of the hexes it holds, whenever it is made, reshaped or told what it is, a Region with behaviors of its own too. It takes those hexes out of the other Regions of that layer, and a notice names what each lost. A Region that says anything more is not cut: there both stay drawn, the one made last answers, and the notice says so. One left with no hex is kept, with no shape. A locked Region, as an import draws, takes none. The switch every automation has (`automateRegionFit`) turns it off.
+
+**Rejected.** The smaller Region wins: a Region holds every hex of a kind across the map, so one drawn over old paint would win or lose by hexes far away. Setting a value through a behavior sub-type stays rejected, as on 2026-11-16.
+
+**Cost.** No swatches, no brush of several hexes, and no map mode that follows a stroke. Undoing the drag that took hexes gives none back. Maps painted before read as they did, except where two Regions edited by hand share a hex.

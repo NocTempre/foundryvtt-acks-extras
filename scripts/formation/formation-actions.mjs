@@ -2,22 +2,8 @@
 import { openRewards } from "./rewards-app.mjs";
 import { participantsOf } from "./xp-shares.mjs";
 import { openHpTool } from "../lib/apps/hp-app.mjs";
-import {
-  addMember,
-  disband,
-  getFrontage,
-  getPartyActor,
-  getPartyScene,
-  getPartyToken,
-  isHurried,
-  memberActorById,
-  mouthsOf,
-  removeMember,
-  swapCells,
-  syncPartyActorSpeed,
-  toggleRole,
-  updateFormation,
-} from "./formation-model.mjs";
+import { getFrontage, getPartyActor, getPartyScene, getPartyToken, isHurried, memberActorById, mouthsOf, swapCells, syncPartyActorSpeed, toggleRole, updateFormation } from "./formation-model.mjs";
+import { addMember, disband, removeMember } from "./party-changes.mjs";
 import { askJourneyEncounter, postEncounterThrow } from "./encounter-card.mjs";
 import { pressStreet } from "./encounter-street.mjs";
 import { pickPoiTarget } from "./poi.mjs";
@@ -39,9 +25,27 @@ import { askAbility } from "./ask-card.mjs";
 import { askAbilityForParty, copyOf, rollAbilityForParty } from "./audit-roll.mjs";
 import { defaultKeyOf, rollAbility } from "../abilities/ability-rolls.mjs";
 import {
-  applyCrossingForm, balanceFor, beginCrossing, endCrossing, askCrossing, askJump, haulToSurface, jumpFor, landFor, markBalanceDue, readCrossing, relayRefusalWords, reportLanding, rescueRefusalWords, setLead, setPace, setRescuer, throwAll, throwFor,
+  applyCrossingForm,
+  balanceFor,
+  beginCrossing,
+  endCrossing,
+  askCrossing,
+  askJump,
+  haulToSurface,
+  jumpFor,
+  landFor,
+  markBalanceDue,
+  relayRefusalWords,
+  reportLanding,
+  rescueRefusalWords,
+  setLead,
+  setPace,
+  setRescuer,
+  throwAll,
+  throwFor,
 } from "./crossing.mjs";
-import { lockPlanAsJudge, parsePick, planNote, planRefusal, reasonText, resolvePlanRound, resolvePlanTurn, unlockPlan, warmPlanMembers } from "./turn-plan.mjs";
+import { readCrossing } from "./crossing-record.mjs";
+import { lockPlanAsJudge, parsePick, planNote, planRefusal, reasonText, pressPlanRound, resolvePlanTurn, unlockPlan, warmPlanMembers } from "./turn-plan.mjs";
 import { deploymentOf, deployVehicle, strikeVehicle } from "../vehicles/deploy.mjs";
 import { askHook, markFell, rigPress, setBelay, setHookState, setRigger, throwHook } from "./crossing-rope.mjs";
 import { requestBringIn, requestCrossingBalance, requestCrossingBelay, requestCrossingHook, requestCrossingRig, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer } from "./player-requests.mjs";
@@ -87,11 +91,11 @@ import {
 } from "./hex-stock-run.mjs";
 import { askStrayAndBegin, confirmDiscovery, confirmEnd, confirmReanchor, shiftTruth as moveTruth } from "./lost-dialog.mjs";
 import { askNavigation, postNavigationThrow } from "./navigation-card.mjs";
-import { applyTravelForm, clearDeclaredCountry, travelOf, underRoof } from "./travel.mjs";
+import { applyTravelForm, clearDeclaredCountry } from "./travel.mjs";
+import { travelOf, underRoof } from "./travel-state.mjs";
 import { standingWaterOf } from "./foraging.mjs";
 import { applyPartyForm } from "./party-form.mjs";
 import { setClockByHand, stepClock } from "./clock-hand.mjs";
-import { openCountryBrush, PAINT_LAYERS } from "../battlemap/terrain-paint.mjs";
 import { COUNTRY_KEYS } from "../battlemap/country.mjs";
 import { forcedMarchBar, confirmBarOverride } from "./march-bar.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
@@ -100,7 +104,6 @@ import { openTrapbreakApp } from "./trapbreak-app.mjs";
 import {
   addLight,
   addSpell,
-  advanceRounds,
   consumeRations,
   askEncounterCheck,
   encounterCheck,
@@ -114,6 +117,7 @@ import { trackedSpellTurns } from "./tracked-spell-turns.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { sayUnloaded } from "./rules.mjs";
 import { storedPosition } from "../lib/token-centre.mjs";
+import { showCount } from "../lib/table-count.mjs";
 import { openSludgeOf } from "./sludge-window.mjs";
 
 /**
@@ -756,18 +760,17 @@ export const SHARED_ACTIONS = {
   },
 
   /**
-   * Paint the hex the party stands in: the party's scene comes into view if
-   * it is not, then the country brush is armed on the card's layer and its
-   * palette opens — the toolbar tool's own path. Nothing is written until the
-   * Judge clicks the map.
+   * Say the country the party stands in: its scene comes into view with core's
+   * own Region tools up, the hex tool in hand and no Region selected, so the
+   * next hexes drawn are a Region of their own.
    */
-  async paintThisHex(_event, target) {
+  async drawCountry() {
     const formation = gmFormation(this);
     const scene = formation ? getPartyScene(formation) : null;
     if (!scene) return;
-    const layer = Object.hasOwn(PAINT_LAYERS, target?.dataset?.layer ?? "") ? target.dataset.layer : "terrain";
     if (game.scenes?.viewed?.id !== scene.id) await scene.view();
-    openCountryBrush({ layer, brush: target?.dataset?.brush || null, by: "sheet" });
+    canvas.regions.releaseAll();
+    canvas.regions.activate({ tool: "grid" });
   },
 
   /**
@@ -808,6 +811,7 @@ export const SHARED_ACTIONS = {
     await withSwap(async (swap) => {
       const said = await askEndDay(formation, event, swap);
       if (said) await requestPartyPress(formation, "endDay", said);
+      if (said) showCount();
     });
     this.render();
   }),
@@ -1314,7 +1318,7 @@ export const SHARED_ACTIONS = {
 
   /**
    * One bookkeeping round (1 minute) — hasty actions, short delays. The press
-   * also resolves the plan's round-length entries (`resolvePlanRound`); a round
+   * also resolves the plan's round-length entries (`pressPlanRound`); a round
    * that movement, combat or a crossing counts does not. A seat that owns a
    * member asks the Judge for it.
    */
@@ -1325,8 +1329,7 @@ export const SHARED_ACTIONS = {
       await requestPartyAction(formation.id, "askPress", { press: "round" });
       return;
     }
-    await advanceRounds(formation, 1, { reason: "manual" });
-    await resolvePlanRound(formation);
+    await pressPlanRound(formation);
     this.render();
   },
 

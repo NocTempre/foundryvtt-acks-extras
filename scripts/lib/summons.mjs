@@ -245,13 +245,15 @@ const refused = (reason) => ({ ok: false, reason });
 
 /**
  * Create the tokens of one summoning, one after another so each is numbered
- * against the ones already placed.
+ * against the ones already placed, and on top of all that stand there, as one
+ * dropped by hand is: a party's token hidden for a fight would lie over it.
  * @returns {Promise<string[]>} the created tokens' uuids
  */
 async function createTokens({ copy, scene, positions, flags, ownership }) {
   const uuids = [];
   for (const p of positions) {
-    const place = { x: p.x, y: p.y, actorLink: false, hidden: false, delta: { ownership, flags } };
+    const sort = Math.max(-1, ...scene.tokens.contents.map((/** @type {{sort: number}} */ token) => token.sort)) + 1;
+    const place = { x: p.x, y: p.y, sort, actorLink: false, hidden: false, delta: { ownership, flags } };
     for (const key of ["elevation", "rotation", "level"]) if (p[key] !== undefined) place[key] = p[key];
     const doc = await copy.getTokenDocument(place, { parent: scene });
     const data = doc.toObject();

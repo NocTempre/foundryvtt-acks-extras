@@ -36,7 +36,8 @@ Object.assign(globalThis, {
 
 const { registerTable } = await import("../scripts/lib/tables.mjs");
 const { registerAttachmentIndex } = await import("../scripts/lib/attachment.mjs");
-const { addTradeRoute, tradeRoutes } = await import("../scripts/markets/engine/trade-routes.mjs");
+const { tradeRoutes } = await import("../scripts/markets/engine/trade-routes.mjs");
+const { addTradeRoute } = await import("../scripts/markets/engine/new-route.mjs");
 const { performCaravan, tripOf } = await import("../scripts/markets/engine/caravan-trips.mjs");
 const { changeDay, moveByHand, nextDay } = await import("../scripts/markets/engine/caravan-day.mjs");
 const { setDayKind } = await import("../scripts/formation/travel.mjs");
@@ -99,6 +100,22 @@ const read = (route, page, seat = JUDGE) => /** @type {Read} */ (/** @type {unkn
   same("the caravan is as fast as its slowest", [page.pace.value, page.canSetOut], [18, true]);
   await performCaravan({ partyUuid: BAND, act: "change", change: { mover: { uuid: "Actor.bo", miles: 30 } } });
   same("a typed pace counts, marked as typed", [read(route, "caravan").rows[1]?.pace, read(route, "caravan").pace.value], [{ value: 30, byHand: true }, 24]);
+  // A browser's write takes a while to land, and the next figure is typed meanwhile.
+  const band = /** @type {{setFlag: (scope: string, key: string, value: unknown) => Promise<unknown>}} */ (/** @type {unknown} */ (actors.get("band")));
+  const { setFlag } = band;
+  band.setFlag = async (...said) => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 2);
+    });
+    return setFlag(...said);
+  };
+  const typing = [{ kind: { key: "a", perDay: 18 } }, { kind: { key: "b", perDay: 8 } }, { mover: { uuid: "Actor.ada", miles: 26 } }];
+  await Promise.all(typing.map((change) => performCaravan({ partyUuid: BAND, act: "change", change })));
+  same("figures typed in one breath all stay", [held()?.kinds.map(({ key, perDay }) => [key, perDay]), held()?.paces.map(({ miles }) => miles)], [[["a", 18], ["b", 8]], [30, 26]]);
+  await performCaravan({ partyUuid: BAND, act: "change", change: { kind: { key: "a", perDay: null } } });
+  await performCaravan({ partyUuid: BAND, act: "change", change: { kind: { key: "b", perDay: null } } });
+  await performCaravan({ partyUuid: BAND, act: "change", change: { mover: { uuid: "Actor.ada", miles: null } } });
+  band.setFlag = setFlag;
   await performCaravan({ partyUuid: BAND, act: "change", change: { from: /** @type {string} */ (harbor["uuid"]) } });
   same("the ends swap", read(route, "caravan").head.ends.map(({ name }) => name), ["Harbor", "Old Ford"]);
   same("the open ground read where no map says", read(route, "journey").kinds.map((kind) => [kind.miles.value, kind.perDay.value, kind.days]), [[60, 24, 2.5]]);

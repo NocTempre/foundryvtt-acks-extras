@@ -117,7 +117,7 @@ for (const key of Object.keys(NOT_ITEMS)) {
  * them can be checked by reading the cookbooks. `def.priced` is exactly the
  * namespace that had none.
  */
-const RUNTIME_MINTED = new Set(["def.language", "def.priced", "def.weapon", "def.armor", "def.race"]);
+const RUNTIME_MINTED = new Set(["def.language", "def.priced", "def.weapon", "def.armor", "def.race", "def.magicrow"]);
 
 /* Every other shelf row must be reachable: a row for a namespace nothing
  * carries and nothing mints is a folder that would never be filled, or a typo

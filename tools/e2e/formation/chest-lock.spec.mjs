@@ -5,7 +5,7 @@
  * searched only then; a lever is used by a player, who reads one card, while
  * what followed goes to the Judge alone, and one that works once works once.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, live, play, stage } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -54,6 +54,14 @@ async function pressFor(use) {
   await expect(who).toHaveCount(0);
 }
 
+/** @type {(home: Locator, id: string) => Promise<void>} Open one thing's column on the Things tab, which a window opened again may still hold open. */
+async function openThing(home, id) {
+  await tab(home, "things");
+  const row = home.locator(`[data-action="keyingOpen"][data-key="thing:${id}"]`);
+  if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
+  await expect(row).toHaveAttribute("aria-expanded", "true");
+}
+
 /** @type {(judge: Page, ledger: Ledger, hero: Made) => Promise<void>} Give the member the thief's skill of the Judge's own books, without which no lock is picked. */
 async function picksLocks(judge, ledger, hero) {
   const skill = await fromLibrary(judge, "ability", "def.skill.lockpicking");
@@ -79,7 +87,7 @@ test("a locked chest opens to its key, a hasty or a methodical pick, or a bash, 
     await faces(judge, [[face, 20]]);
     return posts(judge, DOORS, () => sheet.locator(`[data-tab="plan"] [data-action="${spends}"], [data-action="${spends}"]:visible`).first().click());
   };
-  await test.step("a key nobody carries, then the key", async () => {
+  await stage("a key nobody carries, then the key", async () => {
     await expect(await tries("doorKey", 10, "advanceRound")).toContainText(label("ACKS-FORMATION.plan.door.card.noKey"));
     await expect.poll(open).toBe(false);
     await ledger.create("Item", { name: key.name, type: "item", _stats: { compendiumSource: key.uuid }, flags: { core: { sourceId: key.uuid } } }, { parent: at.hero.uuid });
@@ -87,20 +95,20 @@ test("a locked chest opens to its key, a hasty or a methodical pick, or a bash, 
     await expect.poll(open).toBe(true);
   });
   await shutAgain();
-  await test.step("bash", async () => {
+  await stage("bash", async () => {
     await tries("doorBash", 2, "advanceRound");
     await expect.poll(open).toBe(false);
     await tries("doorBash", 20, "advanceRound");
     await expect.poll(open).toBe(true);
   });
   await shutAgain();
-  await test.step("search", async () => {
+  await stage("search", async () => {
     const sheet = await openSheet(judge, at.group.uuid);
     await tab(sheet, "plan");
     const choices = sheet.locator(`[data-plan-actor="${at.hero.id}"]`).getByRole("combobox");
     expect((await offered(choices)).filter((value) => value.startsWith("search") && value.includes(ref)), "a shut chest is not searched").toEqual([]);
   });
-  await test.step("picks", async () => {
+  await stage("picks", async () => {
     for (const [choice, spends] of /** @type {[string, string][]} */ ([["pickHasty", "advanceRound"], ["pickMethodical", "advanceTurn"]])) {
       await shutAgain();
       const sheet = await openSheet(judge, at.group.uuid);
@@ -135,31 +143,39 @@ test("a player uses a lever and reads one card, the Judge a second with what fol
   await visit(player, at.scene.id);
   const followed = U("followed");
 
-  await test.step("from the player's seat", async () => {
+  await stage("from the player's seat", async () => {
     const sheet = await openSheet(player, at.group.uuid);
     await tab(sheet, "plan");
     const row = sheet.locator(`[data-plan-actor="${at.hero.id}"]`);
+    const nookChoice = `useThing|${at.place.uuid}::${nook.id}`;
     await row.getByRole("combobox").selectOption(`useThing|${at.place.uuid}::${lever.id}`);
+    expect(await offered(row.getByRole("combobox")), "a hidden thing is not offered").not.toContain(nookChoice);
     await row.locator('[data-action="planLock"]').click();
     const theirs = await openSheet(judge, at.group.uuid);
     await tab(theirs, "plan");
     await posts(judge, followed, () => theirs.locator('[data-tab="plan"] [data-action="advanceRound"]').click());
     await expect(chat(player, words)).toHaveCount(1);
     await expect(chat(player, followed)).toHaveCount(0);
+    await expect(chat(player, words), "its name counts no hidden thing").not.toContainText(`${label("ACKS-LOCATION.sceneSearch.kind.fixture")} 1`);
     const second = chat(judge, followed).last();
     await expect(second).toContainText(U("did.trap", { name: trap.name }));
     await expect(second).toContainText(U("did.table", { name: table.name }));
     await expect(second).toContainText(U("did.doors", { n: 1, of: 1 }));
     await stored(judge, wall.uuid, "ds").toBe(1);
-    const things = /** @type {{ id: string, hidden?: boolean }[]} */ (await worked(judge, at.place.uuid, THINGS));
-    expect(things.find(({ id }) => id === nook.id)?.hidden).toBe(false);
+    await expect(second).toContainText(U("did.shown", { names: `${label("ACKS-LOCATION.sceneSearch.kind.fixture")} 2` }));
+    const things = /** @type {{ id: string, state?: { shown?: boolean } }[]} */ (await worked(judge, at.place.uuid, THINGS));
+    expect(things.find(({ id }) => id === nook.id)?.state?.shown, "what the lever shows is marked shown").toBe(true);
+    // What the lever shows stays marked hidden for the Judge, and the player may choose it from now on.
+    await expect(async () => {
+      await tab(await openSheet(player, at.group.uuid), "plan");
+      expect(await offered(row.getByRole("combobox"))).toContain(nookChoice);
+    }).toPass({ timeout: 15_000 });
   });
 
-  await test.step("a right click uses it once with other effects, then saves them", async () => {
+  await stage("a right click uses it once with other effects, then saves them", async () => {
     await wired(false);
     const home = await openSheet(judge, at.place.uuid);
-    await tab(home, "things");
-    await home.locator('[data-action="keyingOpen"]').filter({ hasText: lever.hint }).click();
+    await openThing(home, lever.id);
     const use = home.locator('[data-action="keyUse"]');
     await picture(info, "lever-rail", home);
     const once = await opens(use, "right");
@@ -174,11 +190,10 @@ test("a player uses a lever and reads one card, the Judge a second with what fol
     await shut(home);
   });
 
-  await test.step("works once", async () => {
+  await stage("works once", async () => {
     await wired(true);
     const home = await openSheet(judge, at.place.uuid);
-    await tab(home, "things");
-    await home.locator('[data-action="keyingOpen"]').filter({ hasText: lever.hint }).click();
+    await openThing(home, lever.id);
     const use = home.locator('[data-action="keyUse"]');
     await posts(judge, followed, () => pressFor(use));
     await postsNothing(judge, () => use.click());

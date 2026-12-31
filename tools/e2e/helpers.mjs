@@ -8,7 +8,7 @@ import { expect } from "@playwright/test";
 import { timed } from "./clients.mjs";
 import { ROOT } from "./env.mjs";
 import { windowMeasure } from "./shot.mjs";
-import { markOwn, ownPages, pageRefs, withoutRefs } from "../../scripts/importer/page-refs.mjs";
+import { markOwn, ownPages, pageRefs, withoutRefs } from "../../scripts/lib/page-refs.mjs";
 import { resolveLevelValue } from "../../scripts/lib/vocab.mjs";
 
 let lang;
@@ -62,8 +62,7 @@ export async function openSheet(page, uuid) {
   }, uuid);
   const win = page.locator(`[id="${id}"]`);
   await expect(win).toBeVisible();
-  // A part that waits for its imported tables stands as an outline until they are read.
-  await expect(win.locator(".acks-extras-rules-pending")).toHaveCount(0, { timeout: 60_000 });
+  await tablesRead(win);
   // One open already stays behind the windows opened since.
   await pressTitle(win);
   return win;
@@ -83,6 +82,9 @@ export async function headerMenu(win, text) {
   await win.locator('[data-action="toggleControls"]').click();
   await win.page().locator(".context-item, .header-control").filter({ hasText: text }).filter({ visible: true }).click();
 }
+
+/** @type {(win: import("@playwright/test").Locator) => Promise<void>} Wait until a window holds no outline: a part that waits for its imported tables stands as one until they are read. */
+export const tablesRead = (win) => expect(win.locator(".acks-extras-rules-pending")).toHaveCount(0, { timeout: 60_000 });
 
 /** @type {(win: import("@playwright/test").Locator) => Promise<void>} Wait until a window is drawn the same half a second apart. */
 export async function drawnOut(win) {
@@ -113,6 +115,9 @@ export async function opens(control, button = "left") {
   await expect(opened).toHaveCount(1, { timeout: 60_000 });
   return page.locator(`[id="${await opened.getAttribute("id")}"]`);
 }
+
+/** @type {(list: import("@playwright/test").Locator, name: string) => import("@playwright/test").Locator} The choices of a socket's list with this whole name, a variant's behind its family's: another's may only begin with the same word. */
+export const choiceNamed = (list, name) => list.locator("li").filter({ has: list.page().locator(".acks-extras-bucket__name").filter({ hasText: new RegExp(`^\\s*(?:[^,]+, )?${RegExp.escape(name)}\\s*$`, "u") }) }).getByRole("radio");
 
 /** @type {(field: import("@playwright/test").Locator, want: string | { label: string } | { index: number }) => Promise<unknown>} Pick from a drop down, or from the list of the socket that stands in its place where it picks documents. */
 export async function pickFrom(field, want) {
@@ -246,7 +251,8 @@ export async function travelMode(sheet, mode) {
 
 /** @type {(win: import("@playwright/test").Locator) => Promise<string[]>} The pages a tabbed window has a tab for. A page this document has no use for is drawn empty and has none; one that holds something and has none is a fault. */
 export async function pagesOffered(win) {
-  const pages = await win.locator('.tab[data-group="primary"][data-tab]:not(nav *)').evaluateAll((all) => all.map((page) => {
+  // Found and read in one step: a redraw in between would leave each page found off the window, and its tab with it.
+  const pages = await win.evaluate((root) => [...root.querySelectorAll('.tab[data-group="primary"][data-tab]:not(nav *)')].map((page) => {
     const id = page.getAttribute("data-tab") ?? "";
     const offered = Boolean(page.closest(".application")?.querySelector(`[data-action="tab"][data-tab="${id}"], [data-action="openTabGroup"][data-tabs~="${id}"]`));
     return { id, offered, holds: page.textContent.trim() !== "" || page.querySelector("input, select, button, img") !== null };
@@ -339,11 +345,28 @@ export async function regionList(page) {
   return panel;
 }
 
+/**
+ * Press an entry of a row's right-click menu, and wait until the menu has folded away.
+ * A press on the page while it folds starts a second closing in core, which takes away the next menu.
+ * @param {import("@playwright/test").Page} page
+ * @param {import("@playwright/test").Locator} row
+ * @param {string} entry the whole text of the entry
+ */
+export async function pressMenu(page, row, entry) {
+  await row.click({ button: "right" });
+  const menu = page.locator("#context-menu");
+  await menu.getByText(entry, { exact: true }).click();
+  await expect(menu, `the menu closes after ${entry}`).toHaveCount(0);
+}
+
 /** @type {(page: import("@playwright/test").Page, id: string) => Promise<import("@playwright/test").Locator>} Open the window of a Region of the viewed scene by **Edit** on its right-click menu in the sidebar, the one way to a locked one. */
 export async function openRegion(page, id) {
   const list = await regionList(page);
   await list.locator(`.placeable-entry[data-entry-id="${id}"]`).click({ button: "right" });
-  return opens(page.locator("#context-menu").getByText(await coreLabel(page, "SIDEBAR.Edit"), { exact: true }));
+  const menu = page.locator("#context-menu");
+  const win = await opens(menu.getByText(await coreLabel(page, "SIDEBAR.Edit"), { exact: true }));
+  await expect(menu).toHaveCount(0);
+  return win;
 }
 
 /** @type {(page: import("@playwright/test").Page) => Promise<void>} Fold the sidebar away by the arrow under its tabs. */
@@ -356,7 +379,7 @@ export async function foldSidebar(page) {
 /** The module's version in the tree the walks run from, as an import stamps it on what it writes. */
 export const moduleVersion = () => /** @type {{ version: string }} */ (JSON.parse(fs.readFileSync(path.join(ROOT, "module.json"), "utf8"))).version;
 
-/** @typedef {{ game: { time: { worldTime: number, advance: (by: number) => Promise<number> } }, acksExtras: { lib: { worldTime: { nextMonthStart: (at: number) => number, secondsPerDay: () => number, clockReading: () => { hour: number, hoursPerDay: number, secondsPerHour: number } | null } } } }} Clock the game clock and the module's reading of the world calendar's months */
+/** @typedef {{ game: { time: { worldTime: number, advance: (by: number) => Promise<number> } }, acksExtras: { lib: { worldTime: { nextMonthStart: (at: number) => number, secondsPerDay: () => number, clockReading: () => { hour: number, hoursPerDay: number, secondsPerHour: number } | null, secondsToNextDawn: (reading: object, calendar: { secondsPerHour: number }) => number } } } }} Clock the game clock and the module's reading of the world calendar's months */
 
 /** @type {(page: import("@playwright/test").Page, n: number) => Promise<void>} Move the game clock to the start of the world calendar's next month, `n` times over. */
 export const advanceMonths = (page, n) => page.evaluate(async (months) => {
@@ -373,12 +396,13 @@ export const advanceDay = (page) => page.evaluate(async () => {
   await game.time.advance(acksExtras.lib.worldTime.secondsPerDay());
 });
 
-/** @type {(page: import("@playwright/test").Page, hour: number) => Promise<void>} Move the game clock on to the next time the world calendar reads `hour`. */
+/** @type {(page: import("@playwright/test").Page, hour: number) => Promise<void>} Move the game clock on to the next time the world calendar reads `hour` on the stroke; one that reads it now stays. */
 export const advanceToHour = (page, hour) => page.evaluate(async (want) => {
   const { game, acksExtras } = /** @type {Clock} */ (/** @type {unknown} */ (globalThis));
   const now = acksExtras.lib.worldTime.clockReading();
   if (!now) throw new Error("the world keeps no clock");
-  await game.time.advance(((want - now.hour + now.hoursPerDay) % now.hoursPerDay) * now.secondsPerHour);
+  // The module's wait for its dawn, asked for another hour: the minutes an earlier test left are counted, and on the stroke it is a whole day.
+  await game.time.advance(acksExtras.lib.worldTime.secondsToNextDawn({ ...now, dawn: want }, now) % (now.hoursPerDay * now.secondsPerHour));
 }, hour);
 
 /** @typedef {{ fromUuid: (uuid: string) => Promise<object>, acksExtras: { classes: { templates: { materializeTemplates: (cls: object, rows: object[]) => Promise<unknown> } } } }} Printed */
@@ -614,18 +638,19 @@ export async function tokenPoint(page, tokenId) {
 
 /**
  * @typedef {{ x: number, y: number }} Spot
- * @typedef {{ id: string, document: Spot, bounds: Spot & { width: number, height: number }, checkCollision: (to: Spot, how: object) => boolean }} Drawn
- * @typedef {{ pan: (view: object) => void, clientCoordinatesFromCanvas: (at: Spot) => Spot, dimensions: { size: number }, tokens: { hover: Drawn | null, preview: { children: Drawn[] }, placeables: Drawn[], get: (id: string) => Drawn | undefined } }} Table the canvas, as a hand on it meets it
+ * @typedef {{ id: string, document: Spot & { _source: Spot, getCenterPoint: (at: Spot) => Spot }, position: Spot, bounds: Spot & { width: number, height: number }, mouseInteractionManager: { rcTime: number, constructor: { DOUBLE_CLICK_TIME_MS: number } } | null, checkCollision: (to: Spot, how: object) => boolean }} Drawn
+ * @typedef {{ pan: (view: object) => void, clientCoordinatesFromCanvas: (at: Spot) => Spot, dimensions: { size: number }, tokens: { active: boolean, hover: Drawn | null, preview: { children: Drawn[] }, placeables: Drawn[], get: (id: string) => Drawn | undefined } }} Table the canvas, as a hand on it meets it
  */
 
-/** @type {(page: import("@playwright/test").Page, points: Spot[]) => Promise<void>} Scroll and zoom the map, as a hand does, until all these points of it are in view with room around them. */
-const inView = (page, points) => page.evaluate((all) => {
+/** @type {(page: import("@playwright/test").Page, points: Spot[]) => Promise<void>} Scroll and zoom the map, as a hand does, until all these points of it are in view with room around them, and drawn there: until then core still answers where they lay before. */
+const inView = (page, points) => page.evaluate(async (all) => {
   const { canvas } = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis));
   const [xs, ys] = [all.map(({ x }) => x), all.map(({ y }) => y)];
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const around = canvas.dimensions.size * 4;
   const { clientWidth: wide, clientHeight: high } = document.documentElement;
   canvas.pan({ x: (left + right) / 2, y: (top + bottom) / 2, scale: Math.min(1, wide / 2 / (right - left + around), high / 2 / (bottom - top + around)) });
+  for (let n = 0; n < 2; n += 1) await new Promise(requestAnimationFrame);
 }, points);
 
 /** @type {(page: import("@playwright/test").Page, tokenId: string, on: Spot) => Promise<boolean>} Move the pointer to a point of the screen, and answer whether the map takes it as on this token. */
@@ -638,9 +663,14 @@ async function pointedAt(page, tokenId, on) {
  * Put the pointer on a token where it can be taken hold of: a point of it that no other token or window covers. Null where it is covered whole.
  * @param {import("@playwright/test").Page} page
  * @param {string} tokenId a token of the viewed scene, in view
- * @returns {Promise<{ on: Spot, at: Spot } | null>} the point on the screen, and on the map
+ * @returns {Promise<Spot | null>} the point on the screen
  */
 async function holdOf(page, tokenId) {
+  // The map's other tools, as the one the list of Regions turns on, take no hold of a token.
+  if (!await page.evaluate(() => /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis)).canvas.tokens.active)) {
+    await page.locator('button[data-action="control"][data-control="tokens"]').click();
+    await page.waitForFunction(() => /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis)).canvas.tokens.active);
+  }
   const points = await page.evaluate((id) => {
     const { canvas } = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis));
     const token = canvas.tokens.get(id);
@@ -649,10 +679,10 @@ async function holdOf(page, tokenId) {
     const under = (/** @type {Spot} */ at) => canvas.tokens.placeables.filter(({ bounds: b }) => at.x >= b.x && at.y >= b.y && at.x <= b.x + b.width && at.y <= b.y + b.height).length;
     const parts = [0.5, 0.3, 0.7, 0.12, 0.88];
     return parts.flatMap((down) => parts.map((across) => ({ x: x + width * across, y: y + height * down })))
-      .map((at) => ({ at, on: canvas.clientCoordinatesFromCanvas(at), count: under(at) }))
+      .map((at) => ({ on: canvas.clientCoordinatesFromCanvas(at), count: under(at) }))
       .filter(({ on }) => document.elementFromPoint(on.x, on.y)?.tagName === "CANVAS").toSorted((a, b) => a.count - b.count).slice(0, 8);
   }, tokenId);
-  for (const { on, at } of points) if (await pointedAt(page, tokenId, on)) return { on, at };
+  for (const { on } of points) if (await pointedAt(page, tokenId, on)) return on;
   return null;
 }
 
@@ -665,31 +695,62 @@ export const wayIsClear = (page, tokenId, to) => page.evaluate(([id, goal]) => {
   return !token.checkCollision({ x: goal.x + width / 2, y: goal.y + height / 2 }, { type: "move", mode: "any" });
 }, /** @type {[string, Spot]} */ ([tokenId, to]));
 
+/** @type {(page: import("@playwright/test").Page, count: number) => Promise<void>} Wait until this many frames are drawn. */
+const drawnFrames = (page, count) => page.evaluate(async (most) => {
+  for (let n = 0; n < most; n += 1) await new Promise(requestAnimationFrame);
+}, count);
+
 /** @type {(page: import("@playwright/test").Page, tokenId: string, to: Spot) => Promise<void>} Drag a token of the viewed scene by hand until its corner lies at a point of the map, with Shift held at the drop, which keeps it off the grid. */
 export async function dragToken(page, tokenId, to) {
+  // A token still gliding from its last move isn't yet where the map says it is: a hand waits until it has come to rest.
+  await expect.poll(() => page.evaluate((id) => {
+    const token = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis)).canvas.tokens.get(id);
+    return token ? Math.round(Math.hypot(token.position.x - token.document._source.x, token.position.y - token.document._source.y)) : 0;
+  }, tokenId), { message: "how far the token still has to glide", timeout: 10_000 }).toBe(0);
   const from = await page.evaluate((id) => {
     const { x = 0, y = 0 } = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis)).canvas.tokens.get(id)?.document ?? {};
     return { x, y };
   }, tokenId);
   await inView(page, [from, to]);
   const hold = await holdOf(page, tokenId);
-  if (!hold) throw new Error("no point of the token can be taken hold of");
-  const end = await page.evaluate((at) => /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis)).canvas.clientCoordinatesFromCanvas(at), { x: hold.at.x + to.x - from.x, y: hold.at.y + to.y - from.y });
+  // Core hangs a token in hand by its middle, wherever on it the hand took hold.
+  const { end, over } = await page.evaluate(([id, { x, y }]) => {
+    const { canvas } = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis));
+    const held = canvas.tokens.get(id)?.document;
+    if (!held) throw new Error("the token to be dragged is not drawn on the map in view");
+    const source = held._source;
+    const middle = held.getCenterPoint(source);
+    const on = canvas.clientCoordinatesFromCanvas(middle);
+    const cover = document.elementFromPoint(on.x, on.y);
+    return {
+      end: canvas.clientCoordinatesFromCanvas({ x: middle.x + x - source.x, y: middle.y + y - source.y }),
+      over: cover?.closest(".application")?.querySelector(".window-title")?.textContent.trim() ?? cover?.tagName ?? "nothing",
+    };
+  }, /** @type {[string, Spot]} */ ([tokenId, to]));
+  if (!hold) throw new Error(`no point of the token can be taken hold of; over its middle lies ${over}`);
   await page.mouse.down();
   await page.keyboard.down("Shift");
   try {
     await page.mouse.move(end.x, end.y, { steps: 15 });
-    // The canvas follows the hand a frame or more behind: wait until the picture under it has come to the spot, for as long as a slow seat may take.
-    await page.waitForFunction(([id, x, y]) => {
+    // The canvas follows the hand a frame or more behind, and lets a move go by that comes too soon after another: as a real hand does, this one
+    // goes on moving where it rests, a pixel off and back, until the picture under it has come to the spot, for as long as a slow seat may take.
+    // It is looked at only with the hand on the spot itself.
+    const carried = () => page.evaluate(([id, x, y]) => {
       const { canvas } = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis));
-      const carried = canvas.tokens.preview.children.find((piece) => piece.id === id);
-      return carried && Math.hypot(carried.document.x - x, carried.document.y - y) <= 2;
-    }, /** @type {[string, number, number]} */ ([tokenId, to.x, to.y]), { timeout: 5000 }).catch(() => null);
+      const piece = canvas.tokens.preview.children.find((one) => one.id === id);
+      return piece ? { off: Math.hypot(piece.document.x - x, piece.document.y - y), at: `${Math.round(piece.document.x)}, ${Math.round(piece.document.y)}` } : null;
+    }, /** @type {[string, number, number]} */ ([tokenId, to.x, to.y]));
+    let short = await carried();
+    for (const until = Date.now() + 5000; (short === null || short.off > 2) && Date.now() < until; short = await carried()) {
+      await page.mouse.move(end.x + 1, end.y);
+      await drawnFrames(page, 6);
+      await page.mouse.move(end.x, end.y);
+      await drawnFrames(page, 6);
+    }
+    if (short === null || short.off > 2) throw new Error(short === null ? "no token follows the hand" : `the token in hand stands ${Math.round(short.off)} short of the spot ${to.x}, ${to.y}, at ${short.at}, taken up at ${from.x}, ${from.y}`);
     // A hand rests before it lets go; let go at once, the token can come down where the canvas had last measured its way to.
     // Eighteen drawn frames are 300 ms at the least, and longer on a seat that draws slowly.
-    await page.evaluate(async () => {
-      for (let n = 0; n < 18; n += 1) await new Promise(requestAnimationFrame);
-    });
+    await drawnFrames(page, 18);
   } finally {
     await page.mouse.up();
     await page.keyboard.up("Shift");
@@ -705,10 +766,15 @@ export async function joinFight(page, tokenId) {
   await inView(page, [middle]);
   const hold = await holdOf(page, tokenId);
   if (!hold) return false;
-  await page.mouse.click(hold.on.x, hold.on.y, { button: "right" });
+  await page.mouse.click(hold.x, hold.y, { button: "right" });
   await page.locator('#token-hud [data-action="combat"]').click();
   // A second right click shuts the menu, which would lie over the tokens beside it; a party's token goes in under its members, and takes its menu along.
-  if (await pointedAt(page, tokenId, hold.on) && await page.locator("#token-hud").isVisible()) await page.mouse.click(hold.on.x, hold.on.y, { button: "right" });
+  // It comes later than core's double click, which opens the token's own window.
+  await page.waitForFunction((id) => {
+    const hand = /** @type {{ canvas: Table }} */ (/** @type {unknown} */ (globalThis)).canvas.tokens.get(id)?.mouseInteractionManager;
+    return !hand || performance.now() - hand.rcTime > hand.constructor.DOUBLE_CLICK_TIME_MS;
+  }, tokenId);
+  if (await pointedAt(page, tokenId, hold) && await page.locator("#token-hud").isVisible()) await page.mouse.click(hold.x, hold.y, { button: "right" });
   return true;
 }
 
@@ -719,21 +785,34 @@ export async function shutByHand(page) {
     await page.keyboard.press("Escape");
     await expect(open).toHaveCount(0, { timeout: 2000 }).catch(() => null);
   }
-  /** @type {string[]} */
-  const stuck = [];
+  // Core takes no key while a pressed button of a form holds the focus, and a notice can lie over the cross.
+  if (await open.count() > 0) await readNotices(page);
+  /** @type {Map<string, string>} What lay over the cross of each that stays. */
+  const stuck = new Map();
   for (let n = 0; n < 40; n++) {
-    const next = await open.evaluateAll((all, known) => all.filter(({ id }) => !known.includes(id)).toSorted((a, b) => Number(getComputedStyle(b).zIndex) - Number(getComputedStyle(a).zIndex))[0]?.id ?? null, stuck);
+    const next = await open.evaluateAll((all, known) => all.filter(({ id }) => !known.includes(id)).toSorted((a, b) => Number(getComputedStyle(b).zIndex) - Number(getComputedStyle(a).zIndex))[0]?.id ?? null, [...stuck.keys()]);
     if (next === null) break;
     const win = page.locator(`[id="${next}"]`);
-    const gone = await win.locator('[data-action="close"]').first().click({ timeout: 3000 }).then(() => expect(win).toHaveCount(0, { timeout: 3000 })).then(() => true, () => false);
-    if (!gone) stuck.push(next);
+    const over = await win.locator('[data-action="close"]').first().click({ timeout: 3000 }).then(() => expect(win).toHaveCount(0, { timeout: 3000 }))
+      .then(() => null, (/** @type {unknown} */ error) => /<.*intercepts pointer events/u.exec(String(error))?.[0] ?? "");
+    if (over !== null) stuck.set(next, over && `, ${over}`);
   }
-  return Promise.all(stuck.map((id) => page.locator(`[id="${id}"] .window-title`).first().textContent({ timeout: 1000 }).then((title) => title?.trim() ?? id, () => id)));
+  return Promise.all([...stuck].map(([id, over]) => page.locator(`[id="${id}"] .window-title`).first().textContent({ timeout: 1000 }).then((title) => `${title?.trim() ?? id}${over}`, () => `${id}${over}`)));
+}
+
+/** @type {(page: import("@playwright/test").Page) => Promise<number>} Click away the plain notices that lie over the windows, as a person does, until no more come up, and answer how many: core shows five at a time and keeps the rest waiting. A warning or an error stays. */
+export async function readNotices(page) {
+  const notice = page.locator("#notifications > .notification.info:not(.permanent, .progress)").first();
+  let read = 0;
+  // One can go by itself between the look and the click.
+  for (let n = 0; n < 300 && await notice.isVisible(); n++) read += await notice.click({ timeout: 1000 }).then(() => 1, () => 0);
+  return read;
 }
 
 /**
  * Drag one thing onto another as a hand does: the pointer rests over the target before it lets go, and moves all the while. A single move, as `dragTo` makes,
  * loses the drop with no word when the target draws itself again between the move and the release; a real mouse goes on telling the page where it is.
+ * `dragTo` also leaves the drag hanging, and every later press dead, where the source is replaced as the pointer comes to it.
  * @type {(source: import("@playwright/test").Locator, target: import("@playwright/test").Locator) => Promise<void>}
  */
 export async function dragByHand(source, target) {
@@ -795,6 +874,19 @@ export async function select(page, layer, id) {
   }, [layer, id]);
 }
 
+/** @type {(button: import("@playwright/test").Locator) => Promise<void>} A greyed button keeps its ground and its words' color under the pointer. */
+export async function staysDark(button) {
+  // Read once a color on its way has come to rest.
+  const look = () => button.evaluate(async (el) => {
+    const { backgroundColor } = getComputedStyle(el);
+    if (backgroundColor) await Promise.all(el.getAnimations().map((run) => run.finished));
+    return [getComputedStyle(el).backgroundColor, getComputedStyle(el).color].join(" ");
+  });
+  const rest = await look();
+  await button.hover({ force: true });
+  expect(await look()).toBe(rest);
+}
+
 /** @type {(win: import("@playwright/test").Locator) => Promise<void>} Turn a rollable table's sheet to its edit view, where it opened on the other. */
 export async function editView(win) {
   const summary = win.locator('[data-action="tab"][data-tab="summary"]');
@@ -808,6 +900,10 @@ export async function editing(sheet) {
   if ((await edit.getAttribute("aria-pressed")) !== "true") await edit.click();
   await expect(edit).toHaveAttribute("aria-pressed", "true");
 }
+
+/** @type {(page: import("@playwright/test").Page) => Promise<string[]>} The titles of the open windows whose edit mode is off, where a field that sets a thing up is not drawn. */
+export const outOfEdit = (page) => page.locator('.application:has(:is([data-action="editMode"], [data-action="edit"])[aria-pressed="false"])')
+  .evaluateAll((wins) => wins.map((win) => win.querySelector(".window-title")?.textContent.trim() ?? win.id));
 
 /** @type {(sheet: import("@playwright/test").Locator, classUuid: string, band?: string) => Promise<void>} Bind the character of an open sheet to a class through its Choose class window, with the starting package whose band starts at `band` where one is named. */
 export async function chooseClass(sheet, classUuid, band) {
@@ -861,6 +957,53 @@ export async function pressMap(page, at) {
     return canvas.clientCoordinatesFromCanvas(point);
   }, at);
   await page.mouse.click(x, y);
+}
+
+/**
+ * Draw a Region on the viewed scene as a Judge does, with one of core's Region tools, and open its window. With
+ * `to` it is a rectangle dragged from `from` to `to`; without, one hex, which a double click finishes. Both are points of the screen.
+ * @param {import("@playwright/test").Page} page
+ * @param {{ x: number, y: number }} from
+ * @param {{ x: number, y: number }} [to]
+ * @returns {Promise<import("@playwright/test").Locator>} the Region's window
+ */
+export async function drawRegion(page, from, to) {
+  const tool = (/** @type {string} */ name) => page.locator(`button[data-action="tool"][data-tool="${name}"]`);
+  const win = page.locator(".region-config");
+  await page.locator('button[data-action="control"][data-control="regions"]').click();
+  const count = (/** @type {"controlled" | "placeables"} */ which) => page.evaluate((key) => {
+    const { canvas } = /** @type {{ canvas: { regions: Record<string, unknown[]> } }} */ (/** @type {unknown} */ (globalThis));
+    return canvas.regions[key]?.length ?? 0;
+  }, which);
+  // A new shape joins the Region that is selected, so none is. With none selected Escape opens core's main menu.
+  await tool("select").click();
+  if (await count("controlled")) await page.keyboard.press("Escape");
+  await expect.poll(() => count("controlled")).toBe(0);
+  const drawn = await count("placeables");
+  await tool(to ? "rectangle" : "grid").click();
+  if (to) {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+  } else await page.mouse.dblclick(from.x, from.y);
+  await expect.poll(() => count("placeables")).toBe(drawn + 1);
+  await tool("select").click();
+  const on = to ? { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 } : from;
+  // A Region answers the mouse only once Select Regions is in hand, and hears the pointer when it comes onto it: it is moved off and on until the new one does. One beneath it may still count as hovered from before.
+  const off = to ? { x: from.x - 20, y: from.y - 20 } : { x: from.x + 200, y: from.y };
+  await expect.poll(async () => {
+    await page.mouse.move(off.x, off.y);
+    await page.mouse.move(on.x, on.y);
+    return page.evaluate(() => {
+      /** @typedef {{ scene: { regions: { contents: { object: { hover: boolean } | null }[] } } }} Board */
+      const { canvas } = /** @type {{ canvas: Board }} */ (/** @type {unknown} */ (globalThis));
+      return canvas.scene.regions.contents.at(-1)?.object?.hover ?? false;
+    });
+  }, { message: "the pointer is on the Region just drawn" }).toBe(true);
+  await page.mouse.dblclick(on.x, on.y);
+  await expect(win).toBeVisible();
+  return win;
 }
 
 /** @type {(page: import("@playwright/test").Page, key: string) => Promise<string>} What a socket holds for a trade good: its item, or its own key where the catalogue has none, asked once the catalogue is read. */

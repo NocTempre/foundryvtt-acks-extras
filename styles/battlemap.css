@@ -137,6 +137,7 @@
   font-size: var(--acks-fs-base);
   color: var(--acks-ink-faint);
   line-height: 1.3;
+  max-width: none;
   margin: var(--acks-sp-1) 0 var(--acks-sp-3);
 }
 
@@ -479,88 +480,13 @@
   width: 4.5em;
 }
 
-/* The terrain brush palette: one swatch per terrain kind, the armed one
-   marked. Colour does the talking; the name confirms it. */
-
-/* The part's single root (an AppV2 template part renders one node). */
-.acks-extras-terrain-palette-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-3);
-}
-
-.acks-extras-terrain-swatches {
-  display: grid;
-
-  /* minmax(0, …): a bare 1fr track never shrinks below its longest nowrap
-     label, so a long kind pushes the last column past the window's edge,
-     where the scroll contract clips it instead of scrolling. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
-  gap: var(--acks-sp-2);
-}
-
-.acks-extras-terrain-swatch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--acks-sp-3);
-  width: 100%;
-  height: 100%;
-  padding: var(--acks-sp-2) var(--acks-sp-3);
-  text-align: left;
-}
-
-.acks-extras-terrain-swatch.is-active,
-.acks-extras-terrain-size.is-active {
-  border-color: var(--acks-extras-on-fill);
-  background: var(--acks-extras-on-fill);
-  color: var(--acks-extras-on-ink);
-}
-
-.acks-extras-terrain-chip {
-  width: 1.1rem;
-  height: 1.1rem;
-  flex: 0 0 auto;
-  border: 1px solid var(--acks-ink-soft);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  /* Not rem: a rem sits off the --acks-fs-* ratios, so the glyph in this chip
-     would not move in step with the panel around it. The chip's own box stays rem — it is a swatch. */
-  font-size: var(--acks-fs-fine);
-}
-
-.acks-extras-terrain-chip.is-eraser {
-  background: var(--acks-field);
-}
-
-.acks-extras-terrain-name {
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: break-word;
-  font-size: var(--acks-fs-label);
-}
-
-/* The layer tabs at the palette's head, the brush's size buttons, and the Map
-   modes window's mode pills: which question the brush answers, how large it
-   paints, or the map shows. One column per button, however many layers or
-   modes are registered. The chosen one takes the reversed band, as an active
-   chip does. */
-.acks-extras-terrain-layers,
-.acks-extras-terrain-sizes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
-  gap: var(--acks-sp-2);
-}
-
+/* The Map modes window's mode pills: what the map shows. */
 .acks-extras-map-modes-pills {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--acks-sp-2);
 }
 
-.acks-extras-terrain-layer,
 .acks-extras-map-mode {
   padding: var(--acks-sp-1) var(--acks-sp-3);
   font-size: var(--acks-fs-label);
@@ -569,9 +495,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.acks-extras-map-mode {
   border-radius: calc(999px * var(--acks-extras-k));
 }
 
@@ -581,38 +504,8 @@
   color: var(--acks-extras-on-ink);
 }
 
-/* The layers read as tabs: square, joined along a rule, the inactive ones
-   bare and the chosen one the reversed band. The strip's own selector
-   outranks the design system's button rules, which win a tie. */
-.acks-extras-terrain-layers {
-  gap: 0;
-  border-bottom: calc(2px * var(--acks-extras-k)) solid var(--acks-spot);
-}
-
-.acks-extras-terrain-layers .acks-extras-terrain-layer {
-  border: none;
-  border-radius: 0;
-  background: transparent;
-}
-
-.acks-extras-terrain-layers .acks-extras-terrain-layer.is-active {
-  border-color: var(--acks-extras-on-fill);
-  background: var(--acks-extras-on-fill);
-  color: var(--acks-extras-on-ink);
-}
-
-/* The size buttons: a swatch's padding, and the chosen one marked as an
-   active swatch is (its rule above). */
-.acks-extras-terrain-size {
-  padding: var(--acks-sp-2) var(--acks-sp-3);
-  font-size: var(--acks-fs-label);
-  white-space: nowrap;
-}
-
-/* The caption over a control group: what the group sets. A swatch group's
-   name shares it. */
-.acks-extras-battlemap-caption,
-.acks-extras-terrain-group {
+/* The caption over a control group: what the group sets. */
+.acks-extras-battlemap-caption {
   font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: var(--acks-fs-label);
   letter-spacing: var(--acks-caps-tracking, 0.1em);
@@ -761,18 +654,30 @@
   font-weight: bold;
 }
 
-/* The Country brush's toolbar button on a scene with no hex grid: dimmed and
-   struck through, and out of the pointer's way so the list item behind it
-   shows the reason as its tooltip (`markBrushControl`). */
-#scene-controls-tools button.tool.acks-extras-brush-off {
-  position: relative;
-  opacity: var(--acks-extras-off-mark);
-  pointer-events: none;
+/* The country fields the module adds to core's own Region window, under the
+   Place row and in a box as that one is. */
+.acks-extras-region-country {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-3);
+  margin-block: var(--acks-sp-3);
+  padding: var(--acks-sp-3) var(--acks-sp-4);
+  border: 1px dashed;
+  border-color: var(--acks-extras-given-line);
+  border-radius: var(--acks-radius);
 }
 
-#scene-controls-tools button.tool.acks-extras-brush-off::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top right, transparent calc(50% - 1px), currentcolor calc(50% - 1px), currentcolor calc(50% + 1px), transparent calc(50% + 1px));
+/* The field's own label names the socket; the list keeps it for a screen reader. */
+.acks-extras-region-country .acks-extras-bucket__legend {
+  display: none;
+}
+
+/* The socket's own list button stands at the end of its box, in the field's column. */
+.acks-extras-region-country .acks-extras-bucket {
+  flex-direction: row-reverse;
+  align-items: center;
+}
+
+.acks-extras-region-country .acks-extras-bucket > :is(.acks-extras-bucket__rows, .acks-extras-bucket__drop) {
+  flex: 1 1 auto;
 }

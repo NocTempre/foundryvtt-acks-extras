@@ -21,14 +21,14 @@ const MODE = "carriageContract";
 const LADDER_TOP = 20;
 
 /**
- * @typedef {{module?: string, locationUuid: string, tripId: string, offerId: string}} ContractContext
+ * @typedef {{module?: string, locationUuid: string, tripId: string, offerId: string, passes?: boolean}} ContractContext
  * @typedef {{mode: string, outcome: string | null, total: number, bribe?: {fee: number} | null, context?: ContractContext}} RollPayload
  */
 
 /**
  * What the influence page opens the contract on, or null while its bands are not imported.
  * @param {{uuid: string, name: string, img?: string}} location
- * @param {{tripId: string, offerId: string}} offer
+ * @param {{tripId: string, offerId: string, passes?: boolean}} offer `passes` where the Judge opened it past a rule
  * @returns {object | null}
  */
 export function contractPage(location, offer) {
@@ -48,10 +48,10 @@ export function contractPage(location, offer) {
  * Keep a finished contract on its offer. A roll delivered twice finds the offer answered, and is dropped.
  * @param {RollPayload & {context: ContractContext}} payload
  */
-async function keepContract({ outcome, total, bribe, context: { locationUuid, tripId, offerId } }) {
+async function keepContract({ outcome, total, bribe, context: { locationUuid, tripId, offerId, passes } }) {
   const location = /** @type {{sheet?: {rendered: boolean, render: () => unknown} | null} | null} */ (/** @type {unknown} */ (await actorAt(locationUuid)));
   if (!location || !outcome) return;
-  const answer = await performCarriage(location, "contract", { tripId, offerId, result: outcome, total, bribeGp: bribe?.fee ?? 0 });
+  const answer = await performCarriage(location, "contract", { tripId, offerId, result: outcome, total, bribeGp: bribe?.fee ?? 0, passes });
   if (!answer) return;
   if (!("error" in answer)) {
     if (location.sheet?.rendered) location.sheet.render();

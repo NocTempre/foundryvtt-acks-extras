@@ -1,4 +1,4 @@
-/* global game, Actor, CONST */
+/* global game */
 /**
  * Banked coin → a personal vault.
  *
@@ -15,56 +15,17 @@
  * resume pass reads the ledger.
  * See docs/location/DECISIONS.md, "The banked-coin column is retired, and the sweep is the migration (2026-08-01)".
  */
-import { makeLoc, ownerGrant, libStorage as storage } from "../lib/util.mjs";
+import { libStorage as storage } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
-import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE, FLAG_PENDING_DEPOSIT } from "./constants.mjs";
+import { MODULE_ID, FLAG_PENDING_DEPOSIT } from "./constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { coinCount } from "../lib/money-logic.mjs";
-import { mintCoin } from "../lib/money.mjs";
 import { inGoodsTurn } from "../lib/goods-turn.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { executeAsGM, registerHandler, writerElsewhere } from "../lib/sockets.mjs";
+import { loc, vaultFor } from "../lib/vault-pay.mjs";
 
-const loc = makeLoc(LANG_PREFIX);
-
-/** Owner entries for a vault: the character's own players, and nobody else. */
-function vaultOwnership(character) {
-  return { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE, ...ownerGrant(character.ownership) };
-}
-
-/**
- * This character's vault, made if they do not have one yet.
- *
- * The one definition of a vault — name, art, ownership and the `vaultOf` flag
- * that binds it to its character; the storage manager's "give a character a
- * vault" builds on it too. Idempotent: a character who already has one gets
- * that one back.
- */
-export async function vaultFor(character) {
-  const existing = storage().findVaultOf(character.uuid);
-  if (existing) return existing;
-  return Actor.create({
-    name: loc("vault.name", { name: character.name }),
-    type: LOCATION_TYPE,
-    img: "icons/svg/coins.svg",
-    // Explicit ownership overrides the OWNER-for-everyone default for new locations.
-    ownership: vaultOwnership(character),
-    flags: { "acks-extras": { storage: { provider: true, vaultOf: character.uuid } } },
-    system: { region: loc("vault.region") },
-  });
-}
-
-/**
- * Coin from nowhere, put in a character's vault as theirs — a bequest, a
- * banker's payment. The vault is made if they keep none.
- * @returns {Promise<Actor|null>} the vault, or null when none could be made
- */
-export async function payIntoVault(character, gp) {
-  const vault = await vaultFor(character);
-  if (!vault) return null;
-  await mintCoin(vault, gp, { ownerUuid: character.uuid, ownerName: character.name });
-  return vault;
-}
+export { payIntoVault, vaultFor } from "../lib/vault-pay.mjs";
 
 /** What this actor has banked, as ledger entries. */
 function bankedLedger(character) {

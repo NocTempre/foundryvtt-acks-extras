@@ -28,7 +28,7 @@ import { cookbookId, cookbookRow } from "../lib/library.mjs";
 import { creatureOpens, packIdOfUuid } from "../lib/summons-logic.mjs";
 import { creatureByStamp, resolveCreature, seatNameOf } from "../lib/summon-list.mjs";
 import { classItems } from "../classes/registry.mjs";
-import { ARB_SOURCE } from "../importer/arb/posts.mjs";
+import { ARB_SOURCE } from "../lib/books.mjs";
 import * as V from "../lib/vocab.mjs";
 import { vocabChoices, vocabLabel } from "../lib/magic-vocab.mjs";
 import { feetPerUnit } from "../lib/distance-units.mjs";
@@ -322,6 +322,17 @@ export function createSpellSheet(Base) {
 
     /** @type {number | null} The caster level the Mechanics tab's preview is worked out at: the owner's when the sheet first draws, then the one typed. It is never saved. */
     previewLevel = null;
+
+    /**
+     * The system states a height of its own for a spell at each opening, which would stand for a size somebody chose; the window keeps the one it was given.
+     * @override
+     * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+     */
+    _configureRenderOptions(options) {
+      const { height } = { ...this.position, ...options.position };
+      super._configureRenderOptions(options);
+      if (options.isFirstRender) options.position.height = height;
+    }
 
     /**
      * Foundry keeps the sheet for the next time it opens: the drafted rungs and the preview's level go with the window.

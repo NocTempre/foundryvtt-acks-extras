@@ -77,7 +77,18 @@ block is where its body form, carrying load and training live.
   (what the creature casts as). The **Body Form** list comes from your Monstrous Manual by the **Rules
   tables** import (MM p. 389); until then the field is blank and disabled, its
   tooltip is the page reference, and a form the monster holds is kept.
-- **Attacks** holds the attack routine, natural weapons and damage types.
+- **Attacks** holds the attack routine, natural weapons and damage types. A
+  creature armed "by weapon" asks at its first attack what it wields: a weapon
+  from the list or dropped in, whose damage can be changed, or a damage typed
+  alone. The window says what the creature adds of its own, and fills in
+  a multiple of the weapon's dice where the creature deals one. The weapon becomes the creature's own item, and *Arm all alike* gives it
+  to its fellows in the fight, or on the map outside one. An attack from the
+  sheet in the sidebar keeps nothing on the creature its tokens share, so it asks
+  each time.
+  Several damages typed on one strike as a book lists them, such as 1d3/1d3/1d9,
+  become a strike each when it is saved, named from the strike's own name
+  (*2 claws/bite*) or numbered. Two different damages on a weapon that takes one
+  hand or both are the damage of each grip.
 - **Abilities** holds special abilities by category, with their XP contribution.
 - **Inventory** holds items, armour and clothing carried. Armor Class is the
   value set on Stats, unchanged by anything here. An item that is
@@ -129,7 +140,7 @@ marked with the frequency the page prints. One that casts as a class of a level
 gets that class's slots and a repertoire drawn from its list, or the repertoire
 the entry prints. A name no imported spell answers stays in the prose, and the
 slots stay at zero unless the entry fills them. A creature imported before its
-spells were in the world gains them on *Repair in place* (Settings tab → Game
+spells were in the world gains them on a repair (Settings tab → Game
 Settings → ACKS II — Extras → Manage imports, the **Rebuild** tab). A creature
 generated from a template whose row prints a spell column gets slots and a drawn
 repertoire at generation. On the full sheet of a monster with a spell of its

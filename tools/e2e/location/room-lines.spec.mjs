@@ -22,6 +22,8 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(key: string, data?: Record<string, unknown>) => string} label
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(win: Locator, id: string) => Promise<void>} tab
+ * @property {(win: Locator) => Promise<void>} shut
+ * @property {(field: Locator, want: string) => Promise<unknown>} pickFrom
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  * @property {(page: Page, text: string) => Promise<Locator>} card
@@ -38,7 +40,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, opens, sidebarTab, card, cardsHolding, stored, playerIds, viewScene, numbersMet, lairOfMonster, mapOfPlace, importedVariant, actorsNamed, tokensOn } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, shut, pickFrom, opens, sidebarTab, card, cardsHolding, stored, playerIds, viewScene, numbersMet, lairOfMonster, mapOfPlace, importedVariant, actorsNamed, tokensOn } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -187,6 +189,30 @@ test("two lines of one creature go on the map, each with its own number, and com
   await stored(judge, group, "system.stacks").toHaveLength(2);
   await stored(judge, group, "system.stacks.0.size.current").toBe(2);
   await stored(judge, group, "system.stacks.1.size.current").toBe(1);
+});
+
+test("creatures put out from a pin that stands beside its room come out in the room", NEW, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const beast = await hound(ledger, `Reed hound ${tag}`);
+  const scene = await ledger.create("Scene", { name: `Reed cellar ${tag}`, width: 1500, height: 1500 });
+  const place = await ledger.create("Actor", { name: `Reed vault ${tag}`, type: PLACE, system: { roster: [{ uuid: beast.uuid, name: beast.name, quantity: 3 }] } });
+  const [left, top, side] = [800, 800, 400];
+  const area = await ledger.create("Region", { name: place.name, shapes: [{ type: "rectangle", x: left, y: top, width: side, height: side, rotation: 0, hole: false }] }, { parent: scene.uuid });
+  const config = await openSheet(judge, area.uuid);
+  await pickFrom(config.locator("select").filter({ has: judge.locator(`option[value="${place.uuid}"]`) }), place.uuid);
+  await stored(judge, place.uuid, "system.regionUuid").toBe(area.uuid);
+  await shut(config);
+  await ledger.create("Token", { name: place.name, actorId: place.id, x: 600, y: 600 }, { parent: scene.uuid });
+  await viewScene(judge, scene.id);
+  const win = await opens((await people(judge, place)).locator('[data-action="openOccupants"]'));
+  await win.locator('[data-field="tick"]').first().check();
+  await win.locator('[data-action="placeOut"]').click();
+  // Each is named for its creature, with a number of its own.
+  const out = async () => (await tokensOn(judge, scene.uuid)).filter(({ name }) => name.startsWith(`${beast.name} #`));
+  await expect.poll(async () => (await out()).length).toBe(3);
+  expect((await out()).filter(({ x, y }) => x < left || y < top || x >= left + side || y >= top + side)).toEqual([]);
+  const group = (await actorsNamed(judge, place.name)).find((uuid) => uuid !== place.uuid) ?? "";
+  await ledger.track(group, "Actor");
 });
 
 test("a lair not yet rolled says so, writes one hidden line on its die or when the party comes to its map, and rolls again only once that line is off", NEW, async ({ judge, player, ledger }) => {

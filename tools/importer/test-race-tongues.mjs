@@ -64,7 +64,7 @@ const heldClass = (id, { race, parsed, granted, count }) => MockItem.create({
   system: { languages: { granted, count } },
   flags: { [MODULE_ID]: { ...claim(id)[MODULE_ID], tongues: { race, parsed } } },
 }, { pack: shelf.collection });
-const heldRace = (name, key, granted) => MockItem.create({ name, type: RACE_TYPE, system: { key, languages: { granted, count: 0 } }, flags: {} }, { pack: shelf.collection });
+const heldRace = (name, key, granted) => MockItem.create({ name, type: RACE_TYPE, system: { key, languages: { granted, count: 0 } }, flags: claim(`def.race.${key}`) }, { pack: shelf.collection });
 
 const TONGUES = ["Tongue A", "Tongue B"];
 const JUDGE_OWN = ["Tongue Z"];

@@ -11,19 +11,25 @@ import { rollAvailability } from "../../henchmen/rules/dice.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { automationOn } from "../../lib/automations.mjs";
+import { defineActs } from "../../lib/market-acts.mjs";
 import { judgeDeclares, senderOwns } from "../../lib/sockets.mjs";
 import { isMissingRow, optTable } from "../../lib/tables.mjs";
 import { actorAt, isPrimaryGM } from "../../lib/util.mjs";
 import { monthsToDays, secondsPerDay } from "../../lib/world-time.mjs";
 import { slotsOfSystem } from "../../magic/repertoire.mjs";
-import { marketSets, refuseQuiet } from "../rules.mjs";
 import { castingsLeft, dailySaleCap, daySales, takeCastings } from "../rules/spell-services.mjs";
+import { serviceGp } from "./bargain.mjs";
 import { typedCp } from "./by-hand.mjs";
-import { asMarket, billMonths, err, logged, marketWriter, personHere } from "./caster-market.mjs";
+import { asMarket, billMonths, err, personHere, pressOf, rowOwner, TRADE, unlessPassed, writeInTurn } from "./caster-market.mjs";
 import { printedError } from "./printed.mjs";
 import { postCard } from "./receipt.mjs";
-import { marketMonthStart } from "./trade.mjs";
+import { marketMonthStart, traderIn } from "./trade.mjs";
 import { alreadyWritten } from "./market-ledger.mjs";
+
+/**
+ * @template R
+ * @typedef {import("./market-writes.mjs").MarketTurn<R>} MarketTurn
+ */
 
 /**
  * @typedef {import("../rules/spell-services.mjs").ServiceRow} ServiceRow
@@ -101,18 +107,8 @@ function stateOf(location) {
   return { month, marketClass, ...foundry.utils.deepClone({ stock: [...stock], days: [...days], perpetual: [...perpetual] }) };
 }
 
-/**
- * Write the state, with the ledger rows an act adds.
- * @param {Market} location
- * @param {SpellState} state
- * @param {LogRow[]} [rows]
- */
-async function save(location, state, rows = []) {
-  await location.update({
-    "system.market.goods.spells": state,
-    ...logged(location, rows),
-  });
-}
+/** @type {(spells: SpellState) => Record<string, unknown>} */
+const spellsNow = (spells) => ({ "system.market.goods.spells": spells });
 
 /**
  * The castings of each service here, and how many are left today.
@@ -161,11 +157,10 @@ async function rollStock(state, marketClass) {
 
 /**
  * Roll the month's castings where they are due, or again (`force`) for a seat that owns the place.
- * @param {Market} location
- * @param {Request & {force?: boolean}} request
+ * @param {MarketTurn<Request & {force?: boolean}>} turn
  * @returns {Promise<Answer>}
  */
-async function writeStock(location, { force = false, requestUserId = null }) {
+async function writeStock({ location, request: { force = false, requestUserId = null }, save }) {
   if (force && !senderOwns(requestUserId, /** @type {never} */ (location))) return err("notYours");
   await ensureMarketClass(/** @type {never} */ (location));
   const { marketClass } = location.system;
@@ -174,7 +169,7 @@ async function writeStock(location, { force = false, requestUserId = null }) {
   if (!force && !servicesDue(location)) return { ok: true };
   const state = stateOf(location);
   await rollStock(state, marketClass);
-  await save(location, state);
+  await save(spellsNow(state));
   return { ok: true };
 }
 
@@ -191,22 +186,22 @@ function hireTerms({ spell = "", qty: asked = 1, doubled = false, perpetual = fa
 /**
  * What a hire costs at once and, for a perpetual spell, by the month, in gp.
  * @param {ServiceRow} row
- * @param {{times: number, perpetual: boolean}} hire `times` is the castings paid for, a doubled fee counted
+ * @param {{times: number, perpetual: boolean, buyer?: unknown}} hire `times` is the castings paid for, a doubled fee counted; the buyer's Bargaining is in the price
  * @returns {{totalGp: number, monthlyGp: number} | null} null where the perpetual fees are not imported
  */
-export function hirePrice({ level, costGp }, { times, perpetual }) {
-  if (!perpetual) return { totalGp: costGp * times, monthlyGp: 0 };
+export function hirePrice({ level, costGp }, { times, perpetual, buyer = null }) {
+  const due = (/** @type {number} */ gp) => Math.round(serviceGp(buyer, gp * times) * 100) / 100;
+  if (!perpetual) return { totalGp: due(costGp), monthlyGp: 0 };
   const fees = perpetualRows().find((row) => row.level === level);
-  return fees ? { totalGp: fees.upfrontGp * times, monthlyGp: fees.monthlyGp * times } : null;
+  return fees ? { totalGp: due(fees.upfrontGp), monthlyGp: due(fees.monthlyGp) } : null;
 }
 
 /**
  * Hire castings of one service: a spell cast now, or a perpetual one with its fee each month.
- * @param {Market} location
- * @param {HireRequest} request
+ * @param {MarketTurn<HireRequest>} turn
  * @returns {Promise<Answer>}
  */
-async function writeHire(location, request) {
+async function writeHire({ location, request, save }) {
   const { buyerUuid, service, requestUserId = null, resolutionId = "" } = request;
   const { spell, qty, times, perpetual } = hireTerms(request);
   const { person: buyer, refusal } = await personHere(location, buyerUuid, requestUserId);
@@ -217,9 +212,9 @@ async function writeHire(location, request) {
   const state = stateOf(location);
   const day = dayNow();
   const left = state.month === marketMonthStart() ? castingsLeft(state.stock.find((r) => r.service === service), day) : 0;
-  // The Judge may call on more casters than the market rolled.
-  if (qty > left && !judgeDeclares(requestUserId)) return err("spellsTaken", { remaining: left });
-  const worked = hirePrice(row, { times: 1, perpetual });
+  const taken = unlessPassed(location, qty > left ? err("spellsTaken", { remaining: left }) : null);
+  if (taken) return taken;
+  const worked = hirePrice(row, { times: 1, perpetual, buyer });
   // A fee a hand typed is a casting's, so the number hired and another faith's multiple still count.
   /** @type {(gp: unknown, figured: number) => number} */
   const fee = (gp, figured) => (typedCp(gp, Math.round(figured * 100), requestUserId) * times) / 100;
@@ -234,7 +229,7 @@ async function writeHire(location, request) {
   if (perpetual) {
     state.perpetual.push({ id: foundry.utils.randomID(), buyerUuid: buyer.uuid, spell: name, service, qty, monthlyCp: Math.round(monthlyGp * 100), nextDueTime: t + monthSeconds(), owedCp: 0 });
   }
-  await save(location, state, [{ time: t, type: "spellHired", note: `${buyer.name}: ${qty}× ${name} = ${totalGp}gp`, ref: resolutionId, actorUuid: buyer.uuid, gp: -totalGp }]);
+  await save(spellsNow(state), [{ type: "spellHired", note: `${buyer.name}: ${qty}× ${name} = ${totalGp}gp`, actorUuid: buyer.uuid, gp: -totalGp }]);
   const esc = foundry.utils.escapeHTML;
   const line = say(perpetual ? "perpetualLine" : "castLine", { buyer: esc(buyer.name), qty, name: esc(name), total: totalGp, monthly: monthlyGp });
   await postCard(location, buyer, `<strong>${line}</strong>`);
@@ -250,11 +245,10 @@ export const serviceName = ({ kind, level }) => say("service", { kind: say(`kind
 
 /**
  * Post a character's dedicated day of selling their own spells; it resolves once the day has passed.
- * @param {Market} location
- * @param {SellRequest} request
+ * @param {MarketTurn<SellRequest>} turn
  * @returns {Promise<Answer>}
  */
-async function writeSellingDay(location, { actorUuid, kind, requestUserId = null, resolutionId = "" }) {
+async function writeSellingDay({ location, request: { actorUuid, kind, requestUserId = null, resolutionId = "" }, save }) {
   const { person: seller, refusal } = await personHere(location, actorUuid, requestUserId);
   if (!seller) return refusal;
   if (!sellingFigures()) return printedError("spellSellingProse");
@@ -264,7 +258,7 @@ async function writeSellingDay(location, { actorUuid, kind, requestUserId = null
   if (state.days.some((day) => day.actorUuid === seller.uuid)) return err("spellDayPosted", { name: seller.name });
   const t = now();
   state.days.push({ id: resolutionId || foundry.utils.randomID(), actorUuid: seller.uuid, kind, resolveTime: t + secondsPerDay() });
-  await save(location, state, [{ time: t, type: "spellDay", note: `${seller.name}: a day of selling spells posted`, actorUuid: seller.uuid, gp: 0 }]);
+  await save(spellsNow(state), [{ type: "spellDay", note: `${seller.name}: a day of selling spells posted`, actorUuid: seller.uuid, gp: 0 }]);
   return { ok: true };
 }
 
@@ -286,9 +280,10 @@ async function resolveSellingDay(location, { actorUuid, kind }) {
     if (!count) continue;
     const roll = await new Roll(`${count}${figures.saleDie.slice(figures.saleDie.indexOf("d"))}`).evaluate();
     const dice = roll.dice.flatMap((die) => die.results.map(({ result }) => result));
-    levels.push({ level, feeGp: costGp, cap: dailySaleCap({ from: figures.dailyMaxFrom, marketClass, level }), dice });
+    levels.push({ level, feeGp: serviceGp(seller, costGp, "sell"), cap: dailySaleCap({ from: figures.dailyMaxFrom, marketClass, level }), dice });
   }
-  const { sold, totalGp } = daySales(levels, figures.sellsOn);
+  const { sold, totalGp: earnedGp } = daySales(levels, figures.sellsOn);
+  const totalGp = Math.round(earnedGp * 100) / 100;
   const paid = totalGp ? await adapter.grantGold(/** @type {never} */ (seller), totalGp, /** @type {never} */ ({ from: location, at: location, allowMint: true, within: location, gate: false })) : 0;
   const list = sold.map(({ level, count }) => say("soldLevel", { level, count })).join(", ");
   const name = foundry.utils.escapeHTML(seller.name);
@@ -312,37 +307,34 @@ async function collectFees(location, spell, t) {
 /**
  * Settle the market's due selling days and perpetual fees, called in the due-work sweep inside the write chain.
  * Fees are taken on the primary Judge's seat alone, which takes coin unasked.
- * @type {(location: unknown, t: number) => Promise<number | null>}
+ * @param {Market} location
+ * @param {number} t
+ * @returns {Promise<number>} how much was settled
  */
-export const resolveSpellWork = /** @type {never} */ (/** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["trade"]).command(
-  /** @type {(location: Market, t: number) => Promise<number>} */
-  (async (location, t) => {
-    const state = stateOf(location);
-    const days = state.days.filter(({ resolveTime }) => resolveTime <= t);
-    const fees = isPrimaryGM() && monthSeconds() > 0 ? state.perpetual.filter(({ nextDueTime }) => nextDueTime <= t) : [];
-    if (!days.length && !fees.length) return 0;
-    await ensureMarketClass(/** @type {never} */ (location));
-    /** @type {LogRow[]} */
-    const rows = [];
-    for (const day of days) {
-      const row = await resolveSellingDay(location, day);
-      if (row) rows.push(row);
-    }
-    for (const spell of fees) rows.push(...(await collectFees(location, spell, t)));
-    state.days = state.days.filter((day) => !days.includes(day));
-    await save(location, state, rows);
-    return days.length + fees.length;
-  }),
-  { refuse: refuseQuiet },
-));
+export async function resolveSpellWork(location, t) {
+  const state = stateOf(location);
+  const days = state.days.filter(({ resolveTime }) => resolveTime <= t);
+  const fees = isPrimaryGM() && monthSeconds() > 0 ? state.perpetual.filter(({ nextDueTime }) => nextDueTime <= t) : [];
+  if (!days.length && !fees.length) return 0;
+  await ensureMarketClass(/** @type {never} */ (location));
+  /** @type {LogRow[]} */
+  const rows = [];
+  for (const day of days) {
+    const row = await resolveSellingDay(location, day);
+    if (row) rows.push(row);
+  }
+  for (const spell of fees) rows.push(...(await collectFees(location, spell, t)));
+  state.days = state.days.filter((day) => !days.includes(day));
+  await writeInTurn(location, spellsNow(state), rows);
+  return days.length + fees.length;
+}
 
 /**
  * Pay what a perpetual spell owes, or stop paying for it, which ends it.
- * @param {Market} location
- * @param {SustainRequest} request
+ * @param {MarketTurn<SustainRequest>} turn
  * @returns {Promise<Answer>}
  */
-async function writeSustain(location, { id, act, requestUserId = null }) {
+async function writeSustain({ location, request: { id, act, requestUserId = null }, save }) {
   const state = stateOf(location);
   const spell = state.perpetual.find((row) => row.id === id);
   if (!spell) return err("noSpell");
@@ -357,11 +349,18 @@ async function writeSustain(location, { id, act, requestUserId = null }) {
     if (!paid) return err("insufficientGold");
     spell.owedCp = 0;
   }
-  await save(location, state, [{ time: now(), type: "spellFee", note: `${buyer?.name ?? "?"}: ${spell.spell}, ${act === "end" ? "ended" : `${gp}gp paid`}`, actorUuid: spell.buyerUuid, gp: act === "end" ? 0 : -gp }]);
+  await save(spellsNow(state), [{ type: "spellFee", note: `${buyer?.name ?? "?"}: ${spell.spell}, ${act === "end" ? "ended" : `${gp}gp paid`}`, actorUuid: spell.buyerUuid, gp: act === "end" ? 0 : -gp }]);
   return { ok: true };
 }
 
-const write = marketWriter("marketsSpells", { stock: writeStock, hire: writeHire, sell: writeSellingDay, sustain: writeSustain });
+defineActs({
+  "marketsSpells.stock": { rules: TRADE, run: writeStock },
+  "marketsSpells.hire": { rules: TRADE, writes: traderIn("buyerUuid"), run: writeHire },
+  "marketsSpells.sell": { rules: TRADE, writes: traderIn("actorUuid"), run: writeSellingDay },
+  "marketsSpells.sustain": { rules: TRADE, writes: rowOwner((location) => stateOf(location).perpetual, ({ buyerUuid }) => buyerUuid), run: writeSustain },
+});
+
+const write = pressOf("marketsSpells");
 
 /**
  * Run a spell write (`stock`, `hire`, `sell`, `sustain`) on the market's one writer. The month's castings wait where no seat here may roll them.

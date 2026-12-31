@@ -13,6 +13,7 @@ import { planAttackApply } from "../lib/attack-apply.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { attackMath } from "../lib/conditions.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
+import { listedDamage, throwsAsDamage } from "../lib/dice-parts.mjs";
 import { adjustHp, resolveTargets } from "../lib/hp.mjs";
 import { isNaturalWeapon } from "../lib/item-model.mjs";
 import { attackDamageOf, previewAttack } from "../lib/patches/attack-throw.mjs";
@@ -93,7 +94,8 @@ const firstOf = (/** @type {Body[]} */ up) => /** @type {Actor.Stored | null} */
 /** What one weapon of a routine throws, before the situation. */
 function routineOf(/** @type {Actor.Stored} */ actor, /** @type {Weapon} */ weapon, /** @type {Kind} */ kind) {
   const parts = previewAttack(actor, /** @type {never} */ (weapon), { attackType: kind });
-  return { weapon, bonus: summed(parts?.attack), add: summed(parts?.damage), dice: weapon.system.damage?.base?.formula ?? "0" };
+  const formula = weapon.system.damage?.base?.formula ?? "0";
+  return { weapon, bonus: summed(parts?.attack), add: summed(parts?.damage), dice: listedDamage(formula)?.[0] ?? formula };
 }
 
 /** What a throw has to come to, null where either sheet does not say. */
@@ -169,7 +171,7 @@ const over = (/** @type {Worked} */ { worked, own }, /** @type {Partial<Hand>} *
 
 /** Throw one die roll and the damage for each of these. */
 const throwsOf = (/** @type {{bonus: number, add: number, dice: string}} */ { bonus, add, dice }) => (/** @type {number} */ count) => Promise.all(Array.from({ length: count }, async () => {
-  const [thrown, damage] = await Promise.all([new Roll(attackDie()).evaluate(), new Roll(Roll.validate(dice) ? dice : "0").evaluate()]);
+  const [thrown, damage] = await Promise.all([new Roll(attackDie()).evaluate(), new Roll(throwsAsDamage(dice) ? dice : "0").evaluate()]);
   return { natural: naturalOf(/** @type {never} */ (thrown)) ?? 0, total: thrown.total + bonus, damage: Math.max(1, damage.total + add) };
 }));
 

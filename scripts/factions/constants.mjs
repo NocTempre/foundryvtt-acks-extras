@@ -6,13 +6,12 @@
  * See docs/factions/DECISIONS.md, "Standing is a ledger of the Judge's values; RAW has no score (2026-09-16)".
  */
 import { MODULE_ID } from "../lib/constants.mjs";
+
+export { FACTION_TYPE } from "../lib/faction-kind.mjs";
 export { MODULE_ID };
 
 /** Lang root for this feature's own keys. */
 export const LANG_PREFIX = "ACKS-FACTIONS";
-
-/** The faction actor sub-type this feature adds to the system. */
-export const FACTION_TYPE = `${MODULE_ID}.faction`;
 
 /**
  * What sort of organisation a faction is. Only `AUTHORITY_KINDS` branches on

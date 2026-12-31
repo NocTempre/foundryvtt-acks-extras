@@ -1,12 +1,15 @@
 /** The registry split: what the module offers (`BOOKS`) against what it knows (`REGISTRY`). No PDFs, no Foundry. */
 import fs from "node:fs";
+import { bookLabel } from "../../scripts/importer/importing/state.mjs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
-import { BOOKS, REGISTRY, bookIsJudges, bookLine, bookOfCite, citeFor, fingerprintProblems, fingerprintWarning, offeredBookFiles, parseCite, registryBookOf } from "../../scripts/importer/books.mjs";
+import { BOOKS, REGISTRY, bookIsJudges, bookLine, bookTag, citeFor, fingerprintProblems, fingerprintWarning, offeredBookFiles, parseCite, registryBookOf } from "../../scripts/importer/books.mjs";
+import { bookOfCite } from "../../scripts/lib/cites.mjs";
 import { holds as check, passed as pass } from "../suite.mjs";
 
 const KEPT = ["cat", "mm", "rr", "jj", "ax1", "scg"];
 
-check("the module offers every book it knows", Object.keys(BOOKS).join() === Object.keys(REGISTRY).join());
+check("the module offers every book it knows, less those switched off", Object.keys(BOOKS).join() === Object.keys(REGISTRY).filter((id) => !("off" in REGISTRY[id])).join());
+check("a switched-off book keeps its name for what a world holds of it", Object.entries(REGISTRY).every(([id, book]) => bookLabel(id) === book.label && bookTag(id) === `(${book.short})`));
 check("the offered entries are the registry's own", Object.keys(BOOKS).every((id) => BOOKS[id] === REGISTRY[id]));
 check("the books the module keeps are registered", KEPT.every((id) => id in REGISTRY));
 {

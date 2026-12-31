@@ -12,7 +12,7 @@ import { proveAttacks } from "../../scripts/importer/transforms/attack-records.m
 import { expeditionOf, proveExpedition } from "../../scripts/importer/transforms/expedition-speeds.mjs";
 import { readDefenses } from "../../scripts/importer/transforms/defense-bands.mjs";
 import { readLeaders } from "../../scripts/importer/transforms/leader-figures.mjs";
-import { readParts } from "../../scripts/importer/ecology-recipe.mjs";
+import { readParts } from "../../scripts/monsters/recipe-parts.mjs";
 import { descriptionText } from "../../scripts/importer/text-spans.mjs";
 
 /** @typedef {import("../../scripts/importer/creature-forms.mjs").FormStatement & {line?: object}} FormStatement */

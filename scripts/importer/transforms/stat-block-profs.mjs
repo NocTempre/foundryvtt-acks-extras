@@ -13,7 +13,7 @@
  * reader answers as unknown.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { namesakeAbility } from "../stats-map.mjs";
+import { namesakeAbility } from "../../lib/namesake-ability.mjs";
 import { abilityDocument } from "./ability-effects.mjs";
 
 /**

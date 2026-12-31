@@ -7,20 +7,11 @@
  * Run: node tools/test-cast-seal-ready.mjs
  */
 import assert from "node:assert/strict";
+import { onceBus } from "./foundry-mock.mjs";
 import { failed, passed, testAsync as test } from "./suite.mjs";
 
-const once = new Map();
-globalThis.Hooks = {
-  once(name, fn) {
-    if (!once.has(name)) once.set(name, []);
-    once.get(name).push(fn);
-  },
-  on() {},
-};
-const fire = (name) => {
-  for (const fn of once.get(name) ?? []) fn();
-  once.delete(name);
-};
+const { fire, Hooks } = onceBus();
+globalThis.Hooks = Hooks;
 const listeners = new Map();
 const unload = [];
 globalThis.window = { addEventListener: (type, fn) => unload.push([type, fn]), removeEventListener() {} };

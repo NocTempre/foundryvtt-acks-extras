@@ -14,7 +14,7 @@ import { hiredUnitsOf, rosterOf } from "./service-tree.mjs";
 import { dismissHireling } from "./dismiss.mjs";
 import { addLoyaltyPermanent } from "./events.mjs";
 import { changeUnitLoyalty } from "./unit-loyalty.mjs";
-import { checkHenchmanLimit, countedHenchmen } from "./hire.mjs";
+import { checkHenchmanLimit, countedHenchmen } from "./hire-limits.mjs";
 
 const loc = makeLoc("ACKS-HENCHMEN");
 const COMRADE = "comrade";

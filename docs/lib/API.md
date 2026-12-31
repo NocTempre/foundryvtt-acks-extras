@@ -215,7 +215,7 @@ target installed".
 
 ### Contract `ability-provider` v1
 
-Provider: the content binding (the importer subsystem). Consumers: anything that
+Provider: `scripts/importer-stub/module.mjs`, registered at `ready`, over `lib/ability-names.mjs`. Consumers: anything that
 embeds proficiency/power items on an actor from name tokens (henchmen's
 hire-time occupation packages). Shape:
 
@@ -228,7 +228,8 @@ hire-time occupation packages). Shape:
 Tokens are printed proficiency names, optionally with a specialty and rank
 ("Craft (scribe)", "Military Strategy 2"). The provider resolves each to an
 embeddable ability ItemData — reusing the world's already-imported item,
-else importing the definition from its own pipeline — and reports what it
+else, on a Judge's seat with a book, loading the importer and importing the
+definition — and reports what it
 could not resolve; it never throws on content. The specialty suffix lands
 on the embedded copy's name only. No provider ⇒ consumers skip granting.
 
@@ -550,8 +551,8 @@ without one.
 
 ### Contract `cookbook-items` v1
 
-Provider: the importer subsystem (`scripts/importer/importing/magic-items.mjs`,
-`cookbookItemsProvider`, registered at `ready`). Consumer: the magic-items roll
+Provider: `cookbookItemsProvider` (`scripts/lib/imported-items.mjs`, registered at `ready` by
+`scripts/importer-stub/module.mjs`). Consumer: the magic-items roll
 (`scripts/magic-items/roll-service.mjs`), which asks it only for a rolled row that
 carries a `ref`. Shape:
 
@@ -658,6 +659,19 @@ no hireling, and `stranger(lord, {actor, name, img}, {loyalty, reason})` opens t
 
 `of(place, trader, good)` answers what the trader's charters of monopoly give in a good at a market, `{volume, steps, name}`, and
 null with none. Domains registers it, markets asks it.
+
+### Contract `smuggling-throw` v1
+
+Provider: factions (`scripts/factions/smuggling-throw.mjs`). Consumer: the market gate's smuggling card. Await `ready()`
+first. `rowOf(actor, {left, extra, particular, hot})` answers one row for `askThrowsUnder`, `sharesOver(actor, worthGp)` the
+shares over the smuggler's limit or null, and `throwFor(actor, ways, edit)` the throw, its verdict, the charge and its rolls.
+
+### Contract `trade-goods` v1
+
+Provider: markets (`scripts/markets/engine/trade-goods.mjs`, registered at `init`). Consumer: treasure. Each member
+loads the merchandise catalogue first and answers null where it does not load. `goods()` lists `[{key, label, uuid}]`;
+`match(name, gpPerStone)` answers the key of the one good a lot is, or null where that is not sure; `load({key, stones,
+unitGp, found})` answers the item data of a load, or null for a good no longer listed.
 
 ### Contract `month-vagary` v1
 
@@ -1913,7 +1927,7 @@ acksExtras.lib.bucket = {
 An **entry** is `{uuid, kind: item|actor|token|power, name, img, qty, cap, value: {gp, each?, source, cite, basis?}, fit, reason?, effects?}`.
 `gp` is null where nothing was read. A row with a `reason` is listed and dimmed and
 adds nothing to a total or a settlement. A **policy** is the owning window's:
-`{accepts: {kinds, reason?}, value?, fit: {options: [{key, label, tone?, names?}], fallback?}, due: {gp, cite?}|null, parts: [{label, gp?}], settle, verdicts, pick?: "one"}`.
+`{accepts: {kinds, reason?}, value?, effects?, fit: {options: [{key, label, tone?, names?}], fallback?}, due: {gp, cite?}|null, parts: [{label, gp?}], settle, verdicts, pick?: "one"}`.
 `verdicts` are findings for the owner's plan; lib assigns no severity.
 
 `settle` maps an outcome (`success`, `failure`, `botch`) to an action for every kind or

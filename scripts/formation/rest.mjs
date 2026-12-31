@@ -14,14 +14,14 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { getMemberActor, hasEndurance, memberOwnToken, realMembers, restsAwake } from "./formation-model.mjs";
-import { holdsCastings, restCastings } from "../classes/casting.mjs";
+import { holdsCastings, restCastings, sleepNeed } from "../classes/casting.mjs";
 import { healRestDay } from "./rest-healing.mjs";
 import { careNote, restCare } from "./healers.mjs";
 import { nightEdits, sleepInArmour } from "./night-throws.mjs";
 import { restDieCite } from "../lib/heal-rate.mjs";
 import { sheltered } from "./provision-day.mjs";
 import { headOf } from "./camp-head.mjs";
-import { addSighting } from "./sightings.mjs";
+import { addSighting } from "./sighting-store.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
 import {
@@ -105,10 +105,10 @@ function rowOf(result) {
  * stashed one (plain token data) is left as it is. Each actor is handled once,
  * whichever members share it.
  *
- * @returns {Promise<"restored"|"already"|"kept"|"stash"|null>} the card's note for the row,
+ * @returns {Promise<"restored"|"already"|"short"|"kept"|"stash"|null>} the card's note for the row,
  *   null where the body has no castings or was already handled
  */
-async function nightCastings(member, actor, restful, seen) {
+async function nightCastings(member, actor, restful, seen, /** @type {import("../classes/sleep-logic.mjs").Span[]|null} */ slept) {
   const own = memberOwnToken(member);
   const target = own ? (own.actor ?? null) : actor;
   if (!target) return (await holdsCastings(actor)) ? "stash" : null;
@@ -116,8 +116,8 @@ async function nightCastings(member, actor, restful, seen) {
   if (seen.has(key)) return null;
   seen.add(key);
   if (!restful) return (await holdsCastings(target)) ? "kept" : null;
-  const { status } = await restCastings(target, { by: "night" });
-  return status === "restored" || status === "already" ? status : null;
+  const { status } = await restCastings(target, { by: "night", slept, rule: sleepNeed() });
+  return status === "none" ? null : status;
 }
 
 /**
@@ -136,9 +136,12 @@ async function nightCastings(member, actor, restful, seen) {
  *   (`camp-head.mjs`): each body reads its own fire, armour and going without sleep
  * @param {string[]} [today.lines]  what the day's meals came to (`toldOf`), printed under the rows
  * @param {import("../lib/throw-dialog.mjs").ThrowEdits} [today.edits]  what a hand changed on the night's board (`askNight`)
+ * @param {import("../classes/sleep-logic.mjs").Span[]|null} [today.slept]  the sleep the table counted, which castings return by; null for a night nobody counted
+ * @param {boolean} [today.broken]  the rest was interrupted for more than a turn, so nobody heals
+ * @param {boolean} [today.awake]  nobody slept, whatever the heads say
  * @returns {Promise<Array<object>|null>} one result per body, or null when nothing ran
  */
-export async function runRestNight(formation, { weather = {}, ground = "", day = {}, heads = {}, dayNo = null, edits = {}, lines = [] } = {}) {
+export async function runRestNight(formation, { weather = {}, ground = "", day = {}, heads = {}, dayNo = null, edits = {}, lines = [], slept = null, broken = false, awake = false } = {}) {
   if (!game.user?.isGM) return null;
   const bodies = realMembers(formation ?? {}).map((member) => ({ member, actor: getMemberActor(member) })).filter((b) => b.actor);
   if (!bodies.length) return null;
@@ -155,9 +158,9 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
     const head = headOf(heads?.[member.actorId]);
     const edit = nightEdits(edits, member.actorId);
     const armour = head.armour ? await sleepInArmour(actor, edit.sleep) : null;
-    const meditated = head.noSleep && restsAwake(actor);
+    const meditated = !awake && head.noSleep && restsAwake(actor);
     const night = restfulNight({
-      noSleep: head.noSleep && !meditated, rest: fx.rest, atHeatSource: head.fire, sheltered: warm, armour,
+      noSleep: awake || (head.noSleep && !meditated), rest: fx.rest, atHeatSource: head.fire, sheltered: warm, armour,
     });
 
     const labor = holdsAbility(actor, "kw:labor", LABOR);
@@ -181,7 +184,7 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
 
     let castings = null;
     try {
-      castings = await nightCastings(member, actor, night.restful, seen);
+      castings = await nightCastings(member, actor, night.restful, seen, slept);
     } catch (error) {
       console.error(`${MODULE_ID} | ${actor.name}'s castings could not be restored; the night goes on`, error);
     }
@@ -190,7 +193,7 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
     let healing = null;
     if (day?.kind === "camp") {
       try {
-        healing = await healRestDay({ formation, member, actor, seen: healed, edit: edit.heal, ...careFor(member) });
+        healing = await healRestDay({ formation, member, actor, seen: healed, broken, edit: edit.heal, ...careFor(member) });
         if (healing?.rolls) rolls.push(...healing.rolls);
       } catch (error) {
         console.error(`${MODULE_ID} | ${actor.name}'s day of rest could not heal; the night goes on`, error);

@@ -28,6 +28,7 @@ import { el, escape, makeLoc, numOrNull } from "../lib/util.mjs";
 import { alignmentKey } from "../lib/vocab.mjs";
 
 /** @typedef {TokenDocument.Implementation} Token */
+/** @typedef {import("../lib/card-area-logic.mjs").Area} Area */
 
 /** @typedef {"short" | "medium" | "long"} Range */
 
@@ -153,9 +154,9 @@ const splashed = (item) => (token) => hpEligibility(token.actor) === null && (ga
  * Post the save card of the bodies a flask splashes. Nothing where there are none.
  * @param {Actor.Implementation} actor
  * @param {Item.Implementation} item
- * @param {Token[]} bodies
+ * @param {{thrower: Token | null, bodies: Token[], area?: Area}} fall
  */
-async function postSplash(actor, item, bodies) {
+async function postSplash(actor, item, { thrower, bodies, area }) {
   const { splash } = splashFigures();
   const struck = bodies.filter(splashed(item));
   if (struck.length === 0) return;
@@ -164,6 +165,7 @@ async function postSplash(actor, item, bodies) {
     return;
   }
   const { postOutcomeCard } = await import("../lib/item-run.mjs");
+  const { areaFor } = await import("../lib/card-area-logic.mjs");
   const facts = damageFacts(item);
   await postOutcomeCard({
     kind: SPLASH_KIND,
@@ -173,6 +175,7 @@ async function postSplash(actor, item, bodies) {
     subjects: struck.map((token) => ({ key: token.uuid ?? "", name: nameSeen(token) ?? loc("someone") })),
     saveName: SPLASH_SAVE,
     facts: { ...facts, formula: splash, saveMagical: false, ...(splashProfile(item)?.key === HOLY_WATER ? { whom: true } : {}) },
+    area: areaFor(area, { bearer: thrower, actors: [actor, ...struck.map((token) => token.actor)] }),
     speakerActorUuid: actor.uuid ?? "",
   });
 }
@@ -184,14 +187,14 @@ const tell = (/** @type {Actor.Implementation} */ actor, /** @type {string} */ t
  * The bodies within the splash's reach of a token or a spot.
  * @param {Scene.Implementation} scene
  * @param {{token: Token} | {point: Spot}} centre
- * @returns {Promise<Token[]>}
+ * @returns {Promise<{bodies: Token[], area?: Area}>}
  */
 async function bodiesAbout(scene, centre) {
   const { radiusFt } = splashFigures();
-  if (radiusFt === null) return [];
+  if (radiusFt === null) return { bodies: [] };
   const { reachSnapshot } = await import("../lib/aura-reach.mjs");
-  const snap = /** @type {{ok: boolean, tokens?: Token[]}} */ (reachSnapshot(scene, centre, radiusFt));
-  return snap.tokens ?? [];
+  const { tokens = [], area } = /** @type {{tokens?: Token[], area?: Area}} */ (reachSnapshot(scene, centre, radiusFt));
+  return { bodies: tokens, ...(area ? { area } : {}) };
 }
 
 /**
@@ -210,7 +213,7 @@ async function scatter({ actor, item, token, target, targetName }, range) {
   }
   const { spot, hour, feet, rolls } = await rollScatter(scene, { from: token?.parent === scene ? centreOfToken(token) : null, to, formula });
   await tellShot(actor.name, loc("scatter", { source: escape(referredName(item)), feet, hour, target: escape(targetName ?? "") }), rolls);
-  await postSplash(actor, item, await bodiesAbout(scene, { point: { ...spot, elevation: target.elevation, level: /** @type {{level?: string | null}} */ (/** @type {unknown} */ (target)).level ?? null } }));
+  await postSplash(actor, item, { thrower: token, ...await bodiesAbout(scene, { point: { ...spot, elevation: target.elevation, level: /** @type {{level?: string | null}} */ (/** @type {unknown} */ (target)).level ?? null } }) });
 }
 
 /**
@@ -250,7 +253,7 @@ async function land(ctx, { result, resolution }) {
     return;
   }
   const about = await bodiesAbout(scene, { token: target });
-  await postSplash(actor, item, resolution.isHit ? about : [target, ...about]);
+  await postSplash(actor, item, { ...about, thrower: ctx.token, bodies: resolution.isHit ? about.bodies : [target, ...about.bodies] });
 }
 
 /**

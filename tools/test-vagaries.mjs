@@ -61,6 +61,12 @@ t("a long move of the clock dates each throw to the week it fell due", () => {
   assert.deepEqual(throwsBetween({ where: "campaign", since: 0 }, { from: 0, to: 63, week: WEEK, grace: GRACE }), [47, 54, 61]);
 });
 
+t("a week already thrown for is not owed again when the clock is set back and moved on", () => {
+  const owed = (/** @type {number | null} */ thrownTo, /** @type {number} */ to) => throwsBetween({ where: "besieged", since: 0, thrownTo }, { from: 0, to, week: WEEK, grace: GRACE });
+  assert.deepEqual([owed(null, 7), owed(7, 7), owed(7, 21), owed(14, 14)], [[7], [], [14, 21], []]);
+  assert.equal(nextThrow({ where: "besieged", since: 0, thrownTo: 14 }, { now: 3, week: WEEK, grace: GRACE }), 21);
+});
+
 t("an omen waits for the next roll after its week is up, and is spent by it", () => {
   const omen = force({ effects: { morale: 2, nextRoll: 30 }, until: 7 });
   assert.deepEqual([awaitsRoll(omen), awaitsRoll(spent(omen)), spent(omen).effects], [true, false, { morale: 2 }]);

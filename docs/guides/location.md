@@ -306,6 +306,11 @@ costs its fee and finds what is really there.
 
 2. Press **Hidden**. Press **1st level can be found here**.
 
+**Hire → Offered here → Mercenaries** has **People here**: whose troops the town
+has to hire (RR 427). It follows the domain that holds the town until you pick
+one. A type that people doesn't field is greyed out, and a right click offers it
+anyway.
+
 ## Remove a market
 
 Removing the market removes its data with it, not just the tabs.

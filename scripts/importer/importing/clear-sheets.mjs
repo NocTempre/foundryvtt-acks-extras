@@ -10,7 +10,8 @@ import { MODULE_ID } from "../constants.mjs";
 import { namedIn } from "../clear-unused-logic.mjs";
 import { copyFinder, namers, namesOf, removeCopies, settings, storedOf, textOf } from "./clear-copies.mjs";
 import { bookOfCookbookId, statLinePlace } from "./state.mjs";
-import { deleteImported, ourPacksOfType } from "./target.mjs";
+import { deleteImported } from "./target.mjs";
+import { ourPacksOfType } from "../../lib/imported-items.mjs";
 
 /** @typedef {import("./clear-copies.mjs").Held} Held */
 /** @typedef {import("./clear-copies.mjs").Row} Row */

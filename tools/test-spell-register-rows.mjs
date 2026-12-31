@@ -59,7 +59,7 @@ const cb = JSON.parse(fs.readFileSync(path.join(cookbookDir, "spells.json"), "ut
 
 const specsOf = (id) => cb.entries[id].fields.effects.specs;
 const valuesOf = (id) => cb.entries[id].fields.values?.specs ?? [];
-/** Holds that each entry carries extractions the lint finds nothing in, under plain keys. */
+/** @type {(ids: string[]) => void} Holds that each entry carries extractions the lint finds nothing in, under plain keys. */
 const extracted = (ids) => {
   for (const id of ids) {
     assert.ok(specsOf(id)?.length, `${id} effects`);
@@ -75,6 +75,7 @@ const asRow = (spec, located = {}) => {
 };
 const flat = (v) => ({ kind: "flat", flat: v });
 const rowsFor = (id, located = {}) => specsOf(id).map((s) => asRow(s, located[s.key] ?? {}));
+/** @type {(id: string, located?: Record<string, object>) => ReturnType<typeof keyedRows>} */
 const keyed = (id, located) => keyedRows(rowsFor(id, located));
 
 /* ================================================================== */
@@ -924,7 +925,7 @@ t("every spell with a row that a save changes reads which save it is", () => {
 
 t("a structure that crashes asks a save of those aboard, and one that flies asks none", () => {
   const { effects, values } = shipped["def.spell.flyingFortress"].fields;
-  const [read] = materializeEffects(values?.specs, ["Whoever rides it may halve this with a Blast saving throw."]);
+  const [read] = materializeEffects(values?.specs, ["Whoever rides it may halve this on a Blast save."]);
   assert.deepEqual(read.save, { effect: "half", kind: "save", perTarget: true, category: "blast" });
   const governed = (/** @type {string} */ use) => (effects?.specs ?? []).filter(({ pickOption }) => pickOption === use).map((row) => saveGoverns(row, read.save));
   assert.deepEqual([governed("fly"), governed("crash")], [[false], [true]]);

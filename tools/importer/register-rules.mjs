@@ -15,8 +15,10 @@ import {
 import { CORRECTION_CEILING, CORRECTION_SHARE } from "../../scripts/importer/wall-trace.mjs";
 import { frameCells } from "../../scripts/importer/transforms/hex-decode.mjs";
 import { countryProblems, keyedOverlaps, weighedCells } from "../../scripts/importer/transforms/hex-terrain.mjs";
-import { joinProblems, roomRowProblems, spanProblems } from "./scenario-rules.mjs";
-import { ROUTE_KEY_KIND, TRADE_ROUTE_KIND, routesProblems } from "../../scripts/importer/transforms/hex-lines.mjs";
+import { marketRecordProblems } from "./market-record-rules.mjs";
+import { roomRowProblems, spanProblems } from "./scenario-rules.mjs";
+import { linkEndBox, stairProblems } from "../../scripts/importer/stair-link.mjs";
+import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transforms/hex-lines.mjs";
 
 /** @typedef {{[key: string]: unknown}} Bag an authored block, read key by key */
 /** @typedef {{x0: number, x1: number, y0: number, y1: number}} Box a box in page points */
@@ -394,9 +396,8 @@ function gridColumnsProblems(r, ctx) {
  * @returns {string[]}
  */
 export function marketColumnProblems(rows) {
-  const out = [];
-  const claimed = new Map();
-  for (const r of rows.values()) if (typeof r.meta?.sameAs === "string") claimed.set(`${r.book} ${r.meta.sameAs}`, r.id);
+  const out = marketRecordProblems(rows);
+  const claimed = new Map([...rows.values()].filter((r) => typeof r.meta?.sameAs === "string").map((r) => [`${r.book} ${r.meta.sameAs}`, r.id]));
   for (const r of rows.values()) {
     const { id } = r;
     const meta = r.meta ?? {};
@@ -938,14 +939,14 @@ export function mapPlaceProblems(e, bookId) {
 
 /** The keys a scene link's block, and each of its ends, may carry. */
 const LINK_KEYS = new Set(["mode", "ends", "both", "confirm", "note"]);
-const END_KEYS = new Set(["scene", "box", "level", "place", "secret", "note"]);
+const END_KEYS = new Set(["scene", "box", "band", "level", "place", "secret", "note"]);
 /** How far apart, in page points, the boxes of a level link's ends may sit once each is carried to the first storey. */
 const LEVEL_BOX_SLACK = 0.5;
 
 /** @type {(scene: Scene|undefined, level: number) => Crop|undefined} The page corner of storey `level` of a scene extraction: its crop's for 0, else that `levels` corner. */
 const storeyCorner = (scene, level) => (level ? scene?.levels?.[level - 1] : scene?.crop);
-/** How a link moves a token: to another scene, or to another level of one. */
-export const LINK_MODES = Object.freeze(["teleport", "level"]);
+/** How a link moves a token: to another scene, to another level of one the player picks, or straight on over a stair two levels share. */
+export const LINK_MODES = Object.freeze(["teleport", "level", "stair"]);
 
 /**
  * A book's lone region maps (`isRegionExtraction`) among every row (`rows`: id
@@ -1237,7 +1238,7 @@ const HINT_KEYS = Object.freeze({ terrainKey: ["box", "hash", "at", "name"], rou
  * @param {string} what what the row is called in a sentence
  * @returns {string[]}
  */
-function hintRowProblems(rows, kind, block, what) {
+export function hintRowProblems(rows, kind, block, what) {
   const out = [];
   const printKey = (v) => typeof v === "string" && /^[0-9a-z]{1,7}$/.test(v);
   for (const r of rows.values()) {
@@ -1311,9 +1312,6 @@ export function routeKeyProblems(rows) {
   }
   return out;
 }
-
-/** @type {(rows: Map<string, Row>) => string[]} the trade route rows (`kind.tradeRoute`) against their shape: a hint row with the pairs of markets it joins */
-export const tradeRouteProblems = (rows) => [...hintRowProblems(rows, TRADE_ROUTE_KIND, "tradeRoute", "trade route"), ...joinProblems([...rows.values()])];
 
 /**
  * An ACKS adventure's rows (a row of a book whose registry entry has an integer
@@ -1456,7 +1454,7 @@ function levelLinkProblems(id, link, rows, out) {
  * has `levels`: 0 is the crop's storey, n the n-th corner) and optionally the
  * place it stands for, a location row. A `level` link joins two or more levels
  * of one scene through one box, so its ends' boxes coincide once each is
- * carried to the first storey. The block names everything by id or number,
+ * carried to the first storey. A `stair` link is held to `stairProblems`. The block names everything by id or number,
  * so no printed word can ride in it.
  * @returns {string[]}
  * @param {Entry} e
@@ -1477,11 +1475,10 @@ export function sceneLinkProblems(e, rows) {
       out.push(`${id}: ${at} is {scene, box, level?}`);
       return;
     }
-    linkEndShapeProblems(id, at, end, rows, out);
-    linkEndSceneProblems(id, at, end, rows, out);
+    for (const rule of [linkEndShapeProblems, linkEndSceneProblems]) rule(id, at, /** @type {LinkEnd} */ ({ ...end, box: linkEndBox(end) }), rows, out);
   });
   if (link.mode === "level") levelLinkProblems(id, link, rows, out);
-  return out;
+  return [...out, ...stairProblems(link, (scene) => rows.get(String(scene))?.scene).map((problem) => `${id}: ${problem}`)];
 }
 
 /** The sides of a box on a page. */

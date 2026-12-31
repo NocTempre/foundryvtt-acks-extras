@@ -11,7 +11,8 @@ import { ancestorUuids } from "../lib/place-logic.mjs";
 import { placeIndex, resolvePlaceSync } from "../lib/place.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { NOBODY } from "../factions/constants.mjs";
-import { allFactions, groundHolder, holdingOf, isFaction, isNobodysGround, setGroundHolder } from "../factions/standing.mjs";
+import { groundHolder, holdingOf, isFaction, isNobodysGround, setGroundHolder } from "../factions/standing.mjs";
+import { allFactions } from "../lib/faction-kind.mjs";
 
 /** @typedef {import("../factions/standing.mjs").Holder & {img: string}} Faction */
 /** @typedef {import("../factions/standing.mjs").Ground} Place */

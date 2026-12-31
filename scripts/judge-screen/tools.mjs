@@ -25,7 +25,7 @@ import { openDoorApp } from "../formation/door-app.mjs";
 import { openRewards } from "../formation/rewards-app.mjs";
 import { openTrapbreakApp } from "../formation/trapbreak-app.mjs";
 import { openLoyaltyRoll, openObedienceRoll } from "../henchmen/engine/events.mjs";
-import { locationOfScene } from "../location/scene-link.mjs";
+import { locationOfScene } from "../lib/scene-place.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { plain } from "./figures.mjs";
 import { ACTION_CONDITIONS, isHeading, TITLE_ROW } from "./blocks.mjs";

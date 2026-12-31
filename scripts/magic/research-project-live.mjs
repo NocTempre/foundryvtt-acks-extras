@@ -17,7 +17,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_MAGIC, PROJECT_HANDLER } from "./constants.mjs";
 import { PROJECT_KIND, PROJECT_KINDS, FACILITY, FACILITY_KEYS, PROJECT_OP, PACE, PACES, KIND_FACILITIES, UPDATE_FIELDS, RANGE_MAX, THROW_DIE, COMPONENT_FIT, PLACEMENT, projectOps, readRecord, facilityVerdicts, facilityGate, openProjects, progressOf, throwPlan, subjectRef, knowsFormula } from "./research-project.mjs";
-import { outcomeDeps, canFinish, canPlace, projectEntries, formulasOf, cookbookOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-outcome-live.mjs";
+import { outcomeDeps, canFinish, canPlace, projectEntries, formulasOf, cookbookOf, subjectTypeOf, partEffectsOf, heldItemInfo } from "./research-outcome-live.mjs";
 import { giftedOf, readCreationTables } from "./research-aftermath.mjs";
 import { readResearchTables } from "./research-tables.mjs";
 import { daysText, linksFor } from "./research-lists.mjs";
@@ -31,8 +31,9 @@ import { keyedLanes } from "../lib/lanes.mjs";
 import * as services from "../lib/services.mjs";
 import { dayOfWorldTime, onWorldTimeAdvanced, secondsPerDay } from "../lib/world-time.mjs";
 import { docOf as resolve, makeLoc, primaryGMSettled } from "../lib/util.mjs";
-import { isLocation, rosterFor } from "../lib/place.mjs";
-import { sceneOfLocation } from "../location/scene-link.mjs";
+import { rosterFor } from "../lib/place.mjs";
+import { isLocation } from "../lib/place-kind.mjs";
+import { sceneOfLocation } from "../lib/scene-place.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { groundOf } from "./research-ground.mjs";
 import { readerOf } from "./research-order.mjs";
@@ -120,7 +121,7 @@ export const liveDeps = () => ({
   outcome: outcomeDeps(),
 });
 
-export { projectEntries, formulasOf, cookbookOf, giftedOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow };
+export { projectEntries, formulasOf, cookbookOf, giftedOf, subjectTypeOf, partEffectsOf, heldItemInfo };
 
 /** The ops whose `apply` branch reads the research tables. */
 const TABLE_OPS = ["create", "credit", "finish", "post", "postRange", "update"];

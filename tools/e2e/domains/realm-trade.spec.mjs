@@ -74,6 +74,8 @@ test("a charter counts in its realm's markets and its vassals', for its holder a
   const coin = { name: "Gold", type: "money", system: { quantity: 5000, coppervalue: 100 } };
   const [marcus, quinta] = [await ledger.create("Actor", trading.traveller("Marcus", [])), await ledger.create("Actor", trading.traveller("Quinta", []))];
   for (const { uuid } of [marcus, quinta]) await ledger.create("Item", coin, { parent: uuid });
+  // A trader deals only where they stand.
+  for (const [place, trader] of /** @type {const} */ ([[below, marcus], [beyond, marcus], [here, quinta]])) await trading.mapOf(ledger, [place, trader], 0);
   const holding = (/** @type {{ uuid: string }} */ { uuid }) => [{ id: "one", uuid }];
   const crown = await ledger.create("Actor", { name: "Crown of Reed", type: DOMAIN, system: { rulerUuid: marcus.uuid, holdings: holding(here), favors: [{ id: "one", ...chartered("pottery", { volume: 3, steps: 2 }) }] } });
   await ledger.create("Actor", { name: "Duchy of Sedge", type: DOMAIN, system: { parentUuid: crown.uuid, holdings: holding(below) } });

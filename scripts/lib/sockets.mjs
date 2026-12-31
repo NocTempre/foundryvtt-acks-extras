@@ -273,12 +273,13 @@ async function ask(user, action, payload, { timeout } = {}) {
  * Player's call rethrows a throw in the handler.
  * @param {string} action   The registered handler's name.
  * @param {unknown} payload
+ * @param {{timeout?: number | undefined}} [o] Milliseconds to wait before answering undefined; none by default.
  * @returns {Promise<unknown>} the handler's result, or undefined.
  */
-export async function executeAsGM(action, payload) {
+export async function executeAsGM(action, payload, { timeout } = {}) {
   if (game.user.isGM) {
     const other = otherGM();
-    if (other) return executeAsUser(action, other.id, payload);
+    if (other) return executeAsUser(action, other.id, payload, { timeout });
     const handler = handlers.get(action);
     if (handler) return handler(payload);
     return undefined;
@@ -288,7 +289,7 @@ export async function executeAsGM(action, payload) {
     notifyGuidance("warn", game.i18n.localize("ACKS-LIB.socket.noGm"));
     return undefined;
   }
-  return ask(gm, action, payload);
+  return ask(gm, action, payload, { timeout });
 }
 
 /**

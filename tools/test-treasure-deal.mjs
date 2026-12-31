@@ -605,8 +605,7 @@ const plain = () => {
   ok(rail.includes('{{> "modules/acks-extras/templates/treasure/deal-options.hbs" deal}}') && !/data-action="dealStyle"|data-deal-arms|data-action="dealLair"/.test(rail), "the rail draws the partial and holds none of its controls itself");
   const { DEAL_OPTIONS_TEMPLATE, TREASURE_TABLE_DOCS } = await import("../scripts/treasure/constants.mjs");
   eq(DEAL_OPTIONS_TEMPLATE, "modules/acks-extras/templates/treasure/deal-options.hbs", "the loaded template is the one the rail names");
-  const { TREASURE_DOC_ID } = await import("../scripts/importer/treasure-binding.mjs");
-  const { MAGIC_ITEM_DOC_ID } = await import("../scripts/importer/magic-item-binding.mjs");
+  const { MAGIC_ITEM_DOC_ID, TREASURE_DOC_ID } = await import("../scripts/lib/rules/table-ids.mjs");
   eq([...TREASURE_TABLE_DOCS], [TREASURE_DOC_ID, MAGIC_ITEM_DOC_ID], "the button opens the browser on the importer's two treasure documents");
   const keys = [...partial.matchAll(/ACKS-TREASURE\.[A-Za-z.]+/g)].map((m) => m[0]);
   ok(keys.length > 5 && keys.every((k) => k in lang), "every string the partial names is in the lang file");
@@ -722,6 +721,11 @@ const plain = () => {
   const lot = (/** @type {number} */ total, /** @type {object} */ goods) => [{ where: "Q.cp", special: true, total, expr: "1d9" }, { where: "Q.cp", special: true, goods }];
   const special = dealRecord([{ letter: "Q", audit: [...lot(4, { result: "odd hats", count: 5, countText: "1d8" }), ...lot(1, { result: "odd coin", count: 77, countText: "77" }), ...lot(4, { result: "odd hats", count: 2, countText: "1d8" }), ...lot(1, { result: "odd coin", count: 77, countText: "77" })] }], words).sections[0];
   eq(special.rows.map((r) => [r.name, r.total, r.detail ?? null]), [["record.lots", 4, "record.count(1d9|4, 1, 4, 1)"], ["odd hats", "7", "record.count(1d8|5, 2)"], ["odd coin", "154", null]], "the lots of a special list that come to one result share its row");
+  const heads = dealRecord([{ letter: "Q", audit: [["special.brilliant", "Oddstones"], ["special.regalia", "Oddwear"], ["special.gp", "gp"]].map(([where, name]) => ({ where, name, special: true, total: 1, expr: "1d9" })) }], words).sections.map(({ title }) => title);
+  eq(heads, ["record.special(Oddstones)", "record.special(Oddwear)", "record.special(hoard.coin.gp)"], "a gem or jewelry list is headed by its imported name, a coin's by the coin's word");
+  const { COIN_KEYS, GEM_LISTS, JEWELRY_LISTS, columnKey } = await import("../scripts/treasure/hoard-map.mjs");
+  const { langText } = await import("./lang-mock.mjs");
+  eq([...COIN_KEYS, ...GEM_LISTS, ...JEWELRY_LISTS, "gems", "magic", "another"].filter((column) => !langText(`ACKS-TREASURE.${columnKey(column)}`)), [], "every column and every special list has a word, so none shows its key");
 
   const { rollMagicTruths } = await import("../scripts/treasure/magic-deal-logic.mjs");
   const contents = { parts: [{}, {}] };

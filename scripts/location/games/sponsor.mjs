@@ -9,7 +9,7 @@
  */
 import { LANG_PREFIX } from "../constants.mjs";
 import { domainOf } from "../../domains/domains.mjs";
-import { spendGold } from "../../henchmen/acks-adapter.mjs";
+import { spendGold } from "../../lib/spend-gold.mjs";
 import { classLevel } from "../../lib/actor-read.mjs";
 import { automationOn } from "../../lib/automations.mjs";
 import { gpText } from "../../lib/figure-text.mjs";

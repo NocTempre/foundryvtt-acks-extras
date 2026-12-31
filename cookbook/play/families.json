@@ -1,0 +1,753 @@
+{
+ "families": {
+  "ax2.cobraMechanicalBronze": {
+   "family": "ax2.familyCobraMechanical",
+   "variant": "bronze"
+  },
+  "ax2.cobraMechanicalIron": {
+   "family": "ax2.familyCobraMechanical",
+   "variant": "iron"
+  },
+  "ax2.faewyrdLesser": {
+   "family": "ax2.familyFaewyrd",
+   "variant": "lesser"
+  },
+  "ax2.faewyrdGreater": {
+   "family": "ax2.familyFaewyrd",
+   "variant": "greater"
+  },
+  "ax2.golemUndeadBoneLesser": {
+   "family": "ax2.familyGolemUndeadBone",
+   "variant": "lesser"
+  },
+  "ax2.golemUndeadBoneGreater": {
+   "family": "ax2.familyGolemUndeadBone",
+   "variant": "greater"
+  },
+  "ax2.mummyBaboon": {
+   "family": "ax2.familyMummy",
+   "variant": "baboon"
+  },
+  "ax2.mummyCat": {
+   "family": "ax2.familyMummy",
+   "variant": "cat"
+  },
+  "ax2.mummyCrocodile": {
+   "family": "ax2.familyMummy",
+   "variant": "crocodile"
+  },
+  "ax2.mummyJackal": {
+   "family": "ax2.familyMummy",
+   "variant": "jackal"
+  },
+  "ax2.mummyPanther": {
+   "family": "ax2.familyMummy",
+   "variant": "panther"
+  },
+  "ax2.mummyRat": {
+   "family": "ax2.familyMummy",
+   "variant": "rat"
+  },
+  "ax2.mummyViper": {
+   "family": "ax2.familyMummy",
+   "variant": "viper"
+  },
+  "ax2.mummyWolf": {
+   "family": "ax2.familyMummy",
+   "variant": "wolf"
+  },
+  "ax2.statueAnimatedBronze": {
+   "family": "ax2.familyStatueAnimated",
+   "variant": "bronze"
+  },
+  "ax2.statueAnimatedChryselephantine": {
+   "family": "ax2.familyStatueAnimated",
+   "variant": "chryselephantine"
+  },
+  "mm.attercopDemonic": {
+   "family": "mm.familyAttercop",
+   "variant": "demonic"
+  },
+  "mm.attercopFoul": {
+   "family": "mm.familyAttercop",
+   "variant": "foul"
+  },
+  "mm.attercopHideous": {
+   "family": "mm.familyAttercop",
+   "variant": "hideous"
+  },
+  "mm.attercopMonstrous": {
+   "family": "mm.familyAttercop",
+   "variant": "monstrous"
+  },
+  "mm.barghestGreater": {
+   "family": "mm.familyBarghest",
+   "variant": "greater"
+  },
+  "mm.barghestLesser": {
+   "family": "mm.familyBarghest",
+   "variant": "lesser"
+  },
+  "mm.basiliskNoxious": {
+   "family": "mm.familyBasilisk",
+   "variant": "noxious"
+  },
+  "mm.basiliskPetrifying": {
+   "family": "mm.familyBasilisk",
+   "variant": "petrifying"
+  },
+  "mm.batCommon": {
+   "family": "mm.familyBat",
+   "variant": "common"
+  },
+  "mm.batGiant": {
+   "family": "mm.familyBat",
+   "variant": "giant"
+  },
+  "mm.batGiantVampire": {
+   "family": "mm.familyBat",
+   "variant": "giantVampire"
+  },
+  "mm.bearBlack": {
+   "family": "mm.familyBear",
+   "variant": "black"
+  },
+  "mm.bearBrown": {
+   "family": "mm.familyBear",
+   "variant": "brown"
+  },
+  "mm.bearCave": {
+   "family": "mm.familyBear",
+   "variant": "cave"
+  },
+  "mm.bearPolar": {
+   "family": "mm.familyBear",
+   "variant": "polar"
+  },
+  "mm.beastman": {
+   "family": "mm.familyBeastman",
+   "variant": "beastman"
+  },
+  "mm.beastmanBugbear": {
+   "family": "mm.familyBeastman",
+   "variant": "bugbear"
+  },
+  "mm.beastmanGnoll": {
+   "family": "mm.familyBeastman",
+   "variant": "gnoll"
+  },
+  "mm.beastmanGoblin": {
+   "family": "mm.familyBeastman",
+   "variant": "goblin"
+  },
+  "mm.beastmanHobgoblin": {
+   "family": "mm.familyBeastman",
+   "variant": "hobgoblin"
+  },
+  "mm.beastmanKobold": {
+   "family": "mm.familyBeastman",
+   "variant": "kobold"
+  },
+  "mm.beastmanOrc": {
+   "family": "mm.familyBeastman",
+   "variant": "orc"
+  },
+  "mm.beetleGiantBombardier": {
+   "family": "mm.familyBeetle",
+   "variant": "giantBombardier"
+  },
+  "mm.beetleGiantLuminous": {
+   "family": "mm.familyBeetle",
+   "variant": "giantLuminous"
+  },
+  "mm.beetleGiantTiger": {
+   "family": "mm.familyBeetle",
+   "variant": "giantTiger"
+  },
+  "mm.boarCommon": {
+   "family": "mm.familyBoar",
+   "variant": "common"
+  },
+  "mm.boarGiant": {
+   "family": "mm.familyBoar",
+   "variant": "giant"
+  },
+  "mm.catCatamount": {
+   "family": "mm.familyCat",
+   "variant": "catamount"
+  },
+  "mm.catCheetah": {
+   "family": "mm.familyCat",
+   "variant": "cheetah"
+  },
+  "mm.catLeopard": {
+   "family": "mm.familyCat",
+   "variant": "leopard"
+  },
+  "mm.catLion": {
+   "family": "mm.familyCat",
+   "variant": "lion"
+  },
+  "mm.catLynx": {
+   "family": "mm.familyCat",
+   "variant": "lynx"
+  },
+  "mm.catSaberTooth": {
+   "family": "mm.familyCat",
+   "variant": "saberTooth"
+  },
+  "mm.catTiger": {
+   "family": "mm.familyCat",
+   "variant": "tiger"
+  },
+  "mm.crocodileCommon": {
+   "family": "mm.familyCrocodile",
+   "variant": "common"
+  },
+  "mm.crocodileGiant": {
+   "family": "mm.familyCrocodile",
+   "variant": "giant"
+  },
+  "mm.crocodileLarge": {
+   "family": "mm.familyCrocodile",
+   "variant": "large"
+  },
+  "mm.dakhanavarGreater": {
+   "family": "mm.familyDakhanavar",
+   "variant": "greater"
+  },
+  "mm.dakhanavarLesser": {
+   "family": "mm.familyDakhanavar",
+   "variant": "lesser"
+  },
+  "mm.dogHunting": {
+   "family": "mm.familyDog",
+   "variant": "hunting"
+  },
+  "mm.dogWar": {
+   "family": "mm.familyDog",
+   "variant": "war"
+  },
+  "mm.equineDonkey": {
+   "family": "mm.familyEquine",
+   "variant": "donkey"
+  },
+  "mm.equineHeavyHorse": {
+   "family": "mm.familyEquine",
+   "variant": "heavyHorse"
+  },
+  "mm.equineLightHorse": {
+   "family": "mm.familyEquine",
+   "variant": "lightHorse"
+  },
+  "mm.equineMediumHorse": {
+   "family": "mm.familyEquine",
+   "variant": "mediumHorse"
+  },
+  "mm.equineMule": {
+   "family": "mm.familyEquine",
+   "variant": "mule"
+  },
+  "mm.equineSteppeHorse": {
+   "family": "mm.familyEquine",
+   "variant": "steppeHorse"
+  },
+  "mm.faerieBrownieBoggart": {
+   "family": "mm.familyFaerie",
+   "variant": "brownieBoggart"
+  },
+  "mm.faerieKnocker": {
+   "family": "mm.familyFaerie",
+   "variant": "knocker"
+  },
+  "mm.faerieNixie": {
+   "family": "mm.familyFaerie",
+   "variant": "nixie"
+  },
+  "mm.faeriePiskie": {
+   "family": "mm.familyFaerie",
+   "variant": "piskie"
+  },
+  "mm.faeriePixie": {
+   "family": "mm.familyFaerie",
+   "variant": "pixie"
+  },
+  "mm.faerieRedcap": {
+   "family": "mm.familyFaerie",
+   "variant": "redcap"
+  },
+  "mm.faerieSpriggan": {
+   "family": "mm.familyFaerie",
+   "variant": "spriggan"
+  },
+  "mm.faerieSprite": {
+   "family": "mm.familyFaerie",
+   "variant": "sprite"
+  },
+  "mm.fishGiantCatfish": {
+   "family": "mm.familyFish",
+   "variant": "giantCatfish"
+  },
+  "mm.fishGiantPiranha": {
+   "family": "mm.familyFish",
+   "variant": "giantPiranha"
+  },
+  "mm.fishGiantRockfish": {
+   "family": "mm.familyFish",
+   "variant": "giantRockfish"
+  },
+  "mm.fishGiantSturgeon": {
+   "family": "mm.familyFish",
+   "variant": "giantSturgeon"
+  },
+  "mm.fungusShrieking": {
+   "family": "mm.familyFungus",
+   "variant": "shrieking"
+  },
+  "mm.fungusViolet": {
+   "family": "mm.familyFungus",
+   "variant": "violet"
+  },
+  "mm.genieEfreet": {
+   "family": "mm.familyGenie",
+   "variant": "efreet"
+  },
+  "mm.genieHafar": {
+   "family": "mm.familyGenie",
+   "variant": "hafar"
+  },
+  "mm.genieJann": {
+   "family": "mm.familyGenie",
+   "variant": "jann"
+  },
+  "mm.genieMarid": {
+   "family": "mm.familyGenie",
+   "variant": "marid"
+  },
+  "mm.ghoulDesert": {
+   "family": "mm.familyGhoul",
+   "variant": "desert"
+  },
+  "mm.ghoulGrave": {
+   "family": "mm.familyGhoul",
+   "variant": "grave"
+  },
+  "mm.ghoulMarsh": {
+   "family": "mm.familyGhoul",
+   "variant": "marsh"
+  },
+  "mm.giantFire": {
+   "family": "mm.familyGiant",
+   "variant": "fire"
+  },
+  "mm.giantFrost": {
+   "family": "mm.familyGiant",
+   "variant": "frost"
+  },
+  "mm.giantHill": {
+   "family": "mm.familyGiant",
+   "variant": "hill"
+  },
+  "mm.giantStone": {
+   "family": "mm.familyGiant",
+   "variant": "stone"
+  },
+  "mm.golemAmber": {
+   "family": "mm.familyGolem",
+   "variant": "amber"
+  },
+  "mm.golemBone": {
+   "family": "mm.familyGolem",
+   "variant": "bone"
+  },
+  "mm.golemBronze": {
+   "family": "mm.familyGolem",
+   "variant": "bronze"
+  },
+  "mm.golemIron": {
+   "family": "mm.familyGolem",
+   "variant": "iron"
+  },
+  "mm.golemStone": {
+   "family": "mm.familyGolem",
+   "variant": "stone"
+  },
+  "mm.golemWood": {
+   "family": "mm.familyGolem",
+   "variant": "wood"
+  },
+  "mm.hellhoundGreater": {
+   "family": "mm.familyHellhound",
+   "variant": "greater"
+  },
+  "mm.hellhoundLesser": {
+   "family": "mm.familyHellhound",
+   "variant": "lesser"
+  },
+  "mm.hyenaCommon": {
+   "family": "mm.familyHyena",
+   "variant": "common"
+  },
+  "mm.hyenaGiant": {
+   "family": "mm.familyHyena",
+   "variant": "giant"
+  },
+  "mm.lizardGiantDraco": {
+   "family": "mm.familyLizard",
+   "variant": "giantDraco"
+  },
+  "mm.lizardGiantGecko": {
+   "family": "mm.familyLizard",
+   "variant": "giantGecko"
+  },
+  "mm.lizardGiantHornedChameleon": {
+   "family": "mm.familyLizard",
+   "variant": "giantHornedChameleon"
+  },
+  "mm.lizardGiantTuatara": {
+   "family": "mm.familyLizard",
+   "variant": "giantTuatara"
+  },
+  "mm.lycanthrope": {
+   "family": "mm.familyLycanthrope",
+   "variant": "lycanthrope"
+  },
+  "mm.lycanthropeWerebear": {
+   "family": "mm.familyLycanthrope",
+   "variant": "werebear"
+  },
+  "mm.lycanthropeWereboar": {
+   "family": "mm.familyLycanthrope",
+   "variant": "wereboar"
+  },
+  "mm.lycanthropeWererat": {
+   "family": "mm.familyLycanthrope",
+   "variant": "wererat"
+  },
+  "mm.lycanthropeWeretiger": {
+   "family": "mm.familyLycanthrope",
+   "variant": "weretiger"
+  },
+  "mm.lycanthropeWerewolf": {
+   "family": "mm.familyLycanthrope",
+   "variant": "werewolf"
+  },
+  "mm.manBandit": {
+   "family": "mm.familyMan",
+   "variant": "bandit"
+  },
+  "mm.manBerserker": {
+   "family": "mm.familyMan",
+   "variant": "berserker"
+  },
+  "mm.manBrigand": {
+   "family": "mm.familyMan",
+   "variant": "brigand"
+  },
+  "mm.manCommoner": {
+   "family": "mm.familyMan",
+   "variant": "commoner"
+  },
+  "mm.manMerchant": {
+   "family": "mm.familyMan",
+   "variant": "merchant"
+  },
+  "mm.manMerchantMariner": {
+   "family": "mm.familyMan",
+   "variant": "merchantMariner"
+  },
+  "mm.manNavalMariner": {
+   "family": "mm.familyMan",
+   "variant": "navalMariner"
+  },
+  "mm.manNomad": {
+   "family": "mm.familyMan",
+   "variant": "nomad"
+  },
+  "mm.manPatroller": {
+   "family": "mm.familyMan",
+   "variant": "patroller"
+  },
+  "mm.manPilgrim": {
+   "family": "mm.familyMan",
+   "variant": "pilgrim"
+  },
+  "mm.manPirate": {
+   "family": "mm.familyMan",
+   "variant": "pirate"
+  },
+  "mm.manRaider": {
+   "family": "mm.familyMan",
+   "variant": "raider"
+  },
+  "mm.manTribalWarrior": {
+   "family": "mm.familyMan",
+   "variant": "tribalWarrior"
+  },
+  "mm.nymphDryad": {
+   "family": "mm.familyNymph",
+   "variant": "dryad"
+  },
+  "mm.nymphNaiad": {
+   "family": "mm.familyNymph",
+   "variant": "naiad"
+  },
+  "mm.nymphOread": {
+   "family": "mm.familyNymph",
+   "variant": "oread"
+  },
+  "mm.ostrichCommon": {
+   "family": "mm.familyOstrich",
+   "variant": "common"
+  },
+  "mm.ostrichGiant": {
+   "family": "mm.familyOstrich",
+   "variant": "giant"
+  },
+  "mm.raptorGiant": {
+   "family": "mm.familyRaptor",
+   "variant": "giant"
+  },
+  "mm.raptorLarge": {
+   "family": "mm.familyRaptor",
+   "variant": "large"
+  },
+  "mm.raptorMedium": {
+   "family": "mm.familyRaptor",
+   "variant": "medium"
+  },
+  "mm.raptorSmall": {
+   "family": "mm.familyRaptor",
+   "variant": "small"
+  },
+  "mm.rhinocerosCommon": {
+   "family": "mm.familyRhinoceros",
+   "variant": "common"
+  },
+  "mm.rhinocerosWoolly": {
+   "family": "mm.familyRhinoceros",
+   "variant": "woolly"
+  },
+  "mm.rocGiant": {
+   "family": "mm.familyRoc",
+   "variant": "giant"
+  },
+  "mm.rocLarge": {
+   "family": "mm.familyRoc",
+   "variant": "large"
+  },
+  "mm.rocSmall": {
+   "family": "mm.familyRoc",
+   "variant": "small"
+  },
+  "mm.salamanderFlame": {
+   "family": "mm.familySalamander",
+   "variant": "flame"
+  },
+  "mm.salamanderFrost": {
+   "family": "mm.familySalamander",
+   "variant": "frost"
+  },
+  "mm.sharkBull": {
+   "family": "mm.familyShark",
+   "variant": "bull"
+  },
+  "mm.sharkGreatWhite": {
+   "family": "mm.familyShark",
+   "variant": "greatWhite"
+  },
+  "mm.sharkMako": {
+   "family": "mm.familyShark",
+   "variant": "mako"
+  },
+  "mm.snakeGiantConstrictingViper": {
+   "family": "mm.familySnake",
+   "variant": "giantConstrictingViper"
+  },
+  "mm.snakeKingCobra": {
+   "family": "mm.familySnake",
+   "variant": "kingCobra"
+  },
+  "mm.snakePython": {
+   "family": "mm.familySnake",
+   "variant": "python"
+  },
+  "mm.snakeSeaSnake": {
+   "family": "mm.familySnake",
+   "variant": "seaSnake"
+  },
+  "mm.snakeSpittingCobra": {
+   "family": "mm.familySnake",
+   "variant": "spittingCobra"
+  },
+  "mm.snakeViper": {
+   "family": "mm.familySnake",
+   "variant": "viper"
+  },
+  "mm.spiderGiantBlackWidow": {
+   "family": "mm.familySpider",
+   "variant": "giantBlackWidow"
+  },
+  "mm.spiderGiantCrab": {
+   "family": "mm.familySpider",
+   "variant": "giantCrab"
+  },
+  "mm.spiderGiantTarantula": {
+   "family": "mm.familySpider",
+   "variant": "giantTarantula"
+  },
+  "mm.statueAnimatedBronze": {
+   "family": "mm.familyStatue",
+   "variant": "animatedBronze"
+  },
+  "mm.statueAnimatedChryselephantine": {
+   "family": "mm.familyStatue",
+   "variant": "animatedChryselephantine"
+  },
+  "mm.statueAnimatedCrystal": {
+   "family": "mm.familyStatue",
+   "variant": "animatedCrystal"
+  },
+  "mm.statueAnimatedIron": {
+   "family": "mm.familyStatue",
+   "variant": "animatedIron"
+  },
+  "mm.statueAnimatedStone": {
+   "family": "mm.familyStatue",
+   "variant": "animatedStone"
+  },
+  "mm.swarmBat": {
+   "family": "mm.familySwarm",
+   "variant": "bat"
+  },
+  "mm.swarmFish": {
+   "family": "mm.familySwarm",
+   "variant": "fish"
+  },
+  "mm.swarmInsect": {
+   "family": "mm.familySwarm",
+   "variant": "insect"
+  },
+  "mm.swarmRat": {
+   "family": "mm.familySwarm",
+   "variant": "rat"
+  },
+  "mm.titanGreater": {
+   "family": "mm.familyTitan",
+   "variant": "greater"
+  },
+  "mm.titanLesser": {
+   "family": "mm.familyTitan",
+   "variant": "lesser"
+  },
+  "mm.varmintGiantFerret": {
+   "family": "mm.familyVarmint",
+   "variant": "giantFerret"
+  },
+  "mm.varmintGiantRat": {
+   "family": "mm.familyVarmint",
+   "variant": "giantRat"
+  },
+  "mm.varmintGiantShrew": {
+   "family": "mm.familyVarmint",
+   "variant": "giantShrew"
+  },
+  "mm.varmintGiantWeasel": {
+   "family": "mm.familyVarmint",
+   "variant": "giantWeasel"
+  },
+  "mm.whaleKiller": {
+   "family": "mm.familyWhale",
+   "variant": "killer"
+  },
+  "mm.whaleNarwhal": {
+   "family": "mm.familyWhale",
+   "variant": "narwhal"
+  },
+  "mm.whaleSperm": {
+   "family": "mm.familyWhale",
+   "variant": "sperm"
+  },
+  "mm.wolfCommon": {
+   "family": "mm.familyWolf",
+   "variant": "common"
+  },
+  "mm.wolfDire": {
+   "family": "mm.familyWolf",
+   "variant": "dire"
+  },
+  "mm.wolfWarg": {
+   "family": "mm.familyWolf",
+   "variant": "warg"
+  },
+  "mm.wormGiantOverview": {
+   "family": "mm.familyWorm",
+   "variant": "giantOverview"
+  },
+  "mm.wormGiantBlack": {
+   "family": "mm.familyWorm",
+   "variant": "giantBlack"
+  },
+  "mm.wormGiantGrey": {
+   "family": "mm.familyWorm",
+   "variant": "giantGrey"
+  },
+  "mm.wormGreatIce": {
+   "family": "mm.familyWorm",
+   "variant": "greatIce"
+  },
+  "mm.mummy": {
+   "family": "mm.familyMummy",
+   "variant": "mummy"
+  },
+  "mm.mummyLord": {
+   "family": "mm.familyMummy",
+   "variant": "lord"
+  }
+ },
+ "parts": [
+  "ax1.fort9Map1",
+  "ax1.fort14Map1",
+  "ax2.sectionAMap",
+  "ax2.sectionBMap",
+  "ax2.sectionCMap",
+  "ax2.sectionDMap",
+  "ax2.sectionEMap",
+  "ax2.sectionFMap",
+  "ax2.sectionGMap",
+  "ax2.sectionHMap",
+  "ax2.sectionIMap",
+  "ax2.sectionJMap",
+  "ax2.sectionKMap",
+  "ax2.sectionLMap",
+  "ax2.sectionMMap",
+  "ax2.sectionNMap",
+  "ax2.sectionPMap",
+  "ax2.sectionQMap",
+  "ax2.sectionRMap",
+  "ax2.sectionSMap",
+  "ax2.sectionTMap",
+  "ax2.sectionOMap",
+  "ax3.oldDistrictUndergroundMap",
+  "ax3.bridgeDistrictUndergroundMap",
+  "ax3.templeDistrictUndergroundMap",
+  "ax3.festivalDistrictUndergroundMap",
+  "ax3.plazaDistrictUndergroundMap",
+  "ax3.lakeDistrictUndergroundMap",
+  "ax3.towerDistrictUndergroundMap",
+  "ax3.palaceDistrictUndergroundMap",
+  "ax3.special11Plan1",
+  "ax3.special20Plan1",
+  "ax3.special25Plan1",
+  "ax4.plate2",
+  "ax5.plate5",
+  "ax5.plate6",
+  "ax5.plate7",
+  "ax5.plate8",
+  "ax5.plate9",
+  "jj.scenario5Map1",
+  "jj.scenario5Map2",
+  "le.lair111Map1",
+  "le.lair111Map2"
+ ]
+}

@@ -1,0 +1,73 @@
+{
+  "order": [
+    "lib",
+    "vehicles",
+    "magic",
+    "magic-items",
+    "equipment",
+    "treasure",
+    "classes",
+    "abilities",
+    "henchmen",
+    "monsters",
+    "influence",
+    "factions",
+    "battlemap",
+    "formation",
+    "markets",
+    "domains",
+    "scene-search",
+    "character-sheet",
+    "judge-screen",
+    "location"
+  ],
+  "stillRead": {
+    "vehicles": {
+      "equipment": ["engine-shot.mjs"]
+    },
+    "magic": {
+      "equipment": ["actions.mjs", "loadout.mjs", "spellbook.mjs", "treatise.mjs"],
+      "classes": ["casting.mjs", "grants.mjs", "pool-entry.mjs", "registry.mjs"],
+      "abilities": ["ally-power.mjs", "uses.mjs"],
+      "monsters": ["config.mjs"],
+      "factions": ["dues.mjs", "standing.mjs", "terms.mjs"],
+      "formation": ["party-rolls.mjs"],
+      "domains": ["month.mjs"],
+      "character-sheet": ["tabs/magic.mjs"]
+    },
+    "equipment": {
+      "classes": ["builder-logic.mjs", "registry.mjs", "training.mjs"],
+      "abilities": ["ability-rolls.mjs", "companions.mjs"],
+      "monsters": ["natural-weapons.mjs", "rules.mjs"],
+      "formation": ["constants.mjs", "crossing-logic.mjs", "doors.mjs", "fresh-food.mjs", "party-rolls.mjs", "provisions.mjs", "shelter.mjs", "squeezing.mjs"],
+      "markets": ["apps/magic-panel.mjs"],
+      "location": ["apps/stash-dialog.mjs", "ground-logic.mjs", "ground.mjs", "reach.mjs"]
+    },
+    "classes": {
+      "character-sheet": ["birthday.mjs", "homeland-figure.mjs", "old-age-schedule.mjs", "rules.mjs"]
+    },
+    "henchmen": {
+      "monsters": ["kit-give.mjs", "kits.mjs", "organisation.mjs", "troop-wage.mjs"],
+      "location": ["apps/location-sheet.mjs", "data/market-log.mjs"]
+    },
+    "monsters": {
+      "character-sheet": ["board-actions.mjs"]
+    },
+    "factions": {
+      "formation": ["district-zone.mjs", "formation-model.mjs", "travel-state.mjs"],
+      "location": ["apps/carousing-tab.mjs", "apps/fire-pages.mjs", "apps/house.mjs", "apps/school-pages.mjs", "fire/choices.mjs", "fire/fields.mjs", "fire/logic.mjs", "fire/store.mjs", "school/fields.mjs", "school/logic.mjs", "school/store.mjs", "table-result.mjs"]
+    },
+    "formation": {
+      "location": ["fire/store.mjs", "places-around.mjs", "pool.mjs", "unrest/acts.mjs", "unrest/store.mjs"]
+    },
+    "markets": {
+      "location": ["class-shifts.mjs", "constants.mjs", "data/location-data.mjs", "data/market-log.mjs"]
+    },
+    "domains": {
+      "location": ["data/location-data.mjs"]
+    },
+    "scene-search": {
+      "location": ["places-around.mjs"]
+    }
+  }
+}

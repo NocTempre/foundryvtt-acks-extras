@@ -24,8 +24,8 @@
  * `SETUP_FIELDS` is read inside function bodies only, so `crossing.mjs` can
  * import this file without a load-order cycle.
  */
-import { SETUP_FIELDS } from "./crossing.mjs";
 import { CONDITION_HAZARDS, OBSTACLE_HAZARDS } from "./hazard-keys.mjs";
+import { positiveFigure as positive } from "../lib/util.mjs";
 
 /**
  * The numeric figures a thing's `params` may carry; each is a setup key of the
@@ -194,3 +194,25 @@ export function crossingSeed(things, hazardKeyOf, { penaltyPicks = [] } = {}) {
 export function seedFromPlaces(lists, hazardKeyOf, options) {
   return crossingSeed((Array.isArray(lists) ? lists : []).flat(), hazardKeyOf, options);
 }
+
+/** The setup keys a form may carry, each with how its value is read; null means unset. */
+export const SETUP_FIELDS = Object.freeze({
+  length: positive,
+  depth: positive,
+  gap: positive,
+  judgeMod: (v) => (Number.isFinite(Number(v)) && String(v).trim() !== "" ? Number(v) : 0),
+  ropeFixed: (v) => v === true,
+  ropes: (v) => (Number.isInteger(Number(v)) && String(v).trim() !== "" && Number(v) > 0 ? Number(v) : null),
+  hookRange: positive,
+  hookAc: (v) => (typeof v === "string" && v.trim() === "") || v === null || v === undefined || !Number.isInteger(Number(v)) ? null : Number(v),
+  runUp: (v) => v === true,
+  precarious: (v) => v === true,
+  charging: (v) => v === true,
+  waterCold: (v) => v === true,
+  waterRough: (v) => v === true,
+  waterFast: (v) => v === true,
+  movement: (v) => (v === "running" ? "running" : "combat"),
+  shape: (v) => (v === "squeeze" ? "squeeze" : "chokepoint"),
+  penaltyPick: (v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : "none"),
+  penaltyLarger: positive,
+});

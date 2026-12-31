@@ -7,14 +7,14 @@
  * throws of a crossing, the weather, a turn plan, an identification, a sacrifice
  * and a way through a city.
  */
-import { test, expect, live, play, travelMode } from "../fixtures.mjs";
+import { test, expect, live, play, stage, travelMode } from "../fixtures.mjs";
 
 live(import.meta.url);
 
 const {
-  FRIENDLY, LEFT, PART, backToStart, beast, blocked, board, changedLine, chat, crossing, enchanted, faces, field, fight, label, moveModifier, noBoard, offered, openSheet,
+  FRIENDLY, LEFT, PART, backToStart, beast, blocked, board, changedLine, chat, coreLabel, crossing, enchanted, faces, field, fight, label, moveModifier, noBoard, offered, openSheet,
   opens, party, person, pickFrom, posts, postsNothing, put, rollOnce, rollRow, sacrifice, saveChanges, shut, signed, stored, tab, tagOf, target, throughBoard, throwIt, told,
-  totalOf, weapon,
+  totalOf, weapon, withSettings,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: sheet rolls and old throws" } };
 
@@ -38,23 +38,26 @@ test("a right click on the sheet's rows opens their board, rolls once and saves,
     // A secret throw tells the table that it was made, then gives the Judges its card.
     for (const id of ["adv:listening", "adv:climb", "save:paralysis"]) {
       const row = page.locator(`[data-action="roll"][data-roll="${id}"]:visible`).first();
-      await test.step(`${seat}: ${id}`, async () => {
+      await stage(`${seat}: ${id}`, async () => {
         await expect(row).toBeVisible();
         await throughBoard(page, () => row, { text: hero.name, names: id !== "adv:listening" || seat === "judge", cards: id === "adv:listening" ? 2 : 1 });
       });
     }
-    await test.step(`${seat}: healing rate`, async () => {
-      const open = await board(await rollRow(page, hero.uuid, "bhr"));
+    await stage(`${seat}: healing rate`, async () => {
+      // The die is the row's: the imported one, or the system's for so many hit points.
+      const row = await rollRow(page, hero.uuid, "bhr");
+      const sides = Number(/1d(?<sides>\d+)/u.exec(await row.innerText())?.groups?.["sides"]);
+      const open = await board(row);
       await moveModifier(open, 2);
-      await faces(page, [[3, 6]]);
+      await faces(page, [[3, sides]]);
       await expect(totalOf(await posts(page, hero.name, () => rollOnce(open)))).toContainText("5");
     });
-    await test.step(`${seat}: a target of 0 fails on a 1, and a 20 meets any target`, async () => {
+    await stage(`${seat}: a target of 0 fails on a 1, and a 20 meets any target`, async () => {
       for (const [goal, face, word] of /** @type {[number, number, string][]} */ ([[0, 1, "ACKS.Failure"], [30, 20, "ACKS.Success"]])) {
         const open = await board(await rollRow(page, hero.uuid, "save:paralysis"));
         await open.locator('input[name="target.0"]').fill(String(goal));
         await faces(page, [[face, 20]]);
-        await expect(await posts(page, hero.name, () => rollOnce(open))).toContainText(label(word));
+        await expect(await posts(page, hero.name, () => rollOnce(open))).toContainText(await coreLabel(page, word));
       }
     });
   }
@@ -116,14 +119,14 @@ test("an attack row's right click opens one board and throws with no second wind
 test("a monster's Statblock rows open their boards; a hit point roll writes them and a Hit Dice roll does not", NEW, async ({ judge, ledger }) => {
   const foe = await beast(ledger, `Moss block ${tagOf()}`, { hp: { value: 20, max: 20, hd: "3d8", bhr: "1d6" }, details: { morale: 1 } });
   for (const id of ["save:paralysis", "init"]) {
-    await test.step(id, async () => {
+    await stage(id, async () => {
       const open = await board(await rollRow(judge, foe.uuid, id, "statblock"));
       const { from, to } = await moveModifier(open, 1);
       const thrown = await posts(judge, foe.name, () => rollOnce(open));
       if (id !== "init") await expect(thrown).toContainText(changedLine(from, to));
     });
   }
-  await test.step("morale", async () => {
+  await stage("morale", async () => {
     // Morale has a window of its own, whose figures the throw takes.
     const open = await opens(await rollRow(judge, foe.uuid, "morale", "statblock"), "right");
     const total = open.locator('input[name="finalTotal"]');
@@ -195,19 +198,21 @@ test("each throw of a crossing has its board, for the Judge and for the member's
   for (const [kind, setup, action] of /** @type {[string, Record<string, number>, string][]} */ ([
     ["sheerClimb", { length: 20 }, "crossingThrow"], ["swim", {}, "crossingThrow"], ["squeeze", {}, "crossingThrow"], ["jump", { gap: 10 }, "crossingAttempt"],
   ])) {
-    await test.step(kind, async () => {
+    await stage(kind, async () => {
       const rowOf = await crossing(judge, made, kind, setup);
       const press = () => rowOf(climber).locator(`[data-action="${action}"]`);
       await expect(rowOf(climber)).toBeVisible();
       if (!(await press().count())) blocked(`needs import: the Revised Rulebook's figures for a ${kind} (RR 268-270)`);
-      await throughBoard(judge, press, { text: climber.name, again });
+      const worked = await throughBoard(judge, press, { text: climber.name, again });
       await again();
       const theirs = await openSheet(player, made.uuid);
       await tab(theirs, "crossing");
       const own = theirs.locator(`${PART.crossingRow}[data-press-home="${climber.id}"] [data-action="${action}"]`);
       const open = await board(own);
       const { from, to } = await moveModifier(open, 1);
-      await expect(await posts(judge, climber.name, () => rollOnce(open))).toContainText(changedLine(from, to));
+      expect(from, "the player's board opens on the saved change").toBe(worked + 3);
+      // A player's throw is said to the table first, then thrown. The card measures from the worked-out figure.
+      await expect(await posts(judge, climber.name, () => rollOnce(open), 2)).toContainText(changedLine(worked, to));
       if (kind === "jump") return;
       await again();
       const all = await board(made.sheet.locator('[data-action="crossingThrowAll"]'));
@@ -216,7 +221,7 @@ test("each throw of a crossing has its board, for the Judge and for the member's
       await expect(await posts(judge, second.name, () => rollOnce(all))).toContainText(changedLine(twice.from, twice.to));
     });
   }
-  await test.step("stuck in a squeeze", async () => {
+  await stage("stuck in a squeeze", async () => {
     const rowOf = await crossing(judge, made, "squeeze");
     const stuck = () => put(judge, made.uuid, { [`flags.acks-extras.crossing.members.${climber.id}`]: { state: "stuck" } });
     await stuck();
@@ -261,7 +266,9 @@ test("the day's weather save takes a change made on End day's board @corpus", NE
   const open = await board(end);
   if (!(await open.locator('input[name^="target."]').count())) blocked("needs import: the Judges Journal's weather (JJ, heat and armor)");
   const { from, to } = await moveModifier(open, 2);
-  await expect(await posts(judge, F("toll.heat.title"), () => rollOnce(open))).toContainText(changedLine(from, to));
+  await withSettings(judge, { automateTableTime: false }, async () => {
+    await expect(await posts(judge, F("toll.heat.title"), () => rollOnce(open))).toContainText(changedLine(from, to));
+  });
 });
 
 test("a planned search, an identification, a sacrifice and a way through a city each carry a saved change @corpus", NEW, async ({ judge, ledger }) => {
@@ -271,7 +278,7 @@ test("a planned search, an identification, a sacrifice and a way through a city 
   await skill(ledger, sage, "Navigation", 11);
   const made = await party(judge, ledger, `Reed plans ${tag}`, [sage]);
 
-  await test.step("turn plan", async () => {
+  await stage("turn plan", async () => {
     await tab(made.sheet, "plan");
     const row = made.sheet.locator(`[data-plan-actor="${sage.id}"]`);
     await row.getByRole("combobox").selectOption("searchMethodical|");
@@ -286,10 +293,11 @@ test("a planned search, an identification, a sacrifice and a way through a city 
     await expect(await posts(judge, sage.name, () => made.sheet.locator('[data-action="advanceTurn"]:visible').first().click())).toContainText(changedLine(from, to));
   });
 
-  await test.step("identification", async () => {
+  await stage("identification", async () => {
     const wand = await ledger.create("Item", enchanted(`Reed wand ${tag}`, `Reed stick ${tag}`), { parent: sage.uuid });
     const sheet = await openSheet(judge, wand.uuid);
-    await tab(sheet, "details");
+    // The Judge's identification stands with the item's disguise.
+    await tab(sheet, "appearance");
     const picker = sheet.locator('select:has(option[value="trialUse"])');
     await expect(picker).toBeVisible();
     await pickFrom(sheet.locator(`select:has(option[value="${sage.id}"])`), sage.id);
@@ -309,11 +317,11 @@ test("a planned search, an identification, a sacrifice and a way through a city 
     await shut(sheet);
   });
 
-  await test.step("sacrifice", async () => {
+  await stage("sacrifice", async () => {
     const [priest, victim] = [await person(ledger, `Reed priest ${tag}`, { spells: { enabled: true } }), await beast(ledger, `Moss lamb ${tag}`)];
     await skill(ledger, priest, "Magic Research", 10);
     const win = await sacrifice(judge, priest);
-    await judge.locator(`#actors [data-entry-id="${victim.id}"]`).dragTo(win);
+    await judge.locator(`#actors [data-entry-id="${victim.id}"]`).dragTo(win.locator('[data-bucket-drop="victims"]'));
     await expect(win.getByText(victim.name).first()).toBeVisible();
     const go = win.locator('[data-action="sacrifice"]');
     if ((await go.getAttribute("aria-disabled")) === "true") blocked("needs import: the Revised Rulebook's blood sacrifice, and a divine caster");
@@ -322,7 +330,7 @@ test("a planned search, an identification, a sacrifice and a way through a city 
     await expect(await posts(judge, priest.name, () => rollOnce(open))).toContainText(changedLine(from, to));
   });
 
-  await test.step("city", async () => {
+  await stage("city", async () => {
     const sheet = await openSheet(judge, made.uuid);
     await travelMode(sheet, "journey");
     await tab(sheet, "navigation");
@@ -334,6 +342,6 @@ test("a planned search, an identification, a sacrifice and a way through a city 
     await sheet.locator('select[name="travel.settlement.pace"]').selectOption("commuting");
     await sheet.locator('select[name="travel.settlement.route"]').selectOption("unknown");
     await tab(sheet, "mode");
-    await expect(await posts(judge, F("settlement.card.title"), () => sheet.locator('[data-action="advanceTurn"]:visible').first().click())).toContainText(changedLine(from, to));
+    await expect(await posts(judge, F("settlement.card.title"), () => sheet.locator('[data-action="advanceTurn"]:visible').first().click())).toContainText(changedLine(0, to - from));
   });
 });

@@ -17,8 +17,10 @@
   <i class="fa-solid fa-rotate-left" inert></i> {{localize "ACKS-FORMATION.frame.pill.undo"}}
 </button>
 {{/if}}
+{{#unless strip.isTogether}}
 <button type="button" class="acks-extras-party-sheet__head-pill{{#if strip.delve.hurried}} is-on{{/if}}" data-action="togglePace"
         aria-pressed="{{#if strip.delve.hurried}}true{{else}}false{{/if}}"
         data-tooltip="{{localize 'ACKS-FORMATION.app.paceHint'}}">
   <i class="fa-solid {{#if strip.delve.hurried}}fa-person-running{{else}}fa-person-walking{{/if}}" inert></i> {{localize "ACKS-FORMATION.frame.pill.hurried"}}
 </button>
+{{/unless}}

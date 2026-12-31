@@ -29,7 +29,7 @@ const CROWD = 12;
  * @property {string} [careful] what is wrong, in words: marked with the careful sign
  * @property {boolean} [hidden] known to the Judge alone
  * @property {boolean} [missing] the actor is gone
- * @typedef {{id: string, icon: string, title: string, add?: object | null}} Zone `add` is a socket that takes newcomers (`document-socket.mjs`)
+ * @typedef {{id: string, icon: string, title: string, add?: object | null, empty?: string}} Zone `empty` is the word where nobody stands; `add` is a socket that takes newcomers (`document-socket.mjs`)
  */
 
 /**

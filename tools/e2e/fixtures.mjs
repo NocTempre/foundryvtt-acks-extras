@@ -10,12 +10,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test as base } from "@playwright/test";
+import { REGISTRY } from "../../scripts/lib/books.mjs";
 import { runtimeTree } from "../walk-results.mjs";
 import { blocked, E2E, machine, ROOT } from "./env.mjs";
-import { langFile, quiet } from "./helpers.mjs";
+import { stagesOn } from "./carry-on.mjs";
+import { reset } from "./clients.mjs";
+import { langFile, outOfEdit, quiet } from "./helpers.mjs";
 import { fixtureLedger } from "./ledger.mjs";
 import { hearing } from "./import-faults.mjs";
-import { openSeat } from "./seat.mjs";
+import { ALLOWED, openSeat } from "./seat.mjs";
 import { fightsFirst } from "./fights-first.mjs";
 import { floated } from "./shot.mjs";
 
@@ -33,6 +36,7 @@ export * as looks from "./looks/kit.mjs";
 export * as screen from "./screen.mjs";
 export { walkGuide } from "./guide.mjs";
 export { bookGaps, playAdventure } from "./adventure.mjs";
+export { sittings, stage } from "./carry-on.mjs";
 export { playLeg, walkRoad } from "./journey.mjs";
 export * as classes from "./class-by-hand.mjs";
 export { bring, buildByHand, contentsOf, countEffort, effortOf, rightsByHand, storedOf, systemOf, withoutMetadata } from "./by-hand.mjs";
@@ -40,24 +44,8 @@ export * as ring from "./by-hand-school.mjs";
 export * as yard from "./school-kit.mjs";
 export { expect };
 
-/** Logged errors and warnings that are not a failure, by their exact text. */
-const ALLOWED = new Set();
 /** A seat's load, with the time its page is given to settle. */
 const SEAT_MS = 300_000;
-
-/** Put a page as a test finds it: no window open, no token controlled, the scene navigation collapsed (its open list covers the canvas's top left), the sidebar's folders shut, true dice, and the cards that stand counted as seen. */
-const reset = (page) => page.evaluate(async () => {
-  const windows = [...foundry.applications.instances.values()].filter((app) => app.hasFrame);
-  for (const app of [...windows, ...Object.values(ui.windows)]) try { await app.close({ animate: false }); } catch { /* one that refuses stays, and the test says so */ }
-  ui.notifications.clear();
-  canvas.tokens?.releaseAll();
-  document.querySelector('#scene-navigation.expanded [data-action="toggleExpand"]')?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-  const { compendium, actors, items, journal, scenes, tables } = /** @type {{ ui: Record<string, { rendered: boolean, collapseAll: () => void }> }} */ (/** @type {unknown} */ (globalThis)).ui;
-  for (const directory of [compendium, actors, items, journal, scenes, tables]) if (directory.rendered) directory.collapseAll(); // A player's page never draws some of them, and core throws there.
-  foundry.canvas.interaction.MouseInteractionManager.LONG_PRESS_DURATION_MS = 60_000;
-  if (globalThis.__acksUniform) CONFIG.Dice.randomUniform = globalThis.__acksUniform;
-  globalThis.__acksSeen = new Set(game.messages.keys());
-});
 
 /** How long a dialog that is closing may take to be gone. */
 const CLOSING_MS = 2000;
@@ -170,6 +158,21 @@ class Seats {
   }
 }
 
+/**
+ * A field that never came is often one its sheet draws in edit mode alone, so a failed wait names the open windows out of it, once a test.
+ * `ledger` asks before it closes its fixtures' sheets, `clean` for a test that used none.
+ * @param {{ open: Map<string, { page: import("@playwright/test").Page }> }} seats
+ * @param {import("@playwright/test").TestInfo} testInfo
+ */
+async function hint(seats, testInfo) {
+  const missed = testInfo.errors.some(({ message }) => /waiting for|element\(s\) not found/u.test(message ?? ""));
+  if (!missed || testInfo.attachments.some(({ name }) => name.startsWith("hint-"))) return;
+  for (const [name, { page }] of seats.open) {
+    const shut = await outOfEdit(page).catch(() => []);
+    if (shut.length) await testInfo.attach(`hint-${name}`, { body: `out of edit mode: ${shut.join(", ")}. A field that sets a thing up is drawn after editing(sheet) alone.`, contentType: "text/plain" });
+  }
+}
+
 const seat = (name) => [async ({ seats }, use) => use(await seats.page(name)), { timeout: SEAT_MS }];
 
 export const test = /** @type {import("@playwright/test").TestType<import("./guide.mjs").Seats, object>} */ (/** @type {unknown} */ (base.extend({
@@ -180,12 +183,14 @@ export const test = /** @type {import("@playwright/test").TestType<import("./gui
   }, { scope: "worker" }],
 
   /** Every test: the pages reset before it, and each page open at its end free of logged errors, warnings and faults, and of what `import-faults.mjs` hears where the test ran an import. */
-  clean: [async ({ seats }, use, testInfo) => {
+  clean: [async (/** @type {{ seats: Seats }} */ { seats }, use, /** @type {import("@playwright/test").TestInfo} */ testInfo) => {
     for (const { page } of seats.open.values()) await reset(page);
     // Where each seat's console ring stood as the test began; a seat the test opens reads from its first entry.
     const began = new Map([...seats.open].map(([name, seat]) => [name, seat.console.mark()]));
     const heard = hearing(seats, testInfo);
+    stagesOn(() => [...seats.open.values()].map(({ page }) => page));
     await use();
+    await hint(seats, testInfo);
     const wrong = [];
     for (const { name, page, errors, console: ring } of /** @type {{ name: string, page: import("@playwright/test").Page, errors: string[], console: Awaited<ReturnType<typeof openSeat>>["console"] }[]} */ ([...seats.open.values()])) {
       const logged = errors.splice(0).filter((text) => !ALLOWED.has(text));
@@ -212,7 +217,7 @@ export const test = /** @type {import("@playwright/test").TestType<import("./gui
    * The fixture ledger on the Judge's page (ledger.mjs). What it builds is read back, and a `system` field stored otherwise than as stated blocks the test.
    * A marked fixture is kept; one built with no marker goes at the test's end, once no seat is still drawing a chat card in (core throws on one deleted then).
    */
-  ledger: async (/** @type {{judge: import("@playwright/test").Page, seats: {open: Map<string, {page: import("@playwright/test").Page}>}}} */ { judge, seats }, use) => {
+  ledger: async (/** @type {{judge: import("@playwright/test").Page, seats: {open: Map<string, {page: import("@playwright/test").Page}>}}} */ { judge, seats }, use, testInfo) => {
     const made = fixtureLedger(judge.evaluate.bind(judge), { own: machine().own });
     // Until nothing the last act began is left: a chat card drawing in, a sheet's writes, then the words those writes float over a token.
     const settle = () => Promise.all([...seats.open.values()].map(({ page }) => page.waitForFunction(() => !document.querySelector("#chat-notifications .chat-log :is(.spacer, .message[hidden])")).then(() => quiet(judge)).then(() => floated(page))));
@@ -241,6 +246,7 @@ export const test = /** @type {import("@playwright/test").TestType<import("./gui
         return doc.built ? readBack(doc, data) : doc;
       },
     });
+    await hint(seats, testInfo);
     const unkept = ledger.tracked().filter((e) => !e.marker).map((e) => e.uuid);
     // Each one's windows go first: a sheet closed by its document's deletion still sends what its form held.
     await judge.evaluate(async (gone) => {
@@ -249,6 +255,16 @@ export const test = /** @type {import("@playwright/test").TestType<import("./gui
     if (unkept.length) expect((await ledger.sweepTracked({ only: unkept })).failed, "fixtures that would not go").toEqual([]);
   },
 })));
+
+/**
+ * Leaves out what tests a book that is switched off (`off`, `scripts/lib/books.mjs`): called at the top of a spec for its
+ * whole file, or in a test for that one.
+ * @type {(book: string) => void}
+ */
+export const onlyWhenOn = (book) => {
+  const { off = false } = /** @type {Record<string, {off?: boolean}|undefined>} */ (REGISTRY)[book] ?? {};
+  test.skip(off, `${book} is switched off`);
+};
 
 /**
  * Mark this file's run on its node: `live(import.meta.url)`, once, at the top

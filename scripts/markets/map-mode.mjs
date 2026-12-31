@@ -107,7 +107,7 @@ function drawLine(line, size) {
  * @param {Scene} scene
  */
 function paint(container, scene) {
-  const { lines, stretches, marks } = layRoutes(scene, { routes: drawable(tradeRoutes()), steadies: steadyRoutes(), picked });
+  const { lines, stretches, marks } = layRoutes(scene, { routes: drawable(tradeRoutes().filter(({ id, through }) => !through || id === picked)), steadies: steadyRoutes(), picked });
   const { size } = /** @type {{size: number}} */ (/** @type {unknown} */ (scene.grid));
   for (const line of lines) container.addChild(drawLine(line, size));
   for (const { middle, miles, kept, steady, picked: on } of lines) {

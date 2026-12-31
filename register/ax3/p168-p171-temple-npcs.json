@@ -1,6 +1,7 @@
 [
   {
     "id": "ax3.npc30",
+    "equipmentKeys": [9],
     "weapons": [["atk", 0, 5]],
     "kind": "kind.npc",
     "book": "ax3",
@@ -140,6 +141,7 @@
   },
   {
     "id": "ax3.npc36",
+    "equipmentKeys": [9],
     "weapons": [["atk", 0, 5]],
     "kind": "kind.npc",
     "book": "ax3",

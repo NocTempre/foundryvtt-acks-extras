@@ -1046,3 +1046,21 @@ A holy book, a fine instrument and a surgical saw are rows of `gearAids`: which 
 **Ruled.** RR p. 143 and MM p. 209 name different saves (`rr-p143-wolfsbane`). The owner: "Almost certainly death, but you'll need to locate the RAW since it will be via import". The import reads the save from RR p. 143; with none imported the Judge calls it.
 
 **Chosen in the building, not by the owner.** Garlic's figure is told and not added, since nothing on a creature says it is a vampire. A treatise below the reader's rank does not throw, because an ability's throw is made at the rank it is held at.
+
+## 2026-12-30 — A creature armed "by weapon" is asked what it wields
+
+**The owner**, asked whether the first attack should ask for the die: "Yes, offer the mundane weapon lists". The damage of such a strike was the words, so nothing was rolled.
+
+**Built** (`wielded-prompt.mjs`). The strike itself becomes the weapon picked, a real item as a kit's are, so what it carries can be looted, and the attack in flight rolls it. It keeps its uses and its own adjustments.
+
+**Chosen in the building, not by the owner.** One answer arms the fellows still holding the strike, by a ticked box. Each token's own strike is written, never the creature they share, so later ones ask again and an attack from that creature's own sheet takes a copy. The list holds the weapon lists' rows and the world's own weapons that are not magic; any weapon may be dropped in. **Rejected:** a random weapon, which is what a kit is for.
+
+## 2026-12-30 — A damage listed with slashes is what the books mean by it
+
+**The owner**, asked whether damage typed as the book prints it should be fixed: "YES! critical miss to not catch this sooner"; "Same for the split when they list multiple attacks as X/Y/Z they should be split"; "When in doubt, check RAW". The roller read the slash as a division.
+
+**The books.** A weapon's second damage is the one for both hands (RR 126-127). A creature's list is one damage for each attack of its routine (MM p. 12, "Damage").
+
+**Built** (`listed-damage.mjs`), after every write of a weapon and before its attack: two different damages on a weapon with grips are the two grips, any other list is an attack each. `throwsAsDamage` refuses what still divides by dice wherever a typed damage is thrown.
+
+**Chosen in the building, not by the owner.** The attacks take the names the strike's name lists, else its name numbered. The others are made before the first is cut, so a write cut off leaves one too many and loses none. A division by a plain number stays a division. A creature's strike is two grips only when a weapon row bears its whole name. **Rejected:** splitting a list in the box for both hands, which every attack made from it would carry on. The switch is `automateListedDamage`; off, such a damage is refused at the attack.

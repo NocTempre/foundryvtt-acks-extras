@@ -7,7 +7,11 @@
  * stays the grown creature's.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { damageTotal, fightsAsCell, hdOf, importedThrowLadder, ladderThrowAt, leaderThrow, roleAxis, throwStep, YOUNG_ROLES } from "./leader-roles.mjs";
+import { fightsAsCell, roleAxis } from "./leader-roles.mjs";
+import { damageTotal, leaderThrow } from "../monsters/leader-cell.mjs";
+import { hdOf } from "../monsters/hit-dice.mjs";
+import { importedThrowLadder, ladderThrowAt, throwStep } from "../monsters/attack-ladder.mjs";
+import { YOUNG_ROLES } from "../monsters/roles.mjs";
 import { weaponPayload } from "./weapon-payload.mjs";
 import { attributeModifier, hdFormula } from "../lib/actor-read.mjs";
 import { grow } from "../lib/creature-growth.mjs";

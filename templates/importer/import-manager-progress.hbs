@@ -1,9 +1,23 @@
-{{!-- What is running, and what the last run came to. The jobs are drawn into [data-progress-jobs] as they report (ImportManagerApp #paintProgress), out of the live region: only the one line is announced. --}}
+{{!-- The import that stands, what else runs, and what the last run came to. The import's strip is drawn onto as it goes (ImportManagerApp #paintRun), and the jobs into [data-progress-jobs] (#paintProgress), out of the live region: only the one line is announced. --}}
 <div class="acks-extras-importer-manager-progress">
-  {{#if busy}}
-  <p class="acks-extras-importer-manager-busy" aria-live="polite"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> {{busyText}}</p>
+  {{#if isGM}}
+  <div class="acks-extras-importer-manager-run" data-run hidden>
+    <div class="acks-extras-importer-manager-run-text">
+      <strong data-run-title aria-live="polite"></strong>
+      <span class="acks-extras-importer-manager-run-line" data-run-line></span>
+    </div>
+    <div class="acks-extras-importer-manager-run-acts">
+      <button type="button" class="acks-btn acks-btn--secondary" data-action="stopRun" data-tooltip="ACKS-IMPORTER.run.stopTip"><i class="fa-solid fa-stop" aria-hidden="true"></i> {{localize "ACKS-IMPORTER.run.stop"}}</button>
+      <button type="button" class="acks-btn" data-action="resumeRun"><i class="fa-solid fa-play" aria-hidden="true"></i> {{localize "ACKS-IMPORTER.run.resume"}}</button>
+      <button type="button" class="acks-btn" data-action="pauseRun"><i class="fa-solid fa-pause" aria-hidden="true"></i> {{localize "ACKS-IMPORTER.run.pause"}}</button>
+    </div>
+    <progress data-run-bar max="1" value="0" aria-label="{{localize 'ACKS-IMPORTER.run.bar'}}"></progress>
+  </div>
+  {{/if}}
+  {{#if busyText}}
+  <p class="acks-extras-importer-manager-busy" data-busy-line aria-live="polite"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> {{busyText}}</p>
   {{else if finished}}
-  <p class="acks-extras-importer-manager-busy" role="status">{{finished}}</p>
+  <p class="acks-extras-importer-manager-busy" data-finished-line role="status">{{finished}}</p>
   {{/if}}
   <div data-progress-jobs></div>
 </div>

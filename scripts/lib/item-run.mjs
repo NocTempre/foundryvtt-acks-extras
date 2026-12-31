@@ -55,6 +55,7 @@ import { DRINKER_KIND, drinkerKindOf, readDrink, swigOutcome, swigStampPlan } fr
 import { adjustHp, resolveTargets } from "./hp.mjs";
 import { HP_MODE, HP_REASON, hpEligibility } from "./hp-logic.mjs";
 import { actorDefenses, defenseFigures, defenseStage } from "./defenses.mjs";
+import { throwsAsDamage } from "./dice-parts.mjs";
 import { tokenCentre } from "./token-centre.mjs";
 import { quantityOf, takeFromCount } from "./storage-logic.mjs";
 import { admittedWithCount, freshKey, patchCountIn, patchEngagedClose, patchEngagedReopen, patchOut, ownsEveryBearer, safeKey, standingCardAct } from "./item-run-card-logic.mjs";
@@ -65,6 +66,7 @@ import { actorsHolding, flaggedEffects } from "./record-holders.mjs";
 import { statusEffectData } from "./held-condition.mjs";
 import { recordImmunity } from "./roll-mods.mjs";
 import { messageModeOr, seatMessageMode } from "./roll-audience.mjs";
+import { areaFor, readArea } from "./card-area-logic.mjs";
 import { saveSpec } from "./saves.mjs";
 import { LONE, askThrow, askThrows, editedSave, editedThrow, mayEditThrows, readEdit, saveChanged, saveRow, saveSource, savedChange, savedSaveChange } from "./throw-dialog.mjs";
 import { executeAsGM, judgeDeclares, registerHandler, relayToGM, requesterOf, senderOwns } from "./sockets.mjs";
@@ -251,7 +253,7 @@ const cardIds = (item, row, activationId) => ({ itemUuid: item.uuid, rowKey: row
  * one of its count (`consumeOne`, which keeps an item left at none so its row reads Used up). An item that names
  * none, or carries no count, spends nothing, and a use refused or failed before that point spends nothing.
  */
-async function runOnce({ item, run, token, judge }) {
+async function runOnce({ item, run, token, judge, mode = null }) {
   if (itemRunUsedUp(item)) return { ok: false, reason: "spent" };
   const spend = async () => {
     if (run.activation.uses) await consumeOne(item, { keep: true });
@@ -267,6 +269,7 @@ async function runOnce({ item, run, token, judge }) {
   if (direct && !parts.length) return { ok: false, reason: "noFigure" };
   const snap = reachSnapshot(token.parent, { token }, range);
   if (!snap.ok) return { ok: false, reason: snap.reason };
+  const area = areaFor(snap.area, { bearer: token, mode, shown: reach.showReach });
   const bearer = { token, actor: token.actor };
   const admitted = [];
   const undetermined = [];
@@ -289,7 +292,7 @@ async function runOnce({ item, run, token, judge }) {
       written.push({ ...subject, recordIds: made.map((e) => e.id) });
     }
     await spend();
-    return { ok: true, kind: "once", itemUuid: item.uuid, activationId, rowKey: row.key, subjects: admitted, written, undetermined };
+    return { ok: true, kind: "once", itemUuid: item.uuid, activationId, rowKey: row.key, subjects: admitted, written, undetermined, area };
   }
   const words = Object.fromEntries(["roll", "undo", "undetermined", "tick", "saved", "failed"].map((key) => [key, loc(`itemRun.card.${key}`)]));
   const card = promptCardModel({
@@ -302,7 +305,7 @@ async function runOnce({ item, run, token, judge }) {
     isGM: judge,
   });
   await spend();
-  return { ok: true, kind: "once", itemUuid: item.uuid, activationId, rowKey: row.key, subjects: admitted, undetermined, card };
+  return { ok: true, kind: "once", itemUuid: item.uuid, activationId, rowKey: row.key, subjects: admitted, undetermined, card, area };
 }
 
 /**
@@ -1693,7 +1696,7 @@ export async function burstFuse({ actor, record, mode = /** @type {string|null} 
   const blank = (why) => answer({ ok: true, ...base, blank: true, why, subjects: [], vehicles: [], card: null });
   if (!activation) return blank("gone");
   if (!blast) return blank("figure");
-  if (!Roll.validate(blast.dice)) return blank("dice");
+  if (!throwsAsDamage(blast.dice)) return blank("dice");
   const snap = reachSnapshot(scene, { point: record.spot }, blast.radius);
   if (!snap.ok) return answer({ ok: false, ...base, reason: snap.reason });
   const rolled = Number((await plainRoll(actor, blast.dice, {}, item.name, modeOptions(mode))).total);
@@ -1711,7 +1714,9 @@ export async function burstFuse({ actor, record, mode = /** @type {string|null} 
   const words = Object.fromEntries(["roll", "undo", "undetermined", "tick", "saved", "failed"].map((key) => [key, loc(`itemRun.card.${key}`)]));
   const facts = { rolled, dice: blast.dice, types: blast.types, radius: blast.radius, spot: record.spot, reduction, saveName };
   const card = { ...promptCardModel({ title: item.name, subtitle: actor?.name ?? "", words, subjects, ids: cardIds(item, { key: rowKey }, base.activationId), isGM: true }), kind: "burst", ...facts };
-  const result = { ok: true, ...base, blank: false, rowKey, ...facts, formula: blast.dice, subjects, vehicles, card };
+  const bearers = tokensOfActor(actor);
+  const area = areaFor(snap.area, { bearer: { hidden: bearers.every((token) => token.hidden) }, actors: [actor, ...snap.tokens.map((token) => token.actor)], mode });
+  const result = { ok: true, ...base, blank: false, rowKey, ...facts, formula: blast.dice, subjects, vehicles, card, area };
   try {
     await consumeOne(item);
   } catch (error) {
@@ -1772,7 +1777,7 @@ export async function dealToSubject({ rolled, types, saved, reduction, actor, su
 /** The keys a stored card holds for itself: a post's `facts` never set them, so a relayed seat cannot forge an entry, a subject or an id. */
 const CARD_OWN_KEYS = new Set([
   "kind", "rowKey", "activationId", "itemUuid", "cardId", "regionUuid", "bearer", "selfCount", "lowered", "counted", "subjects", "undetermined", "entries", "vehicles",
-  "title", "subtitle", "sections", "saveName", "saveMod", "actorUuid", "resolved", "resolvedBy", "asked", "askedBy", "burned", "blankWhy", "fuse", "stamp",
+  "title", "subtitle", "sections", "saveName", "saveMod", "actorUuid", "resolved", "resolvedBy", "asked", "askedBy", "burned", "blankWhy", "fuse", "stamp", "area", "direct",
 ]);
 
 /**
@@ -1783,7 +1788,7 @@ const CARD_OWN_KEYS = new Set([
  * `gone` (no such actor), `notOwner` or `unsupported` (no kind named, `burst`, or a
  * kind with no registered outcome other than `swigUnknown`).
  */
-async function postCardHere({ kind, itemUuid = "", title = "", subtitle = "", subjects = [], saveName = "", saveMod = null, facts = {}, speakerActorUuid = "", requestUserId = null }) {
+async function postCardHere({ kind, itemUuid = "", title = "", subtitle = "", subjects = [], saveName = "", saveMod = null, facts = {}, area = null, speakerActorUuid = "", requestUserId = null }) {
   const actor = actorOfUuid(speakerActorUuid);
   if (!actor) return { ok: false, reason: "gone" };
   // Only a kind whose Save press some feature writes, or the unknown drinker's card, is posted this way; a burst's facts are the GM's own roll and are never taken from a post.
@@ -1796,7 +1801,7 @@ async function postCardHere({ kind, itemUuid = "", title = "", subtitle = "", su
   const activationId = foundry.utils.randomID();
   const words = Object.fromEntries(["roll", "undo", "undetermined", "tick", "saved", "failed"].map((key) => [key, loc(`itemRun.card.${key}`)]));
   const card = { ...promptCardModel({ title, subtitle, words, subjects: rows, ids: { itemUuid, rowKey: kind, activationId }, isGM: true }), ...own, kind, saveName: save, saveMod: mod };
-  const result = { ok: true, kind, itemUuid, itemName: title, activationId, rowKey: kind, actorUuid: actor.uuid ?? "", actorName: actor.name ?? "", subtitle, subjects: rows, saveName: save, saveMod: mod, facts: own, card };
+  const result = { ok: true, kind, itemUuid, itemName: title, activationId, rowKey: kind, actorUuid: actor.uuid ?? "", actorName: actor.name ?? "", subtitle, subjects: rows, saveName: save, saveMod: mod, facts: own, card, area: readArea(area) };
   await presenter?.(result);
   return result;
 }
@@ -1818,6 +1823,8 @@ async function postCardHere({ kind, itemUuid = "", title = "", subtitle = "", su
  *   (`kind`, the ids, `entries`, `subjects`, `title`, `saveName`, `saveMod`, a
  *   press's marks and the like) is dropped from `facts`, so a seat's figures can
  *   never forge an entry or an id; the result's `facts` is what was kept.
+ * - `area` is where the subjects were found (`areaFor`), drawn while the card is
+ *   open (`card-areas.mjs`).
  * - The stored card the presenter keeps holds `kind`, `rowKey` (the kind),
  *   `activationId`, `itemUuid`, `title`, `saveName`, `saveMod`, `actorUuid`, every
  *   key of `facts`, and `subjects` as `{<safeKey of the uuid>: {uuid, name, state:
@@ -1830,11 +1837,11 @@ async function postCardHere({ kind, itemUuid = "", title = "", subtitle = "", su
  * false, reason}` with `gone`, `notOwner`, `unsupported` or `relay` (no Judge
  * answered).
  *
- * @param {{kind: string, itemUuid?: string, title?: string, subtitle?: string, subjects?: Array<{key: string, name: string}>, saveName?: string, saveMod?: number|null, facts?: object, speakerActorUuid: string}} p
+ * @param {{kind: string, itemUuid?: string, title?: string, subtitle?: string, subjects?: Array<{key: string, name: string}>, saveName?: string, saveMod?: number|null, facts?: object, area?: import("./card-area-logic.mjs").CardArea | null, speakerActorUuid: string}} p
  * @returns {Promise<object>}
  */
 export async function postOutcomeCard(p) {
-  const payload = { kind: p.kind, itemUuid: p.itemUuid ?? "", title: p.title ?? "", subtitle: p.subtitle ?? "", subjects: p.subjects ?? [], saveName: p.saveName ?? "", saveMod: p.saveMod ?? null, facts: p.facts ?? {}, speakerActorUuid: p.speakerActorUuid ?? "" };
+  const payload = { kind: p.kind, itemUuid: p.itemUuid ?? "", title: p.title ?? "", subtitle: p.subtitle ?? "", subjects: p.subjects ?? [], saveName: p.saveName ?? "", saveMod: p.saveMod ?? null, facts: p.facts ?? {}, area: p.area ?? null, speakerActorUuid: p.speakerActorUuid ?? "" };
   return relayToGM(HANDLER.postCard, payload, postCardHere);
 }
 

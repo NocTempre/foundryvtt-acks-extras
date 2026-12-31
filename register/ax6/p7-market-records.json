@@ -1,0 +1,35 @@
+[
+  {
+    "id": "ax6.mkt25",
+    "kind": "kind.marketRecord",
+    "book": "ax6",
+    "name": "Market 25",
+    "anchor": {
+      "hash": "1hxj025"
+    },
+    "pages": [
+      7
+    ],
+    "meta": {
+      "market": "mkt25",
+      "place": "jj.settlement44"
+    },
+    "assists": {
+      "figureSpans": {
+        "marketClass": {
+          "box": {
+            "x0": 305.5,
+            "x1": 558,
+            "y0": 335.9,
+            "y1": 340.9
+          },
+          "hash": "1hxj025",
+          "at": [
+            20,
+            21
+          ]
+        }
+      }
+    }
+  }
+]

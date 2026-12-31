@@ -449,6 +449,15 @@
   opacity: 1;
 }
 
+/* A row of figures stands level with the fields in it. */
+.acks-extras-sponsor :where(.form-group.stacked) > label {
+  flex: 1 0 100%;
+}
+
+.acks-table:where(.acks-extras-sponsor *, .acks-extras-unrest-sides *) td {
+  vertical-align: middle;
+}
+
 /* --- What stirs in a place: its window and the meeting's --- */
 .acks-extras-unrest-page.active {
   display: grid;
@@ -814,7 +823,7 @@
 
 .acks-extras-unrest-sides {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 9fr) minmax(0, 5fr);
   gap: var(--acks-sp-5);
   align-items: start;
 }
@@ -866,7 +875,7 @@
 }
 
 .acks-extras-unrest-sides .acks-table th.is-step {
-  inline-size: 8.4em;
+  inline-size: min(8.4em, 12.2cqi);
 }
 
 .acks-extras-unrest-sides .acks-table th.is-act {
@@ -874,7 +883,7 @@
 }
 
 .acks-extras-unrest-sides .acks-table th.is-loud {
-  inline-size: 8.8em;
+  inline-size: 7.6em;
 }
 
 .acks-extras-unrest .acks-extras-unrest-sides .acks-table :is(input[type="text"], select) {
@@ -1062,6 +1071,13 @@ button.acks-extras-place-scene:disabled {
   min-width: 0;
 }
 
+/* A tick is worked by its words too, so its line is as high as a press needs. */
+.acks-extras-occupants .acks-extras-occupants-opt > input[type="checkbox"] {
+  flex: none;
+  min-block-size: calc(var(--acks-extras-win-press) * var(--acks-extras-k));
+  min-inline-size: calc(var(--acks-extras-win-press) * var(--acks-extras-k));
+}
+
 .acks-extras-occupants .acks-extras-occupants-opt:has(select) {
   flex: 1 1 18em;
   flex-wrap: wrap;
@@ -1146,6 +1162,8 @@ button.acks-extras-place-scene:disabled {
 }
 
 .acks-extras-occupants .acks-extras-occupants-die {
+  min-block-size: calc(var(--acks-extras-win-press) * var(--acks-extras-k));
+  min-inline-size: calc(var(--acks-extras-win-press) * var(--acks-extras-k));
   width: auto;
   height: auto;
   padding: 0 var(--acks-sp-1);
@@ -1180,8 +1198,13 @@ button.acks-extras-place-scene:disabled {
 
 .acks-extras-occupants .acks-extras-occupants-buttons {
   display: flex;
+  align-items: stretch;
   flex: 0 0 auto;
   gap: var(--acks-sp-2);
+}
+
+.acks-extras-occupants :where(.acks-extras-occupants-buttons) > button {
+  height: auto;
 }
 
 .acks-extras-occupants .acks-extras-occupants-body .acks-extras-occupants-die {
@@ -1764,8 +1787,8 @@ button.acks-extras-place-scene:disabled {
   overflow: hidden;
 }
 
-/* Only the menus' pages, the fire's and the tracker have an edit mode. */
-:is(.acks-extras-location-sheet, .acks-extras-faction-sheet):not(:has(section.tab.active > :is(.acks-extras-menu, .acks-extras-fire, .acks-extras-tracker))) .acks-extras-window-head__switch {
+/* Only the menus' pages, the fire's, the tracker and a market's sales have an edit mode. */
+:is(.acks-extras-location-sheet, .acks-extras-faction-sheet):not(:has(section.tab.active > :is(.acks-extras-menu, .acks-extras-fire, .acks-extras-tracker, .acks-extras-markets-sales))) .acks-extras-window-head__switch {
   display: none;
 }
 
@@ -1918,6 +1941,46 @@ button.acks-extras-place-scene:disabled {
   object-position: var(--acks-extras-games-at, 50%) 10%;
   inline-size: 100%;
   block-size: 6rem;
+}
+
+/* Core parts the rows of a form by its letters: the wide gap would push a page out of its window. */
+.acks-extras-games-setup :is(.acks-extras-hints-under, .acks-extras-frame__cols) fieldset {
+  gap: var(--acks-sp-1);
+  margin-block: 0 var(--acks-sp-2);
+  padding-block: var(--acks-sp-1) var(--acks-sp-2);
+}
+
+.acks-extras-games-setup .acks-extras-hints-under .form-group {
+  row-gap: var(--acks-sp-1);
+}
+
+/* The crowd's table and the figures stand side by side where both fit. */
+.acks-extras-games-crowd {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 29em), 1fr));
+  align-items: start;
+  column-gap: var(--acks-sp-5);
+}
+
+.acks-extras-games-setup .acks-extras-hints-under fieldset > .hint {
+  max-width: none;
+}
+
+/* A hint stands nearer the field it is about than the next one. */
+:is(.acks-extras-games-setup, .acks-extras-sponsor) .acks-extras-hints-under .form-group > .hint {
+  margin-block: 0 var(--acks-sp-2);
+}
+
+.acks-extras-games-setup .acks-extras-hints-under .acks-extras-bucket + .hint {
+  margin-block-start: var(--acks-sp-2);
+}
+
+.acks-extras-sponsor .acks-extras-bucket + .form-group {
+  margin-block-start: var(--acks-sp-3);
+}
+
+.acks-extras-games-setup .acks-extras-frame__cols .form-group + .form-group {
+  margin-block-start: var(--acks-sp-2);
 }
 
 .acks-extras-games-setup td > select {
@@ -2183,9 +2246,8 @@ button.acks-extras-place-scene:disabled {
   flex: 1 1 14em;
 }
 
-.acks-extras-sponsor .acks-extras-frame__cols.is-2 > table {
+.acks-extras-sponsor .acks-extras-frame__cols.is-2 > .acks-extras-sponsor-sums {
   flex-basis: auto;
-  inline-size: auto;
 }
 
 .acks-extras-sponsor td > input[type="number"] {
@@ -2223,6 +2285,10 @@ button.acks-extras-place-scene:disabled {
 }
 
 .acks-extras-sponsor-match ~ .section-actions {
+  margin-block-start: var(--acks-sp-3);
+}
+
+.acks-extras-sponsor .form-group + .section-actions {
   margin-block-start: var(--acks-sp-3);
 }
 

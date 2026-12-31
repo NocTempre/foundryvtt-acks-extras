@@ -17,6 +17,10 @@ import { forgetPowerSwitch, powerSectionHtml, powerSwitchOf, wirePowerChip } fro
 import { ceremonySectionHtml, paintStigmaStep, stigmaStepOf, wireCeremonyChip } from "../magic/ceremony-chip.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { regainHtml, wireRegain } from "./regain.mjs";
+import { weighSleep } from "./sleep-logic.mjs";
+import { asksBoard } from "../lib/throw-dialog.mjs";
+import { optTable } from "../lib/tables.mjs";
+import { SECONDS_PER_HOUR } from "../lib/time-unit.mjs";
 import { costsByLevel, gridOfRow, isFormulaList, namedList } from "./pool-entry.mjs";
 
 /**
@@ -192,8 +196,34 @@ export async function adjustPool(actor, traditionKey, slotKey, delta) {
 /** The spell items an actor holds. */
 const spellsOf = (actor) => (actor.items ?? []).filter((i) => i.type === ITEM_TYPE.spell);
 
-/** When an actor's castings last returned: `{day, by, time}` (`by` is `night` or `bed`), or null. */
-const restedOf = (actor) => actor.getFlag?.(MODULE_ID, FLAG_CLASSES)?.rested ?? null;
+/** @typedef {{day?: number|null, by?: "night"|"bed", time?: number, sleep?: import("./sleep-logic.mjs").Span[]|null}} Rested when castings last returned, and the counted sleep of the last day's length */
+
+/** When an actor's castings last returned, or null. */
+const restedOf = (/** @type {Actor.Implementation} */ actor) => /** @type {{getFlag?: (scope: string, key: string) => {rested?: Rested}|undefined}} */ (/** @type {unknown} */ (actor)).getFlag?.(MODULE_ID, FLAG_CLASSES)?.rested ?? null;
+
+/**
+ * The sleep that brings castings back and the day it is counted in (RR p. 179), in seconds; null where the hours are not imported.
+ * @returns {import("./sleep-logic.mjs").SleepRule | null}
+ */
+export function sleepNeed() {
+  const { sleepHours } = /** @type {{sleepHours?: number}} */ (optTable("survival", "fatigue") ?? {});
+  const hours = Number(sleepHours);
+  return hours > 0 ? { need: hours * SECONDS_PER_HOUR, day: secondsPerDay() } : null;
+}
+
+/**
+ * The sleep a body has behind it. Castings that came back with no hours counted stand for one whole sleep before them.
+ * @param {Actor.Implementation} actor
+ * @param {number} need
+ * @returns {{counted: import("./sleep-logic.mjs").Span[], restoredAt: number|null}}
+ */
+export function sleepOf(actor, need) {
+  const last = restedOf(actor);
+  const now = /** @type {{worldTime: number}} */ (/** @type {unknown} */ (game.time)).worldTime;
+  // A clock set back leaves sleep that has yet to happen, which holds nobody.
+  const restoredAt = last?.time !== undefined && last.time <= now ? last.time : null;
+  return { counted: last?.sleep?.filter(({ to }) => to <= now) ?? (restoredAt === null ? [] : [{ from: restoredAt - need, to: restoredAt }]), restoredAt };
+}
 
 /**
  * Whether the actor has castings to restore: a casting tradition on its bound
@@ -212,36 +242,80 @@ export async function holdsCastings(actor) {
  * return the same world-clock day, or from the bed within a day's length of the last
  * (RR p. 179), is refused (`already`), except that a Judge's
  * press of the bed goes through (`again`) and the caller says so. A body with
- * nothing to restore is left alone (`none`).
+ * nothing to restore is left alone (`none`). Where the table counted the hours (`slept`), the sleep decides in place of
+ * the last return: too little of it brings nothing back (`short`), and is kept toward the next.
  *
  * @param {Actor} actor
- * @param {{by?: "night"|"bed"}} [opts]  who restores: the journey's night or the bed
- * @returns {Promise<{status: "restored"|"already"|"none", again?: boolean, last?: object|null}>}
+ * @param {{by?: "night"|"bed", slept?: import("./sleep-logic.mjs").Span[]|null, rule?: import("./sleep-logic.mjs").SleepRule|null}} [opts]  who restores: the journey's night or the bed; `rule` (`sleepNeed`) goes with `slept`
+ * @returns {Promise<{status: "restored"|"already"|"short"|"none", again?: boolean, last?: object|null}>}
  */
-export async function restCastings(actor, { by = "bed" } = {}) {
+export async function restCastings(actor, { by = "bed", slept = null, rule = null } = {}) {
   if (!(await holdsCastings(actor))) return { status: "none" };
   const time = game.time?.worldTime;
   const day = dayOfWorldTime(time);
   const last = restedOf(actor);
+  if (slept && rule) return sleptCastings(actor, { by, slept, rule, day, last });
   // A night is stamped as its day is closed, at no fixed hour, so only the bed is held to the hour.
   const since = by === "bed" && Number.isFinite(last?.time) ? time - last.time : NaN;
   const again = day != null && (last?.day === day || (since >= 0 && since < secondsPerDay()));
   if (again && !(by === "bed" && game.user?.isGM === true)) return { status: "already", last };
-  // `update` MERGES objects — an empty object merged into pools changes
-  // nothing, so the key must be deleted for the spend to reset.
-  await actor.update({
-    [`flags.${MODULE_ID}.${FLAG_CLASSES}.pools`]: unset(),
-    [`flags.${MODULE_ID}.${FLAG_CLASSES}.rested`]: { day, by, time },
-  });
-  const counts = spellsOf(actor)
-    .filter((i) => Number(i.system?.cast) || Number(i.system?.memorized))
-    .map((i) => ({ "_id": i.id, "system.cast": 0, "system.memorized": 0 }));
-  if (counts.length) await actor.updateEmbeddedDocuments("Item", counts);
+  await actor.update({ [`flags.${MODULE_ID}.${FLAG_CLASSES}.rested`]: { day, by, time, sleep: null } });
+  await clearSpent(actor);
   return { status: "restored", again, last };
 }
 
 /**
- * The bed's press: restore the actor's castings and tell the seat what
+ * The return the counted hours decide.
+ * @param {Actor.Implementation} actor
+ * @param {{by: "night"|"bed", slept: import("./sleep-logic.mjs").Span[], rule: import("./sleep-logic.mjs").SleepRule, day: number|null, last: Rested|null}} night
+ * @returns {Promise<{status: "restored"|"short", last: Rested|null}>}
+ */
+async function sleptCastings(actor, { by, slept, rule, day, last }) {
+  const { counted, restoredAt } = weighSleep(sleepOf(actor, rule.need), slept, rule);
+  const back = restoredAt !== null;
+  const stamp = back ? { day, by, time: restoredAt, sleep: counted } : { ...last, sleep: counted };
+  await actor.update({ [`flags.${MODULE_ID}.${FLAG_CLASSES}.rested`]: stamp });
+  if (back) await clearSpent(actor);
+  return { status: back ? "restored" : "short", last };
+}
+
+/**
+ * Put every tradition's spent count and the system's per-spell counts back to nothing.
+ * @param {Actor.Implementation} actor
+ */
+async function clearSpent(actor) {
+  // `update` MERGES objects — an empty object merged into pools changes
+  // nothing, so the key must be deleted for the spend to reset.
+  await actor.update({ [`flags.${MODULE_ID}.${FLAG_CLASSES}.pools`]: unset() });
+  const counts = spellsOf(actor)
+    .filter((i) => Number(i.system?.cast) || Number(i.system?.memorized))
+    .map((i) => ({ "_id": i.id, "system.cast": 0, "system.memorized": 0 }));
+  if (counts.length) await actor.updateEmbeddedDocuments("Item", counts);
+}
+
+/** @typedef {(actor: Actor.Implementation) => Promise<boolean>} RestAsker */
+/**
+ * What asks the table before a sheet's Rest (`formation/rest-ask.mjs`); it answers false where castings return at once.
+ * @type {RestAsker | null}
+ */
+let restAsker = null;
+export const setRestAsker = (/** @type {RestAsker} */ ask) => {
+  restAsker = ask;
+};
+
+/**
+ * The bed's press. The table is asked for the hours of sleep first; a Judge's right click restores at once.
+ * @param {unknown} body the actor
+ * @param {Event} event
+ */
+export async function pressBed(body, event) {
+  const actor = /** @type {Actor.Implementation} */ (body);
+  const atOnce = asksBoard(event) && game.user.isGM;
+  if (atOnce || !(await restAsker?.(actor))) await bedRest(actor);
+}
+
+/**
+ * The bed's own restoring, with no hours counted: restore the actor's castings and tell the seat what
  * happened. A Player's second press in a day is blocked; a Judge's is warned
  * and goes through.
  */
@@ -339,8 +413,14 @@ export function castingStripElement(actor, app, { traditions = true, ceremonies 
     }
     if (event.target.closest(".acks-extras-classes-rest")) {
       event.preventDefault();
-      void bedRest(actor);
+      void pressBed(actor, event);
     }
+  });
+  strip.addEventListener("contextmenu", (/** @type {Event} */ event) => {
+    if (!actor.isOwner || !(/** @type {Element} */ (event.target)).closest(".acks-extras-classes-rest")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    void pressBed(actor, event);
   });
   wireRegain(strip, actor, { poolsOf: poolState, adjust: adjustPool });
   return strip;

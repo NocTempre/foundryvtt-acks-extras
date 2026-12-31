@@ -30,7 +30,8 @@ import { MODULE_ID } from "./constants.mjs";
 import { applyStackPrototype, materializeMember, patchMember, resolveBaseActor } from "../lib/group.mjs";
 import { goodsOfBundle } from "../lib/bundles.mjs";
 import { bundleRows } from "../lib/bundles-logic.mjs";
-import { byCookbookIdAsync, cookbookFamilyOf, libraryDocsWhere } from "../lib/library.mjs";
+import { byCookbookIdAsync, libraryDocsWhere } from "../lib/library.mjs";
+import { familyOf } from "../lib/play-lookups.mjs";
 import { orgHostOf } from "../lib/org.mjs";
 import { docOf, unset } from "../lib/util.mjs";
 import { variantOptionOf } from "../lib/template-logic.mjs";
@@ -116,11 +117,11 @@ async function stampedGoods(bundle, scope) {
  * @param {string | undefined} id
  * @returns {Promise<{creature?: LibraryDoc, family?: LibraryDoc, variant?: string, name: string, familyId?: string} | null>}
  */
-async function mountSource(id) {
+export async function creatureSource(id) {
   if (!id) return null;
   const creature = (await byCookbookIdAsync("Actor", id)) ?? (id.includes("Actor.") ? /** @type {LibraryDoc | null} */ (await fromUuid(id).catch(() => null)) : null);
   if (creature?.uuid) return { creature, name: creature.name ?? "" };
-  const folded = cookbookFamilyOf(id);
+  const folded = await familyOf(id);
   const family = folded ? await byCookbookIdAsync("Actor", folded.family) : null;
   const option = family ? variantOptionOf(family, folded.variant) : null;
   return option ? { family, variant: folded.variant, name: option.nameLabel ?? option.label ?? "", familyId: folded.family } : null;
@@ -131,7 +132,7 @@ async function mountSource(id) {
  * @param {string | undefined} id
  * @returns {Promise<string>}
  */
-export const mountLabel = async (id) => (await mountSource(id))?.name ?? "";
+export const mountLabel = async (id) => (await creatureSource(id))?.name ?? "";
 
 /**
  * The mount a kit names, as a stack records it (`gen.mount`): one creature to each body, or null where the kit
@@ -141,7 +142,7 @@ export const mountLabel = async (id) => (await mountSource(id))?.name ?? "";
  * @returns {Promise<{uuid: string, label: string, perBody: number} | null>}
  */
 async function mountOf(id) {
-  const found = await mountSource(id);
+  const found = await creatureSource(id);
   if (!found) return null;
   if (found.creature) return { uuid: found.creature.uuid, label: found.name, perBody: 1 };
   // A seat that may not create an actor rides only a creature already made.

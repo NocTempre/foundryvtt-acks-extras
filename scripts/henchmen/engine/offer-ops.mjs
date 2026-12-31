@@ -1,16 +1,17 @@
 // @ts-check
 /* global foundry */
 /**
- * The writes behind a place's "Offered here" page: a kind switched off or
+ * The edits behind a place's "Offered here" page: a kind switched off or
  * given its own number, a kind found only there, and a class's rarity. Each
- * reads the market's lists and writes them whole, inside its write chain
- * (`writePlaceList`). An entry back at what the tables say is dropped.
+ * works out the place's update from the market's lists as they stand, or null
+ * where nothing changes (`market-lists.mjs`). An entry back at what the tables
+ * say is dropped.
  */
 import { RARITY_TIERS } from "../config.mjs";
 
 /** @typedef {import("../rules/offers.mjs").Offer} Offer */
 /** @typedef {{toObject?: () => object} & {classKey: string, rarity: string, uuid?: string}} RarityRow */
-/** @typedef {{system: {market: {offers?: (Offer & {toObject?: () => Offer})[], rarityOverrides?: RarityRow[], blockedClasses?: string[], hiddenClasses?: string[]}}, update: (changes: Record<string, unknown>) => Promise<unknown>}} Market */
+/** @typedef {{system: {market: {offers?: (Offer & {toObject?: () => Offer})[], rarityOverrides?: RarityRow[], blockedClasses?: string[], hiddenClasses?: string[]}}}} Market */
 
 /** @returns {Offer} */
 const blank = () => ({ id: foundry.utils.randomID(), key: "", kind: "", uuid: "", name: "", off: false, number: "", wage: null, hidden: false });
@@ -19,10 +20,10 @@ const FIELDS = new Set(["off", "number", "wage", "hidden", "uuid", "name"]);
 
 /** @returns {Offer[]} */
 const offersOf = (/** @type {Market} */ { system }) => [...(system.market.offers ?? [])].map((row) => row.toObject?.() ?? { ...row });
-const writeOffers = (/** @type {Market} */ place, /** @type {Offer[]} */ offers) => place.update({ "system.market.offers": offers });
+const offersNow = (/** @type {Offer[]} */ offers) => ({ "system.market.offers": offers });
 const same = (/** @type {string} */ a, /** @type {string} */ b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-export const OFFER_OPS = {
+export const OFFER_EDITS = {
   /**
    * Change one entry: a kind of the tables by its `key`, one found only here by its `id`.
    * @param {Market} place
@@ -31,12 +32,12 @@ export const OFFER_OPS = {
   setOffer(place, { key = "", id = "", change }) {
     const rows = offersOf(place);
     const at = rows.findIndex((row) => (id ? row.id === id : row.key === key));
-    if (at === -1 && !key) return undefined;
+    if (at === -1 && !key) return null;
     const next = { ...(rows[at] ?? { ...blank(), key }), ...Object.fromEntries(Object.entries(change).filter(([name]) => FIELDS.has(name))) };
     const departs = !next.key || next.off || next.number !== "";
     const rest = rows.filter((_row, index) => index !== at);
     const kept = at === -1 ? [...rows, next] : rows.with(at, next);
-    return writeOffers(place, departs ? kept : rest);
+    return offersNow(departs ? kept : rest);
   },
 
   /**
@@ -46,8 +47,8 @@ export const OFFER_OPS = {
    */
   addOffer(place, { kind, uuid, name }) {
     const rows = offersOf(place);
-    if (rows.some((row) => !row.key && row.uuid === uuid)) return undefined;
-    return writeOffers(place, [...rows, { ...blank(), kind, uuid, name }]);
+    if (rows.some((row) => !row.key && row.uuid === uuid)) return null;
+    return offersNow([...rows, { ...blank(), kind, uuid, name }]);
   },
 
   /**
@@ -55,7 +56,7 @@ export const OFFER_OPS = {
    * @param {Market} place
    * @param {{id: string}} args
    */
-  dropOffer: (place, { id }) => writeOffers(place, offersOf(place).filter((row) => row.key || row.id !== id)),
+  dropOffer: (place, { id }) => offersNow(offersOf(place).filter((row) => row.key || row.id !== id)),
 
   /**
    * How rare a class is here: "" for the tables' own, "off" where it is never found.
@@ -64,7 +65,7 @@ export const OFFER_OPS = {
    */
   setClass(place, { classKey, rarity, hidden, uuid = "" }) {
     const { rarityOverrides = [], blockedClasses = [], hiddenClasses = [] } = place.system.market;
-    if (!classKey.trim()) return undefined;
+    if (!classKey.trim()) return null;
     /** @type {Record<string, unknown>} */
     const update = {};
     const less = (/** @type {string[]} */ list) => [...list].filter((name) => !same(name, classKey));
@@ -75,6 +76,6 @@ export const OFFER_OPS = {
       update["system.market.blockedClasses"] = withIt(blockedClasses, rarity === "off");
     }
     if (hidden !== undefined || rarity === "") update["system.market.hiddenClasses"] = withIt(hiddenClasses, hidden === true && rarity !== "");
-    return place.update(update);
+    return update;
   },
 };

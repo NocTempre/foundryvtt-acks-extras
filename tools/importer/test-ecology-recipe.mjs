@@ -9,16 +9,8 @@
  */
 import assert from "node:assert/strict";
 import { listWord } from "../lang-mock.mjs";
-import {
-  encounterRecipe,
-  partSentences,
-  readParts,
-  attachRecipe,
-  recipeReadStamp,
-  memberVariant,
-  partKind,
-  RECIPE_BASIS,
-} from "../../scripts/importer/ecology-recipe.mjs";
+import { encounterRecipe, attachRecipe, recipeReadStamp, memberVariant, RECIPE_BASIS } from "../../scripts/importer/ecology-recipe.mjs";
+import { partSentences, readParts, partKind } from "../../scripts/monsters/recipe-parts.mjs";
 import { CELLS, invented as read, placer, textOf } from "./recipe-mock.mjs";
 import { refreshPlan, REPAIR } from "../../scripts/importer/refresh.mjs";
 import { RECIPE_ROLES, RECIPE_BASES, RECIPE_STATES, RECIPE_PLACES, RECIPE_ROUNDS } from "../../scripts/monsters/config.mjs";

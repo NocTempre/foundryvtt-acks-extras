@@ -13,7 +13,7 @@ import { put } from "./play.mjs";
 /** @typedef {{ id: string, uuid: string, name: string }} Made */
 /** @typedef {{ id: string, name: string, ref: string | null, quantity: number | null, charges: number | null, level: unknown }} Held */
 /** @typedef {{ id: string, name: string, system: { quantity?: number, charges?: { value: number } }, flags: Record<string, { cookbook?: { id?: string }, grantedFrom?: string, magicItem?: { powers?: { invocationLevel?: unknown }[] } } | undefined> }} RawItem */
-/** @typedef {{ name: string, duration: object, flags: Record<string, { spellEffect?: { spellUuid?: string, duration?: object } } | undefined> }} RawEffect */
+/** @typedef {{ name: string, duration: object, flags: Record<string, { spellEffect?: { role?: string, spellUuid?: string, duration?: object } } | undefined> }} RawEffect */
 /** @typedef {{ system: { hp?: { value: number } }, items: Iterable<RawItem>, effects: Iterable<RawEffect> & { size: number }, createEmbeddedDocuments: (type: string, data: object[]) => Promise<unknown> }} RawActor */
 /** @typedef {{ collection: string, deleteCompendium: () => Promise<unknown> }} Pack */
 /**
@@ -86,12 +86,12 @@ export const stateOf = (page, actors) => page.evaluate((uuids) => Promise.all(uu
   return { hp: system.hp?.value ?? null, items: names(items), effects: names(effects) };
 })), actors.map(({ uuid }) => uuid));
 
-/** @type {(page: Page, actor: Made, item: Made) => Promise<{ duration: object }[]>} What the item's powers have left on the actor: each record's duration. */
+/** @type {(page: Page, actor: Made, item: Made) => Promise<{ role: string, duration: object }[]>} What the item's powers have left on the actor, the running cast's own record (`caster`) first: each record's part and duration. */
 export const leftBy = (page, actor, item) => page.evaluate(async ([uuid, id]) => {
   const { effects } = await /** @type {World} */ (/** @type {unknown} */ (globalThis)).fromUuid(uuid);
   return [...effects].flatMap((effect) => {
     const record = effect.flags["acks-extras"]?.spellEffect;
-    return record?.spellUuid?.includes(`Item.${id}#power.`) ? [{ duration: record.duration ?? effect.duration }] : [];
+    return record?.spellUuid?.includes(`Item.${id}#power.`) ? [{ role: record.role ?? "", duration: record.duration ?? effect.duration }] : [];
   });
 }, /** @type {[string, string]} */ ([actor.uuid, item.id]));
 

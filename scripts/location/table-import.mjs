@@ -39,9 +39,8 @@ import {
 import { ensure, getLayer, PRIORITY } from "../lib/tables.mjs";
 import { replaced } from "../lib/util.mjs";
 import { BOOK_ART_DOC } from "../lib/book-art.mjs";
-import { sameValue } from "../importer/held-edits.mjs";
-import { bookOfCite, booksOfCite } from "../importer/books.mjs";
-import { joinCites } from "../importer/produces.mjs";
+import { sameValue } from "../lib/held-edits.mjs";
+import { bookOfCite, booksOfCite, joinCites } from "../lib/cites.mjs";
 import { asAdded, dieOf, grownRows, partOf, tailListOf } from "../lib/table-shapes.mjs";
 import { tableLabel } from "./table-list.mjs";
 import { announceWrite, idsHeld, membersOf, redecode, tableIdsHeld } from "./table-source.mjs";
@@ -56,7 +55,7 @@ import { notifyFault } from "../lib/notify.mjs";
 /** @typedef {import("../lib/library.mjs").LibraryPack & {getUuid: (id: string) => string}} WritePack */
 /** @typedef {{id: string, cites?: Record<string, string>, subCites?: Record<string, Record<string, string>>, source?: {pages?: string}}} RulesDoc */
 /** @typedef {{tableId: string, table: object | null, codec: TableCodec}} TableEntry */
-/** @typedef {{decision: unknown, claims: Map<string, Promise<unknown>>, pack: WritePack, byHand?: boolean, grown?: {before: object} | null}} WriteOptions */
+/** @typedef {{decision: unknown, claims: Map<string, Promise<unknown>>, pack: WritePack, byHand?: boolean, grown?: {before: object} | null, hold?: boolean}} WriteOptions */
 
 /** The kind a table document's stamp names. */
 const TABLE_KIND = "kind.tableExtraction";
@@ -95,6 +94,20 @@ export const mayWriteTables = () => mayOwnTables() && !rulesPack()?.locked;
 
 /** @type {Set<string>} The tables (`<docId>.<tableId>`) whose next import writes over the Judge's changes. */
 const restoring = new Set();
+
+/** Whether every table an import reads is written over the Judge's changes. */
+let restoringAll = false;
+
+/** @type {(key: string) => boolean} */
+const restores = (key) => restoringAll || restoring.has(key);
+
+/**
+ * Has every import that follows write what it reads over the Judge's changes, unasked, until it is turned off.
+ * @param {boolean} on
+ */
+export const restoreAllTables = (on) => {
+  restoringAll = on;
+};
 
 /**
  * The test of whether an import read an entry of the document, over the layer as it stands now. An importer hands back
@@ -154,6 +167,12 @@ export async function takeHeldEdits(tables, take) {
 }
 
 /**
+ * What stands for the importer now: its stand-in, whose `load` starts it, or once loaded its own api, which has none.
+ * @returns {{load?: () => Promise<unknown>, cookbookImportBookArt?: (options: {books: string[]}) => Promise<unknown>, cookbookImportTables?: (docIds: string[], options: {phase: string}) => Promise<unknown>} | undefined}
+ */
+const importerNow = () => /** @type {{acksExtras?: {importer?: ReturnType<typeof importerNow>}}} */ (/** @type {unknown} */ (globalThis)).acksExtras?.importer;
+
+/**
  * Reads one table's book again and writes its values over the Judge's changes; the document's other tables keep theirs.
  * Nothing is written where the book is not connected. A row the Judge added without a key of the book's stays.
  * @param {string} docId
@@ -162,8 +181,10 @@ export async function takeHeldEdits(tables, take) {
  */
 export async function restoreTable(docId, tableId) {
   const key = `${docId}.${tableId}`;
+  // The importer names a table's sources as it loads, so it is loaded before they are asked for.
+  await importerNow()?.load?.();
   const docIds = [...new Set([docId, ...sourcesOf(docId, tableId).map((source) => source.docId)])];
-  const importer = globalThis.acksExtras?.importer;
+  const importer = importerNow();
   // Each table of the art document is one book's pictures, which an importer of their own reads.
   const read = () => (docId === BOOK_ART_DOC ? importer?.cookbookImportBookArt?.({ books: [tableId] }) : importer?.cookbookImportTables?.(docIds, { phase: "read" }));
   restoring.add(key);
@@ -177,6 +198,17 @@ export async function restoreTable(docId, tableId) {
   if (!mark) return "restored";
   return mark.columns || mark.parts.length ? "unread" : "rowsKept";
 }
+
+/** How many new tables, sub-tables counted, are saved in one write; a table and its sub-tables are never parted. */
+const TABLE_CHUNK = 50;
+
+/**
+ * Creates tables under the ids their data states, which the results of an index link to.
+ * @param {{collection: string}} pack
+ * @param {object[]} creates
+ * @returns {Promise<{id: string}[]>}
+ */
+const createTables = (pack, creates) => RollTable.createDocuments(creates, { pack: pack.collection, keepId: true, [IMPORT_WRITE]: true });
 
 /**
  * Writes the codec tables of one ruledata document into the rules compendium.
@@ -202,11 +234,17 @@ export async function writeCodecTables(doc, entries, { decision = null, edits = 
   }
   // A stamp is on an index row only once the pack's index is read, and a table made before that would lack its own.
   if (!pack.indexed) await shelfIndex(pack);
+  /** @type {Map<string, Promise<unknown>>} */
   const claims = new Map();
-  for (const entry of entries) {
+  /** @type {{entry: TableEntry, read: boolean, creates: {_id: string}[]}[]} New tables not saved yet. */
+  let waiting = [];
+  const settle = async (/** @type {TableEntry} */ entry, /** @type {boolean} */ read, /** @type {() => ReturnType<typeof writeOne>} */ write) => {
     try {
-      const read = reads(entry);
-      const out = await writeOne(doc, entry, { decision: read && restoring.has(`${doc.id}.${entry.tableId}`) ? "take" : decision, claims, pack });
+      const out = await write();
+      if (out.creates) {
+        waiting.push({ entry, read, creates: out.creates });
+        return;
+      }
       noteHeld({ doc, entry, edits: out.held }, read, { decision, edits });
       const outcome = out.changed ? "wrote" : "unchanged";
       report[out.standing ? "refused" : outcome].push(entry.tableId);
@@ -217,7 +255,35 @@ export async function writeCodecTables(doc, entries, { decision = null, edits = 
       report.refused.push(entry.tableId);
       noteUnwritten(`${doc.id}.${entry.tableId}`);
     }
+  };
+  // Saves the new tables in one write, each with its sub-tables; where that is refused, table by table, so one bad table loses no other.
+  const saveWaiting = async () => {
+    const rows = waiting;
+    waiting = [];
+    /** @type {Set<string> | null} */
+    let ids = null;
+    if (rows.length > 1) {
+      try {
+        const made = await createTables(pack, rows.flatMap(({ creates }) => creates));
+        ids = new Set(made.map(({ id }) => id));
+      } catch (error) {
+        console.warn(`${MODULE_ID} | saving ${rows.length} tables of ${doc.id} at once failed, saving each alone`, error);
+      }
+    }
+    for (const { entry, read, creates } of rows) {
+      await settle(entry, read, async () => {
+        const count = ids ? creates.filter(({ _id }) => ids.has(_id)).length : (await createTables(pack, creates)).length;
+        if (count !== creates.length) throw new Error(`${count} of ${creates.length} table(s) of ${doc.id}.${entry.tableId} were created`);
+        return { changed: true, held: [] };
+      });
+    }
+  };
+  for (const entry of entries) {
+    const read = reads(entry);
+    await settle(entry, read, () => writeOne(doc, entry, { decision: read && restores(`${doc.id}.${entry.tableId}`) ? "take" : decision, claims, pack, hold: true }));
+    if (waiting.reduce((n, { creates }) => n + creates.length, 0) >= TABLE_CHUNK) await saveWaiting();
   }
+  await saveWaiting();
   if (edits) edits.push(...report.held);
   await redecode(doc.id);
   // The pack-write signal for the tables this import changed, joined to the burst the document hooks raised.
@@ -332,13 +398,13 @@ async function addGrown({ key, live, stored, old, data, columns, listed, check }
 }
 
 /**
- * One codec table: create what is missing, rewrite what the Judge has not edited, hold what it has. With `byHand` the table is the Judge's own write instead: it names no book or page, a row it creates carries no `sum` (a blank's keeps it), a row it updates keeps its stored stamp, and the table's stamp, columns, name and words are left as they stand. With `grown` it only adds: no stored row or table is rewritten or removed.
+ * One codec table: create what is missing, rewrite what the Judge has not edited, hold what it has. With `byHand` the table is the Judge's own write instead: it names no book or page, a row it creates carries no `sum` (a blank's keeps it), a row it updates keeps its stored stamp, and the table's stamp, columns, name and words are left as they stand. With `grown` it only adds: no stored row or table is rewritten or removed. With `hold` a table the pack holds nothing of is not saved: its `creates` are returned for the caller to save.
  * @param {RulesDoc} doc
  * @param {TableEntry} entry
  * @param {WriteOptions} options
- * @returns {Promise<{changed: boolean, held: object[]}>}
+ * @returns {Promise<{changed: boolean, held: object[], creates?: {_id: string}[], standing?: boolean}>}
  */
-async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack, byHand = false, grown = null }) {
+async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack, byHand = false, grown = null, hold = false }) {
   const key = `${doc.id}.${tableId}`;
   const members = await membersOf(pack, key);
   const existing = members.map((m) => ({ parsed: { subKey: m.subKey }, data: m.doc.toObject(), live: m.doc }));
@@ -519,8 +585,8 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     changed = true;
   }
   if (creates.length) {
-    // keepId: an index's results link to its sub-tables by the uuids `uuidFor` built, so those ids must be the ones created.
-    const made = await RollTable.createDocuments(creates, { pack: pack.collection, keepId: true, [IMPORT_WRITE]: true });
+    if (hold && !existing.length) return { changed: true, held, creates };
+    const made = await createTables(pack, creates);
     if (made.length !== creates.length) throw new Error(`${made.length} of ${creates.length} table(s) of ${key} were created`);
     changed = true;
   }

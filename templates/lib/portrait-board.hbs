@@ -19,6 +19,7 @@
       <span class="acks-extras-person" data-says="{{says}}" data-tooltip-text="{{says}}">{{> acksExtrasTileBody}}</span>
       {{/if}}
       {{/each}}
+      {{#unless tiles}}{{#if empty}}<p class="acks-extras-people__none">{{empty}}</p>{{/if}}{{/unless}}
     </div>
     {{#if add}}{{> "modules/acks-extras/templates/lib/bucket.hbs" add}}{{/if}}
   </section>

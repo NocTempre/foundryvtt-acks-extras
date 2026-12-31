@@ -2,7 +2,7 @@
  * What each cell of the Mortal Wounds and Tampering with Mortality tables
  * (RR pp. 518-528) holds, stated by position: for every band of each table and
  * every face of the d6, the parts of the cell's mechanics (`woundParts`,
- * `transforms/wound-cells.mjs`), each one a kind, the structure words that
+ * `lib/wound-cells.mjs`), each one a kind, the structure words that
  * qualify it and the token spans its facts stand at. A span is `[from, to)` over
  * the tokens of the stored cell (`woundTokens`), so the entries ship no
  * figure and no word the book prints, only where each stands. A band is read by

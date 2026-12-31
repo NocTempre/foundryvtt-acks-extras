@@ -12,6 +12,7 @@
  */
 import fs from "node:fs";
 import { readableFields } from "./foundry-mock.mjs";
+import { Semaphore } from "./semaphore-mock.mjs";
 import { holds as check, passed as pass, same } from "./suite.mjs";
 
 const rules = await import("../scripts/markets/rules/demand.mjs");
@@ -158,7 +159,8 @@ same("races are read off the catalogue, sorted and unique", racesOf([{ racial: {
   check("the stored rolls and picks are per category", "a" in profile.rolls.element.fields && "delta" in profile.landPicks.element.fields);
   check("an unset profile source is null", profile.source.options.nullable === true && profile.source.options.initial === null);
   check("water and biome take only their columns", profile.water.element.options.choices.length === 3 && profile.biome.element.options.choices.length === 9);
-  delete globalThis.foundry;
+  // A market's writes queue on Foundry's own Semaphore.
+  globalThis.foundry = { utils: { Semaphore } };
 }
 
 /* ------------------------- the demand engine ------------------------- */

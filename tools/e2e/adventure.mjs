@@ -22,7 +22,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { blocked } from "./env.mjs";
-import { bring } from "./by-hand.mjs";
+import { bring, rightsByHand } from "./by-hand.mjs";
+import { Steps } from "./carry-on.mjs";
+import { rejoin, reset } from "./clients.mjs";
 import { plainFaults } from "./plain-faults.mjs";
 import * as helpers from "./helpers.mjs";
 import { expect, test } from "@playwright/test";
@@ -32,16 +34,17 @@ import { expect, test } from "@playwright/test";
 /** @typedef {{ x: number, y: number }} Point */
 /** @typedef {{ id: string, uuid: string, name: string }} Doc */
 /** @typedef {{ create: (kind: string, data: object, options?: { parent: string }) => Promise<Doc>, track: (uuid: string) => string }} Ledger */
+/** @typedef {{ tokens: string[], members: { uuid: string, hp: number, effects: string[] }[] }} Stood */
 /** @typedef {{ kind: string, uuid?: string | null, count?: number | null }} Hold */
-/** @typedef {{ id: string, kind: string, ref: string | null, hidden: boolean, params: { holds?: Hold[], handled?: boolean, use?: { on?: boolean, sets?: unknown[], reveal?: string[], doors?: string[] }, lock?: { locked?: boolean, keys?: { name: string }[] } }, state: { state?: string } }} Thing */
+/** @typedef {{ id: string, kind: string, ref: string | null, hidden: boolean, params: { holds?: Hold[], handled?: boolean, use?: { on?: boolean, sets?: unknown[], reveal?: string[], doors?: string[] }, lock?: { locked?: boolean, keys?: { name: string, uuid?: string }[] } }, state: { state?: string } }} Thing */
 /** @typedef {{ uuid: string, cid: string, pack: string | null, parent: string, words: string, folk: number, who: string[], draws: number, night: boolean, things: Thing[] }} Place  `words`: its notes and the Judge's own, where a place players open keeps its page; `who`: the actors its roster names, by uuid. */
 /** @typedef {{ id: string, uuid: string, cid: string, name: string }} Person  An actor somebody talks to: its id in the world, "" while it is on its shelf alone, and its cookbook id. */
-/** @typedef {{ scene: string, x: number, y: number, level: string | null, elevation: number, first: boolean }} Spot  A corner for the party's token, and whether the place is the closest one there. */
-/** @typedef {{ uuid: string, scene: string, kind: string, off: boolean, to: string[], dead: number, links: string[], lands?: boolean }} Way  `links`: the book's links it serves; `lands`: it is only where one-way links come out. */
+/** @typedef {{ scene: string, x: number, y: number, level: string | null, elevation: number, first: boolean, doors?: Spot }} Spot  A corner for the party's token, and whether the place is the closest one there; `doors`: where its doors are, for a place no map shows but by its rooms. */
+/** @typedef {{ uuid: string, scene: string, kind: string, off: boolean, to: string[], ends: string[], floors: string[], dead: number, links: string[], lands?: boolean }} Way  `to`: the maps it leads to, `ends` its Regions there and `floors` the levels those stand on; `links`: the book's links it serves; `lands`: it is only where one-way links come out. */
 /** @typedef {{ id: string, uuid: string, actor: string, member: string | null, side: number, hp: number }} Body */
-/** @typedef {{ book: string, party: string[], only?: string, peaceful?: string[], maps?: string[], crowd?: number }} Adventure  `party` names its pregenerated characters, `only` how the ids it covers begin where that is not the whole book, `crowd` the most bodies one place is fought with where the book houses hundreds, `peaceful` the places whose people, and those of every place in them, are met and not fought, `maps` the maps of other books its tables of wandering monsters are for. */
+/** @typedef {{ book: string, party: string[], only?: string, peaceful?: string[], maps?: string[], crowd?: number, few?: Book["few"] }} Adventure  `party` names its pregenerated characters, `only` how the ids it covers begin where that is not the whole book, `crowd` the most bodies one place is fought with where the book houses hundreds, `few` the book's own word on it (`Book`), `peaceful` the places whose people, and those of every place in them, are met and not fought, `maps` the maps of other books its tables of wandering monsters are for. */
 /** @typedef {{ part: number, of: number }} Part  Which part of the adventure is played, from 1, and of how many. */
-/** @typedef {{ at: string, weight: number, night?: boolean, key?: string, act: () => Promise<unknown> }} Step  One thing the walk does: `weight` how much of a part it fills, `key` the place it is a visit to. */
+/** @typedef {import("./carry-on.mjs").Step & { weight: number, night?: boolean, key?: string }} Step  One thing the walk does: `weight` how much of a part it fills, `key` the place it is a visit to. */
 /**
  * Something to do in a place beyond its creatures, traps and holds.
  * `arrive`: those of the places in `from` join its fight. `encounter`: a wandering monster is met there. `touch`: something acts when a hand is laid on it.
@@ -50,7 +53,7 @@ import { expect, test } from "@playwright/test";
  * @typedef {{ kind: "arrive" | "encounter" | "touch" | "key" | "parley" | "surrender" | "reward", at: string, from?: string[], of?: "door" | "chest", gp?: number, xp?: number }} Deed
  */
 /** @typedef {{ foes?: string[], loot?: string[], trapped?: string[] }} Rooms  The places that hold creatures, treasure and traps. */
-/** @typedef {Partial<Counts> & Rooms & { ids?: string[], deeds?: Deed[], met?: string[], tables?: Record<string, { rows: number, friendly?: number[], events?: number[], on?: string | null }> }} Book  `met`: the places whose own people are met and not fought. `tables`: each table of wandering monsters, its entries, the numbers whose creatures are met and not fought, and those that bring no creature, with `on` for a table the Judge sockets by hand where no map names it: the map the book throws it on, or null where it prints none. */
+/** @typedef {Partial<Counts> & Rooms & { ids?: string[], deeds?: Deed[], met?: string[], harmless?: string[], burns?: string[], wordless?: string[], figureless?: Record<string, string>, tables?: Record<string, { rows: number, friendly?: number[], events?: number[], throws?: Record<string, [number, number]>, elsewhere?: Record<string, string>, on?: string | null }>, few?: Record<string, number> }} Book  `met`: the places whose own people are met and not fought. `harmless`: the creatures whose attack the page prints no damage for. `burns`: the creatures no weapon hurts and the party fights with torches, for the fire or to ward them off. `wordless`: the places the book draws and has no words for. `figureless`: the people the book names and gives no fixed figures, whose sheets hold no attack, each with what the page says instead. `few`: the most of any one line of a place's people that come, where the book says how many of those housed there the party meets. `tables`: each table of wandering monsters, its entries, the numbers whose creatures are met and not fought, and those that bring no creature, `throws` for the entries whose own second die brings somebody on some faces alone, each with a face that does and the die's faces, `elsewhere` for the entries whose creature the import has no figures for, each with the reason, with `on` for a table the Judge sockets by hand where no map names it: the map the book throws it on, or null where it prints none. */
 /** @typedef {{ table: string, number: number }[]} Path  The number each table lands on, from the one a map names down to the entry's own. */
 /** @typedef {{ table: string, cid: string, scene: string, region: string | null, street: boolean, loose?: boolean, entries: { path: Path, beyond: boolean }[] }} Haunt  A table of wandering monsters, by uuid and cookbook id, on a map or a zone of it, `street` where it goes in the board's socket by hand: a city or a district of it names it for its streets, or, `loose`, nothing names it; an entry is `beyond` the adventure where it leads to a table of another book. */
 /** @typedef {{ toBe: (want: unknown) => Promise<void>, not: { toBe: (want: unknown) => Promise<void> }, toBeTruthy: () => Promise<void> }} Asked */
@@ -74,12 +77,13 @@ import { expect, test } from "@playwright/test";
  * @property {List} combatants
  * @property {Set<string>} statuses
  * @property {number} round
- * @property {{ x: number, y: number, level?: string | null, elevation?: number, disposition: number }} _source
+ * @property {{ x: number, y: number, level?: string | null, elevation?: number, disposition: number, width: number, height: number }} _source
  * @property {Iterable<string> & Levels} levels  a scene's levels, or the ids of a region's
  * @property {List} regions
  * @property {List} tokens
  * @property {List} behaviors
  * @property {List} items
+ * @property {List} effects
  * @property {{ contents: { range: [number, number], documentUuid?: string | null }[] }} results
  * @property {List} walls
  * @property {number} door
@@ -88,13 +92,14 @@ import { expect, test } from "@playwright/test";
  * @property {number[]} c
  * @property {{ x: number, y: number, width: number, height: number }} bounds
  * @property {{ bottom?: number }} elevation
- * @property {{ sizeX: number, sizeY: number }} grid
+ * @property {{ size: number, sizeX: number, sizeY: number, distance: number }} grid
  * @property {{ sceneX: number, sceneY: number, sceneWidth: number, sceneHeight: number }} dimensions
  * @property {{ hp?: { value: number }, regionUuid?: string, destinations?: Iterable<string>, tableUuid?: string | null, specialTableUuid?: string | null, quantity?: number, coppervalue?: number, details?: { xp: { value: number } } }} system
  * @property {(point: Point & { elevation: number }) => boolean} testPoint
  * @property {(scope: string, key: string) => string} getFlag
  * @property {(change: object, how?: object) => Promise<unknown>} update
  * @property {() => Promise<unknown>} delete
+ * @property {(kind: string, ids: string[]) => Promise<unknown>} deleteEmbeddedDocuments
  * @property {(on: boolean, how: object) => void} setTarget
  * @property {() => { tiles?: { flags?: Record<string, { cover?: string }> }[], scenes?: { _id: string }[], background?: { src?: string }, levels?: { background?: { src?: string } }[], flags?: Record<string, { cookbook?: { id?: string } }> }} toObject
  */
@@ -106,11 +111,11 @@ import { expect, test } from "@playwright/test";
 /**
  * What the page's own code reads of Foundry.
  * @typedef {object} Table
- * @property {{ actors: List & { importFromCompendium: (pack: Pack, id: string) => Promise<Held> }, scenes: List, folders: List, messages: List, combats: List, packs: Packs, collections: Map<string, List>, time: { worldTime: number, advance: (by: number) => Promise<number> }, settings: { get: (scope: string, key: string) => Record<string, { sceneId?: string, tokenId?: string, foes?: Foe[] } | undefined> } }} game
+ * @property {{ actors: List & { importFromCompendium: (pack: Pack, id: string) => Promise<Held> }, scenes: List, folders: List, messages: List, combats: List, packs: Packs, collections: Map<string, List>, time: { worldTime: number, advance: (by: number) => Promise<number> }, settings: { get: (scope: string, key: string) => Record<string, { sceneId?: string, tokenId?: string, foes?: Foe[], combat?: { active?: boolean } } | undefined> } }} game
  * @property {(uuid: string, options?: { relative: Held }) => Held | null} fromUuidSync
  * @property {(uuid: string) => Promise<Held>} fromUuid
  * @property {{ applications: { instances: Map<string, { hasFrame: boolean, close: (how: object) => Promise<unknown> }> }, canvas: { getTexture: (src: string) => object | null }, utils: { getProperty: (from: object, key: string) => unknown } }} foundry
- * @property {{ scene: Held | null, level?: { id: string } | null, tokens: { get: (id: string) => Held }, animatePan: (view: Point & { duration: number }) => Promise<unknown> }} canvas
+ * @property {{ scene: Held | null, level?: { id: string } | null, tokens: { active: boolean, controlled: unknown[], get: (id: string) => (Held & { visible?: boolean }) | undefined }, animatePan: (view: Point & { duration: number }) => Promise<unknown> }} canvas
  * @property {{ Dice: { randomUniform: () => number } }} CONFIG
  * @property {(name: string) => { deleteDocuments: (ids: string[]) => Promise<unknown> }} getDocumentClass
  * @property {() => number} [__acksUniform]
@@ -139,17 +144,21 @@ import { expect, test } from "@playwright/test";
  * @property {(page: Page) => Promise<unknown>} quiet
  * @property {(page: Page, id: string) => Promise<Locator>} openRegion
  * @property {(page: Page) => Promise<string[]>} shutByHand
+ * @property {(page: Page) => Promise<number>} readNotices
  * @property {(page: Page, tokenId: string) => Promise<boolean>} joinFight
  * @property {(page: Page, tokenId: string, to: Point) => Promise<boolean>} wayIsClear
  * @property {(page: Page, tokenId: string, to: Point) => Promise<void>} dragToken
+ * @property {(page: Page, scope: string, key: string, value: unknown) => Promise<unknown>} putSetting
  * @property {(source: Locator, target: Locator) => Promise<void>} dragByHand
  */
-const { label, coreLabel, openSheet, tab, opens, shut, sidebarTab, settingsMenus, dialog, viewScene, redrawn, stored, walkToken, advanceToHour, coin, rig, removeDoc, actorRows, quiet, shutByHand, joinFight, wayIsClear, dragToken, dragByHand, openRegion } = /** @type {Helpers} */ (/** @type {unknown} */ (helpers));
+const { label, coreLabel, openSheet, tab, opens, shut, sidebarTab, settingsMenus, dialog, viewScene, redrawn, stored, walkToken, advanceToHour, coin, rig, removeDoc, actorRows, quiet, shutByHand, readNotices, joinFight, wayIsClear, dragToken, dragByHand, openRegion, putSetting } = /** @type {Helpers} */ (/** @type {unknown} */ (helpers));
 
 const HOSTILE = -1;
-const OBSERVER = 2;
+const [OBSERVER, OWNER] = [2, 3];
 /** The dice a fight is thrown with: 0 is the highest face, just under 1 the lowest, a half the middle. */
 const [BEST, WORST, MIDDLE] = [0, 0.999, 0.5];
+/** The dice thrown at a foe that is to be hurt and not felled, one after another until one hits. */
+const SPARING = [MIDDLE, 0.35, 0.2, 0.1];
 /** Whole rounds in which nobody is hurt before a fight is called stuck, and the most turns one is given. */
 const [STUCK_ROUNDS, MOST_TURNS] = [3, 1500];
 const [NOON, NIGHT] = [12, 23];
@@ -166,7 +175,7 @@ const LOCKED = 2;
 const MET = '[data-action="acks-extras-met-place"]';
 /** The button of an attack's card that takes its damage off the target. */
 const APPLY = '[data-action="libAttackApply"]';
-const SEARCH = '[id^="acks-extras-scene-search-"]:not([id*="-body"])';
+const SEARCH = '[id^="acks-extras-scene-search-"]:has(> header)';
 /** @type {(key: string, data?: Record<string, unknown>) => string} */
 const S = (key, data) => label(`ACKS-LOCATION.sceneSearch.${key}`, data);
 
@@ -284,8 +293,11 @@ const HELD_IN = Object.freeze({ foes: "creatures", loot: "treasure", trapped: "a
 /** A room of a number the book gives to several, which the world holds as `<number>-r` and more. */
 const ROOM_OF = /-r[a-z]*\d*$/u;
 
+/** What stands before the actor in the key of a roster's line in the Occupants window. */
+const LINE_OF = /^r:\d+:/u;
+
 /** @type {(book: Book, world: World) => string[]} What the book's file lists or counts and the world does not match. A place the world has beyond the list is no fault: a book gives several rooms one number, and what the number holds may be in any of them. */
-export function differences({ ids = [], foes = [], loot = [], trapped = [], deeds = [], tables = {}, met: _met, ...counts }, world) {
+export function differences({ ids = [], foes = [], loot = [], trapped = [], deeds = [], tables = {}, met: _met, few: _few, harmless: _harmless, burns: _burns, wordless: _wordless, figureless: _figureless, ...counts }, world) {
   const has = new Set(world.ids);
   const lists = { foes, loot, trapped };
   return [
@@ -332,7 +344,8 @@ function readBook(adventure) {
   if (!only) return whole;
   const own = (/** @type {string[] | undefined} */ ids = []) => ids.filter((cid) => covers(adventure, cid));
   return {
-    ids: own(whole.ids), foes: own(whole.foes), loot: own(whole.loot), trapped: own(whole.trapped), met: own(whole.met),
+    ...(whole.few ? { few: whole.few } : {}),
+    ids: own(whole.ids), foes: own(whole.foes), loot: own(whole.loot), trapped: own(whole.trapped), met: own(whole.met), harmless: whole.harmless ?? [], burns: whole.burns ?? [], wordless: own(whole.wordless), figureless: whole.figureless ?? {},
     deeds: (whole.deeds ?? []).filter(({ at }) => covers(adventure, at)),
     tables: Object.fromEntries(Object.entries(whole.tables ?? {}).filter(([cid]) => covers(adventure, cid))),
   };
@@ -386,7 +399,8 @@ export async function readMaps(page) {
 const keptPictures = (page, maps) => page.evaluate((list) => {
   const { canvas, foundry: api } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
   const viewed = new Set(list.filter(({ id }) => id === canvas.scene?.id).flatMap(({ pictures }) => pictures));
-  return list.flatMap(({ pictures }) => pictures).filter((src) => !viewed.has(src) && api.canvas.getTexture(src) !== null);
+  // A map of one storey names its picture twice, on itself and on its level.
+  return [...new Set(list.flatMap(({ pictures }) => pictures))].filter((src) => !viewed.has(src) && api.canvas.getTexture(src) !== null);
 }, maps);
 
 /** @type {(book: string, maps: { cid: string, covers: number }[]) => string[]} The maps the module states covers for that hold none. */
@@ -421,16 +435,17 @@ const readWays = (page, scenes) => page.evaluate((ids) => {
   const { game, fromUuidSync } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
   const regions = game.scenes.filter((scene) => ids.includes(scene.id)).flatMap((scene) => scene.regions.contents);
   return regions.flatMap((region) => region.behaviors.filter((way) => ["teleportToken", "changeLevel"].includes(way.type)).map((way) => {
-    const ends = [...(way.system.destinations ?? [])].map((uuid) => fromUuidSync(uuid, { relative: way })?.parent.id ?? "");
+    const named = [...(way.system.destinations ?? [])].map((uuid) => fromUuidSync(uuid, { relative: way }));
+    const ends = named.flatMap((end) => end ?? []);
     const served = /** @type {{ links?: string[] } | undefined} */ (/** @type {unknown} */ (region.getFlag("acks-extras", "cookbook")));
-    return { uuid: region.uuid, scene: region.parent.id, kind: way.type, off: way.disabled, to: ends.filter(Boolean), dead: ends.filter((end) => end === "").length, links: served?.links ?? [] };
+    return { uuid: region.uuid, scene: region.parent.id, kind: way.type, off: way.disabled, to: ends.map((end) => end.parent.id), ends: ends.map((end) => end.uuid), floors: ends.flatMap((end) => [...end.levels]), dead: named.length - ends.length, links: served?.links ?? [] };
   }));
 }, scenes);
 
 /**
  * Where the party's token stands to be in each of these places or regions: a cell of its area whose middle lies in it, the
- * first that no other place claims before it and that is on no way out. A place with no Region answers its own token's spot on
- * one of these maps; one with neither, none.
+ * first that no other place claims before it, further inside than `stand` may miss it by where one is, that is on no way out and out of reach of the pins of places with no Region, which a
+ * search takes first. Such a place answers the corner that lays the party's middle on its pin's; one with neither, none.
  * @type {(page: Page, uuids: string[], scenes: string[]) => Promise<Record<string, Spot>>}
  */
 const readSpots = (page, uuids, scenes) => page.evaluate(([list, ids]) => {
@@ -439,6 +454,14 @@ const readSpots = (page, uuids, scenes) => page.evaluate(([list, ids]) => {
   const claims = game.actors.filter((actor) => actor.type === "acks-extras.location").flatMap((place) => areaOf(place) ?? []);
   const tokens = game.scenes.filter(({ id }) => ids.includes(id)).flatMap((scene) => scene.tokens.contents);
   const isWay = (/** @type {Held} */ region) => region.behaviors.contents.some(({ type }) => ["teleportToken", "changeLevel"].includes(type));
+  const bare = new Set(game.actors.filter((actor) => actor.type === "acks-extras.location" && !areaOf(actor)).map(({ id }) => id));
+  const pins = game.scenes.contents.flatMap((scene) => scene.tokens.contents).filter(({ actorId }) => bare.has(actorId ?? ""));
+  // The reach of `scripts/location/here.mjs`: the pin's own footprint and a square around it.
+  const reaches = (/** @type {Held} */ pin, /** @type {Point} */ { x, y }) => {
+    const { grid: { size, sizeX, sizeY } } = pin.parent;
+    const { x: left, y: top, width, height } = pin._source;
+    return x >= left - size && x <= left + width * sizeX + size && y >= top - size && y <= top + height * sizeY + size;
+  };
   // A quarter of a cell at a time, so that a closet narrower than a cell still has a spot.
   const inside = (/** @type {Held} */ region) => {
     const { bounds, parent: scene } = region;
@@ -448,26 +471,38 @@ const readSpots = (page, uuids, scenes) => page.evaluate(([list, ids]) => {
     const elevation = [level?.elevation?.bottom, region.elevation.bottom].map((bottom) => bottom ?? Number.NaN).find((bottom) => Number.isFinite(bottom)) ?? 0;
     const doors = isWay(region) ? [] : scene.regions.filter((other) => other !== region && isWay(other));
     const others = claims.filter((other) => other.parent === scene && other !== region);
+    const near = pins.filter((pin) => pin.parent === scene && Math.abs((pin._source.elevation ?? 0) - elevation) <= (scene.grid.distance || 0));
     /** @type {Spot | null} */
     let spare = null;
     /** @type {Spot | null} */
+    let edge = null;
+    /** @type {Spot | null} */
     let onWay = null;
+    /** @type {Spot | null} */
+    let byPin = null;
     for (let y = bounds.y + sizeY / 8; y < bounds.y + bounds.height; y += sizeY / 4) {
       for (let x = bounds.x + sizeX / 8; x < bounds.x + bounds.width; x += sizeX / 4) {
         const point = { x, y, elevation };
         if (!region.testPoint(point)) continue;
         const first = others.every((other) => !other.testPoint(point));
         const spot = { scene: scene.id, x: Math.round(x - sizeX / 2), y: Math.round(y - sizeY / 2), level: level?.id ?? null, elevation, first };
-        if (first && doors.every((door) => !door.testPoint(point))) return spot;
+        const off = doors.every((door) => !door.testPoint(point));
+        if (first && off && near.every((pin) => !reaches(pin, point))) {
+          if ([[-4, -4], [4, -4], [-4, 4], [4, 4]].every(([dx = 0, dy = 0]) => region.testPoint({ x: x + dx, y: y + dy, elevation }))) return spot;
+          edge ??= spot;
+        }
+        if (first && off) byPin ??= spot;
         if (first) onWay ??= spot;
         spare ??= spot;
       }
     }
-    return onWay ?? spare;
+    return edge ?? byPin ?? onWay ?? spare;
   };
   const pinned = (/** @type {Held} */ place) => {
     const pin = tokens.find((token) => token.actorId === place.id);
-    return pin ? { scene: pin.parent.id, x: pin._source.x, y: pin._source.y, level: pin._source.level ?? null, elevation: pin._source.elevation ?? 0, first: true } : null;
+    if (!pin) return null;
+    const { parent: { id, grid: { sizeX, sizeY } }, _source: { x, y, width, height, level, elevation } } = pin;
+    return { scene: id, x: Math.round(x + ((width - 1) * sizeX) / 2), y: Math.round(y + ((height - 1) * sizeY) / 2), level: level ?? null, elevation: elevation ?? 0, first: true };
   };
   return Object.fromEntries(list.flatMap((uuid) => {
     const doc = fromUuidSync(uuid);
@@ -554,6 +589,17 @@ const readBodies = (page, scene) => page.evaluate((id) => {
   });
 }, scene);
 
+/** @type {(page: Page, uuid: string) => Promise<{ torch: string, stack: string, stowed: boolean, drawn: string[] }>} A member's torch ready to swing, else the stack to take one from and whether it lies in a bag, and the weapons in hand. */
+const readArms = (page, uuid) => page.evaluate(async (at) => {
+  const { fromUuid } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
+  const { lightTypeOf } = /** @type {{ lightTypeOf: (item: unknown) => string | null }} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/lib/light.mjs")));
+  const items = (await fromUuid(at)).items.contents;
+  const torches = items.filter((item) => lightTypeOf(item) === "torch");
+  const stack = torches.find(({ type }) => type === "item");
+  const inHand = (/** @type {Held} */ item) => item.type === "weapon" && /** @type {{ equipped?: boolean }} */ (item.system).equipped === true;
+  return { torch: torches.find(({ type }) => type === "weapon")?.id ?? "", stack: stack?.id ?? "", stowed: Boolean(stack?.getFlag("acks-extras", "containedIn")), drawn: items.filter((item) => inHand(item)).map(({ id }) => id) };
+}, uuid);
+
 /** @type {(page: Page, uuids: string[]) => Promise<Person[]>} The people and creatures behind these uuids, once each; one on a shelf whose copy is in the world is that copy. */
 const whoAre = (page, uuids) => page.evaluate(async (list) => {
   const { game, fromUuid, foundry: api } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
@@ -577,11 +623,11 @@ const readGangs = (page, scene) => page.evaluate((id) => {
   return (game.scenes.get(id)?.tokens.contents ?? []).flatMap(({ id: token, actor }) => (actor?.type === "acks-extras.group" ? [{ id: token, actor: actor.id }] : []));
 }, scene);
 
-/** @type {(page: Page, id: string) => Promise<string>} The first creature an encounter's card names, by uuid. */
+/** @type {(page: Page, id: string) => Promise<string[]>} The creatures an encounter's card names, by uuid. */
 const metBy = (page, id) => page.evaluate((card) => {
   const { game, foundry: api } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
   const met = /** @type {{ lines?: { uuid: string }[] } | undefined} */ (Object.values(/** @type {Record<string, object>} */ (api.utils.getProperty(game.messages.get(card) ?? {}, "flags.acks-extras") ?? {})).find((flag) => Array.isArray(api.utils.getProperty(flag, "lines"))));
-  return met?.lines?.[0]?.uuid ?? "";
+  return (met?.lines ?? []).map(({ uuid }) => uuid);
 }, id);
 
 /** @type {(page: Page) => Promise<Set<string>>} Everything the world holds. */
@@ -620,12 +666,12 @@ const clockOf = (page) => page.evaluate(() => {
   return game.time.worldTime;
 });
 
-/** @type {(page: Page, partyUuid: string) => Promise<{ scene: string | null, token: string | null, level: string | null, foes: number }>} Where the party stands, and how many creatures its record counts. */
+/** @type {(page: Page, partyUuid: string) => Promise<{ scene: string | null, token: string | null, level: string | null, areas: string[], foes: number }>} Where the party stands, the Regions its token lies in, and how many creatures its record counts. */
 export const standing = (page, partyUuid) => page.evaluate((uuid) => {
   const { game, fromUuidSync } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
   const record = game.settings.get("acks-extras", "formations")[fromUuidSync(uuid)?.getFlag("acks-extras", "formationId") ?? ""];
   const token = game.scenes.get(record?.sceneId ?? "")?.tokens.get(record?.tokenId ?? "") ?? null;
-  return { scene: token?.parent.id ?? null, token: token?.uuid ?? null, level: token?._source.level ?? null, foes: (record?.foes ?? []).reduce((n, row) => n + (Number(row.met) || 0), 0) };
+  return { scene: token?.parent.id ?? null, token: token?.uuid ?? null, level: token?._source.level ?? null, areas: [...(token?.regions ?? [])].map(({ uuid: area }) => area), foes: (record?.foes ?? []).reduce((n, row) => n + (Number(row.met) || 0), 0) };
 }, partyUuid);
 
 /**
@@ -719,8 +765,6 @@ export const imported = (page, uuids) => page.evaluate(async (list) => {
 
 /** One party's play through one adventure. */
 export class Playthrough {
-  /** @type {string[]} What went wrong, each with the id of the place it went wrong at. */
-  wrong = [];
   /** @type {string[]} What the walk leaves out by design, which the run's own record lists. */
   left = [];
   /** @type {Record<string, number>} */
@@ -745,12 +789,17 @@ export class Playthrough {
   places = new Map();
   /** @type {Set<string>} Who was talked to, by cookbook id, or by uuid where it has none. */
   spoken = new Set();
-  /** @type {Set<string>} The places whose people came to another's fight. */
+  /** @type {Set<string>} The places whose people came to another's fight, or fought in their own. */
   #emptied = new Set();
+
+  /** @type {Locator | null} The small card a creature's full sheet was opened from. */
+  #card = null;
   /** Experience the book gives for a deed itself, and the coin the party took, in copper. */
   #story = 0;
   #coin = 0;
   #taker = 0;
+  /** Whether the party was last set straight down in its spot, with no step into it. */
+  straight = false;
   /** @type {Set<string>} The treasure pots its finds were dealt from. */
   pots = new Set();
   /** @type {{ uuid: string, share: number, bonus: number, gain: number, held: boolean }[]} What the last deal of experience gave each member. */
@@ -761,12 +810,29 @@ export class Playthrough {
    * @param {Ledger} ledger
    * @param {Adventure} adventure
    * @param {Deed[]} deeds
+   * @param {Pick<Book, "harmless" | "burns" | "wordless" | "figureless">} [book] what the pages say of its creatures' damage, and what they have no words or figures for
    */
-  constructor(page, ledger, adventure, deeds) {
+  constructor(page, ledger, adventure, deeds, book = {}) {
     this.page = page;
     this.ledger = ledger;
     this.adventure = adventure;
     this.deeds = deeds;
+    this.harmless = book.harmless ?? [];
+    this.burns = book.burns ?? [];
+    this.wordless = book.wordless ?? [];
+    this.figureless = book.figureless ?? {};
+    /** The steps as they are played, and what became of each. */
+    this.steps = new Steps([page], {
+      before: () => this.party.uuid ? this.stood() : Promise.resolve(null),
+      mend: [() => this.clear().then(() => []), () => this.endSearch().then(() => []), (stood) => this.restore(/** @type {Stood | null} */ (stood))],
+      gave: () => this.#coin + this.#story + (this.done["felled"] ?? 0) + (this.done["yielded"] ?? 0),
+      around: (at, run) => this.timed(at, run),
+    });
+  }
+
+  /** What went wrong, each with the id of the place it went wrong at. */
+  get wrong() {
+    return this.steps.wrong;
   }
 
   /** The deeds of one kind in a place. */
@@ -815,19 +881,63 @@ export class Playthrough {
     }
   }
 
-  /** Do one part of the walk; a fault in it is kept, the windows it left are closed, and the walk goes on. */
+  /** Do one part of the walk; a fault in it is kept, the world is put right, and the walk goes on. Answers whether it went well. */
   async part(/** @type {string} */ at, /** @type {() => Promise<unknown>} */ act) {
-    await this.timed(at, async () => {
-      try {
-        await act();
-      } catch (error) {
-        const said = error instanceof Error ? error.message : String(error);
-        if (said.startsWith("BLOCKED: ")) throw error;
-        this.wrong.push(`${at}: ${toldOf(said)}`);
-        await this.clear();
-        await this.endSearch();
+    if (this.steps.busy) return (await this.steps.attempt(at, act, toldOf)).went;
+    const faults = this.wrong.length;
+    await this.steps.close(at, act, toldOf);
+    return this.wrong.length === faults;
+  }
+
+  /** Do one stage of a visit. After a fault the party is stood at the place again, so that what is left to do there is still tried. */
+  async stage(/** @type {string} */ at, /** @type {Spot} */ spot, /** @type {() => Promise<unknown>} */ act) {
+    if (await this.part(at, act)) return true;
+    const { scene } = await standing(this.page, this.party.uuid);
+    if (scene !== spot.scene || (await this.short(spot)) > 3) await this.setDown(spot);
+    await this.look();
+    return false;
+  }
+
+  /** @returns {Promise<Stood>} What a fault may leave otherwise: the tokens on every map, and the members' hit points and conditions. */
+  stood() {
+    return this.page.evaluate((uuids) => {
+      const { game, fromUuidSync } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
+      return {
+        tokens: game.scenes.contents.flatMap((scene) => scene.tokens.contents.map(({ uuid }) => uuid)),
+        members: uuids.flatMap((uuid) => {
+          const actor = fromUuidSync(uuid);
+          return actor ? [{ uuid, hp: actor.system.hp?.value ?? 0, effects: actor.effects.contents.map(({ id }) => id) }] : [];
+        }),
+      };
+    }, this.members.map(({ uuid }) => uuid));
+  }
+
+  /** Put the maps and the members back as they stood before a step that failed, once the party has gathered of itself. Answers what is still not so. */
+  async restore(/** @type {Stood | null} */ stood) {
+    if (!stood) return [];
+    const { page } = this;
+    const apart = () => page.evaluate((uuid) => {
+      const { game, fromUuidSync } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
+      return game.settings.get("acks-extras", "formations")[String(fromUuidSync(uuid)?.getFlag("acks-extras", "formationId"))]?.combat?.active === true;
+    }, this.party.uuid);
+    // The fight's end gathers the party in several writes; taking its tokens away meanwhile would cut them short.
+    await expect.poll(apart, { timeout: 20_000 }).toBe(false).catch(() => null);
+    await page.evaluate(async ([{ tokens, members }, party]) => {
+      const { game, fromUuidSync } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
+      for (const scene of game.scenes.contents) {
+        const extra = scene.tokens.contents.filter(({ uuid, actorId }) => !tokens.includes(uuid) && actorId !== party).map(({ id }) => id);
+        if (extra.length > 0) await scene.deleteEmbeddedDocuments("Token", extra);
       }
-    });
+      for (const { uuid, hp, effects } of members) {
+        const actor = fromUuidSync(uuid);
+        const extra = actor?.effects.contents.map(({ id }) => id).filter((id) => !effects.includes(id)) ?? [];
+        if (extra.length > 0) await actor?.deleteEmbeddedDocuments("ActiveEffect", extra);
+        if (actor && actor.system.hp?.value !== hp) await actor.update({ "system.hp.value": hp });
+      }
+    }, /** @type {const} */ ([stood, this.party.id]));
+    await quiet(page);
+    const open = await page.evaluate(() => /** @type {Table} */ (/** @type {unknown} */ (globalThis)).game.combats.contents.length);
+    return [...(await apart() ? ["the party is still apart on the map"] : []), ...(open > 0 ? ["a fight is still under way"] : [])];
   }
 
   /** Close every window as a person does. One that neither Escape nor its own cross closes is a fault, and is closed through code so that the walk can go on. */
@@ -875,6 +985,10 @@ export class Playthrough {
 
   /** Take every map of the book out of its shelf: Manage Imports, Adventures, **Take out all**. */
   async takeOut() {
+    // The seat is shared by the tests of a run, and the canvas still holds the pictures of the maps an earlier one viewed.
+    await rejoin(this.page);
+    await quiet(this.page);
+    await reset(this.page);
     const menus = await settingsMenus(this.page);
     const win = await opens(menus.filter({ hasText: label("ACKS-IMPORTER.manager.menuLabel") }));
     await tab(win, "adventures");
@@ -942,9 +1056,16 @@ export class Playthrough {
     await expect(press).toHaveCount(0, { timeout: 600_000 });
   }
 
-  /** Import the pregenerated characters and drag each onto a new party's Order tab. */
+  /** Import the pregenerated characters, give each to the players and drag it onto a new party's Order tab. */
   async gather(/** @type {string[]} */ shelved) {
     this.members = await imported(this.page, shelved);
+    // A character no player owns is an NPC, who takes no share of what the party earns.
+    const search = (await sidebarTab(this.page, "actors")).locator('input[type="search"]');
+    for (const { uuid, name } of this.members) {
+      await search.fill(name);
+      await rightsByHand(this.page, uuid, OWNER);
+    }
+    await search.fill("");
     this.party = await this.ledger.create("Actor", { name: `Party of ${this.adventure.book}`, type: "acks-extras.party", ownership: { default: OBSERVER } });
     // The new party's record is written after it, and each write draws the sheet and the directory again: a drag begun meanwhile loses the row under it.
     await stored(this.page, this.party.uuid, "flags.acks-extras.formationId").toBeTruthy();
@@ -971,6 +1092,7 @@ export class Playthrough {
   async stand(/** @type {Spot} */ spot, drag = false) {
     const { token } = await standing(this.page, this.party.uuid);
     const { ways, beside, clear, near } = await approach(this.page, spot, token);
+    this.straight = false;
     if (ways === 0 && near && !drag) {
       await this.step(spot);
       this.tally("walkedOn");
@@ -982,6 +1104,7 @@ export class Playthrough {
       } else await this.step(spot, !clear);
     } else {
       await this.setDown(spot);
+      this.straight = true;
     }
     await expect.poll(async () => (await standing(this.page, this.party.uuid)).scene).toBe(spot.scene);
     await expect.poll(() => this.short(spot), { message: "how far from its spot the party stands" }).toBeLessThanOrEqual(3);
@@ -990,16 +1113,32 @@ export class Playthrough {
 
   /** Bring the party's map into the seat's view on the level its token stands on. Core draws the tokens of the level in view alone, and a way between two levels leaves the view on the one it came out on. */
   async look() {
-    const { page } = this;
-    const { scene, level } = await standing(page, this.party.uuid);
+    const { scene, level } = await standing(this.page, this.party.uuid);
     if (!scene) throw new Error("the party stands on no map");
+    await this.lookAt(scene, level);
+  }
+
+  /** Bring a map into the seat's view, on one of its levels where one is named. */
+  async lookAt(/** @type {string} */ scene, /** @type {string | null} */ level) {
+    const { page } = this;
     await viewScene(page, scene);
     const inView = () => page.evaluate(() => /** @type {Table} */ (/** @type {unknown} */ (globalThis)).canvas.level?.id ?? null);
     const shown = await inView();
     if (level === null || shown === null || shown === level) return;
     const row = `#scene-navigation-levels [data-level-id="${level}"]`;
     await redrawn(page, () => page.locator(`${row}[data-action="viewLevel"], ${row} [data-action="viewLevel"]`).first().click());
-    await expect.poll(inView, { message: "the level the party stands on is in view" }).toBe(level);
+    await expect.poll(inView, { message: "the level is in view" }).toBe(level);
+    // A fresh level draws its first frames slowly, and core takes a press that begins in one for a ping: a hand waits until the map runs smoothly.
+    await page.evaluate(async () => {
+      const until = performance.now() + 5000;
+      let last = performance.now();
+      for (let smooth = 0; smooth < 8 && last < until;) {
+        await new Promise(requestAnimationFrame);
+        const now = performance.now();
+        smooth = now - last < 150 ? smooth + 1 : 0;
+        last = now;
+      }
+    });
   }
 
   /** Take the party's token up and put it down here: dragged across a map, it would take every way out on its line and spend hours of its day. */
@@ -1021,8 +1160,16 @@ export class Playthrough {
   async dragIn(/** @type {Spot} */ { x, y }) {
     const { token } = await standing(this.page, this.party.uuid);
     if (!token) throw new Error("the party stands on no map");
-    await dragToken(this.page, token.split(".").at(-1) ?? "", { x, y });
-    await expect.poll(() => this.short({ x, y }), { message: "how far from the spot the dragged token lies" }).toBeLessThanOrEqual(3);
+    // After a quiet place the party's sheet is still open, and lies over the token.
+    await this.shutAll();
+    // Asked nothing: a road has more ways than a walk can wait the hours of, and formation/travel-together.spec.mjs waits them.
+    const asks = await putSetting(this.page, "acks-extras", "automateTableTime", false);
+    try {
+      await dragToken(this.page, token.split(".").at(-1) ?? "", { x, y });
+      await expect.poll(() => this.short({ x, y }), { message: "how far from the spot the dragged token lies" }).toBeLessThanOrEqual(3);
+    } finally {
+      await putSetting(this.page, "acks-extras", "automateTableTime", asks);
+    }
     this.tally("dragged");
   }
 
@@ -1062,13 +1209,15 @@ export class Playthrough {
 
   /** Switch a secret way on by the switch beside it on its Region's Behaviors tab. */
   async openWay(/** @type {Way} */ { uuid, scene, kind }) {
-    await viewScene(this.page, scene);
     const own = await this.page.evaluate(([ref, type]) => {
       const { fromUuidSync } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
-      const rows = fromUuidSync(ref ?? "")?.behaviors.contents ?? [];
+      const region = fromUuidSync(ref ?? "");
+      const rows = region?.behaviors.contents ?? [];
       const at = rows.findIndex((behavior) => behavior.type === type);
-      return { at, uuid: rows[at]?.uuid ?? "" };
+      return { at, uuid: rows[at]?.uuid ?? "", level: [...(region?.levels ?? [])][0] ?? null };
     }, [uuid, kind]);
+    // The sidebar lists the Regions of the level in view alone.
+    await this.lookAt(scene, own.level);
     const sheet = await openRegion(this.page, uuid.split(".").at(-1) ?? "");
     await tab(sheet, "behaviors");
     await sheet.locator('[data-action="behaviorToggle"]').nth(own.at).click();
@@ -1099,20 +1248,25 @@ export class Playthrough {
     if (drag) {
       this.hand.way = true;
       const { token } = from;
+      // The search of a quiet place before this way leaves the party's sheet open, which may lie over the token.
+      await this.shutAll();
       await dragToken(this.page, token?.split(".").at(-1) ?? "", spot);
       this.tally("dragged");
     } else await this.step(spot, !clear);
     const asks = this.page.locator("dialog[open]");
     const moved = async () => {
       const now = await standing(this.page, this.party.uuid);
-      return way.kind === "changeLevel" ? now.level !== from.level : now.scene !== null && way.to.includes(now.scene) && now.token !== from.token;
+      if (way.kind === "changeLevel") return now.level !== from.level;
+      if (now.token !== from.token) return now.scene !== null && way.to.includes(now.scene);
+      // Within one map core moves the same token, to another level or into the area it leads to.
+      return now.level === from.level ? way.ends.some((end) => now.areas.includes(end) && !from.areas.includes(end)) : way.floors.includes(now.level ?? "");
     };
     await expect.poll(async () => (await asks.count()) > 0 || moved(), { message: `the way takes the party on or asks; before the step it stood at ${JSON.stringify(beside)} for ${JSON.stringify({ x: spot.x, y: spot.y })}, ${clear ? "nothing" : "a wall"} between`, timeout: 30_000 }).toBe(true);
     const asked = (await asks.count()) > 0;
     if (drag) this.hand.way = asked;
     if (asked) {
-      // A stair between two storeys has nothing to choose: core shows its storey and its act as fixed fields.
-      const choice = asks.locator("select:not([disabled])");
+      // A stair between two storeys has nothing to choose: core shows its storey and its act as fixed fields. One to several asks for the storey, and beside it for the way of moving.
+      const choice = asks.locator('select:not([disabled]):not([name="action"])');
       if ((await choice.count()) > 0) await helpers.pickFrom(choice, { index: 0 });
       await asks.locator('button[data-action="yes"], button[data-action="ok"], button[type="submit"]').first().click();
     }
@@ -1132,11 +1286,23 @@ export class Playthrough {
     if (hostile) await win.locator('select[data-field="side"]').selectOption(String(HOSTILE));
     await rig(this.page, MIDDLE);
     const lines = await win.locator("tr[data-key]").all();
-    // A place of hundreds is met as a crowd of so many, some of every line; the rest stay in it.
-    const most = Math.max(1, Math.floor((this.adventure.crowd ?? Infinity) / lines.length));
-    let due = 0;
-    for (const [n, row] of lines.entries()) {
+    const few = this.adventure.few?.[place.cid] ?? Infinity;
+    /** @type {number[]} */
+    const told = [];
+    for (const row of lines) {
       const die = row.locator('[data-action="rollCount"]');
+      const count = row.locator('input[data-field="count"]');
+      if ((await die.count()) > 0) await drawnAnew(count, () => die.click());
+      told.push((await count.count()) > 0 ? Number(await count.inputValue()) : 1);
+    }
+    // A place of hundreds is met as a crowd of so many, some of every line; the rest stay in it. Fewer than that all come.
+    const { crowd = Infinity } = this.adventure;
+    const all = told.reduce((sum, there) => sum + Math.min(there, few), 0);
+    const most = Math.min(few, all > crowd ? Math.max(1, Math.floor(crowd / lines.length)) : Infinity);
+    let due = 0;
+    /** @type {Set<string>} Those who are one body each, however many lines name them. */
+    const people = new Set();
+    for (const [n, row] of lines.entries()) {
       const count = row.locator('input[data-field="count"]');
       const tick = row.locator('input[data-field="tick"]');
       // Somebody already on a map, met in another room, is not put out twice: the window leaves the line unticked and says where they are.
@@ -1144,21 +1310,27 @@ export class Playthrough {
         this.left.push(`${place.cid}, line ${String(n + 1)}: stands on a map already`);
         continue;
       }
-      if ((await die.count()) > 0) await drawnAnew(count, () => die.click());
-      // A line that may come to nobody is met once all the same.
-      if ((await count.count()) > 0 && (await count.inputValue()) === "0") await count.fill("1");
-      const there = (await count.count()) > 0 ? Number(await count.inputValue()) : 1;
-      if (there > most) {
-        await count.fill(String(most));
-        this.left.push(`${place.cid}, line ${String(n + 1)}: ${String(most)} of ${String(there)} brought onto the map`);
-      }
       if (!(await tick.isEnabled())) {
-        this.wrong.push(`${place.cid}, line ${String(n + 1)}: cannot be put on the map`);
+        await this.steps.noted(`${place.cid}, line ${String(n + 1)}: cannot be put on the map`);
         continue;
       }
+      // The window reads a number again, and its button with it, once the hand leaves the field.
+      const type = async (/** @type {number} */ many) => {
+        await count.fill(String(many));
+        await drawnAnew(win.locator('[data-action="placeOut"]'), () => count.press("Tab"));
+      };
+      // A line that may come to nobody is met once all the same.
+      if ((await count.count()) > 0 && (await count.inputValue()) === "0") await type(1);
+      const there = (await count.count()) > 0 ? Number(await count.inputValue()) : 1;
+      if (there > most) {
+        await type(most);
+        this.left.push(`${place.cid}, line ${String(n + 1)}: ${String(most)} of ${String(there)} brought onto the map`);
+      }
       await tick.check();
-      due += (await count.count()) > 0 ? Number(await count.inputValue()) : 1;
+      if ((await count.count()) > 0) due += Number(await count.inputValue());
+      else people.add(((await row.getAttribute("data-key")) ?? "").replace(LINE_OF, ""));
     }
+    due += people.size;
     const came = async () => (await readBodies(this.page, scene)).filter(({ id }) => !before.has(id));
     if (due > 0) {
       await win.locator('[data-action="placeOut"]').click();
@@ -1187,13 +1359,65 @@ export class Playthrough {
     let sheet = await openSheet(this.page, actor);
     // A creature opens as its small card, whose last button opens the full sheet; its title bar has one that may be hidden.
     const full = sheet.locator('[data-action="fcOpenFull"]').last();
-    if ((await full.count()) > 0) sheet = await opens(full);
+    this.#card = (await full.count()) > 0 ? sheet : null;
+    if (this.#card) sheet = await opens(full);
     await tab(sheet, (await sheet.locator('.tab[data-tab="rolls"]').count()) > 0 ? "rolls" : "statblock");
     return sheet;
   }
 
-  /** One attack from an actor's own sheet at the token targeted, and the damage applied from its card. Answers whether a hit was offered. */
-  async attack(/** @type {string} */ actor, /** @type {string} */ target, /** @type {number} */ dice) {
+  /** Close a sheet `rollsOf` opened, and the small card behind it, which would stay open for every foe of a fight. */
+  async shutRolls(/** @type {Locator} */ sheet) {
+    await shut(sheet);
+    if (this.#card && (await this.#card.count()) > 0) await shut(this.#card);
+    this.#card = null;
+  }
+
+  /** Put these weapons into a member's hands or out of them, from its gear. */
+  async swap(/** @type {Locator} */ sheet, /** @type {string} */ actor, /** @type {string[]} */ weapons) {
+    for (const id of weapons) {
+      const held = (await readArms(this.page, actor)).drawn.includes(id);
+      await sheet.locator(`[data-item-id="${id}"] [data-action="toggleEquip"]`).first().click();
+      await expect.poll(async () => (await readArms(this.page, actor)).drawn.includes(id), { message: "the weapon is drawn or put away" }).toBe(!held);
+    }
+  }
+
+  /** Have a member take a torch in hand for what only fire hurts, in place of its weapons. Answers the torch and the weapons put away; no torch where it carries none. */
+  async kindle(/** @type {string} */ actor) {
+    const had = await readArms(this.page, actor);
+    if (!had.torch && !had.stack) return { torch: "", away: [] };
+    const sheet = await openSheet(this.page, actor);
+    await tab(sheet, "equipment");
+    const press = (/** @type {string} */ action) => sheet.locator(`[data-item-id="${had.stack}"] [data-action="${action}"]`).first().click();
+    if (!had.torch) {
+      // A torch in a bag is taken out before one is made ready.
+      if (had.stowed) {
+        await press("takeOut");
+        await expect.poll(async () => (await readArms(this.page, actor)).stowed, { message: "the torches are out of the bag" }).toBe(false);
+      }
+      await press("readyTorch");
+      await expect.poll(async () => (await readArms(this.page, actor)).torch, { message: "a torch is ready" }).not.toBe("");
+    }
+    const { torch, drawn } = await readArms(this.page, actor);
+    const away = drawn.filter((id) => id !== torch);
+    await this.swap(sheet, actor, drawn.includes(torch) ? away : [...away, torch]);
+    await shut(sheet);
+    this.tally("torches");
+    return { torch, away };
+  }
+
+  /** Have each who took a torch put it away and take its weapons again. */
+  async quench(/** @type {Map<string, { torch: string, away: string[] }>} */ lit) {
+    for (const [actor, { torch, away }] of lit) {
+      if (!torch) continue;
+      const sheet = await openSheet(this.page, actor);
+      await tab(sheet, "equipment");
+      await this.swap(sheet, actor, [torch, ...away]);
+      await shut(sheet);
+    }
+  }
+
+  /** One attack from an actor's own sheet at the token targeted, with the weapon named where one is, and the damage applied from its card. Answers whether a hit was offered. */
+  async attack(/** @type {string} */ actor, /** @type {string} */ target, /** @type {number} */ dice, weapon = "") {
     const drawn = await this.page.evaluate((id) => {
       const { canvas } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
       const token = /** @type {Held | undefined} */ (canvas.tokens.get(id));
@@ -1203,17 +1427,33 @@ export class Playthrough {
     expect(drawn, "the foe stands on the map in view").toBe(true);
     const sheet = await this.rollsOf(actor);
     // A character strikes with a weapon it holds, first of its rows, or unarmed; the bare Melee and Missile throws above them carry no damage. A monster's rows are its attacks.
-    const rows = ['[data-roll^="wpn:"][data-roll$=":atk:melee"]', '[data-roll^="wpn:"][data-roll*=":atk:"]', '[data-roll="unarmed"]', '[data-roll*="atk:"]'].map((which) => sheet.locator(`[data-action="roll"]${which}`).filter({ visible: true }).first());
+    const ways = weapon ? [`[data-roll="wpn:${weapon}:atk:melee"]`] : ['[data-roll^="wpn:"][data-roll$=":atk:melee"]', '[data-roll^="wpn:"][data-roll*=":atk:"]', '[data-roll="unarmed"]', '[data-roll*="atk:"]'];
+    const rows = ways.map((which) => sheet.locator(`[data-action="roll"]${which}`).filter({ visible: true }).first());
     await expect(rows.slice(1).reduce((any, one) => any.or(one), rows[0] ?? sheet).first(), "an attack to press").toBeVisible();
     const held = await Promise.all(rows.map((one) => one.count()));
     const row = rows[held.findIndex((n) => n > 0)] ?? sheet;
     this.thrown = (await row.getAttribute("data-roll")) ?? "";
     const known = await cardsSince(this.page, []);
     await rig(this.page, dice);
-    const asks = await opens(row);
+    let asks = await opens(row);
+    // A creature armed "by weapon" is asked first what it wields, and its fellows with it: the first weapon of the list.
+    const wields = asks.locator('[data-bucket="wielded"]');
+    if ((await asks.locator("[data-wielded]").count()) > 0) {
+      await expect(wields).toBeVisible();
+      const list = await opens(wields.locator('[data-action="socketList"]'));
+      await list.locator('input[name="choice"]').first().check();
+      await list.locator('[data-action="ok"]').click();
+      await expect(asks.locator('input[name="formula"]'), "the weapon's own damage").not.toHaveValue("");
+      asks = await opens(asks.locator('button[data-action="once"]'));
+    }
     await asks.locator('button[type="submit"]').first().click();
-    await expect.poll(async () => (await cardsSince(this.page, known)).length, { message: "the attack's card" }).toBeGreaterThan(0);
-    await shut(sheet);
+    const carded = async () => (await cardsSince(this.page, known)).length > 0;
+    // An attack with no damage asks for it before it is thrown.
+    const bare = this.page.locator(".application").filter({ has: this.page.locator('input[name="formula"]') });
+    await expect.poll(async () => await carded() || await bare.count() > 0, { message: "the attack's card" }).toBe(true);
+    if (!(await carded()) && await bare.count() > 0) await this.unharming(actor, bare);
+    await expect.poll(carded, { message: "the attack's card" }).toBe(true);
+    await this.shutRolls(sheet);
     await sidebarTab(this.page, "chat");
     // The attack's card may have others after it, and is drawn a moment after it is made.
     const offered = async () => {
@@ -1227,6 +1467,31 @@ export class Playthrough {
     // The card offers to take it back once the hit points are written.
     await expect(apply, "the damage is applied").toHaveCount(0);
     return true;
+  }
+
+  /** A foe's attack at its worst throw. Somebody the book gives no fixed figures has none to press, and a sheet that holds one all the same is a fault. */
+  async strike(/** @type {string} */ actor, /** @type {string} */ target) {
+    const [who] = await whoAre(this.page, [actor]);
+    const why = this.figureless[who?.cid ?? ""];
+    if (!who || !why) {
+      await this.attack(actor, target, WORST);
+      return;
+    }
+    const sheet = await this.rollsOf(actor);
+    await quiet(this.page);
+    const held = await sheet.locator('[data-action="roll"][data-roll*="atk:"], [data-action="roll"][data-roll="unarmed"]').filter({ visible: true }).count();
+    if (held > 0) this.wrong.push(`${this.now}: ${who.name} has an attack, and the book is said to give it none: ${why}`);
+    else this.left.push(`${this.now}: ${who.name} did not attack: ${why}`);
+    await this.shutRolls(sheet);
+  }
+
+  /** Answer an attack that asks for its damage with none, as a Judge does for a creature whose touch only holds or grabs; one the book prints a damage for is a fault. */
+  async unharming(/** @type {string} */ actor, /** @type {Locator} */ ask) {
+    const [who] = await whoAre(this.page, [actor]);
+    if (!this.harmless.includes(who?.cid ?? "")) this.wrong.push(`${this.now}: the attack of ${who?.name ?? actor} has no damage, and the book prints one`);
+    await ask.locator('input[name="formula"]').fill("0");
+    await ask.locator('button[type="submit"]').click();
+    await expect(ask).toHaveCount(0);
   }
 
   /** What the newest card says, for a fault's own words. */
@@ -1283,6 +1548,22 @@ export class Playthrough {
     /** @type {Set<string>} */
     const struck = new Set();
     let [idle, round, standingNow] = [0, 1, await up()];
+    // One that is to yield is struck at with middling dice, better ones with each attack: the best would fell it.
+    let spare = 0;
+    /** @type {Map<string, boolean>} */
+    const burning = new Map();
+    /** @type {Map<string, { torch: string, away: string[] }>} */
+    const lit = new Map();
+    /** @type {(actor: string, left: Body[]) => Promise<{ foe?: Body | undefined, torch: string }>} Whom a member strikes: the first who stands, and what only fire hurts with a torch alone. */
+    const aim = async (actor, left) => {
+      if (!actor || this.burns.length === 0) return { foe: left[0], torch: "" };
+      for (const { id, actor: one } of left) if (!burning.has(id)) burning.set(id, this.burns.includes((await whoAre(page, [one]))[0]?.cid ?? ""));
+      const plain = left.find(({ id }) => burning.get(id) !== true);
+      if (plain || left.length === 0) return { foe: plain, torch: "" };
+      const arms = lit.get(actor) ?? await this.kindle(actor);
+      lit.set(actor, arms);
+      return { foe: arms.torch ? left[0] : undefined, torch: arms.torch };
+    };
     const reinforce = async () => {
       const came = (await coming.pop()?.()) ?? [];
       for (const foe of came) {
@@ -1304,10 +1585,11 @@ export class Playthrough {
       if (at.round !== round) [round, idle] = [at.round, idle + 1];
       if (idle > STUCK_ROUNDS) throw new Error(`${String(standingNow.length)} of ${String(foes.length)} foes stand after ${String(STUCK_ROUNDS)} rounds in which nobody could hurt them; the last throw was ${this.thrown}, and its card says: ${await this.lastCard()}`);
       const member = (await fielded()).find(({ id }) => id === at.token);
-      const [foe] = standingNow;
+      const { foe, torch } = await aim(member?.actor ?? "", standingNow);
       if (member && foe) {
         const was = standingNow.reduce((n, { hp }) => n + hp, 0);
-        await this.attack(member.actor, foe.id, BEST);
+        const sparing = yields && coming.length === 0 && standingNow.length === 1;
+        await this.attack(member.actor, foe.id, sparing ? SPARING[spare++] ?? BEST : BEST, torch);
         standingNow = await up();
         if (standingNow.reduce((n, { hp }) => n + hp, 0) < was) idle = 0;
       } else if (standingNow.some(({ id }) => id === at.token) && !struck.has(at.token)) {
@@ -1315,7 +1597,7 @@ export class Playthrough {
         const target = (await fielded())[0];
         const one = standingNow.find(({ id }) => id === at.token);
         // Its worst throw: the attack is made and carded, and the party lives to the next room.
-        if (one && target) await this.attack(one.actor, target.id, WORST).catch((/** @type {unknown} */ error) => this.lame(one, error));
+        if (one && target) await this.strike(one.actor, target.id).catch((/** @type {unknown} */ error) => this.lame(one, error));
       }
       if ((standingNow.length === 0 && coming.length === 0) || spent(standingNow)) break;
       await sidebarTab(page, "combat");
@@ -1335,6 +1617,7 @@ export class Playthrough {
     await stored(page, combat.uuid, "round").toBe(null);
     await expect.poll(async () => (await standing(page, this.party.uuid)).foes, { message: "the fallen are counted on the party's record" }).toBeGreaterThanOrEqual(now.foes + foes.length);
     await expect.poll(async () => (await fielded()).length, { message: "the party gathers" }).toBe(0);
+    await this.quench(lit);
     this.tally("fights");
     this.tally("felled", foes.length - standingNow.length);
     return foes.length;
@@ -1344,13 +1627,27 @@ export class Playthrough {
   async muster(/** @type {string} */ scene, /** @type {Body[]} */ foes) {
     /** @type {{ id: string, uuid: string }} */
     const combat = { id: "", uuid: "" };
+    // The party's own sheet, still open from the last act, would lie over the tokens.
+    await this.shutAll();
     for (const foe of foes) await this.enlist(combat, scene, foe.id, foe.actor);
     return combat;
   }
 
-  /** Add one token to a fight, by the combat button on it; one that others cover whole, which a hand cannot reach, joins through code and is listed. */
+  /** Let go of the token in hand with Escape, as a person does: a Judge who holds one sees no more than it does, which in the dark is nothing. */
+  async letGo() {
+    const held = () => this.page.evaluate(() => {
+      const { tokens } = /** @type {Table} */ (/** @type {unknown} */ (globalThis)).canvas;
+      return tokens.active ? tokens.controlled.length : 0;
+    });
+    if (await held() === 0) return;
+    await this.page.keyboard.press("Escape");
+    await expect.poll(held, { message: "Escape lets go of the token in hand" }).toBe(0);
+  }
+
+  /** Add one token to a fight, by the combat button on it; one that others cover whole, which a hand cannot reach, joins through code and is listed, and one out of the Judge's sight is a fault. */
   async enlist(/** @type {{ id: string, uuid: string }} */ combat, /** @type {string} */ scene, /** @type {string} */ tokenId, /** @type {string} */ actor) {
     const { page } = this;
+    await this.letGo();
     if (await joinFight(page, tokenId)) {
       if (!combat.id) {
         const running = () => page.evaluate(() => /** @type {Table} */ (/** @type {unknown} */ (globalThis)).game.combats.contents[0]?.id ?? "");
@@ -1369,7 +1666,9 @@ export class Playthrough {
       this.tally("enlisted");
       return;
     }
-    this.left.push(`${this.now}: ${actor} lies wholly under other tokens and joined the fight through code`);
+    const seen = await page.evaluate((id) => /** @type {Table} */ (/** @type {unknown} */ (globalThis)).canvas.tokens.get(id)?.visible === true, tokenId);
+    if (seen) this.left.push(`${this.now}: ${actor} lies wholly under other tokens and joined the fight through code`);
+    else this.wrong.push(`${this.now}: the Judge does not see ${actor} on the map in view, and it joined the fight through code`);
     if (!combat.id) Object.assign(combat, await this.ledger.create("Combat", { scene, active: true }));
     await this.ledger.create("Combatant", { tokenId, sceneId: scene, actorId: actor.split(".").at(-1) }, { parent: combat.uuid });
   }
@@ -1378,7 +1677,7 @@ export class Playthrough {
   async lame(/** @type {Body} */ { actor }, /** @type {unknown} */ error) {
     const said = error instanceof Error ? error.message : String(error);
     const name = await this.page.evaluate((uuid) => /** @type {Table} */ (/** @type {unknown} */ (globalThis)).fromUuidSync(uuid)?.name ?? uuid, actor);
-    this.wrong.push(`${this.now}, the attack of ${name}: ${toldOf(said)}`);
+    await this.steps.noted(`${this.now}, the attack of ${name}: ${toldOf(said)}`);
     await this.shutAll();
   }
 
@@ -1387,19 +1686,21 @@ export class Playthrough {
     const sheet = await this.rollsOf(foe.actor);
     const before = await messages(this.page);
     await rig(this.page, WORST);
-    const asks = this.page.locator("dialog[open]");
+    // The Combat Morale page, or the system's own question where that page is switched off.
+    const board = this.page.locator(".acks-influence-dialog");
+    const asks = this.page.locator("dialog[open]").or(board);
     await sheet.locator('[data-action="roll"][data-roll="morale"]').first().click();
     await expect.poll(async () => (await asks.count()) > 0 || (await messages(this.page)) > before, { message: "the morale throw answers" }).toBe(true);
-    if ((await asks.count()) > 0) await asks.locator('button[type="submit"], button[data-action="ok"]').first().click();
+    if ((await asks.count()) > 0) await asks.locator('button[type="submit"], button[data-action="ok"], button[data-action="roll"]').first().click();
     await expect.poll(() => messages(this.page), { message: "the morale throw's card" }).toBeGreaterThan(before);
-    await shut(sheet);
+    if ((await board.count()) > 0) await shut(board);
+    await this.shutRolls(sheet);
     await sidebarTab(this.page, "combat");
     const combatant = await this.page.evaluate((id) => {
       const { game } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
       return game.combats.contents.flatMap(({ combatants }) => combatants.contents).find(({ tokenId }) => tokenId === id)?.id ?? "";
     }, foe.id);
-    await this.page.locator(`#combat [data-combatant-id="${combatant}"]`).click({ button: "right" });
-    await this.page.locator("#context-menu").getByText(label("ACKS-LIB.condition.surrendered"), { exact: true }).click();
+    await helpers.pressMenu(this.page, this.page.locator(`#combat [data-combatant-id="${combatant}"]`), label("ACKS-LIB.condition.surrendered"));
     await expect.poll(() => this.page.evaluate((id) => /** @type {Table} */ (/** @type {unknown} */ (globalThis)).fromUuidSync(id)?.statuses.has("surrendered") ?? false, foe.actor), { message: "the foe is marked surrendered" }).toBe(true);
     this.tally("yielded");
   }
@@ -1415,10 +1716,13 @@ export class Playthrough {
     for (const cid of from) {
       const place = this.places.get(cid);
       if (!place?.folk) {
-        this.wrong.push(`${cid}: nobody is there to come to another place's fight`);
+        await this.steps.noted(`${cid}: nobody is there to come to another place's fight`);
         continue;
       }
-      if (this.#emptied.has(cid)) continue;
+      if (this.#emptied.has(cid)) {
+        this.left.push(`${cid}: its people had been met already, so none came to another place's fight`);
+        continue;
+      }
       came.push(...(await this.placeOut(place, scene, true, true)));
       this.#emptied.add(cid);
     }
@@ -1441,9 +1745,9 @@ export class Playthrough {
   /**
    * Meet a wandering monster where the party stands, from the party sheet's Dungeon tab, put it on the map from its card, and fight it or, a friendly one, talk to it.
    * @param {string} scene
-   * @param {{ path?: Path, friendly?: boolean, event?: boolean, table?: string }} [how] `path` picks the table's entry by hand, and without one the table is thrown on; `event`: the entry brings no creature; `table` is put in the board's socket first, for one a street throws on
+   * @param {{ path?: Path, friendly?: boolean, event?: boolean, table?: string, second?: [number, number] | undefined }} [how] `path` picks the table's entry by hand, and without one the table is thrown on; `event`: the entry brings no creature; `table` is put in the board's socket first, for one a street throws on; `second`: the face, and of how many, a second die of the entry shows, where it brings somebody on some faces alone
    */
-  async meet(scene, { path: entry = [], friendly = false, event = false, table = "" } = {}) {
+  async meet(scene, { path: entry = [], friendly = false, event = false, table = "", second } = {}) {
     const { page } = this;
     const before = new Set((await readBodies(page, scene)).map(({ id }) => id));
     const gathered = new Set((await readGangs(page, scene)).map(({ id }) => id));
@@ -1458,9 +1762,11 @@ export class Playthrough {
     else if (table) await helpers.fillSocket(socket, table);
     if (entry.length > 0) await this.force(board.locator("[data-table-rows]").first(), entry);
     const sure = board.locator('select[name="met"]');
-    // A journey's board has no such choice: its throw is made with the highest dice.
+    // A journey's board has no such choice. Its throw is the module's own die, which counts up from 0 where Foundry's counts down.
     if ((await sure.count()) > 0) await sure.selectOption("1");
-    else await rig(page, BEST);
+    else await rig(page, WORST);
+    // Foundry's own die counts down from its highest face.
+    if (second) await rig(page, 1 - (second[0] - 0.5) / second[1]);
     await board.locator('button[data-action="once"]').click();
     await expect.poll(async () => (await cardsSince(page, known)).length, { message: "the encounter's card" }).toBeGreaterThan(0);
     await shut(sheet);
@@ -1480,13 +1786,18 @@ export class Playthrough {
     await place.click();
     // The card says where they went once all of them stand there.
     await expect(place, "the creatures are put on the map").toHaveCount(0, { timeout: 60_000 });
-    const bodies = (await readBodies(page, scene)).filter(({ id }) => !before.has(id));
+    // A person met before may stand there still, and is not put out twice.
+    const people = new Set((await whoAre(page, who)).map(({ id }) => id));
+    const there = await readBodies(page, scene);
+    const again = there.filter(({ id, member }) => before.has(id) && member !== null && people.has(member));
+    const fresh = there.filter(({ id }) => !before.has(id));
+    const bodies = [...fresh, ...again];
     // On a journey's map they stand as one token, and come out of it as the fight begins.
     const gangs = (await readGangs(page, scene)).filter(({ id }) => !gathered.has(id));
-    expect(bodies.length + gangs.length, "bodies on the map").toBeGreaterThan(0);
+    if (who.length === 0 || new Set(again.map(({ member }) => member)).size < who.length) expect(fresh.length + gangs.length, "bodies on the map").toBeGreaterThan(0);
     if (friendly) {
       this.tally("met", Math.max(bodies.length, 1));
-      await this.parley({ actor: bodies[0]?.actor ?? who }, 0);
+      await this.parley({ actor: bodies[0]?.actor ?? who[0] ?? "" }, 0);
     } else {
       await this.battle(scene, bodies, bodies.length > 0 ? {} : { gangs });
       await this.clear();
@@ -1495,11 +1806,11 @@ export class Playthrough {
   }
 
   /** Meet one entry of a table of wandering monsters, picked by hand and never left to the dice. */
-  async haunt(/** @type {Haunt} */ { scene, table, street }, /** @type {Path} */ entry, /** @type {Spot | undefined} */ spot, /** @type {{ friendly?: number[], events?: number[] }} */ { friendly = [], events = [] }) {
+  async haunt(/** @type {Haunt} */ { scene, table, street }, /** @type {Path} */ entry, /** @type {Spot | undefined} */ spot, /** @type {{ friendly?: number[], events?: number[], throws?: Record<string, [number, number]>, elsewhere?: Record<string, string> }} */ { friendly = [], events = [], throws = {}, elsewhere = {} }) {
     if (!spot) throw new Error("the party has nowhere to stand in its zone");
     const number = entry[0]?.number ?? 0;
     await this.stand(spot);
-    await this.meet(scene, { path: entry, friendly: friendly.includes(number), event: events.includes(number), table: street ? table : "" });
+    await this.meet(scene, { path: entry, friendly: friendly.includes(number), event: events.includes(number) || String(number) in elsewhere, table: street ? table : "", second: throws[String(number)] });
   }
 
   /** The Influence window of the member who speaks for the party, from the talk button of its own sheet. That sheet stays open behind it, its cross covered, until the talk is over. */
@@ -1523,7 +1834,7 @@ export class Playthrough {
     const directory = await sidebarTab(this.page, "actors");
     const search = directory.locator('input[type="search"]');
     await search.fill(name);
-    await directory.locator(`[data-entry-id="${id}"]`).dragTo(win.locator('[data-side="target"]'));
+    await dragByHand(directory.locator(`[data-entry-id="${id}"]`), win.locator('[data-side="target"]'));
     await expect(win.locator('[data-side="target"]')).toContainText(name);
     await search.fill("");
     return win;
@@ -1548,7 +1859,7 @@ export class Playthrough {
         this.tally("talks");
       } catch (error) {
         const said = error instanceof Error ? error.message : String(error);
-        this.wrong.push(`${one.cid || one.uuid}, talk: ${toldOf(said)}`);
+        await this.steps.noted(`${one.cid || one.uuid}, talk: ${toldOf(said)}`);
         await this.shutAll();
         win = null;
       }
@@ -1574,7 +1885,7 @@ export class Playthrough {
       expect(fee, "coin in hand for the bribe").toBeGreaterThan(0);
       const directory = await sidebarTab(page, "actors");
       await directory.locator('input[type="search"]').fill(payer?.name ?? "");
-      await directory.locator(`[data-entry-id="${payer?.id ?? ""}"]`).dragTo(win.locator('[data-side="influencer"]'));
+      await dragByHand(directory.locator(`[data-entry-id="${payer?.id ?? ""}"]`), win.locator('[data-side="influencer"]'));
       await expect(win.locator('[data-side="influencer"]')).toContainText(payer?.name ?? "");
       await directory.locator('input[type="search"]').fill("");
       const [bribe, sum] = [win.locator('select[name="mod.bribe"]'), win.locator('input[name="mod.bribeFee"]')];
@@ -1593,11 +1904,14 @@ export class Playthrough {
   }
 
   /** Open a place's lock with the key found elsewhere: a member who carries it tries it from the party sheet's turn plan. */
-  async unlock(/** @type {Deed} */ { of }, /** @type {Spot} */ spot, /** @type {Place} */ place) {
+  async unlock(/** @type {Deed} */ { of, from = [] }, /** @type {Spot} */ spot, /** @type {Place} */ place) {
     const { page } = this;
     if (of === "chest") {
-      const chest = place.things.find(({ params: { lock } }) => lock?.locked === true && (lock.keys ?? []).length > 0);
-      if (!chest) throw new Error("no locked chest of the place names a key");
+      // A place may hold several, each with a key of its own: the one meant is opened by what lies where this key was found.
+      const found = new Set(from.flatMap((cid) => this.places.get(cid)?.things ?? []).flatMap(({ params }) => params.holds ?? []).map(({ uuid }) => uuid));
+      const locked = place.things.filter(({ params: { lock } }) => lock?.locked === true && (lock.keys ?? []).length > 0);
+      const chest = locked.find(({ params: { lock } }) => lock?.keys?.some(({ uuid }) => uuid && found.has(uuid))) ?? (locked.length === 1 ? locked[0] : undefined);
+      if (!chest) throw new Error(`none of the place's ${String(locked.length)} locked chests names a key that lies in ${from.join(", ")}`);
       await this.stand(spot);
       await this.turnKey(`${place.uuid}::${chest.id}`, (chest.params.lock?.keys ?? []).map(({ name }) => name), () => page.evaluate(([uuid, id]) => {
         const { fromUuidSync } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
@@ -1607,10 +1921,11 @@ export class Playthrough {
       return;
     }
     // The nearest first: a map can hold several.
-    const locks = await readLocks(page, spot.scene);
-    const [door] = locks.toSorted((a, b) => Math.hypot(a.x - spot.x, a.y - spot.y) - Math.hypot(b.x - spot.x, b.y - spot.y));
+    const by = spot.doors ?? spot;
+    const locks = await readLocks(page, by.scene);
+    const [door] = locks.toSorted((a, b) => Math.hypot(a.x - by.x, a.y - by.y) - Math.hypot(b.x - by.x, b.y - by.y));
     if (!door) throw new Error("no locked door of its map names a key");
-    await this.stand({ ...spot, x: Math.round(door.x), y: Math.round(door.y) });
+    await this.stand({ ...by, x: Math.round(door.x), y: Math.round(door.y) });
     await this.turnKey(door.uuid, door.keys, () => page.evaluate(([uuid, locked]) => /** @type {Table} */ (/** @type {unknown} */ (globalThis)).fromUuidSync(uuid)?.ds !== locked, /** @type {const} */ ([door.uuid, LOCKED])));
   }
 
@@ -1644,10 +1959,12 @@ export class Playthrough {
     const tool = page.locator('button[data-tool="acksTreasure"]');
     if (!(await tool.isVisible())) await page.locator('button[data-action="control"][data-control="tokens"]').click();
     const pot = await opens(tool);
-    await directory.locator(`[data-entry-id="${purse.id}"]`).dragTo(pot.locator('[data-accept-drop="pot"]'));
+    await dragByHand(directory.locator(`[data-entry-id="${purse.id}"]`), pot.locator('[data-accept-drop="pot"]'));
     await expect(pot.locator("li[data-card-id]")).toHaveCount(1);
     await directory.locator('input[type="search"]').fill("");
     await pot.locator('[data-action="openTable"]').click();
+    // A reward is treasure too (RR p. 310), and its pot is dealt like the finds'.
+    this.pots.add(`Cards.${(await pot.getAttribute("id"))?.split("-").at(-1) ?? ""}`);
     const before = await this.purses();
     await pot.locator('li[data-card-id] [data-action="flip"]').first().click();
     await pot.locator('li[data-card-id] [data-action="take"]').first().click();
@@ -1709,13 +2026,15 @@ export class Playthrough {
   }
 
   /** Open the search, from the fight's card where one asks and else from the party sheet, and answer its screen. */
-  async openSearch(/** @type {Place} */ place, /** @type {number} */ since) {
+  async openSearch(/** @type {Place} */ place, /** @type {number} */ since, /** @type {Spot} */ spot) {
     const { page } = this;
     await sidebarTab(page, "chat");
     const card = page.locator("#chat [data-message-id]").last().locator('[data-action="searchScene"]');
     if (since > 0 && (await card.count()) > 0) {
       await card.click();
     } else {
+      // A fight whose fallen held nothing posts no card, and leaves the party where its first member stood: it goes back into the room.
+      if (since > 0) await this.stand(spot);
       const sheet = await openSheet(page, this.party.uuid);
       // On a dungeon's Turn plan, and on the Streets where the map is a city's.
       await tab(sheet, (await helpers.pagesOffered(sheet)).includes("plan") ? "plan" : "streets");
@@ -1742,22 +2061,31 @@ export class Playthrough {
   }
 
   /** Find everything a place hides or holds, take it all, and end the search. */
-  async search(/** @type {Place} */ place, /** @type {number} */ since) {
+  async search(/** @type {Place} */ place, /** @type {number} */ since, /** @type {Spot} */ spot) {
     const { page } = this;
-    const win = await this.openSearch(place, since);
+    const win = await this.openSearch(place, since, spot);
     await tab(win, "search");
     const show = win.locator('[data-action="show"]');
     if ((await show.getAttribute("aria-pressed")) !== "true") await show.click();
     await expect(show).toHaveAttribute("aria-pressed", "true");
     // Pressed one at a time: a find shows what was hidden behind it, and an entry looked through leaves the list.
     const find = win.locator('[data-action="setState"][data-to="found"][aria-pressed="false"]');
-    for (let left = await find.count(), n = 0; left > 0 && n < 400; n++) {
+    // A find may draw the window more than once, and a list read in between names an entry that is already gone.
+    const toFind = async () => {
+      await helpers.drawnOut(win);
+      return find.count();
+    };
+    let slowest = 0;
+    for (let left = await toFind(), n = 0; left > 0 && n < 400; n++) {
+      const pressed = Date.now();
       const [key, layer] = await Promise.all([find.first().getAttribute("data-key"), find.first().getAttribute("data-layer")]);
-      await find.first().click();
-      await expect(win.locator(`[data-action="setState"][data-to="found"][aria-pressed="false"][data-key="${String(key)}"][data-layer="${String(layer)}"]`)).toHaveCount(0);
-      left = await find.count();
+      await helpers.pressIt(find.first());
+      await expect(win.locator(`[data-action="setState"][data-to="found"][aria-pressed="false"][data-key="${String(key)}"][data-layer="${String(layer)}"]`)).toHaveCount(0, { timeout: 60_000 });
+      slowest = Math.max(slowest, Date.now() - pressed);
+      left = await toFind();
       this.done["found"] = (this.done["found"] ?? 0) + 1;
     }
+    if (slowest > 15_000) this.wrong.push(`${place.cid}: a find took ${String(Math.round(slowest / 1000))} seconds to be drawn`);
     const hidden = win.locator('[data-action="reveal"]');
     await expect(hidden, "things still hidden").toHaveCount(0);
     await this.takeAll(place, win);
@@ -1815,27 +2143,53 @@ export class Playthrough {
     await shut(pot);
   }
 
+  /** See that a place has its words. The adventure itself is a place too, which holds the others and has none of its own; so has a region the book prints no words for. */
+  worded(/** @type {Place} */ { cid, words }) {
+    if (!cid.endsWith(".adventure") && !this.wordless.includes(cid)) expect(words, "the place's words").not.toBe("");
+  }
+
   /** Set the party down in a place, and see that the place has its words and that its window opens and shuts. */
   async glance(/** @type {Place} */ place, /** @type {Spot | undefined} */ spot) {
-    expect(place.words, "the place's words").not.toBe("");
+    this.worded(place);
     if (!spot) throw new Error("the party has nowhere to stand in it");
     await this.setDown(spot);
     await this.look();
     await expect.poll(() => this.short(spot), { message: "how far from its spot the party stands" }).toBeLessThanOrEqual(3);
-    await shut(await openSheet(this.page, place.uuid));
+    const sheet = await openSheet(this.page, place.uuid);
+    // Each map the party comes to and leaves tells the table so, over the crosses of the windows.
+    this.tally("notices", await readNotices(this.page));
+    await shut(sheet);
     this.done["places"] = (this.done["places"] ?? 0) + 1;
+  }
+
+  /** See that a place counts the party as come in, which is what draws those it holds by chance; where it does not, say when it was and what the party stood on. */
+  async entered(/** @type {Place} */ place) {
+    try {
+      await stored(this.page, place.uuid, "system.pool.entered").toBe(true);
+    } catch (error) {
+      const { token, scene } = await standing(this.page, this.party.uuid);
+      const seen = await this.page.evaluate(([party, at]) => {
+        const { game, fromUuidSync } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
+        const [doc, own] = [fromUuidSync(at), fromUuidSync(party)];
+        const regions = game.scenes.get(doc?.parent.id ?? "")?.regions.contents.filter((region) => doc && [...region.tokens].includes(doc)).map(({ id }) => id);
+        return JSON.stringify({ hour: (game.time.worldTime / 3600) % 24, x: doc?._source.x, y: doc?._source.y, regions, under: own?.getFlag("acks-extras", "placesUnder") });
+      }, /** @type {const} */ ([this.party.uuid, token ?? ""]));
+      throw new Error(`the place does not count the party as come in (${this.straight ? "set down in it" : "stepped into it"}, ${String(scene)}, ${seen})`, { cause: error });
+    }
   }
 
   /** Go to one place and do all there is to do in it. */
   async visit(/** @type {Place} */ place, /** @type {Spot | undefined} */ spot, /** @type {boolean} */ peaceful) {
     const { page } = this;
-    expect(place.words, "the place's words").not.toBe("");
+    this.worded(place);
     if (!spot) throw new Error("the party has nowhere to stand in it");
-    const unlock = (/** @type {Deed[]} */ locks) => locks.reduce((done, lock) => done.then(() => this.part(`${place.cid}, a key to its ${lock.of ?? "door"}`, () => this.unlock(lock, spot, place))), Promise.resolve());
+    const unlock = (/** @type {Deed[]} */ locks) => locks.reduce((done, lock) => done.then(() => this.stage(`${place.cid}, a key to its ${lock.of ?? "door"}`, spot, () => this.unlock(lock, spot, place)).then(() => undefined)), Promise.resolve());
     const { true: own = [], false: brought = [] } = Object.groupBy(this.due("key", place.cid), ({ from = [] }) => String(from.every((cid) => cid === place.cid)));
+    // Each map the party came through told the table what changed there.
+    this.tally("notices", await readNotices(page));
     await unlock(brought);
     await this.timed(`${place.cid}, the way in`, () => this.stand(spot, !this.hand.place && place.things.every(({ kind }) => kind !== "trap")));
-    if (place.draws > 0) await stored(page, place.uuid, "system.pool.entered").toBe(true);
+    if (place.draws > 0) await this.entered(place);
     this.done["places"] = (this.done["places"] ?? 0) + 1;
     const here = (await readPlaces(page, { ...this.adventure, only: place.cid }, false)).find(({ cid }) => cid === place.cid);
     if (!here) throw new Error("the place is gone from the world");
@@ -1845,15 +2199,21 @@ export class Playthrough {
       return;
     }
     let since = 0;
-    if (!this.#emptied.has(place.cid)) since = await this.timed(`${place.cid}, its people`, () => this.engage(here, spot, peaceful));
+    if (!this.#emptied.has(place.cid)) {
+      await this.stage(`${place.cid}, its people`, spot, async () => {
+        since = await this.engage(here, spot, peaceful);
+      });
+    }
     const traps = here.things.filter((thing) => thing.kind === "trap");
     // Walking in set the others off, which their state says.
     const waiting = traps.filter((trap) => trap.params.handled === true || trap.state.state === undefined || trap.state.state === "armed");
     this.done["traps"] = (this.done["traps"] ?? 0) + traps.length - waiting.length;
-    if (waiting.length > 0) await this.timed(`${place.cid}, its traps`, () => this.spring(here, waiting));
+    // A fight leaves a sheet open for each who struck, over the place's own.
+    if (waiting.length > 0 && since > 0) await this.shutAll();
+    if (waiting.length > 0) await this.stage(`${place.cid}, its traps`, spot, () => this.spring(here, waiting));
     const working = here.things.filter(({ kind, params }) => kind === "fixture" && params.use?.on === true);
-    if (working.length > 0) await this.timed(`${place.cid}, its fixtures`, () => this.use(here, working));
-    await this.timed(`${place.cid}, the search`, () => this.search(here, since));
+    if (working.length > 0) await this.stage(`${place.cid}, its fixtures`, spot, () => this.use(here, working));
+    await this.stage(`${place.cid}, the search`, spot, () => this.search(here, since, spot));
     // After a quiet place the party's sheet stays open for the next one.
     if (since > 0) await this.clear();
     else await this.trueDice();
@@ -1891,7 +2251,12 @@ export class Playthrough {
       return callers.length > 0 ? this.battle(spot.scene, callers) : 0;
     }
     const yields = this.due("surrender", here.cid).length > 0;
-    if (bodies.length > 0) return this.battle(spot.scene, bodies, { yields, ...(allies.length > 0 ? { late: () => this.arrivals(allies, spot) } : {}) });
+    if (bodies.length > 0) {
+      const fought = await this.battle(spot.scene, bodies, { yields, ...(allies.length > 0 ? { late: () => this.arrivals(allies, spot) } : {}) });
+      // They lie where they fell, and come to nobody's help.
+      this.#emptied.add(here.cid);
+      return fought;
+    }
     const came = allies.length > 0 ? await this.arrivals(allies, spot) : [];
     return came.length > 0 ? this.battle(spot.scene, came, { yields }) : 0;
   }
@@ -1922,10 +2287,15 @@ export class Playthrough {
       const values = async () => (await counts.evaluateAll((all) => all.map((input) => Number(/** @type {HTMLInputElement} */ (input).value)))).reduce((n, value) => n + value, 0);
       await expect.poll(values, { message: "those who yielded are counted" }).toBe(met);
     }
+    await helpers.tablesRead(win);
+    const figure = async (/** @type {Locator} */ of) => Number(((await of.getAttribute("placeholder")) ?? "").replaceAll(/[^\d.]/gu, ""));
     if (this.#story > 0) {
+      const due = await figure(field("total")) + this.#story;
       await field("other").fill(String(this.#story));
       await field("other").press("Tab");
       await expect(field("other")).toHaveValue(String(this.#story));
+      // The rows follow what was typed once the window has drawn again.
+      await expect.poll(() => figure(field("total")), { message: "the deeds' experience is in the total" }).toBe(due);
     }
     const xp = () => page.evaluate((list) => {
       const { fromUuidSync } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
@@ -1940,7 +2310,7 @@ export class Playthrough {
       if (uuid) {
         await tab(win, "treasure");
         const id = uuid.split(".").at(-1) ?? "";
-        if ((await pots.inputValue()) !== id) await drawnAnew(pots, () => pots.selectOption(id));
+        if ((await pots.inputValue()) !== id) await drawnAnew(pots, () => helpers.pickFrom(pots, id));
         await tab(win, "experience");
       }
       const found = Number((await field("treasureXp").getAttribute("placeholder")) ?? "") || 0;
@@ -1949,7 +2319,6 @@ export class Playthrough {
       owed = false;
       const was = await xp();
       await expect(deal).toBeEnabled();
-      const figure = async (/** @type {Locator} */ of) => Number(((await of.getAttribute("placeholder")) ?? "").replaceAll(/[^\d.]/gu, ""));
       const total = await figure(field("total"));
       this.shares = await win.locator('tr:has(input[data-field="gain"])').evaluateAll((rows) => rows.map((row) => {
         const gain = row.querySelector('input[data-field="gain"]');
@@ -2040,7 +2409,8 @@ async function offTheMap({ judge, ledger }, book, all) {
   }
   const places = all.filter(({ cid }) => !spots.has(cid));
   if (places.length === 0) return spots;
-  const blank = await ledger.create("Scene", { name: `Off the map, ${book}`, width: 200 * places.length + 400, height: 1200, grid: { size: 100 }, tokenVision: false });
+  // Without the border core draws round a map: the first pins would stand on it, where nobody can be put out.
+  const blank = await ledger.create("Scene", { name: `Off the map, ${book}`, width: 200 * places.length + 400, height: 1200, padding: 0, grid: { size: 100 }, tokenVision: false });
   for (const [n, place] of places.entries()) {
     const at = { x: 200 + 200 * n, y: 600 };
     await ledger.create("Token", { name: place.cid, actorId: place.uuid.split(".").at(-1), ...at }, { parent: blank.uuid });
@@ -2085,7 +2455,7 @@ export async function played({ judge, ledger }, adventure, part, { compare, trip
   const shelf = await readPlaces(judge, adventure);
   if (shelf.length === 0) blocked(`the world holds no import of ${name}`);
   if (!trip && shelf.some(({ pack }) => !pack)) blocked(`places of ${name} are in the world already: the walk plays the adventure from its shelf`);
-  const pregens = await actorRows(judge, "character", ["flags.acks-extras.cookbook.id"]);
+  const pregens = await actorRows(judge, "character", ["flags.acks-extras.cookbook.id", "flags.acks-extras.cookbook.run"]);
   const people = [...pregens, ...(await actorRows(judge, "monster", ["flags.acks-extras.cookbook.id"]))].filter(({ at }) => {
     const cid = String(at["flags.acks-extras.cookbook.id"]);
     return PERSON.test(cid) && covers(adventure, cid);
@@ -2098,8 +2468,9 @@ export async function played({ judge, ledger }, adventure, part, { compare, trip
     const made = [...(await census(judge))].filter((id) => !before.has(id));
     for (const uuid of made.sort((a, b) => Number(b.startsWith("Folder.")) - Number(a.startsWith("Folder.")))) ledger.track(uuid);
   };
-  const walk = new Playthrough(judge, ledger, adventure, deeds);
+  const walk = new Playthrough(judge, ledger, { ...adventure, ...(book.few ? { few: book.few } : {}) }, deeds, book);
   walk.stretch = { part };
+  walk.steps.ways.imported = [...new Set(pregens.filter(({ at }) => covers(adventure, String(at["flags.acks-extras.cookbook.id"]))).map(({ at }) => String(at["flags.acks-extras.cookbook.run"])))].filter((run) => run !== "undefined").join(", ");
   // A short walk drags nothing by hand.
   if (brief) Object.assign(walk.hand, { place: true, way: true });
   try {
@@ -2120,7 +2491,8 @@ export async function played({ judge, ledger }, adventure, part, { compare, trip
       return walk;
     }
 
-    if (part.part === 1 && !brief) {
+    // What the whole book lacks is not asked of a few of its steps.
+    if (part.part === 1 && !brief && !walk.steps.partly) {
       walk.wrong.push(...untold(places));
       walk.wrong.push(...Object.keys(tables).filter((cid) => haunts.every((haunt) => haunt.cid !== cid)).map((cid) => `${cid}: no map or zone names it, so none of its entries can be met`));
       walk.wrong.push(...haunts.filter(({ cid, loose }) => loose && tables[cid]?.on).map(({ cid }) => `${cid}: the book throws it on ${String(tables[cid]?.on)}, no map or zone names it, and the walk put it in the board's socket by hand`));
@@ -2130,7 +2502,10 @@ export async function played({ judge, ledger }, adventure, part, { compare, trip
     /** @type {Map<string, Spot>} */
     const spots = new Map(places.flatMap(({ cid, uuid }) => (found[uuid] ? [[cid, found[uuid]]] : [])));
     const unmapped = await offTheMap({ judge, ledger }, name, places.filter(({ cid }) => !spots.has(cid)));
-    for (const [cid, spot] of unmapped) spots.set(cid, spot);
+    for (const [cid, spot] of unmapped) {
+      const doors = [...spots].find(([id]) => ROOM_OF.test(id) && id.replace(ROOM_OF, "") === cid)?.[1];
+      spots.set(cid, doors ? { ...spot, doors } : spot);
+    }
     walk.places = new Map(places.map((place) => [place.cid, place]));
 
     const housed = new Set((await whoAre(judge, places.flatMap(({ who }) => who))).map(({ cid }) => cid));
@@ -2140,16 +2515,19 @@ export async function played({ judge, ledger }, adventure, part, { compare, trip
     let dark = false;
     await advanceToHour(judge, NOON);
     const whole = stepsOf(walk, { places, maps, ways, haunts, book, spots, found, strays }, brief);
-    const steps = partOf(whole, part, brief ? [] : deeds).filter(({ at }) => !trip?.played(at));
-    for (const [n, { at, night = false, act }] of steps.entries()) {
-      walk.stretch = { part, step: n + 1, steps: steps.length };
-      if (night !== dark) {
+    const steps = partOf(whole, part, brief ? [] : deeds).filter(({ at }) => walk.steps.partly || !trip?.played(at));
+    const keyed = new Map(whole.flatMap(({ key, at }) => (key === undefined ? [] : [[key, at]])));
+    const sources = (/** @type {string | undefined} */ key) => (brief ? [] : deeds).filter(({ kind, at }) => kind === "key" && at === key).flatMap(({ from = [] }) => from.flatMap((cid) => (cid === key ? [] : keyed.get(cid) ?? [])));
+    await walk.steps.play(steps.map((step) => ({ ...step, needs: sources(step.key) })), {
+      tell: toldOf,
+      ready: async ({ night = false }, n) => {
+        walk.stretch = { part, step: n + 1, steps: steps.length };
+        if (night === dark) return;
         dark = night;
         await advanceToHour(judge, dark ? NIGHT : NOON);
-      }
-      await walk.part(at, act);
-      await trip?.mark(walk, at);
-    }
+      },
+      after: ({ at }) => trip?.mark(walk, at) ?? Promise.resolve(),
+    });
     if (!walk.hand.place) walk.left.push("no place of this part has a way in without a wall or a trap, so the token was dragged into none");
     if (!walk.hand.way) walk.left.push("no way of this part both asks and can be reached without a wall, so the token was dragged through none that asks");
     if (walk.earned) await walk.part("rewards", () => walk.reward());

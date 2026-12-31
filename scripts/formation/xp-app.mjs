@@ -8,11 +8,13 @@
  * view, `dealXpTotal` is the award and the card.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { divideXp, awardXp, reasonLabel } from "./xp-shares.mjs";
+import { divideXp, awardXp, reasonLabel, SHARE_REASON } from "./xp-shares.mjs";
 import { importedShareCite } from "../henchmen/rules/wages.mjs";
 import { isFallen } from "../lib/fallen-xp.mjs";
 import { elementOf, gmIds } from "../lib/util.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { byHandChip } from "../lib/greyed.mjs";
+import { isJudge } from "../lib/throw-dialog.mjs";
 import { xpBonusForAsync } from "../classes/xp-bonus.mjs";
 import { classForActorAsync } from "../classes/registry.mjs";
 import { gainCell, readersOf } from "./xp-limit.mjs";
@@ -34,9 +36,10 @@ export async function readBonuses(actors) {
  * @param {number} total
  * @param {Map<unknown, object>} bonuses `readBonuses`'s answer
  * @param {Record<string, string>} [gains] what was typed over a member's gain, by the actor's uuid
+ * @param {boolean} [unowned] whether the characters no player owns take a share
  */
-export function xpSection(actors, total, bonuses, gains = {}) {
-  const division = divideXp(actors, total, readersOf(bonuses, gains));
+export function xpSection(actors, total, bonuses, gains = {}, unowned = false) {
+  const division = divideXp(actors, total, { ...readersOf(bonuses, gains), unowned });
   return {
     division,
     rows: division.rows.map((r) => ({
@@ -51,7 +54,28 @@ export function xpSection(actors, total, bonuses, gains = {}) {
       fallen: isFallen(r.actor),
     })),
     excluded: division.excluded.map((r) => ({ name: r.name, reason: reasonLabel(r.reason) })),
+    // No player's character takes a share, henchmen or none, and ownership alone keeps somebody from one: the rule a Judge can go past.
+    unowned: division.rows.every((r) => r.reason !== SHARE_REASON.full) && division.excluded.some((r) => r.reason === SHARE_REASON.npc),
   };
+}
+
+/**
+ * The section as the window shows it. What the Judge's right click would deal is there before the press: as the
+ * rows, where nobody shares without it, and as the line `passed` beside the rows of a plain click, where somebody does.
+ * @param {Actor[]} actors
+ * @param {number} total
+ * @param {Map<unknown, object>} bonuses
+ * @param {Record<string, string>} gains
+ * @returns {ReturnType<typeof xpSection> & {shared: boolean, passed: string}} `shared` whether a plain click deals to anybody
+ */
+export function shownSection(actors, total, bonuses, gains) {
+  const ruled = xpSection(actors, total, bonuses, gains);
+  const shared = ruled.rows.length > 0;
+  if (!ruled.unowned || !isJudge(game.user)) return { ...ruled, shared, passed: "" };
+  const all = xpSection(actors, total, bonuses, gains, true);
+  if (!shared) return { ...all, unowned: true, shared, passed: "" };
+  const named = all.rows.map((r) => `${r.name} ${r.xp}`).join(", ");
+  return { ...ruled, shared, passed: total > 0 ? game.i18n.format(`${LANG_PREFIX}.passed`, { gains: named }) : "" };
 }
 
 /** The experience card: what the total is made of, the section's table and the members taking none, on the shared roll card. */
@@ -79,16 +103,19 @@ function cardContent(/** @type {ReturnType<typeof xpSection>} */ section, /** @t
 /**
  * Award `total` among the actors and post the card, headed by the lines of
  * `sources`, to the Judges and the seat that dealt. Nothing is dealt for a total that is not above zero.
+ * `passes` is the Judge's right click: where no player's character takes a share, the characters no player owns do.
  * @returns {Promise<object|null>} the division, or null where nothing was dealt
  */
-export async function dealXpTotal(actors, total, bonuses, /** @type {string[]} */ sources = [], gains = {}) {
+export async function dealXpTotal(actors, total, bonuses, /** @type {string[]} */ sources = [], { gains = {}, passes = false } = {}) {
   if (!(total > 0)) return null;
-  const section = xpSection(actors, total, bonuses, gains);
+  const asRuled = xpSection(actors, total, bonuses, gains);
+  const byHand = passes && asRuled.unowned;
+  const section = byHand ? xpSection(actors, total, bonuses, gains, true) : asRuled;
   await awardXp(section.division);
   // Loaded here: the engine defines data models, which this window can be opened without.
   await (await import("../henchmen/engine/events.mjs")).endAdventure(actors);
   await ChatMessage.create({
-    content: cardContent(section, total, sources),
+    content: (byHand ? `<p>${byHandChip()}</p>` : "") + cardContent(section, total, sources),
     // The Judges, and the seat that dealt, so a seat dealing without the Judge's role keeps the record.
     whisper: [...new Set([...gmIds(), game.user.id])],
   });

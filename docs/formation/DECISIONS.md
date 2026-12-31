@@ -65,7 +65,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-17 — [A band in the content box takes no layout](DECISIONS-through-v11.14.5.md#2026-10-17--a-band-in-the-content-box-takes-no-layout)
 - 2026-10-19 — [A map's scale changing under a party is an arrival](DECISIONS-through-v11.14.5.md#2026-10-19--a-maps-scale-changing-under-a-party-is-an-arrival)
 - 2026-10-25 — [A territory a layer derives reads as its own source](DECISIONS-through-v11.14.5.md#2026-10-25--a-territory-a-layer-derives-reads-as-its-own-source)
-- 2026-10-28 — [A city's buildings are the city](DECISIONS-through-v11.14.5.md#2026-10-28--a-citys-buildings-are-the-city) — extended by "2026-12-27 — A market makes a map a city, and squares make it a delve"
+- 2026-10-28 — [A city's buildings are the city](DECISIONS-through-v11.14.5.md#2026-10-28--a-citys-buildings-are-the-city) — extended by "2026-12-27 — A market makes a map a city, and squares make it a delve", itself superseded in part by "2026-12-29 — Only a dungeon is delved"
 - 2026-10-26 — [A fight no combat holds a body of is over](DECISIONS-through-v11.14.5.md#2026-10-26--a-fight-no-combat-holds-a-body-of-is-over) — superseded in part by "2026-10-26 — Form Up reforms a fight that is over"
 - 2026-10-26 — [Form Up reforms a fight that is over](DECISIONS-through-v11.14.5.md#2026-10-26--form-up-reforms-a-fight-that-is-over)
 - 2026-10-31 — [What carries a member is arranged, and the mode is read off it](DECISIONS-through-v11.14.5.md#2026-10-31--what-carries-a-member-is-arranged-and-the-mode-is-read-off-it) — qualified 2026-11-25 by "2026-11-25 — A member-owner arranges, reads and fills the party's form (T-0792)": `travel.movement.set` is no longer the Judge's alone; a seat that owns a member sets it
@@ -1895,7 +1895,7 @@ The second part of the drawing the owner approved whole ("Yes, all of it as draw
 
 **Left out.** Hits are not split between rider and mount. A hero's withdrawal before an attack, shots at foes in contact with one's own, a monster commander's strategic ability, a leader's bonus to a platoon's morale and walls in a platoon's way are the Judge's to work.
 
-## 2026-12-27 — A market makes a map a city, and squares make it a delve
+## 2026-12-27 — A market makes a map a city, and squares make it a delve — SUPERSEDED IN PART 2026-12-29
 
 **Ruled by the owner**, of a map nobody has declared: "so if the location has a market, it uses city mode by default", "else, normal "delve"", and hex maps explore. `systemCalledFor` answers, in order: the Judge's declaration, a journey where a cell is a mile or more, a settlement where the map's place has a market or a district is drawn, a delve on squares.
 
@@ -1906,3 +1906,53 @@ The second part of the drawing the owner approved whole ("Yes, all of it as draw
 - Squares are a default and not the map's word, so a scene's encounter line goes by the mode of a party the Judge has put in another one there. Only a change of the declaration itself, not of any other setup, is an arrival for a party standing on the map.
 
 **A building is a step out of the city's count, not out of the city.** Buildings are now delved (importer DECISIONS, "2026-12-27 — A fort's buildings are delved, and only its own map is a city"), and a party coming back into settlement mode started a fresh tally and was announced as having reached the city, which asks the Judge for the fire throw. Both would have happened at every door. A delve that comes back to the city its board names now keeps the board and announces nothing (`stepsOut`); a landing on a map of any other place takes the name off the board (`leftSettlement`), so a real return is still an arrival. Extends "2026-10-28 — A city's buildings are the city".
+
+## 2026-12-29 — Only a dungeon is delved
+
+**Ruled by the owner**, reversing an earlier ruling of theirs: "If it is not a dungeon, it is not delve mode, the party is just kept together but no turns are tracked for moving around. Time spends like searching and resting can still occur." And: "Wilderness1 and city count time too". Supersedes in part "2026-12-27 — A market makes a map a city, and squares make it a delve": squares no longer make a delve. The new evidence is the owner's own word.
+
+A fourth travel mode, `together`, takes the maps that are none of the three. Its walking takes no turn, burns no light, counts nothing toward a rest and brings no wandering monster. A pressed turn, a search, a rest and a fight spend their time as in a delve, and traps and encounter zones still answer the party's steps.
+
+**The session's reading, not the owner's words.**
+
+- What a dungeon is comes from JJ p. 235, which counts ruins, sewers, caves and lairs. An undeclared map is one only where an encounter zone states its dungeon level.
+- On a picture with no squares a delve becomes `together`, since nothing says it is a dungeon; a journey and a city go on.
+- The world's own wandering cadence is the dungeon's (JJ p. 36) and is not thrown there. A zone's own cadence, and a base's, still are, on the turns the party spends.
+- A move there leaves the turn plan's open choices standing, since it spends no turn.
+- A party that arrives winded stays so until it rests.
+- A map gets no color of its own for this: the setting colors stay the four on the board.
+
+## 2026-12-30 — A rest asks the table, and its hours run
+
+**The owner:** "Need a solution for rest other than timeskip every press. Perhaps a table ask to advance/not yet that needs consensus to start? And then the hours tick down instead of simply skipping". The drawing was approved the same day.
+
+The question and the count are one shared part, `lib/table-count.mjs`; a feature gives it a kind (`defineCount`), and `rest-count.mjs` is the rest's. One stored record is all the clients share. Each works out the hour from the server's time, so nothing is written while the hours run and `game.time` moves once a stop.
+
+**The session's reading, not the owner's words.**
+
+- Everybody connected who plays in any party answers, since time passes for all. Only the resting party's day closes and only its castings return.
+- The Judge answers too where the asker is the only player there: the clock is everybody's, and one seat is no table.
+- Any player who was asked may stop the count. The Judge alone ends it.
+- The night's throws are split out of the day's close and made before the hours run (JJ p. 41). What was met waits on the Judge's whispered card, never in the party's record, which every client holds.
+- Castings return on the hours slept in the last day's length (RR p. 179) in place of the last return. Hours before a break count toward them. A rest the Judge ends brings nothing back; one asked to go on does.
+- A break of more than a turn bars natural healing for the day (RR p. 301).
+- About a second and a half to an hour, and 24 hours at most.
+- Hours another hand moves the clock by count as rested, a caravan's day among them, so the rest ends at the hour the table agreed to and its dawn closes the day. A journey is only carried along: its token has walked nothing.
+- The clock moved while the table is still asked puts a rest to dawn anew, with the hours to the next dawn and no answers, once it is another dawn or an hour has gone by since the question was put. Shorter moves, a dungeon's turns among them, only bring the hours up to date. Hours the Judge typed and the sleep a sheet asked for stand. **The owner**, asked whether the party's day still ends, its food and water used, when dawn passes while the table is still asked and nobody slept: "yes". The question then stands for the next dawn. The session's reading: one day closes however many dawns one move of the clock crosses, as at a rest's own end; nobody heals; hours slept before the question count, and short of the sleep castings need it is a night without sleep (RR pp. 179, 279); and a day another hand closed at that dawn is not closed again.
+
+Rejected: a clock moved hour by hour, which runs every clock job once an hour; one shared timer sent over the socket, which a reload loses.
+
+## 2026-12-30 — A journey asks the table, and goes hex by hex
+
+**The owner:** "And then the hours tick down instead of simply skipping (need that same time count down on travel methinks.)" Approved for the same release as the rest.
+
+The way a hand draws is held back before core moves the token, and the Judge's client walks it in steps, each a move the journey engine spends like any other. The clock is written once a step. Core's own pause of a running move is not used: it belongs to the client that began the move, and a player's may leave.
+
+**The session's reading, not the owner's words.**
+
+- Less than an hour's walk is short and asks nobody.
+- A step is a hex, or an hour's walk where the map has none. A stop leaves the party in the hex it last entered, and hours toward the next are not spent, since a token between two hexes has no hex to stand in.
+- It also stops once where the day's march is over, so that End day can be asked, and again at the end of a forced march.
+- A token set elsewhere while the hours run stops the walk, which can go on from there.
+- A lost party walks on: a stop would tell the players.
+- Only a wilderness journey counts. Next hex, a walk to a pin and a caravan's day keep their own way.

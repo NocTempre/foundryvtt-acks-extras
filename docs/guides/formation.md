@@ -59,7 +59,7 @@ to party** on its HUD, puts it back.
 
 The party's name sits in the window's title bar, and its crest opens the
 marching order. **Header scene** in the window's menu lays a picture across the bar. The mode it travels in is picked at the head of the **Dungeon**,
-**Wilderness**, **City** or **Sea** tab. A warning stands on the tab that puts it
+**Kept together**, **Wilderness**, **City** or **Sea** tab. A warning stands on the tab that puts it
 right, whose name in the side column carries a triangle. Below is the party's picture between rails of square cells, the
 same cells in every mode:
 
@@ -82,7 +82,7 @@ same cells in every mode:
   folds the tabs away.
 
 Groups down the side hold the tabs. **Expedition** has the one named by the
-mode (**Dungeon**, **Wilderness**, **City** or **Sea**, that mode's actions at its head),
+mode (**Dungeon**, **Kept together**, **Wilderness**, **City** or **Sea**, that mode's actions at its head),
 and, while a camp stands, **Camp**. **Surroundings** has the country, its points, waters and
 wind, foraging, the sky and **Sightings** (what the road and city turned up, and a journey's log).
 **People** has the marching order (**Order**, **Train** or **Company**),
@@ -103,7 +103,7 @@ its own and keeps its place, and the window follows the type size setting.
 
 A player's sheet is the same frame with what they own. An owner of a member has
 the saves rail and Supplies press for their own members, the Skills tab and the
-methodical search (delve or city), and the head presses of the party's mode
+methodical search (delve, city or kept together), and the head presses of the party's mode
 (Rest a turn, Hurried, a hop to a place not hidden, Next hex, Work the country,
 End day), which the Judge's client runs and announces; **Turn** and **Round**
 ask the Judge, and a line says so. An owner of every member can deal experience,
@@ -229,7 +229,8 @@ A macro makes the same calls through `acksExtras.formation.marchingOrders`
 
 The party sheet's first tab, named for the mode and headed by the clock strip,
 serves every kind of travel: turns in a dungeon, miles and hours on a journey,
-blocks in a city. The mode is picked at the head of that tab. A
+blocks in a city, and **Kept together** on any other map, where walking takes no
+time. The mode is picked at the head of that tab. A
 map set up as wilderness or city picks it when the party token lands there, as
 does, unless you said otherwise, a map with cells a mile or more across (read as
 wilderness), including when its grid distance or units are set afterwards. A
@@ -252,7 +253,8 @@ toll.
 
 ### The day
 
-Dragging the party token walks the day. The strip reads how fast the order moves
+Dragging the party token walks the day; an hour or more asks the table first (see
+[Traveling together](#traveling-together)). The strip reads how fast the order moves
 (miles an hour, and miles in a day's march), how far it has come and how many
 hours that took against the hours the day holds, which hex it stands in and how
 many it has entered, when the next encounter throw falls, and the world clock
@@ -270,16 +272,16 @@ What the order is crossing is read off the map under the party token. The
 the **road**, whether the party is **following** a river or a route it already
 knows, and the **territory** — with the table its encounters draw on beneath
 them; on your seat the **Sky** tab reads the **climate** the same way. Each
-answer comes from the hex the token stands in, as the battlemap's **Country
-brush** painted it and the roads and rivers you drew cross it (see [Painting the
+answer comes from the hex the token stands in, as the map's Regions say it and
+the roads and rivers you drew cross it (see [Painting the
 country](battlemap.md#painting-the-country)); where the map says nothing, from
 what the scene says of its own country; and on a map that says nothing at all,
 from whatever the party had been given before. Players see the cards. Your seat
-also shows where each answer came from, and a card whose hex the brush has not
-painted offers **Paint this hex**, which opens the brush on that card's layer.
+also shows where each answer came from, and a card whose hex no Region answers
+for offers **Draw a Region here**, which shows the map with Foundry's Region tools open.
 
 On a journey the party's picture becomes a drawing of the hex the token stands
-in: the scene's own background under it, tinted by the ground painted there, the
+in: the scene's own background under it, tinted by the ground a Region gives it, the
 roads and rivers that cross it, the points of interest the party has found (on
 your seat the ones it has not found as well, as dashed rings) and the party's
 mark at its middle. A square grid draws the square; a map with no grid draws a
@@ -398,10 +400,76 @@ run of bad days comes due; a body that fails is marked Frostbitten or Diseased,
 and what that does is resolved from your book (RR 277-279). **The night's rest**
 says for each body whether the night was restful and where its fatigue stands,
 which the module keeps as the Fatigued condition on the body. A restful night
-also clears a caster's spent castings, once a day, and on a day set to Camp each
+also brings back a caster's castings once enough of its hours count (RR 179), and on a day set to Camp each
 member who can heal naturally adds the day's healing die to their hit points,
 once a day; the row says why anyone gets nothing. A march day heals nothing, and
 until the rules tables are imported neither does a Camp day.
+
+### Resting together
+
+**End day**, and **Rest** on a caster's sheet, ask the table before any time
+passes. The question opens for every connected player who has a character in a
+party, since time passes for all of them. The Judge answers for characters
+nobody connected plays. Nothing starts until everybody has pressed **Advance**.
+**Not yet** holds it back. The hours are the Judge's to change, and the Judge's
+**Start now** waits for nobody; both are grey for a player. Closed by whoever asked, or by the Judge, the
+question is taken back. Closed by anybody else, the window is only put away, and
+**End day** or **Rest** shows it again.
+
+Then the hours run on every screen, about a second and a half to an hour, and
+the world's clock moves once, at the end or at a stop. Anyone who was asked can
+press **Stop**; a fight's first round and pausing Foundry itself stop it too. A stop
+keeps the whole hours that have passed. While no Judge is connected the hours stand
+still, and they go on when one is back. A clock moved meanwhile, by a caravan's
+**Next day** or by hand, counts toward the rest, so the party still wakes at the
+hour the question named. From there the table can be asked for
+the rest of the hours, or the Judge ends it: the hours have passed, but the
+day stays open, and nobody is fed, healed or given castings. A break of more than
+a turn stops that day's healing (RR 301).
+
+Where the clock passes a dawn while the table is still being asked, the party's day
+ends there. Its food and water are used, nobody heals, hours slept before the
+question count toward the night, and the question stands
+for the next dawn.
+
+The night's encounter throws are made once a night, as the hours start (JJ 41), on
+a card only the Judge sees, and the rest stops at the hour of the encounter. The Judge's
+window says how many hours are left until then, and the Judge can change the
+figure.
+
+**End day** runs to the next dawn, and a **Rest** that runs through a dawn closes
+the day as **End day** does. Late in the night fewer hours are left than castings
+need, so the Judge can type more hours, or a caster can press **Rest** for what is
+missing. Only the party that rests has its day closed and its castings back. Two
+parties that sleep the same night rest one after the other on the one clock; for
+the second, turn **Advance the world clock** off while its day is closed. Settings tab → Game Settings → ACKS II — Extras →
+Automations → **Ask the table before the hours pass** turns the question off. The
+day then closes at once, as it also does where the module may not move the
+world's clock.
+
+### Traveling together
+
+A party token drawn an hour or more across a wilderness map stays where it is
+and asks the same question first. The question names the hours and, on a hex
+map, the hex the way ends in. They are priced on the ground the way crosses.
+
+Once everybody agrees the hours run and the token goes hex by hex, or an hour's
+walk at a time on a map without hexes. Each hex spends its miles, moves the
+world's clock and makes its encounter throw as a drag does. The walk stops in
+the hex where something is met, once where the day's march is over or dusk has
+fallen, and wherever **Stop** is pressed. The party then stands in the hex it
+last entered, and hours spent toward the next one do not count. From there the
+table can be asked for the rest of the way, or the Judge ends it with **Stay
+here**. The Judge can change the hours of the whole way in the question; that
+overrides the party's own speed for this way alone. When the march is over the
+Judge is asked whether to push on, as below, and a forced march stops the walk
+again at its own end. Two parties that march the same day do so one after the
+other on the one clock.
+
+A way of less than an hour, and any move while the clock is paused, is walked at
+the drag. A way of more than 24 hours is cut there. Dungeons and cities count
+their own turns and ask nothing, and neither do a caravan's **Next day**, **Next
+hex** and a walk to a place's pin. The switch is the same as for resting.
 
 ### When the day has been walked
 
@@ -549,7 +617,7 @@ the night as by day and says so. The card also names who is asleep.
    *The Camp tab after Make camp.*
 
 2. Press **Break camp**. You see **Make camp**.
-3. Press **End day**.
+3. Press **End day**. Press **Start now**. Press **Stop**. Press **End the rest**.
 
 **Work the country**, at the head of the Wilderness tab and at the foot of the **Surroundings → Forage** tab, rolls whatever the
 day's hours were spent on: foraging for food, water and firewood, or hunting.
@@ -1206,7 +1274,8 @@ A player's refused lock is not made: the reason shows in a toast and under the
 row, and the select greys an impossible choice beside its reason. Other locks go
 to the Judge's client and are declared in chat. The Judge's lock past a refusal
 stands, noted *A player would be refused: …*, unless there is nothing to work
-on. Moving the party token ends every open choice, and chat says whose. A fight
+on. Moving the party token ends every open choice, and chat says whose; where the party is only **Kept together** a move takes no time
+and the choices stand. A fight
 cancels single-turn choices, keeps longer work's progress and says which on a
 **Turn plan interrupted** card. A player's other presses also reach the Judge's
 client: **Light** and **Track** on the Gear tab, its **Rest a turn** pill and the
@@ -1297,6 +1366,13 @@ With players' characters in the party:
 
 3. Press **Deal experience**.
 
+Where no player owns any of the characters, as when a Judge plays a party alone,
+the button is grey and says so. Their shares are listed, each a player character's,
+and a gain can be typed over; the Judge right-clicks **Deal experience** to deal them,
+and the card is marked **By hand**. Where such characters have henchmen with them, a
+plain click deals to the henchmen alone, so the Judge right-clicks to divide the
+total among them all. A line under the shares says who then gets what.
+
 Everyone's share is listed with what they will gain, and anyone taking nothing
 is listed too, with why — a mercenary is paid in wages rather than experience, a
 pack mule is not a party member. A fallen member still takes their share. Only
@@ -1362,7 +1438,10 @@ and left out, and so is a vehicle, which is adjusted on its own sheet.
 
 ## The clock
 
-Moving the party token advances the exploration clock in turns. Torches burn
+In a dungeon, moving the party token advances the exploration clock in turns. On
+a map that is no dungeon, wilderness or city the party is **Kept together** and
+walking spends nothing; **Turn**, **Rest a turn**, a search and a fight do, and
+only an encounter zone brings wandering monsters there. Torches burn
 down, spell durations tick, and the rest cycle tracks when the party is due one.
 
 A lit torch occupies a hand, shines from its bearer's square in the column and
@@ -1579,7 +1658,7 @@ token. They stay in the formation (turns, rest, encounters and marching order
 keep counting) but carry their own light and see with their own eyes. Players
 detach their own character; the GM anyone.
 
-A scout goes any distance unwarned; only the party token spends dungeon turns.
+A scout goes any distance unwarned; only the party token's walk spends dungeon turns.
 The same button brings them back with everything that happened to them, a fallen
 scout to be carried. A player's seat cannot send out a member who is down; the
 Judge's press warns and sends them. A refused **Send ahead** or **Anchor** says why
@@ -1587,9 +1666,9 @@ under its row. In a fight the party deploys around the scout.
 
 ## A base on a delve
 
-The **Expedition → Base** tab leaves guards and gear behind while the party goes on. **Set up a base** asks
-for a name, one of the party's wagons or a plain camp, and who stays. The base stands beside the party as a token of its
-own. A wagon deployed from its own sheet or from the Train is the same base.
+The **Expedition → Base** tab, in a dungeon or while the party is **Kept together**, leaves guards and gear behind
+while the party goes on. **Set up a base** asks for a name, one of the party's wagons or a plain camp, and who stays.
+The base stands beside the party as a token of its own. A wagon deployed from its own sheet or from the Train is the same base.
 
 Whoever stays leaves the marching order. Their pace and load no longer count for the party, but they still eat, from
 their own packs and the base's stores, and their lights still burn. The **Order** tab lists them too. **Leave gear** puts
@@ -1783,11 +1862,11 @@ surprise, and whether the party may evade, are settled by the system's Surprise
 Matrix when combat starts.
 
 **The party walks a dungeon map and no turns pass.** No turn card, the delve
-clock still: the party is still on a **Journey**, which counts miles and hours,
-and a dungeon's corridors are not many of either. A map in squares makes a delve
-of itself, but one with no squares that declares nothing leaves the party in
-whatever mode it arrived in, so a party that came off the wilderness map stays on
-its journey there. The mode selector at the head of the first
+clock still: either the party is still on a **Journey**, which counts miles and hours,
+and a dungeon's corridors are not many of either, or it is **Kept together**,
+which takes no time for walking. Only a map declared **Delve**, or one whose
+encounter zone states a dungeon level, is a dungeon; a map that declares nothing
+is not. The mode selector at the head of the first
 **Expedition** tab shows which mode the party is in. **Delve** picked there, **Party system here**
 on the Battlemap scene control's **Map setup panel**, or the icon on the map's
 card in the scene navigation bar each makes it a dungeon (a party standing on

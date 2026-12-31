@@ -110,6 +110,10 @@ export function goodsSchema() {
     tradeRoutes: new f.ArrayField(new f.SchemaField({
       id: str(), marketUuid: str(), miles: num({ min: 0 }), water: new f.BooleanField({ initial: false }),
       typed: new f.BooleanField({ initial: false }), kept: new f.BooleanField({ initial: false }),
+      // Whether the markets' own figures hold its part already, so it moves nothing: null until a hand says, which reads it off where those figures came from.
+      counted: new f.BooleanField({ required: false, nullable: true, initial: null }),
+      // What a hand wrote over a route that passes other markets, which is itself read off the routes between them.
+      through: new f.BooleanField({ initial: false }),
       // What a hand wrote over one kind of ground or water of the way, by its key (rules/caravan-trip.mjs, `kindKey`); null reads the map.
       stretches: new f.ArrayField(new f.SchemaField({ key: str(), ground: word(), road: word(), miles: num({ min: 0 }), depth: num({ min: 0 }), current: word(), flow: word() })),
       // The road that could be built along it: which of the page's roads, "" for the first, and a price typed over the worked one.
@@ -164,7 +168,7 @@ export function goodsSchema() {
           choices: ["ordered", "delivered", "lostRevealed"],
         }),
         rollDetail: str(), // GM-only roll record
-        lastResolutionId: str(), // multi-GM-socket claim (candidateField precedent)
+        lastResolutionId: str(), // the last key the order was settled under
       }),
     ),
     // Directed searches: a standing ask for one specific item, re-examined
@@ -392,6 +396,12 @@ export function goodsSchema() {
       counts: new f.ArrayField(new f.SchemaField({ type: str(), stood: int(0), sold: int(0) })),
       unlisted: new f.ArrayField(new f.SchemaField({ type: str(), name: str(), qty: int(1) })),
     }),
+    // The month's limit on magic items the market buys (engine/magic-sales.mjs): what each covenant sold of a rarity in a
+    // month, and by rarity a limit typed over the grid's, kept until cleared, with the month's throw for a chance of one more.
+    magicSales: new f.ArrayField(new f.SchemaField({ rarity: str(), partyId: str(), monthStartTime: int(), sold: int(0) })),
+    magicLimits: new f.ArrayField(new f.SchemaField({ rarity: str(), typed: num({ integer: true, min: 0 }), monthStartTime: int(), roll: num() })),
+    // The share of the market counted for sales, as one part in this many; blank for the stock's (`magicStock.divisor`).
+    salesDivisor: num({ integer: true, min: 1 }),
     // Spellcasting services (engine/spell-services.mjs): the castings a day each
     // service has, rolled for the month at a market class; the days characters spend selling their
     // own; and the perpetual spells the market's casters sustain for a fee.

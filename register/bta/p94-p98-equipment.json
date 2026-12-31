@@ -649,6 +649,8 @@
  },
  {
   "id": "def.equip.warBear",
+  "statedFigures": {"cost":{"gp":[0,5]}},
+  "assists": {"priceCell": {"x0": 496, "x1": 532, "y0": 278, "y1": 284}},
   "icon": "icons/creatures/abilities/bear-roar-bite-brown.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -666,12 +668,186 @@
  },
  {
   "id": "def.equip.guardBear",
+  "statedFigures": {"cost":{"gp":[0,3]}},
+  "assists": {"priceCell": {"x0": 496, "x1": 532, "y0": 291, "y1": 297}},
   "icon": "icons/creatures/abilities/bear-roar-bite-brown-green.webp",
   "kind": "kind.equipment",
   "book": "bta",
   "name": "Guard Bear",
   "anchor": {
    "runin": "Guard Bear:"
+  },
+  "pages": [
+   98
+  ],
+  "meta": {
+   "category": "equipment",
+   "group": "animal"
+  }
+ },
+ {
+  "id": "def.equip.machinistsTools",
+  "statedFigures": {"cost":{"gp":[329,331]},"weight":{"at":[312,315],"unit":[316,321]}},
+  "icon": "icons/tools/hand/wrench-iron-grey.webp",
+  "kind": "kind.equipment",
+  "book": "bta",
+  "name": "Machinist’s Tools",
+  "anchor": {
+   "runin": "Machinist’s Tools:"
+  },
+  "assists": {"anchor": "Machinist’sTools:"},
+  "pages": [
+   96
+  ],
+  "meta": {
+   "category": "equipment",
+   "group": "gear"
+  }
+ },
+ {
+  "id": "def.equip.untrainedBear",
+  "statedFigures": {
+   "cost": {
+    "gp": [
+     0,
+     3
+    ]
+   }
+  },
+  "icon": "icons/commodities/treasure/figurine-bear.webp",
+  "kind": "kind.equipment",
+  "book": "bta",
+  "name": "Untrained Bear",
+  "anchor": {
+   "runin": "Untrained Bear"
+  },
+  "assists": {
+   "priceCell": {
+    "x0": 496,
+    "x1": 532,
+    "y0": 304,
+    "y1": 310
+   },
+   "excludeBoxes": [
+    {
+     "page": 98,
+     "x0": 496,
+     "x1": 532,
+     "y0": 304,
+     "y1": 310
+    }
+   ],
+   "descStopY": 309,
+   "descAppend": [
+    {
+     "x0": 315,
+     "x1": 612,
+     "y0": 357,
+     "y1": 460
+    }
+   ]
+  },
+  "pages": [
+   98
+  ],
+  "meta": {
+   "category": "equipment",
+   "group": "animal"
+  }
+ },
+ {
+  "id": "def.equip.untrainedCubChild",
+  "statedFigures": {
+   "cost": {
+    "gp": [
+     0,
+     3
+    ]
+   }
+  },
+  "icon": "icons/commodities/leather/fur-pelt-bear.webp",
+  "kind": "kind.equipment",
+  "book": "bta",
+  "name": "Untrained Cub, Child",
+  "anchor": {
+   "runin": "Untrained Cub, Child"
+  },
+  "assists": {
+   "priceCell": {
+    "x0": 496,
+    "x1": 532,
+    "y0": 318,
+    "y1": 324
+   },
+   "excludeBoxes": [
+    {
+     "page": 98,
+     "x0": 496,
+     "x1": 532,
+     "y0": 318,
+     "y1": 324
+    }
+   ],
+   "descStopY": 323,
+   "descAppend": [
+    {
+     "x0": 315,
+     "x1": 612,
+     "y0": 357,
+     "y1": 460
+    }
+   ]
+  },
+  "pages": [
+   98
+  ],
+  "meta": {
+   "category": "equipment",
+   "group": "animal"
+  }
+ },
+ {
+  "id": "def.equip.untrainedCubBaby",
+  "statedFigures": {
+   "cost": {
+    "gp": [
+     0,
+     3
+    ]
+   }
+  },
+  "icon": "icons/creatures/abilities/paw-print-orange.webp",
+  "kind": "kind.equipment",
+  "book": "bta",
+  "name": "Untrained Cub, Baby",
+  "anchor": {
+   "runin": "Untrained Cub, Baby"
+  },
+  "assists": {
+   "priceCell": {
+    "x0": 496,
+    "x1": 532,
+    "y0": 331,
+    "y1": 337
+   },
+   "excludeBoxes": [
+    {
+     "page": 98,
+     "x0": 496,
+     "x1": 532,
+     "y0": 331,
+     "y1": 337
+    }
+   ],
+   "descStopY": 336,
+   "descAppend": [
+    {
+     "x0": 315,
+     "x1": 612,
+     "y0": 357,
+     "y1": 460
+    }
+   ]
   },
   "pages": [
    98

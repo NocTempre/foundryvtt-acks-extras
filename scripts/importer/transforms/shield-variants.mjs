@@ -34,16 +34,14 @@ import * as services from "../../lib/services.mjs";
 import { getLayer, PRIORITY } from "../../lib/tables.mjs";
 import { assembledDoc } from "../produces.mjs";
 import { printKey } from "../printed-name.mjs";
-
-/** The document the table joins; the one the `weaponSwitch` extraction fills. */
-export const SHIELD_VARIANTS_DOC_ID = "equipment";
+import { EQUIPMENT_DOC_ID } from "../../lib/equipment-codecs.mjs";
 
 /**
  * The engine table and the raw table it is read from (`tools/validate-producers.mjs`, `assembledDoc`).
  * @public
  */
 export const PRODUCES = Object.freeze({
-  [SHIELD_VARIANTS_DOC_ID]: { shieldVariants: "shieldVariantsRaw" },
+  [EQUIPMENT_DOC_ID]: { shieldVariants: "shieldVariantsRaw" },
 });
 
 /**
@@ -204,12 +202,12 @@ export function assembleShieldVariants(raw = {}) {
 /** Assemble and register, or report nothing assembled. */
 export async function applyShieldVariantsImport() {
   const svc = services.get("ruledata-import");
-  const doc = getLayer(SHIELD_VARIANTS_DOC_ID, PRIORITY.WORLD);
+  const doc = getLayer(EQUIPMENT_DOC_ID, PRIORITY.WORLD);
   if (!svc || !doc) return { assembled: [] };
   const engine = assembleShieldVariants(doc.tables ?? {});
   if (!Object.keys(engine).length) return { assembled: [] };
   await svc.importDoc(
-    assembledDoc(doc, engine, PRODUCES[SHIELD_VARIANTS_DOC_ID]),
+    assembledDoc(doc, engine, PRODUCES[EQUIPMENT_DOC_ID]),
     { priority: PRIORITY.WORLD, source: MODULE_ID },
   );
   return { assembled: Object.keys(engine) };

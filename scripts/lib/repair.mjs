@@ -9,7 +9,7 @@
 import { LANG_PREFIX } from "./constants.mjs";
 import { docOf, escape as esc, makeLoc } from "./util.mjs";
 import { postToJudges } from "./roll-audience.mjs";
-import { progressBar } from "../importer/progress.mjs";
+import { progressBar } from "./progress.mjs";
 import { FAILURE, fixCheck, getRepairCheck, repairChecks, scanCheck } from "./repair-logic.mjs";
 
 export { FAILURE, danglingRefCheck, fixEach, getRepairCheck, registerRepairCheck, repairChecks } from "./repair-logic.mjs";

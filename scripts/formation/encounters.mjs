@@ -31,9 +31,9 @@
 import { uniform } from "../lib/dice-random.mjs";
 import { bracketRow, optTable } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
-import { ENCOUNTER_COLUMNS, ENCOUNTER_OUTCOMES, RARITIES } from "./encounter-keys.mjs";
-import { TERRITORY_KEYS } from "./country-keys.mjs";
-import { ENCOUNTER_TERRAINS, MONSTER_TABLE_KEYS, encounterTerrainFor } from "./encounter-terrains.mjs";
+import { ENCOUNTER_COLUMNS, ENCOUNTER_OUTCOMES, RARITIES } from "../lib/encounter-keys.mjs";
+import { TERRITORY_KEYS } from "../lib/country-keys.mjs";
+import { ENCOUNTER_TERRAINS, MONSTER_TABLE_KEYS, encounterTerrainFor } from "../lib/encounter-terrains.mjs";
 
 /** The registered ruledata document the chain reads. */
 export const ENCOUNTERS_DOC = "encounters";
@@ -41,7 +41,7 @@ export const ENCOUNTERS_DOC = "encounters";
 export { ENCOUNTER_COLUMNS, ENCOUNTER_OUTCOMES, RARITIES };
 
 /**
- * The terrain register and its reads live in `encounter-terrains.mjs`, a
+ * The terrain register and its reads live in `lib/encounter-terrains.mjs`, a
  * leaf the battlemap's brush reads too; the chain's readers take them here.
  */
 export { ENCOUNTER_TERRAINS, MONSTER_TABLE_KEYS, encounterTerrainFor };

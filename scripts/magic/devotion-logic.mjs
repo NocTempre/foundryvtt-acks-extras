@@ -6,6 +6,9 @@
  * every figure is the imported `devotion` table's, handed in, and one that was
  * not read gives null.
  */
+import { lives } from "../lib/sacrifice-worth.mjs";
+
+export { worthOf } from "../lib/sacrifice-worth.mjs";
 
 /** @typedef {Record<string, number | string | null | undefined>} Figures */
 /** @typedef {{kind: string, count: number | null, xp: number | null, lair: boolean, sovereign: boolean}} Den */
@@ -20,18 +23,6 @@ const daysFor = (/** @type {number} */ amount, /** @type {number | null} */ each
 const times = (/** @type {number | null} */ a, /** @type {number | null} */ b) => (a === null || b === null ? null : a * b);
 
 /* ------------------------- a dungeon and its master ------------------------- */
-
-const lives = (/** @type {Den} */ { kind, count }) => (kind === "monster" || kind === "unique") && (count ?? 0) > 0;
-
-/**
- * What the monsters of a dungeon are worth in experience.
- * @param {readonly Den[]} rooms
- * @returns {{all: number, sworn: number}} `sworn`: those who hold the caster sovereign
- */
-export function worthOf(rooms) {
-  const xp = (/** @type {readonly Den[]} */ some) => some.filter(lives).reduce((n, room) => n + (room.count ?? 0) * (room.xp ?? 0), 0);
-  return { all: xp(rooms), sworn: xp(rooms.filter((room) => room.sovereign)) };
-}
 
 /**
  * Whether lairs fill the dungeon's share of rooms.

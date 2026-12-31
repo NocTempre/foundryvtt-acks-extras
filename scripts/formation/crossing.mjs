@@ -63,72 +63,114 @@
  * (`player-requests.mjs`, kind `crossing`) and the GM client answers it with
  * `throwFor` read for a player's seat.
  */
-import { MODULE_ID, FORMATION_DOC } from "./constants.mjs";
-import { holdsAbility } from "./ability-bridge.mjs";
-import {
-  carriedLoad, encumbranceOf, getFormation, getFormations, getMemberActor, getPartyActor, isCasualty, isStackMember, realMembers,
-} from "./formation-model.mjs";
+import { MODULE_ID } from "./constants.mjs";
+import { carriedLoad, getFormations, getPartyActor, realMembers } from "./formation-model.mjs";
 import { carriersOf } from "./mapper-kit.mjs";
-import { standsAs } from "./deployment.mjs";
-import { WATER, holdsSwimming, ownSwimSpeed, rescueStone, swimmingTerm, waterPenaltySteps } from "./swimming.mjs";
-import { chokepointFeet, contortionismTerm, escapeFeet, holdsContortionism, squeezeBotched } from "./squeezing.mjs";
-import { atBase } from "./base-logic.mjs";
+import { WATER, holdsSwimming, ownSwimSpeed, waterPenaltySteps } from "./swimming.mjs";
+import { chokepointFeet, escapeFeet, squeezeBotched } from "./squeezing.mjs";
 import { PACE_RATE_TABLE, paceTableOf } from "./climb-pace.mjs";
 import { postBalancePrompt, settlePrompts } from "./crossing-prompt.mjs";
-import { PARTY_CHECKS, citedSource, partText, resolveCheck } from "./party-rolls.mjs";
 import { OBSTACLES, adventuringTarget, liftedFall, outcomeProvenance, outcomeWords, readThrow, stretchFeet } from "./obstacles.mjs";
-import { acrobaticsTerm, fallFigures, jumpAt, jumpDistance, jumpFaces, shortfallDie } from "./jumping.mjs";
-import { catBurglaryTerm, catBurglarySaveTerm, climbingFigure, holdsCatBurglary, holdsMountaineering, mountaineeringOf } from "./mountaineering.mjs";
+import { fallFigures, jumpAt, jumpDistance, jumpFaces, shortfallDie } from "./jumping.mjs";
+import { catBurglaryTerm, catBurglarySaveTerm, holdsCatBurglary, holdsMountaineering } from "./mountaineering.mjs";
 import {
-  BALANCE_SAVE, CLIMB_CHECK, CROSSING_STATUSES, DROWNING, ESCAPES, FOOTINGS, FOOTING_STATE, HANGING, LANDING, SETTLED, STALLED, STUCK, SWIMMING, WIGGLE_SAVE, climbUpRow, crossingHeld, crossingOfHolder,
-  balanceOwed, balanceRow, balanceStep, fallFromClimb, fallFromDepth, fallFromRope, haulStep, heldAfter, isHanging, jumpResult, jumpRow, landingOutcome, landingRow, memberRow, rescueIsCircumstance, rescueRefusal, stepMember, swimRow,
-  swimThrowStep, TRAVERSES, withFooting, escapeStep, monsterStone, squeezeRow, squeezeThrowStep, paceStep, crossingElapsed, pressRate, pressRounds, roundsDue, timedStep,
+  BALANCE_SAVE,
+  CROSSING_STATUSES,
+  DROWNING,
+  ESCAPES,
+  FOOTINGS,
+  FOOTING_STATE,
+  HANGING,
+  LANDING,
+  SETTLED,
+  STALLED,
+  STUCK,
+  SWIMMING,
+  WIGGLE_SAVE,
+  crossingHeld,
+  crossingOfHolder,
+  balanceOwed,
+  balanceRow,
+  balanceStep,
+  fallFromClimb,
+  fallFromDepth,
+  fallFromRope,
+  haulStep,
+  heldAfter,
+  jumpResult,
+  landingOutcome,
+  rescueIsCircumstance,
+  rescueRefusal,
+  stepMember,
+  swimThrowStep,
+  TRAVERSES,
+  withFooting,
+  escapeStep,
+  squeezeThrowStep,
+  paceStep,
+  crossingElapsed,
+  pressRate,
+  pressRounds,
+  timedStep,
 } from "./crossing-logic.mjs";
-import { setupKeysOf } from "./hazard-logic.mjs";
-import { RIG_KINDS, hookSlips, traverseLoad } from "./rope-logic.mjs";
-import { traverseLoadPerRope } from "./rope-figures.mjs";
+import { setupKeysOf, SETUP_FIELDS } from "./hazard-logic.mjs";
+import { hookSlips } from "./rope-logic.mjs";
 import { keyOf, keyedThrow, mayEditKeyed } from "./edit-keys.mjs";
 import { belayFall, belayRows, belayView, finishBelay, ropeView, slipHook } from "./crossing-rope.mjs";
-import { abilityMod, enteredScore, hitDiceOrLevel, isMonsterChassis, ladderLevel } from "../lib/actor-read.mjs";
-import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
-import { warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
-import { bodyWeight6, capacityStone, loadStone, movementBearing, speedsOf } from "../lib/capacity.mjs";
-import { conditionSet, forbiddenBy } from "../lib/conditions.mjs";
+import { conditionSet } from "../lib/conditions.mjs";
 import { skipDialogKey } from "../lib/roll-dialog.mjs";
 import { readSave, saveSpec } from "../lib/saves.mjs";
 import { askThrow, askThrows, asksBoard, editedThrow, readEdit, savedChange } from "../lib/throw-dialog.mjs";
 import { autoVerdict, naturalDecidedLine, naturalOf, rollThrow } from "../lib/throws.mjs";
-import { HELD_CONDITION_FLAG, heldEffects, holdCondition, releaseCondition } from "../lib/held-condition.mjs";
+import { HELD_CONDITION_FLAG, heldEffects, releaseCondition } from "../lib/held-condition.mjs";
 import { conditionNameKey, withShift } from "../lib/status-effects.mjs";
-import { citeOf } from "../lib/tables.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { countKey, makeLoc, positiveFigure as positive, tenths, unset } from "../lib/util.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
-import { keyedLanes } from "../lib/lanes.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import {
+  billCrossing,
+  bodiesOfRecord,
+  citeFor,
+  clockOpen,
+  CROSSING_FLAG,
+  crossingMembers,
+  crossingReadsReady,
+  fallWords,
+  judgeModSetBy,
+  JUMP_KIND,
+  LEAD_FLAG,
+  memberPath,
+  memberSpeeds,
+  paceName,
+  paceOfRow,
+  paceRef,
+  readCrossing,
+  refusalText,
+  rowFor,
+  setupPath,
+  spelunkingRef,
+  SQUEEZE_KIND,
+  standingOf,
+  SWIM_KIND,
+  swimConditions,
+  swimPenalty,
+  syncHeld,
+  targetTooltip,
+  writeMemberPatches,
+} from "./crossing-record.mjs";
 
-/** The party actor's flag holding the crossing. */
-export const CROSSING_FLAG = "crossing";
+export { JUMP_KIND, SQUEEZE_KIND, SWIM_KIND } from "./crossing-record.mjs";
 
-/** The kind a crossing takes over a gap; every other kind is a key of `OBSTACLES`. */
-export const JUMP_KIND = "jump";
-
-/** The kind a crossing takes through water too deep to stand in. */
-export const SWIM_KIND = "swim";
-
-/** The kind a crossing takes through a chokepoint or a squeeze. */
-export const SQUEEZE_KIND = "squeeze";
+export { SETUP_FIELDS } from "./hazard-logic.mjs";
 
 /** The kinds a crossing may begin as, in the order the pick lists them. */
 export const CROSSING_KINDS = Object.freeze([...Object.keys(OBSTACLES), JUMP_KIND, SWIM_KIND, SQUEEZE_KIND]);
 
 const loc = makeLoc("ACKS-FORMATION");
-
-const memberPath = (actorId) => `flags.${MODULE_ID}.${CROSSING_FLAG}.members.${actorId}`;
-const setupPath = (key) => `flags.${MODULE_ID}.${CROSSING_FLAG}.${key}`;
 
 /** The throws in flight, keyed by crossing and member. */
 const inFlight = new Set();
@@ -136,36 +178,6 @@ const inFlight = new Set();
 /* -------------------------------------------- */
 /*  Held conditions                             */
 /* -------------------------------------------- */
-
-/** The effect's description: what the module did, read at write time so a changed language reaches the next one made. */
-const describeHeld = () => loc("crossing.heldDescription");
-
-/**
- * Make each body carry exactly `wanted` of the crossing's statuses: the ones
- * named are held, the rest of `CROSSING_STATUSES` released. Only effects this
- * crossing marked are read or written, so the same status from a spell, a hand
- * or the mapper's kit stands.
- */
-export async function syncHeld(bodies, crossingId, wanted) {
-  for (const body of bodies) {
-    for (const statusId of CROSSING_STATUSES) {
-      const held = crossingHeld(crossingId, statusId);
-      if (wanted.includes(statusId)) await holdCondition(body, held, { description: describeHeld() });
-      else await releaseCondition(body, held);
-    }
-  }
-}
-
-/** The bodies of the members a crossing's record names: a member the party still holds by its own, one it dropped by the world actor of its id. */
-function bodiesOfRecord(formation, ids) {
-  const here = new Map(crossingMembers(formation).map((entry) => [entry.member.actorId, entry.member]));
-  const bodies = new Set();
-  for (const id of ids) {
-    const found = here.has(id) ? carriersOf(here.get(id)) : [game.actors?.get?.(id)].filter(Boolean);
-    for (const body of found) bodies.add(body);
-  }
-  return [...bodies];
-}
 
 /**
  * Take off every crossing-held condition whose crossing no party has open: what
@@ -192,12 +204,6 @@ async function releaseStrays() {
 /* -------------------------------------------- */
 /*  Storage                                     */
 /* -------------------------------------------- */
-
-/** The open crossing as a copy the caller may change, or null with no party actor or none open. */
-export function readCrossing(formation) {
-  const raw = getPartyActor(formation)?.getFlag?.(MODULE_ID, CROSSING_FLAG);
-  return raw && typeof raw === "object" && raw.id ? foundry.utils.deepClone(raw) : null;
-}
 
 /**
  * The names of the members the open crossing holds stuck or drowning, each list
@@ -267,28 +273,6 @@ export async function endCrossing(formation, { player = false } = {}) {
   return true;
 }
 
-/** The setup keys a form may carry, each with how its value is read; null means unset. */
-export const SETUP_FIELDS = Object.freeze({
-  length: positive,
-  depth: positive,
-  gap: positive,
-  judgeMod: (v) => (Number.isFinite(Number(v)) && String(v).trim() !== "" ? Number(v) : 0),
-  ropeFixed: (v) => v === true,
-  ropes: (v) => (Number.isInteger(Number(v)) && String(v).trim() !== "" && Number(v) > 0 ? Number(v) : null),
-  hookRange: positive,
-  hookAc: (v) => (typeof v === "string" && v.trim() === "") || v === null || v === undefined || !Number.isInteger(Number(v)) ? null : Number(v),
-  runUp: (v) => v === true,
-  precarious: (v) => v === true,
-  charging: (v) => v === true,
-  waterCold: (v) => v === true,
-  waterRough: (v) => v === true,
-  waterFast: (v) => v === true,
-  movement: (v) => (v === "running" ? "running" : "combat"),
-  shape: (v) => (v === "squeeze" ? "squeeze" : "chokepoint"),
-  penaltyPick: (v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : "none"),
-  penaltyLarger: positive,
-});
-
 /**
  * Write the setup fields a form carries that differ from the stored setup, each
  * by its own dotted path, so a member's step landing at the same time is not
@@ -344,36 +328,6 @@ export async function writeMemberStep(formation, crossingId, actorId, step) {
   return true;
 }
 
-/**
- * Write patches to members' records in one update, only while the crossing the
- * caller worked from still stands. Each key is written by its own dotted path and
- * each unset by its own, so a patch never rewrites a record a peer wrote beside
- * it: a rescuer set while a throw lands survives it. A record for a member the
- * party no longer holds is unset at the same write, as `writeMemberStep` does.
- *
- * @param {object} formation
- * @param {string} crossingId
- * @param {Array<{id: string, set?: object, unset?: string[]}>} patches keys of members' records
- * @returns {Promise<boolean>} whether the write was made
- */
-export async function writeMemberPatches(formation, crossingId, patches) {
-  const actor = getPartyActor(formation);
-  if (!actor || !game.user.isGM) return false;
-  const current = readCrossing(formation);
-  if (!current || current.id !== crossingId) return false;
-  const update = {};
-  for (const { id, set = {}, unset: gone = [] } of patches) {
-    for (const key of gone) if (!(key in set)) update[`${memberPath(id)}.${key}`] = unset();
-    for (const [key, value] of Object.entries(set)) update[`${memberPath(id)}.${key}`] = value;
-  }
-  const held = new Set(realMembers(formation).map((m) => m.actorId));
-  const dropped = Object.keys(current.members ?? {}).filter((id) => !held.has(id));
-  for (const id of dropped) update[memberPath(id)] = unset();
-  await actor.update(update);
-  if (dropped.length) await syncHeld(bodiesOfRecord(formation, dropped), current.id, []);
-  return true;
-}
-
 /** Drop the records of members the party no longer holds, and release what the crossing held on them. @returns {Promise<boolean>} whether any was dropped */
 export async function pruneMembers(formation) {
   const actor = getPartyActor(formation);
@@ -391,370 +345,18 @@ export async function pruneMembers(formation) {
 /*  Reading a member                            */
 /* -------------------------------------------- */
 
-/** Does this actor hold Climbing: by the capability an imported entry answers to, or by a hand-made ability of that name. */
-export const holdsClimbing = (actor) => holdsAbility(actor, CLIMB_CHECK.capability, CLIMB_CHECK.pattern);
-
-/** Does this actor hold Acrobatics, read the same two ways. */
-export const holdsAcrobatics = (actor) => holdsAbility(actor, "kw:acrobatics", /acrobatics/i);
-
-/** Why the party's own state stops a member, or null: left behind, detached or down. */
-export function standingOf(member, actor) {
-  if (member.left) return "leftBehind";
-  if (member.detached) return "detached";
-  return isCasualty(actor, member) ? "down" : null;
-}
-
-/** The stone a member carries for a jump: a carrier's share included, from the party's own reading. */
-function carriedBy(actor, load) {
-  const carrier = load.carriers.find((c) => c.actor?.id === actor.id);
-  if (!carrier) return encumbranceOf(actor);
-  // A monster's own pack is `stoneFor`'s to read; a jump counts its carrier's share alone.
-  return isMonsterChassis(actor) ? load.sharePerCarrier ?? 0 : carrier.effEnc;
-}
-
-/**
- * The stone a member throws a swim or a squeeze against. A character's is what
- * `carriedBy` reads. A monster's is the load it carries (lib's `loadStone`) with
- * a carrier's share, or null where that cannot be read: a living creature with
- * no swim figure throws against what it carries (docs/formation/DECISIONS.md,
- * "A swim crossing holds drowning ...").
- */
-export function stoneFor(actor, load) {
-  if (!isMonsterChassis(actor)) return carriedBy(actor, load);
-  const carrier = load.carriers.find((c) => c.actor?.id === actor.id);
-  return monsterStone(loadStone(actor), carrier ? load.sharePerCarrier : 0);
-}
-
-/** A monster's row with its stone parts marked as its own load, so each tooltip names that source. */
-function markLoad(row, monster) {
-  if (!monster) return row;
-  const mark = (parts) => parts?.map((part) => (part.key === "encumbrance" ? { ...part, source: "load" } : part));
-  const way = (w) => (w ? { ...w, parts: mark(w.parts) } : w);
-  return {
-    ...row,
-    parts: mark(row.parts),
-    ...(row.drown ? { drown: { ...row.drown, parts: mark(row.drown.parts) } } : {}),
-    ...(row.escape ? { escape: { ...row.escape, wiggle: way(row.escape.wiggle), push: way(row.escape.push) } } : {}),
-  };
-}
-
 /** The key a part's words are under: a monster's own load names its source. */
 const partKey = (part) => (part.source === "load" ? "load" : part.key);
-
-/** The members a crossing lists: real members with an actor, not a stack standing for several bodies. */
-export function crossingMembers(formation) {
-  return realMembers(formation)
-    .filter((member) => !isStackMember(member) && !atBase(member))
-    .map((member) => ({ member, actor: getMemberActor(member) }))
-    .filter((entry) => entry.actor);
-}
-
-/**
- * Waits for the proficiency terms and for the class Items any member's throw borrows from, so the figure a writer reads next is not short on a cold seat.
- * @param {Parameters<typeof crossingMembers>[0]} formation
- * @returns {Promise<void>}
- */
-export async function crossingReadsReady(formation) {
-  await proficiencyTermsReady();
-  for (const { actor } of crossingMembers(formation)) await warmBorrowedClasses(actor);
-}
-
-/**
- * One member's row for a seat: the logic's answer with the figure it was read
- * from. A seat that is a GM is the Judge; any other is its owner's or a
- * bystander's. `owns` states the seat's ownership outright where the caller
- * has established it for a user other than this client's (the GM client
- * answering a relayed throw); left null it is read from this client's user.
- * A row that carries the Judge's modifier also carries who set it
- * (`row.judgeModBy`), which its tooltip names.
- */
-export function rowFor(formation, crossing, member, options = {}) {
-  const entry = rowOf(formation, crossing, member, options);
-  if (entry.row && !entry.jump) entry.row.judgeModBy = crossing.judgeModBy ?? null;
-  return entry;
-}
-
-/** One member's row, before it is told who set the Judge's modifier. */
-function rowOf(formation, crossing, { member, actor }, { judge = game.user.isGM, owns = null, load = null } = {}) {
-  owns ??= (judge || (actor.isOwner ?? false));
-  const seat = { judge, owns };
-  const standing = standingOf(member, actor);
-  const record = crossing.members?.[member.actorId] ?? null;
-  if (crossing.kind === SWIM_KIND) return swimEntry(formation, crossing, { member, actor }, { seat, standing, record, load: load ?? carriedLoad(formation) });
-  if (crossing.kind === SQUEEZE_KIND) return squeezeEntry(formation, crossing, { member, actor }, { seat, standing, record, load: load ?? carriedLoad(formation) });
-  if (crossing.kind === JUMP_KIND) {
-    const level = hitDiceOrLevel(actor) || 0;
-    const options = {
-      // A monster's DEX is the one a Judge entered; blank, the jump takes the creature's assumed score.
-      dex: enteredScore(actor, "dex") ?? actor.system?.scores?.dex?.value,
-      encumbrance: carriedBy(actor, load ?? carriedLoad(formation)),
-      acrobatics: holdsAcrobatics(actor),
-      level,
-      runningStart: crossing.runUp !== false,
-    };
-    const gap = positive(crossing.gap);
-    const row = jumpRow(gap ?? 0, { options, seat, standing, member: record });
-    // What Acrobatics adds to the save is the holder's own row, read once; the landing carries it for its tooltip.
-    const term = options.acrobatics ? acrobaticsTerm(actor) : null;
-    const landing = {
-      ...landingRow(row, {
-        precarious: Boolean(crossing.precarious), charging: Boolean(crossing.charging), acrobatics: options.acrobatics, saveBonus: term?.bonus ?? null,
-      }),
-      term,
-    };
-    const hanging = isHanging(record);
-    // A jumper hanging at the edge climbs up: the member's own climb figure, on the climb rows' logic.
-    const figure = hanging ? resolveCheck(actor, CLIMB_CHECK) : null;
-    const holds = hanging ? holdsClimbing(actor) : false;
-    const climb = hanging ? climbUpRow({ ropeFixed: Boolean(crossing.ropeFixed), holds, figure, seat, standing, member: record }) : null;
-    return { actor, member, jump: true, standing, options, gapSet: gap !== null, row, landing, record, hanging, figure, holds, climb };
-  }
-  const figure = resolveCheck(actor, CLIMB_CHECK);
-  const holds = holdsClimbing(actor);
-  const { inputs, lead } = leadInputs(formation, { member, actor }, crossing);
-  // A rappel and a crawl are crossed on a rope somebody rigged, and a crawl's ropes bear a load.
-  const rope = crossing.kind === CRAWL_KIND ? crawlLoadFor(formation, crossing, { member, actor }, load ?? carriedLoad(formation)) : null;
-  const row = memberRow({
-    kind: crossing.kind, ropeFixed: Boolean(crossing.ropeFixed), rigged: !RIG_KINDS.includes(crossing.kind) || Boolean(crossing.ropeFixed), overload: rope?.over === true,
-    feet: positive(crossing.length), climbing: holds, figure,
-    ...inputs,
-    judgeMod: crossing.judgeMod, seat, standing, member: record,
-  });
-  return { actor, member, jump: false, standing, figure, holds, row, lead, rope };
-}
-
-/** The obstacle a rig's far hook and load belong to: the crawling traverse. */
-const CRAWL_KIND = "crawl";
-
-/**
- * The load on a crawling traverse (`traverseLoad`): each member whose throw is made
- * and not settled, and the member about to throw, as body and gear in stone. A
- * figure nobody imported leaves the load blank and refuses nothing.
- *
- * @param {object} formation
- * @param {object} crossing
- * @param {{member: object, actor: object}|null} thrower the member about to throw, or null for the load as it stands
- * @param {object} [load] the party's carried load, as `carriedLoad` reads it
- * @returns {{load: number|null, limit: number|null, over: boolean, unknown: string[]}}
- */
-export function crawlLoadFor(formation, crossing, thrower = null, load = carriedLoad(formation)) {
-  const weigh = (entry) => ({ id: entry.member.actorId, body6: bodyWeight6(entry.actor), stone: stoneFor(entry.actor, load) });
-  const onRope = crossingMembers(formation).filter((entry) => {
-    const record = crossing.members?.[entry.member.actorId];
-    return record && Number(record.throws) > 0 && !SETTLED.includes(record.state);
-  });
-  return traverseLoad({ members: onRope.map(weigh), thrower: thrower ? weigh(thrower) : null, ropes: crossing.ropes, perRope: traverseLoadPerRope() });
-}
-
-/** The party actor's flag holding what a setup seat marks on each member, which outlasts one crossing. */
-export const LEAD_FLAG = "crossingLead";
-
-/**
- * What a setup seat has marked on the party's members for Mountaineering:
- * `{[actorId]: {kit?: true, assistedBy?: string}}`, `kit` whether the member
- * carries the gear and `assistedBy` the actor id of the member whose
- * mountaineering leads them. It is the member's setup, so it stands from one
- * crossing of the party to the next; a mark for a member the party no longer
- * holds is never read. Nothing reads a sheet's inventory.
- */
-export function leadMarks(formation) {
-  const raw = getPartyActor(formation)?.getFlag?.(MODULE_ID, LEAD_FLAG);
-  return raw && typeof raw === "object" ? raw : {};
-}
-
-/**
- * The member's inputs to `memberRow` for the ways Mountaineering lets them try,
- * and what the view says of them, from the member's marks (`leadMarks`). A
- * mountaineer who carries the kit reads Climbing's ladder at their own level; an
- * assisted member reads it at the leading member's, with their own conditions,
- * and is counted against that member's cap in the order the roster lists
- * those he leads. An `assistedBy` naming nobody the party holds, or a member who
- * holds no Mountaineering, assists no one, and a member who holds Climbing or
- * Mountaineering is not assisted: no leader is read and no chip is drawn.
- * A Cat Burglary holder's balancing-traverse term (`catBurglaryTerm`) rides with them as
- * `inputs.traverse`.
- *
- * A crawling traverse's rigger (`crossing.rig.by`) who holds Mountaineering with the kit marked
- * leads, at his own level, every assistable member whose marks name no leader of their own;
- * the member's own kit and the cap read as they do for a marked leader (`proficiencyFor`).
- *
- * @param {object} formation
- * @param {{member: object, actor: object}} entry
- * @param {object|null} [crossing] the open crossing, for the crawl's rigger
- * @returns {{inputs: object, lead: {mountaineering: object|null, mark: {kit: boolean, assistedBy: string|null},
- *   leader: {id: string, name: string, level: number, cite: string|null, cap: number|null, rank: number, rigged: boolean}|null}}}
- *   `lead.mountaineering` is the member's own Mountaineering rows (`mountaineeringOf`), `lead.leader` the member who assists them,
- *   `rigged` where that is the rigger and no mark of theirs
- */
-function leadInputs(formation, { member, actor }, crossing = null) {
-  const marks = leadMarks(formation);
-  const mine = holdsMountaineering(actor);
-  const kit = marks[member.actorId]?.kit === true;
-  // Only a member who holds neither Climbing nor Mountaineering is assisted, as the Assisted by select is drawn.
-  const assistable = (body) => !holdsClimbing(body) && !holdsMountaineering(body);
-  const markedLeader = (id, body) => {
-    const named = marks[id]?.assistedBy;
-    return typeof named === "string" && named !== id && assistable(body) ? named : null;
-  };
-  const rigBy = crossing?.kind === CRAWL_KIND && typeof crossing.rig?.by === "string" && marks[crossing.rig.by]?.kit === true ? crossing.rig.by : null;
-  // A mark of the member's own wins; the rigger leads the rest who carry the kit, since a member without it gains nothing from him and must not take a place under his cap.
-  const leaderOf = (id, body) => markedLeader(id, body) ?? (rigBy && rigBy !== id && assistable(body) && marks[id]?.kit === true ? rigBy : null);
-  const by = leaderOf(member.actorId, actor);
-  const rigged = by !== null && by === rigBy && markedLeader(member.actorId, actor) === null;
-  const catBurglary = holdsCatBurglary(actor);
-  const traverse = catBurglary ? catBurglaryTerm(actor, "traverse") : null;
-  const inputs = {
-    catBurglary,
-    traverse: catBurglary ? { label: traverse?.label ?? "", cite: traverse?.cite ?? "", bonus: traverse?.bonus ?? null } : null,
-    mountaineer: { holds: mine, kit }, assist: null, ladder: null, leaderFace: null,
-  };
-  const own = mine ? mountaineeringOf(actor) : null;
-  const out = { inputs, lead: { mountaineering: own, mark: { kit, assistedBy: rigged ? null : by }, leader: null } };
-  if (mine) {
-    inputs.leaderFace = own?.face ?? null;
-    if (kit) inputs.ladder = climbingFigure(actor, ladderLevel(actor));
-  }
-  if (!by) return out;
-  const members = crossingMembers(formation);
-  const lead = members.find((entry) => entry.member.actorId === by);
-  if (!lead || !holdsMountaineering(lead.actor)) return out;
-  const led = members.filter((entry) => leaderOf(entry.member.actorId, entry.actor) === by);
-  const theirs = mountaineeringOf(lead.actor);
-  const rank = led.findIndex((entry) => entry.member.actorId === member.actorId) + 1;
-  inputs.assist = {
-    holds: true,
-    kit,
-    assistantKit: marks[by]?.kit === true,
-    figure: climbingFigure(actor, ladderLevel(lead.actor)),
-    cap: theirs?.cap ?? null,
-    rank,
-  };
-  out.lead.leader = { id: by, name: lead.actor.name, level: ladderLevel(lead.actor), cite: theirs?.cite ?? null, cap: theirs?.cap ?? null, rank, rigged };
-  return out;
-}
-
-/** The water penalty a setup names, as a size: none, an imported step the pick holds, or the larger figure typed. */
-export function swimPenalty(crossing) {
-  const pick = crossing?.penaltyPick ?? "none";
-  if (pick === "none") return 0;
-  if (pick === "larger") return positive(crossing?.penaltyLarger) ?? 0;
-  return positive(pick) ?? 0;
-}
-
-/** The keys of `WATER` a setup has ticked, in WATER's order. */
-export const swimConditions = (crossing) => Object.keys(WATER).filter((key) => crossing?.[`water${key[0].toUpperCase()}${key.slice(1)}`] === true);
-
-/**
- * The fight and round a member's turn is in, where a fight is running with a
- * combatant standing as this member (`standsAs`): a member inside the party
- * token, or with no combatant, has none. `current` says whether it is that
- * combatant's turn now.
- *
- * @returns {{combatId: string, round: number, combatantId: string, current: boolean}|null}
- */
-export function crossingTurn(formation, member) {
-  for (const combat of game.combats ?? []) {
-    if (!combat.started) continue;
-    const found = [...(combat.combatants ?? [])].find((c) => standsAs(formation, member, c.token));
-    if (found) return { combatId: combat.id, round: combat.round, combatantId: found.id, current: combat.combatant?.id === found.id };
-  }
-  return null;
-}
-
-/**
- * A member's own speeds: exploration in feet per turn, combat and run in feet per
- * round. A character's are the figures every seat reads (lib's `speedsOf`);
- * `lifted`, a body hauled, takes the system's calculation for the stone borne
- * alone. A creature on the monster chassis (a monster, an animal) has no
- * encumbrance for that calculation, a stated load or not, so it moves at its own
- * speeds (`speedsOf` again). A speed none gives is null.
- */
-function memberSpeeds(actor, stone, lifted = false) {
-  if (lifted) {
-    const max = capacityStone(actor);
-    const bearing = max == null || !Number.isFinite(stone) ? null : movementBearing({ stone, max, mod: actor.system?.movement?.mod });
-    return { exploration: bearing?.exploration ?? null, combat: bearing?.combat ?? null, run: bearing?.running ?? null };
-  }
-  return speedsOf(actor);
-}
-
-/** The speeds a swimmer's row reads: combat and run, from `memberSpeeds`. */
-function swimSpeeds(actor, stone, lifted) {
-  const { combat, run } = memberSpeeds(actor, stone, lifted);
-  return { combat, run };
-}
-
-/** One member's swim row for a seat, with what the view and the throw read beside it. */
-function swimEntry(formation, crossing, { member, actor }, { seat, standing, record, load }) {
-  const monster = isMonsterChassis(actor);
-  const stone = stoneFor(actor, load);
-  const bodyId = record?.hauling ?? null;
-  const bodyEntry = bodyId ? crossingMembers(formation).find((e) => e.member.actorId === bodyId) : null;
-  const hauled = bodyEntry ? { stone: rescueStone(carriedBy(bodyEntry.actor, load)) } : null;
-  const turn = crossingTurn(formation, member);
-  const term = swimmingTerm(actor);
-  // The blank-Constitution test on conMod is monster-only on purpose: a monster with none entered omits the modifier line, an animal shows 0.
-  const row = markLoad(swimRow({
-    encumbrance: stone, holds: holdsSwimming(actor), bonus: term?.bonus ?? null, own: ownSwimSpeed(actor), speeds: swimSpeeds(actor, (stone ?? 0) + (hauled?.stone ?? 0), Boolean(hauled)),
-    conMod: actor.type === "monster" && enteredScore(actor, "con") === null ? null : abilityMod(actor, "con"), penalty: swimPenalty(crossing), conditions: swimConditions(crossing),
-    judgeMod: crossing.judgeMod, hauled, turn: turn && { combatId: turn.combatId, round: turn.round }, seat, standing, member: record,
-  }), monster);
-  const windedBy = forbiddenBy(conditionSet(actor.statuses ?? []), "run");
-  return { actor, member, swim: true, standing, row, record, stone, hauled, bodyId, turn, term, winded: windedBy.length > 0, windedBy };
-}
 
 /* -------------------------------------------- */
 /*  Tooltips                                    */
 /* -------------------------------------------- */
 
-/** The page every Spelunking figure names. */
-export const spelunkingRef = () => loc("crossing.ref.spelunking");
-
 /** The page every jump figure names. */
 const jumpingRef = () => loc("crossing.ref.jumping");
 
-/** The imported page of a table of the formation's document, or null. */
-export const citeFor = (table) => citeOf(FORMATION_DOC, table);
-
-/**
- * Who set the Judge's modifier, as words for a tooltip: the user's name, or the
- * Judge for a Judge's id and for an id no user holds or none recorded. The name
- * is plain text, written to a `data-tooltip-text` attribute and never as HTML.
- * @param {string|null} id the user id the crossing's `judgeModBy` holds
- */
-export function judgeModSetBy(id) {
-  const user = id ? game.users?.get?.(id) : null;
-  return user && !user.isGM ? loc("crossing.judgeModBy", { name: user.name }) : loc("crossing.judgeModByJudge");
-}
-
 /** The words a tooltip adds after a part that is the Judge's modifier: where it came from, or "" for any other part. */
 const judgePartSuffix = (part, judgeModBy) => (part.key === "judge" ? ` (${judgeModSetBy(judgeModBy)})` : "");
-
-/**
- * A member's target as a tooltip: where the figure was read from with the figure
- * it starts at, each part that moved it with the page its import cites, and the
- * Judge's modifier where one is set, the pace the member moves at with its own
- * page (`pace`: `{label, size, cite}` from `paceOfRow`), and the term a
- * Cat Burglary holder's own row adds on a ledge (`term`: `{label, bonus, cite}`). `resolveCheck` itemizes only what lowered
- * the figure, so the starting figure (a ladder's rung at the member's level, or the
- * sheet's stored figure) is read back as the target plus those parts, and carries
- * the page of the throw that supplied it (`figure.cite`; a stored figure has none).
- * Conditions arrive as a part of the figure. The procedure's page ends the line
- * unless the figure or a part names its own.
- */
-export function targetTooltip(figure, judgeMod = 0, pace = null, judgeModBy = null, term = null) {
-  if (!figure) return spelunkingRef();
-  const parts = figure.parts ?? [];
-  const mod = Number(judgeMod) || 0;
-  const start = Number.isFinite(figure.target) ? figure.target + parts.reduce((sum, part) => sum + part.value, 0) : null;
-  const source = start === null ? figure.source : loc("crossing.tip.base", { source: figure.source, base: start });
-  const extra = [];
-  if (mod) extra.push(partText({ value: mod, label: `${loc("crossing.judgeMod")} (${judgeModSetBy(judgeModBy)})` }));
-  if (pace) extra.push(`${partText({ value: -pace.size, label: pace.label })} (${pace.cite})`);
-  if (Number.isFinite(term?.bonus) && term.bonus) extra.push(`${partText({ value: term.bonus, label: term.label })}${term.cite ? ` (${term.cite})` : ""}`);
-  const line = citedSource({ source, cite: figure.cite, parts }, extra);
-  return figure.cite || parts.some((part) => part.cite) ? line : [line, spelunkingRef()].join(" · ");
-}
 
 /** What a stretch count reads as, in a tooltip: the stretch and the page, or the page alone. */
 function stretchTooltip(stretches) {
@@ -781,13 +383,6 @@ function fallTooltip(fall) {
   const cite = citeFor("fall");
   if (figures) parts.push(loc("crossing.tip.fallDice", { count: figures.count, faces: figures.faces, feet: figures.feetPerDie }));
   return [...parts, cite].filter(Boolean).join(" · ");
-}
-
-/** The words a refusal gets on the row. A refusal for a figure nobody imported has none. */
-export function refusalText(refusal, actor) {
-  if (!refusal || refusal.cls === "absence") return "";
-  const key = `ACKS-FORMATION.crossing.refusal.${refusal.reason}`;
-  return game.i18n.has(key) ? game.i18n.format(key, { name: actor.name }) : "";
 }
 
 /**
@@ -839,26 +434,6 @@ export function kindLabel(kind) {
 /* -------------------------------------------- */
 /*  The view                                    */
 /* -------------------------------------------- */
-
-/** The page every pace figure names. */
-const paceRef = () => loc("crossing.ref.pace");
-
-/** The pace's name as the pick words it: the base pace, or a faster one. */
-const paceName = (pace) => loc(`crossing.pace.${pace ?? "normal"}`);
-
-/**
- * The pace a row moves at as a part of its target: its name, size and the page the
- * pair was imported from, or null at the base pace or where the size is gone.
- */
-export function paceOfRow(row) {
-  const pace = row.pace;
-  if (!pace?.pick || !(pace.penalty > 0)) return null;
-  return {
-    label: loc("crossing.pace.part", { pace: paceName(pace.pick) }),
-    size: pace.penalty,
-    cite: citeFor(paceTableOf(row.effective)) ?? paceRef(),
-  };
-}
 
 /**
  * The pace pick of a holder's row, or null where there is none to show: a member
@@ -1349,13 +924,6 @@ function gapTooltip() {
 function jumpFall(result) {
   if (result?.footing !== "empty") return null;
   return { feet: result.feet, damage: result.damage, parts: result.feet === null ? [] : [{ key: "depth", value: result.feet }] };
-}
-
-/** The words of a fall's distance and dice, on the card (hit points said to stand) or on the row; unknown where the depth is blank. */
-export function fallWords(fall, onCard) {
-  if (fall.feet === null) return loc(onCard ? "crossing.card.fallUnknown" : "crossing.fellUnknown");
-  const key = onCard ? (fall.damage ? "crossing.card.fall" : "crossing.card.fallNoDice") : (fall.damage ? "crossing.fell" : "crossing.fellNoDice");
-  return loc(key, { feet: fall.feet, damage: fall.damage ?? "" });
 }
 
 /**
@@ -1862,17 +1430,6 @@ async function rollStretch(formation, crossing, seen, { record, fallOf, row = se
 }
 
 /**
- * Whether the party's clock takes a crossing's time now: read from the stored
- * formation, since the one a sheet holds may be older than a fight that began
- * or a pause. A party in a fight is billed by its combat rounds, and a paused
- * clock is billed for nothing. A formation with no clock has none to bill.
- */
-export function clockOpen(formationId, fallback) {
-  const live = getFormation(formationId) ?? fallback;
-  return Boolean(live?.clock) && !live.combat?.active && !live.clock.paused;
-}
-
-/**
  * What a press adds to the member's record: `elapsed` and `timed` (`timedStep`),
  * or null where the press spends nothing: the clock is not open, a figure it
  * rests on is not imported, the throw was a fall.
@@ -1889,50 +1446,6 @@ function pressTiming(formation, crossing, seen, { record, row, read, stepped }) 
     read,
   });
   return timedStep(record, spent);
-}
-
-/** The billers in the turn, keyed by formation: two presses landing together are billed one after the other. */
-const billQueues = keyedLanes();
-
-/**
- * Put the rounds a crossing has taken and not yet paid on the party's clock.
- * The crossing's time is the slowest member's (`crossingElapsed`), rounded up
- * (`roundsDue`); the whole rounds paid are written as the crossing's `rounds`
- * by their own path, then the clock advances by what was owed, as a drag of the
- * party token bills a move: the turn counts as moved and the turn plan's open
- * entries are cancelled. Billers of one formation run one after another and read
- * the formation fresh inside the turn, so two presses landing together pay once.
- * A GM client's work; nothing is billed for a crossing that is no longer the one
- * open, in a fight, or on a paused clock.
- *
- * @param {string} formationId
- * @param {string} crossingId the crossing the caller worked on
- * @returns {Promise<number>} the whole rounds put on the clock
- */
-export function billCrossing(formationId, crossingId) {
-  return billQueues(formationId, () => payCrossing(formationId, crossingId));
-}
-
-/** One turn of the biller: read, check, write the rounds paid, advance the clock. */
-async function payCrossing(formationId, crossingId) {
-  if (!game.user.isGM || !clockOpen(formationId, null)) return 0;
-  const formation = getFormation(formationId);
-  const actor = formation && getPartyActor(formation);
-  const crossing = actor && readCrossing(formation);
-  if (!crossing || crossing.id !== crossingId) return 0;
-  const { due, billed } = roundsDue(crossingElapsed(crossing.members, crossing.rig?.elapsed), crossing.rounds);
-  if (due <= 0) return 0;
-  await actor.update({ [setupPath("rounds")]: billed });
-  formation.clock.movedThisTurn = true;
-  try {
-    const { cancelPlanForMove } = await import("./turn-plan.mjs");
-    await cancelPlanForMove(formation);
-  } catch (error) {
-    console.error(`${MODULE_ID} | turn plan: cancelling for the crossing failed`, error);
-  }
-  const { advanceRounds } = await import("./turn-engine.mjs");
-  await advanceRounds(formation, due, { reason: "crossing" });
-  return due;
 }
 
 /**
@@ -3126,25 +2639,6 @@ async function rollSqueeze(formation, crossing, seen, step, { event = null, edit
   const outcome = squeezeOutcome({ step, set: patch.set, feet });
   await settlePrompts(crossing.id, actorId, squeezeResultLine({ total: roll.total, target, outcome }));
   return { ok: true, message, step: patch.set.state, success };
-}
-
-/** One squeezer's entry for a seat: the logic's row with what the view and the throw read beside it. */
-function squeezeEntry(formation, crossing, { member, actor }, { seat, standing, record, load }) {
-  const monster = isMonsterChassis(actor);
-  const stone = stoneFor(actor, load);
-  const turn = crossingTurn(formation, member);
-  const save = { base: actor.system?.saves?.[WIGGLE_SAVE]?.value == null ? null : saveSpec(actor, WIGGLE_SAVE, { magical: false }).target };
-  // The push itemizes Strength itself (`pushThrow`), so the figure is read without it.
-  const pushFigure = resolveCheck(actor, PARTY_CHECKS.dungeonbashing, { strength: false });
-  const holds = holdsContortionism(actor);
-  // What Contortionism adds to the wiggle's save is the holder's own row, read once.
-  const term = holds ? contortionismTerm(actor) : null;
-  const row = markLoad(squeezeRow({
-    encumbrance: stone, holds, saveTerm: term?.bonus ?? null, shape: crossing.shape === "squeeze" ? "squeeze" : "chokepoint", length: crossing.length, judgeMod: crossing.judgeMod,
-    pushFigure, strMod: abilityMod(actor, "str"), save, turn: turn && { combatId: turn.combatId, round: turn.round }, seat, standing, member: record,
-    speeds: { combat: memberSpeeds(actor, stone).combat },
-  }), monster);
-  return { actor, member, squeeze: true, standing, row, record, stone, holds, term, turn, pushFigure, save };
 }
 
 /** The squeeze crossing's setup for the template: the shape pick, the length and the Judge's modifier, each with the page. */

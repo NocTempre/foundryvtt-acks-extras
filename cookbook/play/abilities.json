@@ -1,0 +1,1907 @@
+{
+ "partialcorruptionelf": [
+  "def.power.ax2PartialCorruption"
+ ],
+ "moderatecorruptionelf": [
+  "def.power.ax2ModerateCorruption"
+ ],
+ "deepcorruptionelf": [
+  "def.power.ax2DeepCorruption"
+ ],
+ "totalcorruptionelf": [
+  "def.power.ax2TotalCorruption"
+ ],
+ "cult1elvencultist": [
+  "def.power.ax2Cult1"
+ ],
+ "#1otel9s": [
+  "def.power.ax2Cult1"
+ ],
+ "cult2elvencultist": [
+  "def.power.ax2Cult2"
+ ],
+ "#1p8is6t": [
+  "def.power.ax2Cult2"
+ ],
+ "cult3elvencultist": [
+  "def.power.ax2Cult3"
+ ],
+ "#1yv5x3w": [
+  "def.power.ax2Cult3"
+ ],
+ "cult4elvencultist": [
+  "def.power.ax2Cult4"
+ ],
+ "#q7wy5": [
+  "def.power.ax2Cult4"
+ ],
+ "cult5elvencultist": [
+  "def.power.ax2Cult5"
+ ],
+ "#d8hosh": [
+  "def.power.ax2Cult5"
+ ],
+ "collegeofartificeelvenwizard": [
+  "def.power.ax2CollegeArtifice"
+ ],
+ "collegeofnatureelvenwizard": [
+  "def.power.ax2CollegeNature"
+ ],
+ "collegeofnecromancyelvenwizard": [
+  "def.power.ax2CollegeNecromancy"
+ ],
+ "collegeoftransmogrificationelvenwizard": [
+  "def.power.ax2CollegeTransmogrification"
+ ],
+ "bestialtonguesorc": [
+  "def.power.axcOrcBestialTongues"
+ ],
+ "fearsomesizeorc": [
+  "def.power.axcOrcFearsomeSize"
+ ],
+ "pathoftheshamanorc": [
+  "def.power.axcOrcPathOfTheShaman"
+ ],
+ "pathofthewitchdoctororc": [
+  "def.power.axcOrcPathOfTheWitchDoctor"
+ ],
+ "subterraneanorc": [
+  "def.power.axcOrcSubterranean"
+ ],
+ "sturdyorc": [
+  "def.power.axcOrcSturdy"
+ ],
+ "unempathicorc": [
+  "def.power.axcOrcUnempathic"
+ ],
+ "bestialtonguesbugbear": [
+  "def.power.axcBugbearBestialTongues"
+ ],
+ "battlebornbugbear": [
+  "def.power.axcBugbearBattleborn"
+ ],
+ "fearsomesizebugbear": [
+  "def.power.axcBugbearFearsomeSize"
+ ],
+ "naturallystealthybugbear": [
+  "def.power.axcBugbearNaturallyStealthy"
+ ],
+ "pathoftheshamanbugbear": [
+  "def.power.axcBugbearPathOfTheShaman"
+ ],
+ "pathofthewitchdoctorbugbear": [
+  "def.power.axcBugbearPathOfTheWitchDoctor"
+ ],
+ "shaggyhidebugbear": [
+  "def.power.axcBugbearShaggyHide"
+ ],
+ "sturdybugbear": [
+  "def.power.axcBugbearSturdy"
+ ],
+ "subterraneanbugbear": [
+  "def.power.axcBugbearSubterranean"
+ ],
+ "unempathicbugbear": [
+  "def.power.axcBugbearUnempathic"
+ ],
+ "bestialtongueskobold": [
+  "def.power.axcKoboldBestialTongues"
+ ],
+ "smallbutfiercekobold": [
+  "def.power.axcKoboldSmallButFierce"
+ ],
+ "pathoftheshamankobold": [
+  "def.power.axcKoboldPathOfTheShaman"
+ ],
+ "pathofthewitchdoctorkobold": [
+  "def.power.axcKoboldPathOfTheWitchDoctor"
+ ],
+ "subterraneankobold": [
+  "def.power.axcKoboldSubterranean"
+ ],
+ "unempathickobold": [
+  "def.power.axcKoboldUnempathic"
+ ],
+ "renown": [
+  "def.power.delverRenown",
+  "def.power.earthforgerRenown",
+  "def.power.excavatorRenown",
+  "def.power.furnacewifeRenown",
+  "def.power.machinistRenown",
+  "def.power.pugilistRenown",
+  "def.power.rhetorRenown",
+  "def.power.sporecasterRenown",
+  "def.power.tombsealerRenown"
+ ],
+ "dwarventhroatsinging": [
+  "def.power.dwarvenThroatSinging"
+ ],
+ "gnosticmagic": [
+  "def.power.gnosticMagic"
+ ],
+ "deepknowledge": [
+  "def.power.deepKnowledge"
+ ],
+ "extemporaneousinvocations": [
+  "def.power.extemporaneousInvocations"
+ ],
+ "greatergnosis": [
+  "def.power.greaterGnosis"
+ ],
+ "sigilsofcreation": [
+  "def.power.earthforgerSigil"
+ ],
+ "mastergnosis": [
+  "def.power.masterGnosis"
+ ],
+ "sigilofthemountainsbones": [
+  "def.power.sigilOfTheMountainsBones"
+ ],
+ "sigiloftheeternalforge": [
+  "def.power.sigilOfTheEternalForge"
+ ],
+ "sigiloftheironcrucible": [
+  "def.power.sigilOfTheIronCrucible"
+ ],
+ "sigiloftheopengate": [
+  "def.power.sigilOfTheOpenGate"
+ ],
+ "minemanagement": [
+  "def.power.mineManagement"
+ ],
+ "industrialism": [
+  "def.power.industrialism"
+ ],
+ "fierytorch": [
+  "def.power.fieryTorch"
+ ],
+ "trinketsofpower": [
+  "def.power.trinketsOfPower"
+ ],
+ "fieryaura": [
+  "def.power.fieryAura"
+ ],
+ "fieryblessing": [
+  "def.power.fieryBlessing"
+ ],
+ "superiorfleshrunes": [
+  "def.power.superiorFleshRunes"
+ ],
+ "mechanicknowledge": [
+  "def.power.mechanicKnowledge"
+ ],
+ "personalautomaton": [
+  "def.power.personalAutomaton"
+ ],
+ "oldmanbones": [
+  "def.power.oldManBones"
+ ],
+ "eyeofthetiger": [
+  "def.power.eyeOfTheTiger"
+ ],
+ "secondwind": [
+  "def.power.secondWind"
+ ],
+ "unyieldingspirit": [
+  "def.power.unyieldingSpirit"
+ ],
+ "linguistics": [
+  "def.power.linguistics"
+ ],
+ "jurisprudence": [
+  "def.power.jurisprudence"
+ ],
+ "ruleoflaw": [
+  "def.power.ruleOfLaw"
+ ],
+ "rhetoricaltraining": [
+  "def.power.rhetoricalTraining"
+ ],
+ "tireless": [
+  "def.power.tireless"
+ ],
+ "conventionalbrewing": [
+  "def.power.conventionalBrewing"
+ ],
+ "bloomingspores": [
+  "def.power.bloomingSpores"
+ ],
+ "fungalhumors": [
+  "def.power.fungalHumors"
+ ],
+ "blossomingspores": [
+  "def.power.blossomingSpores"
+ ],
+ "billowingspores": [
+  "def.power.billowingSpores"
+ ],
+ "sporeservitude": [
+  "def.power.sporeServitude"
+ ],
+ "mushroommutation": [
+  "def.power.mushroomMutation"
+ ],
+ "lesserriteofsealing": [
+  "def.power.lesserRiteOfSealing"
+ ],
+ "riteofdiscovery": [
+  "def.power.riteOfDiscovery"
+ ],
+ "catgirl0": [
+  "def.power.catgirl0"
+ ],
+ "catgirl1": [
+  "def.power.catgirl1"
+ ],
+ "catgirl2": [
+  "def.power.catgirl2"
+ ],
+ "catgirl3": [
+  "def.power.catgirl3"
+ ],
+ "catgirl4": [
+  "def.power.catgirl4"
+ ],
+ "cynicism": [
+  "def.power.cynicism"
+ ],
+ "masterbargainer": [
+  "def.power.masterBargainer"
+ ],
+ "muledriver": [
+  "def.power.muleDriver"
+ ],
+ "professionalism": [
+  "def.power.professionalism"
+ ],
+ "wideexpertise": [
+  "def.power.wideExpertise"
+ ],
+ "steadyvaulttraderoute": [
+  "def.power.steadyVaultTradeRoute"
+ ],
+ "subtlecommunication": [
+  "def.power.subtleCommunication"
+ ],
+ "accesstomasterworks": [
+  "def.power.accessToMasterworks"
+ ],
+ "lifeline": [
+  "def.power.lifeline"
+ ],
+ "friendsofbirdsandbeasts": [
+  "def.power.friendsOfBirdsAndBeasts"
+ ],
+ "inspiring": [
+  "def.power.inspiring"
+ ],
+ "lionhearted": [
+  "def.power.lionHearted"
+ ],
+ "thieverytraining": [
+  "def.power.thieveryTraining"
+ ],
+ "abominablemutation": [
+  "def.power.abominableMutation"
+ ],
+ "accuracy": [
+  "def.power.accuracy"
+ ],
+ "adhesivetoepads": [
+  "def.power.adhesiveToePads"
+ ],
+ "ageless": [
+  "def.power.ageless"
+ ],
+ "alienbeings": [
+  "def.power.alienBeings"
+ ],
+ "alienintuition": [
+  "def.power.alienintuition"
+ ],
+ "alienlore": [
+  "def.power.alienLore"
+ ],
+ "aliensenses": [
+  "def.power.alienSenses"
+ ],
+ "alluringbeauty": [
+  "def.power.alluringBeauty"
+ ],
+ "analyzedata": [
+  "def.power.analyzeData"
+ ],
+ "animalcompanion": [
+  "def.power.animalCompanion"
+ ],
+ "animalfriendship": [
+  "def.power.animalFriendship"
+ ],
+ "antennaeforpotions": [
+  "def.power.antennaeForPotions"
+ ],
+ "arenareputation": [
+  "def.power.arenaReputation"
+ ],
+ "armortraining": [
+  "def.power.armorTraining",
+  "def.prof.armorTraining"
+ ],
+ "artificialyouth": [
+  "def.power.artificialYouth"
+ ],
+ "avoidgettinglost": [
+  "def.power.avoidGettingLost"
+ ],
+ "awarenessoftheearth": [
+  "def.power.awarenessOfTheEarth"
+ ],
+ "auraofprotection": [
+  "def.power.auraOfProtection",
+  "def.power.paladinAuraOfProtection"
+ ],
+ "balefultransformation": [
+  "def.power.balefulTransformation"
+ ],
+ "ballisticsexpertise": [
+  "def.power.ballisticsExpertise"
+ ],
+ "battlemagic": [
+  "def.power.battleMagic",
+  "def.prof.battleMagic"
+ ],
+ "battleplan": [
+  "def.power.battlePlan"
+ ],
+ "bedazzlingglamour": [
+  "def.power.bedazzlingGlamour"
+ ],
+ "berserkerganggreater": [
+  "def.power.berserkergangGreater"
+ ],
+ "berserkerganglesser": [
+  "def.power.berserkergangLesser"
+ ],
+ "bestialcry": [
+  "def.power.bestialCry"
+ ],
+ "bestialfury": [
+  "def.power.bestialFury"
+ ],
+ "bladedancing": [
+  "def.power.bladeDancing"
+ ],
+ "blessingofthedead": [
+  "def.power.blessingOfTheDead"
+ ],
+ "blindsight": [
+  "def.power.blindsight"
+ ],
+ "bloodyhealing": [
+  "def.power.bloodyHealing"
+ ],
+ "bonebreakingstrength": [
+  "def.power.boneBreakingStrength"
+ ],
+ "bonuslanguages": [
+  "def.power.bonusLanguages"
+ ],
+ "booncompanion": [
+  "def.power.boonCompanion"
+ ],
+ "brewingquacksalves": [
+  "def.power.brewingQuacksalves"
+ ],
+ "brightlore": [
+  "def.power.brightLore"
+ ],
+ "broadspectruminoculations": [
+  "def.power.broadSpectrumInoculations"
+ ],
+ "brutality": [
+  "def.power.brutality"
+ ],
+ "casttherunes": [
+  "def.power.castTheRunes"
+ ],
+ "ceremonialmagic": [
+  "def.power.ceremonialMagic"
+ ],
+ "charismaticferocity": [
+  "def.power.charismaticFerocity"
+ ],
+ "childlike": [
+  "def.power.childLike"
+ ],
+ "chitinouscarapace": [
+  "def.power.chitinousCarapace"
+ ],
+ "chosenweapon": [
+  "def.power.chosenweapon"
+ ],
+ "chthonichegemon": [
+  "def.power.chthonicHegemon"
+ ],
+ "clarioncommander": [
+  "def.power.clarionCommander"
+ ],
+ "classicalweaponstraining": [
+  "def.power.classicalWeaponsTraining"
+ ],
+ "clawsandbite": [
+  "def.power.clawsAndBite"
+ ],
+ "cleansingtouch": [
+  "def.power.cleansingTouch"
+ ],
+ "closefriendofbirdsandbeasts": [
+  "def.power.closeFriendOfBirdsAndBeasts"
+ ],
+ "comfortandconsolethewounded": [
+  "def.power.comfortAndConsoleTheWounded"
+ ],
+ "commandofvoice": [
+  "def.power.commandOfVoice"
+ ],
+ "commandundead": [
+  "def.power.commandUndead"
+ ],
+ "communewithancestralspirits": [
+  "def.power.communeWithAncestralSpirits"
+ ],
+ "compelsubmission": [
+  "def.power.compelSubmission"
+ ],
+ "concealedfromundead": [
+  "def.power.concealedFromUndead"
+ ],
+ "conduittotheesoteric": [
+  "def.power.conduitToTheEsoteric"
+ ],
+ "conjuredarkpowers1level": [
+  "def.power.conjureDarkPowers"
+ ],
+ "consumesouls": [
+  "def.power.consumeSouls"
+ ],
+ "contactdarkpowers": [
+  "def.power.contactDarkPowers"
+ ],
+ "courage": [
+  "def.power.courage"
+ ],
+ "createadvancedtechnology": [
+  "def.power.createAdvancedTechnology"
+ ],
+ "cunningandflexiblereconnoiter": [
+  "def.power.cunningAndFlexibleReconnoiter"
+ ],
+ "cursewithillfate": [
+  "def.power.curseWithIllFate"
+ ],
+ "daredevil": [
+  "def.power.daredevil"
+ ],
+ "darkblessing": [
+  "def.power.darkBlessing"
+ ],
+ "deadlyadditive": [
+  "def.power.deadlyAdditive"
+ ],
+ "deathdealingdance": [
+  "def.power.deathDealingDance"
+ ],
+ "deathlyvisage": [
+  "def.power.deathlyVisage"
+ ],
+ "deciphering": [
+  "def.power.deciphering",
+  "def.skill.deciphering"
+ ],
+ "demandsurrender": [
+  "def.power.demandSurrender"
+ ],
+ "demihumanancestry": [
+  "def.power.demiHumanAncestry"
+ ],
+ "designbuildandrepairautomatons": [
+  "def.power.designBuildAndRepairAutomatons"
+ ],
+ "designbuildandrepairingeniousdevices": [
+  "def.power.designBuildAndRepairIngeniousDevices"
+ ],
+ "destined": [
+  "def.power.destined"
+ ],
+ "detachabletail": [
+  "def.power.detachableTail"
+ ],
+ "detectgood": [
+  "def.power.detectGood"
+ ],
+ "detectevil": [
+  "def.power.detectEvil"
+ ],
+ "detecttraps": [
+  "def.power.detectTraps"
+ ],
+ "determined": [
+  "def.power.determined"
+ ],
+ "difficulttocorrupt": [
+  "def.power.difficultToCorrupt"
+ ],
+ "difficulttospot": [
+  "def.power.difficultToSpot"
+ ],
+ "divineblessing": [
+  "def.power.divineBlessing",
+  "def.prof.divineBlessing"
+ ],
+ "divineproficiency": [
+  "def.power.divineProficiency"
+ ],
+ "discerngood": [
+  "def.power.discernGood"
+ ],
+ "discernevil": [
+  "def.power.discernevil"
+ ],
+ "distract": [
+  "def.power.distract"
+ ],
+ "dominatebeastmen": [
+  "def.power.dominateBeastmen"
+ ],
+ "dreadshadow": [
+  "def.power.dreadShadow"
+ ],
+ "eldritchtalent": [
+  "def.power.eldritchTalent"
+ ],
+ "eldritchwarrior": [
+  "def.power.eldritchWarrior"
+ ],
+ "elementalconnection": [
+  "def.power.elementalConnection"
+ ],
+ "enchantedforest": [
+  "def.power.enchantedForest"
+ ],
+ "engineeringaptitude": [
+  "def.power.engineeringAptitude"
+ ],
+ "evileye": [
+  "def.power.evilEye"
+ ],
+ "experimentation": [
+  "def.power.experimentation"
+ ],
+ "exquisitetorture": [
+  "def.power.exquisiteTorture"
+ ],
+ "experttraveler": [
+  "def.power.expertTraveler"
+ ],
+ "extensivefirearmstraining": [
+  "def.power.extensiveFirearmsTraining"
+ ],
+ "exultingloriousbattle": [
+  "def.power.exultInGloriousBattle"
+ ],
+ "familialloyalty": [
+  "def.power.familialLoyalty"
+ ],
+ "familiarwithtechnology": [
+  "def.power.familiarWithTechnology"
+ ],
+ "farseeing": [
+  "def.power.farseeing"
+ ],
+ "fellowshipofanimals": [
+  "def.power.fellowshipOfAnimals"
+ ],
+ "expertscout": [
+  "def.power.expertScout"
+ ],
+ "fieryspirit": [
+  "def.power.fierySpirit"
+ ],
+ "fierycauterization": [
+  "def.power.fieryCauterization"
+ ],
+ "fieryresistance": [
+  "def.power.fieryResistance"
+ ],
+ "fightingfury": [
+  "def.power.fightingFury"
+ ],
+ "fistsofiron": [
+  "def.power.fistsOfIron"
+ ],
+ "flagellation": [
+  "def.power.flagellation"
+ ],
+ "flawlessprecision": [
+  "def.power.flawlessPrecision"
+ ],
+ "fleshrunes": [
+  "def.power.fleshRunes"
+ ],
+ "flying": [
+  "def.power.flying"
+ ],
+ "foolsluck": [
+  "def.power.foolsLuck"
+ ],
+ "fourarms": [
+  "def.power.fourArms"
+ ],
+ "forbiddenspells": [
+  "def.power.forbiddenSpells"
+ ],
+ "friendofbirdsandbeasts": [
+  "def.power.friendOfBirdsAndBeasts"
+ ],
+ "fungalawareness": [
+  "def.power.fungalAwareness"
+ ],
+ "fungalcommunion": [
+  "def.power.fungalCommunion"
+ ],
+ "fungalfriendship": [
+  "def.power.fungalFriendship"
+ ],
+ "fungalimmunity": [
+  "def.power.fungalImmunity"
+ ],
+ "fungalspawn10": [
+  "def.power.fungalSpawn"
+ ],
+ "gathertogetherthedarkness": [
+  "def.power.gatherTogetherTheDarkness"
+ ],
+ "giftoftongues": [
+  "def.power.giftOfTongues"
+ ],
+ "glamorousaura": [
+  "def.power.glamorousAura"
+ ],
+ "gracefulfighting": [
+  "def.power.gracefulFighting",
+  "def.power.bladedancerGracefulFighting"
+ ],
+ "greaterriteofsealing": [
+  "def.power.greaterRiteOfSealing"
+ ],
+ "greatnessofsoul": [
+  "def.power.greatnessOfSoul"
+ ],
+ "greylore": [
+  "def.power.greyLore"
+ ],
+ "grotesqueartsoftransformation1": [
+  "def.power.grotesqueArtsOfTransformation"
+ ],
+ "guardianspirit": [
+  "def.power.guardianSpirit"
+ ],
+ "hardtokill": [
+  "def.power.hardToKill"
+ ],
+ "harmonyofspirit": [
+  "def.power.harmonyOfSpirit"
+ ],
+ "healingtouch": [
+  "def.power.healingTouch"
+ ],
+ "heartyconstitution": [
+  "def.power.heartyConstitution"
+ ],
+ "heroicbreakfast": [
+  "def.power.heroicBreakfast"
+ ],
+ "heroicspirit": [
+  "def.power.heroicSpirit"
+ ],
+ "hideousservant": [
+  "def.power.hideousServant"
+ ],
+ "horribletruths": [
+  "def.power.horribleTruths"
+ ],
+ "impersonateothers": [
+  "def.power.impersonateOthers"
+ ],
+ "implacablewill": [
+  "def.power.implacableWill"
+ ],
+ "infravision": [
+  "def.power.infravision"
+ ],
+ "inhumanity": [
+  "def.power.inhumanity"
+ ],
+ "initiative": [
+  "def.power.initiative"
+ ],
+ "innateillusionmastery": [
+  "def.power.innateIllusionMastery"
+ ],
+ "innovativeresearcher": [
+  "def.power.innovativeResearcher"
+ ],
+ "inspiredread": [
+  "def.power.inspireDread"
+ ],
+ "inspireexceptionalperformance": [
+  "def.power.inspireExceptionalPerformance"
+ ],
+ "instillstrength": [
+  "def.power.instillStrength"
+ ],
+ "instinctivedodge": [
+  "def.power.instinctiveDodge"
+ ],
+ "invulnerable": [
+  "def.power.invulnerable"
+ ],
+ "ironleadership": [
+  "def.power.ironLeadership"
+ ],
+ "irresistiblevoice": [
+  "def.power.irresistibleVoice"
+ ],
+ "jumping": [
+  "def.power.jumping"
+ ],
+ "keeneyes": [
+  "def.power.keenEyes"
+ ],
+ "keeninsectsenses": [
+  "def.power.keenInsectSenses"
+ ],
+ "killingspree": [
+  "def.power.killingSpree"
+ ],
+ "kinshipwitharthropodsandfungi": [
+  "def.power.kinshipWithArthropodsAndFungi"
+ ],
+ "kissoflife": [
+  "def.power.kissOfLife"
+ ],
+ "laughatpain": [
+  "def.power.laughAtPain"
+ ],
+ "layonhands": [
+  "def.power.layOnHands",
+  "def.power.paladinLayOnHands",
+  "def.power.priestessLayOnHands",
+  "def.power.wonderworkerLayOnHands"
+ ],
+ "legwork": [
+  "def.power.legwork"
+ ],
+ "lightlessvision": [
+  "def.power.lightlessVision"
+ ],
+ "lionheartedleader": [
+  "def.power.lionHeartedLeader"
+ ],
+ "lizardbrain": [
+  "def.power.lizardBrain"
+ ],
+ "loadbearing": [
+  "def.power.loadbearing"
+ ],
+ "lordshipovertheundead": [
+  "def.power.lordshipOverTheUndead"
+ ],
+ "loreofstarsandspheres": [
+  "def.power.loreOfStarsAndSpheres"
+ ],
+ "lowlightvision": [
+  "def.power.lowLightVision"
+ ],
+ "lucksboon": [
+  "def.power.lucksBoon"
+ ],
+ "lucky": [
+  "def.power.lucky"
+ ],
+ "magichands": [
+  "def.power.magicHands"
+ ],
+ "magicmirror": [
+  "def.power.magicMirror"
+ ],
+ "magicalproficiency": [
+  "def.power.magicalProficiency"
+ ],
+ "majestyofthedragon": [
+  "def.power.majestyOfTheDragon"
+ ],
+ "malevolentreputation": [
+  "def.power.malevolentReputation"
+ ],
+ "mapper": [
+  "def.power.mapper"
+ ],
+ "martialproficiency": [
+  "def.power.martialProficiency"
+ ],
+ "martialtalent": [
+  "def.power.martialTalent"
+ ],
+ "martyrdom": [
+  "def.power.martyrdom"
+ ],
+ "marvelousmachines": [
+  "def.power.marvelousmachines"
+ ],
+ "masteryofenchantmentsandillusions": [
+  "def.power.masteryOfEnchantmentsAndIllusions"
+ ],
+ "masteryofdominationanddeception": [
+  "def.power.masteryofdominationanddeception"
+ ],
+ "meditativefocus": [
+  "def.power.meditativeFocus"
+ ],
+ "mindfulness": [
+  "def.power.mindfulness"
+ ],
+ "militarygenius": [
+  "def.power.militaryGenius"
+ ],
+ "mitigatedamage": [
+  "def.power.mitigateDamage"
+ ],
+ "modernthought": [
+  "def.power.modernThought"
+ ],
+ "mushroommanagement": [
+  "def.power.mushroomManagement"
+ ],
+ "mushroomoverlord": [
+  "def.power.mushroomOverlord"
+ ],
+ "mysticalbloodline": [
+  "def.power.mysticalBloodline"
+ ],
+ "necrosporing": [
+  "def.power.necrosporing"
+ ],
+ "nervouswatchfulness": [
+  "def.power.nervousWatchfulness"
+ ],
+ "noseforpotions": [
+  "def.power.noseForPotions"
+ ],
+ "onenessoflandandlord": [
+  "def.power.onenessOfLandAndLord"
+ ],
+ "perceiveintentions": [
+  "def.power.perceiveIntentions"
+ ],
+ "perfectionofbody": [
+  "def.power.perfectionOfBody"
+ ],
+ "personaltalisman": [
+  "def.power.personalTalisman"
+ ],
+ "placate": [
+  "def.power.placate"
+ ],
+ "preciseshot": [
+  "def.power.preciseShot"
+ ],
+ "prestidigitation": [
+  "def.power.prestidigitation",
+  "def.prof.prestidigitation"
+ ],
+ "probabilitytrance": [
+  "def.power.probabilitytrance"
+ ],
+ "profaneendurance": [
+  "def.power.profaneEndurance"
+ ],
+ "provokethepassion": [
+  "def.power.provokeThePassion"
+ ],
+ "publiceducation": [
+  "def.power.publicEducation"
+ ],
+ "publicflagellation": [
+  "def.power.publicFlagellation"
+ ],
+ "pugilism": [
+  "def.power.pugilism"
+ ],
+ "purityofbodyandsoul": [
+  "def.power.purityOfBodyAndSoul"
+ ],
+ "pyroclastics": [
+  "def.power.pyroclastics"
+ ],
+ "quickening": [
+  "def.power.quickening"
+ ],
+ "rallythefaithful": [
+  "def.power.rallyTheFaithful"
+ ],
+ "ravishingbeauty": [
+  "def.power.ravishingBeauty"
+ ],
+ "readlanguages": [
+  "def.power.readLanguages"
+ ],
+ "relentless": [
+  "def.power.relentless"
+ ],
+ "rhetoric": [
+  "def.power.rhetoric"
+ ],
+ "rightstuff": [
+  "def.power.rightStuff"
+ ],
+ "rousetofury": [
+  "def.power.rouseToFury"
+ ],
+ "rotlessrot": [
+  "def.power.rotlessRot"
+ ],
+ "scalyhide": [
+  "def.power.scalyHide"
+ ],
+ "scientificmindset": [
+  "def.power.scientificMindset"
+ ],
+ "scionofkings": [
+  "def.power.scionOfKings"
+ ],
+ "secondsight": [
+  "def.power.secondSight"
+ ],
+ "secretknowledge": [
+  "def.power.secretKnowledge"
+ ],
+ "secretion": [
+  "def.power.secretion"
+ ],
+ "secretsofthedarkarts": [
+  "def.power.secretsOfTheDarkArts"
+ ],
+ "secretsoflifeanddeath": [
+  "def.power.secretsOfLifeAndDeath"
+ ],
+ "shapechange": [
+  "def.power.shapechange"
+ ],
+ "shapefleshandbone": [
+  "def.power.shapeFleshAndBone"
+ ],
+ "sleepless": [
+  "def.power.sleepless",
+  "def.drawback.sleepless"
+ ],
+ "solidityofrock": [
+  "def.power.solidityOfRock"
+ ],
+ "soulofthedragon": [
+  "def.power.soulOfTheDragon"
+ ],
+ "speakwithanimals": [
+  "def.power.speakWithAnimals"
+ ],
+ "speakwitharthropods": [
+  "def.power.speakWithArthropods"
+ ],
+ "speedofthought": [
+  "def.power.speedOfThought"
+ ],
+ "spellstoring": [
+  "def.power.spellStoring"
+ ],
+ "spiritwalk": [
+  "def.power.spiritwalk"
+ ],
+ "sporecalibration": [
+  "def.power.sporeCalibration"
+ ],
+ "sporefermentation": [
+  "def.power.sporeFermentation"
+ ],
+ "sporeperception": [
+  "def.power.sporePerception"
+ ],
+ "sporesynchronization": [
+  "def.power.sporeSynchronization"
+ ],
+ "stalwartsoul": [
+  "def.power.stalwartSoul"
+ ],
+ "strengthofspirit": [
+  "def.power.strengthOfSpirit"
+ ],
+ "stewardofthewild": [
+  "def.power.stewardOfTheWild"
+ ],
+ "stigmata": [
+  "def.power.stigmata"
+ ],
+ "studentofwar": [
+  "def.power.studentOfWar"
+ ],
+ "subtlebeguilement": [
+  "def.power.subtlebeguilement"
+ ],
+ "summoninfernalpowers": [
+  "def.power.summoninfernalpowers"
+ ],
+ "supernaturalresilience": [
+  "def.power.supernaturalResilience"
+ ],
+ "survivabilityofcockroaches": [
+  "def.power.survivabilityOfCockroaches"
+ ],
+ "swimming": [
+  "def.power.swimming",
+  "def.prof.swimming"
+ ],
+ "swornfoe": [
+  "def.power.swornFoe"
+ ],
+ "taintedblood": [
+  "def.power.taintedBlood"
+ ],
+ "taunt": [
+  "def.power.taunt"
+ ],
+ "technologicaljargon": [
+  "def.power.technologicaljargon"
+ ],
+ "thieveryproficiency": [
+  "def.power.thieveryproficiency"
+ ],
+ "tormentthemind": [
+  "def.power.tormentTheMind"
+ ],
+ "totembenefit": [
+  "def.power.totemBenefit"
+ ],
+ "jargon": [
+  "def.power.jargon"
+ ],
+ "tribulatingadversary": [
+  "def.power.tribulatingAdversary"
+ ],
+ "unconquerablesoul": [
+  "def.power.unconquerableSoul"
+ ],
+ "undeadslaying": [
+  "def.power.undeadslaying"
+ ],
+ "unholyfanaticism": [
+  "def.power.unholyFanaticism"
+ ],
+ "unliving": [
+  "def.power.unliving"
+ ],
+ "unveilesotericmeaning": [
+  "def.power.unveilEsotericMeaning"
+ ],
+ "utterdomination": [
+  "def.power.utterDomination"
+ ],
+ "weaponsystemsexpert": [
+  "def.power.weaponsystemsexpert"
+ ],
+ "whiteluckpresence": [
+  "def.power.whiteLuckPresence"
+ ],
+ "wildernessevasion": [
+  "def.power.wildernessEvasion"
+ ],
+ "wisdomoftheages": [
+  "def.power.wisdomOfTheAges"
+ ],
+ "wholenessofbody": [
+  "def.power.wholenessOfBody"
+ ],
+ "widespreadrenown": [
+  "def.power.widespreadRenown"
+ ],
+ "wordsofcommandandobedience": [
+  "def.power.wordsOfCommandAndObedience"
+ ],
+ "underfoot": [
+  "def.power.underfoot"
+ ],
+ "boundwaist": [
+  "def.drawback.boundWaist"
+ ],
+ "daggernails": [
+  "def.drawback.daggerNails"
+ ],
+ "darksoul": [
+  "def.drawback.darkSoul"
+ ],
+ "deadsoul": [
+  "def.drawback.deadSoul"
+ ],
+ "discomfitedbycivilization": [
+  "def.drawback.discomfitedByCivilization"
+ ],
+ "easilyencumbered": [
+  "def.drawback.easilyEncumbered"
+ ],
+ "reversehealing": [
+  "def.drawback.reverseHealing"
+ ],
+ "shortstatured": [
+  "def.drawback.shortStatured"
+ ],
+ "unholy": [
+  "def.drawback.unholy"
+ ],
+ "walkonspikes": [
+  "def.drawback.walkOnSpikes"
+ ],
+ "weak": [
+  "def.drawback.weak"
+ ],
+ "battlefieldprowess": [
+  "def.power.battlefieldProwess"
+ ],
+ "castle": [
+  "def.power.castle"
+ ],
+ "alertness": [
+  "def.power.alertness",
+  "def.prof.alertness"
+ ],
+ "ambushing": [
+  "def.power.ambushing",
+  "def.prof.ambushing"
+ ],
+ "animalreflexes": [
+  "def.power.animalReflexes"
+ ],
+ "pathfinding": [
+  "def.power.pathfinding"
+ ],
+ "naturalstealth": [
+  "def.power.naturalStealth"
+ ],
+ "evasion": [
+  "def.power.evasion"
+ ],
+ "experienceandhardiness": [
+  "def.power.experienceAndHardiness"
+ ],
+ "borderfort": [
+  "def.power.borderFort"
+ ],
+ "scrollreading": [
+  "def.power.scrollreading"
+ ],
+ "arcanemagic": [
+  "def.power.arcaneMagic"
+ ],
+ "minormagicalresearch": [
+  "def.power.minorMagicalResearch"
+ ],
+ "majormagicalresearch": [
+  "def.power.majorMagicalResearch"
+ ],
+ "sanctum": [
+  "def.power.sanctum"
+ ],
+ "suprememagicalresearch": [
+  "def.power.supremeMagicalResearch"
+ ],
+ "divinemagic": [
+  "def.power.divineMagic"
+ ],
+ "rebukeundead": [
+  "def.power.rebukeUndead"
+ ],
+ "fortifiedchurch": [
+  "def.power.fortifiedChurch"
+ ],
+ "bribery": [
+  "def.power.bribery",
+  "def.prof.bribery"
+ ],
+ "expertbargaining": [
+  "def.power.expertBargaining"
+ ],
+ "multilingual": [
+  "def.power.multilingual"
+ ],
+ "treachery": [
+  "def.power.treachery"
+ ],
+ "steadytraderoute": [
+  "def.power.steadyTradeRoute"
+ ],
+ "rumormongering": [
+  "def.power.rumormongering"
+ ],
+ "experttraveling": [
+  "def.power.expertTraveling"
+ ],
+ "mercantilenetwork": [
+  "def.power.mercantileNetwork"
+ ],
+ "accesstocapital": [
+  "def.power.accessToCapital"
+ ],
+ "monopolypower": [
+  "def.power.monopolyPower"
+ ],
+ "guildhouse": [
+  "def.power.guildhouse"
+ ],
+ "tribalorigin1": [
+  "def.power.barbarianOrigin1"
+ ],
+ "tribalorigin2": [
+  "def.power.barbarianOrigin2"
+ ],
+ "tribalorigin3": [
+  "def.power.barbarianOrigin3"
+ ],
+ "savageresilience": [
+  "def.power.savageResilience"
+ ],
+ "animalmagnetism": [
+  "def.power.animalMagnetism"
+ ],
+ "naturalproficiency": [
+  "def.power.naturalProficiency"
+ ],
+ "chieftainshall": [
+  "def.power.chieftainsHall"
+ ],
+ "arcanedabbling": [
+  "def.power.arcaneDabbling",
+  "def.prof.arcaneDabbling"
+ ],
+ "inspirecourage": [
+  "def.power.inspireCourage"
+ ],
+ "loremastery": [
+  "def.power.loremastery",
+  "def.prof.loremastery"
+ ],
+ "chroniclesofbattle": [
+  "def.power.chroniclesOfBattle"
+ ],
+ "jackofalltrades": [
+  "def.power.jackOfAllTrades"
+ ],
+ "inspirehope": [
+  "def.power.inspireHope"
+ ],
+ "greathall": [
+  "def.power.greatHall"
+ ],
+ "temple": [
+  "def.power.temple"
+ ],
+ "strengthoffaith": [
+  "def.power.bladedancerStrengthOfFaith"
+ ],
+ "weaponfinesse": [
+  "def.power.bladedancerWeaponFinesse",
+  "def.prof.weaponFinesse"
+ ],
+ "sanctifiedbody": [
+  "def.power.sanctifiedBody"
+ ],
+ "holyfervor": [
+  "def.power.holyFervor"
+ ],
+ "senseevil": [
+  "def.power.senseEvil"
+ ],
+ "fortress": [
+  "def.power.fortress"
+ ],
+ "consolation": [
+  "def.power.consolation"
+ ],
+ "purityofthebody": [
+  "def.power.purityOfTheBody"
+ ],
+ "cloister": [
+  "def.power.cloister"
+ ],
+ "communewithspirits": [
+  "def.power.communeWithSpirits"
+ ],
+ "totemanimal": [
+  "def.power.totemanimal"
+ ],
+ "tribaltraditions": [
+  "def.power.tribalTraditions"
+ ],
+ "spiritualritual": [
+  "def.power.spiritualRitual"
+ ],
+ "shapechanging": [
+  "def.power.shapechanging"
+ ],
+ "spiritwalking": [
+  "def.power.spiritwalking"
+ ],
+ "medicinelodge": [
+  "def.power.medicineLodge"
+ ],
+ "darkpath": [
+  "def.power.darkPath"
+ ],
+ "occultism": [
+  "def.power.occultism"
+ ],
+ "powerofsacrifice": [
+  "def.power.powerOfSacrifice"
+ ],
+ "conjurehellion": [
+  "def.power.conjureHellion"
+ ],
+ "darkpathdemonology": [
+  "def.power.darkPathDemonology"
+ ],
+ "darkpathnecromancy": [
+  "def.power.darkPathNecromancy"
+ ],
+ "darkpathtransmogrification": [
+  "def.power.darkPathTransmogrification"
+ ],
+ "disfigured": [
+  "def.drawback.disfigured"
+ ],
+ "distrusted": [
+  "def.drawback.distrusted"
+ ],
+ "enervated": [
+  "def.drawback.enervated"
+ ],
+ "frighteningtobeasts": [
+  "def.drawback.frighteningToBeasts"
+ ],
+ "haunted": [
+  "def.drawback.haunted"
+ ],
+ "speakwithdead": [
+  "def.power.speakWithDead"
+ ],
+ "skinchange": [
+  "def.power.skinchange"
+ ],
+ "mad": [
+  "def.drawback.mad"
+ ],
+ "mutated": [
+  "def.drawback.mutated"
+ ],
+ "nocturnal": [
+  "def.drawback.nocturnal"
+ ],
+ "obsessed": [
+  "def.drawback.obsessed"
+ ],
+ "studiousdivinemagic": [
+  "def.power.studiousDivineMagic"
+ ],
+ "tradition": [
+  "def.power.witchTradition"
+ ],
+ "villagewisdom": [
+  "def.power.villageWisdom"
+ ],
+ "traditionalmedicine": [
+  "def.power.traditionalMedicine"
+ ],
+ "brewpotions": [
+  "def.power.brewPotions"
+ ],
+ "scribescrolls": [
+  "def.power.scribeScrolls"
+ ],
+ "witchscottage": [
+  "def.power.witchsCottage"
+ ],
+ "traditionantiquarian": [
+  "def.power.witchTraditionAntiquarian"
+ ],
+ "traditionchthonic": [
+  "def.power.witchTraditionChthonic"
+ ],
+ "traditionsylvan": [
+  "def.power.witchTraditionSylvan"
+ ],
+ "attentiontodetail": [
+  "def.power.attentionToDetail"
+ ],
+ "crafting": [
+  "def.power.crafting"
+ ],
+ "hardypeople": [
+  "def.power.hardyPeople"
+ ],
+ "sensitivitytorockandstone": [
+  "def.power.sensitivityToRockAndStone"
+ ],
+ "vault": [
+  "def.power.vault"
+ ],
+ "acrobatics": [
+  "def.power.acrobatics",
+  "def.prof.acrobatics"
+ ],
+ "attunementtonature": [
+  "def.power.attunementToNature"
+ ],
+ "fastness": [
+  "def.power.fastness"
+ ],
+ "connectiontonature": [
+  "def.power.connectionToNature"
+ ],
+ "bloodofkings": [
+  "def.power.bloodOfKings"
+ ],
+ "favorofthegods": [
+  "def.power.favorOfTheGods"
+ ],
+ "longeval": [
+  "def.power.longeval"
+ ],
+ "divinehealth": [
+  "def.power.divineHealth",
+  "def.prof.divineHealth"
+ ],
+ "preternaturalquickening": [
+  "def.power.preternaturalQuickening"
+ ],
+ "darkfortress": [
+  "def.power.darkFortress"
+ ],
+ "deathhealing": [
+  "def.power.deathHealing"
+ ],
+ "arcanestriking": [
+  "def.power.arcaneStriking"
+ ],
+ "darkcharisma": [
+  "def.power.darkCharisma"
+ ],
+ "aftertheflesh": [
+  "def.power.afterTheFlesh"
+ ],
+ "ancientpacts": [
+  "def.power.ancientPacts"
+ ],
+ "darksouls": [
+  "def.power.darkSouls"
+ ],
+ "inexorable": [
+  "def.power.inexorable"
+ ],
+ "inventing": [
+  "def.prof.inventing"
+ ],
+ "juryrigging": [
+  "def.prof.juryRigging"
+ ],
+ "mechanicalengineering": [
+  "def.prof.mechanicalEngineering"
+ ],
+ "scavenging": [
+  "def.prof.scavenging"
+ ],
+ "tinkering": [
+  "def.prof.tinkering"
+ ],
+ "weapons": [
+  "def.prof.weaponProficiency"
+ ],
+ "armor": [
+  "def.prof.armorProficiency"
+ ],
+ "fightingstyles": [
+  "def.prof.fightingStyles"
+ ],
+ "nonproficientuseofweaponsandarmor": [
+  "def.prof.nonProficientUse"
+ ],
+ "adventuring": [
+  "def.prof.adventuring"
+ ],
+ "alchemy": [
+  "def.prof.alchemy"
+ ],
+ "animalhusbandry": [
+  "def.prof.animalHusbandry"
+ ],
+ "animaltraining": [
+  "def.prof.animalTraining"
+ ],
+ "artcraft": [
+  "def.prof.artCraft"
+ ],
+ "art": [
+  "def.prof.artCraft"
+ ],
+ "craft": [
+  "def.prof.artCraft"
+ ],
+ "bargaining": [
+  "def.prof.bargaining"
+ ],
+ "beastfriendship": [
+  "def.prof.beastFriendship"
+ ],
+ "berserkergang": [
+  "def.prof.berserkergang"
+ ],
+ "proficiency15": [
+  "def.prof.proficiency15"
+ ],
+ "#1enrwy3": [
+  "def.prof.proficiency15"
+ ],
+ "blindfighting": [
+  "def.prof.blindFighting"
+ ],
+ "brightloreofaura": [
+  "def.prof.brightLoreOfAura"
+ ],
+ "catburglary": [
+  "def.prof.catBurglary"
+ ],
+ "caving": [
+  "def.prof.caving"
+ ],
+ "climbing": [
+  "def.prof.climbing",
+  "def.skill.climbing"
+ ],
+ "collegiatewizardry": [
+  "def.prof.collegiateWizardry"
+ ],
+ "combatferocity": [
+  "def.prof.combatFerocity"
+ ],
+ "combatreflexes": [
+  "def.prof.combatReflexes"
+ ],
+ "combattrickery": [
+  "def.prof.combatTrickery"
+ ],
+ "command": [
+  "def.prof.command"
+ ],
+ "contemplation": [
+  "def.prof.contemplation"
+ ],
+ "contortionism": [
+  "def.prof.contortionism"
+ ],
+ "counterspelling": [
+  "def.prof.counterspelling"
+ ],
+ "diplomacy": [
+  "def.prof.diplomacy"
+ ],
+ "disguise": [
+  "def.prof.disguise"
+ ],
+ "driving": [
+  "def.prof.driving"
+ ],
+ "dungeonbashingexpertise": [
+  "def.prof.dungeonbashingExpertise"
+ ],
+ "dungeonbashing": [
+  "def.prof.dungeonbashingExpertise"
+ ],
+ "dwarvenbrewing": [
+  "def.prof.dwarvenBrewing"
+ ],
+ "eavesdropping": [
+  "def.prof.eavesdropping"
+ ],
+ "elementalism": [
+  "def.prof.elementalism"
+ ],
+ "elvenbloodline": [
+  "def.prof.elvenBloodline"
+ ],
+ "endurance": [
+  "def.prof.endurance"
+ ],
+ "engineering": [
+  "def.prof.engineering"
+ ],
+ "expandedrepertoire": [
+  "def.prof.expandedRepertoire"
+ ],
+ "experimenting": [
+  "def.prof.experimenting"
+ ],
+ "familiar": [
+  "def.prof.familiar"
+ ],
+ "fightingstylespecialization": [
+  "def.prof.fightingStyleSpecialization"
+ ],
+ "fightingstylespec": [
+  "def.prof.fightingStyleSpecialization"
+ ],
+ "fightingstyle": [
+  "def.prof.fightingStyleSpecialization"
+ ],
+ "folkways": [
+  "def.prof.folkways"
+ ],
+ "gambling": [
+  "def.prof.gambling"
+ ],
+ "goblinslaying": [
+  "def.prof.goblinSlaying"
+ ],
+ "healing": [
+  "def.prof.healing"
+ ],
+ "illusionresistance": [
+  "def.prof.illusionResistance"
+ ],
+ "intimidation": [
+  "def.prof.intimidation"
+ ],
+ "kinslaying": [
+  "def.prof.kinSlaying"
+ ],
+ "knowledge": [
+  "def.prof.knowledge"
+ ],
+ "labor": [
+  "def.prof.labor"
+ ],
+ "landsurveying": [
+  "def.prof.landSurveying"
+ ],
+ "language": [
+  "def.prof.language"
+ ],
+ "layingonhands": [
+  "def.prof.layingOnHands"
+ ],
+ "leadership": [
+  "def.prof.leadership"
+ ],
+ "lipreading": [
+  "def.prof.lipReading"
+ ],
+ "lockpickingexpertise": [
+  "def.prof.lockpickingExpertise"
+ ],
+ "magicalengineering": [
+  "def.prof.magicalEngineering"
+ ],
+ "magicalmusic": [
+  "def.prof.magicalMusic"
+ ],
+ "manualofarms": [
+  "def.prof.manualOfArms"
+ ],
+ "mapping": [
+  "def.prof.mapping"
+ ],
+ "martialtraining": [
+  "def.prof.martialTraining"
+ ],
+ "masteryofconjurationsummoning": [
+  "def.prof.masteryOfConjurationSummoning"
+ ],
+ "masteryofenchantmentsillusions": [
+  "def.prof.masteryOfEnchantmentsIllusions"
+ ],
+ "masteryofenchantillusion": [
+  "def.prof.masteryOfEnchantmentsIllusions"
+ ],
+ "militarystrategy": [
+  "def.prof.militaryStrategy"
+ ],
+ "mimicry": [
+  "def.prof.mimicry"
+ ],
+ "mountaineering": [
+  "def.prof.mountaineering"
+ ],
+ "mountedcombat": [
+  "def.prof.mountedCombat"
+ ],
+ "mysticaura": [
+  "def.prof.mysticAura"
+ ],
+ "naturalism": [
+  "def.prof.naturalism"
+ ],
+ "navigation": [
+  "def.prof.navigation"
+ ],
+ "passingwithouttrace": [
+  "def.prof.passingWithoutTrace"
+ ],
+ "performance": [
+  "def.prof.performance"
+ ],
+ "poisoning": [
+  "def.prof.poisoning"
+ ],
+ "preciseshooting": [
+  "def.prof.preciseShooting"
+ ],
+ "profession": [
+  "def.prof.profession"
+ ],
+ "prophecy": [
+  "def.prof.prophecy"
+ ],
+ "prospecting": [
+  "def.prof.prospecting"
+ ],
+ "quietmagic": [
+  "def.prof.quietMagic"
+ ],
+ "reliquarianism": [
+  "def.prof.reliquarianism"
+ ],
+ "revelry": [
+  "def.prof.revelry"
+ ],
+ "riding": [
+  "def.prof.riding"
+ ],
+ "righteousrebuke": [
+  "def.prof.righteousRebuke"
+ ],
+ "running": [
+  "def.prof.running"
+ ],
+ "seafaring": [
+  "def.prof.seafaring"
+ ],
+ "seduction": [
+  "def.prof.seduction"
+ ],
+ "sensingevil": [
+  "def.prof.sensingEvil"
+ ],
+ "sensinggood": [
+  "def.prof.sensingGood"
+ ],
+ "sensingpower": [
+  "def.prof.sensingPower"
+ ],
+ "siegeengineering": [
+  "def.prof.siegeEngineering"
+ ],
+ "signaling": [
+  "def.prof.signaling"
+ ],
+ "skirmishing": [
+  "def.prof.skirmishing"
+ ],
+ "skulking": [
+  "def.prof.skulking"
+ ],
+ "sniping": [
+  "def.prof.sniping"
+ ],
+ "soothsaying": [
+  "def.prof.soothsaying"
+ ],
+ "streetwise": [
+  "def.prof.streetwise",
+  "def.skill.streetwise"
+ ],
+ "survival": [
+  "def.prof.survival"
+ ],
+ "swashbuckling": [
+  "def.prof.swashbuckling"
+ ],
+ "syncretism": [
+  "def.prof.syncretism"
+ ],
+ "theology": [
+  "def.prof.theology"
+ ],
+ "tracking": [
+  "def.prof.tracking"
+ ],
+ "transmogrification": [
+  "def.prof.transmogrification"
+ ],
+ "trapfinding": [
+  "def.prof.trapfinding"
+ ],
+ "trapping": [
+  "def.prof.trapping"
+ ],
+ "unarmedfighting": [
+  "def.prof.unarmedFighting"
+ ],
+ "unflappablecasting": [
+  "def.prof.unflappableCasting"
+ ],
+ "verminslaying": [
+  "def.prof.verminSlaying"
+ ],
+ "wakefulness": [
+  "def.prof.wakefulness"
+ ],
+ "weaponfocus": [
+  "def.prof.weaponFocus"
+ ],
+ "dowsing": [
+  "def.skill.dowsing"
+ ],
+ "backstabbing": [
+  "def.skill.backstabbing"
+ ],
+ "hiding": [
+  "def.skill.hiding"
+ ],
+ "listening": [
+  "def.skill.listening"
+ ],
+ "lockpicking": [
+  "def.skill.lockpicking"
+ ],
+ "pickpocketing": [
+  "def.skill.pickpocketing"
+ ],
+ "searching": [
+  "def.skill.searching"
+ ],
+ "shadowysenses": [
+  "def.skill.shadowySenses"
+ ],
+ "sneaking": [
+  "def.skill.sneaking"
+ ],
+ "trapbreaking": [
+  "def.skill.trapbreaking"
+ ],
+ "hideout": [
+  "def.skill.hideout"
+ ]
+}

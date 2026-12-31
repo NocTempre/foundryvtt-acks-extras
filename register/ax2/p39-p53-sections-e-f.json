@@ -352,7 +352,7 @@
   },
   {
     "id": "ax2.locE9",
-    "lines": {"0": {"attacks": [{"name": [39, 44], "throw": [45, 46], "dmg": [68, 72]}, {"name": [51, 58], "throw": [59, 60], "dmg": [88, 93]}], "perDay": [{"count": [460, 461], "level": [462, 463]}], "repertoire": [{"level": [479, 480], "names": [[485, 494], [496, 508]]}]}},
+    "lines": {"0": {"attacks": [{"name": [39, 44], "throw": [45, 46], "dmg": [68, 72]}, {"name": [51, 58], "throw": [59, 60], "dmg": [88, 93]}], "perDay": [{"count": [460, 461], "level": [462, 463]}], "repertoire": [{"level": [479, 480], "names": [[485, 494], [496, 508]]}], "list": [410, 450], "profs": [{"name": [410, 425], "selection": [427, 436]}, {"name": [439, 450]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location E9",

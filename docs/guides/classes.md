@@ -177,9 +177,9 @@ On a new character's sheet, with a class of your own in place of Reed Warden:
 
 ## Levels and experience
 
-The gold **Level up** button shows when a player's character or a henchman has
-the experience. Its window rolls hit points from the class's Hit Dice, grants
-the level's powers, offers proficiency picks, bumps slots and posts a summary.
+The gold **Level up** button shows when a character has the experience. Its
+window rolls hit points from the class's Hit Dice, grants the level's powers,
+offers proficiency picks, bumps slots and posts a summary.
 
 1. Open the **Class** tab. Press **Level up**. You see **Hit points**.
 
@@ -191,13 +191,17 @@ the level's powers, offers proficiency picks, bumps slots and posts a summary.
   level after next, and a notice says how much was not recorded (RR ch. 6,
   experience from adventuring). Setting the level in the picker sets experience
   with it.
-- That limit, the "ready to level" notice, the arrow and shares of dealt
-  experience belong to player characters and henchmen. Anyone else is an NPC
-  whose experience follows the level you set, until a player owns it.
+- That limit and shares of dealt experience belong to player characters and
+  henchmen. Anyone else is an NPC whose experience follows the level you set,
+  until a player owns it.
+- A notice says when a character has the experience for the next level, whoever
+  owns it.
+- The experience to leave 0th level is filled in for you. One you type stays.
 - A typed level, up or down, sets that row's saves, attack throw, title, next
   experience, hit dice, cleaves, damage bonus and slots, and moves experience
   into the level. An import or the picker does the same, though an imported
-  sheet figure wins. It rolls no hit points and grants nothing.
+  sheet figure wins. It rolls no hit points and grants nothing; a notice says so
+  when the level goes up.
 - Lowering a level asks those levels' choices again at the next level-up and
   returns hit points to what the wizard recorded. Granted abilities stay on the
   sheet.
@@ -215,10 +219,12 @@ nothing, and a chat card lists the results.
 ## Casting on the sheet
 
 Casters on the system's sheet get a slot strip per tradition under the class
-field: a pip spends, a spent pip refunds, and the bed icon rests, restoring every
-spent slot, point and spell count once in any 24 hours (RR 179). A second press within them is
-refused to a Player and passes, with a warning, for a Judge. The icon's tooltip says
-by what and when it last rested, and a class with two traditions shows its arcane
+field: a pip spends, a spent pip refunds, and the bed icon rests. It asks the table
+to sleep, and enough hours of restful sleep bring back every spent slot, point and spell count
+([formation](formation.md), "Resting together"). Only so much sleep counts in any
+24 hours (RR 179). Pressed too early, it says from what hour sleep counts again and
+offers to camp until then. Without the imported hours, the Judge types them. A Judge's
+right click restores at once. The icon's tooltip says by what and when it last rested, and a class with two traditions shows its arcane
 and divine pools side by side. A journey day closed
 with a restful night does the same ([formation](formation.md)). On this module's
 sheet the pips sit on each list's **Magic** tab, beside the level.
@@ -313,8 +319,7 @@ choices and Derive stays disabled.
 
 Repairing the **Classes** shelf (the **Rebuild** tab of Manage imports, or the
 *Reimport One Shelf (GM)* macro) rewrites imported classes from the page and
-replaces hand edits, as its confirmation says. A description you wrote and a
-combat training you edited are kept. The repair covers community variants and
+loses every change made to them, as its confirmation says. The repair covers community variants and
 official ACKS I updates, which
 `acksExtras.importer.cookbookUpdateClasses()` does not.
 

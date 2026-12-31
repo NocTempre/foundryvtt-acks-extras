@@ -99,7 +99,7 @@ export function heldField(parts) {
     start: input ? input.selectionStart : null,
     end: input ? input.selectionEnd : null,
     direction: input ? input.selectionDirection : null,
-    caretless: input?.selectionStart === null,
+    caretless: input?.selectionStart === null && input.type !== "color",
   };
 }
 
@@ -223,6 +223,9 @@ const linksLike = (root, link) => [...root.querySelectorAll("a[href]")].filter(i
 /** When the pointer last pressed anywhere: a press on the scene leaves no field holding the focus, and none may take it back. */
 let pointedAt = 0;
 
+/** @type {WeakMap<PartWindow, {prepare: PartWindow["_prepareContext"], replace: PartWindow["_replaceHTML"]}>} each window's own steps, so one opened again is not wrapped twice */
+const ownSteps = new WeakMap();
+
 /**
  * Keep typing across this window's redraws: the focused field's, and what was
  * committed after the redraw had read the document. The steps are taken on the
@@ -231,8 +234,8 @@ let pointedAt = 0;
  * @param {Element} root  the window's element, which outlives its redraws
  */
 function keepTyping(app, root) {
-  const prepare = app._prepareContext;
-  const replace = app._replaceHTML;
+  const { prepare, replace } = ownSteps.get(app) ?? { prepare: app._prepareContext, replace: app._replaceHTML };
+  ownSteps.set(app, { prepare, replace });
   /** @type {Commit[]} */
   let commits = [];
   let removing = false;

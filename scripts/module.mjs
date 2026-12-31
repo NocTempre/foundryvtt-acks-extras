@@ -58,10 +58,8 @@
  *              registers a sheet at ready that nothing else consumes.
  *   judge-screen after every feature its pages press — it opens their tools
  *              through direct imports; nothing consumes it.
- *   importer   last — it writes into what every other feature owns (the
- *              tables registry, the class builder, the sub-types, the ability
- *              model) and nothing consumes it except through the
- *              `ability-provider` service, which is looked up at call time.
+ *   importer-stub  last — the importer's settings, buttons and links. It
+ *              loads the importer itself, code and data, when one is pressed.
  *
  * `lib/sheet-claim.mjs` is imported after all of them, and is the one entry
  * here whose position is load-bearing at RUNTIME rather than at import: it
@@ -89,5 +87,5 @@ import "./battlemap/module.mjs";
 import "./vehicles/module.mjs";
 import "./character-sheet/module.mjs";
 import "./judge-screen/module.mjs";
-import "./importer/module.mjs";
+import "./importer-stub/module.mjs";
 import "./lib/sheet-claim.mjs";

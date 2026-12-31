@@ -4,7 +4,7 @@
  * and a scroll: when both lists come back, what stops a cast, what a repertoire has room for, which list may be
  * researched, and what stays when a class is applied again. Every class, spell and place is the test's own.
  */
-import { test, expect, live, advanceDay, advanceToHour, cardsHolding, casts, chooseClass, classes, editing, finishedWork, label, magicFlags, openSheet, opens, pickFrom, play, shut, stored, tab, tagOf } from "../fixtures.mjs";
+import { test, expect, live, advanceToHour, cardsHolding, casts, chooseClass, classes, editing, finishedWork, label, magicFlags, openSheet, opens, pickFrom, play, shut, stored, tab, tagOf } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -31,36 +31,35 @@ const showLevel = (sheet, level) => sheet.locator(`[data-action="spellLevel"][da
 /** @type {(used: number, max: number) => string} A repertoire's figure, the spells past its places said. */
 const room = (used, max) => label(`ACKS-CHARACTER.magic.${used > max ? "repertoireOver" : "repertoire"}`, { used, max, over: used - max });
 
-test("sleep gives both lists back once in 24 hours, a midnight between or not, and a Judge's press goes through", replaces, async ({ judge, player, ledger }) => {
+test("sleep gives both lists back, pressed again too early it says when sleep counts, and a Judge's right click goes through @corpus", replaces, async ({ judge, player, ledger }) => {
+  test.setTimeout(180_000);
   const { hero } = await caster(ledger, TWO, { ownership: { default: play.OWNER } });
   const spend = () => casts.setRecord(judge, hero.uuid, "classes.pools", { ink: { s1: 1 }, dew: { s1: 1 } });
-  const left = async (/** @type {number | null} */ used) => {
-    for (const key of ["ink", "dew"]) await stored(judge, hero.uuid, `${USED}.${key}.s1`).toBe(used);
+  const left = async (/** @type {number | null} */ used, timeout = 5000) => {
+    for (const key of ["ink", "dew"]) await expect.poll(() => play.worked(judge, hero.uuid, `${USED}.${key}.s1`).then((n) => n ?? null), { timeout }).toBe(used);
   };
-  const blocked = label("ACKS-CLASSES.casting.restBlocked", { name: hero.name });
-  await advanceToHour(judge, 23);
+  await advanceToHour(judge, 22);
   await spend();
   await left(1);
   const sheet = await openSheet(player, hero.uuid);
   await tab(sheet, "casting");
   await sheet.locator('[data-action="rest"]').click();
-  await left(null);
+  const asked = judge.locator("#acks-extras-table-count");
+  if (!(await asked.locator('[name="hours"]').inputValue())) play.blocked("needs import: the Revised Rulebook's hours of sleep (RR, fatigue)");
+  await asked.locator('[data-action="start"]').click();
+  await left(null, 60_000);
+  await expect(asked).toHaveCount(0);
   await spend();
 
-  // Six hours later it is another day, and the same 24 hours.
-  await advanceToHour(judge, 5);
+  // The same day again: no refusal, and the way to the next hour that counts.
   await sheet.locator('[data-action="rest"]').click();
-  await expect(play.told(player, blocked).first()).toBeVisible();
+  const again = player.locator("dialog[open]").filter({ hasText: label("ACKS-FORMATION.restCount.again.title") });
+  await expect(again.locator('input[value="camp"]')).toBeChecked();
+  await again.locator('[data-action="cancel"]').click();
   await left(1);
   const judged = await openSheet(judge, hero.uuid);
   await tab(judged, "casting");
-  await judged.locator('[data-action="rest"]').click();
-  await expect(play.told(judge, label("ACKS-CLASSES.casting.restAgain", { name: hero.name })).first()).toBeVisible();
-  await left(null);
-
-  await spend();
-  await advanceDay(judge);
-  await sheet.locator('[data-action="rest"]').click();
+  await judged.locator('[data-action="rest"]').click({ button: "right" });
   await left(null);
 });
 

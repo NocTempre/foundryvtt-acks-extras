@@ -74,13 +74,14 @@ test("tokens of two parties, or a stranger's, are asked which party a press is f
       if (isBoth) await expect(names, "only the parties of the chosen tokens").toHaveCount(2);
       await pickFrom(asked.locator("select"), { label: sedge.name });
       await agree(asked);
-      await expect(screen.windowsOf(judge, sedge.name)).toBeVisible();
+      await expect(asked, "the question is gone once it is answered").toHaveCount(0);
+      await expect(screen.titled(judge, sedge.name)).toBeVisible();
       await expect(screen.windowsOf(judge, reed.name)).toHaveCount(0);
       await screen.closeAll(judge);
     }
     await screen.choose(judge, [first]);
     await heading(judge, "p7b0").click();
-    await expect(screen.windowsOf(judge, reed.name), "one party's own token asks nothing").toBeVisible();
+    await expect(screen.titled(judge, reed.name), "one party's own token asks nothing").toBeVisible();
   } finally {
     await screen.closeAll(judge);
     await lower();
@@ -156,12 +157,10 @@ test("a public roll the Judge asks for is seen, an old card stays, and a hidden 
     expect((await seen()).length, "the old card and the asked one alone").toBe(2);
     await looks.say(judge, `/r 1d6 # Later ${tag}`);
     await expect(await card(judge, `Later ${tag}`)).toBeVisible();
-    await judge.reload();
     await rejoin(judge);
     await expect(drawer(judge).locator('[data-action="raise"]')).toHaveAttribute("aria-expanded", "true");
     await looks.say(judge, `/r 1d6 # Reloaded ${tag}`);
     await expect(await card(judge, `Reloaded ${tag}`)).toBeVisible();
-    await player.reload();
     await rejoin(player);
     await card(player, "");
     await shows("Again");
@@ -277,7 +276,6 @@ test("a figure kept on a table goes into its next throws, there, popped out and 
     const popped = await looks.popOut(judge, "p7b8");
     expect(await lowest(lines(popped.locator('[data-block="p7b8"]')).first().locator("td").last())).toBe("3");
     await shut(popped);
-    await judge.reload();
     await rejoin(judge);
     await card(judge, "");
     expect(await lowest(firstCell(judge, "p7b8"))).toBe("3");
@@ -327,7 +325,6 @@ test("a picture the Judge picked stays as scenes change and after the player rel
     await expect.poll(shown).toContain(own);
     await viewScene(judge, scene.id);
     await expect.poll(shown).toContain(own);
-    await player.reload();
     await rejoin(player);
     await expect.poll(shown).toContain(own);
   } finally {

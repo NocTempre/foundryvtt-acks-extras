@@ -420,6 +420,7 @@
   },
   {
     "id": "ax2.locD4",
+    "things": [{"kind": "fixture", "name": [267, 273], "use": [728, 814], "once": true}],
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location D4",
@@ -451,7 +452,7 @@
       "space": "ax2.loc",
       "parent": "ax2.loc"
     },
-    "things": [{"kind": "container", "name": [557, 568], "holds": [{"good": [632, 637], "at": [554, 556], "cost": {"gp": [647, 649]}, "lot": true}]}, {"kind": "container", "name": [717, 722], "hidden": true, "holds": [{"good": [803, 818], "cost": {"gp": [820, 825]}, "weight": {"at": [829, 832], "unit": [833, 838]}}, {"good": [843, 864], "cost": {"gp": [866, 869]}, "weight": {"at": [873, 876], "unit": [877, 879]}}, {"coin": "gp", "at": [894, 897]}, {"good": [933, 961], "at": [928, 932], "cost": {"gp": [963, 966]}, "weight": {"at": [975, 976], "unit": [977, 979], "per": [985, 987]}}]}, {"kind": "container", "name": [1001, 1017], "hidden": true, "holds": [{"good": [1038, 1051], "cost": {"gp": [1053, 1058]}}, {"good": [1102, 1119], "at": [1066, 1069], "magic": true, "item": "ax2.item22"}]}],
+    "things": [{"kind": "container", "name": [557, 568], "holds": [{"good": [632, 637], "at": [554, 556], "cost": {"gp": [647, 649]}, "lot": true}]}, {"kind": "container", "name": [717, 722], "hidden": true, "holds": [{"good": [803, 818], "cost": {"gp": [820, 825]}, "weight": {"at": [829, 832], "unit": [833, 838]}}, {"good": [843, 864], "cost": {"gp": [866, 869]}, "weight": {"at": [873, 876], "unit": [877, 879]}}, {"coin": "gp", "at": [894, 897]}, {"good": [933, 961], "at": [928, 932], "cost": {"gp": [963, 966]}, "weight": {"at": [975, 976], "unit": [977, 979], "per": [985, 987]}}]}, {"kind": "container", "name": [1001, 1017], "hidden": true, "holds": [{"good": [1038, 1051], "cost": {"gp": [1053, 1058]}}, {"good": [1102, 1119], "at": [1066, 1069], "magic": true, "item": "ax2.item22"}]}, {"kind": "fixture", "name": [406, 411], "use": [660, 768], "shows": [1, 2]}],
     "occupantRefs": {"0": "ax2.jackalOfDarkness"},
     "occupantNotes": {"0": [1230, 1443]}
   },
@@ -561,7 +562,7 @@
       "parent": "ax2.loc"
     },
     "things": [{"kind": "container", "name": [347, 358], "holds": [{"good": [427, 432], "at": [344, 346], "cost": {"gp": [442, 444]}, "lot": true}]}],
-    "lines": {"0": {"hp": [21, 23], "hpList": [21, 40]}},
+    "lines": {"0": {"attacks": [{"name": [51, 56], "throw": [62, 63], "dmg": [93, 96]}, {"name": [51, 56], "throw": [62, 63], "dmg": [97, 100]}, {"name": [57, 61], "throw": [62, 63], "dmg": [101, 104]}, {"name": [72, 83], "throw": [84, 85], "dmg": [108, 111]}], "hp": [21, 23], "hpList": [21, 40]}},
     "occupantRefs": {"0": null}
   },
   {

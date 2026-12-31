@@ -28,6 +28,7 @@
  */
 import { atBase } from "./base-logic.mjs";
 import { MODULE_ID } from "./constants.mjs";
+import { keyedLanes } from "../lib/lanes.mjs";
 import { makeLoc, unset } from "../lib/util.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
@@ -40,17 +41,17 @@ import {
   registerTurnActivity,
   turnActivity,
 } from "../lib/turn-activities.mjs";
-import { cancelForMove, lockForJudge, lockForMember, memberBlock, queueGroup, runPlanRound, runPlanTurn } from "./turn-plan-logic.mjs";
+import { lockForJudge, lockForMember, memberBlock, queueGroup, runPlanRound, runPlanTurn } from "./turn-plan-logic.mjs";
 import { getFormation, getMemberActor, getPartyActor, hasEndurance, isDown, isHurried, memberActorById, realMembers } from "./formation-model.mjs";
 import { PARTY_CHECKS, resolveCheck, rollPartyCheck } from "./party-rolls.mjs";
-import { advanceTurns, postNotesCard } from "./turn-engine.mjs";
+import { advanceRounds, advanceTurns, postNotesCard } from "./turn-engine.mjs";
 import { attemptDisarm, disarmGate, disarmRefusal, knownPlacementsNear } from "./trap-zone.mjs";
 import { postThrowCard } from "./turn-throw.mjs";
 import { DOOR_ORDER, doorRefusalHeld, flushDoorGroup, isDoorGroup, isDoorKey, postDoorsCard } from "./door-plan.mjs";
 import { locksNear, seatOf } from "./door-reach.mjs";
+import { PLAN_FLAG, readPlan, writePlan } from "./turn-plan-store.mjs";
 
-/** The party actor's flag holding the plan. */
-export const PLAN_FLAG = "turnPlan";
+export { cancelPlanForMove, PLAN_FLAG, readPlan } from "./turn-plan-store.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -82,30 +83,6 @@ const TRAPBREAKS = Object.freeze({ trapbreakHasty: "hasty", trapbreakMethodical:
 /* -------------------------------------------- */
 /*  Storage                                     */
 /* -------------------------------------------- */
-
-/** The stored plan, as a copy the caller may change; `{}` with no party actor or no plan. */
-export function readPlan(formation) {
-  const raw = getPartyActor(formation)?.getFlag?.(MODULE_ID, PLAN_FLAG);
-  return raw && typeof raw === "object" ? foundry.utils.deepClone(raw) : {};
-}
-
-/**
- * Write the plan whole. A plain update merges, so an entry the new plan lacks
- * would survive it: the flag is replaced outright, and an empty plan removes it.
- * Nothing is written when the plan is unchanged.
- * @returns {Promise<boolean>} whether a write was made
- */
-async function writePlan(formation, plan) {
-  const actor = getPartyActor(formation);
-  if (!actor || !game.user.isGM) return false;
-  const before = actor.getFlag(MODULE_ID, PLAN_FLAG) ?? {};
-  if (JSON.stringify(before) === JSON.stringify(plan ?? {})) return false;
-  const update = Object.keys(plan ?? {}).length
-    ? { [`flags.${MODULE_ID}.${PLAN_FLAG}`]: foundry.data.operators.ForcedReplacement.create(plan) }
-    : { [`flags.${MODULE_ID}.${PLAN_FLAG}`]: unset() };
-  await actor.update(update);
-  return true;
-}
 
 /**
  * Write only the entries named, each at its own path under the plan flag and in
@@ -368,6 +345,12 @@ export async function unlockPlan(formation, actorId) {
 /*  Resolution                                  */
 /* -------------------------------------------- */
 
+/** Each party's Turn, Rest and Round presses: the next starts once the one before it is written, and reads what it wrote. */
+const presses = keyedLanes();
+
+/** The party's record as it now stands, or the one in hand where it is gone. */
+const asItStands = (/** @type {{id: string}} */ formation) => /** @type {{id: string}} */ (getFormation(formation.id) ?? formation);
+
 /** The members who take part in the turn: in the party, not left behind, detached or down. */
 function takingPart(formation) {
   return realMembers(formation)
@@ -388,6 +371,7 @@ function takingPart(formation) {
  * Round-length entries still due resolve first (`resolvePlanRound`), so one no
  * Round press reached resolves here once and is not counted down and rolled
  * again by the turn: it is stamped, and this turn's count drops it.
+ * A second press on the same party waits for the first (`presses`).
  * @param {object} formation
  * @param {object} [opts]
  * @param {boolean} [opts.resting] The Judge's own Rest.
@@ -397,6 +381,11 @@ function takingPart(formation) {
  */
 export async function resolvePlanTurn(formation, { resting = false, edits = null } = {}) {
   if (!game.user.isGM || !formation) return null;
+  return presses(formation.id, () => playTurn(asItStands(formation), { resting, edits }));
+}
+
+/** One Turn or Rest press in its turn, on the party's record as it now stands (`resolvePlanTurn`). */
+async function playTurn(/** @type {{id: string}} */ formation, /** @type {{resting: boolean, edits: import("../lib/throw-dialog.mjs").ThrowEdits|null}} */ { resting, edits }) {
   const fid = formation.id;
   /** @type {Record<string, {resolvedTurn?: number | null} | undefined>} */
   const inHand = readPlan(formation);
@@ -409,7 +398,7 @@ export async function resolvePlanTurn(formation, { resting = false, edits = null
     endures: (id) => hasEndurance(memberActorById(formation, id)),
     forcedRest: resting,
     spendTurn: ({ resting: rests }) => advanceTurns(formation, 1, rests ? { resting: true } : { reason: "plan", still }),
-    turnOf: () => (getFormation(fid) ?? formation).clock.turnsTotal,
+    turnOf: () => Number((getFormation(fid) ?? formation).clock.turnsTotal),
     writePlan: (plan) => writePlan(getFormation(fid) ?? formation, plan),
     actorOf: (id) => (memberOf(getFormation(fid) ?? formation, id) ? memberActorById(getFormation(fid) ?? formation, id) : null),
     ctx: { formation, edits },
@@ -419,6 +408,22 @@ export async function resolvePlanTurn(formation, { resting = false, edits = null
   await postThrowCard(formation, outcome.results);
   await postDoorsCard(formation, outcome.results, outcome.flushed);
   return { ...outcome, round };
+}
+
+/**
+ * The Round press: one bookkeeping round on the clock, then the round-length
+ * entries due (`resolvePlanRound`). It waits its turn as `resolvePlanTurn` does.
+ * @param {{id: string}} formation
+ * @param {{edits?: import("../lib/throw-dialog.mjs").ThrowEdits|null}} [opts] as `resolvePlanTurn`'s
+ * @returns {ReturnType<typeof resolvePlanRound>}
+ */
+export async function pressPlanRound(formation, { edits = null } = {}) {
+  if (!game.user.isGM) return null;
+  return presses(formation.id, async () => {
+    const now = asItStands(formation);
+    await advanceRounds(now, 1, { reason: "manual" });
+    return resolvePlanRound(now, { edits });
+  });
 }
 
 /**
@@ -517,20 +522,6 @@ export async function cancelPlanForCombat(formation) {
   });
   await ChatMessage.create({ content, speaker: { alias: formation.name } });
   return { cancelled, kept };
-}
-
-/** The party moved: every open entry ends, and the table is told whose. */
-export async function cancelPlanForMove(formation) {
-  if (!game.user.isGM || !formation) return null;
-  const { plan, cancelled } = cancelForMove(readPlan(formation));
-  if (!cancelled.length) return { cancelled };
-  await writePlan(formation, plan);
-  const names = cancelled.map(({ actorId }) => memberActorById(formation, actorId)?.name ?? "?").join(", ");
-  await ChatMessage.create({
-    content: `<div class="acks-formation-card"><em>${foundry.utils.escapeHTML(loc("plan.moved", { names }))}</em></div>`,
-    speaker: { alias: formation.name },
-  });
-  return { cancelled };
 }
 
 /* -------------------------------------------- */
@@ -640,7 +631,7 @@ export function declaredActivity(formation, { actorId, key, option = null }) {
  */
 export function planView(formation) {
   const plan = readPlan(formation);
-  const ctx = { formation, plan, user: game.user, doorMemo: new Map() };
+  const ctx = { formation, plan, user: game.user, doorMemo: new Map(), sceneMemo: new Map() };
   const rows = realMembers(formation).filter((member) => !atBase(member)).map((member) => {
     const actor = getMemberActor(member);
     const owned = actor?.isOwner ?? false;

@@ -164,7 +164,7 @@ export function impliedStatuses(statusId) {
  * @param {string} description
  * @returns {Promise<StatusData>}
  */
-async function effectData({ statusId, id, holder }, description) {
+export async function heldEffectData({ statusId, id, holder }, description) {
   const base = await statusEffectData(statusId);
   return {
     ...base,
@@ -195,7 +195,7 @@ export async function holdCondition(actor, held, { description = "" } = {}) {
     wrote = true;
   }
   if (!keep) {
-    const data = await effectData(held, description);
+    const data = await heldEffectData(held, description);
     // A free `_id` stands; an id some other effect already holds cannot be
     // claimed, and the effect takes a fresh one.
     if (actor.effects.has(held.id)) delete data._id;

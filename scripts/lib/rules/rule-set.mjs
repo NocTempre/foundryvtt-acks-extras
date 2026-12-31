@@ -94,7 +94,7 @@ function warnUnloaded({ docIds }) {
  * Where the wrapper goes: on the command function itself, which a relay handler
  * and an owner seat's local branch both call. Never inside `registerHandler` or
  * `executeAsGM` (`relayToGM(…, here)` and a local branch skip them) and never
- * inside `serializeMarketWrite` (a lane that henchmen writes share, which a
+ * inside a market act's turn (which every act there waits for, and a
  * network load would hold). A relayed press has two entries: the asking seat's
  * pre-check, and the seat that writes.
  */

@@ -33,7 +33,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { resolveLevelValue, scopeApplies, satisfies, abilitySlug, hasScope, slug } from "./vocab.mjs";
-import { cookbookId, cookbookCite, byCookbookId, libraryDocsWhere } from "./library.mjs";
+import { cookbookId, itemCite, byCookbookId, libraryDocsWhere } from "./library.mjs";
 import { heldAbility, rankOf } from "./capabilities.mjs";
 import { RELEASED_SAVE_KEYS } from "./actor-compat.mjs";
 import { gearCastingRows } from "./gear-spell-rows.mjs";
@@ -481,15 +481,15 @@ export function consumedRows(actor, target, { resolve = defaultResolve } = {}) {
  * `target` and `forWhat` over this query (`mountaineering.mjs` `catBurglaryTerm`).
  */
 export const PROFICIENCY_QUERIES = Object.freeze({
-  swimming: Object.freeze({ token: "kw:swimming", pattern: /\bswimming\b/i, defId: "def.prof.swimming", target: "proficiencyThrow", forWhat: "Swimming" }),
-  acrobatics: Object.freeze({ token: "kw:acrobatics", pattern: /acrobatics/i, defId: "def.prof.acrobatics", target: "save" }),
-  endurance: Object.freeze({ token: "kw:endurance", pattern: /^endurance\b/iu, defId: "def.prof.endurance", target: "save" }),
-  catBurglary: Object.freeze({ token: "kw:catburglary", pattern: /cat\s*burglary/i, defId: "def.prof.catBurglary", target: "save" }),
-  contortionism: Object.freeze({ token: "kw:contortionism", pattern: /contortionism/i, defId: "def.prof.contortionism", target: "save", forWhat: "Paralysis" }),
+  swimming: Object.freeze({ token: "kw:swimming", pattern: /\bswimming\b/i, defId: "def.prof.swimming", cite: "RR p.119", target: "proficiencyThrow", forWhat: "Swimming" }),
+  acrobatics: Object.freeze({ token: "kw:acrobatics", pattern: /acrobatics/i, defId: "def.prof.acrobatics", cite: "RR p.105", target: "save" }),
+  endurance: Object.freeze({ token: "kw:endurance", pattern: /^endurance\b/iu, defId: "def.prof.endurance", cite: "RR p.110", target: "save" }),
+  catBurglary: Object.freeze({ token: "kw:catburglary", pattern: /cat\s*burglary/i, defId: "def.prof.catBurglary", cite: "RR p.108", target: "save" }),
+  contortionism: Object.freeze({ token: "kw:contortionism", pattern: /contortionism/i, defId: "def.prof.contortionism", cite: "RR p.109", target: "save", forWhat: "Paralysis" }),
   // Healing's `patients` limitation and `patientCare` roll are read by `proficiencyRows` (RR p. 112).
-  healing: Object.freeze({ token: "kw:healing", pattern: /^healing\b/iu, defId: "def.prof.healing" }),
+  healing: Object.freeze({ token: "kw:healing", pattern: /^healing\b/iu, defId: "def.prof.healing", cite: "RR p.112" }),
   // Mountaineering (RR p. 115) carries no modifier: its limitation and outcome rows are read by `proficiencyRows`.
-  mountaineering: Object.freeze({ token: "kw:mountaineering", pattern: /mountaineering/i, defId: "def.prof.mountaineering" }),
+  mountaineering: Object.freeze({ token: "kw:mountaineering", pattern: /mountaineering/i, defId: "def.prof.mountaineering", cite: "RR p.115" }),
 });
 
 /**
@@ -502,10 +502,10 @@ export const PROFICIENCY_QUERIES = Object.freeze({
  * `proficiencyTerm` finds it.
  *
  * @param {object} actor
- * @param {{token?: string, pattern?: RegExp, defId?: string}} query
+ * @param {{token?: string, pattern?: RegExp, defId?: string, cite?: string}} query
  * @returns {{rows: object[], library: object[], rolls: object[], libraryRolls: object[], rank: number, label: string, cite: string, itemId: string|null}|null}
  */
-export function proficiencyRows(actor, { token, pattern, defId } = {}) {
+export function proficiencyRows(actor, { token, pattern, defId, cite = "" } = {}) {
   const holder = heldAbility(actor, token, pattern);
   if (!holder) return null;
   let def = null;
@@ -522,7 +522,7 @@ export function proficiencyRows(actor, { token, pattern, defId } = {}) {
     libraryRolls: listOf(def, "rolls"),
     rank: rankOf(actor, holder),
     label: String(holder.name ?? ""),
-    cite: cookbookCite(defId || cookbookId(holder)),
+    cite: cite || itemCite(holder),
     itemId: holder.id ?? null,
   };
 }
@@ -576,7 +576,7 @@ function termRow(effects, target, forWhat) {
  * same way (`from` is `"item"` or `"library"`), else null; a row that does not
  * resolve to a nonzero number is no figure, and a figure is never invented, so
  * a holder with none answers `value: null` and `from: null`. `cite` is the
- * definition's page, "" where none is loaded. `standAside` is set when an
+ * query's page, else the one the holder was read from. `standAside` is set when an
  * enabled Active Effect of the holder's own writes the row's field: the caller
  * then adds 0.
  *
@@ -585,12 +585,13 @@ function termRow(effects, target, forWhat) {
  * @param {string} [query.token] capability token the holder answers
  * @param {RegExp} [query.pattern] name of a hand-made holder
  * @param {string} [query.defId] cookbook id of the imported definition
+ * @param {string} [query.cite] the page that definition prints on
  * @param {string} query.target the `modifier` target of the row
  * @param {string} [query.forWhat] the roll asked about; absent matches any row
  * @param {Function} [query.resolve] replaces the level-value resolver
  * @returns {{value: number|null, label: string, cite: string, itemId: string|null, index: number|null, from: "item"|"library"|null, standAside: boolean}|null}
  */
-export function proficiencyTerm(actor, { token, pattern, defId, target, forWhat, resolve = defaultResolve } = {}) {
+export function proficiencyTerm(actor, { token, pattern, defId, cite = "", target, forWhat, resolve = defaultResolve } = {}) {
   const abilities = [...(actor?.items ?? [])].filter((i) => i?.type === "ability");
   const holder = heldAbility(actor, token, pattern);
   if (!holder) return null;
@@ -598,7 +599,7 @@ export function proficiencyTerm(actor, { token, pattern, defId, target, forWhat,
     const { value } = modifierValue(actor, item, row.spec, { resolve });
     return value !== null && value !== 0 ? value : null;
   };
-  const result = { value: null, label: String(holder.name ?? ""), cite: cookbookCite(defId || cookbookId(holder)), itemId: holder.id ?? null, index: null, from: null, standAside: false };
+  const result = { value: null, label: String(holder.name ?? ""), cite: cite || itemCite(holder), itemId: holder.id ?? null, index: null, from: null, standAside: false };
   let row = termRow(extrasOf(holder)?.effects, target, forWhat);
   let value = row ? figure(holder, row) : null;
   let from = "item";

@@ -61,6 +61,9 @@ export const isOutline = (element) => element?.classList.contains(PENDING_CLASS)
  */
 export const isFailed = (element) => element?.classList.contains(FAILED_CLASS) ?? false;
 
+/** How many builds in a row must log a read of the same pending table before a part that is drawn takes the read for its own. */
+const OWN_READS = 3;
+
 /** The waiting of one window with rule parts. */
 export class PartWaits {
   /** @type {PartHost} */
@@ -184,12 +187,17 @@ export class PartWaits {
   }
 
   /**
-   * Keep the render's descriptors, give each the outline template to load, and swap the template of each part whose waits are not settled for the outline.
+   * Keep the render's descriptors, give each the outline template to load, and swap the template of each part whose waits are not settled for the outline. A part the window no longer has is waited on no more.
    * @param {Record<string, PartDescriptor>} descriptors
    * @returns {Record<string, PartDescriptor>} the same record
    */
   configure(descriptors) {
     this.#descriptors = descriptors;
+    for (const id of [...this.#shown]) {
+      if (Object.hasOwn(descriptors, id)) continue;
+      this.#shown.delete(id);
+      this.#discovered.delete(id);
+    }
     const declared = this.#host.parts();
     for (const [id, part] of Object.entries(descriptors)) {
       part.templates = [...(part.templates ?? []), PENDING_TEMPLATE, FAILED_TEMPLATE];
@@ -230,11 +238,35 @@ export class PartWaits {
 
   /**
    * Run `build` and say what it came to: `built`; an `outline`, naming the documents it met before they were in hand (the one a `TableNotInHand` refused it, and every pending table logged as read while it ran, whether it returned or threw; a build that ran beside a read of another document names that document too); or `failed`, where a `TableNotImported` ended it with no pending read to wait on.
+   * Where `isDrawn`, the part keeps its content through a read that another window made: a table is its own only where each of `OWN_READS` builds in a row read it.
    * @template T
    * @param {() => Promise<T>} build
+   * @param {boolean} [isDrawn] whether the part stands in the window from its own build
    * @returns {Promise<{state: "built", value: T} | {state: "outline", docs: string[]} | {state: "failed"}>}
    */
-  async census(build) {
+  async census(build, isDrawn = false) {
+    let done = await this.#counted(build);
+    if (!isDrawn) return done;
+    for (let builds = 1; builds < OWN_READS && done.state === "outline" && !done.isRefused; builds++) {
+      const { docs: before } = done;
+      const next = await this.#counted(build);
+      // Once a table of the last build has come in, this one may have read on to another that is its own: it is counted anew.
+      if (next.state === "outline" && !next.isRefused && before.every((docId) => !this.#waitFor(docId).settled())) {
+        const docs = next.docs.filter((docId) => before.includes(docId));
+        if (docs.length === 0) return { state: "built", value: next.value };
+        done = { ...next, docs };
+      } else done = next;
+    }
+    return done;
+  }
+
+  /**
+   * One build of `census`; an outline whose build was not refused says what it came to all the same.
+   * @template T
+   * @param {() => Promise<T>} build
+   * @returns {Promise<{state: "built", value: T} | {state: "outline", docs: string[], isRefused: false, value: T} | {state: "outline", docs: string[], isRefused: true} | {state: "failed"}>}
+   */
+  async #counted(build) {
     const mark = readMark();
     /** @type {string | null} */
     let refused = null;
@@ -250,22 +282,24 @@ export class PartWaits {
     }
     const read = readsSince(mark);
     const docs = refused === null ? read.filter((docId) => !this.#landed.has(docId)) : [...new Set([...read, refused])];
-    if (docs.length > 0 || refused !== null) return { state: "outline", docs };
+    if (refused !== null || (docs.length > 0 && missing)) return { state: "outline", docs, isRefused: true };
+    if (docs.length > 0) return { state: "outline", docs, isRefused: false, value: /** @type {T} */ (value) };
     return missing ? { state: "failed" } : { state: "built", value: /** @type {T} */ (value) };
   }
 
   /**
    * Prepare the shared context; where its build met a pending table, the render draws every part it renders as an outline, and where it met a table that is not imported, as the not-imported line.
    * @template T
-   * @param {string[]} partIds the parts the render draws
+   * @param {string[] | undefined} partIds the parts the render draws, none where the context alone is asked for
    * @param {() => Promise<T>} build
    * @param {T} blank what the render carries when its context was refused
    * @returns {Promise<T>}
    */
   async buildContext(partIds, build, blank) {
-    const done = await this.census(build);
+    const ids = partIds ?? [];
+    const done = await this.census(build, ids.some((id) => this.#isDrawn(id)));
     if (done.state === "built") return done.value;
-    for (const id of partIds) {
+    for (const id of ids) {
       if (done.state === "outline") this.#outline(id, done.docs);
       else this.#fail(id);
     }
@@ -282,7 +316,7 @@ export class PartWaits {
    */
   async buildPart(partId, build, context) {
     if (!this.built(partId)) return context;
-    const done = await this.census(build);
+    const done = await this.census(build, this.#isDrawn(partId));
     if (done.state === "built") {
       this.#discovered.delete(partId);
       return done.value;
@@ -383,6 +417,16 @@ export class PartWaits {
   }
 
   /**
+   * Whether `partId` stands in the window from its own build.
+   * @param {string} partId
+   * @returns {boolean}
+   */
+  #isDrawn(partId) {
+    const element = this.#host.elements()[partId];
+    return element?.isConnected === true && !isOutline(element) && !isFailed(element);
+  }
+
+  /**
    * Whether a render drew a real part among `ids`: an empty list is the whole window.
    * @param {string[]} ids
    * @returns {boolean}
@@ -401,7 +445,7 @@ export class PartWaits {
     const elements = this.#host.elements();
     for (const id of ids) {
       const element = elements[id];
-      if (element && isOutline(element)) {
+      if (element && isOutline(element) && Object.hasOwn(this.#descriptors, id)) {
         this.#shown.add(id);
         element.inert = true;
       } else this.#shown.delete(id);

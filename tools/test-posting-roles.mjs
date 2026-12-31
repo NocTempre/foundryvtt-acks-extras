@@ -15,7 +15,7 @@
  */
 import assert from "node:assert";
 import { Semaphore } from "./semaphore-mock.mjs";
-import { flatDice, stage, statedTables } from "./foundry-mock.mjs";
+import { flatDice, postHere as createPosting, stage, statedTables } from "./foundry-mock.mjs";
 
 class Field {
   constructor(options = {}) {
@@ -24,7 +24,7 @@ class Field {
 }
 stage({ foundry: { data: { fields: new Proxy({}, { get: () => Field }) } } });
 const USERS = { player: { id: "p1", isGM: false } };
-stage({ game: { settings: { get: () => null }, users: { get: (id) => Object.values(USERS).find((u) => u.id === id) } } });
+stage({ game: { user: { id: "gm", isGM: true }, time: { worldTime: 0 }, settings: { get: () => null }, users: { get: (id) => Object.values(USERS).find((u) => u.id === id) } } });
 
 // The arrival shares are the one table a generic post reads before the sender checks.
 const TABLES = { "availability.arrivalProse": { firstShare: 0.5, secondShare: 0.5, secondMin: 1 } };
@@ -33,8 +33,6 @@ globalThis.acksExtras = {
     tables: statedTables(TABLES),
   },
 };
-
-const { createPosting } = await import("../scripts/henchmen/engine/recruitment.mjs");
 
 const owned = { uuid: "Actor.owned", testUserPermission: (user) => user.id === "p1" };
 const foreign = { uuid: "Actor.foreign", testUserPermission: () => false };
@@ -147,8 +145,9 @@ assert.deepStrictEqual(await post({ kind: "henchmanByProficiency", proficiencyNa
   assert.strictEqual(paid[0].from, employer, "the purse charged is the employer's");
   assert.strictEqual(paid[0].gp, 7, "for the fee rolled");
   assert.strictEqual(paid[0].judge, false, "as a player's act, not the Judge's");
-  assert.strictEqual(byPlayer.writes[0]["system.market.searchLedger"][0].gp, 7, "and the search ledger holds the fee");
-  assert.strictEqual(byPlayer.writes[0]["system.market.postings"][0].segment, "henchman:2", "and the posting is written");
+  const [posting, ...others] = byPlayer.writes.filter((data) => "system.market.postings" in data || "system.market.searchLedger" in data);
+  assert.deepStrictEqual([posting["system.market.searchLedger"][0].gp, others.length], [7, 0], "and the search ledger holds the fee, in the one write that also holds");
+  assert.strictEqual(posting["system.market.postings"][0].segment, "henchman:2", "the posting");
 
   paid.length = 0;
   const refused = fresh();

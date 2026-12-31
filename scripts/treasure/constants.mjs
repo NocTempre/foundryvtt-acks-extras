@@ -97,6 +97,7 @@ export const REFUSAL = Object.freeze({
   notAuthorized: "notAuthorized",
   noGm: "noGm",
   lairUnmet: "lairUnmet",
+  notFiled: "notFiled",
 });
 
 /** The lang key of the world's name for each coin column's denomination. */

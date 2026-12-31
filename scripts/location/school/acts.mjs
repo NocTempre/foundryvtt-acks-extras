@@ -12,7 +12,7 @@ import { FACTION_LEDGER, moneyRow, storedPurse, wagesDue, whatText } from "../..
 import { sumOf } from "../../factions/people-logic.mjs";
 import { getManager, isInService } from "../../henchmen/acks-adapter.mjs";
 import { JUDGE_PICK_CLASS } from "../../henchmen/rules/candidates.mjs";
-import { employerOwnership } from "../../henchmen/engine/hire.mjs";
+import { employerOwnership } from "../../henchmen/engine/hire-limits.mjs";
 import { makeNpc } from "../../henchmen/engine/npc-maker.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 import { ledgerRows } from "../../lib/ledger.mjs";

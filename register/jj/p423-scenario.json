@@ -256,6 +256,7 @@
   },
   {
     "id": "jj.scenario7-npc1",
+    "lines": {"line": {"list": [122, 238], "profs": [{"name": [122, 133], "throw": [134, 136]}, {"name": [139, 158]}, {"name": [160, 172]}, {"name": [174, 185]}, {"name": [187, 217]}, {"name": [219, 238]}]}},
     "kind": "kind.npc",
     "book": "jj",
     "name": "Scenario 7 NPC 1",

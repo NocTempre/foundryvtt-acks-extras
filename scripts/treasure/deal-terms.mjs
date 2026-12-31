@@ -7,11 +7,11 @@
  */
 import { parseDice } from "./hoard-logic.mjs";
 
-/** @typedef {{chance?: number | null, count?: string | null, noun?: string | null}} Clause One clause as the imported row states it; a null chance is always there. */
+/** @typedef {{chance?: number | null, count?: string | null, noun?: string | null, errata?: string}} Clause One clause as the imported row states it; a null chance is always there. */
 /** @typedef {Record<string, Clause[] | undefined>} Terms A row's clauses by column. */
 /** @typedef {{column: string, clause: number, chance?: number | null, count?: string, hand?: true}} DealEdit `hand` marks a figure changed for this deal alone. */
 /** @typedef {{chance: number | null, count: string}} Figures */
-/** @typedef {{column: string, clause: number, noun: string | null, stated: Figures, opened: Figures}} BoardRow `stated` as imported, `opened` with the saved changes. */
+/** @typedef {{column: string, clause: number, noun: string | null, stated: Figures, opened: Figures, errata?: string}} BoardRow `stated` as imported, `opened` with the saved changes. */
 /** @typedef {{column: string, noun: string | null, from: Figures, to: Figures, hand: boolean}} Change */
 
 const PERCENT = 100;
@@ -46,7 +46,8 @@ const editAt = (edits, column, clause) => edits.find((edit) => edit.column === c
 export function boardRows(terms, saved = []) {
   return Object.entries(terms ?? {}).flatMap(([column, clauses]) => (clauses ?? []).map((term, clause) => {
     const stated = figuresOf(term);
-    return { column, clause, noun: term.noun ?? null, stated, opened: edited(stated, editAt(saved, column, clause)) };
+    const opened = edited(stated, editAt(saved, column, clause));
+    return { column, clause, noun: term.noun ?? null, stated, opened, ...(term.errata && opened.count === stated.count ? { errata: term.errata } : {}) };
   }));
 }
 
@@ -107,7 +108,8 @@ export function withEdits(terms, edits) {
     if (!list || !term) continue;
     const from = figuresOf(term);
     const to = edited(from, edit);
-    list[edit.clause] = { ...term, chance: to.chance, count: to.count || null };
+    const { errata, ...plain } = term;
+    list[edit.clause] = { ...plain, chance: to.chance, count: to.count || null, ...(errata && to.count === from.count ? { errata } : {}) };
     out[edit.column] = list;
     changes.push({ column: edit.column, noun: term.noun ?? null, from, to, hand: edit.hand === true });
   }

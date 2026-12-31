@@ -35,10 +35,11 @@
  * `asImported` snapshot; a pass that would replace one compares the live
  * document against it first, and an edited document is skipped and reported.
  */
+import { takeKeptId, underKeptId } from "../lib/kept-ids.mjs";
 import { MODULE_ID, LANG_PREFIX, FLAG_STARTING_TEMPLATE, FLAG_TEMPLATE_PART } from "./constants.mjs";
 import { findByRef, templatePartOf as partOf } from "./registry.mjs";
 import { admitsSpell, rankedCopies, refOf, spellLanes, studiedLists } from "./grants.mjs";
-import { ITEM_TYPE, SELECTION_VOCAB_SET, SLOT, nameVariants, singularsOf } from "../lib/vocab.mjs";
+import { ITEM_TYPE, SELECTION_VOCAB_SET, SLOT, nameVariants, selectionLabel, selectionVocabFor, singularsOf } from "../lib/vocab.mjs";
 import { libraryItems, libraryDocs, libraryPacks, loadLibrary, cookbookId, pickCarrier, isLibraryPack, lineOfPack, openPacks } from "../lib/library.mjs";
 import { ensureLibraryPack, ensureFolderIn } from "../lib/library-target.mjs";
 import { equipmentClass, isUnidentifiedWeapon } from "../equipment/profiles.mjs";
@@ -47,7 +48,7 @@ import { templateDie } from "./chargen-values.mjs";
 import { classesSets } from "./rules.mjs";
 import { foldName, plainNameMatch } from "../lib/name-match.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
-import { titleCaseHeading } from "../importer/printed-name.mjs";
+import { titleCaseHeading } from "../lib/printed-words.mjs";
 import { unitsOfCount, wearableSlotsOf } from "../lib/item-model.mjs";
 import { describedCopy, describedGoods } from "../lib/bundles.mjs";
 import { handsOf } from "../equipment/weapon-sets.mjs";
@@ -133,13 +134,24 @@ export function describedName(entry, baseName = "") {
 }
 
 /**
+ * A pick of an ability, folded from the words the copy's name writes it with.
+ * @param {{flags?: PartDoc["flags"]}} ability the definition, or a copy of it
+ * @param {string} pick
+ * @returns {string}
+ */
+const pickKey = (ability, pick) => {
+  const { extras } = /** @type {{extras?: {category?: string}}} */ (ability.flags?.[MODULE_ID] ?? {});
+  return fold(selectionLabel(selectionVocabFor(ability, extras?.category), pick));
+};
+
+/**
  * The key naming one shared kit part, stored on the part's flag and looked up
  * across the library so no class mints a second copy.
  *
  * Gear: where it came from (the base's own ref, else `root:<type>` for an item
  * built from the equipment root's classification), what one unit is called
- * (`describedName`, so two counts of one item share a part) and the printed price. An ability copy: the definition and the printed selection. A
- * spell copy: the definition it was copied from.
+ * (`describedName`, so two counts of one item share a part) and the printed price. An ability copy: the definition and the pick as
+ * the copy's name writes it, so two spellings of one pick share a part. A spell copy: the definition it was copied from.
  * @param {object} parts
  * @param {"gear"|"ability"|"spell"} parts.kind
  * @param {object} [parts.entry] the template entry (gear)
@@ -153,7 +165,7 @@ export function sharedPartKey({ kind, entry = null, base = null, rootType = "", 
     const origin = base ? refOf(base) : `root:${rootType}`;
     return ["gear", origin, fold(describedName(entry, base?.name)), entry?.cost > 0 ? String(entry.cost) : ""].join("|");
   }
-  if (kind === "ability") return ["ability", refOf(source), fold(selection)].join("|");
+  if (kind === "ability") return ["ability", refOf(source), pickKey(source, selection)].join("|");
   if (kind === "spell") return ["spell", refOf(source)].join("|");
   return "";
 }
@@ -458,6 +470,61 @@ async function defaultFolder(leafName, packId = null) {
 }
 
 /**
+ * A document a template links or is, as the shelves hold it.
+ * @typedef {object} PartDoc
+ * @property {string} id
+ * @property {string} uuid
+ * @property {string} type
+ * @property {{itemList?: {uuid: string}[]}} system
+ * @property {Record<string, {templatePart?: {kind: string, key?: string}, extras?: {selections?: string[], category?: string}}|undefined>} flags
+ */
+
+/**
+ * The key a shared part on a shelf answers to, as `sharedPartKey` makes it now: an ability's pick by its label, and a
+ * gear description's base by the good that holds it today, which may have taken in the one the key names.
+ * @param {PartDoc} doc
+ * @returns {string}
+ */
+function heldKeyOf(doc) {
+  const { templatePart, extras } = doc.flags[MODULE_ID] ?? {};
+  const key = templatePart?.key ?? "";
+  if (templatePart?.kind === "gear") {
+    const [kind, origin = "", ...rest] = key.split("|");
+    const base = /^(?:root|uuid):/u.test(origin) ? null : findByRef(origin, null);
+    return base ? [kind, refOf(base), ...rest].join("|") : key;
+  }
+  if (templatePart?.kind !== "ability") return key;
+  const at = key.lastIndexOf("|") + 1;
+  const printed = key.slice(at);
+  // The key has no word breaks; the pick the copy stores has them, unless a Judge changed it.
+  return `${key.slice(0, at)}${pickKey(doc, extras?.selections?.find((pick) => fold(pick) === printed) ?? printed)}`;
+}
+
+/** The kinds of part every template that prints one shares. */
+const SHARED_KINDS = new Set(["ability", "gear", "spell"]);
+
+/** Every item a document links, by id: in a field, a flag or its text, and not where it only says what it was copied from. */
+const linkedItems = (/** @type {{toObject: () => object}} */ doc) =>
+  [...JSON.stringify(doc.toObject(), (key, /** @type {unknown} */ value) => (key === "_stats" ? undefined : value)).matchAll(/Item\.(?<id>\w{16})/gu)].map(({ groups }) => groups?.["id"]);
+
+/**
+ * The shared parts a repair takes with its templates: those nothing that stays links, and nobody edited. Each comes with
+ * the key the one made in its place is told by (`takeKeptId`).
+ * @param {PartDoc[]} items the items the shelves hold
+ * @param {{toObject: () => object}[]} staying every document the repair leaves
+ * @returns {Promise<{doc: PartDoc, key: string}[]>}
+ */
+export async function sharedPartsLeft(items, staying) {
+  await SELECTION_VOCAB_SET.load();
+  const linked = new Set(staying.flatMap((doc) => linkedItems(doc)));
+  return items.flatMap((doc) => {
+    const part = doc.flags[MODULE_ID]?.templatePart;
+    const spare = part?.key && SHARED_KINDS.has(part.kind) && !linked.has(doc.id) && !editedSinceImport(doc);
+    return spare ? [{ doc, key: heldKeyOf(doc) }] : [];
+  });
+}
+
+/**
  * The shared kit parts already minted on one side of Remove Imports, as a
  * key-to-uuid map: the library's shelves (`onShelf`, every line) or the
  * sidebar. A shelf not yet loaded answers `libraryItems` with less than it
@@ -472,7 +539,7 @@ async function sharedPartKeys(onShelf) {
   for (const doc of libraryItems()) {
     const part = partOf(doc);
     if (!part?.key) continue;
-    if (doc.pack ? onShelf && isLibraryPack(doc.pack) : !onShelf) note(part, doc.uuid);
+    if (doc.pack ? onShelf && isLibraryPack(doc.pack) : !onShelf) note({ key: heldKeyOf(doc) }, doc.uuid);
   }
   if (onShelf) {
     for (const pack of libraryPacks("Item")) {
@@ -775,9 +842,9 @@ function partWriter(report, { shelves, sharedFolder, stamp }) {
         plan.shareWith = seen;
         continue;
       }
-      plan.data._id = foundry.utils.randomID();
+      plan.data._id = takeKeptId(plan.key)._id ?? foundry.utils.randomID();
       pending.push(plan.data);
-      if (plan.key) byKey.set(plan.key, plan);
+      byKey.set(plan.key, plan);
     }
     if (!pending.length) return;
     const home = await sharedHome();
@@ -888,7 +955,7 @@ export async function materializeTemplates(classItem, rows, { stamp = null, fold
       continue;
     }
     if (shelf) data.folder = shelf;
-    const created = await Item.implementation.create(data, itemOpts);
+    const created = await Item.implementation.create(underKeptId(data), { ...itemOpts, keepId: true });
     if (!created) continue;
     report.created.push(created.name);
     links.push({ row, doc: created });
@@ -1027,6 +1094,6 @@ async function createTable(classItem, results, { stamp = null, tableFolder = nul
     ),
   };
   if (tableFolder) data.folder = tableFolder;
-  const created = await RollTable.implementation.create(data, tablePack ? { pack: tablePack } : {});
+  const created = await RollTable.implementation.create(underKeptId(data), { keepId: true, ...(tablePack ? { pack: tablePack } : {}) });
   return created?.uuid ?? "";
 }

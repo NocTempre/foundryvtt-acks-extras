@@ -10,6 +10,7 @@
 import { FLAG_OCCUPANTS_OF, MODULE_ID, LAIR_LANG_PREFIX } from "./constants.mjs";
 import { byCookbookIdAsync, itemCite } from "./library.mjs";
 import { LAIR_KEY, NOT_IMPORTED, isLairRow, isShelved, lairOf, planLair } from "./lair-logic.mjs";
+import { creaturePage } from "./play-lookups.mjs";
 import { countCard, countDice, rollCount } from "./occupant-count.mjs";
 import { occupantRow } from "./place.mjs";
 import { postToJudges } from "./roll-audience.mjs";
@@ -65,28 +66,6 @@ async function lairMonster(place) {
 function lairWhy(reason, { count = "", unit = "" } = {}) {
   if (reason === NOT_IMPORTED) return "";
   return loc(`why.${reason}`, { count, unit });
-}
-
-/**
- * The page a monster that is not imported prints on, from the importer's cookbook:
- * "" before the importer has loaded, with no importer, or for an id it does not know.
- * Read through the importer's api, since lib never imports the importer.
- * @param {string} of
- * @returns {string}
- */
-function monsterPage(of) {
-  try {
-    /** @type {unknown} */
-    const api = globalThis.acksExtras;
-    const importer = isRecord(api) ? api["importer"] : undefined;
-    const cite = isRecord(importer) ? importer["cookbookCite"] : undefined;
-    if (typeof cite !== "function") return "";
-    /** @type {unknown} */
-    const page = Reflect.apply(cite, importer, [of]);
-    return typeof page === "string" || typeof page === "number" ? String(page) : "";
-  } catch {
-    return "";
-  }
 }
 
 /**
@@ -259,7 +238,7 @@ export function rollLair(place, { context = DEFAULT_CONTEXT } = {}) {
 /**
  * A lair whose residents are not on its roster yet, as the place sheet's line shows it:
  * the monster (null where it is not imported, and `monsterCite` is then the page it
- * prints on, "" where the cookbook does not know it), whether a Roll would do anything
+ * prints on, "" where the list of creatures does not know it), whether a Roll would do anything
  * and why not. Null for a place that is no lair and for one already rolled.
  * @param {Actor.Stored} place
  * @param {{context?: "dungeon"|"wilderness"}} [options]
@@ -273,7 +252,7 @@ export async function lairPending(place, { context = DEFAULT_CONTEXT } = {}) {
   const refused = plan.ok ? "" : lairWhy(plan.reason, plan);
   return {
     monster: monster ? { uuid: monster.uuid, name: monster.name, img: monster.img ?? "", cite: itemCite(monster) } : null,
-    monsterCite: monster ? "" : monsterPage(lair.of),
+    monsterCite: monster ? "" : await creaturePage(lair.of),
     canRoll: plan.ok && !shelved,
     why: shelved ? lairWhy("shelved") : refused,
   };

@@ -3,10 +3,10 @@
       of how many to call has no name: it is asked, never stored. --}}
 <div class="tab acks-extras-domain-sheet__panel{{#if tabs.troops.active}} active{{/if}}" data-group="primary" data-tab="troops">
   <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.levy.hint"}}</p>
-  <table class="acks-table acks-extras-domain-table">
+  <table class="acks-table acks-table--compact acks-extras-domain-table">
     <thead>
       <tr>
-        <th scope="col">{{localize "ACKS-DOMAINS.levy.people"}}</th>
+        <th scope="col">{{localize "ACKS-DOMAINS.levy.pool"}}</th>
         <th scope="col" data-tooltip="ACKS-DOMAINS.levy.tip.most">{{localize "ACKS-DOMAINS.levy.most"}}</th>
         <th scope="col">{{localize "ACKS-DOMAINS.levy.serving"}}</th>
         <th scope="col">{{localize "ACKS-DOMAINS.levy.coming"}}</th>
@@ -36,13 +36,14 @@
   {{#each levy.over}}<p class="acks-extras-domain-hint">{{this}}</p>{{/each}}
 
   {{#if levy.rows}}
-  <table class="acks-table acks-extras-domain-table">
+  <table class="acks-table acks-table--compact acks-extras-domain-table">
     <thead>
       <tr>
         <th scope="col">{{localize "ACKS-DOMAINS.levy.company"}}</th>
         <th scope="col">{{localize "ACKS-DOMAINS.levy.type"}}</th>
+        <th scope="col">{{localize "ACKS-DOMAINS.levy.people"}}</th>
+        <th scope="col">{{localize "ACKS-DOMAINS.levy.quality"}}</th>
         <th scope="col">{{localize "ACKS-DOMAINS.levy.troops"}}</th>
-        <th scope="col">{{localize "ACKS-DOMAINS.levy.from"}}</th>
         <th scope="col">{{localize "ACKS-DOMAINS.levy.morale"}}</th>
         <th scope="col" data-tooltip="ACKS-DOMAINS.levy.tip.wage">{{localize "ACKS-DOMAINS.levy.wage"}}</th>
         <th scope="col"></th>
@@ -51,10 +52,11 @@
     <tbody>
       {{#each levy.coming}}
       <tr>
-        <td><input type="hidden" name="system.levies.{{index}}.id" value="{{id}}">{{localize "ACKS-DOMAINS.levy.onTheWay"}}<div class="acks-extras-domain-hint">{{when}}</div></td>
+        <td><input type="hidden" name="system.levies.{{index}}.id" value="{{id}}">{{localize "ACKS-DOMAINS.levy.onTheWay"}}<div class="acks-extras-domain-hint">{{label}}, {{when}}</div></td>
         <td>{{typeName}}</td>
+        <td>{{peopleName}}</td>
+        <td>{{quality}}</td>
         <td><input type="number" min="0" step="1" name="system.levies.{{index}}.troops" value="{{troops}}" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.levy.troops'}}: {{label}}"></td>
-        <td>{{label}}</td>
         <td>—</td>
         <td>—</td>
         <td class="row-actions">
@@ -67,10 +69,11 @@
       {{/each}}
       {{#each levy.units}}
       <tr data-uuid="{{uuid}}">
-        <td><button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{uuid}}">{{groupName}}</button>{{#if where}}<div class="acks-extras-domain-hint">{{where}}</div>{{/if}}</td>
+        <td><button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{uuid}}">{{groupName}}</button><div class="acks-extras-domain-hint">{{from}}{{#if where}}, {{where}}{{/if}}</div></td>
         <td>{{name}}</td>
+        <td>{{peopleName}}</td>
+        <td>{{quality}}</td>
         <td>{{troops}}</td>
-        <td>{{from}}</td>
         <td>{{morale}}</td>
         <td>{{wage}}</td>
         <td class="row-actions">

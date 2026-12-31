@@ -39,12 +39,14 @@ import { lengthSeconds, rolledCount, timedConditionData } from "../lib/timed-con
 import { actorDefenses, defenseFigures, defenseStage } from "../lib/defenses.mjs";
 import { amountAfter, HP_MODE } from "../lib/hp-logic.mjs";
 import { fightOf, hitDiceOrLevel, sizeRank } from "../lib/actor-read.mjs";
+import { throwsAsDamage } from "../lib/dice-parts.mjs";
 import { immunityRecordData } from "../lib/item-run-logic.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
 /** @typedef {import("./poison-logic.mjs").Poison} Poison */
 /** @typedef {import("./poison-logic.mjs").PoisonEffect} PoisonEffect */
 /** @typedef {import("./poison-logic.mjs").Span} Span */
+/** @typedef {import("../lib/card-area-logic.mjs").CardArea} CardArea */
 /** @typedef {{uuid: string, name?: string|null, actor?: Actor.Implementation|null}} Subject */
 /** @typedef {{poison: Poison, route: string, saveMod: number|null}} BoardAnswer */
 /** @typedef {{poison: Poison, route: string, share?: number, source: string, cite: string, struckAt: number, made: string, saveMod?: number|null, strike?: boolean, dealt?: number|null, actorUuid?: string}} PoisonCard What a poison's card holds of its own, `dealt` what the blow behind it did. */
@@ -153,9 +155,9 @@ function madeText({ poison, strike, used, size }) {
 
 /**
  * The card of one use: whose save it is, and the figures it was made from.
- * @param {{poison: Poison, strike?: boolean, route?: string, item: object, speaker: Subject, subjects: Subject[], saveMod?: number|null, dealt?: number|null}} use
+ * @param {{poison: Poison, strike?: boolean, route?: string, item: object, speaker: Subject, subjects: Subject[], saveMod?: number|null, dealt?: number|null, area?: CardArea|null}} use
  */
-function cardOfUse({ poison, strike = false, route = defaultRoute(poison), item, speaker, subjects, saveMod, dealt = null }) {
+function cardOfUse({ poison, strike = false, route = defaultRoute(poison), item, speaker, subjects, saveMod, dealt = null, area = null }) {
   const now = game.time.worldTime;
   const used = poisonUse(poison, { route, days: daysApplied(poison, now, secondsPerDay()), figures: useFigures() });
   const { mod: size } = sizeMod(poison, speaker, subjects[0]);
@@ -172,6 +174,7 @@ function cardOfUse({ poison, strike = false, route = defaultRoute(poison), item,
     saveName: size === null || poison.save === NO_SAVE ? "" : poison.save,
     saveMod: size ? (base ?? 0) + size : base,
     facts: { poison: { ...poison, effects: used.effects, appliedAt: null }, route: used.route, share: used.share, source, cite: poison.cite, struckAt: now, made, saveMagical: false, ...(strike ? { strike, dealt } : {}) },
+    area,
     speakerActorUuid: speaker.uuid,
   };
 }
@@ -275,9 +278,9 @@ function askedOf(poison, item, targets) {
 
 /**
  * Post the card of a use, or one for each target where the save counts sizes.
- * @param {{poison: Poison, strike: boolean, said?: BoardAnswer|null, item: Item.Implementation, targets: Subject[]}} use
+ * @param {{poison: Poison, strike: boolean, said?: BoardAnswer|null, item: Item.Implementation, targets: Subject[], area?: CardArea|null}} use
  */
-export async function postUses({ poison, strike, said, item, targets: aimed }) {
+export async function postUses({ poison, strike, said, item, targets: aimed, area = null }) {
   await gearFigures();
   const used = said?.poison ?? poison;
   const targets = askedOf(used, item, aimed);
@@ -286,7 +289,7 @@ export async function postUses({ poison, strike, said, item, targets: aimed }) {
   const { uuid, name } = item.actor ?? first.actor ?? first;
   const speaker = { uuid: uuid ?? first.uuid, name: name ?? "", actor: item.actor };
   for (const subjects of used.sized ? targets.map((target) => [target]) : [targets]) {
-    if (!(await post(cardOfUse({ poison: used, strike, ...(said ? { route: said.route, saveMod: said.saveMod } : {}), item, speaker, subjects })))) return false;
+    if (!(await post(cardOfUse({ poison: used, strike, ...(said ? { route: said.route, saveMod: said.saveMod } : {}), item, speaker, subjects, area })))) return false;
   }
   return true;
 }
@@ -546,7 +549,7 @@ async function planOf({ poison, onset, token, from }) {
   /** @type {{effect: PoisonEffect, clock: ReturnType<typeof clockOf>, when: string}[]} */
   const plan = [];
   for (const effect of poison.effects) {
-    if (["damage", "regain"].includes(effect.kind) && !Roll.validate(effect.amount)) return null;
+    if (["damage", "regain"].includes(effect.kind) && !throwsAsDamage(effect.amount)) return null;
     const span = effect.after ?? onset;
     const count = span.unit === "instant" ? 0 : await rolledCount(span.time);
     if (count === null) return null;

@@ -10,7 +10,7 @@
  * already had, grants Adventuring and the class's 1st-level awards, and leaves
  * the experience where it stands. `settleAdvance` runs once that bind lands.
  */
-import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { EXPERIENCE_DOC } from "./xp-bonus.mjs";
 import { abilityBucket } from "./sheet-tabs.mjs";
 import { refName, refsReady } from "./registry.mjs";
@@ -20,7 +20,7 @@ import { noticeCard } from "../lib/roll-card.mjs";
 import { getDoc, hasDoc, inHand, peeking } from "../lib/tables.mjs";
 import { cookbookId } from "../lib/library.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
-import { earnsExperience } from "../lib/actor-read.mjs";
+import { storedSystem } from "../lib/stored-system.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 import { StoredFigure, ABSENT } from "../lib/rules/stored-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
@@ -80,32 +80,52 @@ export const FLAG_ZERO_XP = "zeroLevelXp";
 const NEXT_PATH = "system.details.xp.next";
 const MARK_PATH = `flags.${MODULE_ID}.${FLAG_ZERO_XP}`;
 
+/** The mark beside the threshold this module stored, or undefined where it stored none. */
+const markOf = (actor) => actor?.flags?.[MODULE_ID]?.[FLAG_ZERO_XP];
+
+/** The next experience the character stores, before any effect. */
+const nextOf = (actor) => storedSystem(actor).details?.xp?.next;
+
 /**
- * The threshold a 0th-level character stores, or null where it stores none.
- * Core gives `xp.next` a non-zero default, so the field alone cannot say a
- * threshold was written: the figure also writes `flags["acks-extras"].zeroLevelXp`
- * with the same value, and the field counts only while it equals that mark (a
- * field written by another hand, or a level that left 0th, reads as none).
+ * Whether a next experience is a person's own, which is never written over: not
+ * blank, not the threshold stored here, not a class row's (the applied ledger),
+ * and not the field's default, which only a threshold stored before tells from a
+ * typed one. A document that states no default cannot tell, and is left alone.
+ * `next` is the figure a write in progress leaves, else the stored one.
+ */
+export function ownNext(actor, next = nextOf(actor)) {
+  if (next === null || next === undefined || next === "") return false;
+  const figure = Number(next);
+  const mark = markOf(actor);
+  if (figure === mark || figure === actor.getFlag(MODULE_ID, FLAG_CLASSES)?.applied?.system?.details?.xp?.next) return false;
+  return Number.isFinite(mark) || figure !== actor.system?.schema?.getField?.("details.xp.next")?.initial;
+}
+
+/**
+ * The threshold a 0th-level character stores, or null where it stores none: the
+ * one written with its mark (`flags["acks-extras"].zeroLevelXp`), or a person's
+ * own above 0 (`ownNext`). Core's default for the field reads as none.
  */
 export function storedZeroThreshold(actor) {
-  const mark = actor?.flags?.[MODULE_ID]?.[FLAG_ZERO_XP];
-  const next = Number(actor?.system?.details?.xp?.next);
-  return Number.isFinite(mark) && mark === next ? mark : null;
+  const next = Number(nextOf(actor));
+  return next === markOf(actor) || (next > 0 && ownNext(actor)) ? next : null;
 }
+
+/** Raised where the code stores the figure on more characters than it did, so an updated world's first `ready` stores it on those it holds. */
+const THRESHOLD_VERSION = 3;
 
 /**
  * A 0th-level character's threshold, stored as its next experience
  * (`system.details.xp.next`, core's own field for it) with the mark
  * `storedZeroThreshold` reads beside it. A write of the `zeroLevelXp` table
- * recomputes it on every 0th-level character whose experience is tracked (the
- * figure keeper); a character that is not one has no figure and is left alone,
- * and with the table gone the stored figures stand.
+ * recomputes it on every 0th-level character, tracked or not (the figure
+ * keeper), but for one whose next experience is a person's own; with the table
+ * gone the stored figures stand.
  */
 class ZeroThresholdFigure extends StoredFigure {
   id = "zeroLevelThreshold";
 
-  /** Raised from 1 so the first `ready` of a world updated to the mark stores it on the characters it holds. */
-  version = 2;
+  version = THRESHOLD_VERSION;
 
   tables = { [EXPERIENCE_DOC]: [ZERO_TABLE] };
 
@@ -120,10 +140,9 @@ class ZeroThresholdFigure extends StoredFigure {
     return game.actors ?? [];
   }
 
-  /** The threshold, or undefined where the character is not a tracked 0th-level one or nothing was imported. */
+  /** The threshold, or undefined where the character is not a 0th-level one, has a figure of its own or nothing was imported. */
   compute(actor) {
-    if (!isZeroLevel(actor) || !earnsExperience(actor)) return undefined;
-    return zeroLevelXp(actor) ?? undefined;
+    return isZeroLevel(actor) && !ownNext(actor) ? (zeroLevelXp(actor) ?? undefined) : undefined;
   }
 
   read(actor) {
@@ -152,9 +171,8 @@ export const settleZeroThreshold = classesSets.experience.command(async (actor) 
   return true;
 }, { refuse: refuseFalse });
 
-/** Has a 0th-level character whose experience is tracked reached 1st level's stored threshold? */
-export function readyForFirst(actor) {
-  if (!isZeroLevel(actor) || !earnsExperience(actor)) return false;
+/** Does a 0th-level character hold 1st level's stored threshold? */
+export function holdsFirst(actor) {
   const need = storedZeroThreshold(actor);
   return need != null && (Number(actor.system?.details?.xp?.value) || 0) >= need;
 }

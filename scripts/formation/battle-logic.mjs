@@ -32,7 +32,7 @@ export const UNIT_STATES = Object.freeze(/** @type {const} */ (["steady", "waver
 export const STAGES = Object.freeze(["fight", "pursuit", "aftermath", "done"]);
 
 /** The peoples whose units the ratings are listed for, in the page's order (RR 463). */
-export const PEOPLES = Object.freeze(["human", "dwarf", "elf", "kobold", "goblin", "orc", "hobgoblin", "gnoll", "lizardman", "bugbear", "ogre"]);
+export { PEOPLES } from "../lib/peoples.mjs";
 
 /** The kinds of troops in the page's order (RR 463), and how each fights (RR 462). */
 export const TROOPS = Object.freeze(/** @type {{id: string, kind: UnitKind, missile?: boolean, loose?: boolean}[]} */ ([

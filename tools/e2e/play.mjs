@@ -129,6 +129,7 @@ export async function days(page, n) {
 
 /** @type {(page: Page, sceneId: string) => Promise<void>} A player goes to a scene, as a press on its name in the navigation bar does. */
 export async function visit(page, sceneId) {
+  await page.waitForFunction(() => !(/** @type {World} */ (/** @type {unknown} */ (globalThis)).canvas.loading));
   await page.evaluate(async (id) => {
     await /** @type {World} */ (/** @type {unknown} */ (globalThis)).game.scenes.get(id)?.view();
   }, sceneId);
@@ -299,6 +300,9 @@ export async function party(judge, ledger, name, people, more = {}) {
   return { ...made, sheet };
 }
 
+/** @type {(page: Page) => Promise<number>} The world's clock, in seconds. */
+export const worldTime = (page) => page.evaluate(() => /** @type {{ game: { time: { worldTime: number } } }} */ (/** @type {unknown} */ (globalThis)).game.time.worldTime);
+
 /** @type {(judge: Page, changes: Record<string, unknown>, run: () => Promise<unknown>) => Promise<void>} Run with some of the module's settings at these values, and put them back after. */
 export async function withSettings(judge, changes, run) {
   /** @type {[string, unknown][]} */
@@ -345,7 +349,7 @@ export async function menuEntry(page, post, text) {
  * @param {Page} page
  * @param {() => Locator} control
  * @param {{ text: string, again?: () => Promise<unknown>, names?: boolean, cards?: number }} how  what its card shows, what puts the throw due again, false for `names` where a card keeps its figures to itself, and how many cards a throw posts, the throw's own last
- * @returns {Promise<void>}
+ * @returns {Promise<number>} the modifier as worked out, which every card measures a change from, a saved one counted
  */
 export async function throughBoard(page, control, { text, again = () => Promise.resolve(), names = true, cards = 1 }) {
   await posts(page, text, () => control().click(), cards);
@@ -365,6 +369,7 @@ export async function throughBoard(page, control, { text, again = () => Promise.
   const third = await board(control());
   await expect(third.locator('input[name="modifier.0"]')).toHaveValue(String(saved.to));
   await shut(third);
+  return from;
 }
 
 /** @type {(page: Page, made: Made & { sheet: Locator }, kind: string, setup?: Record<string, number>) => Promise<(actor: Made) => Locator>} Begin a crossing on the party's Crossing tab, its figures typed; answers each member's row. */
@@ -493,7 +498,7 @@ export const placeWith = (name, things) => ({ name, type: "acks-extras.location"
 export const olderDoor = (kind) => ({ flags: { "acks-extras": { door: { kind } } } });
 /** @type {(page: Page) => Promise<object>} What a hireling's record holds once it has agreed to a journey begrudgingly, just now. */
 export async function begrudging(page) {
-  const time = await page.evaluate(() => /** @type {{ game: { time: { worldTime: number } } }} */ (/** @type {unknown} */ (globalThis)).game.time.worldTime);
+  const time = await worldTime(page);
   return { flags: { "acks-extras": { record: { events: [{ type: "obedienceRoll", outcome: "begrudging", time }] } } } };
 }
 /** @type {(page: Page, actor: Made, vehicle: Made, role?: "passenger" | "crew") => Promise<void>} Put somebody aboard a vehicle, or among its crew. */

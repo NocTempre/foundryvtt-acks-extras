@@ -24,7 +24,7 @@ const CP_PER_GP = 100;
 /**
  * @typedef {{name: string, label: string, type?: string, value?: string | number, tip?: string, min?: number | string, options?: Array<{value: string | number, label: string}>, check?: boolean}} Field
  * @typedef {Record<string, string | number | boolean | null | undefined>} Answers
- * @typedef {{title: string, fields: Field[], hint: string, label: string, icon: string}} Question
+ * @typedef {{title: string, fields: Field[], hint: string, label: string, icon: string, why?: (values: Record<string, unknown>) => {error: string} | null}} Question
  * @typedef {import("./carriage-desk.mjs").Place} Place
  * @typedef {import("./venture-entry.mjs").Holder} Holder
  * @typedef {{cls: number, imp: number}} Standing
@@ -35,8 +35,8 @@ const CP_PER_GP = 100;
  * @param {Question} question
  * @returns {Promise<Answers | null>}
  */
-export async function askFigures({ title, fields, hint, label, icon }) {
-  return /** @type {Answers | null} */ (await askMarketForm({ title, template: `modules/${MODULE_ID}/templates/markets/figures-form.hbs`, context: { fields, hint }, label, icon }));
+export async function askFigures({ title, fields, hint, label, icon, why }) {
+  return /** @type {Answers | null} */ (await askMarketForm({ title, template: `modules/${MODULE_ID}/templates/markets/figures-form.hbs`, context: { fields, hint }, label, icon, ...(why && { why }) }));
 }
 
 /**

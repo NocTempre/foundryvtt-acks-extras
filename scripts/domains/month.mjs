@@ -24,21 +24,25 @@ import { writeStructures } from "./structures.mjs";
 import { monthSum } from "./peace-logic.mjs";
 import { recordOf } from "./vagary-throw.mjs";
 import { rowsOf } from "../lib/sheet-rows.mjs";
-import { worthOf } from "../magic/devotion-logic.mjs";
+import { worthOf } from "../lib/sacrifice-worth.mjs";
 import { senateMorale } from "../factions/senate-realm.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { postInChatMode, postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { peopleOfLand, strongholdPeople } from "../lib/peoples.mjs";
 import { ruleSets } from "../lib/rules/rule-set.mjs";
 import * as services from "../lib/services.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { proficiencyRows } from "../lib/typed-modifiers.mjs";
 import { loadNamed } from "../lib/library.mjs";
-import { docOf, makeLoc, replaced, wholeDoc } from "../lib/util.mjs";
+import { docOf, replaced, wholeDoc } from "../lib/util.mjs";
 import { alignmentKey } from "../lib/vocab.mjs";
 import { monthStart, monthsBetween, monthsPerYear, nextMonthStart, secondsPerWeek } from "../lib/world-time.mjs";
 import { militiaMorale } from "./levies-logic.mjs";
 import { levyFigures, militiaAway } from "./levy-troops.mjs";
+import { loc, realmFamilies, rowFamilies, settlementsOf, tractsOf } from "../lib/realm.mjs";
+
+export { realmFamilies } from "../lib/realm.mjs";
 
 /** @typedef {import("./month-logic.mjs").Tables} Tables */
 /** @typedef {import("./month-logic.mjs").Settlement} Settlement */
@@ -57,7 +61,7 @@ import { levyFigures, militiaAway } from "./levy-troops.mjs";
 
 /** @typedef {{how: string, kind: string, people: string, gapHexes: number, seaHexes: number, navyGp: number | null, familiesPerHex: number | null, townByRoad: boolean}} Land */
 /** @typedef {{id: string, label: string, from: string, kind: "coin" | "troops", gp: number | null, dueAt: number | null}} Arrival */
-/** @typedef {{id: string, kind: "conscript" | "militia" | "clanhold" | "mercenary", type: string, troops: number, calledAt: number | null, dueAt: number | null, shift: number, qualify: number, groupUuid: string, stackKey: string}} Levy */
+/** @typedef {{id: string, kind: "conscript" | "militia" | "clanhold" | "mercenary", type: string, people?: string, troops: number, calledAt: number | null, dueAt: number | null, shift: number, qualify: number, groupUuid: string, stackKey: string}} Levy */
 
 /**
  * A domain actor's fields the month reads.
@@ -74,9 +78,6 @@ import { levyFigures, militiaAway } from "./levy-troops.mjs";
  */
 /** @typedef {Actor.Stored & {system: DomainSystem}} DomainActor */
 
-const MONTH_PREFIX = `${LANG_PREFIX}.month`;
-const loc = makeLoc(MONTH_PREFIX);
-
 const T = `modules/${MODULE_ID}/templates/domains`;
 
 /** The tables the month reads, loaded as a press begins. */
@@ -92,54 +93,6 @@ export const tablesNow = () => Object.fromEntries(TABLE_IDS.map((id) => [id, opt
 export const monthBlank = () => Object.values(tablesNow()).every((table) => !table);
 
 /* ------------------------- what the month reads ------------------------- */
-
-/**
- * The settlements a domain holds, with the families each place's market or row gives.
- * @param {DomainActor} domain
- * @returns {Settlement[]}
- */
-function settlementsOf(domain) {
-  return /** @type {HoldingRow[]} */ (rowsOf(domain.system.holdings)).flatMap((row) => {
-    if (row.hidden && !game.user.isGM) return [];
-    const place = /** @type {{name: string, system?: {market?: {urbanFamilies?: number | null} | null}} | null} */ (row.uuid ? docOf(row.uuid) : null);
-    const families = figure(place?.system?.market?.urbanFamilies ?? row.families);
-    if (families === null) return [];
-    return [{ id: row.id, name: row.hidden ? loc("hiddenPlace") : place?.name ?? row.name, uuid: place ? row.uuid : "", families, investmentGp: row.investmentGp ?? 0 }];
-  });
-}
-
-/**
- * The territory as this seat is shown it: an unrevealed land value is blank to a player.
- * @param {DomainActor} domain
- * @returns {Tract[]}
- */
-const tractsOf = (domain) => /** @type {(Tract & {revealed: boolean})[]} */ (rowsOf(domain.system.territory)).map((row) => ({
-  families: row.families, count: hexCountOf([row]).total, improvement: row.improvement, landValue: game.user.isGM || row.revealed ? row.landValue : null,
-}));
-
-/**
- * The families of a domain and of every vassal under it.
- * @param {DomainActor} domain
- * @param {Set<string>} [seen] the domains already counted
- * @returns {number}
- */
-export function realmFamilies(domain, seen = new Set()) {
-  if (seen.has(domain.uuid)) return 0;
-  seen.add(domain.uuid);
-  const own = [...tractsOf(domain), ...settlementsOf(domain)].reduce((n, row) => n + row.families, 0);
-  const under = /** @type {DomainActor[]} */ (seenVassalsOf(domain)).reduce((n, vassal) => n + realmFamilies(vassal, seen), 0);
-  return own + under + domain.system.vassalRows.reduce((n, row) => n + (rowFamilies(row) ?? 0), 0);
-}
-
-/**
- * The realm's families a vassal row records, null where it gives none.
- * @param {DomainSystem["vassalRows"][number]} row
- * @returns {number | null}
- */
-function rowFamilies({ realmFamilies: realm, families }) {
-  if (realm !== null) return realm;
-  return families.peasant === null && families.urban === null ? null : (families.peasant ?? 0) + (families.urban ?? 0);
-}
 
 /**
  * A realm's tribute as a figure to use where none was typed.
@@ -457,7 +410,7 @@ function basePartsOf(domain, { income, garrisonPer, tables }) {
   const owed = (workedLines({ classification: classOf(domain), territory: tractsOf(domain), settlements: [], tables })["garrison"]?.peasant ?? 0) / (peasants || 1);
   // Troops paid beyond what the domain owes stand between the families and the dungeon, gold for gold (RR 387).
   const unguarded = Math.max(0, feared - Math.max(0, Math.floor((garrisonPer ?? 0) - owed)));
-  const rulerAlignment = alignmentKey(ruler?.system.details?.alignment ?? "") ?? "";
+  const rulerAlignment = alignmentOf(ruler);
   const parts = baseMoraleParts({
     level: ruler ? classLevel(ruler) : null,
     cha: ruler ? abilityMod(ruler, "cha") : 0,
@@ -487,6 +440,34 @@ function vagariesOn(domain, key) {
   return monthSum(recordOf(domain).rows, { since: openDomainMonth(domain).since ?? now, now }, key);
 }
 
+const alignmentOf = (/** @type {{system: {details?: {alignment?: string}}} | null} */ ruler) => alignmentKey(ruler?.system.details?.alignment ?? "") ?? "";
+
+/** @type {(domain: DomainActor) => {people: string, alignment: string}} Whose troops a domain gives, and the alignment it is held to: its own, else its ruler's (RR 427). */
+export const prevailingIn = ({ system: { land, alignment, rulerUuid } }) => ({ people: peopleOfLand(land), alignment: alignment || alignmentOf(/** @type {never} */ (wholeDoc(rulerUuid))) });
+
+/** @type {Map<string, {people: string, alignment: string} | null>} */
+const prevailing = new Map();
+
+/**
+ * Whose people prevails where a place lies, and its domain's alignment (RR 427); null where no domain holds it.
+ * A page asks once for every troop type, so an answer stands until the running work is done.
+ * @param {object} place
+ * @returns {{people: string, alignment: string} | null}
+ */
+export function prevailingAt(place) {
+  const { uuid } = /** @type {{uuid: string}} */ (place);
+  if (!prevailing.has(uuid)) {
+    if (prevailing.size === 0) {
+      queueMicrotask(() => {
+        prevailing.clear();
+      });
+    }
+    const domain = /** @type {DomainActor | null} */ (domainOf(place));
+    prevailing.set(uuid, domain ? prevailingIn(domain) : null);
+  }
+  return prevailing.get(uuid) ?? null;
+}
+
 /**
  * What an ordinary domain makes of a clanhold's chieftain over it (RR 354).
  * @param {DomainActor} domain
@@ -499,9 +480,6 @@ function clanLordMorale({ system: { land, parentUuid } }, tables) {
   return /** @type {{lord?: {morale?: number}} | null} */ (tables["domainKinds"])?.lord?.morale ?? 0;
 }
 
-/** Whose people each underground or woodland stronghold belongs to. */
-const STRONGHOLD_PEOPLE = Object.freeze(/** @type {Record<string, string>} */ ({ vault: "dwarf", fastness: "elf" }));
-
 /**
  * What the dwarves of a vault or the elves of a fastness make of a ruler of another people (JJ 121). A ruler whose people nobody knows costs nothing.
  * @param {DomainActor} domain
@@ -510,7 +488,7 @@ const STRONGHOLD_PEOPLE = Object.freeze(/** @type {Record<string, string>} */ ({
  * @returns {number}
  */
 function foreignerMorale({ system: { land } }, ruler, tables) {
-  const people = STRONGHOLD_PEOPLE[land.kind];
+  const people = strongholdPeople(land.kind);
   const race = ruler ? raceOfCharacter(ruler) : null;
   if (!people || people !== land.people || race === null || race === people) return 0;
   if (ruler && people === "elf" && proficiencyRows(ruler, { token: "elvenbloodline", pattern: /^elven bloodline/iu }) !== null) return 0;

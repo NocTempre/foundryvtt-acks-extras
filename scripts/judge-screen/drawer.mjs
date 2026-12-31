@@ -54,12 +54,33 @@ function squeeze(root, blocks) {
   for (let share = 1 - STEP; share > LEAST && blocks.some((block) => block.scrollHeight > block.clientHeight + 1); share -= STEP) root.style.setProperty("--squeeze", share.toFixed(2));
 }
 
+/** @type {WeakMap<HTMLElement, string>} what each page's type was last sized to; a page drawn again is a new element, and is sized again */
+const sizedTo = new WeakMap();
+
+/**
+ * What a page's type is sized by, beside its words.
+ * @param {HTMLElement} page
+ * @returns {string} its size, its fonts, and how many fonts have loaded
+ */
+function typeRoom(page) {
+  const { width, height } = page.getBoundingClientRect();
+  const fonts = ["h3", "td", "p"].map((part) => {
+    const words = page.querySelector(`[data-block] ${part}`);
+    return words ? getComputedStyle(words).fontFamily : "";
+  });
+  return [width, height, ...fonts, [...document.fonts].filter(({ status }) => status === "loaded").length].join("|");
+}
+
 /**
  * Size a page's type, the same for all its tables; a note in a box of its own, which the page prints smaller, has its own size.
+ * A page whose room is as it was is left alone.
  * @param {HTMLElement} page
  */
 function sizeType(page) {
   if (page.offsetParent === null) return;
+  const room = typeRoom(page);
+  if (sizedTo.get(page) === room) return;
+  sizedTo.set(page, room);
   const blocks = /** @type {HTMLElement[]} */ ([...page.querySelectorAll("[data-block]:has(table)")]);
   const isNote = (/** @type {HTMLElement} */ block) => block.matches(".is-prose:not(:has(h3))");
   squeeze(page, blocks.filter((block) => !isNote(block)));

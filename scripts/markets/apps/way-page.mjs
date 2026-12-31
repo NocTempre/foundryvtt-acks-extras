@@ -173,7 +173,7 @@ export function wayWriters(route, { value, raw, key }) {
       return place && setReach(place, route.water, figure);
     },
     roadKind: () => changeTradeRoute(route.id, { build: { road: raw, gp: null } }),
-    roadPrice: () => changeTradeRoute(route.id, { build: { road: route.build.road, gp: figure } }),
+    roadPrice: () => changeTradeRoute(route.id, ({ build: { road } }) => ({ build: { road, gp: figure } })),
     draft: async () => {
       await /** @type {{update: (changes: object) => Promise<unknown>} | null} */ (/** @type {unknown} */ (actorOfUuid(key)))?.update({ "system.draft": figure });
     },

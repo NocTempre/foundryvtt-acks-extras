@@ -19,6 +19,7 @@ import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
 import { SCALE_TEMPLATE, scaleOf } from "../../lib/scale.mjs";
 import { sceneOf } from "../../lib/scene-art.mjs";
 import { keyboardTabs } from "../../lib/tab-keys.mjs";
+import { isShut, passOf } from "../../lib/greyed.mjs";
 import { asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
 import { docOf, makeLoc, numOrNull } from "../../lib/util.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -31,7 +32,8 @@ import { userBoard } from "../rules/searches.mjs";
 import { RARITY_TIERS } from "../config.mjs";
 import { BoardView, classRows, folded } from "./board-view.mjs";
 import { searchedProficiencies } from "./proficiency-choices.mjs";
-import { askSearch, refused } from "./search-board.mjs";
+import { refused } from "./refused.mjs";
+import { askSearch } from "./search-board.mjs";
 
 /** @typedef {import("../engine/boards.mjs").Place} Place */
 /** @typedef {import("../engine/boards.mjs").Board} Board */
@@ -272,9 +274,11 @@ export class BoardWindow extends RulesMixin(HandlebarsApplicationMixin(Applicati
    */
   static async #press(event, target) {
     const spec = this.#specAt(target);
-    if (!spec || target.dataset["busy"] || target.getAttribute("aria-disabled") === "true") return;
+    if (!spec || target.dataset["busy"] || isShut(event, target)) return;
     if (asksBoard(event)) {
-      await askSearch(this.#view, spec);
+      const { passes = false } = passOf(event);
+      // A button no rule greys, as one a wider search covers, has nothing to go past.
+      if (target.getAttribute("aria-disabled") !== "true" || this.#view.refusal(spec)) await askSearch(this.#view, spec, passes);
       return;
     }
     // Held until the write has answered, so a second click does not turn it off again.

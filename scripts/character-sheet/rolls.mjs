@@ -36,7 +36,7 @@ import { rollUnarmed, rollNatural, naturalAttackRows, naturalAttackType, unarmed
 import { unarmedDieOf, unarmedDieSource, unarmedDieCite, attackTypeOfRow, heldGrip } from "../equipment/attack-mods.mjs";
 import { getLoadout } from "../equipment/loadout.mjs";
 import { attackBonusOf } from "../lib/patches/attack-throw.mjs";
-import { partsText } from "./attack-tip-text.mjs";
+import { partsText } from "../equipment/attack-tip-text.mjs";
 import { containedIn } from "../equipment/containers.mjs";
 import { rollsOf, keyOf, rollAbility, throwText, throwProvenance, noteProvenance, autoText, grantedThrows, availableThrows, rollGrantedThrow, warmBorrowedClasses, scoreTerm, scoreText, rollLabels } from "../abilities/ability-rolls.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";

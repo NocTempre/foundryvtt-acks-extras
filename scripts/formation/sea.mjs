@@ -5,7 +5,8 @@
  * the day's weather for the wind and the sky, and `travel.sea` for the course.
  */
 import { vesselOf } from "./formation-model.mjs";
-import { effectiveSeason, travelOf } from "./travel.mjs";
+import { effectiveSeason } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { seaIn } from "./sea-record.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { optTable } from "../lib/tables.mjs";

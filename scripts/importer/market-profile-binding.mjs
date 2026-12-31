@@ -14,7 +14,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
-import { LOCATION_TYPE } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
 import { laterBook } from "./books.mjs";
 import { bookText, bookTextBlock } from "./prose.mjs";
 

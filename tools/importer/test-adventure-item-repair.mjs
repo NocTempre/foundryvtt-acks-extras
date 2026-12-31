@@ -1,13 +1,12 @@
 /**
- * An item a book introduces is repaired in place.
+ * An item a book introduces: imported once, and repaired by being made again.
  *
  * The items step (`cookbookImportAdventureItems`) passes a held item as
  * already present and, given a repair tally, writes the fresh build over it
  * under `REPAIR.adventureItem`: the slot, the magic mark and the cost return,
  * the quantity a Judge set and a description a Judge wrote stay. The book
- * repair (`cookbookReimportBook`) reaches the same run for the book's own
- * items, holds the Judge's description as an edit, and writes it over only on
- * a second pass that takes it.
+ * repair (`cookbookReimportBook`) asks once, deletes the book's own items and
+ * imports them again under their ids, whatever was changed on them.
  *
  * The book here is invented, two items with nothing to execute, so an open
  * book executes without a page being read; the builder is exercised apart on
@@ -17,27 +16,31 @@
 import { noticeWord } from "../lang-mock.mjs";
 import assert from "node:assert";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
+import { TRAP_ITEM_TYPE } from "../../scripts/formation/constants.mjs";
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 import { bookText } from "../../scripts/importer/prose.mjs";
 import { setAsideMinted } from "../../scripts/importer/earlier-ids.mjs";
 import { REPAIR, mergedTally, refreshPlan, repairTally, repairCounts } from "../../scripts/importer/refresh.mjs";
 import {
-  cookbookImportAbilities, cookbookImportIds, cookbookUpdateAbilities, withRewrite, isRewriting,
+  cookbookImportAbilities, cookbookImportIds, cookbookImportMonsters, cookbookUpdateAbilities, withRewrite, isRewriting,
   wasRewritten, createDoc, adventureItemData, cookbookImportAdventureItems, cookbookReimportBook, importedItemFor, forgetImportedIndex,
 } from "../../scripts/importer/importing.mjs";
 import { BOOKS, REGISTRY } from "../../scripts/importer/books.mjs";
 import { importEquipment } from "../../scripts/importer/importing/equipment.mjs";
 import { importFamily, refillMonster } from "../../scripts/importer/importing/monster.mjs";
 import { nameSummonRows } from "../../scripts/importer/importing/variations.mjs";
-import { makeNamedMembers, memberLabelled } from "../../scripts/importer/importing/family-members.mjs";
-import { creatureHeld, importedActor, importedActorsOfType, importedKey, isDeferral, noteUnwritten } from "../../scripts/importer/importing/target.mjs";
+import { creaturesNamed, makeNamedMembers, memberLabelled } from "../../scripts/importer/importing/family-members.mjs";
+import { creatureHeld, importedActor, importedActorsOfType, importedDocs, importedKey, isDeferral, noteUnwritten } from "../../scripts/importer/importing/target.mjs";
 import { applyLanguageImport } from "../../scripts/importer/language-binding.mjs";
 import { extractIndentTree } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import "../../scripts/importer/raw-tables.mjs";
 import { codecFor, decodeTable, toDocsOf } from "../../scripts/lib/table-codecs.mjs";
 import { findSpares, removeSheets } from "../../scripts/importer/importing/clear-sheets.mjs";
+import { listedLinks } from "../../scripts/formation/creature-link.mjs";
+import { peopleUnder } from "../../scripts/importer/importing/encounter-people.mjs";
 import { cookbookBookFile } from "../../scripts/importer/importing/state.mjs";
+import { keepGood, restoreKept } from "../../scripts/lib/kept-ids.mjs";
 import { fillThings } from "../../scripts/importer/importing/place-things.mjs";
 import { clearUnused } from "../../scripts/importer/importing/clear-unused.mjs";
 import { removeCopies } from "../../scripts/importer/importing/clear-copies.mjs";
@@ -46,7 +49,7 @@ import { Coll } from "./coll-mock.mjs";
 import { applyUpdate, Deletion } from "./update-mock.mjs";
 import { importUtils, openCookbook, serving } from "./cookbook-mock.mjs";
 import { bookPage, textRun } from "./page-mock.mjs";
-import { gameOver, getFlag, id16, MockFolder, MockPack, noticesTo } from "./world-mock.mjs";
+import { gameOver, getFlag, id16, madeId, MockFolder, MockPack, noticesTo } from "./world-mock.mjs";
 import { stateForm } from "../../scripts/lib/stored-form.mjs";
 import { getPath } from "../../scripts/lib/dotted-path.mjs";
 import { registerTable, setReadMode, setTableSource } from "../../scripts/lib/tables.mjs";
@@ -86,7 +89,7 @@ class Carried {
 class MockItem {
   static documentName = "Item";
   static async create(data, { pack } = {}) {
-    const _id = String(data._id ?? id16("it"));
+    const _id = madeId(data, pack ? packs.get(pack).docs : worldDocs[this.documentName], "it");
     const carried = Carried.all(/** @type {{items?: object[]}} */ (data).items);
     const doc = {
       ...structuredClone(data),
@@ -136,8 +139,21 @@ class MockItem {
     return Promise.all(list.map((d) => this.create(d, opts)));
   }
 
+  /**
+   * @param {{_id: string}[]} list
+   * @param {{pack?: string}} [opts]
+   */
+  static async updateDocuments(list, { pack = "" } = {}) {
+    const docs = pack ? packs.get(pack).docs : worldDocs[this.documentName];
+    for (const { _id, ...patch } of list) applyUpdate(docs.get(_id), patch);
+  }
+
+  /**
+   * @param {string[]} ids
+   * @param {{pack?: string}} [opts]
+   */
   static async deleteDocuments(ids, { pack } = {}) {
-    const target = pack ? packs.get(pack).docs : game.items;
+    const target = pack ? packs.get(pack).docs : worldDocs[this.documentName];
     return ids.map((id) => {
       const doc = target.get(id);
       target.delete(id);
@@ -151,7 +167,7 @@ const notices = [];
 globalThis.ui = noticesTo(notices);
 globalThis.game = Object.assign(
   gameOver(packs, (/** @type {string} */ k, /** @type {Record<string, unknown>} */ d) => noticeWord(k, d, (key, data) => `${key}|${JSON.stringify(data)}`)),
-  { items: worldDocs.Item, actors: worldDocs.Actor, collections: new Map(Object.entries(worldDocs)) },
+  { items: worldDocs.Item, actors: worldDocs.Actor, collections: new Map(Object.entries({ RollTable: new Coll(), JournalEntry: new Coll(), ...worldDocs })), scenes: new Coll() },
 );
 globalThis.Folder = MockFolder;
 globalThis.Item = MockItem;
@@ -163,11 +179,12 @@ globalThis.Actor = class extends MockItem {
 };
 let confirms = 0;
 let answer = true;
+/** @type {{window: {title: string}, content: string}[]} */
 const asked = [];
 const chooserShown = [];
 globalThis.foundry = {
   data: { operators: { ForcedDeletion: Deletion, ForcedReplacement: { create: (/** @type {unknown} */ value) => value } } },
-  utils: { ...importUtils((url) => fetched(url), MockItem), getProperty: getPath, randomID: () => id16("rd") },
+  utils: { ...importUtils((url) => fetched(url), MockItem), getDocumentClass: (/** @type {"Item"} */ type) => globalThis[type], getProperty: getPath, randomID: () => id16("rd") },
   // The repair's choice dialog (`wait`) is closed unanswered, which keeps every edit.
   applications: { api: { DialogV2: { confirm: async (opts) => (confirms++, asked.push(opts), answer), wait: async (opts) => (chooserShown.push(opts), null) } } },
 };
@@ -196,19 +213,21 @@ const murk = (kind, meta = {}) => ({ kind, name: "Murk", cite: "ZZ 3", pages: [1
 Object.assign(/** @type {{entries: object}} */ (FAMILY_BOOKS["ax2"]).entries, { "ax2.murk": murk("kind.monsterLegacy", { revisedBy: "mm.murk" }) });
 const line = (/** @type {number} */ y0) => ({ page: 1, box: { x0: 0, x1: 600, y0, y1: y0 + 20 } });
 const caster = { ...murk("kind.monster"), name: "Hexer", fields: { "stats.morale": { op: "value", pattern: "raw", ...line(100) }, "description": { op: "text", page: 1, paras: [line(200)] } } };
-Object.assign(/** @type {{entries: object}} */ (FAMILY_BOOKS["mm"]).entries, { "mm.murk": murk("kind.monster"), "mm.hexer": caster, "mm.hexlord": { ...caster, name: "Hexlord", leaderCells: { juvenile: { ac: { as: "int", at: 109, to: 110 }, speeds: { land: { as: "int", at: 118, to: 120 } }, hp: { as: "int", at: 122, to: 123 } } } } });
+Object.assign(/** @type {{entries: object}} */ (FAMILY_BOOKS["mm"]).entries, { "mm.murk": murk("kind.monster"), "mm.delver": { ...murk("kind.monster"), name: "Delver", fields: { "stats.proficiencies": { op: "value", pattern: "refList", table: "proficiency", stripRoll: true, ...line(300) } } }, "mm.hexer": caster, "mm.hexlord": { ...caster, name: "Hexlord", leaderCells: { juvenile: { ac: { as: "int", at: 109, to: 110 }, speeds: { land: { as: "int", at: 118, to: 120 } }, hp: { as: "int", at: 122, to: 123 } } } } });
 Object.assign(/** @type {{entries: object}} */ (FAMILY_BOOKS["ax2"]).entries, { "ax2.hexer": murk("kind.monsterLegacy", { revisedBy: "mm.hexer" }) });
 // The later book names one of its two casters otherwise than the reprint did, and prints it second.
 for (const [book, members] of Object.entries({ ax2: [["hexer", "Old"]], mm: [["hexlord", "Lord"], ["hexer", "Greater"]] })) {
   Object.assign(/** @type {{families: object}} */ (FAMILY_BOOKS[book]).families, { [`${book}.familyHexer`]: { name: "Hexers", nameFormat: "{variant}", cite: `${book} 1`, pages: [1], members: members.map(([id, variant]) => ({ id: `${book}.${id}`, variant })) } });
 }
 /** The one page a creature's entry is read from: a figure and a sentence, neither of them a book's. */
-const pageOne = bookPage([textRun("1", 72, 110, 90, 9), textRun("It casts spells as a 2nd-level Murkmage. It uses grims wart (as the spell) thrice per day. Its young have AC 4, speed 90, 3 hp.", 72, 210, 90, 9)]);
+const pageOne = bookPage([textRun("1", 72, 110, 90, 9), textRun("It casts spells as a 2nd-level Murkmage. It uses grims wart (as the spell) thrice per day. Its young have AC 4, speed 90, 3 hp.", 72, 210, 90, 9), textRun("Gloomcraft 14+", 72, 310, 90, 9)]);
 const CONTENT = {
   proficiencies: { schema: SCHEMA, entries: { "def.prof.gloom": { kind: "kind.proficiency", name: "Gloomcraft", cite: "RR 2", pages: [2], book: "rr", meta: { category: "proficiency" }, fields: {} } } },
-  equipment: { schema: SCHEMA, entries: Object.fromEntries([["bta", "Old"], ["rr", ""]].map(([book, tag]) => [`def.equip.murk${tag}`, { kind: "kind.equipment", name: "Murkcloth", cite: `${book} 4`, pages: [4], book, meta: { category: "equipment", group: "tack" }, fields: {} }])) },
+  equipment: { schema: SCHEMA, entries: Object.fromEntries([["bta", "murkOld", "Murkcloth"], ["rr", "murk", "Murkcloth"], ["rr", "snare", "Snare"]].map(([book, key, name]) => [`def.equip.${key}`, { kind: "kind.equipment", name, cite: `${book} 4`, pages: [4], book, meta: { category: "equipment", group: "tack" }, fields: {} }])) },
 };
-const fetched = serving(CONTENT, { [BOOK]: BOOK_FILE, ...FAMILY_BOOKS });
+const fetched = serving(CONTENT, { [BOOK]: BOOK_FILE, ...FAMILY_BOOKS }, { tables: { proficiency: { Gloomcraft: { key: "gloom", ref: "def.prof.gloom" } } } });
+/** The module's api as the import chain calls it: the items and creatures steps alone, every other run answering an empty one. */
+globalThis.acksExtras.importer = new Proxy({ cookbookImportAdventureItems, cookbookImportMonsters }, { get: (/** @type {Record<string|symbol, unknown>} */ runs, run) => runs[run] ?? (async () => []) });
 const sessions = await openCookbook("the invented book loads");
 
 const lastNotice = () => notices.at(-1)?.[1] ?? "";
@@ -271,8 +290,8 @@ const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook"
   sessions.set(BOOK, { doc: {} });
   const first = await cookbookImportAdventureItems({ books: [BOOK] });
   ok("the open book's two items are imported", first.made === 2 && first.already === 0 && first.refused === 0 && first.created.items.length === 2, JSON.stringify(first));
-  const one = onShelf(ID1);
-  const two = onShelf(ID2);
+  let one = onShelf(ID1);
+  let two = onShelf(ID2);
   ok("each stands on the shelf under its id, in the book's folder", Boolean(one) && Boolean(two) && Boolean(one.folder), JSON.stringify({ one: Boolean(one), two: Boolean(two), folder: one?.folder }));
   ok("an item built from an empty page costs 0 and carries no slot", one.system.cost === 0 && !mine(one).gear);
   ok("the notice does not claim a repair", lastNotice().includes("2 imported, 0 already present."), lastNotice());
@@ -309,74 +328,47 @@ const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook"
   ok("`only` narrows the run to the one entry", only.already === 1 && repairCounts(narrow).replaced === 1, JSON.stringify(only));
   ok("which is repaired while the other is left", one.system.cost === 0 && two.system.cost === 99);
 
-  /* --- the book repair reaches the book's own items ------------------------------------- */
-  // The smith's note from above still stands on the second: the repair holds it as an edit.
-  await one.update({ "system.cost": 99 });
-  // A repair passes over a book the module does not offer; the invented book is offered for these checks.
-  BOOKS[BOOK] = { label: "Invented" };
-  confirms = 0;
-  const byBook = await cookbookReimportBook(BOOK);
-  ok("the book repair asks once and runs the items step", confirms === 1 && Boolean(byBook?.refill?.cookbookImportAdventureItems), JSON.stringify(byBook));
-  ok("it replaced both items, refused none and held the one edit", byBook.mode === "repair" && byBook.replaced === 2 && byBook.refused === 0 && byBook.held === 1, JSON.stringify(byBook));
-  ok("with no caller's choice, the Judge is asked about the edit once, and closing it keeps the edit",
-    chooserShown.length === 1 && chooserShown[0].content.includes("<code>system.description</code>") && byBook.taken === 0, `${chooserShown.length}`);
-  ok("and the price is the build's again", one.system.cost === 0 && two.system.cost === 0);
-
-  /* --- the merged repair: an edit is held, and written only where it is taken ---------- */
-  // The same world, then: a hand-made item beside them, a Judge's note on the
-  // second, a price, a quantity and a slot on the first.
+  /* --- the book repair makes the book's own items again ---------------------------------- */
+  // Ben: "repair should blindly repair", "match on id, so copies are ignored". The smith's note still stands on the second.
   const handMade = await Item.create(
     { name: "Item 1", type: "item", system: { description: "<p>Made at the table.</p>", cost: 5 }, flags: {} },
     { pack: ITEM_PACK },
   );
-  await one.update({ "system.cost": 99, "system.quantity": 3, [`flags.${MODULE_ID}.gear`]: { slots: ["belt"] } });
-  await two.update({ "system.cost": 7 });
+  const copy = await Item.create({ ...two.toObject(), _id: undefined, name: "Kept" }, { pack: ITEM_PACK });
+  await one.update({ "name": "Renamed", "system.cost": 99, "system.quantity": 3, [`flags.${MODULE_ID}.gear`]: { slots: ["belt"] } });
+  // A repair passes over a book the module does not offer; the invented book is offered for these checks.
+  BOOKS[BOOK] = { label: "Invented" };
   forgetImportedIndex();
-  const snapshot = () => JSON.stringify([one.toObject(), two.toObject(), handMade.toObject()]);
+  const others = JSON.stringify([handMade.toObject(), copy.toObject()]);
+  const all = () => JSON.stringify(shelf.docs.map((/** @type {{toObject: () => object}} */ doc) => doc.toObject()));
 
-  // Cancel: the confirm answers false, and not one document is written.
   answer = false;
   confirms = 0;
   asked.length = 0;
-  const before = snapshot();
-  let chosen = 0;
-  const cancelled = await cookbookReimportBook(BOOK, { choose: async () => (chosen++, "take") });
-  ok("a cancelled repair resolves null and asks nothing about edits", cancelled === null && chosen === 0, JSON.stringify(cancelled));
-  ok("it asked exactly once, under the repair title", confirms === 1 && asked[0].window.title === "ACKS-IMPORTER.ui.repairMergedTitle", JSON.stringify(asked[0]?.window));
-  ok("and wrote nothing to any document", snapshot() === before);
+  const before = all();
+  ok("a repair answered No resolves null, having asked once", (await cookbookReimportBook(BOOK)) === null && confirms === 1);
+  ok("under the repair title, naming the two items it would delete", asked[0].window.title.startsWith("ACKS-IMPORTER.ui.repairTitle") && /repairWhat\|.*"n":2/.test(asked[0].content), asked[0]?.content);
+  ok("saying what is lost and what is kept", asked[0].content.includes("ACKS-IMPORTER.ui.repairLoses") && asked[0].content.includes("ACKS-IMPORTER.ui.repairKeeps"));
+  ok("and writes nothing to any document", all() === before);
   answer = true;
 
-  // Keep every edit: one pass, the note held and listed.
   confirms = 0;
-  asked.length = 0;
-  let offered = null;
-  const kept = await cookbookReimportBook(BOOK, { choose: async (edits) => ((offered = edits), "keep") });
-  ok("the confirm names the repair text and counts the two documents it will write", /repairMergedConfirmBook\|.*"n":2/.test(asked[0].content), asked[0]?.content);
-  ok("and closes on what it keeps", asked[0].content.includes("ACKS-IMPORTER.ui.repairMergedKeeps"));
-  ok("the Judge is offered the one edit, the second's description, with its page", offered?.length === 1 && offered[0].uuid === two.uuid && offered[0].path === "system.description"
-  && /Kept by the smith/.test(offered[0].current) && !/Kept by the smith/.test(offered[0].page), JSON.stringify(offered));
-  ok("keeping it runs no second pass", confirms === 1 && !("second" in kept) && kept.taken === 0 && kept.held === 1, JSON.stringify(kept));
-  ok("the note stands", /Kept by the smith/.test(two.system.description));
-  ok("and the price is the build's", one.system.cost === 0 && two.system.cost === 0);
-  ok("a kept skip: the quantity is still the Judge's", one.system.quantity === 3);
-  ok("a kept skip: a slot the page gave none stays", mine(one).gear?.slots?.join() === "belt");
-  ok("a kept skip: an item made by hand is not touched", handMade.name === "Item 1" && handMade.system.cost === 5 && /Made at the table/.test(handMade.system.description) && !mine(handMade).cookbook);
-  ok("the notice is the merged one", lastNotice().includes("repairMergedDone"), lastNotice());
-
-  // Take it: a second pass under the decision writes the page's text, with no second confirm.
-  await one.update({ "system.cost": 99 });
-  confirms = 0;
-  const taken = await cookbookReimportBook(BOOK, { choose: async (edits) => ({ take: new Set([edits[0].key]) }) });
-  ok("taking it runs a second pass and asks no second confirm", confirms === 1 && "second" in taken, JSON.stringify(taken));
-  ok("which writes the page's description over the note", !/Kept by the smith/.test(two.system.description) && two.system.description.includes(`data-acks-entry="${ID2}"`));
-  ok("the merged counts: both written once, one edit taken, none held", taken.replaced === 2 && taken.taken === 1 && taken.held === 0 && taken.edits.length === 0, JSON.stringify(taken));
-  ok("the price is the build's from the first pass", one.system.cost === 0);
-
-  // A decision given by the caller answers before anything is asked: one pass.
-  await two.update({ "system.description": `${two.system.description}<p>Kept by the smith.</p>` });
-  chosen = 0;
-  const told = await cookbookReimportBook(BOOK, { decision: "take", choose: async () => (chosen++, "keep") });
-  ok("a caller's decision is not asked again and writes in one pass", chosen === 0 && !("second" in told) && told.held === 0 && !/Kept by the smith/.test(two.system.description), JSON.stringify(told));
+  chooserShown.length = 0;
+  const byBook = await cookbookReimportBook(BOOK);
+  ok("answered Yes it asks nothing more, about edits or anything else", confirms === 1 && chooserShown.length === 0, String(confirms));
+  ok("and takes the book's two items", byBook.replaced === 2 && byBook.left === 0, JSON.stringify(byBook));
+  forgetImportedIndex();
+  const again1 = await importedItemFor(ID1);
+  const again2 = await importedItemFor(ID2);
+  ok("each stands again under the id it had, a new document", again1.id === one.id && again2.id === two.id && again1 !== one && again2 !== two);
+  ok("with the book's name, price, quantity and slot, and no note", again1.name === "Item 1" && again1.system.cost === 0 && again1.system.quantity !== 3 && !mine(again1).gear && !/Kept by the smith/.test(again2.system.description));
+  ok("the item made by hand and the renamed copy, note and all, stand as they were", JSON.stringify([handMade.toObject(), copy.toObject()]) === others && /Kept by the smith/.test(copy.system.description)
+  && [handMade, copy].every((/** @type {{id: string}} */ doc) => shelf.docs.get(doc.id) === doc));
+  const settled = all();
+  forgetImportedIndex();
+  await cookbookImportAdventureItems({ books: [BOOK] });
+  ok("an import after it changes nothing", all() === settled);
+  [one, two] = [again1, again2];
 
   // The same run without a confirm answer of yes is the ordinary repair: the
   // force flag lives on the tally, not on the process.
@@ -388,7 +380,7 @@ const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook"
   await cookbookImportAdventureItems({ books: [BOOK], repair: forcedTally });
   ok("a tally made with force replaces it, counting nothing as kept", !/Kept by the smith/.test(two.system.description) && forcedTally.keptProse === 0 && forcedTally.replaced === 2, JSON.stringify(repairCounts(forcedTally)));
 
-  ok("the shelf holds the two documents and the one made by hand, and no more", shelf.docs.size === 3 && (await importedItemFor(ID1)) === one, String(shelf.docs.size));
+  ok("the shelf holds the two documents, the copy and the one made by hand, and no more", shelf.docs.size === 4 && (await importedItemFor(ID1)) === one, String(shelf.docs.size));
 }
 
 /* --- the rewrite scope: a create for a held id becomes a write over the held document ----- */
@@ -519,10 +511,29 @@ const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook"
   await cookbookImportAbilities();
   const base = /** @type {Held} */ (onShelf("def.prof.gloom"));
   const picked = /** @type {Held} */ (await making(Item, { ...rankedCopies(/** @type {object} */ (base), { selection: "moss" })[0], _id: undefined }));
+  const { system: written } = /** @type {{system: object}} */ (structuredClone(base.toObject()));
+  await base.update({ "system.description": "<p>The library's words.</p>", "system.roll": "1d20" });
+  await cookbookImportIds(["mm.delver"]);
+  const delver = /** @type {Held} */ (await importedActor("mm.delver"));
+  // As after a reload: nothing has asked for the library's items yet.
+  const carriedWords = async () => {
+    forgetImportedIndex();
+    await refillMonster(delver, { whole: true, repair: mergedTally("take") });
+    return /** @type {{system: {description: string, roll: string, rollTarget: number}}[]} */ (delver.toObject().items ?? []).map(({ system }) => [system.description, system.roll, system.rollTarget]);
+  };
+  assert.deepEqual(await carriedWords(), [["<p>The library's words.</p>", "1d20", 14]]);
+  ok("a creature repaired after a reload keeps its proficiency's words and throw", true);
+  Object.assign(base, { system: written });
+  for (const docs of [actorShelf.docs, worldDocs.Actor]) docs.delete(/** @type {{_id: string}} */ (/** @type {unknown} */ (delver))._id);
   sessions.set("bta", { doc: {} });
   await importEquipment("def.equip.murkOld");
   const cloth = /** @type {Held} */ (await importEquipment("def.equip.murk"));
   ok("two books' one item cites the book it answers for", cloth.getFlag(MODULE_ID, "cookbook").cite === "rr 4" && cloth === (await importedItemFor("def.equip.murkOld")));
+  // A repair imports the gear while the other book's trap still stands.
+  await createDoc(Item, { name: "Snare", type: TRAP_ITEM_TYPE, system: {}, flags: { [MODULE_ID]: { cookbook: { id: "def.trap.snare", book: "bta" } } } });
+  await importEquipment("def.equip.snare");
+  const snares = ["def.equip.snare", "def.trap.snare"].map((id) => /** @type {{name?: string}|null} */ (onShelf(id))?.name);
+  ok("gear and a trap two books name alike each keep the plain name", snares.join() === "Snare,Snare", snares.join());
   const now = () => [hexer, base, picked, cloth, hexers].map((doc) => doc.toObject());
   const asImported = now();
   for (const repair of [mergedTally("keep"), mergedTally("take")]) {
@@ -543,19 +554,39 @@ const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook"
   named["ax2.den"] = { kind: "kind.place", meta: { roster: ["mm.hexlord"] } };
   await makeNamedMembers("ax2");
   delete named["ax2.den"];
+  const street = { "ax2.street": { brings: { r1: { who: [{ ref: "mm.hexlord" }], outcomes: [{ on: [0, 1], who: [{ ref: "mm.hexerOld" }] }] }, r2: { outcomes: [{ on: [2, 3], who: [] }] } } } };
+  assert.deepEqual([...creaturesNamed("ax2", /** @type {never} */ (/** @type {unknown} */ (street)), {})], ["mm.hexlord", "mm.hexerOld"]);
+  ok("a creature only an encounter table's row brings is named by its book", true);
   named["ax2.hexerOld"] = { kind: "kind.monsterLegacy", name: "Hexer, Old", meta: { revisedBy: "mm.hexer" } };
   const families = /** @type {{families: Record<string, object>}} */ (legacy).families;
   families["ax2.familyHexer"] = { members: [{ id: "ax2.hexerOld" }] };
   const labelled = [await memberLabelled("ax2", { name: { text: "Old hexers" }, stats: {} }), await creatureHeld("ax2.hexerOld")];
   ok("a room's label finds the family member it names, and a creature printed again later is that later one", labelled.every((one) => /** @type {{uuid?: string}|null} */ (one)?.uuid === /** @type {{uuid?: string}} */ (hexer).uuid) && (await memberLabelled("ax2", { name: { text: "Old crones" }, stats: {} })) === null);
+  /* A row whose people hang on a second throw: each outcome of its table lists its own as the card reads them. */
+  const tables = /** @type {{results: {text: string, range: number[]}[]}[]} */ ([]);
+  Object.assign(globalThis, { CONST: { TABLE_RESULT_TYPES: { TEXT: "text" } }, RollTable: { create: (/** @type {typeof tables[number]} */ table) => Promise.resolve({ ...table, uuid: `RollTable.${tables.push(table)}` }) } });
+  const lane = { r1: { die: [0, 3], outcomes: [{ on: [4, 5], who: [{ ref: "mm.hexlord" }] }] } };
+  const from = { id: "ax2.lane", bookId: "ax2", cite: "AX2 1", name: "Lane", group: "Tables", tableOf: () => Promise.resolve(null) };
+  /** @typedef {(key: string, data?: {who?: string}) => string} Format */
+  const { i18n } = /** @type {{game: {i18n: {format: Format}}}} */ (/** @type {unknown} */ (globalThis)).game;
+  const { format } = i18n;
+  i18n.format = (key, data) => (data?.who ? `On the map: ${data.who}` : key);
+  const under = await peopleUnder(/** @type {never} */ (/** @type {unknown} */ (lane)), new Map([["r1", "1d6 2 a lord"]]), from);
+  ok("an outcome lists whom it brings", listedLinks(under.get("r1") ?? "")[0]?.uuid === "RollTable.1" && tables[0]?.results.filter(({ text: said }) => listedLinks(said).length === 1).length === 1, JSON.stringify([...under, tables]));
+  i18n.format = format;
   delete named["ax2.hexerOld"];
   delete families["ax2.familyHexer"];
   forgetImportedIndex();
   const lord = /** @type {Held} */ (await importedActor("mm.hexlord"));
   const lordMade = lord.toObject();
   /** @type {unknown} */
-  const mended = await cookbookReimportBook("mm", { choose: () => Promise.reject(new Error("asked about an edit nobody made")) });
-  assert.deepEqual(lord.toObject(), lordMade);
+  const mended = await cookbookReimportBook("mm");
+  forgetImportedIndex();
+  const lordAgain = /** @type {Held} */ (await importedActor("mm.hexlord"));
+  ok("the repair makes the member a new document", Boolean(lordAgain) && lordAgain !== lord);
+  // What it carries is made with it, under ids of its own.
+  const carrying = (/** @type {{items?: object[]}} */ made) => ({ ...made, items: made.items?.map((item) => ({ ...item, _id: "" })) });
+  assert.deepEqual(carrying(lordAgain.toObject()), carrying(lordMade));
   Object.assign(globalThis, alone);
   ok("a member made from its template is repaired with its book, and stands as its own import would make it", /** @type {{replaced: number}} */ (mended).replaced === 3, JSON.stringify(mended));
 
@@ -628,14 +659,14 @@ const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook"
   await carried.update({ [`flags.${MODULE_ID}.extras.effects`]: [{ ...pageRow, note: "" }, addedRow] });
   const [held, asks] = [JSON.stringify(typed), chooserShown.length];
   worldDocs.Item.clear();
-  worldDocs.Actor.set("hero", { name: "Hero", type: "character", items: [typed, carried], getFlag });
+  worldDocs.Actor.set("hero", { name: "Hero", type: "character", items: [typed, carried], getFlag, toObject: () => ({}) });
   for (const repair of [null, mergedTally("take")]) await cookbookUpdateAbilities({ repair });
   ok("a typed ability with effects and no description is asked about, and stands unanswered", chooserShown.length > asks && JSON.stringify(typed) === held);
   /** @type {(more: object) => Promise<boolean>} */
   const adopts = async (set) => {
     const own = /** @type {{getFlag: (scope: string, key: string) => unknown}} */ (await making(Item, { name: "Gloomcraft", type: "ability", flags: {}, system: {}, ...set }));
     worldDocs.Item.clear();
-    worldDocs.Actor.set("hero", { name: "Hero", type: "character", items: [own], getFlag });
+    worldDocs.Actor.set("hero", { name: "Hero", type: "character", items: [own], getFlag, toObject: () => ({}) });
     await cookbookUpdateAbilities();
     return Boolean(own.getFlag(MODULE_ID, "cookbook"));
   };
@@ -647,8 +678,8 @@ const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook"
   await making(Actor, { name: "Hexer (leaders)", type: "acks-extras.template", items: [], system: { axes: [], cells: [] }, flags: { [MODULE_ID]: { cookbook: { id: "mm.hexer.leaders", leadersOf: "mm.hexer" } } } });
   forgetImportedIndex();
   answer = true;
-  const beside = await cookbookReimportBook("mm", { choose: () => Promise.resolve("keep") });
-  ok("a creature's leader template is no second copy of it that a repair leaves", beside.refused === 0, JSON.stringify(beside));
+  const beside = await cookbookReimportBook("mm");
+  ok("a creature's leader template goes with it, and is not counted as left", beside.left === 0 && (await importedActorsOfType("acks-extras.template")).every((a) => !mine(a).cookbook?.leadersOf), JSON.stringify(beside));
 
   /* --- a language printed with an aside after its name ----------------------------------------- */
   /** @typedef {{_id: string, name: string, system: {languages: {granted: string[]}}, uuid: string, type: string, getFlag: (scope: string, key: string) => {id: string}}} Tongue */
@@ -734,6 +765,63 @@ const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook"
     await withRewrite({ held: new Map([["zz.p8", /** @type {never} */ (place)]]), tally: repairTally({ force: true }) }, fill);
   }
   ok("two repairs write over it and make no other", goods().length === 1 && ref(place) === first.uuid && first.system.trigger === "", JSON.stringify([goods().length, first.system.trigger]));
+
+  /* A room whose potion was its own item, and is now the listed one: the find after it is still the same item. */
+  const printed = "Zub Draught, Red Cup";
+  const holds = (/** @type {object} */ more) => ({ cite: "ZZ 9", things: [{ kind: "fixture", holds: [{ good: [0, 11], magic: true, ...more }, { good: [13, 20], magic: true }] }] });
+  const hall = await make(world.Actor, { name: "Hall", type: "acks-extras.location", system: {}, flags: { [MODULE_ID]: { cookbook: { id: "zz.p9", book: BOOK } } } }, ACTOR_PACK);
+  const stock = async (/** @type {object} */ more) => {
+    book.entries["zz.p9"] = holds(more);
+    forgetImportedIndex();
+    await withRewrite({ held: new Map([["zz.p9", /** @type {never} */ (hall)]]), tally: repairTally({ force: true }) }, () => fillThings(hall, BOOK, "zz.p9", { tally: { things: 0 }, nodeAt: () => Promise.resolve(null) }, { node: { page: 9, fields: { description: [{ text: printed }] } } }));
+  };
+  await stock({});
+  const cup = goods().find(({ name }) => name === "Red Cup");
+  const listedPotion = await make(world.Item, { name: "Potion of Zub", type: "item", system: {}, flags: { [MODULE_ID]: { cookbook: { id: "def.magicrow.potion-zub" } } } }, ITEM_PACK);
+  await stock({ item: "def.magicrow.potion-zub" });
+  const kept = JSON.stringify(hall.flags);
+  ok("a potion a room held as its own becomes the listed one, and the find after it stays the item it was", kept.includes(listedPotion.uuid) && kept.includes(String(cup?.uuid)) && goods().filter(({ name }) => name === "Red Cup").length === 1, kept);
+
+  /* A door names a room's key by the number the page gives it: a find the library answers for still counts, and a repair keeps no older number. */
+  await make(world.Item, { name: "Mug", type: "item", system: {}, flags: { [MODULE_ID]: { cookbook: { id: "zz.mug" } } } }, ITEM_PACK);
+  const cellar = await make(world.Actor, { name: "Cellar", type: "acks-extras.location", system: {}, flags: { [MODULE_ID]: { cookbook: { id: "zz.p10", book: BOOK } } } }, ACTOR_PACK);
+  book.entries["zz.p10"] = { cite: "ZZ 10", things: [{ kind: "floor", holds: [{ good: [0, 3], item: "zz.mug" }, { good: [5, 12], magic: true }] }], keys: [{ at: [14, 21], held: ["zz.p10-o0"] }] };
+  for (const older of ["", "zz.p10-t1", "zz.p10-t2"]) {
+    for (const made of goods().filter(({ name }) => name === "Tin Key")) shelf.docs.delete(made.id);
+    if (older) keepGood("zz.p10", "Tin Key", older);
+    forgetImportedIndex();
+    await withRewrite({ held: new Map([["zz.p10", /** @type {never} */ (cellar)]]), tally: repairTally({ force: true }) }, () => fillThings(cellar, BOOK, "zz.p10", { tally: { things: 0 }, nodeAt: () => Promise.resolve(null) }, { node: { page: 10, fields: { description: [{ text: "Mug, Red Jug, Tin Key" }] } } }));
+    forgetImportedIndex();
+    ok(`a key keeps the number the page gives it${older && `, not the ${older} it stood under`}`, (await importedKey("zz.p10-t2"))?.name === "Tin Key", JSON.stringify(goods().map(({ flags }) => flags)));
+    restoreKept({ ids: [], goods: [] });
+  }
+
+  /* A magic arm is built from the library's plain one, which older imports wrote down as its source: a repair takes that one too, and two in a row make nothing beside it. */
+  const pike = await make(world.Item, { name: "Pike", type: "weapon", system: {}, inCompendium: true, flags: { [MODULE_ID]: { cookbook: { id: "def.weapon.pike" } } } }, ITEM_PACK);
+  // Core's own way out of a compendium names the source on the copy.
+  Object.assign(worldDocs.Item, { fromCompendium: (/** @type {PlaceDoc} */ of) => ({ ...of.toObject(), _stats: { compendiumSource: of.uuid } }) });
+  const armory = await make(world.Actor, { name: "Armory", type: "acks-extras.location", system: {}, flags: { [MODULE_ID]: { cookbook: { id: "zz.p11", book: BOOK } } } }, ACTOR_PACK);
+  book.entries["zz.p11"] = { cite: "ZZ 11", things: [{ kind: "floor", holds: [{ good: [0, 7], gear: true, magic: true }] }, { kind: "trap", name: [9, 14], trap: { text: [9, 14] } }] };
+  const arms = () => /** @type {(PlaceDoc & {_stats?: {compendiumSource?: string}})[]} */ (goods().filter(({ name }) => name === "Pike +1"));
+  const arm = () => fillThings(armory, BOOK, "zz.p11", { tally: { things: 0 }, nodeAt: () => Promise.resolve(null) }, { node: { page: 11, fields: { description: [{ text: "Pike +1. Snare" }] } } });
+  await arm();
+  const armId = arms()[0]?.id;
+  ok("a magic arm names no source", arms().length === 1 && !arms()[0]?._stats?.compendiumSource, JSON.stringify(arms()[0]?._stats));
+  // An older one stands under the number the trap has today.
+  const snares = () => goods().filter(({ name }) => name === "Snare").map(({ id }) => id).join();
+  const snareId = snares();
+  shelf.docs.delete(snareId);
+  Object.assign(await make(world.Item, { name: "Pike +1", type: "weapon", system: {}, _id: snareId, flags: { [MODULE_ID]: { cookbook: { id: "zz.p11-t1", book: BOOK }, templatePart: { kind: "placeGood", key: "zz.p11-t1", name: "Pike +1" } } } }, ITEM_PACK), { _stats: { compendiumSource: pike.uuid } });
+  for (let i = 0; i < 2; i++) {
+    for (const { id, name } of await importedDocs("Item")) if (name === "Pike +1") shelf.docs.delete(String(id));
+    ok("a repair clears it whatever source it names", arms().length === 0, JSON.stringify(arms()));
+    Object.assign(armory.flags[MODULE_ID] ?? {}, { things: undefined });
+    forgetImportedIndex();
+    await arm();
+    ok("and makes one again under the same id", arms().map(({ id }) => id).join() === armId, JSON.stringify(arms().map(({ id }) => id)));
+    ok("and the room's trap once, under its own", snares() === snareId, snares());
+  }
+  for (const made of shelf.docs.filter((doc) => doc !== /** @type {unknown} */ (first))) shelf.docs.delete(String(made._id));
 
   const copy = (/** @type {object} */ more) => make(world.Item, { ...first.toObject(), _id: undefined, ...more }, ITEM_PACK);
   const [spare, edited] = [await copy({}), await copy({ name: first.name, img: "mine.webp", _stats: { createdTime: 1, modifiedTime: 9 } })];

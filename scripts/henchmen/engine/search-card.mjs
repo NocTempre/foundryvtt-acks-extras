@@ -6,6 +6,7 @@ import { renderRollCard } from "../../lib/roll-card.mjs";
 import { auditLine } from "../../lib/roll-dialog.mjs";
 import { judgesAndOwners, makeLoc } from "../../lib/util.mjs";
 import { countHere, searchKey } from "../rules/searches.mjs";
+import { byHandLine } from "../../lib/greyed.mjs";
 import { classOffer } from "../rules/offers.mjs";
 import { specLabel } from "../spec-label.mjs";
 
@@ -27,7 +28,7 @@ export async function searchCard({ location, employer, posting, fee, waits = fal
   const { town, party } = countHere(candidates, searchKey(posting.spec), (uuid) => uuid === employer?.uuid);
   const found = waits ? { total: "–", detail: loc("waits") } : { total: String(party), detail: loc("inTown", { n: String(town) }) };
   const read = loc(posting.network ? "feeNetwork" : "feeFrom", { formula: fee.formula ?? "", class: ROMAN[marketClass ?? 0] ?? "" });
-  const content = renderRollCard({
+  const content = byHandLine(location.uuid) + renderRollCard({
     title: specLabel(posting.spec, market),
     subtitle: employer?.name ?? location.name,
     sections: [{ rows: [

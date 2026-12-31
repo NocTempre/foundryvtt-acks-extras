@@ -18,7 +18,7 @@ const FOLDERS = "scripts/lib/compendium-folders.mjs";
 const COOKBOOK_STATE = "scripts/importer/importing/state.mjs";
 const COOKBOOK_TARGET = "scripts/importer/importing/target.mjs";
 const BOOKS = "scripts/importer/books.mjs";
-const ADVENTURE = "scripts/importer/adventure-binding.mjs";
+const ADVENTURE = "scripts/lib/imported-items.mjs";
 
 /**
  * What a compendium of each document type is for, keyed by that type.

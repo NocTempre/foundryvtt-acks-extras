@@ -218,3 +218,15 @@ export function convertedDie(dice, formula, mod) {
   const cell = col ? String(row[col] ?? "").trim() : "";
   return cell || null;
 }
+
+/** The troop keys, in the order the axis lists them, with their labels. */
+export const TROOP_LABELS = {
+  lightInfantry: "Light Infantry",
+  heavyInfantry: "Heavy Infantry",
+  slingers: "Slingers",
+  bowmen: "Bowmen",
+  compositeBowmen: "Composite Bowmen",
+  longbowmen: "Longbowmen",
+  crossbowmen: "Crossbowmen",
+  [UNARMOURED]: "Unarmoured",
+};

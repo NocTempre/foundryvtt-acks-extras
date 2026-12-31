@@ -9,7 +9,7 @@ import { actorTokens, docOf } from "../lib/util.mjs";
 import { lairSays, readLairGround } from "../lib/lair-ground.mjs";
 import { parentUuidOf } from "../lib/place.mjs";
 import { regionArea, regionRings, regionsAt } from "../lib/regions.mjs";
-import { regionOfLocation, sceneOfLocation } from "../location/scene-link.mjs";
+import { regionOfLocation, sceneOfLocation } from "../lib/scene-place.mjs";
 import { ENCOUNTER_ZONE_TYPE } from "./encounter-zone.mjs";
 import { insidePoint } from "./zone-layers.mjs";
 import { tokenPoint } from "./zones.mjs";

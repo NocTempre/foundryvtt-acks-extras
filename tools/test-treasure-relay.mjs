@@ -9,6 +9,7 @@ import { createRelay } from "../scripts/treasure/pot-relay.mjs";
 import * as relayRules from "../scripts/treasure/pot-relay.mjs";
 import { splitCoin } from "../scripts/treasure/grab-pot.mjs";
 import { findLots } from "../scripts/treasure/divide-logic.mjs";
+import { potStandIn } from "./foundry-mock.mjs";
 import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
 const users = {
@@ -44,13 +45,12 @@ function world({ pot = {}, cards, deliver, setClaimDelay = 0, dealDelay = 0, par
   const relay = createRelay({
     user: (id) => users[id] ?? null,
     self: () => users.gm,
-    readPot: (id) => (id === "pot1" ? { id, pot: store.pot, cards: store.cards } : null),
+    ...potStandIn(store, log, levels, { split: splitCoin, idOf: (_id, nth) => `s${nth}` }),
     writeFlip: async (_id, update) => {
       log.flips.push(update);
       const c = store.cards.find((x) => x.id === update._id);
       c.face = update.face;
     },
-    seated: (_id, user) => user.isGM || (levels[user.id] ?? NONE) >= LIMITED,
     ownsPot: (_id, user) => user.isGM || (levels[user.id] ?? NONE) >= OWNER,
     closePot: async (_id, placeUuid) => {
       log.closes.push(placeUuid);
@@ -63,19 +63,6 @@ function world({ pot = {}, cards, deliver, setClaimDelay = 0, dealDelay = 0, par
       return { ok: true, hoards: 2 };
     },
     party: party ?? (() => ({ members: [{ id: "m1", uuid: "Actor.cleo", ownerUuid: "Actor.cleo", name: "Cleo", capacity6: null, load6: null, casualty: false, hasDocument: true }], paceWith: () => 0 })),
-    splitCard: async (_id, cardId, count) => {
-      const card = store.cards.find((x) => x.id === cardId);
-      const split = splitCoin(card.truth, count);
-      if (!split) return null;
-      const id = `s${log.splits.length + 1}`;
-      log.splits.push([cardId, count, id]);
-      store.cards.splice(store.cards.indexOf(card) + 1, 0, { id, face: 0, value: 0, truth: split.taken });
-      card.truth = split.rest;
-      const order = [...store.pot.order];
-      order.splice(order.indexOf(cardId) + 1, 0, id);
-      store.pot = normalizePot({ ...store.pot, order });
-      return id;
-    },
     markDivided: async (_id, ids) => {
       for (const id of ids) store.cards.find((x) => x.id === id).truth.divided = true;
       log.marked.push(...ids);

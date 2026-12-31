@@ -15,7 +15,7 @@
  * `fromDocs` returns the JSON `lib/harvest.mjs` names. A row whose `nameKey`
  * column is gone is left out, never guessed.
  */
-import { hash36 } from "../importer/printed-name.mjs";
+import { hash36 } from "./source-stamp.mjs";
 import { HARVEST_DOC } from "./harvest.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";

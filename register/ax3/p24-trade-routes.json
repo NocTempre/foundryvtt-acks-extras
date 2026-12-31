@@ -1,0 +1,64 @@
+[
+  {
+    "id": "ax3.tradeRoute1",
+    "kind": "kind.tradeRoute",
+    "book": "ax3",
+    "name": "Trade route 1",
+    "pages": [
+      24
+    ],
+    "tradeRoute": {
+      "box": {
+        "x0": 300,
+        "x1": 570,
+        "y0": 414,
+        "y1": 432
+      },
+      "hash": "jwh53m",
+      "at": [
+        29,
+        40
+      ],
+      "name": "n4ta3x",
+      "joins": [
+        [
+          "mkt19",
+          "mkt21"
+        ],
+        [
+          "mkt21",
+          "mkt5"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "ax3.tradeRoute3",
+    "kind": "kind.tradeRoute",
+    "book": "ax3",
+    "name": "Trade route 3",
+    "pages": [
+      24
+    ],
+    "tradeRoute": {
+      "box": {
+        "x0": 300,
+        "x1": 570,
+        "y0": 506,
+        "y1": 520
+      },
+      "hash": "1s0gjz9",
+      "at": [
+        20,
+        28
+      ],
+      "name": "1kffqe2",
+      "joins": [
+        [
+          "mkt21",
+          "mkt20"
+        ]
+      ]
+    }
+  }
+]

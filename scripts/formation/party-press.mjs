@@ -2,7 +2,8 @@
 import { marchLength } from "./base-logic.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 import { formationSets, refuseAnswer } from "./rules.mjs";
-import { addBlank, addMember, arrowDelta, autoArrange, getFormation, getFrontage, getMemberActor, getPartyScene, patchFormation, removeBlank, removeMembers, setHurried, swapCells, toggleRole } from "./formation-model.mjs";
+import { addBlank, arrowDelta, autoArrange, getFormation, getFrontage, getMemberActor, getPartyScene, patchFormation, removeBlank, setHurried, swapCells, toggleRole } from "./formation-model.mjs";
+import { addMember, removeMembers } from "./party-changes.mjs";
 import { bringInRefusal, mayEditThrow, subgroupEditRefusal, subgroupMakeRefusal, subgroupPlaceRefusal, subgroupRemoveRefusal, takeOutRefusal } from "./membership.mjs";
 import {
   SUBGROUP_MEMBERS_MAX, SUBGROUPS_MAX, cleanSubgroupName, dropSubgroup, makeSubgroup, orderSubgroups, placeInSubgroup,
@@ -11,6 +12,7 @@ import {
 import { hopRefusal, travelToPlace, announceHop } from "./poi.mjs";
 import { nextHex, spendActivityHours } from "./journey.mjs";
 import { closeDay } from "./day-close.mjs";
+import { askNightRest } from "./rest-ask.mjs";
 import { announce } from "./announce.mjs";
 import { breakCamp, campRefusal, makeCamp } from "./camp.mjs";
 import { mayEditKeyed } from "./edit-keys.mjs";
@@ -20,10 +22,12 @@ import { askForageDay, forageKeyActor, runForageDay } from "./forage-run.mjs";
 import { readEdit, readEdits } from "../lib/throw-dialog.mjs";
 import { runSearchHour, storedSearchAnswer } from "./search-run.mjs";
 import { surveyHex, surveyorOf } from "./hex-stock-run.mjs";
-import { ANCILLARY_ACTIVITIES, DAY_KINDS, rollWeatherNow, setCampHeads, setDayConfirmed, travelOf, TRAVEL_MODES } from "./travel.mjs";
+import { ANCILLARY_ACTIVITIES, rollWeatherNow, setCampHeads, setDayConfirmed, TRAVEL_MODES } from "./travel.mjs";
+import { DAY_KINDS, travelOf } from "./travel-state.mjs";
 import { headPatchOf } from "./camp-head.mjs";
 import { arrangeFastest, setGroupMovement, undoArrangement } from "./conveyance.mjs";
 import { isMode as isMovementMode } from "../lib/movement-modes.mjs";
+import { INDOOR_MODES } from "../lib/vocab.mjs";
 import { partyPoint } from "./zones.mjs";
 import { LIGHT_SOURCES, ROLES, ROLE_LABELS } from "./constants.mjs";
 import { adjustSpell, removeLight, removeSpell } from "./turn-engine.mjs";
@@ -458,9 +462,12 @@ const PRESSES = Object.freeze({
 
   endDay: Object.freeze({
     parse: (args) => ({ edits: argOf(args, "edits") }),
-    modes: Object.freeze(["journey", "delve"]),
+    modes: Object.freeze(["journey", ...INDOOR_MODES]),
     async run(formation, args, { user }) {
-      return (await closeDay(formation, endDayArgs(args, user, mayEditKeyed(formation, user)))) ? { ok: true, said: loc("request.endDay") } : { ok: false, refused: "quiet" };
+      const said = endDayArgs(args, user, mayEditKeyed(formation, user));
+      // The table is asked first, and the day closes when its hours have run.
+      if (await askNightRest({ id: String(formation.id) }, said, user)) return { ok: true };
+      return (await closeDay(formation, said)) ? { ok: true, said: loc("request.endDay") } : { ok: false, refused: "quiet" };
     },
   }),
 
@@ -675,7 +682,7 @@ const PRESSES = Object.freeze({
   // it did not open.
   searchHere: Object.freeze({
     parse: () => ({}),
-    modes: Object.freeze(["delve", "settlement"]),
+    modes: Object.freeze([...INDOOR_MODES, "settlement"]),
     async run(formation) {
       const opened = await globalThis.acksExtras?.sceneSearch?.searchHere?.({ partyId: formation.id });
       if (!opened?.ok) return { ok: false, refused: "searchClosed" };

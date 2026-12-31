@@ -5,6 +5,7 @@
  * for, spoken as that actor, and names the market with a button that opens it.
  */
 import { LANG } from "../constants.mjs";
+import { byHandLine } from "../../lib/greyed.mjs";
 import { bindCardButtons } from "../../lib/card-buttons.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
 
@@ -18,7 +19,7 @@ const OPEN = "acksExtrasOpenMarket";
 const SELECTOR = `[data-action="${OPEN}"]`;
 
 /**
- * A market card's markup: the market's name, the body, and the button to open the market.
+ * A market card's markup: the market's name, marked where the press went past a rule, the body, and the button to open the market.
  * @param {unknown} market the place the act was done at
  * @param {string} html the card's body
  * @returns {string}
@@ -26,7 +27,7 @@ const SELECTOR = `[data-action="${OPEN}"]`;
 export function marketCard(market, html) {
   const { uuid, name } = /** @type {Market} */ (market);
   const esc = foundry.utils.escapeHTML;
-  return `<div class="acks-extras-markets-receipt"><div class="acks-extras-markets-receipt-place"><i class="fas fa-store" aria-hidden="true"></i> ${esc(name)}</div>${html}<button type="button" class="acks-extras-markets-receipt-open" data-action="${OPEN}" data-market="${esc(uuid)}"><i class="fas fa-door-open" aria-hidden="true"></i> ${game.i18n.localize(`${LANG}.receipt.open`)}</button></div>`;
+  return `<div class="acks-extras-markets-receipt"><div class="acks-extras-markets-receipt-place"><i class="fas fa-store" aria-hidden="true"></i> ${esc(name)}</div>${byHandLine(uuid)}${html}<button type="button" class="acks-extras-markets-receipt-open" data-action="${OPEN}" data-market="${esc(uuid)}"><i class="fas fa-door-open" aria-hidden="true"></i> ${game.i18n.localize(`${LANG}.receipt.open`)}</button></div>`;
 }
 
 /**

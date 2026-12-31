@@ -174,7 +174,7 @@ globalThis.foundry = {
   applications: { api: { DialogV2: { wait: async (opts) => (asked.push(opts), dialogResult) } } },
 };
 const library = await import("../../scripts/lib/library.mjs");
-const { tokenArtSources, applyTokenArt, restoreTokenArt, hasTokenArtFlag, declareTokenArtIndexField } = await import("../../scripts/importer/token-art.mjs");
+const { tokenArtSources, applyTokenArt, restoreTokenArt, hasTokenArtFlag } = await import("../../scripts/importer/token-art.mjs");
 
 // The library reads the world's actors through `game.actors`.
 const readable = (library.libraryActors().length === actors.length);
@@ -233,8 +233,8 @@ ok("restore asks for nothing more of a shelf that already holds them", shelfPack
 game.packs = [pack, ownPack, corePack];
 
 // The mark is declared as an Actor index field and found on the index rows: no document is loaded.
-declareTokenArtIndexField();
-declareTokenArtIndexField();
+library.declareLibraryIndexFields();
+library.declareLibraryIndexFields();
 ok("the mark's path is declared once on the Actor index", globalThis.CONFIG.Actor.compendiumIndexFields.filter((f) => f === flagKey).length === 1);
 const markedDoc = sourceDoc("m1", "Marked Wump", "monster", "zz.markedwump");
 markedDoc.flags[MODULE_ID].tokenArt = { from: "ZZ Art", src: art("wump"), was: { src: BOOKART } };

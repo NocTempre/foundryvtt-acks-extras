@@ -7,7 +7,7 @@
 import { MODULE_ID, ITEM_FLAG } from "../constants.mjs";
 import { FLAG_TEMPLATE_PART } from "../../classes/constants.mjs";
 import { isMagical } from "../../lib/item-model.mjs";
-import { variationsAmong } from "../../equipment/variation-items.mjs";
+import { variationsAmong } from "../../lib/variation-read.mjs";
 import { familyOf } from "../../equipment/variations.mjs";
 
 /** The markets flag bag on plain item data ({magic, apparentValueGp, identified…}). */

@@ -1,5 +1,5 @@
 // @ts-check
-/* global fromUuidSync, Hooks */
+/* global fromUuidSync, game, Hooks */
 /**
  * What an attack made or taken and a move of its own cost a creature's states
  * (RR pp. 283-284): the attack's target loses those `attacked` costs, hit or
@@ -27,14 +27,27 @@ const report = (error) => {
 
 /**
  * Take off a target what being attacked costs it, on the Judge's client where this one may not.
+ * @param {Actor.Implementation} attacker
  * @param {Actor.Implementation | null | undefined} target
  * @param {Tracker} tracker
  * @returns {Promise<void>}
  */
-async function loseToAttack(target, { lose }) {
+async function loseToAttack(attacker, target, { lose }) {
   if (!target || lostTo(target.statuses, "attacked").length === 0) return;
   if (target.isOwner) await lose(target, "attacked");
-  else await (await import("./sockets.mjs")).executeAsGM(ATTACKED_HANDLER, { uuid: target.uuid });
+  else await (await import("./sockets.mjs")).executeAsGM(ATTACKED_HANDLER, { uuid: target.uuid, attackerUuid: attacker.uuid });
+}
+
+/**
+ * Could this player have attacked that creature: it has a token they can see on the scene they view.
+ * A player whose scene this client has not heard yet is not refused for it.
+ * @param {string | null} requestUserId
+ * @param {Actor.Implementation} target
+ * @returns {boolean}
+ */
+function inReach(requestUserId, target) {
+  const viewed = requestUserId ? game.users.get(requestUserId)?.viewedScene : null;
+  return !viewed || (game.scenes.get(viewed)?.tokens.some((token) => !token.hidden && token.actor?.uuid === target.uuid) ?? false);
 }
 
 /**
@@ -67,15 +80,14 @@ export async function spendStates(actor, token, deed, { holding }) {
 export function registerDeeds(tracker) {
   const onAttack = (/** @type {Actor.Implementation} */ actor, /** @type {{token?: TokenDocument.Implementation | null, targetActor?: Actor.Implementation | null}} */ ctx) => {
     void spendStates(actor, ctx.token, "attack", tracker);
-    loseToAttack(ctx.targetActor, tracker).catch(report);
+    loseToAttack(actor, ctx.targetActor, tracker).catch(report);
   };
   Hooks.on(/** @type {Hooks.HookName} */ (/** @type {string} */ (POST_ATTACK_HOOK)), /** @type {(...args: never[]) => void} */ (onAttack));
-  Hooks.once("setup", () => {
-    import("./sockets.mjs").then(({ registerHandler }) => {
-      registerHandler(ATTACKED_HANDLER, (/** @type {{uuid: string}} */ { uuid }) => {
-        const target = /** @type {Actor.Implementation | null} */ (fromUuidSync(uuid));
-        return target ? tracker.lose(target, "attacked") : [];
-      });
-    }).catch(report);
-  });
+  // At once: this runs at `ready`, when no earlier hook is still to come.
+  import("./sockets.mjs").then(({ registerHandler, senderOwns }) => {
+    registerHandler(ATTACKED_HANDLER, (/** @type {{uuid: string, attackerUuid: string, requestUserId?: string | null}} */ { uuid, attackerUuid, requestUserId = null }) => {
+      const [target, attacker] = [uuid, attackerUuid].map((id) => /** @type {Actor.Implementation | null} */ (fromUuidSync(id)));
+      return target && senderOwns(requestUserId, attacker) && inReach(requestUserId, target) ? tracker.lose(target, "attacked") : [];
+    });
+  }).catch(report);
 }

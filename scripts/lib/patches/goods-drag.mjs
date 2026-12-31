@@ -50,7 +50,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { deliverDrop, describedPart, landCoin, listsGoods, refuseGoods, takeGear } from "../bundles.mjs";
 import { elementOf } from "../util.mjs";
 import { isRecord } from "../sheet-rows.mjs";
-import { copyVariations } from "../../equipment/variation-items.mjs";
+import { copyVariations } from "../variation-copy.mjs";
 
 /** @typedef {Item.Stored} DroppedItem */
 /** @typedef {{actor: Actor.Stored, _onSortItem?: (event: Event, item: DroppedItem) => unknown}} DropSheet */

@@ -53,7 +53,10 @@ chores).
   The owner: "I said STOP WASTE producing more". The check that shows a change
   works is written in scratch, run, reported by its output and deleted. No new
   suite, test case, walk, recipe, guide or MODEL text is committed unless the
-  owner asks for that one. A kept check must "catch errors not found otherwise
+  owner asks for that one. For a new feature that ask stands: "Are the tests being
+  built with the work to avoid go-backs? Probably a good pattern to have the
+  designer write one suite and an antagonistic agent trying to find flaws". Its
+  builder writes that suite with it. A kept check must "catch errors not found otherwise
   and not require agent supervision", and that check is a Playwright spec
   (`tools/e2e`): it stands in for a live walk, is written with the fix or slice
   that touches its surface, names what it `replaces`, is red once on the code

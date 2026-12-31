@@ -24,6 +24,7 @@
  * module.mjs's.
  */
 
+import { pausePoint } from "./import-run.mjs";
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { applyAssembled } from "./apply-assembled.mjs";
 import { BUILDER_DOC_ID, applyBuilderImport } from "./builder-binding.mjs";
@@ -33,8 +34,9 @@ import { TRAVEL_DOC_ID, assembleTravelTables, PRODUCES as TRAVEL_PRODUCES } from
 import { WEATHER_DOC_ID, assembleWeatherTables, PRODUCES as WEATHER_PRODUCES } from "./weather-binding.mjs";
 import { ENCOUNTERS_DOC_ID, assembleEncounterTables, PRODUCES as ENCOUNTERS_PRODUCES } from "./encounters-binding.mjs";
 import { VOYAGES_DOC_ID, assembleVoyageTables, PRODUCES as VOYAGES_PRODUCES } from "./voyages-binding.mjs";
-import { TREASURE_DOC_ID, assembleTreasureTables, PRODUCES as TREASURE_PRODUCES, SUB_PRODUCES as TREASURE_SUB_PRODUCES } from "./treasure-binding.mjs";
-import { applyMagicItemImport, MAGIC_ITEM_DOC_ID } from "./magic-item-binding.mjs";
+import { assembleTreasureTables, PRODUCES as TREASURE_PRODUCES, SUB_PRODUCES as TREASURE_SUB_PRODUCES } from "./treasure-binding.mjs";
+import { TREASURE_DOC_ID, MAGIC_ITEM_DOC_ID } from "../lib/rules/table-ids.mjs";
+import { applyMagicItemImport } from "./magic-item-binding.mjs";
 import { applyLanguageImport, LANGUAGES_DOC_ID } from "./language-binding.mjs";
 import { SURVIVAL_DOC_ID, assembleSurvivalTables, PRODUCES as SURVIVAL_PRODUCES } from "./survival-binding.mjs";
 import { CONDITIONS_DOC_ID } from "./conditions-binding.mjs";
@@ -80,7 +82,7 @@ import { FORAYS_DOC_ID, PRODUCES as FORAYS_PRODUCES, assembleForays } from "./tr
 import { PRODUCES as VAGARIES_PRODUCES, VAGARIES_DOC_ID, assembleVagaries } from "./transforms/vagaries.mjs";
 import { PEACE_DOC_ID, PRODUCES as PEACE_PRODUCES, assemblePeace } from "./transforms/peace-vagaries.mjs";
 import { applySurveyMisreadImport } from "./transforms/survey-misread.mjs";
-import { applyShieldVariantsImport, SHIELD_VARIANTS_DOC_ID } from "./transforms/shield-variants.mjs";
+import { applyShieldVariantsImport } from "./transforms/shield-variants.mjs";
 import { applyMonsterStandInsImport } from "./transforms/monster-stand-ins.mjs";
 import { CITY_TRAVEL_DOC_ID } from "./city-travel-binding.mjs";
 import { PRODUCES as CITY_TRAVEL_PRODUCES, assembleCityTables } from "./transforms/city-perils.mjs";
@@ -94,7 +96,7 @@ import { applyAbilityVocabImport, ABILITY_VOCAB_DOC_ID } from "./ability-vocab-b
 import { applyFollowersImport, FOLLOWERS_DOC_ID } from "./followers-binding.mjs";
 import { HARVEST_DOC_ID, assembleHarvestTables, PRODUCES as HARVEST_PRODUCES } from "./harvest-binding.mjs";
 import { applyCalendarImport, CALENDAR_DOC_ID } from "./calendar-binding.mjs";
-import { syncHeldRaceTongues, keysByBook } from "./importing.mjs";
+import { syncHeldRaceTongues, rowKeys } from "./importing.mjs";
 import { mintHumanKits } from "./importing/human-kit-bundles.mjs";
 import { ensure, getDoc } from "../lib/tables.mjs";
 import { takeStanding, takeUnwritten } from "../lib/table-codecs.mjs";
@@ -102,6 +104,7 @@ import * as services from "../lib/services.mjs";
 import { RAW_TABLES } from "./raw-tables.mjs";
 import { notifyFault } from "../lib/notify.mjs";
 import { notice } from "./notice.mjs";
+import { EQUIPMENT_DOC_ID } from "../lib/equipment-codecs.mjs";
 
 /**
  * A binding whose write half is `applyAssembled`: the document it answers
@@ -127,7 +130,7 @@ export const SIMPLE_BINDINGS = Object.freeze([
   // The survey's misread edge joins the searching document the binding above assembles.
   { id: SEARCHING_DOC_ID, apply: applySurveyMisreadImport },
   // The shield usage grid (JJ p. 408) joins the equipment document the weapon-switch read fills.
-  { id: SHIELD_VARIANTS_DOC_ID, apply: applyShieldVariantsImport },
+  { id: EQUIPMENT_DOC_ID, apply: applyShieldVariantsImport },
   // The labels a monster grid's notes explain join the encounters document the binding above assembles.
   { id: ENCOUNTERS_DOC_ID, apply: applyMonsterStandInsImport },
   // How long the wounded keep to bed (RR p. 518) joins the wounds document, whose other tables are stored as read.
@@ -207,7 +210,7 @@ const ASSEMBLED = Object.freeze([
   { ...assembling(RIVER_DOC_ID, assembleRiver, RIVER_PRODUCES), label: "river", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(TREASURE_DOC_ID, assembleTreasureTables, TREASURE_PRODUCES, TREASURE_SUB_PRODUCES), label: "treasure", shown: (r) => r.assembled },
   // A book list that was read and could not place is named: the Journal's list still stands in its place.
-  { id: MAGIC_ITEM_DOC_ID, label: "magic-item", apply: () => applyMagicItemImport({ keys: keysByBook() }), shown: (r) => (r.unplaced?.length ? { assembled: r.assembled, unplaced: r.unplaced } : r.assembled) },
+  { id: MAGIC_ITEM_DOC_ID, label: "magic-item", apply: () => applyMagicItemImport({ keys: rowKeys() }), shown: (r) => (r.unplaced?.length ? { assembled: r.assembled, unplaced: r.unplaced } : r.assembled) },
 ]);
 
 /**
@@ -313,6 +316,7 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
       console.error(`${MODULE_ID} | class-builder binding failed`, error);
       notifyFault("warn", notice("failedClassBuilder", { error: error.message }));
     }
+    await pausePoint();
     // The races the JJ does not print, from the same document's raw tables.
     try {
       console.log(`${MODULE_ID} | class-builder extra races`, await applyExtraRaces({ repair }));
@@ -320,6 +324,7 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
       console.error(`${MODULE_ID} | class-builder extra races failed`, error);
       notifyFault("warn", notice("failedBuilderRaces", { error: error.message }));
     }
+    await pausePoint();
     // The same document's armour limits on abilities, stamped after the builder
     // write so a failure in either leaves the other standing.
     try {
@@ -330,6 +335,7 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
       notifyFault("warn", notice("failedArmourLimits", { error: error.message }));
     }
   }
+  await pausePoint();
   // The taxonomy is read, not shipped, so the items exist only once a seat has
   // imported it from their own book.
   if (named.has(LANGUAGES_DOC_ID)) {
@@ -347,6 +353,7 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
       notifyFault("warn", notice("failedLanguages", { error: error.message }));
     }
   }
+  await pausePoint();
   // The troops' gear is stored with the wages; the bundles link items that the equipment step has already made.
   if (named.has(WAGES_DOC_ID)) {
     try {
@@ -362,6 +369,7 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
       notifyFault("warn", notice("failedTroopKits", { error: error.message }));
     }
   }
+  await pausePoint();
   // A race Item this apply wrote takes its tongues from the classes already
   // held, so a race that lands after its classes is not left empty.
   if (named.has(BUILDER_DOC_ID) || named.has(LANGUAGES_DOC_ID)) {

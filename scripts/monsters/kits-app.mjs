@@ -20,10 +20,10 @@ import { countKey, makeLoc } from "../lib/util.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { GROUP_STATE } from "../lib/data/group-data.mjs";
 import { memberName } from "../lib/group-logic.mjs";
-import { BOOKS } from "../importer/books.mjs";
+import { REGISTRY } from "../lib/books.mjs";
 import { heldKit, heldOfficerKit, kitBook, kitGroups, kitOf, officerCandidates, reach, suitReading } from "./kit-logic.mjs";
 import { drawKits, giveKit, holdsOf, kitBundles, officerFacts, officerOf, suitingOf, takeKitOff } from "./kit-give.mjs";
-import { nestedClauses, tellResults } from "./kit-service.mjs";
+import { nestedClauses, tellResults } from "./kit-tell.mjs";
 import { rankChoices } from "./kit-suits.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -237,7 +237,7 @@ export class KitsWindow extends WatchMixin(HandlebarsApplicationMixin(Applicatio
     // The choose tool: the library's kits, the ones that suit the scope first.
     const suitsAny = (k) => (isOfficer ? suitReading(kitOf(k)?.suits, officerFacts(group)).suits : named.some((s) => suitingOf(k, s).suits));
     // Grouped by the book each was read from, a kit made by hand last; a heading is drawn only where more than one group shows.
-    const bookName = (k) => (kitBook(k) ? (BOOKS[kitBook(k)]?.label ?? kitBook(k)) : say("kits.list.byHand"));
+    const bookName = (k) => (kitBook(k) ? (REGISTRY[kitBook(k)]?.label ?? kitBook(k)) : say("kits.list.byHand"));
     const shown = kits
       .filter((k) => !this.#onlySuits || suitsAny(k))
       .sort((a, b) => (kitBook(a) ? 0 : 1) - (kitBook(b) ? 0 : 1) || bookName(a).localeCompare(bookName(b)) || a.name.localeCompare(b.name));

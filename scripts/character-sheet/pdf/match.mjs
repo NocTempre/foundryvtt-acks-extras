@@ -7,7 +7,7 @@
  * the same way when it writes.
  */
 import { MODULE_ID } from "../../lib/constants.mjs";
-import { ITEM_TYPE, nameVariants, singularsOf, slug, selectionVocabFor, matchSelectionKey, SELECTION_VOCAB_SET } from "../../lib/vocab.mjs";
+import { ITEM_TYPE, nameVariants, singularsOf, slug, selectionVocabFor, matchSelectionKey, selectionLabel, SELECTION_VOCAB_SET } from "../../lib/vocab.mjs";
 import { libraryHeld, libraryDocsWhere } from "../../lib/library.mjs";
 import { classByPrintedName, templatePartOf } from "../../classes/registry.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
@@ -21,6 +21,7 @@ import { stripForCopy } from "../../lib/doc-copy.mjs";
 import { isStackable } from "../../lib/storage-logic.mjs";
 import { hirelingRoster } from "../../lib/actor-read.mjs";
 import { weaponIdentity } from "../../equipment/profiles.mjs";
+import { plainArmOf, withBonus } from "../../magic-items/rolled-item.mjs";
 
 /** The item types a gear or weapon line may land as. */
 const GEAR = new Set([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item]);
@@ -71,8 +72,9 @@ export function typedGearMatch(typed, candidates) {
 /**
  * Library gear in the order a line's name is answered in, so two books' things of one name are told apart the same way
  * however the library holds them: the world's own, then those of the book the character comes from, then those of the
- * Revised Rulebook, which prices the common gear (RR p. 129), then by cookbook id.
- * @template {{pack?: string|null, getFlag?: unknown}} T
+ * Revised Rulebook, which prices the common gear (RR p. 129), then the lighter, so a name
+ * with no measure is never the bulk of a thing, then by cookbook id.
+ * @template {{pack?: string|null, getFlag?: unknown, system?: unknown}} T
  * @param {T[]} docs
  * @param {string} book
  * @returns {T[]}
@@ -83,9 +85,13 @@ function byBook(docs, book) {
     const stamp = /** @type {{getFlag: (scope: string, key: string) => {book?: string, cite?: string}|undefined}} */ (/** @type {unknown} */ (doc)).getFlag(MODULE_ID, "cookbook");
     // A price row's stamp names its book in its citation alone.
     const nearest = [book, "rr"].indexOf(stamp?.book ?? stamp?.cite?.split(" ", 1)[0]?.toLowerCase() ?? "");
-    return `${doc.pack ? 1 : 0}${nearest === -1 ? 2 : nearest}${refOf(doc)}`;
+    return `${doc.pack ? 1 : 0}${nearest === -1 ? 2 : nearest}`;
   };
-  return docs.map((doc) => ({ doc, at: rank(doc) })).sort((a, b) => (a.at < b.at ? -1 : Number(a.at > b.at))).map(({ doc }) => doc);
+  /** @type {(doc: T) => number} */
+  const weight = ({ system }) => /** @type {{weight6?: number}|undefined} */ (system)?.weight6 ?? 0;
+  return docs.map((doc) => ({ doc, at: rank(doc), weight: weight(doc), id: refOf(doc) }))
+    .sort((a, b) => a.at.localeCompare(b.at) || a.weight - b.weight || (a.id < b.id ? -1 : Number(a.id > b.id)))
+    .map(({ doc }) => doc);
 }
 
 /**
@@ -110,15 +116,29 @@ function wieldedAs(data, item, weapon) {
 }
 
 /**
+ * The figures of the ordinary arm a line names, with the bonus the line gives it; one the library holds with a bonus keeps its own.
+ * @param {string} name
+ * @param {Record<string, unknown>} system
+ * @param {Item|null} base
+ */
+function bonused(name, system, base) {
+  const arm = plainArmOf(name);
+  const markets = /** @type {{magic?: boolean}|undefined} */ (base?.getFlag(MODULE_ID, "markets"));
+  return arm && base && !markets?.magic && !plainArmOf(base.name) ? withBonus(system, base.type, arm.bonus) : system;
+}
+
+/**
  * The item a typed line lands as: a copy of the gear it names under the typed
  * name, else what `buildGearData` makes of a name nothing answers for. A line
- * naming what a thing holds ("a backpack with a salve") is the thing that holds it.
+ * naming what a thing holds ("a backpack with a salve") is the thing that holds it,
+ * and an ordinary arm named with a bonus has that bonus on its figures.
  * @param {string} name
- * @param {{wielded?: boolean, book?: string}} [options] whether the sheet also attacks with it, so a magic item lands
- *   as its weapon (`wieldedAs`), and the book the character comes from (`byBook`)
+ * @param {{wielded?: boolean, book?: string, printed?: string}} [options] whether the sheet also attacks with it, so a magic item lands
+ *   as its weapon (`wieldedAs`), the book the character comes from (`byBook`),
+ *   and the words a bonus is read from, where they are not the name it is found by
  * @returns {Promise<{data: object, resolution: "base"|"root"|"bare", base: Item|null}>} `base` the library's document of the gear, where one answers
  */
-export async function typedGear(name, { wielded = false, book = "" } = {}) {
+export async function typedGear(name, { wielded = false, book = "", printed = name } = {}) {
   const entry = { name, qty: 1 };
   const isGear = (/** @type {{type?: string}} */ row) => GEAR.has(row.type ?? "") && !templatePartOf(row);
   const gear = byBook(/** @type {Item[]} */ (/** @type {unknown} */ (await libraryDocsWhere("Item", isGear))), book);
@@ -132,6 +152,7 @@ export async function typedGear(name, { wielded = false, book = "" } = {}) {
   const weapon = typedGearMatch(name, weapons);
   const built = await buildGearData(entry, { base: weapon ?? base });
   const data = /** @type {GearData} */ (built.data);
+  data.system = bonused(printed, data.system, base);
   return { data: { ...(weapon && base ? wieldedAs(data, base, weapon) : data), name: templateItemName(entry) }, resolution: built.resolution, base: weapon ?? base };
 }
 
@@ -247,6 +268,9 @@ function firstOf(docs, kind = "") {
   return docs.map((doc) => ({ doc, at: rank(doc) })).sort((a, b) => (a.at < b.at ? -1 : Number(a.at > b.at))).at(0)?.doc;
 }
 
+/** The shortlist an ability's picks come from. */
+const shortlistOf = (/** @type {{name: string, flags: Record<string, {extras?: {category?: string}}|undefined>}} */ doc) => selectionVocabFor(doc, doc.flags[MODULE_ID]?.extras?.category);
+
 /**
  * The library ability a sheet's proficiency names, with its pick read against
  * the ability's own shortlist: the shortlist's key where it names one, else
@@ -263,14 +287,14 @@ export function matchAbility(entry) {
   if (!doc) return null;
   let selection = null;
   if (entry.selection && nameSlug(doc.name) === want) {
-    const vocab = selectionVocabFor(doc, doc.flags?.[MODULE_ID]?.extras?.category);
+    const vocab = shortlistOf(doc);
     selection = (vocab && matchSelectionKey(vocab, entry.selection)) || entry.selection;
   }
   return { doc, ref: refOf(doc), selection };
 }
 
 /** The picks an owned ability carries, as `grantRanked` writes them. */
-const picksOf = (item) => item.flags?.[MODULE_ID]?.extras?.selections ?? [];
+const picksOf = (/** @type {{flags?: Record<string, {extras?: {selections?: string[]}}|undefined>}} */ item) => item.flags?.[MODULE_ID]?.extras?.selections ?? [];
 
 /**
  * The actor's copies of one matched ability: by the importer's stamp, the
@@ -279,12 +303,14 @@ const picksOf = (item) => item.flags?.[MODULE_ID]?.extras?.selections ?? [];
  */
 export function ownedCopies(actor, match) {
   const want = nameSlug(match.doc.name);
+  const vocab = shortlistOf(match.doc);
+  // As the copy's name writes a pick, which is what a sheet prints.
+  const said = (/** @type {string} */ pick) => slug(selectionLabel(vocab, pick));
   return actor.items.filter((i) => {
     if (i.type !== match.doc.type) return false;
     const same = refOf(i) === match.ref || i.flags?.[MODULE_ID]?.grantedFrom === match.ref || nameSlug(i.name) === want;
     if (!same) return false;
-    const picks = picksOf(i).map((p) => slug(p));
-    return match.selection ? picks.includes(slug(match.selection)) : true;
+    return match.selection ? picksOf(i).map((pick) => said(pick)).includes(said(match.selection)) : true;
   });
 }
 

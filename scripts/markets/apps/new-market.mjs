@@ -1,7 +1,7 @@
 // @ts-check
 /** The Actors tab's New market button: a place with a market, its class left for its maker to set. */
 import { LANG } from "../constants.mjs";
-import { LOCATION_TYPE } from "../../location/constants.mjs";
+import { LOCATION_TYPE } from "../../lib/place-kind.mjs";
 import { emptyMarket } from "../../location/data/location-data.mjs";
 import { elementOf, makeLoc } from "../../lib/util.mjs";
 

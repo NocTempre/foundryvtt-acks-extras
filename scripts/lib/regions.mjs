@@ -18,7 +18,7 @@
  *
  * Three more answer other questions. `gridCellsOf` is for a Region whose
  * shapes ARE cells: the grid offsets its `grid` shapes claim, read as data, for
- * a feature that keeps one value per cell (the country brush) and enumerates
+ * a feature that keeps one value per cell (a hex map's country) and enumerates
  * them. `attachedToken` names the token a Region is attached to.
  * `regionPathReach` asks core's segments which Regions a token's path went
  * into, for a move that crosses a Region and ends outside it.
@@ -107,6 +107,18 @@ function* liveBehaviors(region, type) {
 function behaviorOf(region, type) {
   const first = liveBehaviors(region, type).next();
   return first.done ? undefined : first.value;
+}
+
+/**
+ * Whether a Region or a wall is on one of these Levels. One that names no Level
+ * is on every one, and with no Level asked for nothing is left out.
+ * @param {{levels?: Iterable<string> | null}} doc
+ * @param {Iterable<string | null | undefined> | null | undefined} levels Level ids
+ * @returns {boolean}
+ */
+export function onLevels({ levels: own }, levels) {
+  const [mine, asked] = [[...(own ?? [])], [...(levels ?? [])].filter(Boolean)];
+  return !mine.length || !asked.length || mine.some((id) => asked.includes(id));
 }
 
 /**

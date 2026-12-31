@@ -1,5 +1,5 @@
 // @ts-check
-/* global foundry, game */
+/* global foundry, fromUuid, game */
 /**
  * The Carousing and Lodging pages of a place: a menu of offers, one picked at a time, and the bar
  * under it that takes the picked one for the seat's character. A right click on an offer or on the
@@ -11,17 +11,19 @@ import { isShut } from "../fire/acts.mjs";
 import { opensText } from "../fire/rebuild.mjs";
 import { bankedRate, carouse, hiddenToward } from "../carousing.mjs";
 import { byPrice, faceOf } from "../menus.mjs";
-import { allFactions, isFaction } from "../../factions/standing.mjs";
+import { isFaction } from "../../factions/standing.mjs";
+import { allFactions } from "../../lib/faction-kind.mjs";
 import { pickEmployer } from "../../henchmen/apps/recruit-dialog.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { bindSockets, isRollTable, socketListView, socketView } from "../../lib/document-socket.mjs";
 import { gpLabel } from "../../lib/figure-text.mjs";
 import { signed } from "../../lib/frame-model.mjs";
+import { grey, isShut as isGreyed } from "../../lib/greyed.mjs";
 import { itemWorthTrue } from "../../lib/item-worth.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { askBoard, asksBoard, mayEditThrows, rollAction } from "../../lib/throw-dialog.mjs";
 import { escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
-import { isLocation } from "../../lib/place.mjs";
+import { isLocation } from "../../lib/place-kind.mjs";
 
 /** @typedef {import("../carousing.mjs").Carousing} Carousing */
 /** @typedef {import("../carousing.mjs").CarouseEvent} CarouseEvent */
@@ -165,18 +167,31 @@ function writeBox(place, box) {
 /** @type {(name: string, uuid?: string, cost?: number) => CarouseEvent} */
 const newOffer = (name, uuid = "", cost = 0) => ({ id: foundry.utils.randomID(), name, cost, bonus: 0, uuid });
 
+/** @type {(doc: Partial<Linked> | null) => {name: string, cost: number}} What a person or an item gives an offer of its own: its name, and an item's price. */
+const givenBy = (doc) => ({
+  name: doc?.name ?? "",
+  cost: doc?.documentName === "Item" ? (itemWorthTrue(/** @type {Item.Implementation} */ (/** @type {unknown} */ (doc))) ?? 0) : 0,
+});
+
 /**
  * Take a person or an item: onto the offer it is dropped on, else as an offer of its own, an item at its price.
+ * On an offer, its name and price replace those the thing before it gave; one that differs from what
+ * that thing gives, or stands on an offer that was about nothing, was typed and stays.
  * @param {CarousePlace} place
  * @param {MenuKey} menu
  * @param {Partial<Linked>} doc
  * @param {number} at the row dropped on, -1 for none
  */
-function takeAbout(place, menu, doc, at) {
-  const { uuid = "", name = "" } = doc;
+async function takeAbout(place, menu, doc, at) {
+  const { uuid = "" } = doc;
+  const { name, cost } = givenBy(doc);
   const onto = byPrice(stored(place, menu).events)[at];
-  if (onto) return writeOffers(place, menu, (offers) => offers.map((row) => (row.id === onto.id ? { ...row, uuid } : row)));
-  const cost = doc.documentName === "Item" ? (itemWorthTrue(/** @type {Item.Implementation} */ (/** @type {unknown} */ (doc))) ?? 0) : 0;
+  if (onto) {
+    const was = onto.uuid ? /** @type {Linked | null} */ (/** @type {unknown} */ (await fromUuid(/** @type {`Actor.${string}`} */ (onto.uuid)))) : null;
+    const gave = was && givenBy(was);
+    const now = (/** @type {CarouseEvent} */ row) => ({ ...row, uuid, name: row.name === gave?.name ? name : row.name, cost: row.cost === gave?.cost ? cost : row.cost });
+    return writeOffers(place, menu, (offers) => offers.map((row) => (row.id === onto.id ? now(row) : row)));
+  }
   return writeOffers(place, menu, (offers) => [...offers, newOffer(name, uuid, cost)]);
 }
 
@@ -250,12 +265,12 @@ function showPicked(sheet, page) {
   }
   const name = page.querySelector("[data-offer-name]");
   const line = page.querySelector("[data-offer-line]");
-  const button = page.querySelector("[data-offer-press]");
+  const button = /** @type {HTMLElement | null} */ (page.querySelector("[data-offer-press]"));
   if (!name || !line || !button) return;
   name.textContent = offer?.name ?? FACES[menu].words("pick");
   line.textContent = offer ? loc(outcomeUuid ? "lineRolled" : "line", { cost: gpLabel(offer.cost), bonus: signed(offer.bonus) }) : "";
-  button.toggleAttribute("aria-disabled", false);
-  if (!offer || isShut(sheet.actor)) button.setAttribute("aria-disabled", "true");
+  const { words } = FACES[menu];
+  grey(button, offer ? shutText(sheet.actor, game.user.isGM) : words("pick"), words(outcomeUuid ? "pressTip" : "payTip"));
 }
 
 /**
@@ -374,7 +389,7 @@ const judges = (act) => async function pressed(_event, target) {
 };
 
 const take = () => rollAction(/** @type {(this: Sheet, event: Event, target: HTMLElement) => Promise<void>} */ (async function pressed(event, target) {
-  await press(this, target, event);
+  if (!isGreyed(event, target)) await press(this, target, event);
 }));
 
 /** The pages' presses, by their `data-action`; AppV2 calls each with the sheet as `this`. */

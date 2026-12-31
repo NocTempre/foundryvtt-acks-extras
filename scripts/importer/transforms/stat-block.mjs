@@ -13,7 +13,7 @@
 import { alignmentOf } from "../alignment-cell.mjs";
 import { hdFormula } from "../../lib/actor-read.mjs";
 import { parseEncounterLine, appearingFormula } from "../../lib/encounter-line.mjs";
-import { parseHitDice } from "../stats.mjs";
+import { parseHitDice } from "../../monsters/hit-dice.mjs";
 import { hitDiceMax } from "../stat-ranges.mjs";
 import { firstInt, cookbookEntry } from "../importing/state.mjs";
 import { expeditionOf } from "./expedition-speeds.mjs";

@@ -29,7 +29,7 @@ import { assembledDoc } from "../produces.mjs";
 import { arcanePastWhole, budgetParts, limitRaces, powerTrades, raceFields, statedLadder, strongholds } from "./builder-parts.mjs";
 import { titleCaseHeading } from "../printed-name.mjs";
 import { countRepair, unrepaired } from "../refresh.mjs";
-import { bookOfCite } from "../books.mjs";
+import { bookOfCite } from "../../lib/cites.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
 import * as services from "../../lib/services.mjs";
 import { getLayer, PRIORITY } from "../../lib/tables.mjs";

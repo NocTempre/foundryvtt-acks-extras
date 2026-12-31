@@ -33,6 +33,7 @@ import {
   sceneView,
   seatView,
 } from "../scripts/scene-search/scene-logic.mjs";
+import { applyHand, sessionEntries } from "../scripts/scene-search/session-logic.mjs";
 import { partOfOption, partOption, partRefusal, partsOf, withPartEdit } from "../scripts/scene-search/harvest-logic.mjs";
 import { holdsThat as ok, passed, sameAs as eq } from "./suite.mjs";
 
@@ -381,6 +382,15 @@ const ctxOf = (entries, extra = {}) => ({ entries, figures, ...extra });
   eq(refusalAt({ x: 600, y: 800 }, { partyPoint: null }), null, "no party position never refuses");
   eq(refusalAt({ x: 600, y: 800 }, { feetPerPixel: null }), null, "no scale never refuses");
   eq(refusalAt({ x: 600, y: 800 }, { searchReachFeet: "" }), null, "a blank reach never refuses");
+  {
+    const door = (id, x) => ({ id, hidden: true, point: { x, y: 0 }, layers: { methodical: { yields: { reveal: [`wall:${id}`] } } } });
+    const room = sessionEntries({ things: [{ id: "room", kind: "floor" }], doors: [door("near", 60), door("far", 600)], session: { states: {}, lots: [], bodies: [] } });
+    const byHand = (key, layerName) => applyHand({ entries: room, key, layer: layerName, to: "found", reach: base });
+    eq(byHand("thing:room", "hasty").shown, ["wall:near"], "the room found by hand shows the hidden door in reach and no other");
+    eq(byHand("wall:far", "methodical").walls, ["far"], "a door out of reach is still found by the Judge's own hand");
+    const glanced = room.map((e) => (e.key === "wall:far" ? { ...e, state: byHand(e.key, "hasty").patch } : e));
+    eq(sceneView(glanced, { isGM: true }).find((e) => e.key === "wall:far").more, ["reveal"], "a glance at a hidden door leaves its search to be made");
+  }
   const entries = at({ x: 600, y: 800 });
   eq(layerOptions(entries[0], PLAIN, { entries, ...base }).map((o) => o.refusal), [REFUSAL.OUT_OF_REACH, REFUSAL.OUT_OF_REACH], "reach applies to both checks");
 }

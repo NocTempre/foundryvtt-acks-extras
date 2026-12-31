@@ -86,3 +86,18 @@ This supersedes in part "2026-11-17 — A `magic-items` feature rolls the import
 - `rollMagicItem` and the roller window await `ensureMagicItemTables` before they read the tables (every codec table of the document, a table already held skipped), and the treasure deal panel and a deal's magic cards await it too.
 
 **Cost.** A roll on a cold seat waits for the document's tables to load once. A `tables` argument passed in skips the wait and carries no page: its cites are the registry's.
+
+## 2026-12-30 — An item a list only names is made from its row
+
+The owner, on a card, chose "Both in the next release" for two faults of the item import: rolls that miss or mistake their item, and the 71 potions of a spell and 48 plain arms no page describes.
+
+**Ruled (the session's reading).**
+
+- **A row finds only an item of its own kind** (`importer/item-links.mjs`), its noun, notes and strength set aside.
+- **The items are made from the imported lists' rows**, on a shelf of their own, "Listed Magic Items". A potion casts the imported spell and takes its caster level and save from the first described potion of its book. A potion whose spell or page is not in hand waits for the next import; an item made without the costs is priced by it.
+- **Prices come of the costs of an item by its effects** (RR 391; TT 18). A potion of a spell found at two levels takes the lower one (JJ 142; TT 58). An arm's price leaves the ordinary arm's own cost out.
+- **A find is the item as the row says it is** (`rolled-item.mjs`): a plain arm takes the figures of the kind rolled for it, an item of several strengths or pieces the name and price of the one named, a potion of one type the type thrown. The library's copy never changes.
+
+**Rejected.** A concealed variation holding the bonus: a second store for figures the item's own fields hold.
+
+**Cost.** The bonus against one kind of creature is words on the item, as on every imported arm. A row's "Weapon +1" with no kind rolled leaves its figures for the Judge.

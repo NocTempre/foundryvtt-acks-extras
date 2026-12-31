@@ -25,7 +25,7 @@
       "display": "Amphisbaena"
     },
     "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,4],"age":[8,9]},{"gp":[11,14],"age":[18,19]},{"gp":[21,24],"age":[28,29]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]},
-    "attackCells": [{"throw":[26,27],"strikes":[{"name":[5,9],"as":"bite","dice":[0,3],"glyph":4},{"name":[5,9],"as":"bite","dice":[17,20],"glyph":21}]}]
+    "attackCells": [{"throw":[26,27],"strikes":[{"name":[5,9],"as":"bite","dice":[0,3],"glyph":4},{"name":[5,9],"as":"bite","dice":[0,3],"glyph":4},{"name":[13,25],"as":"constriction","dice":[17,20],"glyph":21}]}]
   },
   {
     "id": "mm.antGiant",
@@ -109,7 +109,7 @@
       {"field": "strike", "on": "bite", "kinds": ["paralyzed"], "onMiss": "blank", "unit": "turn", "from": [{"into": "save.category", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,320}?(Death|Paralysis|Blast|Implements|Spells?)\\s*sav"}, {"into": "save.modifier", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,320}?sav.{0,30}?(?:at|with\\s*a)\\s*([+-]\\s*\\d)"}, {"into": "roll", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,420}?(\\d+d\\d+)\\s*\\["}, {"into": "damage", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,420}?\\d+d\\d+\\s*\\[\\w+\\s+(\\w+)"}, {"into": "rounds", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,600}?paralyzed\\s*for\\s*(\\d+d\\d+(?:\\s*\\+\\s*\\d+)?)\\s*turn"}]}
     ],
     "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[10,13],"age":[17,18]},{"gp":[20,23],"age":[27,28]}],"trainedValue":[{"gp":[0,5],"note":[9,16]}],"treasureType":[{"type":[0,1],"over":[4,5]}],"trainingModifier":{"mind":[6,13]}},
-    "attackCells": [{"throw":[15,16],"strikes":[{"name":[3,7],"as":"bite","dice":[0,3],"glyph":4}]},{"throw":[15,16],"strikes":[{"name":[11,14]}]}]
+    "attackCells": [{"throw":[15,16],"strikes":[{"name":[3,7],"as":"bite","dice":[0,3],"glyph":4}]},{"throw":[15,16],"strikes":[{"name":[11,14],"none":true}]}]
   },
   {
     "id": "mm.attercopHideous",
@@ -127,7 +127,7 @@
       {"field": "strike", "on": "bite", "kinds": ["paralyzed"], "onMiss": "blank", "unit": "turn", "from": [{"into": "save.category", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,320}?(Death|Paralysis|Blast|Implements|Spells?)\\s*sav"}, {"into": "roll", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,420}?(\\d+d\\d+)\\s*\\["}, {"into": "damage", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,420}?\\d+d\\d+\\s*\\[\\w+\\s+(\\w+)"}, {"into": "rounds", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,600}?paralyzed\\s*for\\s*(\\d+d\\d+(?:\\s*\\+\\s*\\d+)?)\\s*turn"}]}
     ],
     "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,5],"note":[9,16]}],"trainingModifier":{"mind":[6,13]}},
-    "attackCells": [{"throw":[15,16],"strikes":[{"name":[3,7],"as":"bite","dice":[0,3],"glyph":4}]},{"throw":[15,16],"strikes":[{"name":[11,14]}]}]
+    "attackCells": [{"throw":[15,16],"strikes":[{"name":[3,7],"as":"bite","dice":[0,3],"glyph":4}]},{"throw":[15,16],"strikes":[{"name":[11,14],"none":true}]}]
   },
   {
     "id": "mm.attercopMonstrous",
@@ -145,7 +145,7 @@
       {"field": "strike", "on": "bite", "kinds": ["paralyzed"], "onMiss": "blank", "unit": "turn", "from": [{"into": "save.category", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,320}?(Death|Paralysis|Blast|Implements|Spells?)\\s*sav"}, {"into": "save.modifier", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,320}?sav.{0,30}?(?:at|with\\s*a)\\s*([+-]\\s*\\d)"}, {"into": "roll", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,420}?(\\d+d\\d+)\\s*\\["}, {"into": "damage", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,420}?\\d+d\\d+\\s*\\[\\w+\\s+(\\w+)"}, {"into": "rounds", "pattern": "damaged\\s*by\\s*a\\s*\\w+.{0,12}?\\s*attercop's\\s*bite.{0,600}?paralyzed\\s*for\\s*(\\d+d\\d+(?:\\s*\\+\\s*\\d+)?)\\s*turn"}]}
     ],
     "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,1],"young":[2,5],"unit":[14,19],"every":[12,13]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[11,14],"age":[18,19]},{"gp":[22,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5]}],"trainingModifier":{"mind":[6,13]}},
-    "attackCells": [{"throw":[15,16],"strikes":[{"name":[3,7],"as":"bite","dice":[0,3],"glyph":4}]},{"throw":[15,16],"strikes":[{"name":[11,14]}]}]
+    "attackCells": [{"throw":[15,16],"strikes":[{"name":[3,7],"as":"bite","dice":[0,3],"glyph":4}]},{"throw":[15,16],"strikes":[{"name":[11,14],"none":true}]}]
   },
   {
     "id": "mm.baboonRock",
@@ -553,7 +553,7 @@
       "display": "Beetle, Giant Bombardier"
     },
     "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,4]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[16,22],"every":[13,15]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,24],"age":[28,29]}],"trainedValue":[{"gp":[0,2],"note":[6,26]}],"treasureType":[{"type":[0,1],"times":[4,5]}]},
-    "attackCells": [{"throw":[17,18],"strikes":[{"name":[3,7],"as":"bite","dice":[0,3],"glyph":4}]},{"throw":[17,18],"strikes":[{"name":[11,16]}]}]
+    "attackCells": [{"throw":[17,18],"strikes":[{"name":[3,7],"as":"bite","dice":[0,3],"glyph":4}]},{"throw":[17,18],"strikes":[{"name":[11,16],"none":true}]}]
   },
   {
     "id": "mm.beetleGiantLuminous",
@@ -826,6 +826,7 @@
         "marks": {"section": "scolopendrine", "worth": [[{"as": "printed", "at": 2243, "to": 2244}, {"as": "count", "at": 2281, "to": 2284}],[{"as": "printed", "at": 2320, "to": 2321}, {"as": "fraction", "at": 2355, "to": 2358}]]}
       },
       "grids": {
+        "parts": {"page":383,"expectRows":1,"box":{"x0":74,"x1":565,"y0":244,"y1":254},"label":{"x0":74,"x1":147},"cols":[{"key":"name","x0":148,"x1":238,"pattern":"raw"},{"key":"effects","x0":347,"x1":565,"pattern":"raw"}]},
         "primary": {
           "page": 71,
           "expectRows": 10,
@@ -1068,6 +1069,7 @@
         }
       },
       "wings": {"die":[6823,6827],"forms":{"arachnine":{"rolls":[[6829,6830],[6831,6832]]},"humanoid":{"rolls":[[6845,6846],[6847,6848]]},"monadine":{"rolls":[[6860,6861],[6862,6863]]},"scolopendrine":{"rolls":[[6875,6876],[6877,6878]]},"wyverine":{"rolls":[[6894,6895],[6896,6898]]}}},
+      "parts": {"award":{"axis":"rank","grid":"parts","effects":[[0,22],[24,45]]}},
       "casterShare": {}
     },
     "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}],"trainingModifier":{"mind":[6,13]}}
@@ -1302,7 +1304,7 @@
       "display": "Centaur"
     },
     "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[14,20],"every":[11,13]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,24],"age":[28,29]}],"trainedValue":[{"gp":[0,5]}],"trainingModifier":{"mind":[6,13]}},
-    "attackCells": [{"throw":[20,21],"strikes":[{"name":[5,11],"as":"hoof","dice":[0,3],"glyph":4},{"name":[5,11],"as":"hoof","dice":[7,10],"glyph":11}]}]
+    "attackCells": [{"throw":[20,21],"strikes":[{"name":[5,11],"as":"hoof","dice":[0,3],"glyph":4},{"name":[5,11],"as":"hoof","dice":[7,10],"glyph":11},{"name":[13,19],"as":"weapon","weapon":true}]}]
   },
   {
     "id": "mm.centipedeGiant",
@@ -2129,6 +2131,7 @@
         }
       },
       "wings": {"die":[2061,2065],"forms":{"guivre":{"rolls":[[2067,2068],[2087,2088]],"wingless":[{"type":"land","run":[4147,4149]}],"winged":[{"type":"land","run":[4147,4149]},{"type":"fly","run":[4185,4188]}]},"lindworm":{"rolls":[[2105,2106],[2127,2128]],"wingless":[{"type":"land","run":[4669,4671]},{"type":"burrow","run":[4698,4700]}],"winged":[{"type":"land","run":[4669,4671]},{"type":"burrow","run":[4698,4700]},{"type":"fly","run":[4744,4747]}]},"wyvern":{"rolls":[[2147,2148],[2167,2168]],"wingless":[{"type":"land","run":[5074,5077]}],"winged":[{"type":"land","run":[5117,5119]},{"type":"fly","run":[5143,5146]}]},"drake":{"rolls":[[2185,2186],[2189,2190],[2208,2210],[2213,2215]],"wingless":[{"type":"land","run":[3747,3749]}],"winged":[{"type":"land","run":[3747,3749]},{"type":"fly","run":[3785,3788]}]}}},
+      "parts": {"section":"fire","own":{"axis":"age","parts":{"spawn":[{"name":[2811,2818],"cost":[2828,2830],"part":[2820,2823],"effects":[[2834,2849]]}],"veryYoung":[{"name":[2982,2989],"cost":[3000,3002],"stone":[2991,2992],"effects":[[3006,3021]]},{"name":[3107,3115],"cost":[3126,3128],"stone":[3117,3118],"effects":[[3132,3135],[3137,3150],[3152,3170]]}],"young":[{"name":[3356,3363],"cost":[3375,3378],"stone":[3365,3366],"part":[3367,3370],"effects":[[3382,3397]]},{"name":[3482,3490],"cost":[3502,3505],"stone":[3492,3493],"part":[3494,3497],"effects":[[3509,3515],[3517,3530]]},{"name":[3537,3548],"cost":[3560,3563],"stone":[3550,3551],"part":[3552,3555],"effects":[[3567,3578]]}],"juvenile":[{"name":[3767,3774],"cost":[3786,3789],"stone":[3776,3777],"part":[3778,3781],"effects":[[3793,3808]]},{"name":[3893,3901],"cost":[3913,3916],"stone":[3903,3904],"part":[3905,3908],"effects":[[3920,3926],[3928,3941]]},{"name":[3944,3955],"cost":[3967,3970],"stone":[3957,3958],"part":[3959,3962],"effects":[[3974,3985]]},{"name":[3991,3996],"cost":[4008,4011],"stone":[3998,3999],"part":[4000,4003],"effects":[[4015,4024]]}],"adult":[{"name":[4211,4218],"cost":[4229,4232],"stone":[4220,4221],"effects":[[4236,4251]]},{"name":[4335,4343],"cost":[4348,4351],"stone":[4345,4346],"effects":[[4355,4361],[4363,4376]]},{"name":[4379,4390],"cost":[4401,4404],"stone":[4392,4393],"effects":[[4408,4419]]},{"name":[4422,4427],"cost":[4438,4441],"stone":[4429,4430],"effects":[[4445,4454]]}],"matureAdult":[{"name":[4741,4748],"cost":[4759,4762],"stone":[4750,4751],"effects":[[4766,4781]]},{"name":[4865,4873],"cost":[4884,4887],"stone":[4875,4876],"effects":[[4891,4897],[4899,4912]]},{"name":[4915,4926],"cost":[4937,4940],"stone":[4928,4929],"effects":[[4944,4955]]},{"name":[4958,4963],"cost":[4974,4977],"stone":[4965,4966],"effects":[[4981,4990]]},{"name":[5090,5103],"cost":[5114,5117],"stone":[5105,5106],"effects":[[5121,5129]]}],"old":[{"name":[5365,5372],"cost":[5381,5384],"stone":[5374,5376],"effects":[[5388,5403]]},{"name":[5485,5493],"cost":[5502,5505],"stone":[5495,5497],"effects":[[5509,5515],[5517,5530]]},{"name":[5533,5544],"cost":[5553,5556],"stone":[5546,5548],"effects":[[5560,5571]]},{"name":[5574,5579],"cost":[5588,5591],"stone":[5581,5583],"effects":[[5595,5604]]},{"name":[5698,5711],"cost":[5720,5723],"stone":[5713,5715],"effects":[[5727,5735]]},{"name":[5744,5761],"cost":[5770,5773],"stone":[5763,5765],"effects":[[5777,5786]]}],"veryOld":[{"name":[6014,6021],"cost":[6034,6037],"stone":[6023,6025],"part":[6026,6029],"effects":[[6041,6056]]},{"name":[6142,6150],"cost":[6163,6166],"stone":[6152,6154],"part":[6155,6158],"effects":[[6170,6176],[6178,6191]]},{"name":[6194,6205],"cost":[6218,6221],"stone":[6207,6209],"part":[6210,6213],"effects":[[6225,6236]]},{"name":[6239,6244],"cost":[6257,6260],"stone":[6246,6248],"part":[6249,6252],"effects":[[6264,6273]]},{"name":[6276,6289],"cost":[6302,6305],"stone":[6291,6293],"part":[6294,6297],"effects":[[5121,5129]]},{"name":[6312,6329],"cost":[6342,6345],"stone":[6331,6333],"part":[6334,6337],"effects":[[6349,6358]]}],"ancient":[{"name":[6714,6721],"cost":[6733,6736],"stone":[6723,6725],"effects":[[6740,6755]]},{"name":[6840,6848],"cost":[6860,6863],"stone":[6850,6852],"effects":[[6867,6873],[6875,6888]]},{"name":[6891,6902],"cost":[6914,6917],"stone":[6904,6906],"effects":[[6921,6932]]},{"name":[6935,6940],"cost":[6952,6955],"stone":[6942,6944],"effects":[[6959,6968]]},{"name":[6971,6984],"cost":[6996,6999],"stone":[6986,6988],"effects":[[5121,5129]]},{"name":[7006,7023],"cost":[7035,7038],"stone":[7025,7027],"effects":[[7042,7051]]},{"name":[7167,7172],"cost":[7184,7187],"stone":[7174,7176],"effects":[[7191,7199]]}],"venerable":[{"name":[7446,7453],"cost":[7465,7469],"stone":[7455,7457],"effects":[[7473,7488]]},{"name":[7574,7582],"cost":[7594,7598],"stone":[7584,7586],"effects":[[7602,7608],[7610,7623]]},{"name":[7626,7637],"cost":[7649,7653],"stone":[7639,7641],"effects":[[7657,7668]]},{"name":[7671,7676],"cost":[7688,7692],"stone":[7678,7680],"effects":[[7696,7705]]},{"name":[7708,7721],"cost":[7733,7737],"stone":[7723,7725],"effects":[[7741,7749]]},{"name":[7754,7771],"cost":[7783,7787],"stone":[7773,7775],"effects":[[7791,7800]]},{"name":[7919,7924],"cost":[7936,7940],"stone":[7926,7928],"effects":[[7944,7952]]}]}},"joined":{"axes":["age","type"],"worth":{"spawn":{"cost":[2898,2900],"part":[2890,2893]},"veryYoung":{"cost":[3062,3064],"stone":[3053,3054]},"young":{"cost":[3439,3442],"stone":[3429,3430],"part":[3431,3434]},"juvenile":{"cost":[3850,3853],"stone":[3840,3841],"part":[3842,3845]},"adult":{"cost":[4292,4295],"stone":[4283,4284]},"matureAdult":{"cost":[4822,4825],"stone":[4813,4814]},"old":{"cost":[5442,5445],"stone":[5435,5437]},"veryOld":{"cost":[6099,6102],"stone":[6088,6090],"part":[6091,6094]},"ancient":{"cost":[6797,6800],"stone":[6787,6789]},"venerable":{"cost":[7530,7534],"stone":[7520,7522]}},"named":{"wyrm":{"name":[9316,9329],"effects":[[9331,9346],[9348,9354],[9356,9389]]},"metallicDragon":{"name":[8979,8993],"effects":[[8995,9012],[9014,9022],[9024,9053]]},"blueDragon":{"name":[8695,8709],"effects":[[8711,8727],[8729,8740],[8742,8777]]},"brownDragon":{"name":[8789,8802],"effects":[[8804,8816],[8818,8833],[8835,8867]]},"seaDragon":{"name":[9143,9156],"effects":[[9158,9171],[9173,9188],[9190,9219]]},"whiteDragon":{"name":[9231,9244],"effects":[[9246,9259],[9261,9274],[9276,9305]]},"redDragon":{"name":[9063,9077],"effects":[[9079,9092],[9094,9102],[9104,9133]]},"greenDragon":{"name":[8879,8892],"effects":[[8894,8909],[8911,8926],[8928,8964]]},"blackDragon":{"name":[8599,8612],"effects":[[8614,8629],[8631,8649],[8651,8684]]}}},"rolled":{"axis":"age","worth":{"adult":{"cost":[4501,4504],"stone":[4491,4492],"part":[4493,4496]},"matureAdult":{"cost":[5033,5036],"stone":[5024,5025]},"old":{"cost":[5645,5648],"stone":[5638,5640]},"veryOld":{"cost":[6415,6418],"stone":[6399,6401],"part":[6402,6405],"count":{"as":"count","at":6365,"to":6368}},"ancient":{"cost":[7103,7106],"stone":[7088,7090],"count":{"as":"count","at":7054,"to":7057}},"venerable":{"cost":[7854,7858],"stone":[7839,7841],"count":{"as":"count","at":7803,"to":7808}}},"named":{"clutchingClaws":{"name":[9448,9458],"effects":[[9460,9468]]},"constriction":{"name":[10179,10194],"effects":[[9503,9516],[9518,9529]]},"decapitatingBite":{"name":[9553,9560],"effects":[[9562,9571],[9573,9586]]},"draconicPersuasion":{"name":[9612,9616],"effects":[[9618,9633],[9635,9651]]},"elementalAura":{"name":[9672,9697],"effects":[[9699,9726]]},"gemEncrustedHide":{"name":[9751,9765],"effects":[[9767,9789]]},"horrificStench":{"name":[9811,9816],"effects":[[9818,9829],[9831,9846]]},"invulnerable":{"name":[9868,9882],"effects":[[9884,9906]]},"massiveSize":{"name":[9925,9930],"effects":[[9932,9938],[9940,9945]]},"paralyzingBlows":{"name":[9968,9972],"effects":[[9974,9987],[9989,10001]]},"poisonousBlood":{"name":[10023,10028],"effects":[[10030,10047],[10049,10055],[10057,10075]]},"swallowAttack":{"name":[10095,10102],"effects":[[10104,10111],[10113,10124]]},"tailLash":{"name":[10140,10149],"effects":[[10151,10165]]},"terrifyingCharge":{"name":[10305,10310],"effects":[[10312,10324],[10326,10331]]},"trample":{"name":[10179,10194],"effects":[[10196,10209],[10211,10227]]},"transformation":{"name":[10248,10253],"effects":[[10255,10265],[10267,10281]]},"venomousBiteOrTail":{"name":[10351,10356],"effects":[[10358,10375],[10377,10383],[10385,10403]]},"wingArmClaws":{"name":[10424,10434],"effects":[[10436,10447]]}}}},
       "casterShare": {"part":[3063,3064],"whole":[3065,3066]}
     },
     "statCells": {"vision":{"kinds":[[0,5],[14,23]],"lightless":[32,34]},"trainingPeriod":{"months":[0,1]},"reproduction":{"count":[0,3],"young":[4,8],"unit":[13,21]},"trainingModifier":{"mind":[6,13]},"alignment":{"word":[8,15]}}
@@ -2364,6 +2367,7 @@
           ]
         }
       },
+      "parts": {"section":"waterElementals","joined":{"axes":["tier","element"],"worth":{"petty":{"cost":[1123,1126],"stone":[1130,1131],"part":[1132,1135]},"minor":{"cost":[1149,1154],"stone":[1158,1160],"part":[1161,1164]},"major":{"cost":[1178,1183],"stone":[1187,1189],"part":[1190,1193]},"supreme":{"cost":[1209,1214],"stone":[1218,1220]}},"named":{"air":{"name":[856,871],"effects":[[873,888]]},"earth":{"name":[900,913],"effects":[[915,932]]},"fire":{"name":[943,958],"effects":[[960,976]]},"water":{"name":[988,999],"effects":[[1001,1018]]}}}},
       "prose": {
         "119": [
           72,
@@ -3507,7 +3511,7 @@
       ]
     },
     "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}],"treasureType":[{"type":[0,1],"per":[7,13]}],"trainingModifier":{"mind":[6,13]}},
-    "attackCells": [{"throw":[9,10],"strikes":[{"name":[3,8],"dice":[0,4],"glyph":5}]},{"throw":[24,25],"strikes":[{"name":[19,23]}]}]
+    "attackCells": [{"throw":[9,10],"strikes":[{"name":[3,8],"dice":[0,4],"glyph":5}]},{"throw":[24,25],"strikes":[{"name":[19,23],"none":true}]}]
   },
   {
     "id": "mm.kraken",
@@ -5047,7 +5051,7 @@
       {"field": "surpriseOthers", "from": {"into": "amount", "pattern": "suffer\\s*an?\\s*(-\\s*\\d+)\\s*penalty\\s*to\\s*(?:avoid\\s*)?surprise"}}
     ],
     "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[23,25]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,19],"age":[23,24]},{"gp":[28,33],"for":"baby"}],"trainedValue":{"marker":[0,4]}},
-    "attackCells": [{"throw":[10,11],"strikes":[{"name":[3,9]}]}]
+    "attackCells": [{"throw":[10,11],"strikes":[{"name":[3,9],"none":true}]}]
   },
   {
     "id": "mm.slugGiant",
@@ -5161,7 +5165,7 @@
       {"field": "strike", "on": "spit", "kinds": ["blinded"], "onMiss": "blank", "from": [{"into": "save.category", "pattern": "spit\\s*deals\\s*no\\s*damage.{0,320}?(Death|Paralysis|Blast|Implements|Spells?)\\s*sav"}]}
     ],
     "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,4],"young":[5,9],"unit":[16,20]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]},
-    "attackCells": [{"throw":[16,18],"strikes":[{"name":[3,7],"as":"bite","dice":[0,3],"glyph":4}]},{"throw":[16,18],"strikes":[{"name":[11,15]}]}]
+    "attackCells": [{"throw":[16,18],"strikes":[{"name":[3,7],"as":"bite","dice":[0,3],"glyph":4}]},{"throw":[16,18],"strikes":[{"name":[11,15],"none":true}]}]
   },
   {
     "id": "mm.snakeViper",
@@ -5613,7 +5617,7 @@
       {"field": "strike", "ability": "belly", "saveless": true, "when": "swallowed", "onMiss": "blank", "from": [{"into": "roll", "pattern": "swallowed\\s*creature\\s*suffers\\s*(\\d+d\\d+)"}, {"into": "damage", "pattern": "swallowed\\s*creature\\s*suffers\\s*\\d+d\\d+\\s*\\[\\w+\\s+(\\w+)"}]}
     ],
     "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"times":[6,11],"young":[12,16],"unit":[21,25]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,15],"age":[19,20]},{"gp":[24,27],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]},
-    "attackCells": [{"throw":[18,19],"strikes":[{"name":[13,17],"as":"bite","dice":[8,13],"glyph":14}]},{"throw":[18,19],"strikes":[{"name":[3,9],"as":"tongue"}]}]
+    "attackCells": [{"throw":[18,19],"strikes":[{"name":[13,17],"as":"bite","dice":[8,13],"glyph":14}]},{"throw":[18,19],"strikes":[{"name":[3,9],"as":"tongue","none":true}]}]
   },
   {
     "id": "mm.tokayGull",
@@ -6311,7 +6315,7 @@
       {"field": "initiative", "from": {"into": "amount", "pattern": "(\\+\\s*\\d+)\\s*bonus\\s*(?:to|on)\\s*initiative"}}
     ],
     "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2],"mind":[4,16]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,19],"age":[23,24]},{"gp":[28,33],"age":[37,38]}],"trainedValue":[{"gp":[0,6],"role":[10,15]}]},
-    "attackCells": [{"throw":[29,30],"strikes":[{"name":[5,10],"as":"claw","dice":[0,4],"glyph":5},{"name":[5,10],"as":"claw","dice":[9,13],"glyph":14},{"name":[14,18],"as":"bite","dice":[18,22],"glyph":23}]},{"throw":[29,30],"strikes":[{"name":[24,28],"as":"tail"}]}]
+    "attackCells": [{"throw":[29,30],"strikes":[{"name":[5,10],"as":"claw","dice":[0,4],"glyph":5},{"name":[5,10],"as":"claw","dice":[9,13],"glyph":14},{"name":[14,18],"as":"bite","dice":[18,22],"glyph":23}]},{"throw":[29,30],"strikes":[{"name":[24,28],"as":"tail","none":true}]}]
   },
   {
     "id": "mm.zombie",

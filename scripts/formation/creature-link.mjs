@@ -12,9 +12,10 @@
  * nothing is imported by the draw.
  */
 import { foldCreatureNames, joinCreatureNames, looseCreatureName, nameKeys, qualifierKeys, slug } from "../lib/vocab.mjs";
+import { isFromLine } from "../lib/actor-read.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import { optTable } from "../lib/tables.mjs";
-import { ANIMAL_TYPE, TEMPLATE_TYPE } from "../lib/constants.mjs";
+import { ANIMAL_TYPE, MODULE_ID, TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { variantCreatures, variantNames } from "../lib/template-variants.mjs";
 
 /** @typedef {(name: string) => ({uuid?: string | null, variant?: string} | null | undefined)} Answer a printed name to the document or row it names, a template's variant by its key */
@@ -22,6 +23,18 @@ import { variantCreatures, variantNames } from "../lib/template-variants.mjs";
 
 /** The actor types a printed creature name may name; a place or a group that bears one is no creature. */
 const CREATURE_TYPES = new Set(["monster", "character", ANIMAL_TYPE, TEMPLATE_TYPE]);
+
+/**
+ * Whether a row may answer to a creature's name. The template of a creature's leaders may not: its own name folds to the creature's.
+ * @param {{type?: string, flags?: Record<string, {cookbook?: {kind?: string, leadersOf?: string}} | undefined>}} row
+ */
+const isNamed = (row) => CREATURE_TYPES.has(row.type ?? "") && !row.flags?.[MODULE_ID]?.cookbook?.leadersOf;
+
+/** @param {Parameters<typeof isNamed>[0]} row */
+const isCreature = (row) => isNamed(row) && !isFromLine(row);
+
+/** The world's actors that pass a test. */
+const worldRows = (match) => (game.actors?.contents ?? []).filter(match);
 
 /**
  * A resolver of printed creature names against the creatures of the world and
@@ -35,7 +48,8 @@ const CREATURE_TYPES = new Set(["monster", "character", ANIMAL_TYPE, TEMPLATE_TY
  * truncation) over both pools together, so an exact match anywhere outranks a
  * loose one and the world outranks the library. A name no actor bears may be a
  * template's variant (`variantCreatures`): the caller awaits `loadVariantCreatures`
- * first, and a variant's word alone counts where one template has it. `standIn` answers what a
+ * first, and a variant's word alone counts where one template has it. A creature
+ * of an adventure's own line (`isFromLine`) comes after all of these. `standIn` answers what a
  * terrain grid's notes say of a label (`standInOf`). A call answers the actor, or a
  * row carrying its `name` and `uuid`, or null: a miss is a book line, not an
  * error.
@@ -45,6 +59,7 @@ export function creatureResolver({ standIn = () => null } = {}) {
   let world = null;
   let library = null;
   let both = null;
+  let lines = null;
   /** @type {ReturnType<typeof variantNames> | null} */
   let variants = null;
   const poolOf = (rows) => ({ rows, folded: foldCreatureNames(rows.map((a) => a?.name ?? "")) });
@@ -53,6 +68,8 @@ export function creatureResolver({ standIn = () => null } = {}) {
       for (const k of pool.folded.keys(i)) if (wanted.has(k)) return true;
       return false;
     });
+  /** The row of a pool a name loosely names, or null. */
+  const looseIn = (pool, name) => pool.rows[looseCreatureName(name, pool.folded) ?? -1] ?? null;
   /** The one row of a pool a noun phrase of the notes names, by its own words or its qualifier; null where none or several do. */
   const baseIn = (pool, phrase) => {
     const wanted = slug(phrase);
@@ -61,15 +78,18 @@ export function creatureResolver({ standIn = () => null } = {}) {
   };
   return (/** @type {string} */ name) => {
     const wanted = nameKeys(name);
-    world ??= poolOf((game.actors?.contents ?? []).filter((a) => CREATURE_TYPES.has(a.type)));
+    world ??= poolOf(worldRows(isCreature));
     const inWorld = holding(world, wanted);
     if (inWorld >= 0) return world.rows[inWorld];
-    library ??= poolOf(libraryRows("Actor", (row) => CREATURE_TYPES.has(row.type)));
+    library ??= poolOf(libraryRows("Actor", isCreature));
     const inLibrary = holding(library, wanted);
     if (inLibrary >= 0) return library.rows[inLibrary];
     variants ??= variantNames();
     const inTemplates = variants.named(name);
     if (inTemplates) return inTemplates;
+    lines ??= poolOf([...worldRows(isFromLine), ...libraryRows("Actor", isFromLine)].filter(isNamed));
+    const inLines = lines.rows[holding(lines, wanted)];
+    if (inLines) return inLines;
     // The page's notes say what a label stands in for: the world's row for it first, then the library's.
     const stand = standIn(name);
     if (stand?.as) {
@@ -80,7 +100,7 @@ export function creatureResolver({ standIn = () => null } = {}) {
     const variant = variants.loose(name, both.folded);
     if (variant) return variant;
     const at = looseCreatureName(name, both.folded);
-    return at === null ? null : both.rows[at];
+    return at === null ? looseIn(lines, name) : both.rows[at];
   };
 }
 
@@ -110,8 +130,8 @@ export function creatureFamily(name, { table = null } = {}) {
   if (!standInOf(name, table)?.die) return [];
   const head = slug(String(name).replace(/\([^)]*\)/g, " "));
   const rows = [
-    ...(game.actors?.contents ?? []).filter((a) => CREATURE_TYPES.has(a.type)),
-    ...libraryRows("Actor", (row) => CREATURE_TYPES.has(row.type)),
+    ...worldRows(isCreature),
+    ...libraryRows("Actor", isCreature),
     ...variantCreatures(),
   ];
   const seen = new Set();
@@ -332,6 +352,41 @@ export function namedCreatures(text, answer = creatureResolver()) {
   return text.split(/<[^>]*>/u).filter((seg) => seg.trim())
     .flatMap((seg) => namesIn(seg, resolve).map(({ uuid, variant = "", count = "" }) => ({ uuid, variant, formula: count })));
 }
+
+/** A part of a count: a figure or a throw, in brackets or not. */
+const COUNT_PART = String.raw`\(?\d+(?:d\d+)?\)?`;
+/** One entry of a line of links: a count of as many parts as it has, if any, and the link. */
+const LISTED = new RegExp(String.raw`^(?:(?<count>${COUNT_PART}(?:\s*[+×x*-]\s*${COUNT_PART})*)\s+)?@UUID\[(?<uuid>(?:[^\]\s]+\.)?(?<type>\w+)\.[^.\]\s]+)\](?:\{[^}]*\})?[.,;\s]*`, "iu");
+
+/** @typedef {{uuid: string, type: string, formula: string}} Listed a linked document, its type and the count written before it ("" for none) */
+
+/**
+ * The links a line lists, or none where it holds anything else.
+ * @param {string} line
+ * @returns {Listed[]}
+ */
+function listedOn(line) {
+  /** @type {Listed[]} */
+  const listed = [];
+  for (let rest = line.trim(); rest;) {
+    const found = LISTED.exec(rest);
+    if (!found?.groups) return [];
+    listed.push({ uuid: found.groups["uuid"] ?? "", type: found.groups["type"] ?? "", formula: found.groups["count"] ?? "" });
+    rest = rest.slice(found[0].length);
+  }
+  return listed;
+}
+
+/**
+ * Who a table result's text lists for the map: the links of each paragraph that is a label, a colon and links with their
+ * counts, and nothing else. A link inside a sentence is a reference and lists nobody.
+ * @param {string} text
+ * @returns {Listed[]}
+ */
+export const listedLinks = (text) => text.split(/<[^>]*>/u).flatMap((line) => {
+  const colon = line.indexOf(":");
+  return colon > 0 && !line.slice(0, colon).includes("@") ? listedOn(line.slice(colon + 1)) : [];
+});
 
 /**
  * The names a table result's text holds that the world or the library holds

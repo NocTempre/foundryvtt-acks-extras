@@ -12,7 +12,7 @@ import { BookHandle, verifiedDoc, verifyDoc } from "./book-handle.mjs";
 import { pressRead } from "./book-text.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { openBook, useTypography } from "./extract.mjs";
-import { releaseDoc } from "./release-doc.mjs";
+import { releaseDoc } from "../lib/pdf.mjs";
 import { saidError, uiText } from "./ui-text.mjs";
 import { claimBook, ctx } from "./importing/state.mjs";
 import { readForm } from "../character-sheet/pdf/form.mjs";

@@ -31,14 +31,12 @@ const RUMOR_POWER = "Rumormongering";
 export const mayRumor = (actor) => abilitiesNamed(/** @type {Actor.Implementation} */ (actor), RUMOR_POWER).length > 0;
 
 /**
- * Why a day of rumors may not be posted, or null; the Judge is held to none of it.
+ * Why a day of rumors may not be posted, or null.
  * @param {unknown} place
  * @param {Person} actor
- * @param {boolean} judge
  * @returns {import("./caster-market.mjs").Answer | null}
  */
-export function rumorDayRefusal(place, actor, judge) {
-  if (judge) return null;
+export function rumorDayRefusal(place, actor) {
   if (!mayRumor(actor)) return err("noRumorPower", { name: actor.name });
   if (!marketKnownTo(/** @type {never} */ (place), /** @type {never} */ (actor))) return err("rumorsUnknown", { name: actor.name });
   const since = marketMonthStart(now());

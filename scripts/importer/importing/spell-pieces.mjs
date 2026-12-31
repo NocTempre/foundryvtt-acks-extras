@@ -6,6 +6,7 @@
  * 339-363) and per choice a row offers, as the world's charts read, so a chart a
  * Judge edited gives its own figures. One the world holds is passed over.
  */
+import { pausePoint } from "../import-run.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { LANG_PREFIX as MAGIC } from "../../magic/constants.mjs";
 import { BUILD_PARTS } from "../../magic/spell-cost.mjs";
@@ -54,18 +55,19 @@ export async function importSpellPieces({ quiet = false } = {}) {
     return [];
   }
   await ensure(SPELL_CHARTS);
-  const rows = [];
+  const made = /** @type {unknown[]} */ ([]);
   let held = 0;
   for (const [school, label] of Object.entries(vocabChoices("spellType"))) {
     for (const part of PARTS) {
+      await pausePoint();
       const { fresh, present } = await lacking(school, part);
       held += present;
       if (fresh.length === 0) continue;
       const place = await ensureFolderPath("Item", [loc("piece.folder"), label], lineOfClaim("spellPiece", /** @type {never} */ (BOOK)));
-      rows.push(...fresh.map((data) => ({ ...data, folder: place?.id ?? null })));
+      const stored = /** @type {unknown[]} */ (await createDocs(Item, fresh.map((data) => ({ ...data, folder: place?.id ?? null }))));
+      made.push(...stored.filter(Boolean));
     }
   }
-  const made = /** @type {unknown[]} */ (rows.length > 0 ? await createDocs(Item, rows) : []).filter(Boolean);
   if (!quiet) ui.notifications.info(importNotice("spellPieces", made.length, held, [tablesFirst(made.length + held, BOOK)]));
   return made;
 }

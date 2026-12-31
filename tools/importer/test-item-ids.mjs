@@ -9,22 +9,14 @@
  * repeats an id it holds, as the server does, so a guard that let one through
  * fails here the way it would fail live.
  *
- * The second half drives the shelf and book repairs over a mocked shelf, with
- * their runs recorded in place of the importers: a repair writes in place, so
- * every document stays under the uuid it had, each run is handed the entries
- * its scope names, and a document of a book the module no longer offers is
- * handed to none and counted. The guard an entry rebuild applies before it
- * deletes (a loaded owner can put the document back, its book is open on the
- * seat and the book is one the module offers) is checked as a pure function
- * (`rebuildVerdict`, `ownerOfClaim`).
+ * The guard a repair applies before it deletes (a loaded owner can put the
+ * document back, its book is open on the seat and the book is one the module
+ * offers) is checked as a pure function (`rebuildVerdict`, `ownerOfClaim`).
  */
 import {
-  itemIds, createDoc, createDocs, cookbookReimportShelf, cookbookReimportBook, initCookbook, loadCookbook, importedActorFor, REPAIR_RUNS,
-  cookbookUpdateClasses,
+  itemIds, createDoc, createDocs, initCookbook, loadCookbook, importedActorFor,
 } from "../../scripts/importer/importing.mjs";
-import { mergedTally } from "../../scripts/importer/refresh.mjs";
 import { blockDigest, bookText, sumKey } from "../../scripts/importer/prose.mjs";
-import { CLASS_TYPE } from "../../scripts/classes/constants.mjs";
 import { ownerOfClaim, rebuildVerdict } from "../../scripts/importer/rebuild-guard.mjs";
 import { stableDocId } from "../../scripts/importer/adventure-binding.mjs";
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
@@ -39,36 +31,25 @@ const row = (id, extra = {}) => ({ name: id, type: "class", flags: claim(id), ..
 
 const none = () => false;
 {
-  const deleted = new Map([["def.class.alpha", "keptAlpha000001"]]);
-  const [a, b] = itemIds([row("def.class.alpha"), row("def.class.beta")], { has: none, deleted });
-  check("a row whose document was deleted takes the id it stood under", a._id === "keptAlpha000001");
-  check("a row with no record takes the id its cookbook id derives", b._id === stableDocId("def.class.beta"));
-  check("the record is taken by the row that used it", !deleted.has("def.class.alpha"));
+  const held = new Set([stableDocId("def.class.beta")]);
+  const [a, b] = itemIds([row("def.class.alpha"), row("def.class.beta")], { has: (id) => held.has(id) });
+  check("a row takes the id its cookbook id derives", a._id === stableDocId("def.class.alpha"));
+  check("where that id is held, the row goes bare for core to mint", !("_id" in b));
 }
 {
-  const deleted = new Map([["def.class.alpha", "keptAlpha000001"]]);
-  const held = new Set(["keptAlpha000001"]);
-  const [a] = itemIds([row("def.class.alpha")], { has: (id) => held.has(id), deleted });
-  check("a recorded id the target holds is passed over for the derived one", a._id === stableDocId("def.class.alpha"));
-  held.add(stableDocId("def.class.alpha"));
-  deleted.set("def.class.alpha", "keptAlpha000001");
-  const [b] = itemIds([row("def.class.alpha")], { has: (id) => held.has(id), deleted });
-  check("with both held, the row goes bare for core to mint", !("_id" in b));
-}
-{
-  const [a, b] = itemIds([row("def.class.alpha"), row("def.class.alpha")], { has: none, deleted: new Map() });
+  const [a, b] = itemIds([row("def.class.alpha"), row("def.class.alpha")], { has: none });
   check("two rows of one write never share an id", a._id === stableDocId("def.class.alpha") && !("_id" in b));
 }
 {
   const own = { ...row("def.class.alpha"), _id: stableDocId("def.class.alpha") };
-  const [a, b] = itemIds([own, row("def.class.alpha")], { has: none, keepId: true, deleted: new Map() });
+  const [a, b] = itemIds([own, row("def.class.alpha")], { has: none, keepId: true });
   check("a caller's id under its own keepId stands as given", a === own);
   check("and a later row of the write passes over it", !("_id" in b));
 }
 {
   const stray = { ...row("def.class.alpha"), _id: "fromToObject001" };
   const bare = { name: "loose", type: "item", _id: "fromToObject002" };
-  const [a, b] = itemIds([stray, bare], { has: none, deleted: new Map() });
+  const [a, b] = itemIds([stray, bare], { has: none });
   check("an id the caller did not ask to keep is dropped", a._id === stableDocId("def.class.alpha"));
   check("a row with no cookbook id loses its stray id and gains none", !("_id" in b) && b.name === "loose");
   check("the caller's data is not written to", stray._id === "fromToObject001" && bare._id === "fromToObject002");
@@ -280,33 +261,6 @@ initCookbook({ sessionDocs: new Map([[OPEN_BOOK, { doc: {} }], [OFF_BOOK, { doc:
   check("the content cookbook loaded", loaded === true);
 }
 
-// A shelf holding Items under ids core minted, not the ids the import keeps.
-shelf.docs.clear();
-shelf.index.clear();
-for (const [id, _id] of [["def.class.alpha", "legacyAlpha0001"], ["def.class.beta", "legacyBeta00001"]]) {
-  const doc = makeDoc(row(id), _id);
-  shelf.docs.set(_id, doc);
-  shelf.index.set(_id, { _id });
-}
-// A shelf or book repair writes in place: its runs are recorded here in place
-// of the importers, and the documents they would write over stay where they stand.
-const namespace = globalThis.acksExtras;
-const importerWas = namespace.importer;
-const repairRunsWere = { ...REPAIR_RUNS };
-const ran = [];
-for (const run of Object.keys(REPAIR_RUNS)) {
-  REPAIR_RUNS[run] = async (only, tally) => (ran.push({ run, only: [...only].sort(), decision: tally?.decision }), []);
-}
-// A printed table's repair runs through the api, which answers here with nothing written.
-namespace.importer = new Proxy({}, { get: () => async () => [] });
-const uuidOf = (id) => [...shelf.docs.values()].find((d) => d.getFlag(MODULE_ID, "cookbook")?.id === id)?.uuid ?? null;
-const before = { alpha: uuidOf("def.class.alpha"), beta: uuidOf("def.class.beta") };
-const repaired = await cookbookReimportShelf("Classes");
-check("the shelf repair deletes nothing", shelf.docs.size === 2 && !("removed" in (repaired ?? {})));
-check("each class stays under the uuid it had", uuidOf("def.class.alpha") === before.alpha && uuidOf("def.class.beta") === before.beta);
-check("the class run is handed the shelf's loaded entries of offered books, under a keep decision",
-  ran.length === 1 && ran[0].run === "importClasses" && ran[0].only.join() === "def.class.alpha,def.class.beta" && ran[0].decision === "keep");
-
 /* --- the guard a rebuild applies before it deletes --- */
 
 {
@@ -334,57 +288,6 @@ check("the class run is handed the shelf's loaded entries of offered books, unde
   check("a claim of one segment is no entry's descendant", !ownerOfClaim("def", resolvers).owned);
 }
 
-const sessions = new Map([[OPEN_BOOK, { doc: {} }], [OFF_BOOK, { doc: {} }]]);
-initCookbook({ sessionDocs: sessions });
-const stock = (...claims) => {
-  shelf.docs.clear();
-  shelf.index.clear();
-  for (const [n, spec] of claims.entries()) {
-    const [id, extra] = Array.isArray(spec) ? spec : [spec, {}];
-    const _id = `guardrow${String(n).padStart(8, "0")}`;
-    const doc = makeDoc(row(id, extra), _id);
-    shelf.docs.set(_id, doc);
-    shelf.index.set(_id, { _id });
-  }
-};
-const standing = () => [...shelf.docs.values()].map((d) => d.getFlag(MODULE_ID, "cookbook").id).sort();
-const stampedWith = (id, book) => ({ flags: { [MODULE_ID]: { cookbook: { id, book } } } });
-
-{
-  stock("def.class.alpha", "def.class.offered", "def.class.alpha.row.two", "def.class.ghost");
-  ran.length = 0;
-  const out = await cookbookReimportShelf("Classes");
-  check("a shelf repair leaves an entry's row, an unloaded entry's and an unoffered book's standing",
-    standing().join() === "def.class.alpha,def.class.alpha.row.two,def.class.ghost,def.class.offered");
-  check("and hands its run loaded entries only, never a claim no entry names", !ran[0].only.includes("def.class.ghost"));
-  check("a class of a book the module no longer offers is handed to no run, and counted",
-    !ran[0].only.includes("def.class.offered") && out?.notOffered === 1);
-
-  // The class run's own guard, unstubbed: a class of a book not open on this seat is left and counted.
-  stock(["def.class.alpha", { type: CLASS_TYPE }]);
-  sessions.delete(OPEN_BOOK);
-  const repair = mergedTally("keep");
-  const wrote = await cookbookUpdateClasses({ only: new Set(["def.class.alpha"]), confirm: false, repair });
-  sessions.set(OPEN_BOOK, { doc: {} });
-  check("the class run leaves a closed book's class standing and counts it refused",
-    wrote === 0 && repair.refused === 1 && standing().join() === "def.class.alpha");
-}
-
-{
-  stock("def.class.alpha", ["def.class.stray", stampedWith("def.class.stray", OPEN_BOOK)], ["def.class.offered", stampedWith("def.class.offered", OFF_BOOK)]);
-  ran.length = 0;
-  await cookbookReimportBook(OPEN_BOOK);
-  check("a book repair deletes nothing", standing().join() === "def.class.alpha,def.class.offered,def.class.stray");
-  const classRun = ran.find((r) => r.run === "importClasses");
-  check("and hands the class run that book's entries alone", classRun?.only.join() === "def.class.alpha,def.class.beta");
-
-  ran.length = 0;
-  const off = await cookbookReimportBook(OFF_BOOK);
-  check("a book the module no longer offers is repaired not at all, though open: no run, nothing written, its documents counted",
-    ran.length === 0 && off?.notOffered === 1 && off?.replaced === 0 && standing().join() === "def.class.alpha,def.class.offered,def.class.stray");
-}
-Object.assign(REPAIR_RUNS, repairRunsWere);
-
 /* --- a copy dragged out of the library answers a link, never a presence or write read --- */
 
 {
@@ -400,14 +303,13 @@ Object.assign(REPAIR_RUNS, repairRunsWere);
   game.actors.push(copy);
   check("a link read finds the copy", (await importedActorFor(claimId)) === copy);
   check("a presence or write read passes over it", (await importedActorFor(claimId, { copies: false })) === null);
-  const library = { ...makeDoc({ name: "body", type: "faction", flags: claim(claimId) }, "libraryactor0001"), documentName: "Actor", pack: APACK };
+  const library = { ...makeDoc({ name: "body", type: "faction", flags: claim(claimId) }, stableDocId(claimId)), documentName: "Actor", pack: APACK };
   ashelf.docs.set(library.id, library);
   check("and finds the library's own document instead", (await importedActorFor(claimId, { copies: false })) === library);
   ashelf.docs.clear();
   game.actors.pop();
 }
 
-namespace.importer = importerWas;
 delete globalThis.foundry;
 delete globalThis.ui;
 delete globalThis.game;

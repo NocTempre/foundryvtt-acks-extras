@@ -14,6 +14,7 @@ import { STATUS_LATCHED, STATUS_SWALLOWED, TURN_BEGAN_HOOK } from "../lib/consta
 import { MODULE_ID } from "./constants.mjs";
 import { isPrimaryGM } from "../lib/util.mjs";
 import { passesWithin, reachSnapshot } from "../lib/aura-reach.mjs";
+import { areaFor } from "../lib/card-area-logic.mjs";
 import { areEnemies, fightOf } from "../lib/actor-read.mjs";
 import { recordImmunity } from "../lib/roll-mods.mjs";
 import { referredName } from "../lib/item-model.mjs";
@@ -24,7 +25,8 @@ import { strikeOf } from "./item-sheet/poison-fields.mjs";
 /** @typedef {import("./poison-logic.mjs").Poison} Poison */
 /** @typedef {{uuid: string, name: string, actor: Actor.Implementation}} Body */
 /** @typedef {Pick<Combatant.Implementation, "id"|"isDefeated"|"token"|"actor">} Fighter */
-/** @typedef {{item: Item.Implementation, poison: Poison}} Strike */
+/** @typedef {import("../lib/card-area-logic.mjs").Area} Area */
+/** @typedef {{item: Item.Implementation, poison: Poison, area?: import("../lib/card-area-logic.mjs").CardArea | null}} Strike  `area` the reach that brought it on */
 
 /** @typedef {Pick<TokenDocument.MovementOperation, "passed" | "method">} Movement */
 
@@ -92,10 +94,10 @@ function isSettled(actor, { item, poison }) {
  * What the enemies about a creature bring on in its turn, one of each name it was not yet asked for.
  * @param {Fighter[]} others
  * @param {Fighter} acting
- * @param {{keys: Set<string>, isReached: (bearer: TokenDocument.Implementation, feet: number) => boolean}} by
+ * @param {{keys: Set<string>, reachedIn: (bearer: TokenDocument.Implementation, feet: number) => Area | null}} by  `reachedIn` the bearer's reach where the creature is in it
  * @returns {Strike[]}
  */
-function strikesNear(others, acting, { keys, isReached }) {
+function strikesNear(others, acting, { keys, reachedIn }) {
   const { token, actor } = acting;
   if (!token || !actor) return [];
   /** @type {Strike[]} */
@@ -104,9 +106,12 @@ function strikesNear(others, acting, { keys, isReached }) {
     if (!other.token?.parent || areEnemies(other.token, token) === false) continue;
     for (const strike of strikesOn(other.actor, "near")) {
       const key = restKey(strike.poison.source || referredName(strike.item));
-      if (strike.poison.within === null || keys.has(key) || isSettled(actor, strike) || !isReached(other.token, strike.poison.within)) continue;
+      if (strike.poison.within === null || keys.has(key) || isSettled(actor, strike)) continue;
+      const area = reachedIn(other.token, strike.poison.within);
+      if (!area) continue;
       keys.add(key);
-      found.push(strike);
+      // Without a tick to say so, players see the reach of their own alone.
+      found.push({ ...strike, area: areaFor(area, { bearer: other.token, actors: [other.actor] }) });
     }
   }
   return found;
@@ -128,12 +133,12 @@ const isHeldBy = (actor, holder, holds) => [...actor.effects].some((effect) => h
 const othersIn = (combat, combatantId) => [...combat.combatants].filter((other) => other.id !== combatantId && !isDown(other));
 
 /**
- * Whether a token stands within a bearer's reach now.
+ * The reach of a bearer a token stands in now, or null.
  * @param {TokenDocument.Implementation} token
  */
 const standsWithin = (token) => (/** @type {TokenDocument.Implementation} */ bearer, /** @type {number} */ feet) => {
-  const area = bearer.parent && reachSnapshot(bearer.parent, { token: bearer }, feet);
-  return Boolean(area?.ok) && /** @type {{tokens: TokenDocument[]}} */ (area).tokens.some((inside) => inside.id === token.id);
+  const { tokens = [], area = null } = /** @type {{tokens?: TokenDocument[], area?: Area}} */ (bearer.parent ? reachSnapshot(bearer.parent, { token: bearer }, feet) : {});
+  return tokens.some((inside) => inside.id === token.id) ? area : null;
 };
 
 /**
@@ -162,7 +167,7 @@ async function onTurnBegan(combat, combatantId) {
   if (held.length > 0) for (const strike of strikesOn(body.actor, "held")) await postUses({ ...strike, strike: true, targets: held });
   const eaters = others.filter(({ actor }) => actor && isHeldBy(body.actor, actor, SWALLOWED));
   for (const strike of eaters.flatMap(({ actor }) => strikesOn(actor, "swallowed"))) await postUses({ ...strike, strike: true, targets: [body] });
-  const near = token ? strikesNear(others, acting, { keys: askedIn(token, combat), isReached: standsWithin(token) }) : [];
+  const near = token ? strikesNear(others, acting, { keys: askedIn(token, combat), reachedIn: standsWithin(token) }) : [];
   await postAll(near, body);
 }
 
@@ -176,7 +181,7 @@ function onMoveToken(token, { passed, method }) {
   const { combat, combatant: acting } = fightOf(token) ?? {};
   const body = bodyOf(acting);
   if (!combat?.started || !acting?.id || !body || combat.current.combatantId !== acting.id || isDown(acting)) return;
-  const near = strikesNear(othersIn(combat, acting.id), acting, { keys: askedIn(token, combat), isReached: (bearer, feet) => passesWithin(bearer, token, passed.waypoints, feet) });
+  const near = strikesNear(othersIn(combat, acting.id), acting, { keys: askedIn(token, combat), reachedIn: (bearer, feet) => passesWithin(bearer, token, passed.waypoints, feet) });
   postAll(near, body).catch((/** @type {unknown} */ error) => {
     console.error(`${MODULE_ID} | what ${token.name} walked into could not be posted`, error);
   });

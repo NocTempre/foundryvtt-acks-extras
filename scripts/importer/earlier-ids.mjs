@@ -4,7 +4,7 @@
  * a repair takes away what an earlier import granted, and a link to one of them has to survive that.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { ITEM_FLAGS } from "../equipment/constants.mjs";
+import { ITEM_FLAGS } from "../lib/item-flags.mjs";
 import { unattendedOperation } from "../lib/constants.mjs";
 import { pairEmbedded } from "./refresh.mjs";
 

@@ -27,7 +27,7 @@ import { bridgeContributions } from "./abilities-bridge.mjs";
 import { appliedEffects, makeEffectMeta, activeNumericChanges, csvFlagSet, csvFlagValue, csvTokens, orderedChanges, changeType, CHANGE, sumModifiers } from "../lib/effect-scan.mjs";
 import { creatureKinds } from "../lib/actor-read.mjs";
 import { standingModifiers, registerGate } from "../lib/typed-modifiers.mjs";
-import { lightlyEquipped, armourCeiling } from "./proficiency.mjs";
+import { lightlyEquipped, armourCeiling } from "./armour-rank.mjs";
 import { resolveArmourGate } from "./armour-limits.mjs";
 import { managedDelete } from "../lib/managed-effects.mjs";
 import { acWaiverSources } from "../lib/conditions.mjs";

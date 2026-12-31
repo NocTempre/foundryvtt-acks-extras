@@ -4,9 +4,11 @@
  * its own people gave, and those that keep its garrison (RR 341, 430-433). Reads
  * only; `levies.mjs` calls them up.
  */
-import { LEVY_KINDS, isLevyKind, mostOf, poolOf } from "./levies-logic.mjs";
+import { LEVY_KINDS, isLevyKind, mostOf, poolOf, trainedMost } from "./levies-logic.mjs";
+import { figureAt } from "./month-logic.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { worldGroups } from "../lib/group-logic.mjs";
+import { isDemiHuman, peopleOfLand, strongholdPeople } from "../lib/peoples.mjs";
 import * as services from "../lib/services.mjs";
 import { optTable } from "../lib/tables.mjs";
 
@@ -18,7 +20,7 @@ import { optTable } from "../lib/tables.mjs";
 /** @typedef {import("../henchmen/engine/army.mjs").Group} Group */
 
 /** The army service, as `henchmen/engine/army.mjs` registers it. */
-/** @typedef {{armyOf: typeof import("../henchmen/engine/army.mjs").armyOf, addTroops: typeof import("../henchmen/engine/army.mjs").addTroops, dropTroops: (group: Group, stackKey: string, count: number) => Promise<number>, setService: (group: Group, stackKey: string, change: import("../henchmen/engine/army.mjs").Service) => Promise<unknown>, fold: (group: Group) => Promise<void>, newCompany: (leader: Actor.Stored | null, how: {name: string, loyalty?: number | null, ownership?: object}) => Promise<Group | null>, split: (group: Group, stackKey: string, count: number) => Promise<string | null>, unitsUnder: (leader: Actor.Stored | null) => Group[], offer: (place: Actor.Stored, row: {type: string, troops: number, leader: string}) => Promise<{error?: string}>, types: () => string[], row: (kind: {type: string, veteran?: boolean}) => {wage: number | null} | null, ready: () => Promise<unknown>}} ArmyService */
+/** @typedef {{armyOf: typeof import("../henchmen/engine/army.mjs").armyOf, addTroops: typeof import("../henchmen/engine/army.mjs").addTroops, dropTroops: (group: Group, stackKey: string, count: number) => Promise<number>, setService: (group: Group, stackKey: string, change: import("../henchmen/engine/army.mjs").Service) => Promise<unknown>, fold: (group: Group) => Promise<void>, newCompany: (leader: Actor.Stored | null, how: {name: string, loyalty?: number | null, ownership?: object}) => Promise<Group | null>, split: (group: Group, stackKey: string, count: number) => Promise<string | null>, unitsUnder: (leader: Actor.Stored | null) => Group[], offer: (place: Actor.Stored, row: {type: string, people?: string, troops: number, leader: string}) => Promise<{error?: string}>, types: (people?: string) => string[], title: (type: string, people?: string) => string, wage: (type: string, people?: string) => number | null, fights: (type: string, people?: string) => boolean, quality: (service: {type?: string, people?: string}) => string, row: (kind: {type: string, veteran?: boolean, people?: string}) => {wage: number | null} | null, ready: () => Promise<unknown>}} ArmyService */
 
 /** @returns {ArmyService | null} */
 export const army = () => /** @type {ArmyService | null} */ (/** @type {unknown} */ (services.get("army")));
@@ -61,6 +63,21 @@ export function levyEffects(/** @type {DomainActor} */ domain) {
 /** The peasant families a levy is counted over. */
 export const levyFamilies = (/** @type {DomainActor} */ { system }) => system.territory.reduce((n, row) => n + row.families, 0);
 
+/** The trained militia of a vault or a fastness, as the troop tables key it (RR 341). */
+export const TRAINED = "militia";
+
+/** @type {(land: DomainActor["system"]["land"]) => boolean} Whether a domain's militia is trained and armed: a vault's dwarves and a fastness's elves, once their row is read (RR 354-355). */
+export function trainsMilitia(land) {
+  const people = peopleOfLand(land);
+  return isDemiHuman(people) && strongholdPeople(land.kind) === people && army()?.types(people).includes(TRAINED) === true;
+}
+
+/** The most militia a domain gives: a vault's or a fastness's by what the ordinary garrison would pay for (RR 341, 354-355). */
+function militiaOf(/** @type {DomainActor} */ { system: { land } }, /** @type {number} */ families, /** @type {number | null} */ usual, /** @type {number} */ levyPct) {
+  if (!trainsMilitia(land)) return usual;
+  return trainedMost(families, figureAt(optTable("domain", "expenses"), "garrison", "min"), army()?.wage(TRAINED, peopleOfLand(land)) ?? null, levyPct) ?? usual;
+}
+
 /**
  * How each kind of levy stands.
  * @param {DomainActor} domain
@@ -68,7 +85,10 @@ export const levyFamilies = (/** @type {DomainActor} */ { system }) => system.te
  */
 export function poolsOf(domain) {
   const [families, figures, { levyPct }] = [levyFamilies(domain), levyFigures(), levyEffects(domain)];
-  return /** @type {Record<LevyKind, Pool>} */ (Object.fromEntries(LEVY_KINDS.map((kind) => [kind, poolOf(mostOf(kind, families, figures, levyPct), heldOf(domain, kind))])));
+  return /** @type {Record<LevyKind, Pool>} */ (Object.fromEntries(LEVY_KINDS.map((kind) => {
+    const usual = mostOf(kind, families, figures, levyPct);
+    return [kind, poolOf(kind === "militia" ? militiaOf(domain, families, usual, levyPct) : usual, heldOf(domain, kind))];
+  })));
 }
 
 /** How many of the domain's militia are away from their families, those on their way included (RR 432). */

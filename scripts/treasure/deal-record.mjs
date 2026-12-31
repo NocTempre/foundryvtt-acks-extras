@@ -7,6 +7,9 @@
  * `magic-deal-logic.mjs` `rollMagicTruths`); nothing is thrown here.
  */
 
+import { COIN_NAME_KEY } from "./constants.mjs";
+import { columnKey } from "./hoard-map.mjs";
+
 /** @typedef {import("../lib/roll-card.mjs").RollCardRow} RollCardRow */
 /** @typedef {import("../lib/roll-card.mjs").RollCardSection} RollCardSection */
 /** @typedef {import("./deal-terms.mjs").Change} Change */
@@ -18,12 +21,14 @@
  * @property {number} [chance]
  * @property {boolean} [hit]
  * @property {boolean} [count]
+ * @property {string} [errata] the erratum the count follows
  * @property {string} [noun]
  * @property {number} [made] the coins a count came to
  * @property {number} [valueGp]
  * @property {boolean} [value] the throw of a worth its list states as dice
  * @property {boolean} [special]
- * @property {{result: string, count: number, countText: string, worth?: number, worthText?: string, coin?: string}} [goods] what a throw on a special list came to
+ * @property {string} [name] the imported name of the kind a special list was thrown for
+ * @property {{result: string, count: number, countText: string, worth?: number, worthText?: string, coin?: string, offered?: boolean}} [goods] what a throw on a special list came to
  * @property {boolean} [magic]
  * @property {boolean} [pick]
  * @property {boolean} [inner]
@@ -44,7 +49,7 @@ const NO_THROW = "—";
  * @param {Words} words
  * @returns {string}
  */
-const columnName = (column, { loc }) => loc(["gems", "jewelry", "magic"].includes(column) ? `pool.${column}` : `hoard.coin.${column}`);
+const columnName = (column, { loc }) => loc(columnKey(column));
 
 /**
  * A clause's name: its column, and its own words where the column holds several kinds.
@@ -56,6 +61,9 @@ const clauseName = (column, noun, words) => (noun ? words.loc("record.clause", {
 
 /** @param {Pick<AuditRow, "where">} row */
 const columnOf = (row) => row.where.slice(row.where.indexOf(".") + 1);
+
+/** @type {(row: Pick<AuditRow, "where" | "name">, words: Words) => string} The name a special list is headed by: a coin's word, else the kind's imported name. */
+const listName = (row, words) => (row.name && !Object.hasOwn(COIN_NAME_KEY, columnOf(row)) ? row.name : columnName(columnOf(row), words));
 
 /**
  * The rows of a hoard's own columns. A chance of nothing is not listed.
@@ -87,6 +95,7 @@ function columnRows(audit, words) {
       total: thrown === null ? NO_THROW : first.total ?? NO_THROW,
       ...(thrown === null ? { targetText: loc("record.always") } : { target: thrown, targetSuffix: "-" }),
       ...(detail ? { detail } : {}),
+      ...(counts[0]?.errata ? { errata: { id: counts[0].errata, says: loc("record.errata") } } : {}),
       outcome: made > 0 ? number(made) : loc("record.nothing"),
       emphasis: made > 0 ? "success" : "muted",
     };
@@ -117,13 +126,14 @@ function worthsAfter(rows, at) {
  * @param {Words} words
  * @returns {RollCardRow}
  */
-function goodsRow({ goods: { result, countText, worthText, coin }, counts, each, worths }, { loc, number }) {
+function goodsRow({ goods: { result, countText, worthText, coin, offered }, counts, each, worths }, { loc, number }) {
   const said = (/** @type {number[]} */ list) => list.map(number).join(", ");
   const thrown = (/** @type {string | undefined} */ text, /** @type {number[]} */ list) => list.some((n) => number(n) !== text);
   const detail = [
     thrown(countText, counts) ? loc("record.count", { dice: countText, totals: said(counts) }) : "",
     thrown(worthText, each) ? loc("record.each", { dice: worthText, total: said(each), coin }) : "",
     worths.length > 0 ? loc("record.worths", { worths: said(worths) }) : "",
+    offered ? loc("record.offered") : "",
   ].filter(Boolean).join(". ");
   return { name: result, total: number(counts.reduce((sum, n) => sum + n, 0)), ...(detail ? { detail } : {}) };
 }
@@ -139,6 +149,7 @@ function specialSections(audit, words) {
   const lists = new Map();
   for (const row of audit) if (row.special) lists.set(row.where, [...(lists.get(row.where) ?? []), row]);
   return [...lists].map(([where, rows]) => {
+    const [head = { where }] = rows;
     const thrown = rows.filter((row) => !row.goods && row.valueGp === undefined);
     /** @type {Map<string, Lots>} */
     const results = new Map();
@@ -151,7 +162,7 @@ function specialSections(audit, words) {
       lots.worths.push(...worthsAfter(rows, at));
     }
     return {
-      title: words.loc("record.special", { column: columnName(columnOf({ where }), words) }),
+      title: words.loc("record.special", { column: listName(head, words) }),
       rows: [
         { name: words.loc("record.lots"), total: thrown.length, detail: words.loc("record.count", { dice: thrown[0]?.expr, totals: thrown.map((row) => row.total).join(", ") }) },
         ...[...results.values()].map((lots) => goodsRow(lots, words)),

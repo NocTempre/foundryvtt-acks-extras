@@ -34,6 +34,9 @@ what may ship is `ip-doctrine.md`.
   read narrowly.
 - **Where the automation refuses by rule, a player is blocked and a Judge is
   warned.** An action replayed on the GM seat for a player is the player's.
+  **In a market the Judge is not warned but refused as a player is:** the control
+  is grey with its reason, and the Judge's right click passes it, marked "By
+  hand" (`lib/greyed.mjs`; `docs/lib/DECISIONS.md`, 2026-12-30).
 - **A figure typed at a prompt is offered for saving:** to the character for the
   seat that owns it, which forwards an offer to the Judge to save it for every
   instance; to every instance directly for a seat that may write world settings.

@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import { parseStatline, parseWriteup } from "../../scripts/importer/executor.mjs";
 import { stripBookText } from "../../scripts/importer/prose.mjs";
 import { buildPlan } from "../../scripts/character-sheet/pdf/plan.mjs";
-import { sheetValuesFromStatline, asPrintedBlock, playerOwned, classBehindQualifier, alternativesHeld, ownedChoice, AS_PRINTED_CLASS, ALIGN_WORD } from "../../scripts/importer/character-binding.mjs";
-import { equipmentOf } from "../../scripts/importer/transforms/person-equipment.mjs";
+import { sheetValuesFromStatline, ownThrow, asPrintedBlock, playerOwned, classBehindQualifier, alternativesHeld, ownedChoice, AS_PRINTED_CLASS, ALIGN_WORD } from "../../scripts/importer/character-binding.mjs";
+import { equipmentOf, keysOf } from "../../scripts/importer/transforms/person-equipment.mjs";
 import { passed as n, testAsync as t } from "../suite.mjs";
 
 const LINE
@@ -25,6 +25,10 @@ await t("the class, level, alignment, scores and hit points go to their boxes", 
   assert.deepEqual([plan.className, plan.level, plan.alignment, plan.hp.value, plan.hp.max, plan.move.exploration], ["Lampwright", 5, "Lawful", 23, 23, 90]);
   assert.deepEqual(plan.scores, { str: 14, int: 9, wis: 10, dex: 12, con: 13, cha: 11 });
   assert.equal(plan.ac.shield, 6, "the printed AC is the total, the box the sheet keeps it in");
+});
+
+await t("the throw is the person's own, without the bonus its weapon carries", () => {
+  assert.deepEqual(["flail +2 9+", "flail 9+"].map((text) => ownThrow({ text, throw: 9 })), [{ "attack.0": "11" }, {}]);
 });
 
 await t("the line's XP and save code are not written", () => {
@@ -136,6 +140,7 @@ await t("a thing stated in a bag goes in it with its count, the coin to its boxe
   const plan = buildPlan(sheetValuesFromStatline({ equipment: text }, { equipment: stated("pouch") }).values);
   assert.deepEqual(gearOf(plan), ["worn 1 rucksack", "worn 1 pouch", "backpack 2 jars of wax", "pouch 1 pair of keys (to Loft 2 and Cellar 3)"]);
   assert.deepEqual([plan.coins.sp.count, stated("boot")], [30, null]);
+  assert.deepEqual([keysOf({ equipment: { spans: [], keys: [4, 9] } }, stated("pouch")), keysOf({ equipment: { spans: [], keys: [4] } }, null), keysOf({}, stated("pouch"))], [["pair of keys (to Loft 2 and Cellar 3)"], [], []], "the pieces an entry marks as keys, and none where the list does not read");
 });
 
 await t("each equipment piece is asked once", () => {

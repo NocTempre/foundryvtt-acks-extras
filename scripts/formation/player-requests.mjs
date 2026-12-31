@@ -1,7 +1,8 @@
 /* global game, foundry, ChatMessage, ui, fromUuid, fromUuidSync */
 import { noticeCard } from "../lib/roll-card.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { addMember, arrowDelta, getFormation, getFrontage, getPartyActor, getPartyScene, memberActorById, removeMember, swapCells, toggleRole } from "./formation-model.mjs";
+import { arrowDelta, getFormation, getFrontage, getPartyActor, getPartyScene, memberActorById, swapCells, toggleRole } from "./formation-model.mjs";
+import { addMember, removeMember } from "./party-changes.mjs";
 import { ROLE_LABELS, LIGHT_SOURCES } from "./constants.mjs";
 import { baseRelay } from "./base.mjs";
 import { applyFoes } from "./foes.mjs";
@@ -15,8 +16,30 @@ import { rollAsked } from "./ask-card.mjs";
 import { rollPartyCheck, PARTY_CHECKS } from "./party-rolls.mjs";
 import { attemptDisarm, attemptRearm } from "./trap-zone.mjs";
 import {
-  CROSSING_KINDS, JUMP_KIND, SQUEEZE_KIND, SWIM_KIND, askCrossing, askJump, balanceFor, beginCrossing, crossingMembers, crossingReadsReady, endCrossing, haulToSurface, heldMembers, jumpFor, jumpPressRefusal, kindLabel, landFor, readCrossing, relayRefusalWords, reportLanding, rescueCheck, rescueRefusalWords, rowFor, saveEvent, setPace, setRescuer, squeezePress, throwAll, throwFor,
+  CROSSING_KINDS,
+  askCrossing,
+  askJump,
+  balanceFor,
+  beginCrossing,
+  endCrossing,
+  haulToSurface,
+  heldMembers,
+  jumpFor,
+  jumpPressRefusal,
+  kindLabel,
+  landFor,
+  relayRefusalWords,
+  reportLanding,
+  rescueCheck,
+  rescueRefusalWords,
+  saveEvent,
+  setPace,
+  setRescuer,
+  squeezePress,
+  throwAll,
+  throwFor,
 } from "./crossing.mjs";
+import { JUMP_KIND, SQUEEZE_KIND, SWIM_KIND, crossingMembers, crossingReadsReady, readCrossing, rowFor } from "./crossing-record.mjs";
 import { DROWNING, FOOTINGS, paceStep } from "./crossing-logic.mjs";
 import { PACES } from "./climb-pace.mjs";
 import { OBSTACLES } from "./obstacles.mjs";
@@ -27,7 +50,7 @@ import { turnActivity } from "../lib/turn-activities.mjs";
 import { formUp, getTemplate } from "./marching-templates.mjs";
 import { PARTY_PRESSES, PRESS_REFUSALS } from "./party-press.mjs";
 import { TABLES_UNLOADED, formationSets, refuseAnswer } from "./rules.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { PARTY_FORM_SAYS, applyPartyForm, pickPartyForm } from "./party-form.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { mayEditKeyed } from "./edit-keys.mjs";

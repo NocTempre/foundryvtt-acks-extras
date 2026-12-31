@@ -6,7 +6,7 @@
  * player moves the characters they own; the camp itself, the fight there and
  * the gathering in are the Judge's.
  */
-import { LOCATION_TYPE } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
 import { stackCountOf } from "../lib/item-model.mjs";
 import { STORAGE_KEY, containedInOf, rowOwnerOf } from "../lib/storage-logic.mjs";
 import { hasStoredGoods } from "../lib/place.mjs";

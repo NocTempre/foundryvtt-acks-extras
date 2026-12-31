@@ -11,21 +11,22 @@ import { CLASS_TYPE } from "../classes/constants.mjs";
 import { columns, openHiringBoard } from "../henchmen/apps/board-window.mjs";
 import { classRows, folded, ordinal } from "../henchmen/apps/board-view.mjs";
 import { searchedProficiencies } from "../henchmen/apps/proficiency-choices.mjs";
-import { refused } from "../henchmen/apps/search-board.mjs";
+import { editPlaceList, refused } from "../henchmen/apps/refused.mjs";
 import { RARITY_TIERS } from "../henchmen/config.mjs";
 import { boardName, boardsOf, onBoard, searchesOf } from "../henchmen/engine/boards.mjs";
-import { writePlaceList } from "../henchmen/engine/hire.mjs";
 import { createPosting } from "../henchmen/engine/recruitment.mjs";
 import { artOfKind, pageOf } from "../henchmen/kind-art.mjs";
 import { henchmanLevels, offerableClasses } from "../henchmen/rules/availability.mjs";
-import { needsDesert, numberHere } from "../henchmen/rules/board-reach.mjs";
+import { keptOff, numberHere, peopleHere } from "../henchmen/rules/board-reach.mjs";
 import { parseAvailability } from "../henchmen/rules/dice.mjs";
 import { classOffer, localOffers, offerOf } from "../henchmen/rules/offers.mjs";
 import { isLive, searchKey } from "../henchmen/rules/searches.mjs";
-import { COMPOSITE_TROOP } from "../henchmen/rules/wages.mjs";
-import { troopLabel } from "../henchmen/spec-label.mjs";
+import { COMPOSITE_TROOP, fightsAs } from "../henchmen/rules/wages.mjs";
+import { peopleName, troopLabel } from "../henchmen/spec-label.mjs";
 import { bindSockets, heldView, rulesTableUuid, socketView } from "../lib/document-socket.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { HUMAN, PEOPLES, isBeastman } from "../lib/peoples.mjs";
+import * as services from "../lib/services.mjs";
 import { fieldHtml } from "../lib/roll-dialog.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { askBoard } from "../lib/throw-dialog.mjs";
@@ -101,11 +102,25 @@ function kindRow(place, spec, { name, art }) {
   const { off, number, hidden } = offerOf(market, key);
   const printed = numberHere(spec, null, marketClass);
   const departs = off || number !== "";
-  const desert = Boolean(spec.troopType && needsDesert(spec.troopType) && !market.desertRealm);
+  const why = spec.troopType ? keptOff(spec.troopType, market) : null;
   return {
-    key, name, art, off, hidden, departs, number: number || printed, printed, gold: number !== "", locked: desert,
-    caption: desert ? loc("noDesert") : standsAt(departs, hidden),
-    ...(spec.troopType === COMPOSITE_TROOP ? { bows: ["composite", "longbow"].map((id) => ({ id, label: loc(`bow.${id}`), on: !off && (market.compositeVariant ?? "composite") === id })) } : {}),
+    key, name, art, off, hidden, departs, number: number || printed, printed, gold: number !== "", locked: why !== null,
+    caption: why ? loc(why === "desert" ? "noDesert" : "notTheirs") : standsAt(departs, hidden),
+    ...(spec.troopType === COMPOSITE_TROOP && fightsAs("compositeBowman", peopleHere(market)) === fightsAs("longbowman", peopleHere(market)) ? { bows: ["composite", "longbow"].map((id) => ({ id, label: loc(`bow.${id}`), on: !off && (market.compositeVariant ?? "composite") === id })) } : {}),
+  };
+}
+
+/** Whose troops come here (RR 427): the choice, and what stands against it. */
+function peopleSelect(/** @type {Place} */ actor) {
+  const { market } = actor.system;
+  const chosen = market.people ?? "";
+  const domains = /** @type {{at: (place: object) => {people: string, alignment: string} | null} | null} */ (/** @type {unknown} */ (services.get("domain-people")));
+  const domain = domains?.at(actor);
+  const byDomain = domain?.people ?? HUMAN;
+  return {
+    options: [{ value: "", label: domain ? loc("byDomain", { people: peopleName(byDomain) }) : peopleName(byDomain), selected: chosen === "" }, ...PEOPLES.filter((people) => people !== byDomain || people === chosen).map((people) => ({ value: people, label: peopleName(people), selected: people === chosen }))],
+    warning: isBeastman(peopleHere(market)) && domain?.alignment && domain.alignment !== "chaotic" ? loc("chaotic") : "",
+    lock: game.user.isGM && typesOf("mercenaryAvailability").some((type) => keptOff(type, market)) ? loc("lockHint") : "",
   };
 }
 
@@ -179,6 +194,7 @@ export function offeredView(sheet) {
   return {
     pages, page, editable: isEditable, ...columns(drawable.filter((row) => !row.own)), own: drawable.filter((row) => row.own), one: page === "levels", table, cite,
     title: loc(page === "classes" ? "howRare" : "howMany"), desert: page === "mercenaries" ? { on: Boolean(actor.system.market.desertRealm) } : null,
+    people: page === "mercenaries" ? peopleSelect(actor) : null,
     drop: drop ? socketView({ key: "offer", legend: "", hint: loc(drop === "class" ? "dropClass" : "dropKind"), editable: isEditable, listed: drop === "class" }) : null,
   };
 }
@@ -202,21 +218,35 @@ export function bindOffered(sheet) {
       changeOffer(sheet, field).catch(console.error);
     });
   }
+  if (game.user.isGM) {
+    // A greyed type the Judge offers anyway takes the tables' number as one set by hand.
+    for (const lock of /** @type {NodeListOf<HTMLButtonElement>} */ (element.querySelectorAll('[data-action="toggleOffer"]:disabled'))) {
+      lock.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        const { key } = rowAt(lock);
+        const { printed = "" } = /** @type {HTMLElement | null} */ (lock.closest("[data-offer]")?.querySelector("[data-printed]"))?.dataset ?? {};
+        kept(sheet, "setOffer", { key, change: { number: printed, off: false } }).catch(console.error);
+      });
+    }
+  }
   const page = /** @type {HTMLElement | null} */ (element.querySelector("[data-offered-page]"))?.dataset["offeredPage"] ?? "";
   if (page === "classes") {
     bindSockets(element, { offer: {
       takes: (doc) => doc.documentName === "Item" && Reflect.get(doc, "type") === CLASS_TYPE, refusal: loc("notAClass"),
       choices: () => [...classRows(sheet)].flatMap(([, one]) => (classOffer(actor.system.market, one.name).book === null ? [one] : [])),
-      write: (uuid, doc) => writePlaceList(/** @type {never} */ (actor), "setClass", { classKey: doc?.name ?? "", uuid, rarity: "rare" }),
+      write: (uuid, doc) => editPlaceList(/** @type {never} */ (actor), "setClass", { classKey: doc?.name ?? "", uuid, rarity: "rare" }),
     } });
     return;
   }
   if (!Object.hasOwn(KIND_DROPS, page)) return;
   bindSockets(element, { offer: {
     takes: (doc) => ["Actor", "Item"].includes(doc.documentName), refusal: loc("notAKind"),
-    write: (uuid, doc) => writePlaceList(/** @type {never} */ (actor), "addOffer", { kind: KIND_DROPS[/** @type {keyof typeof KIND_DROPS} */ (page)], uuid, name: doc?.name ?? "" }),
+    write: (uuid, doc) => editPlaceList(/** @type {never} */ (actor), "addOffer", { kind: KIND_DROPS[/** @type {keyof typeof KIND_DROPS} */ (page)], uuid, name: doc?.name ?? "" }),
   } });
 }
+
+/** @type {(sheet: Sheet, edit: string, args: object) => Promise<unknown>} write a field, drawn again as the place holds it where that is refused */
+const kept = async (sheet, edit, args) => (await editPlaceList(sheet.actor, edit, args)) || sheet.render();
 
 /**
  * Write what a field of a row now says. A number that is no dice and no dash is refused, and one that matches the
@@ -227,14 +257,13 @@ export function bindOffered(sheet) {
 async function changeOffer(sheet, field) {
   const { actor } = sheet;
   const { key, id, classKey } = rowAt(field);
-  const place = /** @type {never} */ (actor);
   if (classKey) {
     const book = classOffer(actor.system.market, classKey, true).book ?? "";
-    await writePlaceList(place, "setClass", { classKey, rarity: field.value === book ? "" : field.value });
+    await kept(sheet, "setClass", { classKey, rarity: field.value === book ? "" : field.value });
     return;
   }
   if (field.dataset["offerField"] === "wage") {
-    await writePlaceList(place, "setOffer", { id, change: { wage: numOrNull(field.value) } });
+    await kept(sheet, "setOffer", { id, change: { wage: numOrNull(field.value) } });
     return;
   }
   const typed = field.value.trim();
@@ -243,7 +272,7 @@ async function changeOffer(sheet, field) {
     sheet.render();
     return;
   }
-  await writePlaceList(place, "setOffer", key ? { key, change: { number: typed === field.dataset["printed"] ? "" : typed } } : { id, change: { number: typed } });
+  await kept(sheet, "setOffer", key ? { key, change: { number: typed === field.dataset["printed"] ? "" : typed } } : { id, change: { number: typed } });
 }
 
 /** @typedef {(name: string) => string | null} ValueOf */
@@ -263,22 +292,21 @@ export const HIRE_PAGE_ACTIONS = {
   async toggleOffer(_event, target) {
     const { key, id } = rowAt(target);
     const change = { off: target.getAttribute("aria-pressed") === "true" };
-    await writePlaceList(/** @type {never} */ (this.actor), "setOffer", key ? { key, change } : { id, change });
+    await editPlaceList(/** @type {never} */ (this.actor), "setOffer", key ? { key, change } : { id, change });
   },
   /** One of the two bows, or neither where the lit one is pressed. */
   async pickBow(_event, target) {
     const { key } = rowAt(target);
-    if (target.getAttribute("aria-pressed") !== "true") await this.actor.update({ "system.market.compositeVariant": target.dataset["bow"] });
-    await writePlaceList(/** @type {never} */ (this.actor), "setOffer", { key, change: { off: target.getAttribute("aria-pressed") === "true" } });
+    await editPlaceList(/** @type {never} */ (this.actor), "pickBow", { key, bow: target.dataset["bow"], off: target.getAttribute("aria-pressed") === "true" });
   },
   async hideOffer(_event, target) {
     const { key, id, classKey } = rowAt(target);
     const hidden = target.getAttribute("aria-pressed") !== "true";
-    await writePlaceList(/** @type {never} */ (this.actor), classKey ? "setClass" : "setOffer", classKey ? { classKey, hidden } : { ...(key ? { key } : { id }), change: { hidden } });
+    await editPlaceList(/** @type {never} */ (this.actor), classKey ? "setClass" : "setOffer", classKey ? { classKey, hidden } : { ...(key ? { key } : { id }), change: { hidden } });
   },
   async dropOffer(_event, target) {
     const { id, classKey } = rowAt(target);
-    await writePlaceList(/** @type {never} */ (this.actor), classKey ? "setClass" : "dropOffer", classKey ? { classKey, rarity: "" } : { id });
+    await editPlaceList(/** @type {never} */ (this.actor), classKey ? "setClass" : "dropOffer", classKey ? { classKey, rarity: "" } : { id });
   },
   /** A board for somebody who plays no character: the Judge names it. */
   async addBoard() {
@@ -289,7 +317,7 @@ export const HIRE_PAGE_ACTIONS = {
     });
     if (!name) return;
     const id = `judge.${foundry.utils.randomID()}`;
-    if (!refused(await onBoard(this.actor, "open", id, { id, name }))) await openHiringBoard(this.actor, id);
+    if (!refused(await onBoard(this.actor, "open", id, { name }))) await openHiringBoard(this.actor, id);
   },
   /** The Judge puts somebody of a class, a level or a proficiency up for hire; what is left blank is rolled. */
   async placeSomeone() {

@@ -10,6 +10,7 @@
  * "The true position is a SHADOW TOKEN, not a coordinate".
  */
 import { MODULE_ID } from "../lib/constants.mjs";
+import { setTokenDown } from "../lib/token-centre.mjs";
 
 /** The flag naming which formation a shadow belongs to. */
 export const SHADOW_FLAG = "shadowFor";
@@ -49,10 +50,7 @@ export async function placeShadow(scene, formation, offset) {
   const point = scene.grid.getCenterPoint(offset);
   const existing = shadowFor(scene, formation.id);
   if (existing) {
-    // `animate: false` — a scripted read straight after an animated update
-    // returns a mid-tween position, which reads as a drift bug in the feature.
-    await existing.update({ x: point.x - (scene.grid.sizeX / 2), y: point.y - (scene.grid.sizeY / 2) },
-      { animate: false });
+    await setTokenDown(existing, { x: Math.round(point.x - (scene.grid.sizeX / 2)), y: Math.round(point.y - (scene.grid.sizeY / 2)) });
     return existing;
   }
   const [made] = await scene.createEmbeddedDocuments("Token", [{

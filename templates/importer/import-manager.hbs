@@ -189,9 +189,9 @@
           <button type="button" data-action="adventureRestore" data-book="{{a.id}}" data-tooltip="ACKS-IMPORTER.manager.adventureRestoreTip" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.manager.adventureRestore"}}</button>
           {{/if}}
         </div>
-        {{#unless a.open}}
+        {{#if a.offered}}{{#unless a.open}}
         <p class="notes">{{localize "ACKS-IMPORTER.manager.adventureClosed"}}</p>
-        {{/unless}}
+        {{/unless}}{{/if}}
         {{#if a.maps}}
         {{#if a.maps.rows.length}}
         <details class="acks-extras-importer-manager-maps" data-maps-book="{{a.id}}" {{#if a.mapsOpen}}open{{/if}}>

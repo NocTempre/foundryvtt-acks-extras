@@ -10,7 +10,7 @@
 import { ABSENT } from "../lib/rules/stored-figure.mjs";
 import { instanceFigure } from "../lib/rules/instance-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
-import { LOCATION_TYPE } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
 import { CITY_TRAVEL_DOC, GATE_TOLLS_FIGURE, GATE_TOLLS_TABLE, gateTollsFromTable } from "./engine/gate-toll-figure.mjs";
 
 /** The gate figure, registered with the keeper; version 3 so a world whose locations carry none computes it once, at the first lowest-GM `ready`. */

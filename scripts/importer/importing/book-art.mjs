@@ -7,8 +7,9 @@
  * the facade ../importing.mjs re-exports what the rest of the module imports by
  * name.
  */
+import { pausePoint } from "../import-run.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
-import { progressBar } from "../progress.mjs";
+import { progressBar } from "../../lib/progress.mjs";
 import * as services from "../../lib/services.mjs";
 import { getLayer, PRIORITY } from "../../lib/tables.mjs";
 import { BOOK_ART_DOC } from "../../lib/book-art.mjs";
@@ -52,6 +53,7 @@ export const BOOK_ART_SOURCE = {
  * `not-found`, or `nopdf` / `printing` where the read found no PDF to read from).
  */
 async function fetchPicture(doc, pic) {
+  await pausePoint();
   const upload = ctx?.uploadBookPicture;
   if (typeof upload !== "function") return { reason: "no-uploader" };
   let timer = null;

@@ -17,7 +17,7 @@
 import { MODULE_ID, HOOKS } from "../constants.mjs";
 import { METHODS } from "./identify.mjs";
 import { revealItem } from "../../equipment/actions.mjs";
-import { ITEM_FLAGS } from "../../equipment/constants.mjs";
+import { ITEM_FLAGS } from "../../lib/item-flags.mjs";
 
 /**
  * Apply an identification's result to the item's masks. A no-op where the

@@ -54,9 +54,12 @@ const withClock = (fn) => {
   return holding(Date, { now: () => at }, () => fn({ advance: (ms) => (at += ms) }));
 };
 
-await ok("the Actor index declares the stamp, the template part and the types, once each", () => {
+await ok("the Actor index declares the stamp, whose leaders a template holds, the template part and the types and the token art's mark, once each", () => {
   assert.deepEqual(LIBRARY_INDEX_FIELDS?.Actor, [
     "flags.acks-extras.cookbook.id",
+    "flags.acks-extras.cookbook.leadersOf",
+    "flags.acks-extras.cookbook.kind",
+    "flags.acks-extras.tokenArt",
     "flags.acks-extras.templatePart",
     "flags.acks-extras.extras.types",
   ]);
@@ -64,6 +67,13 @@ await ok("the Actor index declares the stamp, the template part and the types, o
   declareLibraryIndexFields();
   assert.deepEqual(globalThis.CONFIG.Actor.compendiumIndexFields, [...LIBRARY_INDEX_FIELDS.Actor]);
   assert.equal(globalThis.CONFIG.Item.compendiumIndexFields.length, LIBRARY_INDEX_FIELDS.Item.length);
+});
+
+await ok("no shelf's index is asked for a field and for one beneath it, which the server refuses", () => {
+  for (const [type, fields] of Object.entries(LIBRARY_INDEX_FIELDS)) {
+    const asked = [...fields, "flags.acks-extras.cookbook.id"]; // what every presence question asks beside the declared ones
+    assert.deepEqual(asked.filter((field) => asked.some((other) => field.startsWith(`${other}.`))), [], type);
+  }
 });
 
 await ok("HELD_RETRY_MS is the module's 30,000 ms pause", () => {

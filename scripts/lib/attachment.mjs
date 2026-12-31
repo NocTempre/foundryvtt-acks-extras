@@ -20,7 +20,7 @@
  * Older flags carry only `{uuid, role}` and read fine: absent fields are null.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { resolveActorSync } from "./storage.mjs";
+import { resolveActorSync } from "./storage-read.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { isPrimaryGM } from "./util.mjs";
 

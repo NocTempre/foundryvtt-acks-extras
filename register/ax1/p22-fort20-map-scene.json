@@ -9,8 +9,8 @@
       "note": "Page points, top-left origin: the crop is the plan in its frame; the grid block is one drawn square; the distance is the square other building plans measure at (areas 18, 19, 23). Walls trace the dark strokes; a drawn box is a door, a splayed gap a window. Lines: the entrance as two leaves meeting at its bar.",
       "crop": { "x": 340, "y": 76, "w": 198, "h": 336 },
       "place": "ax1.fort20",
-      "travel": "delve",
-      "travelWas": "settlement",
+      "travel": "together",
+      "travelWas": ["settlement", "delve"],
       "windows": true,
       "places": [
         { "id": "ax1.fort20a", "at": [442.12, 242.08], "outline": [[481.4, 358.9, 406, 358.9, 406, 264.6, 363.6, 264.6, 363.6, 226.9, 401.3, 226.9, 401.3, 222.2, 406, 222.2, 406, 151.4, 481.4, 151.4]] },

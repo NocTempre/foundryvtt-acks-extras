@@ -9,7 +9,7 @@ import { automated, unswitched } from "../lib/automations.mjs";
 import { sceneFeetPerPixel } from "../lib/distance-units.mjs";
 import { bodyDown } from "../lib/hp-logic.mjs";
 import * as services from "../lib/services.mjs";
-import { HOOKS } from "../influence/constants.mjs";
+import { HOOKS } from "../lib/influence-hooks.mjs";
 import { attachedTo, otherSide, personOf, platoonOf, sideNow, writePlatoons } from "./skirmish.mjs";
 import { engagedOf } from "./skirmish-attack.mjs";
 import { markOf, platoonTokens, standing, tokenOfPerson } from "./skirmish-ground.mjs";

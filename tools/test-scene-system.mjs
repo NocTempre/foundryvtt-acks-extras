@@ -54,8 +54,8 @@ const { adoptSceneSystem, inferredTravelSystem, sceneEncounterLine } = await imp
 
 const streets = map("streets000000000", { place: town });
 const taproom = map("taproom000000000", { place: inn });
-const cavern = map("cavern0000000000", { place: cave });
-const picture = map("picture000000000", { grid: { type: 0 } });
+const cavern = Object.assign(map("cavern0000000000", { place: cave }), { regions: [{ behaviors: [{ type: "acks-extras.encounterZone", system: { dungeonLevel: 1 } }] }] });
+const [field, picture] = [map("field00000000000"), map("picture000000000", { grid: { type: 0 } })];
 const region = map("region0000000000", { place: town, grid: { distance: 6, units: "mi" } });
 const band = () => {
   const { band: party } = settings.formations;
@@ -73,20 +73,20 @@ const t = testRound(() => {
   seatParty(settings, "band", [], {});
 });
 
-await t("the declaration outranks the scale, the scale the market, the market and a district the squares", () => {
-  const all = Object.entries({ declared: "delve", expedition: true, market: true, districts: true, squares: true });
-  const said = [0, 1, 2, 3, 4, 5].map((dropped) => systemCalledFor(Object.fromEntries(all.slice(dropped))));
-  assert.deepEqual(said.map(({ system, source }) => `${system} by ${source}`), ["delve by declared", "journey by scale", "settlement by market", "settlement by districts", "delve by squares", "null by null"]);
+await t("the declaration outranks the scale, the scale the market, the market and a district a dungeon level, and that the squares", () => {
+  const all = Object.entries({ declared: "delve", expedition: true, market: true, districts: true, dungeon: true, squares: true });
+  const said = [0, 1, 2, 3, 4, 5, 6].map((dropped) => systemCalledFor(Object.fromEntries(all.slice(dropped))));
+  assert.deepEqual(said.map(({ system, source }) => `${system} by ${source}`), ["delve by declared", "journey by scale", "settlement by market", "settlement by districts", "delve by level", "together by squares", "null by null"]);
 });
 
-await t("a town's map is a city, its inn and a cave are delved, a region is journeyed and a picture says nothing", () => {
-  assert.deepEqual([streets, taproom, cavern, region, picture].map((scene) => inferredTravelSystem(scene).system), ["settlement", "delve", "delve", "journey", null]);
+await t("a town's map is a city, its inn keeps the party together, a map with a dungeon level is delved, a region is journeyed and a picture says nothing", () => {
+  assert.deepEqual([streets, taproom, cavern, region, picture].map((scene) => inferredTravelSystem(scene).system), ["settlement", "together", "delve", "journey", null]);
 });
 
 await t("a building keeps the city's tally and is no arrival when it is left", async () => {
   await lands(streets);
   settlement().blocks = 4;
-  assert.equal(await lands(taproom), "delve");
+  assert.equal(await lands(taproom), "together");
   assert.equal(await lands(streets), "settlement");
   assert.deepEqual([settlement().blocks, reached], [4, [streets.id]]);
 });
@@ -101,6 +101,11 @@ await t("a delve away from the city makes the return an arrival with a fresh tal
   }
 });
 
+await t("a picture that says nothing ends a delve and leaves a journey and a city alone", async () => {
+  assert.deepEqual([await lands(cavern), await lands(picture)], ["delve", "together"]);
+  for (const scene of [region, streets]) assert.deepEqual([Boolean(await lands(scene)), await lands(picture)], [true, undefined]);
+});
+
 await t("a journey ends the tally though the board still names the city", async () => {
   await lands(streets);
   settlement().blocks = 4;
@@ -110,9 +115,9 @@ await t("a journey ends the tally though the board still names the city", async 
 });
 
 await t("squares alone do not outvote the mode a party there was put in", () => {
-  assert.equal(sceneEncounterLine(cavern), "dungeon");
-  band().sceneId = cavern.id;
-  assert.equal(sceneEncounterLine(cavern), "wilderness");
+  assert.deepEqual([sceneEncounterLine(cavern), sceneEncounterLine(field)], ["dungeon", null]);
+  band().sceneId = field.id;
+  assert.equal(sceneEncounterLine(field), "wilderness");
 });
 
 console.log(`test-scene-system: ${passed} checks passed.`);

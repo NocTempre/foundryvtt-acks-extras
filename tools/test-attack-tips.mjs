@@ -1,6 +1,6 @@
 /**
  * The parts of a wielded weapon's front attack, as the Inventory tab's weapon row
- * words them (scripts/character-sheet/attack-tip-text.mjs, attack-tips.mjs) and
+ * words them (scripts/equipment/attack-tip-text.mjs, attack-tips.mjs) and
  * as the attack seam reads them with no throw made (`previewAttack`,
  * scripts/lib/patches/attack-throw.mjs; `rollGateHeldBack`,
  * scripts/lib/roll-gates.mjs).
@@ -38,7 +38,7 @@ globalThis.acksExtras = {};
 
 const { installAttackThrowPatch, addAttackContributor, attackInFlight, previewAttack } = await import("../scripts/lib/patches/attack-throw.mjs");
 const { installRollGates, rollGateHeldBack } = await import("../scripts/lib/roll-gates.mjs");
-const { signedFigure, partText, attackTipText, damagePartsText, splitRow, partsOrLine } = await import("../scripts/character-sheet/attack-tip-text.mjs");
+const { signedFigure, partText, attackTipText, damagePartsText, splitRow, partsOrLine } = await import("../scripts/equipment/attack-tip-text.mjs");
 installAttackThrowPatch();
 installRollGates();
 
@@ -260,7 +260,7 @@ await ok("a gate that holds is the roll's own row and is not told as held back",
 
 const { actorOf, effectOf, coreConditions } = await import("./core-conditions-fixture.mjs");
 globalThis.CONFIG.ACKS = { conditions: coreConditions() };
-const { weaponTips } = await import("../scripts/character-sheet/attack-tips.mjs");
+const { weaponTips } = await import("../scripts/equipment/attack-tips.mjs");
 
 /** A character whose attack and damage bonuses are held by effects, as a prepared one holds them: the stored figure plus every enabled effect's. */
 const boosted = (effects, { stored = 0 } = {}) => {

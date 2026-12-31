@@ -16,9 +16,9 @@ import { RECIPE_ROLES } from "./config.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { rollFormula } from "./encounter-recipe.mjs";
 import { REFERENCE, resolveOutside } from "./outside-reference.mjs";
-import { sameValue } from "../importer/held-edits.mjs";
-import { partKind, partSentences } from "../importer/ecology-recipe.mjs";
-import { CITE_CLASS, readableText, stampedBlocks } from "../importer/prose.mjs";
+import { sameValue } from "../lib/held-edits.mjs";
+import { partKind, partSentences } from "./recipe-parts.mjs";
+import { CITE_CLASS, readableText, stampedBlocks } from "../lib/book-prose.mjs";
 import { REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
 import { axesOf } from "../lib/template-logic.mjs";
 
@@ -431,7 +431,7 @@ function sentencesIn(field, paragraphs) {
  *
  * @param {{combat?: string, ecology?: string}} stored the stored description fields (HTML)
  * @param {{key?: string}[]} recipe the recipe being edited: only its parts' keys are marked
- * @param {import("../importer/ecology-recipe.mjs").PartCells[]} [cells] the creature's cookbook entry's `recipeCells`
+ * @param {import("./recipe-parts.mjs").PartCells[]} [cells] the creature's cookbook entry's `recipeCells`
  * @returns {{field: string, paragraph: number, sentence: number, text: string, keys: string[]}[]}
  */
 export function sentenceMarks({ combat = "", ecology = "" }, recipe, cells = []) {

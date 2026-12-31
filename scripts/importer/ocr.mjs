@@ -4,7 +4,8 @@
  * The path is integer arithmetic throughout, so a read is the same bytes on
  * every seat. Runs in the Foundry client and in Node.
  */
-import { getDocument, OPS } from "../../vendor/pdfjs/pdf.mjs";
+import { OPS } from "../../vendor/pdfjs/pdf.mjs";
+import { pdfjs } from "../lib/pdf.mjs";
 import { pageObject, placementAt, placementsOfPage } from "./extract.mjs";
 
 /** The vendored engine's folder, beside the module's `scripts/`. */
@@ -31,6 +32,7 @@ const OBJECT_WAIT_MS = 10_000;
  *   folder URL ending in a slash
  */
 export async function openPinned(data, { wasmUrl = null } = {}) {
+  const { getDocument } = await pdfjs();
   return getDocument({
     data: new Uint8Array(data),
     isOffscreenCanvasSupported: false,

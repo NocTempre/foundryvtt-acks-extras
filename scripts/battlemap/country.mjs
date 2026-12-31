@@ -1,5 +1,5 @@
 /**
- * The country under a point, read off the map: what the brush painted on its
+ * The country under a point, read off the map: what the Regions say on its
  * layers, the lines drawn through it, and the scene's defaults for the rest.
  * The one reader: the journey's trace, the seat on arrival, the Judge's refresh
  * and the encounter context all ask here. No canvas: it reads the scene
@@ -9,8 +9,8 @@ import { derivedValueAt, layerValueAt, terrainAtPoint } from "./terrain-paint.mj
 import { roadUnder, roadWallsOf } from "./roads.mjs";
 import { waterUnder, waterWallsOf } from "./water.mjs";
 import { sceneCountry } from "./scene-setup.mjs";
-import { ENCOUNTER_TERRAINS, encounterTerrainFor } from "../formation/encounter-terrains.mjs";
-import { TERRITORY_KEYS } from "../formation/country-keys.mjs";
+import { ENCOUNTER_TERRAINS, encounterTerrainFor } from "../lib/encounter-terrains.mjs";
+import { TERRITORY_KEYS } from "../lib/country-keys.mjs";
 
 /** The country's six keys: what the map, the scene default and the Judge each answer. */
 export const COUNTRY_KEYS = Object.freeze(["ground", "encounterTerrain", "territory", "climate", "road", "following"]);

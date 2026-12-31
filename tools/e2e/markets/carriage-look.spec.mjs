@@ -28,11 +28,12 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, type: string, fields?: string[]) => Promise<Row[]>} actorRows
  * @property {(why: string) => never} blocked
  * @property {(win: Locator) => Promise<string[]>} pagesHiding
+ * @property {(win: Locator) => Promise<void>} tablesRead
  * @property {(page: Page, slug: string, anchor: string) => Promise<void>} walkGuide
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, label, openSheet, tab, shut, opens, rig, advanceDay, stored, playerIds, actorRows, blocked, pagesHiding, walkGuide } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, label, openSheet, tab, shut, opens, rig, advanceDay, stored, playerIds, actorRows, blocked, pagesHiding, tablesRead, walkGuide } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -42,6 +43,7 @@ const TRIP = "system.market.goods.trips.0";
 
 /** @type {(win: Locator, name: string) => Promise<void>} Save a window as a picture, with every page of it whole. */
 async function look(win, name) {
+  await tablesRead(win);
   expect.soft(await pagesHiding(win), `${name}: what is cut or below the fold`).toEqual([]);
   await win.screenshot({ path: test.info().outputPath(`${name}.png`) });
 }

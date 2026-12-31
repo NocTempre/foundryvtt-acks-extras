@@ -31,7 +31,7 @@ import { getFormations, getFormationForActor } from "../formation/formation-mode
 import { partyPoint } from "../formation/zones.mjs";
 import { placeReachesSpot, placeStandsOn } from "./here.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
-import { isGroundPile } from "../lib/place.mjs";
+import { isGroundPile } from "../lib/place-kind.mjs";
 
 /** Flag on a CHARACTER: places they have pinned to their own sheet. */
 export const PINNED_PLACES_FLAG = "places";

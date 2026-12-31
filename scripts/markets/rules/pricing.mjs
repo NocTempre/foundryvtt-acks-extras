@@ -42,6 +42,29 @@ export function bargainWinner({ partyRanks = 0, merchantRanks = 0, opposedWinner
 }
 
 /**
+ * A price with the Bargaining swing in the winner's favor, not rounded: the party buys cheaper and sells dearer, the
+ * merchant the reverse.
+ * @param {number} cp
+ * @param {{direction: "buy"|"sell", bargain: "party"|"merchant", bargainPct: {buy: number, sell: number}|null}} swing
+ * @returns {number}
+ */
+export function swungCp(cp, { direction, bargain, bargainPct }) {
+  const sign = (direction === "buy") === (bargain === "party") ? -1 : 1;
+  return Math.max(0, (cp * (100 + sign * requireNumber(`bargainPct.${direction}`, bargainPct?.[direction]))) / 100);
+}
+
+/** Decimals kept of a copper before a sum is rounded, so a binary remainder never tips it. */
+const KEPT_DECIMALS = 6;
+
+/**
+ * What a number of units comes to: rounded once, on the whole, so a swing smaller than a copper on each still counts.
+ * @param {{unitCp: number, exactCp?: number}} priced
+ * @param {number} qty
+ * @returns {number}
+ */
+export const totalCpOf = ({ unitCp, exactCp = unitCp }, qty) => Math.round(Number((exactCp * qty).toFixed(KEPT_DECIMALS)));
+
+/**
  * A figure a Judge typed into a form field: the number, or `null` for a blank,
  * missing or non-finite entry.
  * @param {*} value  the field's raw value
@@ -71,7 +94,7 @@ export function merchantFigures(payload, judgeTyped) {
  * Order: base cost → scavenged/condition value multiplier (the item's actual
  * worth, which also picks its availability band) → demand steps (each a
  * `stepFraction` of that worth) → the Bargaining swing in the winner's favor.
- * Never below zero; rounded to copper. With demand steps but no
+ * Never below zero; `unitCp` is rounded to copper and `exactCp` holds the swing unrounded (`totalCpOf`). With demand steps but no
  * `stepFraction`, the demand stage is reported as unpriced and moves nothing.
  *
  * @param {object} o
@@ -82,7 +105,7 @@ export function merchantFigures(payload, judgeTyped) {
  * @param {number|null} [o.stepFraction] - one step as a fraction of value (`stepFractionOf`)
  * @param {"party"|"merchant"|null} [o.bargain] - who won the Bargaining swing
  * @param {{buy: number, sell: number}} [o.bargainPct] - the printed swing in percent per direction; required when `bargain` is set
- * @returns {{unitCp:number, breakdown:{label:string, cp:number}[]}}
+ * @returns {{unitCp:number, exactCp:number, breakdown:{label:string, cp:number}[]}}
  */
 export function quote({ costGp, direction, valueMult = 1, demandSteps = 0, stepFraction = null, bargain = null, bargainPct = null }) {
   const breakdown = [];
@@ -101,17 +124,11 @@ export function quote({ costGp, direction, valueMult = 1, demandSteps = 0, stepF
       breakdown.push({ label: "demand", cp });
     }
   }
-  if (bargain) {
-    // The winner's swing: the party buys cheaper / sells dearer; the
-    // merchant the reverse.
-    const partyFavored = bargain === "party";
-    const sign = (direction === "buy") === partyFavored ? -1 : 1;
-    const pct = requireNumber(`bargainPct.${direction}`, bargainPct?.[direction]);
-    cp = Math.round(cp * (1 + (sign * pct) / 100));
-    breakdown.push({ label: "bargaining", cp });
-  }
-  cp = Math.max(0, cp);
-  return { unitCp: cp, breakdown };
+  const listed = Math.max(0, cp);
+  const exactCp = bargain ? swungCp(listed, { direction, bargain, bargainPct }) : listed;
+  const unitCp = Math.round(exactCp);
+  if (bargain) breakdown.push({ label: "bargaining", cp: unitCp });
+  return { unitCp, exactCp, breakdown };
 }
 
 /**

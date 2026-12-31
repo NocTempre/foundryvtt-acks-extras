@@ -5,12 +5,12 @@
  * a rope); a journey begrudged is over once its experience is dealt; and how
  * far a failed climb falls is unknown while its figure is blank.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, live, play, stage } from "../fixtures.mjs";
 
 live(import.meta.url);
 
 const {
-  FRIENDLY, begrudging, blocked, chat, coreLabel, crossing, faces, field, label, openSheet, opens, party, person, posts, printed, put, rollRow, select, setRulesTable, shut, stored, tab,
+  FRIENDLY, begrudging, blocked, chat, coreLabel, crossing, dialog, faces, field, label, openSheet, opens, party, person, posts, postsNothing, printed, put, rollRow, select, setRulesTable, shut, sidebarTab, stored, tab,
   tagOf,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: rule readings" } };
@@ -54,7 +54,7 @@ test("a natural 20 forces a door, breaks a trap and climbs for a 1st level fight
   const tag = tagOf();
   if (!(await printed(judge, "throws", "throwProse"))) blocked("needs import: the Revised Rulebook's natural 1 and natural 20");
   for (const { name, level, makes } of [{ name: "fighter", level: 1, makes: true }, { name: "peasant", level: 0, makes: false }]) {
-    await test.step(name, async () => {
+    await stage(name, async () => {
       const { actor, made, wall, zone } = await atWork(judge, ledger, tag, { name, level });
       await stored(judge, wall.uuid, "ds").toBe(makes ? 1 : 0);
 
@@ -83,8 +83,10 @@ test("a natural 20 forces a door, breaks a trap and climbs for a 1st level fight
         await faces(judge, TWENTY);
         await posts(judge, actor.name, () => attempt.click());
       }
-      if (makes) await stored(judge, zone.uuid, "system.state").toBe("disarmed");
-      else await stored(judge, zone.uuid, "system.state").not.toBe("disarmed");
+      if (makes) {
+        await stored(judge, zone.uuid, "system.state").toBe("disarmed");
+        await dialog(judge, label("ACKS-FORMATION.traps.chooseHint", { name: actor.name })).getByRole("button", { name: label("ACKS-FORMATION.traps.chooseDisarm") }).click();
+      } else await stored(judge, zone.uuid, "system.state").not.toBe("disarmed");
       await shut(work);
     });
   }
@@ -120,6 +122,8 @@ test("a hireling who begrudges a journey does so until its experience is dealt f
   const total = rewards.locator('[data-field="total"]');
   await total.fill("100");
   await total.press("Tab");
+  // The party was filled from the Actors tab, where the card would not be seen.
+  await sidebarTab(judge, "chat");
   await rewards.locator('[data-action="dealExperience"]').click();
   const asks = judge.locator('dialog[open] button[data-action="yes"]');
   await expect(asks.or(chat(judge, hand.name)).first()).toBeVisible();
@@ -146,4 +150,30 @@ test("before the import a failed climb's fall is said to be unknown and costs no
     if (book) await setRulesTable(judge, "formation", "climbFallProse", book);
   }
   await stored(judge, actor.uuid, "system.hp.value").toBe(20);
+});
+
+test("a Judge alone deals experience to characters no player owns with a right click, and a plain click deals none", { annotation: { type: "replaces", description: "hand check: a Judge playing a party alone" } }, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const people = [];
+  for (const name of ["Ash", "Birch"]) people.push(await person(ledger, `Reed ${name} ${tag}`, {}, { ownership: { default: 0 } }));
+  const made = await party(judge, ledger, `Reed alone ${tag}`, people);
+  const rewards = await opens((await openSheet(judge, made.uuid)).locator('[data-action="dealXp"]'));
+  const total = rewards.locator('[data-field="total"]');
+  const deal = rewards.locator('[data-action="dealExperience"]');
+  await total.fill("100");
+  await total.press("Tab");
+  await expect(deal).toHaveAttribute("aria-disabled", "true");
+  await expect(rewards.getByText(label("ACKS-FORMATION.rewards.why.unowned"))).toBeVisible();
+  // Who gets what stands there before the right click, and can be typed over.
+  const gains = rewards.locator('[data-field="gain"]');
+  await expect(gains).toHaveCount(2);
+  await expect(gains.first()).toHaveAttribute("placeholder", "50");
+  await rewards.locator(`[data-field="gain"][data-key="${people[1]?.uuid}"]`).fill("30");
+  await rewards.locator(`[data-field="gain"][data-key="${people[1]?.uuid}"]`).press("Tab");
+  const first = people[0]?.name ?? "";
+  await postsNothing(judge, () => deal.click({ force: true }), first);
+  const said = await posts(judge, first, () => deal.click({ button: "right", force: true }));
+  await expect(said).toContainText(label("ACKS-LIB.marketActs.byHandChip"));
+  for (const [at, gained] of [50, 30].entries()) await stored(judge, people[at]?.uuid ?? "", "system.details.xp.value").toBe(gained);
+  await shut(rewards);
 });

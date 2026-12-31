@@ -36,13 +36,14 @@ import {
 import { HOUSE_OWNER, STORAGE_KEY, emptyMoneyDeletes, rowOwnerOf } from "./storage-logic.mjs";
 import { arrivalOf } from "./bundles-logic.mjs";
 import { STONE, containedIn, isContainer, isShutAway, perStoneOf } from "./item-model.mjs";
-import { coinMayEnter, consolidateMoney, providers, resolveActorSync, vaultOwnerUuid } from "./storage.mjs";
+import { coinMayEnter, consolidateMoney, providers, resolveActorSync, vaultOwnerUuid } from "./storage-read.mjs";
 import { inGoodsTurn, landInTurn, needHolder, refuseMissing } from "./goods-turn.mjs";
-import { isGroundPile, isLocation } from "./place.mjs";
+import { isGroundPile, isLocation } from "./place-kind.mjs";
 import { openPacks } from "./library.mjs";
 import { inService } from "./actor-read.mjs";
 import { registerHandler, executeAsGM, senderOwns, writerElsewhere } from "./sockets.mjs";
 import { notifyGuidance } from "./notify.mjs";
+import { pressMoves } from "./market-queue.mjs";
 
 // The sentinel is storage-logic's; it is offered here because coin is what it
 // is asked about.
@@ -757,6 +758,9 @@ async function moveCoin(ask) {
   return done === RELAY ? relayMove(ask) : done;
 }
 
+/** @type {(from: unknown, cp: unknown) => string} what a payment moves, for the Judge */
+const coinText = (from, cp) => `${/** @type {{name: string}} */ (from).name}, ${Number(cp) / 100}gp`;
+
 /** What `payNow` answers where the payment is the GM's to write. */
 const RELAY = Symbol("relay");
 
@@ -775,7 +779,8 @@ async function payNow({ from, to = null, needCp, at = null, gate = true, allowMi
     if (!reach.can) return { ok: false, reason: reach.reason ?? "outOfReach", scene: reach.scene ?? "", outOfReach: true };
   }
   const scope = scopeOf(within, from);
-  const terms = exchangeTermsAt(at ?? (isLocation(to) ? to : isLocation(from) ? from : null));
+  const place = /** @type {unknown} */ (at ?? (isLocation(to) ? to : isLocation(from) ? from : null));
+  const terms = exchangeTermsAt(/** @type {never} */ (place));
 
   let pay;
   if (upTo) {
@@ -791,6 +796,7 @@ async function payNow({ from, to = null, needCp, at = null, gate = true, allowMi
 
   if (!game.user?.isGM && writesOf(pay, from, to, scope).some((a) => !a.isOwner)) return RELAY;
 
+  await pressMoves(place, "coin", coinText(from, needCp));
   // Both landings are worked out from the rows as they stand, then written
   // ahead of both takes.
   const paid = [...takenAsCredits(pay.purse, pay.takes), ...mintCredits(pay.payMintCp ?? 0)];

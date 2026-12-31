@@ -64,11 +64,25 @@ import { holdOnce } from "../lib/hold-once.mjs";
 import { throwsSet } from "../lib/throws.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { actorDefenseRead, defenseStage } from "../lib/defenses.mjs";
-import { rowsOf, rowsForMode, castAt, rowNeedsThrow, savedAfterThrow, throwLeader, throwLanded, saveFractionOf, damageOfRow, resistedDamage, awaitsFail, CAST_MODES } from "./cast-rows.mjs";
+import {
+  rowsOf,
+  rowsForMode,
+  castAt,
+  rowNeedsThrow,
+  savedAfterThrow,
+  throwLeader,
+  throwLanded,
+  saveFractionOf,
+  damageOfRow,
+  resistedDamage,
+  awaitsFail,
+  CAST_MODES,
+  anchorsNeeded,
+} from "./cast-rows.mjs";
 import { spellEffectData, spellEffectOf } from "./spell-effect.mjs";
 import { isModRow, modParts, modRecordData } from "./cast-mods.mjs";
 import { appliesAnyway, modEntry, withSpared } from "./cast-spared.mjs";
-import { liftPlan, isDestroyed, chosenWeapon, takesTargets } from "./cast-kinds.mjs";
+import { liftPlan, isDestroyed, chosenWeapon } from "./cast-kinds.mjs";
 import { targetCount } from "./cast-range.mjs";
 import { lastsOnClock, rowDuration } from "./cast-duration.mjs";
 import { actorAlignment, creatureKinds, pastHealing, racesReady } from "../lib/actor-read.mjs";
@@ -78,7 +92,6 @@ import { instanceCount, assignedOf } from "./cast-instances.mjs";
 import { targetGate, noSaveResist } from "./cast-gates.mjs";
 import { lifeOf, lifeEntry, roundsBounds, roundsFormulaOf, hasLife, readsFight } from "./cast-life.mjs";
 import { heldFight } from "./cast-fight.mjs";
-import { anchorsNeeded } from "./cast-recur.mjs";
 import { undoableEntry } from "./cast-card.mjs";
 import { dispelEntry, endsClaim, setEnds } from "./cast-dispel.mjs";
 import { applySet, carriedChange, handTotal, setClaim, setRefusal, withinReach } from "./cast-amount.mjs";
@@ -107,7 +120,7 @@ const OPEN_STATES = Object.freeze(["pending", "throw", undefined]);
 /** @typedef {{state?: string, rolled?: number, critical?: boolean, applied?: number, steps?: object[], [key: string]: unknown}} Hit One thrown instance of an entry. */
 
 /** Entries being applied on this window, by message and id: a second press before the first lands passes them by. */
-const inFlight = new Set();
+export const inFlight = new Set();
 
 /**
  * The bounds an amount may fall in. A thrown row keeps the system's floor of
@@ -469,7 +482,7 @@ const THROW_STATES = Object.freeze(["throw", "pending", "missed"]);
 const canonical = (value) => JSON.stringify(value, (_key, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v));
 
 /** The instances an entry stores: its own, or the one throw an entry written before instances waits for. */
-function storedInstances(entry) {
+export function storedInstances(entry) {
   if (Array.isArray(entry?.instances)) return entry.instances;
   return entry?.state === "throw" ? [{ state: "throw" }] : [];
 }
@@ -1096,7 +1109,7 @@ async function readStandingSpell({ spellUuid }) {
   await fromUuid(splitPowerUuid(spellUuid).uuid).catch(() => null);
   const spell = spellOfUuid(spellUuid);
   if (!spell) return { name: "", curse: false, self: false };
-  const { castGateExtrasOf } = await import("./cast-spell.mjs");
+  const { castGateExtrasOf } = await import("./cast-figures.mjs");
   const { byCookbookId, libraryTwinReady } = await import("../lib/library.mjs");
   await libraryTwinReady(spell);
   const lookups = { byCookbookId, fromUuidSync: (/** @type {string} */ uuid) => fromUuidSync(uuid) };
@@ -1173,7 +1186,7 @@ const tokenOfCaster = (token, caster) => Boolean(token && caster && (token.actor
  * formula's extremes in the same units, and the shortest otherwise.
  */
 async function recomputeDuration(spell, card) {
-  const { castDurationOf } = await import("./cast-spell.mjs");
+  const { castDurationOf } = await import("./cast-figures.mjs");
   const { byCookbookId } = await import("../lib/library.mjs");
   const lookups = { byCookbookId, fromUuidSync: (u) => fromUuidSync(u) };
   const level = card.casterLevel?.value;
@@ -1197,7 +1210,7 @@ async function recomputeDuration(spell, card) {
 async function castInputs(card, targetDoc, { recompute = false } = {}) {
   await racesReady();
   const { byCookbookId, cookbookId, libraryTwinReady } = await import("../lib/library.mjs");
-  const { castGateExtrasOf } = await import("./cast-spell.mjs");
+  const { castGateExtrasOf } = await import("./cast-figures.mjs");
   const caster = card ? fromUuidSync(card.casterUuid) : null;
   const spell = card ? spellOfUuid(card.spellUuid) : null;
   // The rows, the gate's extras and the recomputed duration below read the spell's twin synchronously.
@@ -1262,7 +1275,7 @@ export async function worldFor(req, message, { card: given = null, source = null
     // A throw whose extremes cannot be read leaves no resist to check a request against.
     if (bounds) resist = { target: spec.target, min: bounds.min, max: exploding ? Infinity : bounds.max, die, auto: Boolean(spec.auto) };
   }
-  const { rowSpecOf } = await import("./cast-spell.mjs");
+  const { rowSpecOf } = await import("./cast-figures.mjs");
   const specs = new Map();
   for (const keyed of rows) specs.set(keyed.key, caster && spell ? await rowSpecOf(caster, spell, card, keyed) : null);
   return {
@@ -1392,86 +1405,6 @@ export async function requestUndo(message, targetKey, rowKey) {
   return answer?.ok ? { ok: true } : { ok: false, reason: answer === undefined ? "noGm" : (answer.reason ?? "noAnswer") };
 }
 
-/** One instance as a throw leaves it, only the fields a throw writes: the sender's word is never carried further than that. */
-function instanceOfThrow(i) {
-  if (i?.state === "throw") return { state: "throw" };
-  const figures = { total: Number(i?.throw?.total), target: Number(i?.throw?.target), hit: i?.throw?.hit === true, critical: i?.throw?.critical === true };
-  if (i?.state === "missed") return { state: "missed", throw: figures };
-  return { state: "pending", rolled: Number(i?.rolled), critical: i?.critical === true, throw: figures };
-}
-
-/** The damage figures a throw adds to the card's row: the three it writes, of the type it writes them as. */
-function rowOfThrow(row) {
-  const out = {};
-  if (typeof row?.formula === "string") out.formula = row.formula;
-  if (Number.isFinite(row?.total)) out.total = row.total;
-  if (typeof row?.detail === "string") out.detail = row.detail;
-  return out;
-}
-
-/**
- * The write relay's Throw, on the GM's client: check, then write what the
- * throw left. The caster, the row and the gate come from the documents, and the
- * sender's word is only the throw's instances and the damage roll it made. An
- * existing target keeps every instance already resolved as the card holds it.
- */
-async function writeThrow(payload, message) {
-  const world = await worldFor(payload, message);
-  const doc = !payload.targetKey && typeof payload.tokenUuid === "string" ? await fromUuid(payload.tokenUuid) : null;
-  const token = doc?.documentName === "Token" ? doc : null;
-  const verdict = checkThrowRequest(payload, { ...world, token, newGateOf: token?.actor ? (row) => world.inputs.gate(token.actor, row) : null });
-  if (verdict.refused) return { ok: false, reason: verdict.refused };
-  const stored = payload.targetKey ? storedInstances(world.card.entries?.[entryId(payload.targetKey, payload.rowKey)]) : [];
-  const instances = payload.instances.map((i, n) => (stored[n] && stored[n].state !== "throw" ? stored[n] : instanceOfThrow(i)));
-  const { writeThrown } = await import("./cast-spell.mjs");
-  const wrote = await writeThrown(message, { targetKey: payload.targetKey || null, rowKey: payload.rowKey, token, instances, row: rowOfThrow(payload.row) });
-  return { ok: true, targetKey: wrote.targetKey };
-}
-
-/** The write relay's "Apply to my targets", on the GM's client: check, then build the card's targets from the presser's tokens and apply what is pending. */
-async function writeTargets(payload, message) {
-  const world = await worldFor(payload, message);
-  const uuids = Array.isArray(payload.tokenUuids) ? payload.tokenUuids : [];
-  const tokens = await Promise.all(uuids.map(async (uuid) => {
-    const doc = typeof uuid === "string" ? await fromUuid(uuid) : null;
-    return doc?.documentName === "Token" ? doc : null;
-  }));
-  // The count the press judged (`pressApplyTargets`): the same figure and the same rows. A Judge's request is warned on its own seat, never refused here.
-  const byJudge = game.users.get(payload.requestUserId)?.isGM === true;
-  const targetCap = byJudge || !takesTargets(world.rows) ? null : world.inputs.itemCap;
-  const verdict = checkTargetsRequest(payload, { ...world, tokens, targetCap });
-  if (verdict.refused) return { ok: false, reason: verdict.refused };
-  const { applyTargetsFrom } = await import("./cast-spell.mjs");
-  return applyTargetsFrom(message, tokens);
-}
-
-/** The write relay's Revert stamp, on the GM's client: check, then mark the card reverted. */
-async function writeRevert(payload, message) {
-  const world = await worldFor(payload, message);
-  const verdict = checkRevertRequest(payload, world);
-  if (verdict.refused) return { ok: false, reason: verdict.refused };
-  const { markReverted } = await import("./cast-card.mjs");
-  await markReverted(message);
-  return { ok: true };
-}
-
-const WRITERS = { [WRITE_OPS.throw]: writeThrow, [WRITE_OPS.targets]: writeTargets, [WRITE_OPS.revert]: writeRevert };
-
-/**
- * The write relay's handler, on the GM's client: the card writes a seat that
- * owns the caster but cannot edit the card asks for (`WRITE_OPS`). The op's
- * claim is taken before anything is read, so a second request for the same
- * entry, or the same card, passes while the first is under way. Answers `{ok}`
- * or `{ok: false, reason}`; a throw's answer carries the entry's `targetKey`.
- * @param {object} payload  `{requestUserId, op, messageId, ...the op's fields}`
- */
-export async function magicCastWrite(payload = {}) {
-  const writer = Object.hasOwn(WRITERS, payload.op) ? WRITERS[payload.op] : null;
-  if (!writer) return { ok: false, reason: "badOp" };
-  const key = payload.op === WRITE_OPS.throw ? `throw:${payload.messageId}:${payload.targetKey ? entryId(payload.targetKey, payload.rowKey) : payload.rowKey}` : `${payload.op}:${payload.messageId}`;
-  return holdOnce(inFlight, key, { ok: false, reason: "inFlight" }, () => writer(payload, game.messages.get(payload.messageId)));
-}
-
 /**
  * Ask the GM's client for one card write. Answers the handler's `{ok, ...}`, or
  * `{ok: false, reason}` where it refused, nobody answered (`noAnswer`) or none is
@@ -1485,16 +1418,4 @@ export async function requestWrite(op, message, fields = {}) {
   const answer = await executeAsGM(CAST_WRITE_HANDLER, { op, messageId: message.id, ...fields });
   if (answer?.ok) return answer;
   return { ok: false, reason: answer === undefined ? "noGm" : (answer.reason ?? "noAnswer") };
-}
-
-let registered = false;
-
-/** Register the relay's handlers on lib's socket transport. Once, at `init`. */
-export async function registerCastRelay() {
-  if (registered) return;
-  registered = true;
-  const { registerHandler } = await import("../lib/sockets.mjs");
-  registerHandler(CAST_APPLY_HANDLER, magicCastRelay);
-  registerHandler(CAST_UNDO_HANDLER, magicCastUndo);
-  registerHandler(CAST_WRITE_HANDLER, magicCastWrite);
 }

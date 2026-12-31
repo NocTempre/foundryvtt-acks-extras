@@ -12,7 +12,7 @@ import { docOf } from "../lib/util.mjs";
  * rows a holder copied before the row was imported falls back on. Kept apart from `PROFICIENCY_QUERIES`, which the
  * travel throws iterate.
  */
-const FLAWLESS_PRECISION = Object.freeze({ token: "kw:flawlessprecision", pattern: /flawless\s*precision/iu, defId: "def.power.flawlessPrecision" });
+const FLAWLESS_PRECISION = Object.freeze({ token: "kw:flawlessprecision", pattern: /flawless\s*precision/iu, defId: "def.power.flawlessPrecision", cite: "JJ p.316" });
 
 /**
  * @typedef {{type?: string, trigger?: string, naturalMax?: number}} Row

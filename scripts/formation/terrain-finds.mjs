@@ -36,7 +36,7 @@ import { refillVessels } from "./provision-day.mjs";
 import { spendFood } from "./provision-spend.mjs";
 import { daysCarried } from "./provisions.mjs";
 import { formationSets, refuseCard } from "./rules.mjs";
-import { trueTravelOf } from "./travel.mjs";
+import { trueTravelOf } from "./travel-state.mjs";
 import { truePartyPoint } from "./zones.mjs";
 
 /**

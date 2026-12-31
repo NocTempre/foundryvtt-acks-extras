@@ -6,7 +6,7 @@
 import { ABSENT } from "../lib/rules/stored-figure.mjs";
 import { instanceFigure } from "../lib/rules/instance-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
-import { LOCATION_TYPE } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
 import { CITY_TRAVEL_DOC } from "./engine/gate-toll-figure.mjs";
 import { TREASURE_FIGURE, TREASURE_TABLES, treasureFromTables } from "./engine/treasure-tax-figure.mjs";
 

@@ -24,7 +24,7 @@ import {
   CONDITION_LABELS, CONSEQUENCE_LABELS, RESTRICTION_LABELS, bareLabel, citeLabel, conditionProblem, fieldProblem, isConditionLabel, isLabel, noteProblem,
 } from "../../scripts/importer/condition-labels.mjs";
 import { axAsideBoxes, compileRollTable, displayHeadByHash, gridBandParas, rollTableDetails } from "./compile-cookbook.mjs";
-import { pageItems } from "../../scripts/importer/extract.mjs";
+import { pageItems, spoilsIn } from "../../scripts/importer/extract.mjs";
 import { openRange } from "../../scripts/importer/importing/adventure-maps.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { cutProblems, withoutCuts } from "../../scripts/importer/text-cuts.mjs";
@@ -1468,6 +1468,22 @@ t("a passage reads without its cuts, and a cut that drifted off its words is nam
   assert.deepEqual(withoutCuts(printed, [[0, 16, 25], [0, 26, 41], [1]]).map((p) => p.text), ["The well is deep.", "Gold lies here."]);
   assert.deepEqual(cutProblems([[0, 16, 25], [0, 26, 41], [1]], printed), []);
   assert.equal(cutProblems([[0, 5, 16], [0, 10, 20], [2, 0, 99], [7]], printed).length, 4);
+});
+
+t("a component is read whichever way its bracket is printed, and one told in no figure is left", () => {
+  const read = (/** @type {string} */ text) => spoilsIn(text).map(({ name, weight6, cost, effects }) => [name, weight6, cost, effects]);
+  assert.deepEqual(read("yields: • tail (1 2/6 st, 1,200gp, dim lamp, ward (cold)) • paw (2 stone, 9gp, hush) • crest (7gp, 3 st, hum)"),
+    [["tail", 8, 1200, "dim lamp, ward (cold)"], ["paw", 12, 9, "hush"], ["crest", 18, 7, "hum"]]);
+  assert.deepEqual(read("• eye (1 st, 5gp, hush, dim lamp • ear (4 2/6, 6gp, hum) • shin (3/26 st, 7gp, hum If not sold, a shin keeps (a day)."),
+    [["eye", 6, 5, "hush, dim lamp"], ["ear", 26, 6, "hum"], ["shin", 20, 7, "hum"]]);
+  assert.deepEqual(read("• rib (1 1/3 st, 8gp, hum) Lamp elders can also be harvested for a glow sac (4gp, all lamps). • seed (hum, hush, 3gp)"),
+    [["rib", 8, 8, "hum"], ["glow sac (Lamp elders)", 0, 4, "all lamps"], ["seed", 0, 3, "hum, hush"]]);
+  assert.deepEqual(read("• ash (1 to 2 st, 5 to 9gp, hum) • gill (10 per 1 st, 6gp, hum) Its venom can be drawn (250gp, onset 1 turn, 2d6 damage) with doses (5gp, 1/6 st each)"), []);
+});
+
+t("a locator's straight apostrophe reads the curly one a page prints", () => {
+  const specs = [{ field: "strike", from: { into: "save.category", pattern: "a lamp's sting.{0,20}?(Death) sav" } }];
+  assert.deepEqual(materializeEffects(specs, ["Hurt by a lamp’s sting, make a Death save."]).map((row) => /** @type {{save: unknown}} */ (row).save), [{ category: "death" }]);
 });
 
 console.log(`\n${n} tests passed`);

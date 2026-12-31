@@ -15,7 +15,8 @@
 import { acksCompatStubs } from "../../lib/actor-compat.mjs";
 import { num, str, int, bool, choice } from "../../lib/fields.mjs";
 import { ALIGNMENTS } from "../../lib/vocab.mjs";
-import { ARRIVALS, BOND_PAYS, CLASSIFICATIONS, DOMAIN_KINDS, EXPENSE_LINES, HOLDING_ROLES, LEVIES, MONTH_RELIGIONS, PEOPLES, REVENUE_LINES, TRADE_RANGES } from "../constants.mjs";
+import { PEOPLES } from "../../lib/peoples.mjs";
+import { ARRIVALS, BOND_PAYS, CLASSIFICATIONS, DOMAIN_KINDS, EXPENSE_LINES, HOLDING_ROLES, LEVIES, MONTH_RELIGIONS, REVENUE_LINES, TRADE_RANGES } from "../constants.mjs";
 import { ATTITUDES, BORDERS, METHODS, STAYS, TERRITORIES } from "../incursion-logic.mjs";
 import { LAND_WAYS } from "../land-logic.mjs";
 import { REALM_KINDS } from "../realm-plan-logic.mjs";
@@ -127,6 +128,8 @@ function levyField() {
     id: str(),
     kind: choice(enumOf(LEVIES), { initial: LEVIES[0], blank: false }),
     type: str(),
+    // Whose troops they are; blank is human.
+    people: str(),
     troops: count(),
     calledAt: num(),
     dueAt: num(),

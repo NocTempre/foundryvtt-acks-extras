@@ -6,7 +6,7 @@
  * of rations split, handed over and joined; a barrel; the weight of what is
  * foraged; and the two switches that leave it all to the table.
  */
-import { test, expect, live, play, travelMode } from "../fixtures.mjs";
+import { test, expect, live, play, stage, travelMode } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -22,7 +22,7 @@ const NEW = { annotation: { type: "replaces", description: "hand checks: hunger,
 /** @typedef {import("../play.mjs").Ledger} Ledger */
 /** @type {(key: string, data?: Record<string, unknown>) => string} */
 const W = (key, data) => label(`ACKS-FORMATION.without.${key}`, data);
-const SWITCHES = { automateGoingWithout: true, automateDrinkAtWater: true };
+const SWITCHES = { automateGoingWithout: true, automateDrinkAtWater: true, automateTableTime: false };
 
 /** @type {(page: Page, uuids: string[], kind: string) => Promise<number>} The days of one supply several actors hold between them. */
 async function daysOf(page, uuids, kind) {
@@ -93,7 +93,8 @@ test("days unfed mark the token and cost Constitution, a typed 0 takes both off,
   });
 });
 
-test("End day in a dungeon feeds and waters the party each time and the log says so", NEW, async ({ judge, ledger }) => {
+test("End day in a dungeon feeds and waters the party each time and the log says so", NEW, async ({ judge, player, ledger }) => {
+  test.setTimeout(180_000);
   const tag = tagOf();
   const { made, people } = await company(judge, ledger, tag, "delve");
   for (const { uuid } of people) {
@@ -101,12 +102,19 @@ test("End day in a dungeon feeds and waters the party each time and the log says
     await ledger.create("Item", provision(`Reed skin ${tag}`, "water", 6), { parent: uuid });
   }
   const uuids = people.map(({ uuid }) => uuid);
-  for (let day = 1; day <= 2; day += 1) {
-    const [food, water] = [await daysOf(judge, uuids, "food"), await daysOf(judge, uuids, "water")];
-    await posts(judge, made.name, () => endDay(made.sheet));
-    await expect.poll(() => daysOf(judge, uuids, "food"), { message: `food on day ${day}` }).toBeLessThan(food);
-    await expect.poll(() => daysOf(judge, uuids, "water"), { message: `water on day ${day}` }).toBeLessThan(water);
-  }
+  const asked = player.locator("#acks-extras-table-count");
+  await withSettings(judge, { automateTableTime: true }, async () => {
+    for (let day = 1; day <= 2; day += 1) {
+      const [food, water] = [await daysOf(judge, uuids, "food"), await daysOf(judge, uuids, "water")];
+      await posts(judge, made.name, async () => {
+        await endDay(made.sheet);
+        await asked.locator('[data-action="yes"]').click();
+        await expect(asked).toHaveCount(0, { timeout: 60_000 });
+      });
+      await expect.poll(() => daysOf(judge, uuids, "food"), { message: `food on day ${day}` }).toBeLessThan(food);
+      await expect.poll(() => daysOf(judge, uuids, "water"), { message: `water on day ${day}` }).toBeLessThan(water);
+    }
+  });
 });
 
 test("with water at hand End day fills the skins; without it Refill warns first and then fills", NEW, async ({ judge, ledger }) => {
@@ -140,7 +148,7 @@ test("a skin half drunk and rations half eaten are split, handed over and joined
   for (const [name, kind, worn] of /** @type {[string, "food" | "water", object][]} */ ([
     [`Reed skins ${tag}`, "water", { left: 5 }], [`Reed loaves ${tag}`, "food", { uses: 1 }],
   ])) {
-    await test.step(kind, async () => {
+    await stage(kind, async () => {
       const stack = await ledger.create("Item", provision(name, kind, 3, 3, worn), { parent: giver.uuid });
       const total = await daysOf(judge, uuids, kind);
       const sheet = await openSheet(judge, giver.uuid);
@@ -215,7 +223,7 @@ test("with the two supply switches off, End day costs nobody Constitution and fi
   const tag = tagOf();
   const { made, people: [walker] } = await company(judge, ledger, tag, "journey");
   const skin = await ledger.create("Item", provision(`Reed skin ${tag}`, "water", 9, 1, { left: 4 }), { parent: walker.uuid });
-  await withSettings(judge, { automateGoingWithout: false, automateDrinkAtWater: false }, async () => {
+  await withSettings(judge, { automateGoingWithout: false, automateDrinkAtWater: false, automateTableTime: false }, async () => {
     const con = await conOf(judge, walker);
     await tab(made.sheet, "day");
     await made.sheet.locator('[name="travel.camp.water"]').check();

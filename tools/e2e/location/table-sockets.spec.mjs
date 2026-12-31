@@ -37,21 +37,32 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator) => Promise<number>} rowInset
  * @property {(at: Locator, name: string) => Promise<void>} picture
  * @property {(page: Page) => Promise<string[]>} actorIds
+ * @property {(page: Page, type: string) => Promise<{ uuid: string, name: string }[]>} actorRows
+ * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
  * @property {(select: Locator) => Promise<string[]>} offers
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, blocked, tagOf, label, openSheet, tab, opens, shut, fillSocket, pickFrom, card, dialog, stored, sidebarTab, playerIds, rulesTable, openFollowers, openSacrificeOf, rowInset, picture, actorIds, offers } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, blocked, tagOf, label, openSheet, tab, opens, shut, fillSocket, pickFrom, card, dialog, stored, sidebarTab, playerIds, rulesTable, openFollowers, openSacrificeOf, rowInset, picture, actorIds, actorRows, wholeOf, offers } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
 const NEW = { annotation: { type: "replaces", description: "none: new surface" } };
+/** A family with villages and leaders, which both tables of the Group generator speak of. */
+const [FAMILY, PEOPLE] = ["Beastman", "Orc"];
 const OWNER = 3;
 const PLACE = "acks-extras.location";
 /** @type {(key: string, data?: Record<string, unknown>) => string} */
 const F = (key, data) => label(`ACKS-HENCHMEN.followers.${key}`, data);
 /** @type {(key: string, data?: Record<string, unknown>) => string} */
 const G = (key, data) => label(`ACKS-MONSTERS.generator.${key}`, data);
+/** @type {(whole: string) => string | undefined} Where a made creature's leader figures come from. */
+const leaderSourceOf = (whole) => {
+  /** @type {unknown} */
+  const parsed = JSON.parse(whole);
+  const one = /** @type {{ flags?: { "acks-extras"?: { extras?: { derived?: { leader?: { source?: string } } } } } }} */ (parsed);
+  return one.flags?.["acks-extras"]?.extras?.derived?.leader?.source;
+};
 const at = (/** @type {Locator} */ win, /** @type {string} */ key) => win.locator(`[data-bucket="${key}"]`);
 const press = (/** @type {Locator} */ socket, /** @type {string} */ action) => socket.locator(`[data-action="${action}"]`);
 
@@ -65,7 +76,11 @@ test("a market's rarity socket names the table in use, opens it, takes another, 
   if (!(await press(socket, "socketOpen").count())) return blocked("needs import: the class rarity tables");
   await expect(press(socket, "socketClear")).toHaveCount(0);
   const own = await press(socket, "socketOpen").innerText();
-  await expect(await opens(press(socket, "socketOpen"))).toContainText(own.trim());
+  expect(own.trim(), "the default is named in words").not.toMatch(/^[\w-]+(?:\.[\w-]+)+$/u);
+  const table = await opens(press(socket, "socketOpen"));
+  await expect(table).toContainText(own.trim());
+  await expect(table.locator("tbody"), "its classes are read as words").not.toContainText('["');
+  await shut(table);
 
   const list = await opens(press(socket, "socketList"));
   const others = list.locator("li:not(:has(input:checked))");
@@ -125,33 +140,41 @@ test("the Group generator's leaders and village sockets change what it will make
   const directory = await sidebarTab(judge, "actors");
   const win = await opens(directory.getByRole("button", { name: G("open") }));
   const source = win.locator('select[name="source"]');
-  const families = (await offers(source)).filter(Boolean);
-  if (!families.length) return blocked("needs import: the families of the Monstrous Manual");
+  const family = (await actorRows(judge, "acks-extras.template")).find(({ name }) => name === FAMILY)?.uuid;
+  if (!family) return blocked("needs import: the families of the Monstrous Manual");
+  for (const table of ["beastmanLeaders", "beastmanVillage"]) if (!(await rulesTable(judge, `monsters.${table}`))) return blocked("needs import: the leaders and village tables");
+  await pickFrom(source, family);
+  await win.locator('select[name="variant"]').selectOption({ label: PEOPLE });
+  await win.locator('select[name="context"]').selectOption("wilderness");
+  await win.locator('select[name="state"]').selectOption("lair");
+  await tab(win, "choices");
   const reading = win.locator("aside").filter({ hasText: G("make") }).last();
-  /** @type {Set<string>} */
-  const changed = new Set();
-  for (const family of families) {
-    await pickFrom(source, family);
-    for (const [key, role] of [["leaderSource", "leaders"], ["villageSource", "village"]]) {
-      const socket = at(win, key ?? "");
-      if (!(await socket.count()) || changed.has(key ?? "")) continue;
-      await expect(socket).toContainText(G(`${role}.drop`));
-      const before = await reading.innerText();
+  await expect(reading.locator('[data-tooltip-text*="wilderness, lair"]'), "This will make reads the lair").toBeVisible();
+  await expect(reading.locator("tbody tr").first()).toBeVisible();
+  for (const [key, role] of [["leaderSource", "leaders"], ["villageSource", "village"]]) {
+    const socket = at(win, key ?? "");
+    await expect(socket).toContainText(G(`${role}.drop`));
+    const own = await reading.innerText();
+    const fill = async () => {
       const list = await opens(press(socket, "socketList"));
       await list.locator('input[type="radio"]').first().check();
       await list.locator('button[data-action="ok"]').click();
       await expect(socket).toContainText(G(`${role}.table`));
-      if ((await reading.innerText()) !== before) changed.add(key ?? "");
-      else await press(socket, "socketClear").click();
-    }
-    if (changed.size === 2) break;
+      await expect.poll(() => reading.innerText(), { message: `This will make follows ${key}` }).not.toBe(own);
+    };
+    await fill();
+    await press(socket, "socketClear").click();
+    await expect.poll(() => reading.innerText(), { message: `This will make is the page's own again without ${key}` }).toBe(own);
+    await fill();
   }
-  expect(changed, "sockets that change This will make").toEqual(new Set(["leaderSource", "villageSource"]));
   const before = new Set(await actorIds(judge));
   await win.locator('[data-action="generate"]').click();
-  await expect.poll(async () => (await actorIds(judge)).some((uuid) => !before.has(uuid)), { timeout: 60_000 }).toBe(true);
-  await expect(win.locator('[data-action="generate"]').or(judge.getByRole("dialog").last()).first()).toBeVisible();
-  for (const uuid of await actorIds(judge)) if (!before.has(uuid)) await ledger.track(uuid, "Actor");
+  await expect(win, "a roll that worked closes the generator").toHaveCount(0, { timeout: 180_000 });
+  const fresh = (await actorIds(judge)).filter((uuid) => !before.has(uuid));
+  for (const uuid of fresh) await ledger.track(uuid, "Actor");
+  const made = await Promise.all(fresh.map((uuid) => wholeOf(judge, uuid)));
+  expect(made.length, "the group's documents").toBeGreaterThan(0);
+  expect(made.some((one) => leaderSourceOf(one) === "table"), "a leader made with the table's figures").toBe(true);
   return undefined;
 });
 

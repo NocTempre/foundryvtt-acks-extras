@@ -6,7 +6,8 @@
  * holds. Every figure lands in a field of the place's Buildings tab; the
  * reckoning is `town-logic.mjs`.
  */
-import { henchmanWage, henchmanWageImported } from "../henchmen/rules/wages.mjs";
+import { henchmanWageImported } from "../henchmen/rules/wages.mjs";
+import { henchmanWage } from "../lib/henchman-wage.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { inTurn } from "../lib/record-delete.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";

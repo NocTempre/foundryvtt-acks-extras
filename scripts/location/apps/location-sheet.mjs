@@ -16,6 +16,7 @@
  * UI convention and not a security boundary.
  */
 import { bindSlander, slanderView } from "../slander-socket.mjs";
+import { passAction, passOf } from "../../lib/greyed.mjs";
 import { makeLoc, docOf, libStorage as storage } from "../../lib/util.mjs";
 import * as places from "../../lib/place.mjs";
 import { keyboardTabs } from "../../lib/tab-keys.mjs";
@@ -27,6 +28,7 @@ import { askOne } from "../../lib/ask.mjs";
 import { emptyMarket } from "../data/location-data.mjs";
 import { openCandidateEdit } from "./candidate-edit.mjs";
 import { GATE_ROLE, gateMarketOf } from "../gate.mjs";
+import { regionRings } from "../../lib/regions.mjs";
 import { linkScene, unlinkScene, sceneOfLocation, regionOfLocation } from "../scene-link.mjs";
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE, PLACE_ROLES } from "../constants.mjs";
 import { acksExtras } from "../../namespace.mjs";
@@ -41,15 +43,17 @@ import { locationSets } from "../rules.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { marketView } from "../../henchmen/engine/recruitment.mjs";
 import { shiftRows } from "../class-shifts.mjs";
-import { addSpecialHire, writePlaceList, marketRows, changedMarketRows } from "../../henchmen/engine/hire.mjs";
+import { editPlaceList, refused } from "../../henchmen/apps/refused.mjs";
+import { changedMarketRows, marketRows, offerSpecialHire } from "../../henchmen/engine/market-lists.mjs";
 import { ROW_TEMPLATE, RULE_TEMPLATE } from "../../henchmen/apps/board-window.mjs";
 import { HIRE_PAGE_ACTIONS, HIRE_PAGE_TEMPLATES, OFFERED_PAGES, bindOffered, boardsView, offeredView, searchCount } from "../hire-pages.mjs";
+import { offerWhy } from "../../henchmen/engine/hire.mjs";
 import { openRecruitDialog, openRecruitSpecial, pickEmployer } from "../../henchmen/apps/recruit-dialog.mjs";
 import { openInfluenceFor } from "../../henchmen/integrations/influence.mjs";
 import { openHireGroupDialog } from "../../henchmen/apps/hire-group-dialog.mjs";
 import { now, marketAnchored } from "../../henchmen/time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { prepareTradeTab, bindTradeTab, TRADE_TAB_ACTIONS } from "../../markets/apps/trade-tab.mjs";
+import { prepareTradeTab, bindTradeTab, TRADE_TAB_ACTIONS, traderAway } from "../../markets/apps/trade-tab.mjs";
 import { BATTLE_ACTIONS, battleCount, bindBattles, prepareBattles } from "../../formation/battle-tab.mjs";
 import { SIEGE_ACTIONS, bindSieges, prepareSieges, siegeCount } from "../../formation/siege-tab.mjs";
 import { BUILDING_ACTIONS, bindBuildings, buildingCount, prepareBuildings } from "../../formation/buildings-tab.mjs";
@@ -80,7 +84,9 @@ import { openAtTab } from "../../lib/open-at-tab.mjs";
 import { ledgerLink, onOpenLedger } from "../../lib/ledger.mjs";
 import { TabGroupsMixin } from "../../lib/tab-groups.mjs";
 import { abstractHead } from "../../lib/scene-art.mjs";
+import { placeMap } from "../shelf-map.mjs";
 import { rowLabel } from "../../markets/engine/market-ledger.mjs";
+import { handlingClock } from "../../markets/apps/ventures-desk.mjs";
 import { MARKET_LEDGER, marketLedger, SEARCH_LEDGER } from "../data/market-log.mjs";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -93,8 +99,8 @@ const loc = makeLoc(LANG_PREFIX);
 /** The tabs that exist only where there is a market. */
 const MARKET_TABS = ["recruitment", "offered", "special", "henchmen", "mercenaries", "specialists", "trade", "orders", "sales", "spells", "ventures", "town", "buildings", "gmMarket", "gmPeoples", "gmSlander"];
 
-/** Controls a non-owner viewer acts through: the Trade, Orders, Sales, Spells and Ventures tabs', the Research and Libraries tabs' own and the X of a bucket row they draw (each authorizes per researcher and relays to a GM), the menus' and the fire's (`HOUSE_CONTROLS`), the games window, whose presses do the same, the Storage tab's deposit, pay and take controls (each moves goods or coin through a relay that checks the acting character), the candidate lists' filters and sorting, a hiring board's name, and Hire as Group, which a GM's client writes. */
-const VIEWER_CONTROLS = `:is([data-tab="trade"], [data-tab="orders"], [data-tab="sales"], [data-tab="spells"], [data-tab="ventures"]) :is(button, select, input), [data-research-control], :is([data-tab="research"], [data-tab="library"]) [data-bucket] button, [data-tab="storage"] :is([data-action="depositHere"], [data-action="payHouse"], [data-action="retrieveAll"], [data-action="retrieveRow"], input[data-pick]), [data-candidate-filter], [data-action="influenceHere"], [data-action="openGames"], [data-action="sortCandidates"], [data-action="hireGroup"], [data-action="openBoard"], ${HOUSE_CONTROLS}`;
+/** Controls a non-owner viewer acts through: the Trade, Orders, Sales, Spells and Ventures tabs', the Research and Libraries tabs' own and the X of a bucket row they draw (each authorizes per researcher and relays to a GM), the menus' and the fire's (`HOUSE_CONTROLS`), the games window, whose presses do the same, the Storage tab's deposit, pay and take controls (each moves goods or coin through a relay that checks the acting character), the candidate lists' filters and sorting, a hiring board's name, the handshake on an offer, and Hire as Group, which a GM's client writes. */
+const VIEWER_CONTROLS = `:is([data-tab="trade"], [data-tab="orders"], [data-tab="sales"], [data-tab="spells"], [data-tab="ventures"]) :is(button, select, input), [data-research-control], :is([data-tab="research"], [data-tab="library"]) [data-bucket] button, [data-tab="storage"] :is([data-action="depositHere"], [data-action="payHouse"], [data-action="retrieveAll"], [data-action="retrieveRow"], input[data-pick]), [data-candidate-filter], [data-action="influenceHere"], [data-action="openGames"], [data-action="sortCandidates"], [data-action="recruit"], [data-action="recruitSpecial"], [data-action="hireGroup"], [data-action="openBoard"], ${HOUSE_CONTROLS}`;
 
 /** Whether a drawn input or select no longer holds the value it was drawn with. */
 function fieldTouched(el) {
@@ -114,6 +120,9 @@ function touchedRows(form, list, rows) {
   });
 }
 
+/** @type {(place: never) => string} The days a place's forays, rebuilding and handled goods stand at, for one test of whether the clock changed the page. */
+const clocksOf = (place) => JSON.stringify([forayClock(place), fireClock(place), handlingClock(place)]);
+
 /** The location sub-type's sheet: identity, nesting, contents, storage and, where there is one, the market. */
 export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ActorSheetV2)))))) {
   /** The sheet's set (`location/rule-sets.mjs`), prefetched at each render. */
@@ -129,9 +138,9 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
       ...HIRE_PAGE_ACTIONS,
       openLedger: onOpenLedger,
       catchUp: onCatchUp,
-      recruit: LocationSheet.#onRecruit,
+      recruit: passAction(LocationSheet.#onRecruit),
       hireGroup: LocationSheet.#onHireGroup,
-      recruitSpecial: LocationSheet.#onRecruitSpecial,
+      recruitSpecial: passAction(LocationSheet.#onRecruitSpecial),
       removeSpecial: LocationSheet.#onRemoveSpecial,
       setSpecialLimit: LocationSheet.#onSetSpecialLimit,
       editCandidate: LocationSheet.#onEditCandidate,
@@ -165,6 +174,7 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
       editSpecialNote: LocationSheet.#onEditSpecialNote,
       splitStack: LocationSheet.#onSplitStack,
       openScene: LocationSheet.#onOpenScene,
+      openRoom: LocationSheet.#onOpenRoom,
       takeOutMap: LocationSheet.#onTakeOutMap,
       unlinkScene: LocationSheet.#onUnlinkScene,
       openOccupants: LocationSheet.#onOpenOccupants,
@@ -337,8 +347,8 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
     prepareLibraryTab(this, context);
     await prepareForayTab(this, context);
     await prepareSites(this, context);
-    this.#forayClock = forayClock(this.actor);
-    this.#fireClock = fireClock(actor);
+    this.#clocks = clocksOf(actor);
+    this.#away = traderAway(/** @type {never} */ (this));
     if (sys.hasMarket) {
       await prepareTown(this, context);
       await prepareBuildings(this, context);
@@ -483,9 +493,11 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
     context.hasLines = Boolean(context.lairLine) || context.occupants.length > 0;
 
     context.scene = scene ? { uuid: scene.uuid, name: scene.name, active: scene.active } : null;
+    // A room opens the map it is drawn on, on the Judge's seat, which alone knows where it lies.
+    const drawn = /** @type {import("../../lib/scene-place.mjs").PlaceRegion | null} */ (game.user.isGM && !scene ? regionOfLocation(actor) : null);
     // A place with no map of this world may have one on the shelf of a book's Adventure; only a GM is offered it.
-    context.shelfMap = null;
-    if (game.user.isGM && !scene) {
+    Object.assign(context, { roomMap: drawn && { name: drawn.parent?.name }, shelfMap: null });
+    if (game.user.isGM && !scene && !drawn) {
       const map = await LocationSheet.#shelfMap(actor);
       if (map) {
         context.shelfMap = {
@@ -654,6 +666,8 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
 
     const cultures = optTable("people", "cultures")?.list ?? {};
     const henchKinds = new Set(["henchman", "henchmanByClass", "henchmanByProficiency"]);
+    // Whom an offer is made for where nobody is asked; else a rule about the hirer is told once one is picked.
+    const hirer = /** @type {{uuid: string} | null} */ (/** @type {unknown} */ (game.user.character));
     const holderName = (uuid) => docOf(uuid)?.name ?? "?";
     const rows = candidates
       .filter(shown)
@@ -694,7 +708,7 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
           isHighlighted: Boolean(c.highlightFor) && (game.user.isGM || ownedUuids.includes(c.highlightFor)),
           refusalCount: (c.refusals ?? []).length,
           statusLabel: game.i18n.localize(`ACKS-HENCHMEN.candidate.status.${c.status}`),
-          isAvailable: c.status === "available",
+          whyOffer: offerWhy(c, hirer),
         };
       })
       .sort((a, b) => (a.status === b.status ? 0 : a.status === "available" ? -1 : 1));
@@ -720,7 +734,7 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
         ...s,
         originLabel: game.i18n.localize(`ACKS-HENCHMEN.special.origin.${s.origin}`),
         statusLabel: game.i18n.localize(`ACKS-HENCHMEN.special.status.${s.status}`),
-        isAvailable: s.status === "available",
+        whyOffer: offerWhy(s, hirer),
         refusalCount: (s.refusals ?? []).length,
         limitLabel:
           s.expiresTime > 0
@@ -763,15 +777,16 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
     for (const control of this.element.querySelectorAll(VIEWER_CONTROLS)) control.disabled = false;
   }
 
-  /** The forays' days as last drawn (`forayClock`). */
-  #forayClock = "";
+  /** What the window shows that only the clock moves, as last drawn (`clocksOf`). */
+  #clocks = "";
 
-  /** The rebuilding's days as last drawn (`fireClock`). */
-  #fireClock = "";
+  /** Whether the acting trader stood at the market, as last drawn (`traderAway`). */
+  #away = "";
 
   /** @override */
   _watchList() {
-    return [["updateWorldTime", () => forayClock(this.actor) !== this.#forayClock || fireClock(this.actor) !== this.#fireClock]];
+    const moved = () => traderAway(/** @type {never} */ (this)) !== this.#away;
+    return [["updateWorldTime", () => clocksOf(this.actor) !== this.#clocks], ["createToken", moved], ["updateToken", moved], ["deleteToken", moved], ["updateActor", (/** @type {Actor} */ _doc, /** @type {object} */ changes) => "flags" in changes && moved()]];
   }
 
   /** The place the Things tab's rail keys: this sheet's own. */
@@ -867,7 +882,10 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
       delete submitData.system.market[list];
     }
     await super._processSubmitData(event, form, submitData, options);
-    for (const [list, rows] of edits) if (rows.length) await writePlaceList(this.actor, "patchRows", { list, rows });
+    for (const [list, rows] of edits) {
+      // A refused edit still stands in the form: drawn again, it shows what the place holds.
+      if (rows.length && !(await editPlaceList(this.actor, "patchRows", { list, rows }))) await this.render();
+    }
   }
 
   #candidate(target) {
@@ -875,9 +893,9 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
     return (this.actor.system.candidates ?? []).find((c) => c.id === id);
   }
 
-  static async #onRecruit(_event, target) {
+  static async #onRecruit(/** @type {Event} */ event, target) {
     const candidate = this.#candidate(target);
-    if (candidate) void openRecruitDialog(this.actor, candidate.id);
+    if (candidate) void openRecruitDialog(this.actor, candidate.id, null, passOf(event));
   }
 
   /** Assemble available troops + an officer into one group. */
@@ -925,9 +943,8 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
         return;
       }
       // The row records who placed it: the Judge, or a player who owns both.
-      const entry = await addSpecialHire(this.actor, actor, { origin: game.user.isGM ? "gm" : "owner" });
-      if (!entry) notifyGuidance("warn", game.i18n.localize("ACKS-LIB.socket.noGm"));
-      else ui.notifications.info(game.i18n.format("ACKS-HENCHMEN.special.added", { name: actor.name }));
+      const placed = await offerSpecialHire(this.actor, actor, { origin: game.user.isGM ? "gm" : "owner" });
+      if (!refused(placed)) ui.notifications.info(game.i18n.format("ACKS-HENCHMEN.special.added", { name: actor.name }));
       return;
     }
 
@@ -971,15 +988,15 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
     return (this.actor.system.specialHires ?? []).find((s) => s.id === id);
   }
 
-  static async #onRecruitSpecial(_event, target) {
+  static async #onRecruitSpecial(/** @type {Event} */ event, target) {
     const entry = this.#specialHire(target);
-    if (entry) void openRecruitSpecial(this.actor, entry.id);
+    if (entry) void openRecruitSpecial(this.actor, entry.id, null, passOf(event));
   }
 
   static async #onRemoveSpecial(_event, target) {
     const entry = this.#specialHire(target);
     if (!entry) return;
-    await writePlaceList(this.actor, "removeSpecial", { id: entry.id });
+    await editPlaceList(this.actor, "removeSpecial", { id: entry.id });
   }
 
   /** GM: set/clear a decision time limit (in days from now; 0 = none). */
@@ -995,7 +1012,7 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
     });
     if (days === null) return;
     const n = Math.max(0, Number(days) || 0);
-    await writePlaceList(this.actor, "patchSpecial", { id: entry.id, changes: { expiresTime: n > 0 ? now() + spanSeconds(n, "day") : 0 } });
+    await editPlaceList(this.actor, "patchSpecial", { id: entry.id, changes: { expiresTime: n > 0 ? now() + spanSeconds(n, "day") : 0 } });
   }
 
   /**
@@ -1012,35 +1029,33 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
   static async #onRemoveCandidate(_event, target) {
     const candidate = this.#candidate(target);
     if (!candidate) return;
-    await writePlaceList(this.actor, "removeCandidate", { id: candidate.id });
+    await editPlaceList(this.actor, "removeCandidate", { id: candidate.id });
   }
 
   static async #onAddSlander() {
-    await writePlaceList(this.actor, "addRow", { list: "slander" });
-    Hooks.callAll(HOOKS.SLANDER_CHANGED, { location: this.actor });
+    if (await editPlaceList(this.actor, "addRow", { list: "slander" })) Hooks.callAll(HOOKS.SLANDER_CHANGED, { location: this.actor });
   }
 
   static async #onRemoveSlander(_event, target) {
     const id = target.closest("[data-row-id]")?.dataset.rowId;
-    await writePlaceList(this.actor, "removeRow", { list: "slander", id });
-    Hooks.callAll(HOOKS.SLANDER_CHANGED, { location: this.actor });
+    if (await editPlaceList(this.actor, "removeRow", { list: "slander", id })) Hooks.callAll(HOOKS.SLANDER_CHANGED, { location: this.actor });
   }
 
   /** Adds a demographics row on the first imported culture; the culture is left for the Judge to pick when none is imported. */
   static async #onAddDemographic() {
     const [firstCulture = ""] = Object.keys(optTable("people", "cultures")?.list ?? {});
-    await writePlaceList(this.actor, "addRow", { list: "demographics", row: { culture: firstCulture } });
+    await editPlaceList(this.actor, "addRow", { list: "demographics", row: { culture: firstCulture } });
   }
 
   static async #onRemoveDemographic(_event, target) {
     const id = target.closest("[data-row-id]")?.dataset.rowId;
-    await writePlaceList(this.actor, "removeRow", { list: "demographics", id });
+    await editPlaceList(this.actor, "removeRow", { list: "demographics", id });
   }
 
   /** A blank shift of the market's class, running from now; or the pressed row taken away. */
   static async #onClassShift(_event, target) {
     const id = target.closest("[data-row-id]")?.dataset.rowId;
-    await writePlaceList(this.actor, id ? "removeRow" : "addRow", { list: "classShifts", id });
+    await editPlaceList(this.actor, id ? "removeRow" : "addRow", { list: "classShifts", id });
   }
 
   /** A blank rarity row: the class is typed, the tier picked. */
@@ -1072,7 +1087,7 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
       notifyGuidance("warn", game.i18n.format("ACKS-HENCHMEN.location.mixNoCultures", { name: table.name }));
       return;
     }
-    await writePlaceList(this.actor, "setRows", { list: "demographics", rows: demographics });
+    if (!(await editPlaceList(this.actor, "setRows", { list: "demographics", rows: demographics }))) return;
     ui.notifications.info(
       game.i18n.format("ACKS-HENCHMEN.location.mixApplied", { name: table.name, n: demographics.length })
       + (unknown.length ? ` ${game.i18n.format("ACKS-HENCHMEN.location.mixUnknown", { list: unknown.join(", ") })}` : ""),
@@ -1180,7 +1195,7 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
     const note = await this.#promptNote(row.notes, loc("place.noteTitle", { name: row.name ?? "" }));
     if (note === null) return;
     // The prompt awaited, so the list is read afresh inside the market's write chain.
-    await writePlaceList(this.actor, "patchSpecial", { id, changes: { notes: note } });
+    await editPlaceList(this.actor, "patchSpecial", { id, changes: { notes: note } });
     this.render();
   }
 
@@ -1202,10 +1217,25 @@ export class LocationSheet extends TabGroupsMixin(EditModeMixin(WatchMixin(Picks
     scene?.view?.();
   }
 
-  /** The map a book's Adventure lists for a place (`importer.placeMap`), or null; the importer is read through its api. */
+  /** Show the map this room is drawn on, on its own level with the room in the middle. */
+  static async #onOpenRoom() {
+    const region = /** @type {import("../../lib/scene-place.mjs").PlaceRegion | null} */ (regionOfLocation(this.actor));
+    if (!region) return;
+    const [level] = region.levels;
+    await region.parent?.view(level ? { level } : {});
+    const outline = regionRings(region).flat();
+    /** @type {(side: number) => number} */
+    const middle = (side) => {
+      const along = outline.filter((_, i) => i % 2 === side);
+      return (Math.min(...along) + Math.max(...along)) / 2;
+    };
+    if (outline.length) await canvas.animatePan({ x: middle(0), y: middle(1) });
+  }
+
+  /** The map a book's Adventure lists for a place (`placeMap`), or null. */
   static async #shelfMap(actor) {
     try {
-      return (await acksExtras.importer?.placeMap?.(actor)) ?? null;
+      return await placeMap(actor);
     } catch (error) {
       console.warn(`${MODULE_ID} | no shelf map read for ${actor.name}`, error);
       return null;

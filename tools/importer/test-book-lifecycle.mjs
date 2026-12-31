@@ -9,7 +9,10 @@ import { holds as ok, passed as pass } from "../suite.mjs";
 
 const src = readFileSync(new URL("../../scripts/importer/module.mjs", import.meta.url), "utf8");
 const adapter = readFileSync(new URL("../../scripts/importer/open-books.mjs", import.meta.url), "utf8");
-const fn = (head) => (new RegExp(`${head}[\\s\\S]*?\\n\\}`).exec(src + adapter))?.[0] ?? "";
+const seat = readFileSync(new URL("../../scripts/lib/seat-books.mjs", import.meta.url), "utf8");
+const links = readFileSync(new URL("../../scripts/lib/book-links.mjs", import.meta.url), "utf8");
+const stub = readFileSync(new URL("../../scripts/importer-stub/module.mjs", import.meta.url), "utf8");
+const fn = (head) => (new RegExp(`${head}[\\s\\S]*?\\n\\}`).exec(src + adapter + seat + links))?.[0] ?? "";
 
 // "Add to server" on an open book works with the refresh bridge off.
 {
@@ -44,7 +47,7 @@ const fn = (head) => (new RegExp(`${head}[\\s\\S]*?\\n\\}`).exec(src + adapter))
 // The character sheet's export reads the file when Export is pressed, never at join.
 {
   const blank = readFileSync(new URL("../../scripts/character-sheet/pdf/blank.mjs", import.meta.url), "utf8");
-  ok("the blank sheet is read through the importer's bookBytes on demand", blank.includes("importer?.bookBytes?.(SHEET_BOOK)"));
+  ok("the blank sheet is read through the importer's bookBytes on demand", blank.includes("importer.bookBytes?.(SHEET_BOOK)"));
 }
 
 // A citation clicked in a detached window reaches the handler.
@@ -53,10 +56,10 @@ const fn = (head) => (new RegExp(`${head}[\\s\\S]*?\\n\\}`).exec(src + adapter))
   ok("listenForCites is found", listen.length > 0);
   ok("it walks every page the client draws in", listen.includes("for (const page of clientPages())"));
   ok("it wires each page once", listen.includes("citeListening.has(page)) continue") && listen.includes("citeListening.add(page)"));
-  ok("the guard is a WeakSet", src.includes("const citeListening = new WeakSet()"));
+  ok("the guard is a WeakSet", links.includes("const citeListening = new WeakSet()"));
   ok("the listener is the capture-phase handler", listen.includes('page.addEventListener("click", onCiteClick, { capture: true })'));
-  ok("it is wired at ready and as each detached window opens", /listenForCites\(\);\s*Hooks\.on\("openDetachedWindow", listenForCites\)/.test(src));
-  ok("the main page alone is never the listener's target", !src.includes('document.addEventListener("click", onCiteClick'));
+  ok("it is wired at ready and as each detached window opens", /listenForCites\(\);\s*Hooks\.on\("openDetachedWindow", listenForCites\)/.test(stub));
+  ok("the main page alone is never the listener's target", !(links + stub).includes('document.addEventListener("click", onCiteClick'));
   const cite = fn("function onCiteClick\\(");
   ok("the handler tells an element by closest, never instanceof", cite.length > 0 && !(cite + listen).includes("instanceof"));
 }

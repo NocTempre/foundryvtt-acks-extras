@@ -21,7 +21,7 @@ import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { withStated } from "../../scripts/importer/stated-entry.mjs";
 import { slugLabel } from "../../scripts/importer/table-extract.mjs";
 import { monsterProseChannels } from "../../scripts/importer/importing/monster.mjs";
-import { partKind } from "../../scripts/importer/ecology-recipe.mjs";
+import { partKind } from "../../scripts/monsters/recipe-parts.mjs";
 import { overviewIsLore } from "../../scripts/importer/leader-roles.mjs";
 import { data } from "../../scripts/importer/importing/state.mjs";
 import { FILES, referenceComplete } from "./reference-lib.mjs";

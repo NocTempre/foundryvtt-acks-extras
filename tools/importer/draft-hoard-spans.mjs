@@ -24,7 +24,8 @@
 import { armsCaptions } from "../../scripts/importer/transforms/arms-grids.mjs";
 import { foldLabel, holdsKey, printKey } from "../../scripts/importer/printed-name.mjs";
 import { hoardTerms, hoardTokenRuns } from "../../scripts/importer/transforms/hoard-cells.mjs";
-import { DICE_RAW_KEYS, LEGEND_LISTS, SPECIAL_RAW_KEYS, assembleSpecialPer, clean } from "../../scripts/importer/treasure-binding.mjs";
+import { DICE_RAW_KEYS, SPECIAL_RAW_KEYS, assembleSpecialPer, clean } from "../../scripts/importer/treasure-binding.mjs";
+import { LEGEND_LISTS } from "../../scripts/lib/rules/table-ids.mjs";
 import { parseDice } from "../../scripts/treasure/hoard-logic.mjs";
 
 const NOTE = /\s*\(\s*(?:[\d,.]+\s+[^\s\d()]+|[\d,.]+(?:[^\s\d(),.][^\s\d()]*)?)\s*\)\s*$/;

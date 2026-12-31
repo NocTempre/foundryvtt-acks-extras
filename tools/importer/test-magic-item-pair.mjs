@@ -8,7 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
-import { claimIds } from "../../scripts/importer/place-pair.mjs";
+import { claimIds } from "../../scripts/lib/source-stamp.mjs";
 import fs from "node:fs";
 import { bindPatch, magicItemPairs, pairStep, takeoverPatch, writesOver } from "../../scripts/importer/magic-item-pair.mjs";
 import { applied } from "./update-mock.mjs";

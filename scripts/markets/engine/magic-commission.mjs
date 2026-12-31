@@ -10,20 +10,25 @@ import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { magicKindOf } from "../../lib/item-model.mjs";
+import { defineActs } from "../../lib/market-acts.mjs";
 import { judgeDeclares, senderOwns } from "../../lib/sockets.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { actorAt, isPrimaryGM } from "../../lib/util.mjs";
 import { secondsPerDay } from "../../lib/world-time.mjs";
 import { footnoteNames, isAutoFail, readLadder, readResearchProse, RESEARCH_DOC_ID, researchRateAt } from "../../magic/research-tables.mjs";
-import { marketSets, refuseQuiet } from "../rules.mjs";
 import { magicBasisOf } from "../rules/goods.mjs";
 import { enchantPlan, levelFor } from "../rules/magic-commission.mjs";
 import { byHand, typedCp } from "./by-hand.mjs";
-import { asMarket, err, logged, marketWriter, personHere } from "./caster-market.mjs";
+import { asMarket, err, personHere, pressOf, rowOwner, TRADE, unlessPassed, writeInTurn } from "./caster-market.mjs";
 import { listedSource, orderedSource } from "./catalog-sources.mjs";
 import { printedError } from "./printed.mjs";
 import { postCard } from "./receipt.mjs";
-import { deliverGoods, unitCostFor } from "./trade.mjs";
+import { deliverGoods, traderIn, unitCostFor } from "./trade.mjs";
+
+/**
+ * @template R
+ * @typedef {import("./market-writes.mjs").MarketTurn<R>} MarketTurn
+ */
 
 /**
  * @typedef {import("./caster-market.mjs").Market} Market
@@ -60,18 +65,24 @@ function enchantFigures() {
 }
 
 /**
- * The spellcasters who could make an item here, lowest level first. A player is
- * offered the lowest that can; a Judge any of them, at a market of any size.
+ * The rule against a magic commission at a market too small for an enchanter, or null.
  * @param {unknown} place
+ */
+export function enchanterRule(place) {
+  const { marketClass } = asMarket(place).system;
+  return marketClass === null || marketClass > (enchantFigures()?.smallestClass ?? Infinity) ? err("noEnchanter") : null;
+}
+
+/**
+ * The spellcasters who could make an item here, lowest level first. A player is
+ * offered the lowest that can; a Judge any of them. Whether the market is large enough is `enchanterRule`'s.
  * @param {object} itemData
  * @param {boolean} judge
- * @returns {ResearchRow[] | null} null where the figures are not imported, empty where this market has none
+ * @returns {ResearchRow[] | null} null where the figures are not imported, empty where none is able
  */
-export function enchantersFor(place, itemData, judge) {
+export function enchantersFor(itemData, judge) {
   const figures = enchantFigures();
   if (!figures) return null;
-  const { marketClass } = asMarket(place).system;
-  if (!judge && (marketClass === null || marketClass > figures.smallestClass)) return [];
   const least = levelFor(magicKindOf(itemData), figures.levels);
   const able = figures.rows.filter(({ level }) => level >= least).sort((a, b) => a.level - b.level);
   return judge ? able : able.slice(0, 1);
@@ -80,8 +91,8 @@ export function enchantersFor(place, itemData, judge) {
 /** @type {(location: Market) => Enchanting[]} */
 const ordersOf = (location) => foundry.utils.deepClone([...(location.system.market?.goods.enchanting ?? [])]);
 
-/** @type {(location: Market, orders: Enchanting[], rows: LogRow[]) => Promise<unknown>} */
-const save = (location, orders, rows) => location.update({ "system.market.goods.enchanting": orders, ...logged(location, rows) });
+/** @type {(enchanting: Enchanting[]) => Record<string, unknown>} */
+const enchantingNow = (enchanting) => ({ "system.market.goods.enchanting": enchanting });
 
 /**
  * The magic item a commission names and what it costs to make, as the asking seat sees it.
@@ -98,11 +109,10 @@ async function magicSource({ sourceUuid = "", itemName, requestUserId = null }) 
 
 /**
  * Commission a magic item and pay its material cost, and its component cost unless the buyer brings the components.
- * @param {Market} location
- * @param {EnchantRequest} request
+ * @param {MarketTurn<EnchantRequest>} turn
  * @returns {Promise<Answer>}
  */
-async function writeOrder(location, request) {
+async function writeOrder({ location, request, save }) {
   const { buyerUuid, level = 0, harder = 0, ownComponents = false, requestUserId = null, resolutionId = "" } = request;
   const { person: buyer, refusal } = await personHere(location, buyerUuid, requestUserId);
   if (!buyer) return refusal;
@@ -112,7 +122,9 @@ async function writeOrder(location, request) {
   if (!source.entry) return source.refusal;
   await ensureMarketClass(/** @type {never} */ (location));
   const judge = judgeDeclares(requestUserId);
-  const casters = enchantersFor(location, source.entry.data, judge);
+  const small = unlessPassed(location, enchanterRule(location));
+  if (small) return small;
+  const casters = enchantersFor(source.entry.data, judge);
   if (!casters) return printedError("researchLadder");
   const row = casters.find((caster) => caster.level === level) ?? casters[0];
   if (!row) return err("noEnchanter");
@@ -125,7 +137,7 @@ async function writeOrder(location, request) {
   const t = now();
   const id = resolutionId || foundry.utils.randomID();
   orders.push({ id, buyerUuid: buyer.uuid, itemName, sourceUuid: source.entry.uuid, level: row.level, target: plan.target, researchCp: plan.researchCp, completionTime: t + plan.days * secondsPerDay(), made: false });
-  await save(location, orders, [{ time: t, type: "enchanting", note: `${buyer.name}: commissioned ${itemName} (level ${row.level}, ${plan.days} days)`, ref: id, actorUuid: buyer.uuid, gp: -gp }]);
+  await save(enchantingNow(orders), [{ type: "enchanting", note: `${buyer.name}: commissioned ${itemName} (level ${row.level}, ${plan.days} days)`, actorUuid: buyer.uuid, gp: -gp }]);
   const esc = foundry.utils.escapeHTML;
   const line = say("placedLine", { buyer: esc(buyer.name), name: esc(itemName), days: plan.days, gp, later: plan.researchCp / 100 });
   await postCard(location, buyer, `<strong>${line}</strong>${ownComponents ? `<br>${say("ownComponentsLine")}` : ""}`);
@@ -155,11 +167,10 @@ async function handOver(location, { buyerUuid, itemName, sourceUuid, researchCp 
 
 /**
  * Pay for an item that is made and take it.
- * @param {Market} location
- * @param {import("./caster-market.mjs").Request & {id: string}} request
+ * @param {MarketTurn<import("./caster-market.mjs").Request & {id: string}>} turn
  * @returns {Promise<Answer>}
  */
-async function writeCollect(location, { id, requestUserId = null }) {
+async function writeCollect({ location, request: { id, requestUserId = null }, save }) {
   const orders = ordersOf(location);
   const order = orders.find((row) => row.id === id && row.made);
   if (!order) return err("notPending");
@@ -167,33 +178,31 @@ async function writeCollect(location, { id, requestUserId = null }) {
   if (!person) return refusal;
   const done = await handOver(location, order, judgeDeclares(requestUserId));
   if (!("time" in done)) return /** @type {Answer} */ (done);
-  await save(location, orders.filter((row) => row !== order), [/** @type {LogRow} */ (done)]);
+  await save(enchantingNow(orders.filter((row) => row !== order)), [/** @type {LogRow} */ (done)]);
   return { ok: true };
 }
 
 /**
  * Withdraw a commission. What was paid stays paid.
- * @param {Market} location
- * @param {import("./caster-market.mjs").Request & {id: string}} request
+ * @param {MarketTurn<import("./caster-market.mjs").Request & {id: string}>} turn
  * @returns {Promise<Answer>}
  */
-async function writeDrop(location, { id, requestUserId = null }) {
+async function writeDrop({ location, request: { id, requestUserId = null }, save }) {
   const orders = ordersOf(location);
   const order = orders.find((row) => row.id === id);
   if (!order) return err("notPending");
   const buyer = await actorAt(order.buyerUuid);
   if (!senderOwns(requestUserId, /** @type {never} */ (buyer ?? location))) return err("notYours");
-  await save(location, orders.filter((row) => row !== order), [{ time: now(), type: "enchanting", note: `${order.itemName}: commission withdrawn`, actorUuid: order.buyerUuid, gp: 0 }]);
+  await save(enchantingNow(orders.filter((row) => row !== order)), [{ type: "enchanting", note: `${order.itemName}: commission withdrawn`, actorUuid: order.buyerUuid, gp: 0 }]);
   return { ok: true };
 }
 
 /**
  * Change an order before its throw is made: the number it needs, the days left and what is still to pay.
- * @param {Market} location
- * @param {import("./caster-market.mjs").Request & {id: string, target?: number | null, days?: number | null, researchGp?: number | null}} request
+ * @param {MarketTurn<import("./caster-market.mjs").Request & {id: string, target?: number | null, days?: number | null, researchGp?: number | null}>} turn
  * @returns {Promise<Answer>}
  */
-async function writeAdjust(location, { id, target = null, days = null, researchGp = null, requestUserId = null }) {
+async function writeAdjust({ location, request: { id, target = null, days = null, researchGp = null, requestUserId = null }, save }) {
   const orders = ordersOf(location);
   const order = orders.find((row) => row.id === id && !row.made);
   if (!order) return err("notPending");
@@ -208,7 +217,7 @@ async function writeAdjust(location, { id, target = null, days = null, researchG
     researchCp: typedCp(researchGp, before.researchCp, requestUserId),
   });
   const note = `${order.itemName}: set by hand to ${order.target}+, ${left === null ? "days as they were" : `${left} days`}, ${order.researchCp / 100}gp to pay (from ${before.target}+, ${before.researchCp / 100}gp)`;
-  await save(location, orders, [{ time: t, type: "enchanting", note, ref: id, actorUuid: order.buyerUuid, gp: 0 }]);
+  await save(enchantingNow(orders), [{ type: "enchanting", note, actorUuid: order.buyerUuid, gp: 0 }]);
   return { ok: true };
 }
 
@@ -241,23 +250,28 @@ async function finish(location, order, prose) {
 /**
  * End every commission whose days have passed, called in the due-work sweep inside the write chain. The primary
  * Judge's seat alone does it, which takes coin unasked.
- * @type {(location: unknown, t: number) => Promise<number | null>}
+ * @param {Market} location
+ * @param {number} t
+ * @returns {Promise<number>} how much was settled
  */
-export const resolveEnchanting = /** @type {never} */ (/** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["commission"]).command(
-  /** @type {(location: Market, t: number) => Promise<number>} */
-  (async (location, t) => {
-    const orders = ordersOf(location);
-    const due = orders.filter(({ made, completionTime }) => !made && completionTime <= t);
-    const figures = enchantFigures();
-    if (!due.length || !figures || !isPrimaryGM()) return 0;
-    /** @type {LogRow[]} */
-    const rows = [];
-    for (const order of due) rows.push(await finish(location, order, figures.prose));
-    await save(location, orders.filter((order) => order.made || !due.includes(order)), rows);
-    return due.length;
-  }),
-  { refuse: refuseQuiet },
-));
+export async function resolveEnchanting(location, t) {
+  const orders = ordersOf(location);
+  const due = orders.filter(({ made, completionTime }) => !made && completionTime <= t);
+  const figures = enchantFigures();
+  if (!due.length || !figures || !isPrimaryGM()) return 0;
+  /** @type {LogRow[]} */
+  const rows = [];
+  for (const order of due) rows.push(await finish(location, order, figures.prose));
+  await writeInTurn(location, enchantingNow(orders.filter((order) => order.made || !due.includes(order))), rows);
+  return due.length;
+}
 
-/** Run a magic commission's write (`order`, `collect`, `drop`, `adjust`) on the market's one writer. */
-export const performEnchanting = marketWriter("marketsEnchanting", { order: writeOrder, collect: writeCollect, drop: writeDrop, adjust: writeAdjust });
+defineActs({
+  "marketsEnchanting.order": { rules: TRADE, writes: traderIn("buyerUuid"), run: writeOrder },
+  "marketsEnchanting.collect": { rules: TRADE, writes: rowOwner(ordersOf, ({ buyerUuid }) => buyerUuid), run: writeCollect },
+  "marketsEnchanting.drop": { rules: TRADE, writes: rowOwner(ordersOf, ({ buyerUuid }) => buyerUuid), run: writeDrop },
+  "marketsEnchanting.adjust": { rules: TRADE, writes: rowOwner(ordersOf, ({ buyerUuid }) => buyerUuid), run: writeAdjust },
+});
+
+/** Ask for a magic commission's act (`order`, `collect`, `drop`, `adjust`) from any seat. */
+export const performEnchanting = pressOf("marketsEnchanting");

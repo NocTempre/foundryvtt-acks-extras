@@ -249,33 +249,21 @@ t("a row that counts for nothing is kept, and a picked bucket acts on the picked
   assert.deepEqual(bucket.settlementPlan([a, b], OUTCOME.botch, settle, { used: null }).map((s) => s.action), ["keep", "keep"]);
 });
 
-await ta("applying a plan spends a whole stack by a delete and a part of one by dividing it", async () => {
-  const whole = item("Whole", { qty: 3 });
-  const part = item("Part", { qty: 5 });
-  const { made } = holder(whole, part);
-  const docs = { whole, part };
-  const out = await applySettlement(
-    [{ uuid: "whole", kind: "item", qty: 3, action: "consume" }, { uuid: "part", kind: "item", qty: 2, action: "destroy" }],
-    async (u) => docs[u] ?? null,
-  );
-  assert.equal(whole.deleted, true);
-  assert.deepEqual([part.deleted, part.system.quantity, made.length, made[0].deleted, made[0].system.quantity], [false, 3, 1, true, 2]);
-  assert.deepEqual(out.spent, ["whole", "part"]);
-});
-
-await ta("applying a plan to plain-number gear spends a whole stack by a delete and a part of one by dividing it", async () => {
-  const whole = item("Whole", { qty: 3, type: "item" });
-  const part = item("Part", { qty: 5, type: "item" });
-  const { made } = holder(whole, part);
-  const docs = { whole, part };
-  const out = await applySettlement(
-    [{ uuid: "whole", kind: "item", qty: 3, action: "consume" }, { uuid: "part", kind: "item", qty: 2, action: "destroy" }],
-    async (u) => docs[u] ?? null,
-  );
-  assert.equal(whole.deleted, true);
-  assert.deepEqual([part.deleted, part.system.quantity, made.length, made[0].deleted, made[0].system.quantity], [false, 3, 1, true, 2]);
-  assert.deepEqual(out.spent, ["whole", "part"]);
-});
+for (const { gear, ...type } of [{ gear: "" }, { gear: " to plain-number gear", type: "item" }]) {
+  await ta(`applying a plan${gear} spends a whole stack by a delete and a part of one by dividing it`, async () => {
+    const whole = item("Whole", { qty: 3, ...type });
+    const part = item("Part", { qty: 5, ...type });
+    const { made } = holder(whole, part);
+    const docs = { whole, part };
+    const out = await applySettlement(
+      [{ uuid: "whole", kind: "item", qty: 3, action: "consume" }, { uuid: "part", kind: "item", qty: 2, action: "destroy" }],
+      async (u) => docs[u] ?? null,
+    );
+    assert.equal(whole.deleted, true);
+    assert.deepEqual([part.deleted, part.system.quantity, made.length, made[0].deleted, made[0].system.quantity], [false, 3, 1, true, 2]);
+    assert.deepEqual(out.spent, ["whole", "part"]);
+  });
+}
 
 await ta("a weapon or armour row is spent like any stack: a part of it by dividing, all of it by a delete", async () => {
   const one = item("Sword", { qty: 1, type: "weapon" });

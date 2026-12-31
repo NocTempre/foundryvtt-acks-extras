@@ -9,13 +9,13 @@
  * solicitation one class larger or at more impact (`engine/network.mjs`);
  * steady trade routes are future work (ROADMAP).
  */
+import { loadData } from "./trade-goods.mjs";
 import { MODULE_ID, LANG, ITEM_FLAG, STABLED_FLAG } from "../constants.mjs";
 import {
   parseStones,
   parseTollCpPerSt,
   marketImpact,
   assessmentOutcome,
-  merchMarketPriceCp,
   pendingDuplicate,
   cancelVerdict,
   leaveMarket,
@@ -41,30 +41,32 @@ import { resolveRumorDay, rumorDayRefusal } from "./rumors.mjs";
 import { continueVisits } from "./visits.mjs";
 import { settlePrices, wearPrice } from "./price-drift.mjs";
 import { countedSpace, noteHandled, settleRents, stillLoading, warehouseWork } from "./warehouses.mjs";
-import { isProvider, stockProvider } from "../../lib/storage.mjs";
+import { leftSince } from "./caravan-company.mjs";
+import { stockProvider } from "../../lib/storage.mjs";
 import { tradeFavour, scarceRefusal, solicitDay, unreadFor } from "./trade-terms.mjs";
 import { stayOwed, stayStart, STABLED_AS } from "../rules/stay.mjs";
 import { marketKnownTo } from "./known-market.mjs";
 import { toGp } from "../rules/pricing.mjs";
 import { GATE_TOLLS } from "../rules/gate-toll.mjs";
 import { mayEditThrows } from "../../lib/throw-dialog.mjs";
-import { registerHandler, executeAsGM, judgeDeclares, requesterOf, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
-import { serializeMarketWrite } from "./market-writes.mjs";
-import { ITEM_TYPE } from "../../lib/vocab.mjs";
+import { requesterOf, senderOwns } from "../../lib/sockets.mjs";
+import { defineActs, perform, performHere } from "../../lib/market-acts.mjs";
+import { err, outOfReach, unlessPassed } from "./market-writes.mjs";
 import { actorAt, actorOfUuid, isPrimaryGM } from "../../lib/util.mjs";
 import { postCard } from "./receipt.mjs";
+import { postSmuggling } from "./smuggling-card.mjs";
 import { roundHalfEven } from "../../lib/hp-logic.mjs";
 import { coinReach } from "../../lib/money.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
-import { worldSeason } from "../../formation/season.mjs";
 import { dayOfWorldTime, nextMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
-import { marketSets, refuseAnswer, refuseQuiet } from "../rules.mjs";
+import { marketSets } from "../rules.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { partyOf, partyMembers } from "./parties.mjs";
-import { marketMonthStart, storedTime, awayFromMarket } from "./trade.mjs";
-import { rankOf } from "../../lib/capabilities.mjs";
+import { marketMonthStart, reachRule, storedTime, traderIn } from "./trade.mjs";
+import { dedicatedDay } from "./dedicated-day.mjs";
+import { expertiseOf } from "./expertise.mjs";
 import { impactLimits, assessmentBands, assessmentReveals, priceShifts, printedError } from "./printed.mjs";
 import { demandFor, goodsFor, mayTrade, merchandiseFor } from "./merchandise.mjs";
 import { characteristicsFor, entryQuote, gateTollOf, settleToll, settleTariff, extraCpOf, stayCpPerDayOf, stabledAsOf } from "./gate.mjs";
@@ -74,14 +76,17 @@ import { holdOf } from "../../vehicles/hold.mjs";
 import { quantityOf, storageFlagOf } from "../../lib/storage-logic.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
 import { placesReady } from "../../lib/place.mjs";
-import { notifyGuidance } from "../../lib/notify.mjs";
-import { alreadyWritten } from "./market-ledger.mjs";
-import { costAfter, keepCost, meanCostCp } from "./load-cost.mjs";
+import { costAfter, keepCost, meanCostCp, soldCostCp } from "./load-cost.mjs";
+import { ensureMerchPrice, monthPriceOf, priceRollsItself } from "./month-price.mjs";
+import { loadDrawUpdates, loadStacks } from "./manifest.mjs";
+
+/**
+ * @template {object} Asked
+ * @typedef {Omit<import("../../lib/market-acts.mjs").Turn, "location" | "request"> & {location: Actor.Implementation, request: Asked & {resolutionId: string, requestUserId?: string | null}}} TurnFor
+ */
 
 /** The days a carrier asks for cargo or passengers on, each for one announced trip. */
 const TRIP_DAYS = new Set(["shippers", "travellers"]);
-
-const err = (error, data = {}) => ({ error, ...data });
 
 const clone = (rows) => (rows ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
 
@@ -98,57 +103,34 @@ function venturePrerequisite(kind) {
   return null;
 }
 
+/** The refusals of such a day that are rules; any other is a figure or a trip that is not there. */
+const IDLE_RULES = new Set(["carrierJeered", "noRumorPower", "rumorsUnknown", "rumorsHeard"]);
+
 /**
  * Why a day beside the arbitrage may not be posted, or null: a trip's asking, or a day of rumors.
  * @param {unknown} location
  * @param {unknown} actor
- * @param {{kind: string, tripId: string, judge: boolean}} day
+ * @param {{kind: string, tripId: string}} day
  */
 function idleDay(location, actor, day) {
-  if (day.kind === "rumors") return rumorDayRefusal(location, /** @type {never} */ (actor), day.judge);
+  if (day.kind === "rumors") return rumorDayRefusal(location, /** @type {never} */ (actor));
   return TRIP_DAYS.has(day.kind) ? tripDayRefusal(location, /** @type {never} */ (actor), day) : null;
 }
 
 /**
- * Log a day that could not resolve because a table it reads is absent. The
- * action is spent; the market log carries one failed row and nothing is
- * posted.
+ * Log a day that came to nothing, and tell the trader and the Judge why: `reason` is a key under
+ * `ventures.failed`. The action is spent.
  */
-function logUnresolved(actor, action, log, t) {
-  log.push({ time: t, type: "ventureFailed", note: `${actor.name}: ${action.kind} could not resolve`, actorUuid: actor.uuid, gp: 0 });
-}
-
-/**
- * The loads of one merchandise category a trader may trade from a holder —
- * their own packs, or a vehicle's hold — in the order a sale draws them.
- * Goods kept aboard for somebody else (stamped with another owner) are that
- * owner's, and never counted; at a place that stores goods, one without a
- * stamp is the place's own.
- */
-export function loadStacks(holder, category, traderUuid = holder?.uuid ?? null) {
-  return (holder?.items ?? []).filter((i) => {
-    if (i.type !== ITEM_TYPE.item) return false;
-    const flag = i.getFlag(MODULE_ID, ITEM_FLAG);
-    if (!flag?.merchandise || flag.category !== category) return false;
-    const owner = storageFlagOf(i)?.ownerUuid;
-    return owner ? owner === traderUuid : !isProvider(holder);
-  });
+async function failDay(location, actor, action, log, reason) {
+  log.push({ time: now(), type: "ventureFailed", note: `${actor.name}: ${action.kind} could not resolve`, actorUuid: actor.uuid, gp: 0 });
+  const esc = foundry.utils.escapeHTML;
+  const say = (key, data = {}) => game.i18n.format(`${LANG}.ventures.failed.${key}`, { name: esc(actor.name), good: esc(merchandiseFor(action.category)?.label ?? action.category), ...data });
+  await postCard(location, actor, `<strong>${say("title")}</strong><br>${say(`act.${action.kind}`)}: ${say(reason)}`);
 }
 
 /** Stones of one merchandise category a holder carries as loads (one unit per stone, across every stack). */
 export function loadsHeld(holder, category, traderUuid = holder?.uuid ?? null) {
   return loadStacks(holder, category, traderUuid).reduce((sum, i) => sum + Math.max(0, stackCountOf(i) ?? 0), 0);
-}
-
-/**
- * The `updateEmbeddedDocuments` payload that leaves each drawn stack holding
- * its `qty`: `updates` is a load draw's (`planLoadDraw`), `stacks` the loads it
- * was planned over, so each row is written at the path its own stack keeps its
- * quantity at.
- */
-export function loadDrawUpdates(stacks, updates) {
-  const pathOf = new Map(stacks.map((i) => [i.id, quantityOf(i)?.path ?? "system.quantity"]));
-  return updates.map((u) => ({ _id: u.id, [pathOf.get(u.id) ?? "system.quantity"]: u.qty }));
 }
 
 /**
@@ -268,18 +250,6 @@ async function rememberStabling(vehicles, stabled) {
 }
 
 /**
- * Tell the Judge, and the trader's owners, what the party smuggles past the
- * gate, or that it sneaks in. The attempt is the Judge's: this feature
- * throws nothing for it.
- */
-async function postSmuggling(location, actor, gate) {
-  if (!gate.sneaked && !gate.smuggled.length) return;
-  const esc = foundry.utils.escapeHTML;
-  const goods = gate.smuggled.map((row) => esc(smuggledText(row))).join(", ") || game.i18n.localize(`${LANG}.ventures.smuggledNothing`);
-  await postCard(location, actor, game.i18n.format(`${LANG}.ventures.${gate.sneaked ? "sneakedLine" : "smuggledLine"}`, { name: esc(actor.name), location: esc(location.name), goods }));
-}
-
-/**
  * Post a dedicated-day venture action. Entering pays the gate NOW — toll,
  * tariff and any charge a Judge's hook adds, in one payment from the trader,
  * collected on arrival — and an assessment its bribe (the merchants pocket it
@@ -301,35 +271,25 @@ async function postSmuggling(location, actor, gate) {
  * anything else enters as the party (`entryConflict` has the refusals). A
  * vehicle already through the gate this month enters once. Every other day
  * is posted in the venture the trader acts in (`ventureKey`).
+ *
+ * A gate the purse falls short of keeps what was thrown at it: the month's
+ * prices, the toll and the rates.
+ * @param {TurnFor<{kind: string, actorUuid: string, category?: string, tripId?: string, networkMode?: string, cargoSt?: number, vehicleUuids?: string[],
+ *   roll?: {natural?: number, total?: number} | null, bribeGp?: number, forSale?: object[], smuggled?: object[], sneak?: boolean, mode?: string, tollGp?: number | null, tariffGp?: number | null,
+ *   stayAt?: string, animals?: object, stabled?: object, leftOut?: string[], useClass?: number | null, useImpact?: number | null}>} turn `useClass` and `useImpact` are a standing typed over the worked one
  */
-export const postVentureAction = marketSets.venture.command((location, payload) => {
-  return serializeMarketWrite(location, () => writeVentureAction(location, payload));
-}, { refuse: refuseAnswer });
-
-/**
- * `postVentureAction` run inside the market's write chain.
- * @param {Actor.Implementation} location
- * @param {{kind: string, actorUuid: string, category?: string, tripId?: string, requestUserId?: string | null, networkMode?: string, cargoSt?: number, vehicleUuids?: string[],
- *   resolutionId?: string, roll?: number | null, bribeGp?: number, forSale?: object[], smuggled?: object[], sneak?: boolean, mode?: string,
- *   stayAt?: string, animals?: object, stabled?: object, useClass?: number | null, useImpact?: number | null}} payload `useClass` and `useImpact` a standing typed over the worked one
- */
-async function writeVentureAction(location, payload) {
+async function postDay({ location, request: payload, judge, dice, keep, step, save }) {
   await placesReady(location);
   await ensureMarketClass(location);
-  const { kind, actorUuid, category = "", tripId = "", cargoSt = 0, vehicleUuids = [], requestUserId = null, resolutionId = "", roll = null, bribeGp = 0, networkMode = "auto", forSale = [], smuggled = [], sneak = false, mode = "party", stayAt = "berth", animals = {}, stabled = {}, useClass = null, useImpact = null, tollGp = null, tariffGp = null } = payload;
+  const { kind, actorUuid, category = "", tripId = "", cargoSt = 0, vehicleUuids = [], requestUserId = null, resolutionId, roll = null, bribeGp = 0, networkMode = "auto", forSale = [], smuggled = [], sneak = false, mode = "party", stayAt = "berth", animals = {}, stabled = {}, useClass = null, useImpact = null, tollGp = null, tariffGp = null, leftOut = [] } = payload;
   const actor = await actorAt(actorUuid);
   if (!actor) return err("noBuyer");
-  const goods = location.system.market?.goods;
-  if (!goods) return err("noMarket");
-  if (!senderOwns(requestUserId, actor)) return err("notYours");
-  const away = awayFromMarket(actor, location, requestUserId);
-  if (away) return away;
+  const { goods } = location.system.market;
   const actions = clone(goods.actions);
   const t = now();
   const monthStart = marketMonthStart(t);
   const party = partyOf(actor);
   const key = keyFor(location, actor, monthStart, actions);
-  if (resolutionId && actions.some((a) => a.id === resolutionId)) return err("duplicate");
   if (pendingDuplicate(actions, { kind, actorUuid: actor.uuid, category, tripId, venture: key })) return err("duplicatePending");
   // Refused now, before the toll is taken, rather than spent as a day that cannot resolve.
   const unread = venturePrerequisite(kind);
@@ -337,8 +297,9 @@ async function writeVentureAction(location, payload) {
   const sought = kind === "solicit" ? merchandiseFor(category) : null;
   const untold = sought ? unreadFor(location, actor, sought) : "";
   if (untold) return printedError(untold);
-  const idle = idleDay(location, actor, { kind, tripId, judge: judgeDeclares(requestUserId) });
-  if (idle) return idle;
+  const idle = idleDay(location, actor, { kind, tripId });
+  const refusal = IDLE_RULES.has(idle?.error) ? unlessPassed(location, idle) : idle;
+  if (refusal) return refusal;
 
   let tollCp = 0;
   let tariff = null;
@@ -346,7 +307,6 @@ async function writeVentureAction(location, payload) {
   let gate = null;
   let tollPaid = null;
   let typedCharges = "";
-  let rolledPrices = null;
   let entrants = 0;
   const bribe = kind === "assess" ? Math.max(0, Number.isFinite(bribeGp) ? bribeGp : 0) : 0;
   let capacitySt = 0;
@@ -361,53 +321,52 @@ async function writeVentureAction(location, payload) {
     if (brought.error) return brought;
     const through = vehiclesEntered({ ventures: goods.ventures, actions }, monthStart);
     const twice = brought.docs.find((v) => through.has(v.uuid));
-    if (twice) return err("vehicleEntered", { vehicle: twice.name });
+    const again = unlessPassed(location, twice ? err("vehicleEntered", { vehicle: twice.name }) : null);
+    if (again) return again;
     // Entering declares what the party brings: the vehicles, plus any other
     // capacity (porters, pack animals) stated as a number, the goods declared
     // for sale and those smuggled, or a party sneaking in. The gate assesses
     // the book's charges on it.
-    const declared = { vehicles: brought.docs, otherSt: cargoSt, forSale, smuggled, sneak, separately: entrants > 0, stayAt, animals, stabled, requestUserId };
+    const declared = { vehicles: brought.docs, otherSt: cargoSt, forSale, smuggled, sneak, separately: entrants > 0, stayAt, animals, stabled, leftOut, requestUserId };
     gate = entryQuote(location, actor, declared);
     if (gate.error) return gate;
     // A city's duty is on this month's price of each load; a price the month
-    // has not rolled is rolled now, and kept with the entry.
+    // has not rolled is rolled now, and kept with the entry; where prices do
+    // not roll themselves, a load without one is charged no duty.
     const unpriced = [...new Set((gate.duty?.lines ?? []).filter((l) => l.kind !== "item" && l.valueCp === null).map((l) => l.category))];
     if (unpriced.length) {
       const merchPrices = clone(goods.merchPrices);
       const known = merchPrices.length;
-      for (const category of unpriced) await ensureMerchPrice(goods, merchPrices, category, location.system.marketClass, monthStart);
+      for (const category of unpriced) await monthPriceOf(location, { category }, merchPrices, monthStart);
       if (merchPrices.length > known) {
+        keep({ "system.market.goods.merchPrices": merchPrices });
         gate = entryQuote(location, actor, { ...declared, prices: merchPrices });
         if (gate.error) return gate;
-        rolledPrices = merchPrices;
       }
     }
     capacitySt = gate.capacitySt;
     privilege = gate.privilege;
     const [typedToll, typedTariff] = [byHand(tollGp, requestUserId), byHand(tariffGp, requestUserId)];
-    tollPaid = typedToll === null ? await settleToll(gate) : { tollCp: Math.round(typedToll * 100), roll: null };
+    // One slot for all of a trader's throws at this gate, so an entry that goes through leaves none of them behind.
+    const kept = await dice(["gate", actor.uuid, monthStart].join("|"), () => Promise.resolve(/** @type {Record<string, number>} */ ({})));
+    const thrown = async (what, formula) => (kept[`${what}|${formula}`] ??= (await new Roll(formula).evaluate()).total);
+    tollPaid = typedToll === null ? await settleToll(gate, thrown) : { tollCp: Math.round(typedToll * 100), roll: null };
     tollCp = tollPaid.tollCp;
-    tariff = typedTariff === null ? await settleTariff(gate) : { totalCp: Math.round(typedTariff * 100), rolls: [] };
+    tariff = typedTariff === null ? await settleTariff(gate, thrown) : { totalCp: Math.round(typedTariff * 100), rolls: [] };
     typedCharges = [typedToll === null ? "" : "toll", typedTariff === null ? "" : "tariff"].filter(Boolean).join(" and ");
     // One payment for all of it, so a purse that falls short pays none.
     const dueCp = tollCp + tariff.totalCp + extraCpOf(gate);
-    if (dueCp > 0) {
-      const throws = cityThrows(gate, { tollRoll: tollPaid.roll, tariff });
-      const reason = gate.toll
-        ? `${game.i18n.localize(`${LANG}.ventures.gateToll.reason`)}${throws ? ` (${throws})` : ""}`
-        : game.i18n.localize(`${LANG}.ventures.${tariff.totalCp > 0 ? "tollTariffReason" : "tollReason"}`);
-      const paid = await adapter.spendGold(actor, toGp(dueCp), reason, { to: location, at: location, within: location, judge: judgeDeclares(requestUserId) });
-      if (!paid) return err("insufficientGold");
-    }
+    const throws = cityThrows(gate, { tollRoll: tollPaid.roll, tariff });
+    const reason = gate.toll
+      ? `${game.i18n.localize(`${LANG}.ventures.gateToll.reason`)}${throws ? ` (${throws})` : ""}`
+      : game.i18n.localize(`${LANG}.ventures.${tariff.totalCp > 0 ? "tollTariffReason" : "tollReason"}`);
+    if (await payHere({ location, judge, step }, actor, dueCp > 0 ? toGp(dueCp) : null, reason) === false) return err("insufficientGold");
   } else {
     if (kind !== "rumors" && !ventureOf(location, key.partyId, monthStart, key.entrantUuid)?.entered) return err("notEntered");
     if (kind === "solicit" && !merchandiseFor(category)) return err("noCategory");
-    const barred = kind === "solicit" ? powerRefusal(actor, merchandiseFor(category), requestUserId) : null;
+    const barred = kind === "solicit" ? unlessPassed(location, powerRule(actor, merchandiseFor(category))) : null;
     if (barred) return barred;
-    if (bribe > 0) {
-      const paid = await adapter.spendGold(actor, bribe, game.i18n.localize(`${LANG}.ventures.bribeReason`), { to: location, at: location, within: location, judge: judgeDeclares(requestUserId) });
-      if (!paid) return err("insufficientGold");
-    }
+    if (bribe > 0 && !(await payHere({ location, judge, step }, actor, bribe, game.i18n.localize(`${LANG}.ventures.bribeReason`)))) return err("insufficientGold");
   }
 
   const natural = Number.isInteger(roll?.natural) ? roll.natural : null;
@@ -432,7 +391,7 @@ async function writeVentureAction(location, payload) {
     .filter(Boolean)
     .join("; ");
   const action = {
-    id: resolutionId || foundry.utils.randomID(),
+    id: resolutionId,
     kind,
     partyId: party.id,
     actorUuid: actor.uuid,
@@ -441,7 +400,7 @@ async function writeVentureAction(location, payload) {
     cargoSt: kind === "enter" ? capacitySt : 0,
     vehicleUuids: brought.uuids,
     postedTime: t,
-    resolveTime: nextDayEnd(actions, { actorUuid: actor.uuid, now: t, day: secondsPerDay() }),
+    resolveTime: nextDayEnd(actions, { ...dedicatedDay(), actorUuid: actor.uuid, now: t }),
     status: "pending",
     detail,
     natural,
@@ -459,24 +418,16 @@ async function writeVentureAction(location, payload) {
     stayAt: gate?.stay?.at ?? "berth",
     stayCpPerDay: stayCp,
   };
-  const log = clone(location.system.market.marketLog);
   const paidGp = toGp(gate ? tollCp + tariffCp + extraCpOf(gate) : 0) + bribe;
   // An entry's payment is itemized (toll, tariff, any charge a Judge's hook
   // added) beside what was smuggled, so the ledger keeps them apart.
   const paidNote = gate ? gateNote(gate, { tollCp, tariffCp, tollRoll: tollPaid?.roll ?? null, tariff }) : paidGp > 0 ? ` (${paidGp}gp paid)` : "";
-  log.push({
-    time: t,
+  await save({ "system.market.goods.actions": [...actions, action] }, [{
     type: "ventureAction",
     note: `${actor.name}: ${kind}${entrants > 0 ? " separately" : ""}${category ? ` (${category})` : ""} posted${paidNote}`,
-    ref: action.id,
     actorUuid: actor.uuid,
     gp: -paidGp,
-  });
-  await location.update({
-    "system.market.goods.actions": [...actions, action],
-    "system.market.marketLog": log,
-    ...(rolledPrices ? { "system.market.goods.merchPrices": rolledPrices } : {}),
-  });
+  }]);
   if (gate) {
     await rememberStabling(brought.docs, stabled);
     await postSmuggling(location, actor, gate);
@@ -488,42 +439,84 @@ async function writeVentureAction(location, payload) {
  * Withdraw a queued day before it resolves. What it cost stays spent: the
  * toll went to the gate, the bribe to the merchants, and neither comes back.
  * The row is kept as withdrawn, so the ledger still says the day was bought.
+ * @param {TurnFor<{actionId?: string}>} turn
  */
-export function cancelVentureAction(location, request = {}) {
-  return serializeMarketWrite(location, () => writeVentureCancel(location, request));
-}
-
-/**
- * `cancelVentureAction` run inside the market's write chain.
- * @param {Actor.Implementation} location
- * @param {{actionId?: string, requestUserId?: string | null}} [request]
- */
-async function writeVentureCancel(location, { actionId, requestUserId = null } = {}) {
-  const goods = location.system.market?.goods;
-  if (!goods) return err("noMarket");
-  const actions = clone(goods.actions);
+async function withdrawDay({ location, request: { actionId, requestUserId = null }, save }) {
+  const actions = clone(location.system.market.goods.actions);
   const action = actions.find((a) => a.id === actionId);
   const user = requesterOf(requestUserId);
   const ownsActor = (uuid) => Boolean(actorOfUuid(uuid)?.testUserPermission?.(user, "OWNER"));
   const verdict = cancelVerdict(action, { isGM: Boolean(user?.isGM), ownsActor });
   if (verdict !== "ok") return err(verdict);
   action.status = "cancelled";
-  closeDayGap(actions, action, { now: now(), day: secondsPerDay() });
+  closeDayGap(actions, action, { ...dedicatedDay(), now: now() });
   const actor = actorOfUuid(action.actorUuid);
-  const log = clone(location.system.market.marketLog);
-  log.push({
-    time: now(),
+  await save({ "system.market.goods.actions": actions }, [{
     type: "ventureCancelled",
     note: `${actor?.name ?? action.actorUuid}: ${action.kind}${action.category ? ` (${action.category})` : ""} withdrawn, nothing refunded`,
-    ref: action.id,
     actorUuid: action.actorUuid,
     gp: 0,
-  });
-  await location.update({
-    "system.market.goods.actions": actions,
-    "system.market.marketLog": log,
-  });
+  }]);
   return { ok: true };
+}
+
+/**
+ * Take a sum for the place from a trader's purse, the step "coin".
+ * @param {Pick<TurnFor<object>, "location" | "judge" | "step">} turn
+ * @param {Actor} actor
+ * @param {number | null} gp null where nothing is due
+ * @param {string} reason
+ * @returns {Promise<boolean | null>} false where the purse falls short, null where nothing was due
+ */
+const payHere = ({ location, judge, step }, actor, gp, reason) =>
+  step("coin", () => (gp === null ? Promise.resolve(null) : adapter.spendGold(actor, gp, reason, { to: location, at: location, within: location, judge })), gp === null ? "" : `${actor.name}, ${gp}gp`);
+
+/** @type {(row: {stayCpPerDay?: number, staySettled?: boolean} | null | undefined, typed: number | null) => boolean} whether leaving a visit is paid for: not where the gate recorded no fee (waived, or stored with no stay charge) and no hand typed one */
+const owesStay = (row, typed) => Boolean(row) && !row.staySettled && ((row.stayCpPerDay ?? 0) > 0 || typed !== null);
+
+/**
+ * Take what a visit's stay has come to from the character leaving, and settle
+ * it on the row.
+ * @param {TurnFor<object>} turn
+ * @param {Actor} actor
+ * @param {{stayCpPerDay?: number, enteredTime: number, stayFromTime?: number | null, staySettled?: boolean} | null | undefined} row changed in place
+ * @param {{t: number, typed: number | null}} ask `typed` a sum a hand put over the one owed
+ */
+async function payStay(turn, actor, row, { t, typed }) {
+  if (!owesStay(row, typed)) {
+    await payHere(turn, actor, null, "");
+    return { stay: null };
+  }
+  const stay = stayOwed({ cpPerDay: row.stayCpPerDay, arrivalDay: dayOfWorldTime(stayStart(row)), departureDay: dayOfWorldTime(t) });
+  if (typed !== null) stay.cp = Math.round(typed * 100);
+  const paid = await payHere(turn, actor, toGp(stay.cp), game.i18n.localize(`${LANG}.ventures.stayReason`));
+  if (!paid) return { stay: null, refusal: err("stayShort", { gp: toGp(stay.cp), days: stay.days }) };
+  Object.assign(row, { stayDays: stay.days, stayPaidCp: stay.cp, staySettled: true });
+  return { stay };
+}
+
+/** @typedef {{uuids: string[], payerUuid: string, vehicleUuids: string[], stayCpPerDay: number}} Parting who goes, and what the visit is left with */
+
+/** @type {(row: object, parting: Parting | null, at: {t: number, paid: boolean}) => void} a visit that goes on for those who stay: who pays for it, the vehicles left and their fee, from tomorrow where today is paid */
+function goOnWithout(row, parting, { t, paid }) {
+  if (!parting) return;
+  const { payerUuid, vehicleUuids, stayCpPerDay } = parting;
+  Object.assign(row, { payerUuid, vehicleUuids, stayCpPerDay }, paid ? { staySettled: false, stayDays: 0, stayPaidCp: 0, stayFromTime: t + secondsPerDay() } : {});
+}
+
+/** @type {(parting: Parting | null) => string} how the ledger says a visit was left */
+const leftWords = (parting) => (parting ? "set out from the market, where the visit goes on" : "left the market");
+
+/** The rule against leaving: goods still being handled, or a stay to pay from away. */
+function leaveRule(location, { actorUuid, stayGp = null, requestUserId = null }) {
+  const actor = actorOfUuid(actorUuid);
+  if (!actor) return null;
+  const { ventures } = location.system.market.goods;
+  const t = now();
+  const monthStart = marketMonthStart(t);
+  const key = keyFor(location, actor, monthStart);
+  const owes = owesStay(visitOf(ventures, key, monthStart), byHand(stayGp, requestUserId));
+  return stillLoading(ventures, key, monthStart, t) ?? (owes ? outOfReach(actor, location) : null);
 }
 
 /**
@@ -537,122 +530,57 @@ async function writeVentureCancel(location, { actionId, requestUserId = null } =
  * The visit's stay ends with it: its days (`stayOwed`) at the daily fee the
  * gate recorded, paid by the character leaving. A purse that falls short
  * refuses the leave (`stayShort`), and the party stays in the market.
+ *
+ * `given.parting` is setting out's (`setting-out.mjs`): some of the party go, and the visit goes on for the rest.
+ * @param {TurnFor<{actorUuid?: string, stayGp?: number | null}>} turn
  */
-export function leaveVentureMarket(location, request = {}) {
-  return serializeMarketWrite(location, () => writeVentureLeave(location, request));
-}
-
-/**
- * Take what a visit's stay has come to from the character leaving, and settle
- * it on the row. A visit the gate recorded no fee for (waived, or stored with
- * no stay charge) settles nothing, and one owed is not paid from away.
- * @param {Actor} location
- * @param {Actor} actor
- * @param {{stayCpPerDay?: number, enteredTime: number, stayFromTime?: number | null, staySettled?: boolean} | null | undefined} row changed in place
- * @param {{t: number, requestUserId: string | null, stayGp?: number | null}} ask `stayGp` a sum typed over the one owed
- */
-async function payStay(location, actor, row, { t, requestUserId, stayGp = null }) {
-  const typed = byHand(stayGp, requestUserId);
-  if (!row || row.staySettled || ((row.stayCpPerDay ?? 0) <= 0 && typed === null)) return { stay: null };
-  const away = awayFromMarket(actor, location, requestUserId);
-  if (away) return { stay: null, refusal: away };
-  const stay = stayOwed({ cpPerDay: row.stayCpPerDay, arrivalDay: dayOfWorldTime(stayStart(row)), departureDay: dayOfWorldTime(t) });
-  if (typed !== null) stay.cp = Math.round(typed * 100);
-  const paid = await adapter.spendGold(actor, toGp(stay.cp), game.i18n.localize(`${LANG}.ventures.stayReason`), { to: location, at: location, within: location, judge: judgeDeclares(requestUserId) });
-  if (!paid) return { stay: null, refusal: err("stayShort", { gp: toGp(stay.cp), days: stay.days }) };
-  Object.assign(row, { stayDays: stay.days, stayPaidCp: stay.cp, staySettled: true });
-  return { stay };
-}
-
-/** `leaveVentureMarket` run inside the market's write chain. */
-async function writeVentureLeave(location, { actorUuid, stayGp = null, requestUserId = null } = {}) {
-  const goods = location?.system?.market?.goods;
-  if (!goods) return err("noMarket");
+async function leaveVisit(turn) {
+  const { location, request: { actorUuid, stayGp = null, requestUserId = null }, given, save } = turn;
+  const parting = /** @type {Parting | null} */ (given.parting ?? null);
+  const { goods } = location.system.market;
   const actor = await actorAt(actorUuid);
   if (!actor) return err("noBuyer");
-  if (!senderOwns(requestUserId, actor)) return err("notYours");
   const t = now();
   const monthStart = marketMonthStart(t);
   const state = { ventures: clone(goods.ventures), actions: clone(goods.actions), solicitations: clone(goods.solicitations) };
   const key = keyFor(location, actor, monthStart);
-  const loading = judgeDeclares(requestUserId) ? null : stillLoading(state.ventures, key, monthStart, t);
-  if (loading) return loading;
-  const result = leaveMarket(state, { ...key, monthStart });
+  const result = leaveMarket(state, { ...key, monthStart, only: parting?.uuids });
   if (result.error) return err(result.error);
   const row = visitOf(state.ventures, key, monthStart);
-  const { stay, refusal } = await payStay(location, actor, row, { t, requestUserId, stayGp });
+  const { stay, refusal } = await payStay(turn, actor, row, { t, typed: byHand(stayGp, requestUserId) });
   if (refusal) return refusal;
-  const log = clone(location.system.market.marketLog);
-  log.push({
-    time: t,
-    type: "ventureLeft",
-    note: `${actor.name}: left the market${stay ? `, stay of ${stay.days} day${stay.days === 1 ? "" : "s"} ${toGp(stay.cp)}gp paid` : ""}, nothing refunded${result.cancelledIds.length ? ` (withdrawn: ${result.cancelledIds.join(", ")})` : ""}`,
-    actorUuid: actor.uuid,
-    gp: stay ? -toGp(stay.cp) : 0,
-  });
-  await location.update({
+  goOnWithout(row, parting, { t, paid: Boolean(stay) });
+  await save({
     "system.market.goods.ventures": state.ventures,
     "system.market.goods.actions": state.actions,
     "system.market.goods.solicitations": state.solicitations,
-    "system.market.marketLog": log,
-  });
+  }, [{
+    type: "ventureLeft",
+    note: `${actor.name}: ${leftWords(parting)}${stay ? `, stay of ${stay.days} day${stay.days === 1 ? "" : "s"} ${toGp(stay.cp)}gp paid` : ""}, nothing refunded${result.cancelledIds.length ? ` (withdrawn: ${result.cancelledIds.join(", ")})` : ""}`,
+    actorUuid: actor.uuid,
+    gp: stay ? -toGp(stay.cp) : 0,
+  }]);
   return { ok: true, cancelled: result.cancelledIds.length, stay: stay ? { days: stay.days, gp: toGp(stay.cp) } : null };
 }
 
-/**
- * The refusal when a good needs a power the trader lacks, or null. A player's
- * trader is blocked; a Judge's own act goes through with a warning that says
- * what would have been refused.
- */
-function powerRefusal(actor, merch, requestUserId) {
-  if (mayTrade(actor, merch)) return null;
-  const detail = { good: merch.label, name: actor.name };
-  if (!judgeDeclares(requestUserId)) return err("needsPower", detail);
-  notifyGuidance("warn", game.i18n.format(`${LANG}.ventures.powerWarning`, detail));
-  return null;
-}
+/** The rule against trading a good that needs a power the trader lacks, or null. */
+const powerRule = (actor, merch) => (mayTrade(actor, merch) ? null : err("needsPower", { good: merch.label, name: actor.name }));
 
 /** The truth: the market's true demand modifier for a category (0 unset). */
 const trueDm = (goods, category) => demandFor(goods, category);
 
-/** Roll and record the month's market price for a category, if not yet. */
-async function ensureMerchPrice(goods, merchPrices, category, marketClass, monthStart) {
-  let row = merchPrices.find((p) => p.category === category && Number(p.monthStartTime) === monthStart);
-  if (row) return row;
-  if (marketClass == null) return null;
-  const merch = merchandiseFor(category);
-  const shifts = priceShifts();
-  if (!merch || !shifts) return null;
-  const basePriceCp = Math.round((Number(merch.pricePerStoneGp) || 0) * 100);
-  const stepCp = Math.max(1, Math.round((Number(merch.priceStepGp) || 0) * 100));
-  const roll = (await new Roll(shifts.stepDie).evaluate()).total;
-  const grain = category === "grainVegetables";
-  const season = grain ? worldSeason()?.key ?? null : null;
-  const { priceCp, steps } = merchMarketPriceCp({
-    basePriceCp,
-    stepCp,
-    rolled: roll,
-    dm: trueDm(goods, category),
-    marketClass,
-    grain,
-    season,
-    ...shifts,
-  });
-  row = { category, monthStartTime: monthStart, priceCp, detail: `${shifts.stepDie} - ${shifts.stepLess}: ${roll - shifts.stepLess} → ${steps >= 0 ? "+" : ""}${steps} steps${season ? `, ${season}` : ""}` };
-  merchPrices.push(row);
-  return row;
-}
-
 /**
  * What the passing of time does to a market's rents, loans, investments, guildhouses and prices, run in the due-work sweep.
+ * @param {import("./market-writes.mjs").Market} location
+ * @param {number} t
  * @returns {Promise<number>} how much was settled
  */
-export const settleStanding = marketSets.trade.command(async (location, t) => {
+export async function settleStanding(location, t) {
   const ended = await endShifts(location, t);
   await ensureMarketClass(location);
   const holdings = ended + (await settleRents(location, t)) + (await settleLoans(location, t)) + (await settleInvestments(location, t)) + (await settleGuildhouses(location, t));
   return holdings + (await settlePrices(location, t, ensureMerchPrice));
-}, { refuse: refuseQuiet });
+}
 
 /** The calendar day a market month that began at `monthStart` ends on; null where the calendar has no month. */
 function lastDayOfMonth(monthStart) {
@@ -714,26 +642,25 @@ export async function processVentureActions(location, log, t) {
   const monthStart = marketMonthStart(t);
   const ventures = clone(goods.ventures);
   const settled = isPrimaryGM() ? (await settleEndedStays(location, ventures, log, t, monthStart)) + (await continueVisits(/** @type {never} */ (location), { ventures, log, t, monthStart })) : 0;
-  // A day that is due resolves from the town's class and the trade set's tables, and enters the set; a pass with
-  // none due, or that only settled stays and carried visits on, reads none. A day whose tables did not load stays pending for the next
-  // pass, where it would be spent and logged as unresolved from a blank.
   if (due.length) {
     await ensureMarketClass(location);
-    const resolved = await resolveDueDays(location, log, t, { goods, actions, due, ventures, monthStart });
-    if (resolved) return resolved;
+    return resolveDueDays(location, log, t, { goods, actions, due, ventures, monthStart });
   }
   if (!settled) return null;
   return { actions, ventures, merchPrices: clone(goods.merchPrices), solicitations: clone(goods.solicitations) };
 }
 
 /**
- * The resolution of the venture days that are due, an entry of the trade set
- * that answers the four lists to write, or null where its tables did not load
- * and nothing was resolved. `state` is `processVentureActions`' reading of the
+ * The resolution of the venture days that are due, from tables the sweep has
+ * loaded: the lists to write. `state` is `processVentureActions`' reading of the
  * market: its goods, the cloned `actions` and `ventures`, the `due` days and the
  * month.
+ * @param {import("./market-writes.mjs").Market} location
+ * @param {import("../../lib/market-acts.mjs").LogRow[]} log
+ * @param {number} t
+ * @param {{goods: Record<string, object[]>, actions: object[], due: {category: string, entrantUuid?: string, [key: string]: unknown}[], ventures: Record<string, unknown>[], monthStart: number}} state
  */
-const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods, actions, due, ventures, monthStart }) => {
+async function resolveDueDays(location, log, t, { goods, actions, due, ventures, monthStart }) {
   const merchPrices = clone(goods.merchPrices);
   const solicitations = clone(goods.solicitations);
   const trips = tripsOf(location);
@@ -742,16 +669,20 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
     action.status = "done";
     const actor = await actorAt(action.actorUuid);
     if (!actor) continue;
+    if (leftSince(actor, location, storedTime(action.postedTime, t))) {
+      await failDay(location, actor, action, log, "left");
+      continue;
+    }
 
     if (action.kind === "enter") {
       const ch = characteristicsFor(location.system.marketClass);
       if (!ch) {
-        logUnresolved(actor, action, log, t);
+        await failDay(location, actor, action, log, "unread");
         continue;
       }
       const limits = impactLimits();
       if (!limits) {
-        logUnresolved(actor, action, log, t);
+        await failDay(location, actor, action, log, "unread");
         continue;
       }
       // A character entering separately is the venture's entrant; an entry
@@ -845,7 +776,7 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
       const bands = assessmentBands();
       const reveals = assessmentReveals();
       if (!bands || !reveals) {
-        logUnresolved(actor, action, log, t);
+        await failDay(location, actor, action, log, "unread");
         continue;
       }
       // The Judge's roll was made on the influence page when the day was
@@ -862,34 +793,22 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
       // must look the same: both leave picks on the report, and the trader's
       // choice writes each good awaiting the Judge (`chooseGoods`).
       let picks = 0;
+      let expertise = null;
       if (outcome === "success") {
         for (const m of catalog) believe(m.key, trueDm(goods, m.key), m.label);
       } else if (outcome === "partial" || outcome === "false") {
         picks = Math.min(catalog.length, (await new Roll(reveals.goodsDie).evaluate()).total);
       } else if (outcome === "expertise") {
-        // Expertise reveals only categories the assessor works in: an
-        // Art/Craft/Profession ability at the printed ranks whose name contains the
-        // category's label (or vice versa).
-        for (const m of catalog) {
-          const label = String(m.label).toLowerCase();
-          const expert = actor.items.some((i) => {
-            if (i.type !== ITEM_TYPE.ability) return false;
-            const n = String(i.name).toLowerCase();
-            // The merged proficiency is printed "Art/Craft (weaving)", so the
-            // slash form is tried FIRST — alternation is leftmost-first, and
-            // matching the bare "art" left "/craft (weaving" behind, which no
-            // merchandise label contains.
-            const related = n.includes(label) || label.includes(n.replace(/^(art\/craft|art|craft|profession)\s*\(?/, "").replace(/\)$/, ""));
-            return related && rankOf(actor, i) >= reveals.expertRanks;
-          });
-          if (expert) believe(m.key, trueDm(goods, m.key), m.label);
-        }
+        // The goods the assessor's trades name are filled in; which others a
+        // trade covers is the Judge's to say, on the report.
+        expertise = expertiseOf(actor, catalog, reveals.expertRanks);
+        for (const m of expertise.found) believe(m.key, trueDm(goods, m.key), m.label);
       }
-      // ONE report per assessment that learned anything or left goods to
-      // choose; the false outcome is stored as it fell, and every surface
+      // ONE report per assessment that learned anything, left goods to choose or
+      // asked for expertise; the false outcome is stored as it fell, and every surface
       // shows a non-GM a partial.
       let reportLink = "";
-      if (beliefs.length || picks) {
+      if (beliefs.length || picks || expertise) {
         const written = await writeReport({
           ownerUuid: actor.uuid,
           marketUuid: location.uuid,
@@ -925,14 +844,16 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
         // only the Judge's copy names it (2d6 detail stays GM-side).
           picks
             ? game.i18n.format(`${LANG}.ventures.assessed.choose`, { n: picks, report: reportLink })
-            : game.i18n.format(`${LANG}.ventures.assessed.${outcome === "false" ? "partial" : outcome}`, { n: beliefs.length })}`,
+            : game.i18n.format(`${LANG}.ventures.assessed.${outcome === "false" ? "partial" : outcome}`, { n: beliefs.length })}${
+          expertise ? `<br>${expertise.line(reportLink)}` : ""
+        }`,
       );
     }
 
     if (action.kind === "rumors") {
       const row = await resolveRumorDay(location, actor, t);
       if (row) log.push(row);
-      else logUnresolved(actor, action, log, t);
+      else await failDay(location, actor, action, log, "unread");
     }
 
     if (TRIP_DAYS.has(action.kind)) {
@@ -940,7 +861,7 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
       const known = marketKnownTo(location, actor, { at: storedTime(action.postedTime, t) });
       const row = await resolveTripDay(location, actor, { kind: action.kind, trips, tripId: action.tripId, venture, known, t, use: usedBy(action) });
       if (row) log.push(row);
-      else logUnresolved(actor, action, log, t);
+      else await failDay(location, actor, action, log, venture?.entered ? "trip" : "left");
     }
 
     if (action.kind === "solicit") {
@@ -948,29 +869,29 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
       const venture = visitOf(ventures, key, monthStart);
       const merch = merchandiseFor(action.category);
       if (!merch) {
-        logUnresolved(actor, action, log, t);
+        await failDay(location, actor, action, log, "good");
         continue;
       }
       if (!priceShifts()) {
-        logUnresolved(actor, action, log, t);
+        await failDay(location, actor, action, log, "unread");
         continue;
       }
       // The action is spent as it resolves: a day begun in an earlier market
       // month counts for that month, whether or not the visit went on, and
       // leaves its failed row, as does one that finds no entered venture.
-      if (!venture?.entered || marketMonthStart(Number(action.resolveTime) - secondsPerDay()) !== monthStart) {
-        logUnresolved(actor, action, log, t);
+      if (!venture?.entered || marketMonthStart(Number(action.resolveTime) - dedicatedDay().length) !== monthStart) {
+        await failDay(location, actor, action, log, venture?.entered ? "month" : "left");
         continue;
       }
       // Every figure below reads by the market's class.
       const trueClass = location.system.marketClass;
       if (trueClass == null) {
-        logUnresolved(actor, action, log, t);
+        await failDay(location, actor, action, log, "class");
         continue;
       }
-      const price = await ensureMerchPrice(goods, merchPrices, action.category, trueClass, monthStart);
-      if (!price) {
-        logUnresolved(actor, action, log, t);
+      const price = await monthPriceOf(location, action, merchPrices, monthStart);
+      if (!price && priceRollsItself()) {
+        await failDay(location, actor, action, log, "unread");
         continue;
       }
       const opened = solicitDay(location, actor, { good: merch, venture, known: marketKnownTo(location, actor, { at: storedTime(action.postedTime, t) }), use: usedBy(action) });
@@ -978,7 +899,7 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
       log.push({
         time: t,
         type: "ventureSolicited",
-        note: `${actor.name}: solicited ${action.category} (+${opened.gained} st @ ${toGp(price.priceCp)}gp/st${opened.used === "base" ? "" : `; network: ${opened.used}`})`,
+        note: `${actor.name}: solicited ${action.category} (+${opened.gained} st${price ? ` @ ${toGp(price.priceCp)}gp/st` : ""}${opened.used === "base" ? "" : `; network: ${opened.used}`})`,
         actorUuid: actor.uuid,
         gp: 0,
       });
@@ -986,14 +907,19 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
         location,
         actor,
         `<strong>${game.i18n.format(`${LANG}.ventures.solicitedLine`, { name: actor.name, label: merch.label })}</strong><br>${
-          game.i18n.format(`${LANG}.ventures.${srow.stones < 1 ? "solicitedPart" : "solicitedDetail"}`, { stones: srow.stones, price: toGp(price.priceCp) })
+          price
+            ? game.i18n.format(`${LANG}.ventures.${srow.stones < 1 ? "solicitedPart" : "solicitedDetail"}`, { stones: srow.stones, price: toGp(price.priceCp) })
+            : game.i18n.format(`${LANG}.ventures.solicitedUnpriced`, { stones: srow.stones })
         }${opened.lines}`,
       );
     }
   }
 
   return { actions, ventures, merchPrices, solicitations, trips };
-}, { refuse: refuseQuiet });
+}
+
+/** The class and impact a queued day was posted with by hand; null for each the sweep works out. */
+const usedBy = (action) => ({ cls: action.useClass ?? null, imp: action.useImpact ?? null });
 
 /**
  * Trade merchandise against a solicitation: buy loads in, or sell loads out,
@@ -1002,41 +928,29 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
  * (`holdUuid`): a buyer loads into their own transport (RR §VIII.6). A
  * vehicle's hold refuses a purchase it has no room for, at the same line its
  * sheet's bar turns red.
+ * @param {TurnFor<{actorUuid: string, category: string, stones: number | string, direction: string, holdUuid?: string, unitGp?: number | null}>} turn
  */
-export const tradeMerchandise = marketSets.trade.command((location, payload) => {
-  return serializeMarketWrite(location, () => writeMerchandiseTrade(location, payload));
-}, { refuse: refuseAnswer });
-
-/** The class and impact a queued day was posted with by hand; null for each the sweep works out. */
-const usedBy = (action) => ({ cls: action.useClass ?? null, imp: action.useImpact ?? null });
-
-/** `tradeMerchandise` run inside the market's write chain. */
-async function writeMerchandiseTrade(location, payload) {
+async function tradeLoads({ location, request: payload, judge, step, save }) {
   await ensureMarketClass(location);
-  const { actorUuid, category, stones: rawStones, direction, holdUuid = "", unitGp = null, requestUserId = null, resolutionId = "" } = payload;
+  const { actorUuid, category, stones: rawStones, direction, holdUuid = "", unitGp = null, requestUserId = null } = payload;
   const stones = Math.max(1, Math.floor(Number(rawStones) || 1));
   const actor = await actorAt(actorUuid);
   if (!actor) return err("noBuyer");
-  const goods = location?.system?.market?.goods;
-  if (!goods) return err("noMarket");
-  if (!senderOwns(requestUserId, actor)) return err("notYours");
-  const away = awayFromMarket(actor, location, requestUserId);
-  if (away) return away;
-  const log = clone(location.system.market.marketLog);
-  if (alreadyWritten(location, resolutionId)) return err("duplicate");
+  const { goods } = location.system.market;
 
   const t = now();
-  const judge = judgeDeclares(requestUserId);
   const monthStart = marketMonthStart(t);
   const key = keyFor(location, actor, monthStart);
   const venture = ventureOf(location, key.partyId, monthStart, key.entrantUuid);
   if (!venture?.entered) return err("notEntered");
 
   const solicitations = clone(goods.solicitations);
-  const srow = solicitations.find((s) => inVenture(s, key) && s.category === category && Number(s.monthStartTime) === monthStart);
-  if (!srow || Math.floor(srow.stones) < stones) return err("notSolicited", { remaining: Math.floor(srow?.stones ?? 0) });
+  // A load the Judge trades unsolicited leaves no solicitation behind, so its row is never put on the list.
+  const srow = solicitations.find((s) => inVenture(s, key) && s.category === category && Number(s.monthStartTime) === monthStart) ?? { stones: 0 };
+  const unsought = unlessPassed(location, Math.floor(srow.stones) < stones ? err("notSolicited", { remaining: Math.floor(srow.stones) }) : null);
+  if (unsought) return unsought;
 
-  let hold = actor;
+  let hold = /** @type {Actor.Implementation} */ (/** @type {unknown} */ (actor));
   const stored = holdUuid === location.uuid;
   if (stored) hold = location;
   else if (holdUuid && holdUuid !== actor.uuid) {
@@ -1052,53 +966,58 @@ async function writeMerchandiseTrade(location, payload) {
     // Room nobody could weigh (`holdOf`, an unweighed body aboard) refuses nothing.
     const room = holdOf(hold).free;
     const free = Math.floor(room);
-    if (room != null && free < stones) return err("noRoom", { remaining: Math.max(0, free), hold: hold.name });
+    const full = unlessPassed(location, room != null && free < stones ? err("noRoom", { remaining: Math.max(0, free), hold: hold.name }) : null);
+    if (full) return full;
   }
 
-  const { feeCp, refusal } = warehouseWork(location, { actorUuid, stones, direction, stored });
+  const work = warehouseWork(location, { actorUuid, stones, direction, stored });
+  const { feeCp } = work;
+  const refusal = work.refusal?.error === "noRoom" ? unlessPassed(location, work.refusal) : work.refusal;
   if (refusal) return refusal;
 
   const merchPrices = clone(goods.merchPrices);
   const price = merchPrices.find((p) => p.category === category && p.monthStartTime === monthStart);
   const merch = merchandiseFor(category);
-  if (!price || !merch) return err("noCategory");
-  const barred = powerRefusal(actor, merch, requestUserId);
+  if (!merch) return err("noCategory");
+  if (!price) return err("noMonthPrice", { good: merch.label });
+  const barred = unlessPassed(location, powerRule(actor, merch));
   if (barred) return barred;
   const stepCp = Math.max(1, Math.round((Number(merch.priceStepGp) || 0) * 100));
 
   // What the trader's haggling left standing this month (engine/haggling.mjs).
-  const haggled = haggleOf(goods.haggles, { actorUuid: String(actor.uuid), category: String(category), monthStart });
-  if (haggled?.state === "outraged" && !judge) return err("negotiationOutrage");
-  const notNow = srow.scarce && !judge ? scarceRefusal(location, merch, direction, srow.way) : "";
-  if (notNow) return err(notNow, { good: merch.label });
+  const haggled = haggleOf(goods.haggles, { actorUuid: String(actor.uuid), category, monthStart });
+  const outraged = unlessPassed(location, haggled?.state === "outraged" ? err("negotiationOutrage") : null);
+  if (outraged) return outraged;
+  const scarce = srow.scarce ? scarceRefusal(location, merch, direction, srow.way) : "";
+  const notNow = unlessPassed(location, scarce ? err(scarce, { good: merch.label }) : null);
+  if (notNow) return notNow;
   const favoured = tradeFavour(location, actor, merch);
   const typed = unitGp !== null && Number.isFinite(unitGp) && mayEditThrows(requesterOf(requestUserId));
   const unitCp = typed ? Math.max(0, Math.round(unitGp * 100)) : tradedCp({ priceCp: price.priceCp, stepCp, row: haggled, direction, favour: favoured.favour });
   const negotiationLine = haggled?.state === "agreed" ? game.i18n.localize(`${LANG}.ventures.haggle.state.agreed`) : null;
 
-  // A warehouse's workers are paid out of the same coin as the goods.
+  // A warehouse's workers are paid out of the same coin as the goods, so a load worth less than their work earns nothing to pay out.
+  if (direction !== "buy" && feeCp > 0 && unitCp * stones <= feeCp) return err("workersCost", { gp: toGp(feeCp), worth: toGp(unitCp * stones) });
   const totalGp = toGp(direction === "buy" ? unitCp * stones + feeCp : Math.max(0, unitCp * stones - feeCp));
   const label = merch.label;
 
-  const costGp = direction === "buy" ? null : toGp(Math.round(meanCostCp(stacks, merch) * stones));
+  const costGp = direction === "buy" ? null : toGp(soldCostCp(meanCostCp(stacks, merch), stones));
   const boughtCp = costAfter(stacks, merch, { stones, unitCp });
+  const who = /** @type {string} */ (actor.name);
+  const coinText = `${who}, ${totalGp}gp`;
+  const loadText = `${hold.name}, ${stones} st ${label}`;
   if (direction === "buy") {
-    const paid = await adapter.spendGold(actor, totalGp, game.i18n.format(`${LANG}.ventures.buyReason`, { stones, label }), { to: location, at: location, within: location, judge });
+    const paid = await step("coin", () => adapter.spendGold(actor, totalGp, game.i18n.format(`${LANG}.ventures.buyReason`, { stones, label }), { to: location, at: location, within: location, judge }), coinText);
     if (!paid) return err("insufficientGold");
     // Merchandise loads: one stack per category, one unit per stone — joining
     // a stack nobody else's stamp is on.
-    const load = {
-      name: label,
-      type: ITEM_TYPE.item,
-      img: "icons/containers/bags/sack-simple-leather-brown.webp",
-      system: {
-        quantity: stones,
-        cost: Number(merch.pricePerStoneGp) || 0,
-        weight6: 6, // one stone per unit
-        description: game.i18n.format(`${LANG}.ventures.loadDescription`, { label, location: location.name }),
-      },
-      flags: { [MODULE_ID]: { [ITEM_FLAG]: { merchandise: true, category } } },
-    };
+    const load = loadData({
+      label,
+      category,
+      stones,
+      cost: Number(merch.pricePerStoneGp) || 0,
+      description: game.i18n.format(`${LANG}.ventures.loadDescription`, { label, location: location.name }),
+    });
     const boughtInto = async () => {
       const held = loadStacks(hold, category, actor.uuid);
       const carried = held.find((i) => !storageFlagOf(i)) ?? held[0] ?? null;
@@ -1106,43 +1025,41 @@ async function writeMerchandiseTrade(location, payload) {
       else await hold.createEmbeddedDocuments("Item", [load]);
     };
     // `stockProvider` takes the goods turn itself.
-    await (stored ? stockProvider(location, [load], { ownerUuid: actor.uuid, ownerName: actor.name }) : inGoodsTurn(boughtInto));
-    await keepCost(hold, loadStacks(hold, category, actor.uuid), boughtCp);
+    await step("goods", async () => {
+      await (stored ? stockProvider(location, [load], { ownerUuid: actor.uuid, ownerName: actor.name }) : inGoodsTurn(boughtInto));
+      await keepCost(hold, loadStacks(hold, category, actor.uuid), boughtCp);
+    }, loadText);
   } else {
     // The loads leave the hold only once the coin has landed.
-    const earned = await adapter.grantGold(actor, totalGp, { from: location, at: location, allowMint: true, within: location, judge });
+    const earned = await step("coin", () => adapter.grantGold(actor, totalGp, { from: location, at: location, allowMint: true, within: location, judge }), coinText);
     if (!earned) return err("payoutRefused");
-    await inGoodsTurn(async () => {
+    await step("goods", () => inGoodsTurn(async () => {
       // Drawn from the rows as they stand now; a hold left short since the check gives what it has.
       const held = loadStacks(hold, category, actor.uuid);
       const rows = held.map((i) => ({ id: i.id, qty: stackCountOf(i) }));
       const drawn = planLoadDraw(rows, Math.min(stones, planLoadDraw(rows, 0).held));
       if (drawn.updates.length) await hold.updateEmbeddedDocuments("Item", loadDrawUpdates(held, drawn.updates));
       if (drawn.deletes.length) await hold.deleteEmbeddedDocuments("Item", drawn.deletes);
-    });
+    }), loadText);
   }
 
-  srow.stones = tidyStones(srow.stones - stones);
+  srow.stones = tidyStones(Math.max(0, srow.stones - stones));
   const wornLine = await wearPrice(location, price, { direction, stepCp, day: dayOfWorldTime(t) });
   const ventures = clone(goods.ventures);
   const loadingLine = noteHandled(visitOf(ventures, key, monthStart), stones, { t, stored, lot: { kind: direction, actorUuid: actor.uuid, category, label, valueCp: unitCp * stones, holdUuid: hold.uuid } });
-  log.push({
-    time: t,
+  await save({
+    "system.market.goods.solicitations": solicitations,
+    "system.market.goods.merchPrices": merchPrices,
+    "system.market.goods.ventures": ventures,
+  }, [{
     type: "ventureTrade",
-    note: `${actor.name}: ${direction === "buy" ? "bought" : "sold"} ${stones} st ${category} @ ${toGp(unitCp)}gp/st = ${totalGp}gp${stored ? ` (warehouse, workers ${toGp(feeCp)}gp)` : ""}${inVehicle ? ` (${direction === "buy" ? "into" : "from"} ${hold.name})` : ""}`,
-    ref: resolutionId,
+    note: `${who}: ${direction === "buy" ? "bought" : "sold"} ${stones} st ${category} @ ${toGp(unitCp)}gp/st = ${totalGp}gp${stored ? ` (warehouse, workers ${toGp(feeCp)}gp)` : ""}${inVehicle ? ` (${direction === "buy" ? "into" : "from"} ${hold.name})` : ""}`,
     actorUuid: actor.uuid,
     gp: direction === "buy" ? -totalGp : totalGp,
     costGp,
     category,
     stones: direction === "buy" ? -stones : stones,
-  });
-  await location.update({
-    "system.market.goods.solicitations": solicitations,
-    "system.market.goods.merchPrices": merchPrices,
-    "system.market.goods.ventures": ventures,
-    "system.market.marketLog": log,
-  });
+  }]);
   await postCard(
     location,
     actor,
@@ -1163,67 +1080,46 @@ async function writeMerchandiseTrade(location, payload) {
   return { ok: true, stones, unitGp: toGp(unitCp), totalGp };
 }
 
-/* ------------------------- socket relays ------------------------- */
+/* ------------------------- the acts ------------------------- */
 
-registerHandler("marketsVentureAction", async ({ locationUuid, ...payload }) => {
-  const location = await actorAt(locationUuid);
-  if (!location) return err("noMarket");
-  return postVentureAction(location, payload);
+const documentAt = (uuid) => (uuid ? fromUuid(uuid).catch(() => null) : null);
+/** The trader, and what they bring through the gate or load; the market itself, whose warehouse may be the hold, is not named. */
+const withHolds = async (location, { actorUuid, vehicleUuids = [], holdUuid = "" }) =>
+  Promise.all([actorAt(actorUuid), ...[...vehicleUuids, holdUuid].filter((uuid) => uuid !== location.uuid).map(documentAt)]);
+const day = { rules: marketSets.venture, writes: withHolds, yours: traderIn("actorUuid"), refuses: reachRule("actorUuid"), run: postDay };
+
+defineActs({
+  "marketsVenture.day": day,
+  "marketsVenture.paidDay": { ...day, steps: ["coin"] },
+  // Whose day may be withdrawn is read from the day itself (`cancelVerdict`).
+  "marketsVenture.cancel": { rules: marketSets.venture, run: withdrawDay },
+  "marketsVenture.leave": { writes: traderIn("actorUuid"), steps: ["coin"], refuses: leaveRule, run: leaveVisit },
+  "marketsVenture.trade": { rules: marketSets.trade, writes: withHolds, yours: traderIn("actorUuid"), steps: ["coin", "goods"], refuses: reachRule("actorUuid"), run: tradeLoads },
 });
 
-registerHandler("marketsVentureTrade", async ({ locationUuid, ...payload }) => {
-  const location = await actorAt(locationUuid);
-  if (!location) return err("noMarket");
-  return tradeMerchandise(location, payload);
-});
+/** The act a day is posted by: one that pays as it is posted, at the gate or a bribe, names its coin. */
+const dayAct = ({ kind, bribeGp = 0 }) => (kind === "enter" || bribeGp > 0 ? "marketsVenture.paidDay" : "marketsVenture.day");
 
-/**
- * Run a venture write on the market's one writer: the connected GM's client,
- * whoever asks. With no GM connected the seat writes here when it owns the
- * location, the trader and the hold, and otherwise the relay says no GM is
- * there. The handler it relays to runs the same function through the
- * market's chain.
- */
-export async function dispatchVenture(handler, fn, location, payload) {
-  if (writerElsewhere()) return executeAsGM(handler, { locationUuid: location.uuid, ...payload });
-  const target = payload.actorUuid ? await fromUuid(payload.actorUuid).catch(() => null) : null;
-  // A trade that loads a vehicle writes to it too, so its hold must be this
-  // seat's to write before the trade may run here.
-  const hold = payload.holdUuid ? await fromUuid(payload.holdUuid).catch(() => null) : null;
-  const owns = (doc) => doc == null || Boolean(doc.isOwner);
-  const canLocal = game.user.isGM || (location.isOwner && owns(target) && owns(hold));
-  if (canLocal) return fn(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
-  return executeAsGM(handler, { locationUuid: location.uuid, ...payload });
-}
+/** Post a venture's day on this seat, which is the market's writer, for the user the request names (`postDay`). */
+export const postVentureAction = (location, payload) => performHere(dayAct(payload), location, payload);
 
-/** Local-first dispatch for posting a venture action. */
-export async function performVentureAction(location, payload) {
-  return dispatchVenture("marketsVentureAction", postVentureAction, location, payload);
-}
+/** Post a venture's day from any seat. */
+export const performVentureAction = (location, payload) => perform(dayAct(payload), location, payload);
 
-registerHandler("marketsVentureCancel", async ({ locationUuid, ...payload }) => {
-  const location = await actorAt(locationUuid);
-  if (!location) return err("noMarket");
-  return cancelVentureAction(location, payload);
-});
+/** Withdraw a queued day on this seat, as `postVentureAction` posts one. */
+export const cancelVentureAction = (location, request) => performHere("marketsVenture.cancel", location, request);
 
-/** Local-first dispatch for withdrawing a queued day (the Judge, or the trader's owner through the relay). */
-export async function performVentureCancel(location, payload) {
-  return dispatchVenture("marketsVentureCancel", cancelVentureAction, location, payload);
-}
+/** Withdraw a queued day from any seat. */
+export const performVentureCancel = (location, request) => perform("marketsVenture.cancel", location, request);
 
-registerHandler("marketsVentureLeave", async ({ locationUuid, ...payload }) => {
-  const location = await actorAt(locationUuid);
-  if (!location) return err("noMarket");
-  return leaveVentureMarket(location, payload);
-});
+/** Leave the market on this seat; `given` is `leaveVisit`'s. */
+export const leaveVentureMarket = (location, request, given) => performHere("marketsVenture.leave", location, request, given);
 
-/** Local-first dispatch for leaving the market as the acting trader's party. */
-export async function performVentureLeave(location, payload) {
-  return dispatchVenture("marketsVentureLeave", leaveVentureMarket, location, payload);
-}
+/** Leave the market as the acting trader's party, from any seat. */
+export const performVentureLeave = (location, request) => perform("marketsVenture.leave", location, request);
 
-/** Local-first dispatch for a merchandise trade. */
-export async function performVentureTrade(location, payload) {
-  return dispatchVenture("marketsVentureTrade", tradeMerchandise, location, payload);
-}
+/** Trade merchandise on this seat (`tradeLoads`). */
+export const tradeMerchandise = (location, payload) => performHere("marketsVenture.trade", location, payload);
+
+/** Trade merchandise from any seat. */
+export const performVentureTrade = (location, payload) => perform("marketsVenture.trade", location, payload);

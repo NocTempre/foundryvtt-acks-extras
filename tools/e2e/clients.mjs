@@ -43,10 +43,30 @@ export async function rejoin(page) {
   await page.evaluate(() => { globalThis.__acksSeen = new Set(game.messages.keys()); });
 }
 
-/** One read of a page: census (who leads its seat), timings (the goods turn's), activeGM, transport, visibility, linked (a token's uuid), count or splits (of the row `[uuid, id]`), written (a line of a book, `arg`, as an import writes it), or stall (hold the page `arg` ms). */
+/** Put a page as a test finds it: no window open, no token controlled, the scene navigation collapsed (its open list covers the canvas's top left), the sidebar's folders shut, true dice, and the cards that stand counted as seen. */
+export const reset = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(async () => {
+  /** @typedef {{ hasFrame?: boolean, close: (options: { animate: boolean }) => Promise<unknown> }} Win */
+  const { canvas: map, CONFIG: config, foundry: api, game: world, ui: side, __acksUniform: dice } = /** @type {{ canvas: { tokens?: { releaseAll: () => void } }, CONFIG: { Dice: { randomUniform: unknown } }, foundry: { applications: { instances: Map<string, Win> }, canvas: { interaction: { MouseInteractionManager: { LONG_PRESS_DURATION_MS: number } } } }, game: { messages: Map<string, unknown> }, ui: Record<string, { rendered: boolean, collapseAll: () => void }> & { notifications: { clear: () => void }, windows: Record<string, Win> }, __acksUniform?: unknown }} */ (/** @type {unknown} */ (globalThis));
+  const windows = [...api.applications.instances.values()].filter((app) => app.hasFrame);
+  for (const app of [...windows, ...Object.values(side.windows)]) {
+    // One that refuses stays, and the test says so.
+    await Promise.try(() => app.close({ animate: false })).catch(() => null);
+  }
+  side.notifications.clear();
+  map.tokens?.releaseAll();
+  document.querySelector('#scene-navigation.expanded [data-action="toggleExpand"]')?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  const { compendium, actors, items, journal, scenes, tables } = side;
+  for (const directory of [compendium, actors, items, journal, scenes, tables]) if (directory?.rendered) directory.collapseAll(); // A player's page never draws some of them, and core throws there.
+  api.canvas.interaction.MouseInteractionManager.LONG_PRESS_DURATION_MS = 60_000;
+  if (dice) config.Dice.randomUniform = dice;
+  Reflect.set(globalThis, "__acksSeen", new Set(world.messages.keys()));
+});
+
+/** One read of a page: census (who leads its seat), timings (the goods turn's), activeGM, transport, visibility, linked (a token's uuid), count or splits (of the row `[uuid, id]`), written (a line of a book, `arg`, as an import writes it, the importer started), or stall (hold the page `arg` ms). */
 export const look = (page, what, arg) => page.evaluate(async ([what, arg]) => {
   if (what === "census") return (await import("/modules/acks-extras/scripts/lib/automation-client.mjs")).automationCensus();
   if (what === "timings") return (await import("/modules/acks-extras/scripts/lib/goods-turn.mjs")).TURN_TIMINGS ?? null;
+  if (what === "written") await import("/modules/acks-extras/scripts/importer-stub/loader.mjs").then((/** @type {typeof import("../../scripts/importer-stub/loader.mjs")} */ stub) => stub.loadImporter());
   if (what === "written") return import("/modules/acks-extras/scripts/importer/prose.mjs").then((/** @type {typeof import("../../scripts/importer/prose.mjs")} */ prose) => prose.bookText([String(arg)], "MM p.1", { id: "test.refs", book: "ax1" }));
   if (what === "activeGM") return game.users.activeGM?.id ?? null;
   if (what === "transport") return [game.socket.io.engine?.transport?.name, game.socket.io.opts?.transports];

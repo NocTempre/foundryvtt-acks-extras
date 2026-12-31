@@ -32,6 +32,9 @@ const ROOTS = {
   lib: { object: "localImpl", extra: ["movementScales"] },
 };
 
+/** Files whose assignment only stands until another file's takes its place: the one that replaces it is read. */
+const STAND_INS = new Set(["scripts/importer-stub/module.mjs"]);
+
 /**
  * How deep a nested literal or a namespace is followed before it is listed as
  * one row: a group row whose key has this many segments is not expanded.
@@ -487,6 +490,7 @@ export function extractApi() {
   const assign = /^[ \t]*acksExtras\.([a-zA-Z]+)\s*=\s*/gm;
 
   for (const file of walk(SCRIPTS).sort()) {
+    if (STAND_INS.has(rel(file))) continue;
     const { src, bare } = read(file);
     for (const m of bare.matchAll(assign)) {
       const feature = m[1];

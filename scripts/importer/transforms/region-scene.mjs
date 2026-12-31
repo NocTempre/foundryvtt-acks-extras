@@ -6,7 +6,7 @@
  * Two lists guard what it answers. `REGION_ENTRIES` names the rows of one
  * region, and `MAP_BOOKS` the books whose every map and zone it serves
  * (`servesMap`); an id on neither gets no answer from `pictureOf`, `figuresOf`
- * or `wallsOf`. A region's listed id is one of three routes (`regionRoute`): the
+ * or `wallsOf`. A region's listed id is one of three routes (`regionRoute`, `lib/region-maps.mjs`): the
  * region's `output`, the one scene built from its pictures; a `picture` of it,
  * which is no scene of its own; and a `zone` laid over it. A map or zone of a
  * `MAP_BOOKS` book has no route: `regionRoute` answers null for it. A hint row,
@@ -27,28 +27,15 @@
  * unreadable one always was.
  */
 import { LANG_PREFIX } from "../constants.mjs";
+import { REGION_ENTRIES } from "../../lib/region-maps.mjs";
 import { toNum } from "../../lib/util.mjs";
+import { isIndoors } from "../../lib/vocab.mjs";
 import {
   zoneRegionData, ringToScene, coversCrop, offsetsInside, isRegionInput, isZoneRow, isLinkRow, inputPlacement, outputExtraction,
 } from "../scene-binding.mjs";
 import { assembleRegion } from "./hex-assembly.mjs";
 import { placePairs } from "../place-pair.mjs";
 import { regionSiteClaim } from "../poi-binding.mjs";
-
-/**
- * The cookbook ids of a region's rows this transform names: the output, the
- * rows that are its pictures, and the zones laid over it.
- */
-export const REGION_ENTRIES = Object.freeze([
-  "ax1.regionMap", "ax3.regionMap", "ax1.zone3", "ax4.zone1", "ax5.zone1", "ax5.zone2", "ax6.zone1",
-  "jj.region1Map", "jj.regionMap", "ax6.regionMap", "ax1.p76Map",
-]);
-
-/** The pictures of the region's output: rows that stand in no scene of their own. */
-const PICTURES = Object.freeze(["ax1.regionMap", "ax3.regionMap", "jj.regionMap", "ax6.regionMap", "ax1.p76Map"]);
-
-/** The zones laid over the region's output. */
-const ZONES = Object.freeze(["ax1.zone3", "ax4.zone1", "ax5.zone1", "ax5.zone2", "ax6.zone1"]);
 
 /** The figures a zone's Region carries, each read as a number. */
 const FIGURES = Object.freeze(["target", "targetNight", "every", "dungeonLevel", "dayThrows", "nightThrows", "travel"]);
@@ -77,19 +64,6 @@ export const servesMap = (id) => MAP_BOOKS[bookOfRow(id)] === true;
 
 /** Whether this transform answers for an id: one of the region's rows, or a map or zone of a listed book. */
 const named = (id) => REGION_ENTRIES.includes(id) || servesMap(id);
-
-/**
- * How a cookbook id is served: `"output"` for the region's one scene,
- * `"picture"` for a row that is only a picture of it, `"zone"` for a zone laid
- * over it, null for every other id.
- * @param {string} id
- * @returns {"output"|"picture"|"zone"|null}
- */
-export function regionRoute(id) {
-  if (!REGION_ENTRIES.includes(id)) return null;
-  if (ZONES.includes(id)) return "zone";
-  return PICTURES.includes(id) ? "picture" : "output";
-}
 
 /** The records of one entry. */
 const ofEntry = (records, id) => (records ?? []).filter((r) => r?.entry === id);
@@ -188,7 +162,7 @@ export function regionZone({ id, bookShort, bookId, row, extraction, records, pl
   return zoneRegionData(zone, placed, {
     name, tableUuid, placeUuid, ...figures, cite: row.cite ?? "", hexes, book: bookId, id,
     // A delve's lists share one plane, so even a partial zone stays off the Judge's fill, which hides pins.
-    whole: whole || extraction.travel === "delve",
+    whole: whole || isIndoors(extraction.travel),
   });
 }
 

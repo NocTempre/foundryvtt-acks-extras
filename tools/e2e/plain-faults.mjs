@@ -1,6 +1,8 @@
 // @ts-check
 /** A playthrough's faults told for a person: what the walk was doing and why it could not, with the same cause told once and the places it was met at after it. The faults as the runner worded them stay in the walk's own record. */
 
+import { unlabelled } from "./carry-on.mjs";
+
 /** How many places a cause is told with; the rest are counted. */
 const TOLD = 12;
 
@@ -32,7 +34,7 @@ const once = (/** @type {string} */ text) => {
   return Number.isInteger(half) && text.slice(0, half) === text.slice(half + 1) ? text.slice(0, half) : text;
 };
 
-/** @typedef {{ at: string, why: string, more: string }} Fault where it was met, what went wrong, and what is this place's own about it */
+/** @typedef {{ at: string, why: string, more: string, jump?: boolean }} Fault where it was met, what went wrong, what is this place's own about it, and whether a jump before it may be its cause */
 
 /** @type {(told: string) => Fault} One fault of a walk's list, read into its parts. */
 export function readFault(told) {
@@ -63,8 +65,10 @@ export function readFault(told) {
 export function plainFaults(told) {
   /** @type {Map<string, Fault[]>} */
   const causes = new Map();
-  for (const fault of told.map(readFault)) {
-    const key = fault.why.replaceAll(/\d+/gu, "#");
+  for (const line of told) {
+    const { said, jump } = unlabelled(line);
+    const fault = { ...readFault(said), jump };
+    const key = `${String(jump)} ${fault.why.replaceAll(/\d+/gu, "#")}`;
     causes.set(key, [...(causes.get(key) ?? []), fault]);
   }
   const byMost = [...causes.values()].sort((a, b) => b.length - a.length);
@@ -73,6 +77,6 @@ export function plainFaults(told) {
     const places = [...new Set(met.map(({ at }) => at).filter(Boolean))];
     const where = `${places.slice(0, TOLD).join("; ")}${places.length > TOLD ? `; and ${String(places.length - TOLD)} more` : ""}`;
     const more = first.more ? ` (${met.length > 1 ? "the first: " : ""}${first.more})` : "";
-    return `${String(met.length)} time${met.length === 1 ? "" : "s"}, ${first.why}${more}${where ? `. At: ${where}` : ""}`;
+    return `${String(met.length)} time${met.length === 1 ? "" : "s"}, ${first.why}${more}${where ? `. At: ${where}` : ""}${first.jump ? " (may come from the jump before it)" : ""}`;
   });
 }

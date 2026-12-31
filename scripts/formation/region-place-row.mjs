@@ -13,8 +13,9 @@
  * drop from their seat is relayed to the Judge's client, which re-resolves the
  * place and tests the sender's own ownership (`placeDropRelay`).
  */
+import { cardOfArea } from "../lib/card-area-logic.mjs";
 import { MODULE_ID } from "./constants.mjs";
-import { LOCATION_TYPE } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
 import { placesAround } from "../location/places-around.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
 import { countKey, docOf, elementOf, escape as esc } from "../lib/util.mjs";
@@ -214,12 +215,14 @@ export async function dropOnPlace({ place, data }) {
 
 /**
  * The Region a drop on the map lands in when no place holds the point: the
- * smallest Region over it that has no behaviors at all. A Region that already
- * carries a behavior (a zone, a terrain, a district) stands for another
- * feature's area, and a drop there does not make a place of it.
+ * smallest Region over it that has no behaviors at all and is no card's area
+ * (`lib/card-areas.mjs`), which soon goes. A Region that already carries a
+ * behavior (a zone, a terrain, a district) stands for another feature's area,
+ * and a drop there does not make a place of it.
  */
 export function bareRegionAt(scene, point, scenes) {
-  const holds = (region) => region.behaviors?.size === 0 && !scenes.locationOfRegion(region) && region.testPoint({ ...point, elevation: 0 });
+  const at = { x: Number(point.x), y: Number(point.y), elevation: 0 };
+  const holds = (/** @type {RegionDocument.Stored} */ region) => cardOfArea(region) === null && region.behaviors.size === 0 && !scenes.locationOfRegion(region) && region.testPoint(at);
   return [...(scene?.regions ?? [])].filter(holds).sort((x, y) => (x.area ?? 0) - (y.area ?? 0))[0] ?? null;
 }
 

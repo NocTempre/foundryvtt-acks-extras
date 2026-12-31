@@ -7,7 +7,8 @@
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE, SCENE_LINK_FLAG } from "./constants.mjs";
 import { makeLoc, docOf as resolve } from "../lib/util.mjs";
 import { fixEach, registerRepairCheck } from "../lib/repair.mjs";
-import { providers, resolveActorSync, storesByOwner, vaultOwnerUuid } from "../lib/storage.mjs";
+import { storesByOwner } from "../lib/storage.mjs";
+import { providers, resolveActorSync, vaultOwnerUuid } from "../lib/storage-read.mjs";
 import { locationOfRegion, locationOfScene, regionOfLocation, sceneOfLocation } from "./scene-link.mjs";
 import { planVaultSweep, runVaultSweep } from "./vault-sweep.mjs";
 

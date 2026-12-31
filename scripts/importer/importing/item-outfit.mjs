@@ -5,7 +5,8 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { ITEM_FLAGS } from "../../equipment/constants.mjs";
+import { ITEM_FLAGS } from "../../lib/item-flags.mjs";
+import { BASE_FIELDS } from "../../magic-items/rolled-item.mjs";
 import { weaponIdentity } from "../../equipment/profiles.mjs";
 import { setSpellbookSpells, spellbookSpells } from "../../equipment/spellbook.mjs";
 import { warmSpellPacks } from "../../classes/grants.mjs";
@@ -16,13 +17,6 @@ import { importedItem } from "./target.mjs";
 /** @typedef {{system: Record<string, unknown>}} Plain a document's stored data */
 /** @typedef {{type: string, system: {weight6?: number}, getFlag: (scope: string, key: string) => {read?: {base?: string}}|undefined, update: (changes: object) => Promise<unknown>}} Held */
 /** @typedef {{meta?: {base?: string, unlike?: string[]}, statedFigures?: Record<string, unknown>}} Entry */
-
-/** What an item takes from the plain weapon or armor it is, by core type. */
-/** @type {Readonly<Record<string, string[]>>} */
-const BASE_FIELDS = Object.freeze({
-  [ITEM_TYPE.weapon]: ["damage", "melee", "missile", "range", "size", "category", "special", "cleaveLimit", "customTags", "weight6"],
-  [ITEM_TYPE.armor]: ["ac", "type", "weight6"],
-});
 
 /**
  * The changes that give an item its plain kind's figures: all but those its page states (`statedFigures`) and those its

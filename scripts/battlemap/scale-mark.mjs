@@ -34,7 +34,7 @@ import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { footprintAtRest } from "./token-scale.mjs";
 import { scaleMismatch } from "./footprint.mjs";
 import { SQUARE_FEET, frontageOf } from "../monsters/sizes.mjs";
-import { SIZES } from "../monsters/config.mjs";
+import { SIZES } from "../lib/sizes.mjs";
 import { hideReadout, readoutTextOn } from "../lib/token-readout.mjs";
 
 /** The name of the mark's child on a token, which is how a page script finds it. */

@@ -8,7 +8,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { itemHasCapability, overrideFor } from "./ability-bridge.mjs";
 import { isDown, isHurried, updateFormation } from "./formation-model.mjs";
 import { bodiesOf, isParty } from "./party-record.mjs";
-import { bashStrPart } from "./doors.mjs";
+import { bashStrPart } from "../lib/door-strength.mjs";
 import { mappersOf } from "./mapping.mjs";
 import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { advanceRounds, advanceTurns } from "./turn-engine.mjs";

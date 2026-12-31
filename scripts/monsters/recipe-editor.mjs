@@ -27,8 +27,7 @@ import {
   LINKED_ROLES, addPart, linkChanges, readCopyAt, recipeAt, recipeUpdate, resetAll, resetPart, savePart, sentenceMarks,
 } from "./recipe-editor-logic.mjs";
 import { RECIPE_STATES, buildContext, changesFor, doorOf, flagsAt, problemsOf } from "./recipe-editor-view.mjs";
-import { recipeCellsOf } from "../importer/ecology-recipe.mjs";
-import { cookbookEntry } from "../importer/importing/state.mjs";
+import { recipeCellsFor } from "./recipe-cells.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -88,6 +87,11 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
   #linkQuery = "";
   /** The tail of the writes asked for, so each reads the recipe the one before it stored. */
   #writes = Promise.resolve();
+  /**
+   * What the creature's cookbook entry states of the recipe's parts.
+   * @type {import("./recipe-parts.mjs").PartCells[] | undefined}
+   */
+  #cells;
   /** Set where the next render scrolls the reading pane to the part in edit's sentence. */
   #scrollPane = false;
 
@@ -148,10 +152,12 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
     this.element.querySelector(".acks-extras-recipe-sentence.is-selected")?.scrollIntoView?.({ block: "nearest" });
   }
 
-  /** The prose the reading pane marks: the stored Combat and Ecology fields, against what the creature's cookbook entry states of them. */
+  /**
+   * The prose the reading pane marks: the stored Combat and Ecology fields, against what the creature's cookbook entry states of them.
+   * @param {{key?: string}[]} recipe
+   */
   #read(recipe) {
-    const { extras, cookbook } = flagsAt(this.#doc, this.#target);
-    return sentenceMarks(extras?.description ?? {}, recipe, recipeCellsOf(cookbookEntry(cookbook?.id)));
+    return sentenceMarks(flagsAt(this.#doc, this.#target).extras?.description ?? {}, recipe, this.#cells);
   }
 
   /**
@@ -168,6 +174,7 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
     const doc = this.#doc;
     const recipe = recipeAt(doc, this.#target);
     const readCopy = readCopyAt(doc, this.#target);
+    if (recipe.length) this.#cells ??= await recipeCellsFor(flagsAt(doc, this.#target).cookbook?.id);
     const edited = recipe.find((p) => p?.key === this.#editKey);
     const role = this.#draft?.values?.role ?? edited?.role;
     const library = this.#editKey && LINKED_ROLES.includes(role) ? await this.#library() : [];

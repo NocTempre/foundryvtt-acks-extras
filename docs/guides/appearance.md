@@ -53,7 +53,8 @@ Per player; it changes nothing for anyone else at the table.
 
 Foundry default covers this module's own windows and roll cards too, not just the
 system's. The Style window keeps to your look as well, until you open another
-style in it or change a value to try it out.
+style in it or change a value to try it out. Pressing **Use**, or saving the style in
+use, sets your own **ACKS look** back to **World default**, so you see what the table sees.
 
 Two honest limits. **It gives you the ACKS *system's* look, not a neutral
 Foundry**: the system itself paints every window header and hardcodes some of its

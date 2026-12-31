@@ -12,7 +12,7 @@
  * `notePileReach` after each build.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { LANG } from "../character-sheet/constants.mjs";
+import { LANG } from "../lib/sheet-names.mjs";
 import { libStorage, makeLoc } from "../lib/util.mjs";
 import { getPath } from "../lib/dotted-path.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
@@ -44,7 +44,7 @@ import { setPinnedPlace, pinnedPlaces } from "../location/reach.mjs";
 import { setDown } from "../location/ground.mjs";
 import { openStashDialog } from "../location/apps/stash-dialog.mjs";
 import { getDown, mountOf } from "../lib/mount.mjs";
-import { isGroundPile } from "../lib/place.mjs";
+import { isGroundPile } from "../lib/place-kind.mjs";
 import { isCreature, isListed, isOursOrPile, movesForPiles, pileReachKey, seatIsGM, takeFromPile } from "./gear-tab.mjs";
 
 /**

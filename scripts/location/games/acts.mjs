@@ -7,7 +7,8 @@
  * when the one before it has landed. A fixed contest is told to Judges alone.
  */
 import { LANG_PREFIX } from "../constants.mjs";
-import { grantGold, spendGold } from "../../henchmen/acks-adapter.mjs";
+import { grantGold } from "../../henchmen/acks-adapter.mjs";
+import { spendGold } from "../../lib/spend-gold.mjs";
 import { abilityMod } from "../../lib/actor-read.mjs";
 import { automationOn } from "../../lib/automations.mjs";
 import { gpText } from "../../lib/figure-text.mjs";

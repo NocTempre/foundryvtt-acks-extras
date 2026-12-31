@@ -12,18 +12,11 @@
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { MAGIC_ITEM_EXTRACTIONS, list, settingGrid } from "../../scripts/importer/table-extractions-magic-items.mjs";
-import {
-  LISTS,
-  MAGIC_ITEM_DOC_ID,
-  PRODUCES,
-  assembleMagicItemTables,
-  assembleNested,
-  applyMagicItemImport,
-  linkBands,
-  listCitesOf,
-  magicItemPlacement,
-} from "../../scripts/importer/magic-item-binding.mjs";
-import { ARMS_KIND_ID, ARMS_RAW_KEYS, armsBands, armsCaptions, assembleArms, assembleSettings, bandOf } from "../../scripts/importer/transforms/arms-grids.mjs";
+import { LISTS, PRODUCES, declarationsOf, assembleMagicItemTables, assembleNested, applyMagicItemImport, listCitesOf, magicItemPlacement } from "../../scripts/importer/magic-item-binding.mjs";
+import { linkBands } from "../../scripts/importer/item-links.mjs";
+import { LIST_UNITS } from "../../scripts/lib/rules/magic-item-lists.mjs";
+import { MAGIC_ITEM_DOC_ID, ARMS_KIND_ID } from "../../scripts/lib/rules/table-ids.mjs";
+import { ARMS_RAW_KEYS, armsBands, armsCaptions, assembleArms, assembleSettings, bandOf } from "../../scripts/importer/transforms/arms-grids.mjs";
 import { itemKey, printKey } from "../../scripts/importer/printed-name.mjs";
 import * as services from "../../scripts/lib/services.mjs";
 import { PRIORITY, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
@@ -50,6 +43,7 @@ for (const [id, extraction] of Object.entries(tables)) {
     check(`${id}: its overlay is a whole extraction`, over.shape === "gridRows" && Boolean(over.rows) && Boolean(over.cellColumns) && Number.isFinite(over.printedPage));
   }
 }
+eq("the rules read the lists the binding writes", LIST_UNITS.map((u) => u.lists), declarationsOf().units.map((u) => Object.keys(u.columns)));
 check("every raw key the binding names has an extraction", [...Object.values(LISTS).flatMap((c) => Object.values(c).flat()), ...Object.values(ARMS_RAW_KEYS)].every((k) => k in tables));
 check("a table's raw keys are all produced", Object.keys(PRODUCES[MAGIC_ITEM_DOC_ID]).includes("classicType"));
 
@@ -248,7 +242,7 @@ const place = (raw, books = zz(BLADE)) => magicItemPlacement(raw, { books });
 /* --- ref: a row linked to its own book's entry ---------------------------------------- */
 {
   const raw = { ...sharedRaw(), ...zzRaw() };
-  const idx = { zz: { [itemKey("Item a")]: "zz.item1", [itemKey("Item b")]: null }, jj: { [itemKey("Shared ring")]: "jj.item4", [itemKey("Item a")]: "jj.item9" } };
+  const idx = { zz: { [`potions:${itemKey("Item a")}`]: "zz.item1", [`potions:${itemKey("Item b")}`]: null }, jj: { [`rings:${itemKey("Shared ring")}`]: "jj.item4", [itemKey("Item a")]: "jj.item9" } };
   const cites = { ringsRaw: "JJ p.8", potionsRaw: "JJ p.9", swordsRaw: "JJ p.10", zzSub1Raw: "ZZ p.1" };
   const p = magicItemPlacement(raw, { books: zz(BLADE), keys: idx, cites });
   eq("a placed book's subtable row links to that book's entry", p.engine.subtables.potions1, [{ min: 1, max: 100, item: "Item a", ref: "zz.item1" }]);
@@ -270,12 +264,11 @@ const place = (raw, books = zz(BLADE)) => magicItemPlacement(raw, { books });
   eq("an index with no entry for a row gives null, and a key such as 'constructor' is never inherited", linkBands([{ min: 1, max: 1, item: "constructor" }], {}), [{ min: 1, max: 1, item: "constructor", ref: null }]);
 }
 {
-  // applyMagicItemImport links through the keys it is handed.
   resetTables();
   const imported = [];
   services.register("ruledata-import", { importDoc: async (d) => imported.push(d) });
   registerTable({ id: MAGIC_ITEM_DOC_ID, cites: { ringsRaw: "JJ p.8" }, tables: sharedRaw() }, { priority: PRIORITY.WORLD });
-  await applyMagicItemImport({ keys: { jj: { [itemKey("Shared ring")]: "jj.item4" } } });
+  await applyMagicItemImport({ keys: { jj: { [`rings:${itemKey("Shared ring")}`]: "jj.item4" } } });
   eq("the import writes the linked ref into the assembled tables", imported.at(-1).tables.classic.rings[0].ref, "jj.item4");
   await applyMagicItemImport();
   eq("an import with no keys links nothing", imported.at(-1).tables.classic.rings[0].ref, undefined);

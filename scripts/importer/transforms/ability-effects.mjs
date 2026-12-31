@@ -24,7 +24,7 @@ import { asRead } from "../held-edits.mjs";
 import { mergeRowsByOrigin } from "../refresh.mjs";
 import { abilityIcon } from "../importing/abilities.mjs";
 import { abilityEntries, stampForEntry, cookbookEntry, bookOf } from "../importing/state.mjs";
-import { namesakeAbility } from "../stats-map.mjs";
+import { namesakeAbility } from "../../lib/namesake-ability.mjs";
 import { nodeOfRecords } from "./records.mjs";
 
 /** The books whose abilities this transform stands for, by book id. */

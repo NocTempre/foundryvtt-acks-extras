@@ -97,7 +97,7 @@ await test("the staged figures become the city's tables, spans told in turns, an
 });
 
 await test("an import lays a map's sludge once", async () => {
-  /** @type {{shapes: {points: number[]}[], behaviors: {type: string}[], flags: Record<string, Record<string, unknown>>}[]} */
+  /** @type {{visibility?: number, shapes: {points: number[]}[], behaviors: {type: string}[], flags: Record<string, Record<string, unknown>>}[]} */
   const made = [];
   /** @type {{regions: {getFlag: (scope: string, key: string) => unknown}[], createEmbeddedDocuments: (type: string, data: object[]) => Promise<unknown>}} */
   const scene = {
@@ -110,7 +110,7 @@ await test("an import lays a map's sludge once", async () => {
   const job = { bookId: "bk", id: "bk.map", name: "Sludge", stated: { lines: [[0, 0, 10, 0]], width: 2, picture: { page: 1, crop: {} } }, scene, placed: { toScene: (/** @type {number[]} */ ...point) => point.map((at) => at * 10) } };
   assert.equal(await laySludge(job), true);
   const [region] = made;
-  assert.deepEqual([region?.shapes[0]?.points, region?.behaviors[0]?.type], [[-10, 10, 110, 10, 110, -10, -10, -10], "acks-extras.sludge"]);
+  assert.deepEqual([region?.shapes[0]?.points, region?.behaviors[0]?.type, region?.visibility], [[-10, 10, 110, 10, 110, -10, -10, -10], "acks-extras.sludge", 0]);
   scene.regions = [{ getFlag: (scope, key) => region?.flags[scope]?.[key] }];
   assert.equal(await laySludge(job), false);
 });

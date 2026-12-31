@@ -206,6 +206,7 @@ export default class VehicleData extends TypeDataModel {
       /** What a piece of artillery is and does (`engine.mjs`); a blank figure takes its type's imported one. */
       engine: new SchemaField({
         type: choice(ENGINE_TYPES),
+        costGp: num({ min: 0 }),
         weightStone: num({ min: 0 }),
         ammoStone: num({ min: 0 }),
         rangeMinFt: num({ min: 0 }),

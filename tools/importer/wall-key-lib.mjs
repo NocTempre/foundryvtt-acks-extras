@@ -132,7 +132,7 @@ export async function renderGray({ pdf, book, page, crops, scale }) {
     const grays = await tab.evaluate(async ([book, page, crops, scale]) => {
       const bytes = new Uint8Array(await (await fetch("/book.pdf")).arrayBuffer());
       const ex = await import("/scripts/importer/extract.mjs");
-      ex.wirePdfjs();
+      (await import("/scripts/lib/pdf.mjs")).wirePdfjs();
       const { doc } = await ex.openBook(bytes, { book });
       const b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
       const out = [];
@@ -1042,6 +1042,12 @@ export function pastTheEdge(crop, cell, dark) {
   return (x, y) => map[(Math.floor((y - crop.y) / step) + pad) * cols + Math.floor((x - crop.x) / step) + pad] !== 1;
 }
 
+/** @type {(ring: ScenePoint[]) => {x0: number, y0: number, x1: number, y1: number}} */
+function boxOf(ring) {
+  const [xs, ys] = [ring.map(([x]) => x), ring.map(([, y]) => y)];
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+
 /**
  * The places whose light gets out, every door shut and the edge of the drawn map a wall: the rock behind
  * their own walls is lit with them.
@@ -1067,12 +1073,16 @@ export function lightLeaks(rows, crop, cell, places, past) {
     const sides = [[x + u, y + v], [x - u, y - v]];
     return { x, y, sides, free: at(sides[0]) !== -1 && at(sides[0]) === at(sides[1]) };
   });
+  const bounded = places.flatMap(({ rings }) => rings.map((ring) => ({ ring, ...boxOf(ring) })));
   /** @type {(p: ScenePoint) => boolean} */
-  const floor = ([x, y]) => places.some(({ rings }) => rings.some((ring) => inPoly(x, y, ring)));
-  const rest = new Set(beside.filter(({ free, sides }) => free && !sides.every(floor)));
+  const floor = ([x, y]) => bounded.some(({ ring, x0, y0, x1, y1 }) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, ring));
+  const edge = beside.filter(({ sides }) => !sides.every(floor));
+  const rest = new Set(edge.filter(({ free }) => free));
   const leaks = places.flatMap(({ id, rings }) => {
     const edges = rings.flatMap((ring) => ring.map((p, i) => [...p, ...(ring[(i + 1) % ring.length] ?? p)]));
-    const own = beside.filter(({ x, y, sides }) => !sides.every(floor) && edges.some((c) => nearOnSeg(x, y, c).d <= OWN_WALL * cell));
+    const boxes = rings.map(boxOf);
+    const reach = OWN_WALL * cell;
+    const own = edge.filter(({ x, y }) => boxes.some(({ x0, y0, x1, y1 }) => x >= x0 - reach && x <= x1 + reach && y >= y0 - reach && y <= y1 + reach) && edges.some((c) => nearOnSeg(x, y, c).d <= reach));
     const lit = own.filter(({ free }) => free);
     for (const p of lit) rest.delete(p);
     const share = lit.length / (own.length || 1);
@@ -1108,12 +1118,12 @@ const middleOf = (f, n) => [f.x0 + ((n % f.cols) + HALF) * f.step, f.y0 + (Math.
  * @returns {{id: string, floor: Map<number, number>, most: number}[]} `most` is the space that fills most of it
  */
 function partsIn(f, places) {
-  const parts = places.flatMap(({ id, rings }) => rings.map((ring) => ({ id, ring, floor: /** @type {Map<number, number>} */ (new Map()) })));
+  const parts = places.flatMap(({ id, rings }) => rings.map((ring) => ({ id, ring, ...boxOf(ring), floor: /** @type {Map<number, number>} */ (new Map()) })));
   for (let n = 0; n < f.label.length; n++) {
     const label = f.label[n] ?? -1;
     if (label === -1) continue;
     const [x, y] = middleOf(f, n);
-    for (const { ring, floor } of parts) if (inPoly(x, y, ring)) floor.set(label, (floor.get(label) ?? 0) + 1);
+    for (const { ring, floor, x0, y0, x1, y1 } of parts) if (x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, ring)) floor.set(label, (floor.get(label) ?? 0) + 1);
   }
   return parts.map(({ id, floor }) => ({ id, floor, most: mostOf(floor) }));
 }
@@ -1149,6 +1159,8 @@ export function behindWays(rows, crop, cell, places, ways) {
 const THROUGH = HALF;
 /** Where along a door its way through is tried, as shares of its width. */
 const ACROSS = [HALF / 2, HALF, 1 - HALF / 2];
+/** How far in from a door's end a wall may still cross it, as a share of its width: past that it stands in the opening. */
+const JAMB = 0.1;
 
 /** @type {(from: ScenePoint, to: ScenePoint, c: number[]) => boolean} whether a step meets a wall */
 const meets = ([px, py], [qx, qy], [x0 = 0, y0 = 0, x1 = 0, y1 = 0]) => {
@@ -1158,7 +1170,7 @@ const meets = ([px, py], [qx, qy], [x0 = 0, y0 = 0, x1 = 0, y1 = 0]) => {
 };
 
 /**
- * What is still shut with every door open: the doors with a wall right behind them, but for one at the
+ * What is still shut with every door open: the doors a wall crosses or stands right behind, but for one at the
  * map's edge that a way out stands before; those with no
  * place's light on either side, and the places neither on the map's largest way nor on one a way in or
  * out stands on.
@@ -1208,7 +1220,10 @@ export function stillShut(rows, { crop, cell, places, past, ways, outdoors }) {
     const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
     const before = ways.some((b) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1)) <= cell);
     const atEdge = [1, -1].some((side) => past(x + (side * cell * (y0 - y1)) / long, y + (side * cell * (x1 - x0)) / long));
-    return { row, barred: !(before && atEdge) && sides.some((tries) => tries.every(({ clear }) => !clear)), lit: sides.some((tries) => tries.some((t) => t.lit)) };
+    /** @type {(t: number) => ScenePoint} */
+    const along = (t) => [x0 + t * (x1 - x0), y0 + t * (y1 - y0)];
+    const crossed = walls.some(({ c }) => meets(along(JAMB), along(1 - JAMB), c));
+    return { row, barred: crossed || (!(before && atEdge) && sides.some((tries) => tries.every(({ clear }) => !clear))), lit: sides.some((tries) => tries.some((t) => t.lit)) };
   });
   return {
     barred: doors.filter((d) => d.lit && d.barred).map(({ row }) => row),

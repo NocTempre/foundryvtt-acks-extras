@@ -61,8 +61,9 @@ import { openBook, pageArtPlacements, pageItems, placementsOfPage, sceneWallTrac
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { isSceneExtraction } from "../../scripts/importer/scene-binding.mjs";
 import { PARSE_STAMP, SavedBook, fontId, parseDocument } from "../../scripts/importer/parsed-book.mjs";
+import { isTraced } from "../../scripts/importer/wall-join.mjs";
 import { wallTraceInputs } from "../../scripts/importer/wall-trace.mjs";
-import { releaseDoc } from "../../scripts/importer/release-doc.mjs";
+import { releaseDoc } from "../../scripts/lib/pdf.mjs";
 import { FILES } from "./reference-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -197,7 +198,7 @@ for (const bookId of books) {
   const wallScenes = cookbooks
     .filter(({ cb }) => cb.book?.id === bookId)
     .flatMap(({ cb }) => Object.entries(cb.scenes ?? {}))
-    .filter(([, row]) => isSceneExtraction(row) && row.scene.walls)
+    .filter(([, row]) => isSceneExtraction(row) && isTraced(row.scene.walls))
     .map(([id, row]) => ({ id, extraction: row.scene }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const bytes = fs.readFileSync(file);

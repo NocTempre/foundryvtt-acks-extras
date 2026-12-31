@@ -9,14 +9,41 @@ import { henchmanExpr, mercenaryExpr, rarityExpr, searchSteps, shiftRarity, spec
 import { parseAvailability } from "./dice.mjs";
 import { classOffer, offerOf } from "./offers.mjs";
 import { searchKey } from "./searches.mjs";
+import { fightsAs, wageTroopType } from "./wages.mjs";
+import { peopleOfMarket } from "../../lib/peoples.mjs";
+import * as services from "../../lib/services.mjs";
 import { optTable } from "../../lib/tables.mjs";
 
 /** @typedef {import("./searches.mjs").Spec} Spec */
-/** @typedef {{market: import("./offers.mjs").OfferMarket | null | undefined, marketClass: number | null, cap: number | null, waits?: boolean, judge?: boolean}} Reach `cap` is the highest level the hirer may hire, null where none is known; `marketClass` the one the board reads the market at */
-/** @typedef {{why: "off" | "desert" | "none" | "legendary" | "cap", cap?: number}} Refusal */
+/** @typedef {{market: (import("./offers.mjs").OfferMarket & {people?: string, place?: object, compositeVariant?: string}) | null | undefined, marketClass: number | null, cap: number | null, waits?: boolean, judge?: boolean}} Reach `cap` is the highest level the hirer may hire, null where none is known; `marketClass` the one the board reads the market at */
+/** @typedef {{why: "off" | "desert" | "people" | "none" | "legendary" | "cap", cap?: number}} Refusal */
 
 /** Whether a troop is one only a realm with a desert has. */
-export const needsDesert = (/** @type {string} */ type) => Boolean(/** @type {{rows: {type: string, desert?: boolean}[]} | null} */ (optTable("availability", "mercenaryAvailability"))?.rows.some((row) => row.type === type && row.desert));
+const needsDesert = (/** @type {string} */ type) => Boolean(/** @type {{rows: {type: string, desert?: boolean}[]} | null} */ (optTable("availability", "mercenaryAvailability"))?.rows.some((row) => row.type === type && row.desert));
+
+/** @typedef {{people?: string, place?: object, compositeVariant?: string}} PeopledMarket */
+/** @typedef {import("./offers.mjs").OfferMarket} OfferMarket */
+
+/** @type {(market: PeopledMarket | null | undefined) => string} Whose troops a settlement has (RR 427). */
+export const peopleHere = (market) => peopleOfMarket(market, /** @type {{at: (place: object) => {people: string} | null} | null} */ (/** @type {unknown} */ (services.get("domain-people"))));
+
+/** Whether the people of a settlement fight as a troop type (RR 427, 429). */
+const foughtHere = (/** @type {string} */ type, /** @type {PeopledMarket | null | undefined} */ market) => {
+  const people = peopleHere(market);
+  return fightsAs(wageTroopType(type, market?.compositeVariant, people), people);
+};
+
+/**
+ * What keeps a troop type off a market: its realm has no desert, or its people do not fight so. None where a hand has given the type a number.
+ * @param {string} type
+ * @param {(PeopledMarket & OfferMarket & {desertRealm?: boolean}) | null | undefined} market
+ * @returns {"desert" | "people" | null}
+ */
+export function keptOff(type, market) {
+  if (offerOf(market, searchKey({ kind: "mercenary", troopType: type })).number !== "") return null;
+  if (needsDesert(type) && !market?.desertRealm) return "desert";
+  return foughtHere(type, market) ? null : "people";
+}
 
 /** @typedef {{table: string, read: (spec: Spec, marketClass: number | null) => unknown}} Printed */
 /** @type {Printed} */
@@ -87,7 +114,8 @@ export function refusalOf(spec, reach) {
     if (spec.general) return null;
     const { off, hidden } = offerOf(market, searchKey(spec));
     if (off) return hidden ? null : { why: "off" };
-    if (spec.troopType && needsDesert(spec.troopType) && !market?.desertRealm) return { why: "desert" };
+    const kept = spec.troopType ? keptOff(spec.troopType, market) : null;
+    if (kept) return { why: kept };
     return none(numberHere(spec, market, marketClass, false)) ? { why: "none" } : null;
   }
   if (spec.classKey && classOffer(market, spec.classKey).seenOff) return { why: "off" };

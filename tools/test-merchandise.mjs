@@ -492,4 +492,18 @@ globalThis.game.user.mayCreateItems = false;
 const denied = await buildMerchandiseFromTables();
 check("a seat without Create Items cannot build them", denied.made.length === 0);
 
+/* ------------------------- a lot found elsewhere ------------------------- */
+
+const { matchGood } = await import("../scripts/markets/engine/trade-goods.mjs");
+const good = (key, pricePerStoneGp, more = {}) => ({ key, label: key, uuid: null, pricePerStoneGp, priceStepGp: 1, aliases: [], lootKinds: [], ...more });
+const stall = [good("salt", 10), good("silk", 40), good("tools", 20, { aliases: ["odd widgets"], lootKinds: ["spanner"] })];
+check("a lot is the good its words name at that good's price", matchGood("blocks of salt", 11, stall) === "salt");
+check("a price far from the good's leaves the pick open", matchGood("blocks of salt", 13, stall) === null && matchGood("blocks of salt", null, stall) === null);
+check("two goods named leave the pick open", matchGood("salt in silk", 10, stall) === null);
+check("words in brackets name no good", matchGood("salt (such as silk)", 10, stall) === "salt");
+check("a word inside another names no good", matchGood("basalt", 10, stall) === null);
+check("a good's own alias names it at its price", matchGood("two odd widgets", 20, stall) === "tools" && matchGood("two odd widgets", 90, stall) === null);
+check("a loot kind the good's item lists names it at any price", matchGood("a salt Spanner", 90, stall) === "tools" && matchGood("a Spanner", null, stall) === "tools");
+check("a good with no price is never sure", matchGood("salt", 10, [good("salt", null)]) === null);
+
 console.log(`test-merchandise: OK (${pass} checks)`);

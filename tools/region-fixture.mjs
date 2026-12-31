@@ -205,7 +205,7 @@ export function mockRegion({ rings = [], holes = [], shapes = [], behaviors = []
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Painted Regions: grid shapes, as the country brush and core's grid tool    */
+/*  Painted Regions: grid shapes, as an import and core's grid tool         */
 /*  leave them                                                                 */
 /* -------------------------------------------------------------------------- */
 
@@ -230,6 +230,7 @@ export function cellGrid({ size = 100, type = 2 } = {}) {
     type,
     size,
     getOffset: (p) => ({ i: Math.floor(p.y / size), j: Math.floor(p.x / size) }),
+    getOffsetRange: (/** @type {{x: number, y: number, width: number, height: number}} */ { x, y, width, height }) => [Math.floor(y / size), Math.floor(x / size), Math.ceil((y + height) / size), Math.ceil((x + width) / size)],
     getCenterPoint: ({ i, j }) => ({ x: (j + 0.5) * size, y: (i + 0.5) * size }),
     getVertices: ({ i, j }) => [[j, i], [j + 1, i], [j + 1, i + 1], [j, i + 1]].map(([x, y]) => ({ x: x * size, y: y * size })),
   };

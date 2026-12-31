@@ -5,7 +5,6 @@
  * previewed from the same `classUpdateData` the level-up writes with, so the
  * preview and the write cannot disagree. Nothing here writes; the Level up
  * button opens the wizard, or for a 0th-level character the class picker.
- * The level-up band shows only for a character whose experience is tracked.
  */
 import { LANG, MODULE_ID } from "../constants.mjs";
 import { makeLoc, toNum as num } from "../../lib/util.mjs";
@@ -18,9 +17,9 @@ import { pathGroups, chosenOption, actorPaths, groupLabel } from "../../classes/
 import { FLAG_CLASSES } from "../../classes/constants.mjs";
 import { xpBar, storedSystem } from "../view-model.mjs";
 import { xpBonusFor } from "../../classes/xp-bonus.mjs";
-import { isZeroLevel, readyForFirst, storedZeroThreshold } from "../../classes/zero-level.mjs";
-import { levelUpReady } from "../../classes/levelup.mjs";
-import { earnsExperience, raceOfCharacter } from "../../lib/actor-read.mjs";
+import { holdsFirst, isZeroLevel, storedZeroThreshold } from "../../classes/zero-level.mjs";
+import { levelUpDue } from "../../classes/levelup.mjs";
+import { raceOfCharacter } from "../../lib/actor-read.mjs";
 import { raceLookOf } from "../../lib/looks.mjs";
 import { raceForClass } from "../../classes/builder.mjs";
 import { raceLabel } from "../age-form.mjs";
@@ -133,8 +132,6 @@ export function buildClassTab(actor) {
   const level = zero ? 0 : Math.max(1, num(sys.details?.level, 1));
   const threshold = zero ? storedZeroThreshold(actor) : classItem ? classItem.system.nextXp?.(level) : null;
   const xp = xpBar({ value: sys.details?.xp?.value, next: threshold ?? sys.details?.xp?.next });
-  // Only a player character's or a henchman's experience is tracked.
-  const tracked = earnsExperience(actor);
   const out = {
     // Bound means applied: a class found only by the typed name has had no training written.
     bound: classIsApplied(actor, classItem),
@@ -151,9 +148,8 @@ export function buildClassTab(actor) {
     title: String(sys.details?.title ?? ""),
     maxLevel: levelCap(classItem?.system),
     xp: { ...xp, bonus: bonusNote(actor), share: num(sys.details?.xp?.share, 100), valueField: num(stored.details?.xp?.value), nextField: num(stored.details?.xp?.next) },
-    full: tracked && (zero ? readyForFirst(actor) : xp.full && Boolean(classItem)),
-    untracked: owned && !tracked && xp.full && Boolean(classItem),
-    canLevelUp: levelUpReady(actor),
+    full: zero ? holdsFirst(actor) : xp.full && Boolean(classItem),
+    canLevelUp: levelUpDue(actor),
     zero,
     atCap: Boolean(classItem) && atLevelCap(classItem.system, level),
     nextLevel: level + 1,

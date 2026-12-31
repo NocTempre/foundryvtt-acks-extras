@@ -91,9 +91,7 @@ await ok("with libWrapper present the wrapper is registered MIXED on the method 
 await ok("a system with no rollLoyalty is left alone and nothing throws", () => {
   globalThis.CONFIG = { Actor: { documentClass: class {} } };
   const said = [];
-  holding(console, { warn: (...a) => said.push(a.join(" ")) }, () => {
-    installLoyaltyRollPatch();
-  });
+  holding(console, { warn: (...a) => said.push(a.join(" ")) }, installLoyaltyRollPatch);
   assert.equal(said.length, 1);
 });
 

@@ -2,7 +2,7 @@
 /**
  * One printed table as a finished table: a grid whose rows are claimed in the
  * page's own order, each label and cell read as it is printed, so its stored
- * form is derived from its columns (`derived-catalog.mjs`). An extraction file
+ * form is derived from its columns (`tools/importer/derived-tables.mjs`, run after a grid changes). An extraction file
  * states where the table sits and names no word or figure of it.
  */
 

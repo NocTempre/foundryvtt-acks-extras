@@ -105,12 +105,13 @@
       {{#each xp.excluded}}<li>{{name}} — {{reason}}</li>{{/each}}
     </ul>
     {{/if}}
+    {{#if xp.passed}}<p class="hint">{{xp.passed}}</p>{{/if}}
     </div>
     </div>
   </div>
   <footer class="acks-extras-rewards-footer">
-    <span class="acks-extras-rewards-why"></span>
-    <button type="button" class="acks-btn" data-action="dealExperience" {{#unless xp.canDeal}}disabled{{/unless}}>
+    <span class="acks-extras-rewards-why" role="status">{{xp.why}}</span>
+    <button type="button" class="acks-btn" data-action="dealExperience"{{#if xp.why}}{{#unless xp.canDeal}} aria-disabled="true"{{/unless}} data-tooltip-text="{{xp.why}}"{{else}}{{#unless xp.canDeal}} disabled{{/unless}}{{/if}}>
       <i class="fa-solid fa-star" aria-hidden="true"></i> {{localize "ACKS-FORMATION.rewards.dealExperience"}}
     </button>
   </footer>

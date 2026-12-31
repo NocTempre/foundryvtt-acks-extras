@@ -20,9 +20,11 @@ import { partyMembers, partyOf } from "../engine/parties.mjs";
 import { drawable, layRoutes, layWays, pairKey, sceneFor, steadyRoutes, strandedRoutes, undrawn } from "../engine/route-map.mjs";
 import { trafficOn } from "../engine/route-traffic.mjs";
 import { mapsOf, straightWay } from "../engine/route-ways.mjs";
+import { led, legMiles, overlapHeld, overlapOf, rowOf } from "../engine/new-route.mjs";
+import { reasonShown } from "../../lib/greyed.mjs";
 import { mayRoute, routeItems, routeLimit, routeWorth } from "../engine/steady-routes.mjs";
 import { allReports, plainReport } from "../engine/trade-objects.mjs";
-import { classRank, hasDemand, markets, openMarkets, overRange, reachOf, routesJoining, tradeRoutes, workedShifts } from "../engine/trade-routes.mjs";
+import { classRank, countedAtFirst, demandPrinted, hasDemand, markets, openMarkets, overRange, reachOf, routesJoining, tradeRoutes, workedShifts } from "../engine/trade-routes.mjs";
 import { markOf, routePane } from "./route-pane.mjs";
 
 /**
@@ -32,9 +34,9 @@ import { markOf, routePane } from "./route-pane.mjs";
  * @typedef {import("../engine/route-map.mjs").Trader} Trader
  * @typedef {{key: string, label: string, sharesDemandOf?: string | null}} Good
  * @typedef {{trader: Trader | null, judge: boolean}} Seat a player's window is their trader's
- * @typedef {{from: string, to: string, pick: string, water: boolean, miles: number | null}} Draft the route being made: its markets, the way picked and any miles typed
+ * @typedef {{from: string, to: string, pick: string, water: boolean, miles: number | null, counted: boolean | null}} Draft the route being made: its markets, the way picked, any miles typed, and whether the markets' printed figures hold it already where a hand said
  * @typedef {{ends: [Place, Place], miles: number, points: {x: number, y: number}[], far: boolean, held: Route | null}} Part one route a way would make
- * @typedef {{key: string, water: boolean, drawn: boolean, title: string, miles: number, parts: Part[], far: boolean, held: Route | null}} Choice `held` is a route already there where every part has one
+ * @typedef {{key: string, water: boolean, drawn: boolean, title: string, miles: number, parts: Part[], far: boolean, held: Route | null, shut: string, why: string, whole: boolean}} Choice `held` is a route already there where every part has one, `shut` why it would lie on others, and `whole` one the routes there already lead all along
  * @typedef {{key: string, trader: string, markets: [string, string], goods: [string, string], impact: number | null, priceSteps: number | null}} SteadyDraft
  */
 
@@ -65,8 +67,8 @@ const runBy = ({ trader }, seat) => seat.judge || trader.uuid === seat.trader?.u
 /** @type {(seat: Seat) => Steady[]} */
 export const steadiesFor = (seat) => steadyRoutes().filter((route) => runBy(route, seat));
 
-/** @type {(seat: Seat) => ReturnType<typeof drawable>} the routes as a seat's map draws them: only the Judge is told which is out of range */
-const drawnFor = (seat) => drawable(routesFor(seat)).map((route) => (seat.judge ? route : { ...route, far: false, kept: false }));
+/** @type {(seat: Seat, picked?: string) => ReturnType<typeof drawable>} the routes between neighbours, and one that passes others once it is picked, as a seat's map draws them: only the Judge is told which is out of range */
+const drawnFor = (seat, picked = "") => drawable(routesFor(seat).filter(({ id, through }) => !through || id === picked)).map((route) => (seat.judge ? route : { ...route, far: false, kept: false }));
 
 /** @type {(ends: [Place, Place]) => string} */
 const between = ([one, two]) => loc("between", { from: one.name, to: two.name });
@@ -95,22 +97,29 @@ export function routesMap(seat, picked, trip = null) {
   const ends = routes.flatMap(({ id, owner, other }) => (id === picked && other ? [/** @type {[Place, Place]} */ ([owner, other])] : []))[0] ?? steadies.find(({ key }) => key === picked)?.ends ?? null;
   const scene = sceneFor(ends);
   if (!scene) return null;
-  const laid = layRoutes(scene, { routes: drawnFor(seat), steadies, picked, known: (place) => knows(place, seat) });
+  const laid = layRoutes(scene, { routes: drawnFor(seat, picked), steadies, picked, known: (place) => knows(place, seat) });
   return routePane(scene, laid, { framed: laid.lines.filter((line) => line.picked).flatMap(({ points }) => points), seen: pictureSeen(scene, seat), trip });
 }
 
 /** @type {(route: Pick<Route, "kept" | "over" | "state">) => string} the mark at the end of a route's row, in words */
 export function standing({ over, state }) {
   if (over !== null) return loc("over", { range: over });
-  return state === "open" || state === "far" ? "" : loc(`state.${state}`);
+  return state === "open" || state === "counted" || state === "far" ? "" : loc(`state.${state}`);
 }
+
+/** @type {(route: Route) => string} that a route lies on others, or how it stands */
+const warnOf = (route) => (overlapHeld(route) ? loc("overlaps") : standing(route));
+
+/** @type {(route: Route, seat: Seat) => string} the markets a route passes, unless the seat has not been in one of them */
+const viaOf = ({ via }, seat) => (via.length > 0 && via.every((place) => knows(place, seat)) ? loc("through", { name: via.map(({ name }) => name).join(", ") }) : "");
 
 /**
  * The list of every route.
  * @param {Seat} seat
  * @param {string} picked
+ * @param {boolean | null} [passing] whether the routes that pass other markets are listed, or null for the list the picked one is on
  */
-export function allPage(seat, picked) {
+export function allPage(seat, picked, passing = null) {
   const routes = routesFor(seat);
   const steadies = steadiesFor(seat);
   /** @type {Map<string, {name: string, key: string, people: {key: string, name: string, img: string, on: boolean}[], on: boolean}>} */
@@ -122,10 +131,17 @@ export function allPage(seat, picked) {
     if (key === picked) row.on = true;
     steadyRows.set(pair, row);
   }
+  const others = routes.filter(({ through }) => through);
+  const showsOthers = others.length > 0 && (passing ?? others.some(({ id }) => id === picked));
   return {
-    routes: routes.map((route) => ({
+    lists: others.length > 0 ? [{ key: "", label: loc("neighbors"), n: routes.length - others.length, on: !showsOthers }, { key: "through", label: loc("throughOthers"), n: others.length, on: showsOthers }] : null, showsOthers,
+    routes: routes.filter(({ through }) => !through).map((route) => ({
       key: route.id, on: route.id === picked, name: route.other ? between([route.owner, route.other]) : route.owner.name, mark: markOf({ water: route.water, drawn: !undrawn(route), far: seat.judge && route.state === "far" }),
-      way: loc(undrawn(route) ? "legend.none" : waterWord(route)), miles: milesOf(route.miles), kept: route.kept && route.over !== null, warn: seat.judge ? standing(route) : "",
+      way: loc(undrawn(route) ? "legend.none" : waterWord(route)), miles: milesOf(route.miles), kept: route.kept && route.over !== null, warn: seat.judge ? warnOf(route) : "",
+    })),
+    throughs: others.map((route) => ({
+      key: route.id, on: route.id === picked, name: route.other ? between([route.owner, route.other]) : route.owner.name, via: viaOf(route, seat), miles: milesOf(route.miles), kept: route.kept && route.over !== null, warn: seat.judge ? standing(route) : "",
+      mark: markOf({ water: route.water, drawn: true, far: seat.judge && route.state === "far" }), way: loc(waterWord(route)),
     })),
     steadies: [...steadyRows.values()].map((row) => ({ ...row, names: row.people.map(({ name }) => name).join(", ") })),
     stranded: strandedRoutes().filter((route) => runBy(route, seat)).map(({ key, item, trader }) => ({ key, name: item.name, who: trader.name, img: trader.img, on: key === picked })),
@@ -146,14 +162,20 @@ export function waysFor({ from, to, pick, water, miles }) {
   if (!one || !two || one === two) return { scene: null, choices: [], picked: null, drawn: false };
   const [map = null] = mapsOf(one, two);
   const known = (/** @type {string} */ key, /** @type {number} */ worked) => (key === pick && miles !== null ? miles : worked);
-  /** @type {(o: Omit<Choice, "miles" | "far" | "held">) => Choice} */
-  const choice = (o) => ({ ...o, miles: o.parts.reduce((sum, part) => sum + part.miles, 0), far: o.parts.some((part) => part.far), held: o.parts.every((part) => part.held) ? o.parts[0]?.held ?? null : null });
+  /** @type {(o: Omit<Choice, "miles" | "far" | "held" | "shut" | "why" | "whole"> & Partial<Choice>) => Choice} */
+  const choice = (o) => ({ shut: "", why: "", whole: false, ...o, miles: o.parts.reduce((sum, part) => sum + part.miles, 0), far: o.parts.some((part) => part.far), held: o.parts.every((part) => part.held) ? o.parts[0]?.held ?? null : null });
   const choices = (map?.ways ?? []).flatMap((way) => {
     const key = way.water ? "water" : "road";
-    const whole = choice({ key, water: way.water, drawn: true, title: loc(way.water ? "byWater" : "byRoad"), parts: [{ ...partOf([one, two], known(key, way.miles), way.water), points: way.points }] });
-    if (way.legs.length < 2) return [whole];
+    const wholeOf = (/** @type {number} */ worked) => ({ key, water: way.water, drawn: true, title: loc(way.water ? "byWater" : "byRoad"), parts: [{ ...partOf([one, two], known(key, worked), way.water), points: way.points }] });
+    if (way.legs.length < 2) return [choice(wholeOf(way.miles))];
     const through = way.legs.slice(0, -1).map((leg) => leg.to.name).join(", ");
-    return [whole, choice({ key: `${key}-through`, water: way.water, drawn: true, title: loc("through", { name: through }), parts: way.legs.map((leg) => ({ ...partOf([leg.from, leg.to], leg.miles, way.water), points: leg.points })) })];
+    const legs = choice({ key: `${key}-through`, water: way.water, drawn: true, title: loc("through", { name: through }), parts: way.legs.map((leg) => ({ ...partOf([leg.from, leg.to], legMiles(leg, way.water), way.water), points: leg.points })) });
+    // The routes between neighbours are what is entered; the whole way is read off them, so on top of them it is refused.
+    const there = routesJoining(one.uuid, two.uuid).find((route) => route.through && route.water === way.water);
+    return [
+      { ...legs, far: overRange([one, two], { miles: legs.miles, water: way.water }) !== null, held: legs.held && (there ?? legs.held) },
+      choice({ ...wholeOf(legs.miles), shut: loc("passes", { names: through }), why: loc("passesHeld", { names: through }), whole: led(way.legs, way.water) }),
+    ];
   });
   const drawn = choices.length > 0;
   if (!drawn) {
@@ -161,7 +183,7 @@ export function waysFor({ from, to, pick, water, miles }) {
     choices.push(choice({ key: "straight", water, drawn: false, title: loc(water ? "byWater" : "byRoad"), parts: [{ ...partOf([one, two], miles ?? way?.miles ?? 0, water), points: way?.points ?? [] }] }));
   }
   // One that is in range and not there yet stands first until another is picked.
-  const best = choices.find(({ far, held }) => !far && !held) ?? choices[0] ?? null;
+  const best = choices.find(({ far, held, shut }) => !far && !held && !shut) ?? choices[0] ?? null;
   return { scene: map?.scene ?? null, choices, picked: choices.find(({ key }) => key === pick) ?? best, drawn };
 }
 
@@ -177,11 +199,12 @@ export const routeRanges = (route) => [route.owner, route.other].flatMap((place)
 /**
  * What the new route does to demand: the goods it moves most, at each market it moves.
  * @param {Choice} choice
+ * @param {boolean | null} counted
  */
-async function demandAfter({ parts }) {
+async function demandAfter({ parts, water, whole }, counted) {
   const fresh = parts.filter((part) => !part.held && part.miles > 0 && part.ends.every(hasDemand));
   if (!fresh.length) return { count: 0, unset: true };
-  const [before, after] = [await workedShifts(), await workedShifts(fresh.map(({ ends, miles }, at) => ({ id: `new-${at}`, ends, miles })))];
+  const [before, after] = [await workedShifts(), await workedShifts(fresh.map(({ ends: [owner, other], miles, far }) => ({ owner, row: { ...rowOf({ marketUuid: other.uuid, miles, water, kept: far && fresh.length === 1, counted }), through: whole } })))];
   if (!before || !after) return null;
   const ends = [...new Map(parts.flatMap((part) => part.ends).map((place) => [place.uuid, place])).values()];
   const movesAt = (/** @type {typeof before} */ worked, /** @type {string} */ uuid, /** @type {string} */ good) => (worked.shifts.get(uuid) ?? []).filter(({ category }) => category === good).reduce((sum, { modifier, byHand }) => sum + (byHand ?? modifier), 0);
@@ -204,6 +227,20 @@ async function demandAfter({ parts }) {
   };
 }
 
+/** @type {(lone: Choice | null) => import("../engine/new-route.mjs").Overlap | null} what a way made as one route would lie on */
+const lieUnder = (lone) => (lone?.parts[0] ? overlapOf(lone.parts[0].ends, lone) : null);
+
+/** One way on the New route page. */
+const choiceRow = (/** @type {Choice} */ choice, /** @type {Choice | null} */ picked) => ({
+  key: choice.key, on: choice === picked, title: choice.title, mark: markOf(choice), miles: loc("miles", { miles: choice.miles }), far: choice.far, shut: reasonShown(choice.shut), why: choice.why,
+  ranges: choice.parts.length === 1 ? choice.parts[0]?.ends.map((place) => rangeOf(place, choice)) : [],
+  parts: choice.parts.length > 1 ? choice.parts.map(({ ends, miles, far }) => ({ text: partText(ends, miles, choice.water), far })) : [],
+  count: choice.parts.length > 1 ? loc("routeCount", { n: choice.parts.length }) : "",
+});
+
+/** @type {(fresh: Part[], said: boolean | null) => {on: boolean} | null} the box for routes the printed figures may hold already, where a new one joins two printed markets */
+const countedBox = (fresh, said) => (fresh.some(({ ends }) => ends.every(demandPrinted)) ? { on: said ?? fresh.some(({ ends }) => countedAtFirst(ends)) } : null);
+
 /**
  * The New route page.
  * @param {Draft} draft
@@ -212,21 +249,19 @@ export async function newPage(draft) {
   const { scene, choices, picked, drawn } = waysFor(draft);
   const lone = picked?.parts.length === 1 ? picked : null;
   const fresh = picked?.parts.filter((part) => !part.held) ?? [];
+  const on = lieUnder(lone);
+  // A way refused lies on the one that is not, so the map takes a press for it only once it is picked.
+  const laid = choices.filter((choice) => !choice.shut || choice === picked);
   return {
-    map: scene && picked ? routePane(scene, layWays(scene, choices.map((choice) => ({ ...choice, picked: choice === picked, stretches: choice.parts }))), {
-      framed: choices.flatMap(({ parts }) => parts.flatMap(({ points }) => points)), press: drawn && choices.length > 1,
+    map: scene && picked ? routePane(scene, layWays(scene, laid.map((choice) => ({ ...choice, picked: choice === picked, stretches: choice.parts }))), {
+      framed: choices.flatMap(({ parts }) => parts.flatMap(({ points }) => points)), press: drawn && laid.length > 1,
     }) : routesMap({ trader: null, judge: true }, ""),
     cite: citeOf("demand", "tradeRouteProse"), ready: Boolean(picked), drawn, noMap: Boolean(picked) && !scene, water: draft.water,
-    choices: choices.map((choice) => ({
-      key: choice.key, on: choice === picked, title: choice.title, mark: markOf(choice), miles: loc("miles", { miles: choice.miles }), far: choice.far,
-      ranges: choice.parts.length === 1 ? choice.parts[0]?.ends.map((place) => rangeOf(place, choice)) : [],
-      parts: choice.parts.length > 1 ? choice.parts.map(({ ends, miles, far }) => ({ text: partText(ends, miles, choice.water), far })) : [],
-      count: choice.parts.length > 1 ? loc("routeCount", { n: choice.parts.length }) : "",
-    })),
+    choices: choices.map((choice) => choiceRow(choice, picked)),
     miles: lone ? { value: lone.miles || "", byHand: draft.miles !== null } : null,
     unread: Boolean(picked) && picked?.parts.some(({ ends }) => ends.some((place) => reachOf(place, picked.water) === null)),
-    held: picked?.held ?? null, after: picked && fresh.length ? await demandAfter(picked) : null,
-    add: loc(addKey(picked), { n: fresh.length }), can: Boolean(picked && picked.miles > 0),
+    held: picked?.held ?? null, lies: lieOf(picked, on), counted: countedBox(fresh, draft.counted), after: picked && fresh.length ? await demandAfter(picked, draft.counted) : null,
+    add: loc(addKey(picked, on !== null), { n: fresh.length }), can: Boolean(picked && picked.miles > 0),
   };
 }
 
@@ -236,10 +271,18 @@ function partText(ends, miles, water) {
   return ranges.length ? loc("milesOf", { miles, range: Math.min(...ranges) }) : loc("miles", { miles });
 }
 
-/** @type {(picked: Choice | null) => string} */
-function addKey(picked) {
-  if (picked && (picked.held || picked.far)) return "addAnyway";
-  return picked && picked.parts.filter((part) => !part.held).length > 1 ? "addMany" : "add";
+/** @type {(picked: Choice | null, on: import("../engine/new-route.mjs").Overlap | null) => {text: string, id: string} | null} what the way picked would lie on, in words, and the route to open for it */
+function lieOf(picked, on) {
+  if (picked?.held) return { text: loc("alreadyThere"), id: picked.held.id };
+  if (!on) return null;
+  return { text: on.kind === "under" ? loc("runsUnder", { from: on.names[0], to: on.names[1] }) : loc("overlaps"), id: on.id };
+}
+
+/** @type {(picked: Choice | null, lies: boolean) => string} */
+function addKey(picked, lies) {
+  const fresh = picked?.parts.filter((part) => !part.held).length ?? 0;
+  if (picked && (picked.held || lies || (picked.far && fresh < 2))) return "addAnyway";
+  return fresh > 1 ? "addMany" : "add";
 }
 
 /** @type {(route: {water: boolean}) => string} */
@@ -250,8 +293,12 @@ const milesOf = (miles) => (miles > 0 ? loc("miles", { miles }) : DASH);
 
 /** What heads the pages of one route. */
 export function routeHead(/** @type {Route} */ route, /** @type {boolean} */ judge) {
-  const { owner, other, water, miles, typed, kept, over, state } = route;
+  const { owner, other, water, miles, typed, kept, over, state, counted, through, via, written } = route;
+  const overlap = judge ? overlapHeld(route) : null;
   return {
+    via: judge && via.length > 0 ? loc("madeOf", { n: route.legs.length, names: via.map(({ name }) => name).join(", ") }) : "", keepsLegs: through && !written, dropTip: loc(through ? "clearThrough" : "drop"),
+    overlap: overlap && { text: overlap.kind === "same" ? loc("alreadyThere") : loc("passesHeld", { names: overlap.names.join(", ") }), splits: overlap.kind === "passes" },
+    counted: judge && (counted || [owner, other].every((place) => place && demandPrinted(place))) ? { on: counted } : null,
     judge, icon: water ? "fa-water" : "fa-road", way: loc(water ? "byWater" : "byRoad"), ends: [owner, other].flatMap((place) => (place ? [{ name: place.name, uuid: place.uuid }] : [])),
     miles: miles || "", typed, kept: judge && kept, warn: judge ? standing(route) : "", undrawn: judge && undrawn(route), canKeep: judge && !kept && (over !== null || state === "unread"),
   };

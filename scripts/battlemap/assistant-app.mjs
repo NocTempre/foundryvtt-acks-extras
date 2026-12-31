@@ -18,16 +18,16 @@ import { FAIR_PX, boxSpan, feetPerSquare, hexSizeFromBox, pixelsPerUnit, roundSu
 import { bakeCorrectedBackground, solveGridCalibration, solveHexCalibration, solveScaleOnly, writeSetup } from "./apply.mjs";
 import { expeditionScaleOf, planSetup, resolveCellWorth } from "./setup-plan.mjs";
 import { sceneCountry, sceneSetup, systemCalledFor, writeSceneSetup, writeSceneSystem } from "./scene-setup.mjs";
-import { sceneHasDistrict, sceneHasMarket } from "../formation/district-find.mjs";
+import { sceneHasDistrict, sceneHasDungeonLevel, sceneHasMarket } from "../lib/scene-districts.mjs";
 import { autoScaleEnabled, rescaleSceneTokens, applyFootprintToSelected, resetSelectedFootprints, unsizedTokenReport } from "./token-scale.mjs";
 import { backgroundTexture } from "./scene-image.mjs";
 import { sizeChips } from "./footprint.mjs";
 import { sourceLine } from "./scale-mark.mjs";
-import { SIZES } from "../monsters/config.mjs";
+import { SIZES } from "../lib/sizes.mjs";
 import { sizeCite } from "../monsters/sizes.mjs";
 import { climateLabelFor, layerLabelFor, paintableValues } from "./terrain-paint.mjs";
 import { DISTANCE_UNITS, isExpeditionScale, sceneFeetPerCell } from "../lib/distance-units.mjs";
-import { CLIMATES } from "../formation/weather.mjs";
+import { CLIMATES } from "../lib/climates.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -737,8 +737,9 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
     const districts = sceneHasDistrict(scene);
     const expeditionScale = expeditionScaleOf({ distance: solution?.distance, units: session.units, scene: sceneScale });
     const market = sceneHasMarket(scene);
+    const dungeon = sceneHasDungeonLevel(scene);
     const declared = record.mapSystem;
-    const called = (/** @type {boolean} */ expedition, /** @type {boolean} */ squares) => systemCalledFor({ declared, expedition, districts, market, squares }).system;
+    const called = (/** @type {boolean} */ expedition, /** @type {boolean} */ squares) => systemCalledFor({ declared, expedition, districts, market, dungeon, squares }).system;
     return planSetup({
       family: this.family,
       samples: {
@@ -1040,7 +1041,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
    */
   #countryRows(scene) {
     const held = this.#countryDraft ?? sceneCountry(scene);
-    const options = (layer, current) => {
+    const options = (/** @type {string} */ layer, /** @type {string} */ current) => {
       const values = paintableValues(layer);
       if (current && !values.includes(current)) values.push(current);
       return values.map((key) => ({ key, label: layerLabelFor(key, layer), selected: key === current }));

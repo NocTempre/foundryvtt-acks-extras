@@ -16,13 +16,14 @@
  * added counts for nothing, and a row with one is dimmed and never totalled;
  * `effects` are the names a part answers to, which the fit match reads.
  *
- * A POLICY is `{accepts, value?, worth?, fit, due, parts, settle, verdicts, pick?}`:
+ * A POLICY is `{accepts, value?, worth?, effects?, fit, due, parts, settle, verdicts, pick?}`:
  * `accepts` is `{kinds, reason?}` (a drop of another kind is refused, and
  * `reason(entry, doc)` answers a string for a row that is listed but counts for
  * nothing); `value(doc, entry)` replaces the item default and answers a value;
  * `worth(doc)` answers the unit gp the item default reads, the worth the
  * reading seat is shown (`itemWorthSeen`) where the policy gives none, so a
  * settlement that must not vary with the seat passes `itemWorthTrue`;
+ * `effects(doc)` answers a row's `effects` where its value names none;
  * `fit` is `{options: [{key, label, tone?, names?}], fallback?}`; `due` is
  * `{gp, cite?}` or null where nothing is read; `parts` are the due's labelled
  * parts for its tooltip; `settle` maps an outcome to an action per entry kind
@@ -163,17 +164,19 @@ export function nextFit(entry, fit) {
 
 /**
  * The fit option a row opens on: the first whose `names` any of the row's own
- * names (its name, then its `effects`) match by `foldName`, else the policy's
- * `fallback`, else the first option. A name folds to nothing under three
+ * names match by `foldName`, else the policy's `fallback`, else the first
+ * option: its name may hold the wanted one, an effect must be it, since one
+ * spell's name can stand inside another's. A name folds to nothing under three
  * characters and never matches, so an empty label cannot claim every row.
  */
 export function preselectFit(entry, fit) {
   const options = fit?.options ?? [];
   if (!options.length) return "";
-  const mine = [entry.name, ...(entry.effects ?? [])].map(foldName).filter(Boolean);
+  const { name: told, effects = [] } = /** @type {{name: string, effects?: string[]}} */ (entry);
+  const [name, ...served] = [told, ...effects].map((one) => foldName(one));
   for (const option of options) {
-    const wanted = (option.names ?? []).map(foldName).filter((w) => w.length >= 3);
-    if (wanted.some((w) => mine.some((m) => m === w || m.includes(w)))) return option.key;
+    const wanted = /** @type {{names?: string[]}} */ (option).names?.map((one) => foldName(one)).filter((w) => w.length >= 3) ?? [];
+    if (wanted.some((w) => name.includes(w) || served.includes(w))) return option.key;
   }
   return fit.fallback && options.some((o) => o.key === fit.fallback) ? fit.fallback : options[0].key;
 }
@@ -240,7 +243,7 @@ function entryOfDoc(doc, kind, uuid, policy, { qty, fit } = {}) {
   // A row that cannot be counted off (it carries Active Effects of its own) is
   // one entry that is spent whole, so it is worth its whole count.
   if (!value && kind === ENTRY_KIND.item) value = itemValue({ cost: (policy?.worth ?? itemWorthSeen)(doc), count: stack !== null ? base.qty : Math.max(1, held ?? 1) });
-  const withV = makeEntry({ ...base, value, effects: value?.effects ?? [] });
+  const withV = makeEntry({ ...base, value, effects: value?.effects ?? /** @type {{effects?: (doc: unknown) => string[]} | null} */ (policy)?.effects?.(doc) ?? [] });
   const preset = fit ?? preselectFit(withV, policy?.fit);
   const entry = { ...withV, fit: preset };
   const verdict = acceptVerdict(policy, entry, doc);

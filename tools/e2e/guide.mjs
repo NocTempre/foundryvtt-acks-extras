@@ -2,12 +2,13 @@
 /**
  * A guide walked as it is written: `walkGuide` reads a section's numbered steps
  * (guide-steps.mjs) and does each on a seat's page, so a step that no longer
- * matches the module fails under its own number and the guide is rewritten.
+ * matches the module fails under its own number and the guide is rewritten. The next step is still tried (`carry-on.mjs`).
  * With E2E_SHOTS set, a picture is saved over the guide's own, not in aia-tmp.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { stage } from "./carry-on.mjs";
 import { ROOT } from "./env.mjs";
 import { stepsOf } from "./guide-steps.mjs";
 import { pickFrom } from "./helpers.mjs";
@@ -200,36 +201,45 @@ async function doAct(page, act, from) {
   return inside || from;
 }
 
-/** @type {(page: Page, slug: string, anchor: string) => Promise<void>} Do the steps under `#anchor` of `docs/guides/<slug>.md`, saving each picture a step carries. */
+/** @typedef {ReturnType<typeof stepsOf> extends Map<string, (infer S)[]> ? S : never} GuideStep */
+
+/** @type {(page: Page, guide: string, name: string, step: GuideStep, was: { dialog: string }) => Promise<void>} Do one numbered step and save its pictures; `was` keeps the dialog it was done in, as `doAct` answers it. */
+async function doStep(page, guide, name, { acts, shots, unread }, was) {
+  expect(unread, `${name}: sentences in no form of guide-steps.mjs`).toEqual([]);
+  for (const act of acts) {
+    try {
+      Object.assign(was, { dialog: await doAct(page, act, was.dialog) });
+    } catch (error) {
+      const before = await front(page);
+      const shown = await before.innerText().catch(() => "nothing");
+      const named = await before.locator("[aria-label], [data-tooltip], [data-tooltip-text]").filter({ visible: true }).evaluateAll((all) => [...new Set(all.map((el) => [el.dataset["tooltip"], el.dataset["tooltipText"], el.getAttribute("aria-label")].find(Boolean)))]).catch(() => []);
+      throw new Error(`${name} (${act.does} ${act.what}): ${String(error)}\nThe window in front shows: ${shown.replaceAll(/\s+/gu, " ").slice(0, 900)}\nIts pictures are named: ${named.join(" | ").slice(0, 3000)}`, { cause: error });
+    }
+  }
+  for (const named of shots) {
+    const file = process.env["E2E_SHOTS"] ? path.resolve(path.dirname(guide), named) : path.join(ROOT, "aia-tmp", "guide-shots", ...named.split("/").slice(-2));
+    const last = acts.at(-1);
+    const shown = await pictured(page, last);
+    await inSight(page, last);
+    expect(await cutWords(shown), `${name}: words its picture shows cut short`).toEqual([]);
+    const { faults, notes } = await windowMeasure(shown);
+    test.info().annotations.push(...notes.map((note) => ({ type: "window", description: `${name}: ${note}` })));
+    expect(faults, `${name}: window rules its picture breaks`).toEqual([]);
+    const close = last?.does === "map" && (await closeOver(page, last.what));
+    await shot(shown, file, close ? { width: 1100, height: 760 } : null);
+  }
+}
+
+/** @type {(page: Page, slug: string, anchor: string) => Promise<void>} Do the steps under `#anchor` of `docs/guides/<slug>.md`, saving each picture a step carries. After one that fails the next is still tried; where that fails too, the section ends. */
 export async function walkGuide(page, slug, anchor) {
   const guide = path.join(ROOT, "docs", "guides", `${slug}.md`);
   const steps = stepsOf(fs.readFileSync(guide, "utf8")).get(anchor) ?? [];
   expect(steps.length, `numbered steps under ${slug}.md#${anchor}`).toBeGreaterThan(0);
-  let from = "";
-  for (const { n, acts, shots, unread } of steps) {
-    const name = `REWRITE ${slug}.md#${anchor} step ${n}`;
-    expect(unread, `${name}: sentences in no form of guide-steps.mjs`).toEqual([]);
-    for (const act of acts) {
-      try {
-        from = await doAct(page, act, from);
-      } catch (error) {
-        const before = await front(page);
-        const shown = await before.innerText().catch(() => "nothing");
-        const named = await before.locator("[aria-label], [data-tooltip], [data-tooltip-text]").filter({ visible: true }).evaluateAll((all) => [...new Set(all.map((el) => [el.dataset["tooltip"], el.dataset["tooltipText"], el.getAttribute("aria-label")].find(Boolean)))]).catch(() => []);
-        throw new Error(`${name} (${act.does} ${act.what}): ${String(error)}\nThe window in front shows: ${shown.replaceAll(/\s+/gu, " ").slice(0, 900)}\nIts pictures are named: ${named.join(" | ").slice(0, 3000)}`, { cause: error });
-      }
-    }
-    for (const named of shots) {
-      const file = process.env["E2E_SHOTS"] ? path.resolve(path.dirname(guide), named) : path.join(ROOT, "aia-tmp", "guide-shots", ...named.split("/").slice(-2));
-      const last = acts.at(-1);
-      const at = await pictured(page, last);
-      await inSight(page, last);
-      expect(await cutWords(at), `${name}: words its picture shows cut short`).toEqual([]);
-      const { faults, notes } = await windowMeasure(at);
-      test.info().annotations.push(...notes.map((note) => ({ type: "window", description: `${name}: ${note}` })));
-      expect(faults, `${name}: window rules its picture breaks`).toEqual([]);
-      const close = last?.does === "map" && (await closeOver(page, last.what));
-      await shot(at, file, close ? { width: 1100, height: 760 } : null);
-    }
+  const at = { dialog: "", failed: false };
+  for (const step of steps) {
+    const name = `REWRITE ${slug}.md#${anchor} step ${step.n}`;
+    const went = await stage(name, () => doStep(page, guide, name, step, at), { shuts: false });
+    if (!went && at.failed) throw new Error(`${name}: two steps in a row failed, so the rest of the section was not tried`);
+    at.failed = !went;
   }
 }

@@ -12,7 +12,7 @@
  * Foundry gates no read, so every seat can read every Card's flag, and the mark
  * is what the table is shown and may act on, not a secret.
  */
-import { MODULE_ID, PHASE, POT_FLAG, REFUSAL } from "../treasure/constants.mjs";
+import { ARMS_LAST_FLAG, MODULE_ID, PHASE, POT_FLAG, REFUSAL } from "../treasure/constants.mjs";
 import { magicRollerFor, postDealRecord } from "../treasure/deal.mjs";
 import { dealHoard } from "../treasure/hoard.mjs";
 import { addLateLots, addTruths, isPot, markLotsFound, newPot, openPot, potOf, viewOf } from "../treasure/pot.mjs";
@@ -20,8 +20,48 @@ import { LAYER_NAMES } from "../lib/place-things-logic.mjs";
 import { docOf } from "../lib/util.mjs";
 import { LAYER, ORIGIN } from "./constants.mjs";
 import { SEARCH_FLAG } from "../treasure/search-logic.mjs";
-import { isFound } from "../treasure/pot-logic.mjs";
+import { isFound, normalizePot } from "../treasure/pot-logic.mjs";
 import { bodiesWithFound, carriedOf, foundKeys, lotKey, lotsInPot, runHaulDeal } from "./haul-logic.mjs";
+
+/** @typedef {import("../treasure/pot-logic.mjs").Truth} Truth */
+/** @typedef {import("./constants.mjs").Source} Source */
+/** @typedef {import("./constants.mjs").SceneBody} SceneBody */
+/** @typedef {{truth: Truth, thing: string, layer: string, owner?: {actorUuid: string, itemId: string}|null}} LateLot  A lot for a search already open. */
+/** @typedef {{sources: Source[], confirmLair?: (warning: {letters: string[]}) => (boolean|Promise<boolean>)}} Dealt */
+
+/**
+ * `runHaulDeal` over the treasure feature's own hoards and magic, on a pot's deal choices.
+ * @param {ReturnType<typeof normalizePot>} pot
+ * @param {Dealt & {stage: (truths: Truth[]) => Promise<string[]>}} how
+ */
+const dealOnto = (pot, { sources, confirmLair, stage }) =>
+  runHaulDeal({
+    isGM: true,
+    pot,
+    sources,
+    confirmLair,
+    deal: ({ letter, toggles: held }) => dealHoard({ letter, style: pot.deal.style, toggles: held, special: pot.deal.special }),
+    rollMagic: magicRollerFor({ pot, style: pot.deal.style }),
+    stage,
+  });
+
+/**
+ * Deal what late-come fallen hide, for a search that is already open: the lots
+ * `addSceneLots` takes, and nothing written. Judge-only.
+ * @param {Dealt & {style?: string, special?: boolean, metInLair?: boolean, armsSetting?: string}} args as `dealSceneHaul`
+ * @returns {Promise<{ok: true, lots: LateLot[], dealt: object[]}|{ok: false, reason: string}>}
+ */
+export async function dealLateHaul({ sources, style, special, metInLair = false, armsSetting = game.user.getFlag(MODULE_ID, ARMS_LAST_FLAG) ?? "", confirmLair }) {
+  if (!game.user.isGM) return { ok: false, reason: REFUSAL.notAllowed };
+  /** @type {Truth[]} */
+  let truths = [];
+  const stage = (/** @type {Truth[]} */ made) => {
+    truths = made;
+    return Promise.resolve(made.map(({ lot }) => lot ?? ""));
+  };
+  const result = await dealOnto(normalizePot({ deal: { style, special, metInLair, armsSetting } }), { sources, confirmLair, stage });
+  return result.ok ? { ok: true, dealt: result.dealt, lots: result.lots.map(({ thing, layer, owner }, i) => ({ truth: truths[i], thing, layer, owner })) } : result;
+}
 
 /**
  * Deal a scene's haul: make a pot, deal each source's letters into it unfound,
@@ -53,15 +93,7 @@ export async function dealSceneHaul({ sources, name = "", style, special, metInL
   const discard = () => pile.delete({ chatNotification: false }).catch(() => null);
   try {
     const pot = potOf(pile);
-    const result = await runHaulDeal({
-      isGM: true,
-      pot,
-      sources,
-      confirmLair,
-      deal: ({ letter, toggles: held }) => dealHoard({ letter, style: pot.deal.style, toggles: held, special: pot.deal.special }),
-      rollMagic: magicRollerFor({ pot, style: pot.deal.style }),
-      stage: (truths) => addTruths(pile, truths),
-    });
+    const result = await dealOnto(pot, { sources, confirmLair, stage: (truths) => addTruths(pile, truths) });
     if (!result.ok) {
       await discard();
       return result;
@@ -143,6 +175,39 @@ export function reattachSceneHaul({ potUuid = null, lots = [] } = {}, bodies = [
   return { potUuid: pile.uuid, lots: held, bodies: bodiesWithFound(bodies, held, view) };
 }
 
+/**
+ * Take cards out of an open pot, once they are dealt into another.
+ * @param {Cards.Stored} pile
+ * @param {string[]} ids
+ */
+async function dropCards(pile, ids) {
+  await pile.update({ [`flags.${MODULE_ID}.${POT_FLAG}.order`]: potOf(pile).order.filter((id) => !ids.includes(id)) });
+  await pile.deleteEmbeddedDocuments("Card", ids);
+}
+
+/**
+ * The bodies of a card whose own search has ended, for the search open now:
+ * each with what was found on it, and what still waits on them in the card's
+ * pot as lots `addSceneLots` takes. A pot the open search already uses gives
+ * none, since its lots are in the search. Nothing is written until `clear`.
+ * @param {{potUuid?: string|null, lots?: Array<{key: string, thing: string, layer: string|null}>}} made what the card kept of its first opening
+ * @param {SceneBody[]} bodies
+ * @param {string|null} potUuid the open search's pot
+ * @returns {{bodies: SceneBody[], lots: LateLot[], clear: (() => Promise<void>)|null}}
+ */
+export function bringBodies(made, bodies, potUuid) {
+  const back = /** @type {{potUuid: string, lots: Array<{thing: string, layer: string, cardId: string}>, bodies: SceneBody[]}|null} */ (reattachSceneHaul(made, bodies));
+  if (!back || back.potUuid === potUuid) return { bodies: back?.bodies ?? bodies, lots: [], clear: null };
+  const pile = /** @type {Cards.Stored} */ (docOf(back.potUuid));
+  const { cards, pot } = /** @type {import("../treasure/pot-logic.mjs").PotView} */ (viewOf(pile));
+  const keys = new Set(bodies.map((body) => `body:${body.id}`));
+  const left = back.lots.flatMap(({ thing, layer, cardId }) => {
+    const card = keys.has(thing) ? cards.find((c) => c.id === cardId) : null;
+    return card && !isFound(card) && !card.truth.claimedBy ? [{ cardId, lot: { truth: card.truth, thing, layer, owner: pot.origin?.carried?.[cardId] ?? null } }] : [];
+  });
+  return { bodies: back.bodies, lots: left.map(({ lot }) => lot), clear: left.length ? () => dropCards(pile, left.map(({ cardId }) => cardId)) : null };
+}
+
 /** The path of the pot flag's map of which entry holds which lot. */
 const LOTS_PATH = `flags.${MODULE_ID}.${POT_FLAG}.origin`;
 
@@ -215,7 +280,7 @@ export async function mapSceneLots(session) {
  */
 export function leftBehind(placeUuid) {
   const sources = [];
-  /** @type {Array<{pile: Cards.Stored, ids: string[], order: string[]}>} */
+  /** @type {Array<{pile: Cards.Stored, ids: string[]}>} */
   const taken = [];
   for (const pile of game.cards) {
     if (!isPot(pile)) continue;
@@ -230,15 +295,12 @@ export function leftBehind(placeUuid) {
       sources.push({ thing: lot.thing, layer: lot.layer, truths: [card.truth] });
       ids.push(card.id);
     }
-    if (ids.length) taken.push({ pile, ids, order: view.pot.order });
+    if (ids.length) taken.push({ pile, ids });
   }
   return {
     sources,
     clear: async () => {
-      for (const { pile, ids, order } of taken) {
-        await pile.update({ [`flags.${MODULE_ID}.${POT_FLAG}.order`]: order.filter((id) => !ids.includes(id)) });
-        await pile.deleteEmbeddedDocuments("Card", ids);
-      }
+      for (const { pile, ids } of taken) await dropCards(pile, ids);
     },
   };
 }

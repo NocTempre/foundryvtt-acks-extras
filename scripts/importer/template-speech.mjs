@@ -12,6 +12,9 @@ import { MODULE_ID } from "./constants.mjs";
 /** @typedef {{key: string, options: RowOption[]}} Axis */
 /** @typedef {{[column: string]: unknown}} Cells one grid row's cells by column key */
 
+/** The axis whether a creature speaks is. */
+export const SPEECH_AXIS = "speech";
+
 /** A chance that is no chance: the row's creature always speaks. */
 const ALWAYS = 100;
 
@@ -52,9 +55,9 @@ export function addSpeech({ axes, cells }, by, rowCells, label) {
   const chanceOf = (/** @type {RowOption} */ option) => figureOf(rows.get(option.key)?.["chanceSpeech"]);
   if (by.options.every((option) => Number.isNaN(chanceOf(option)))) return;
   const option = (/** @type {string} */ key) => ({ key, label: label(key), nameLabel: "", rollMin: null, rollMax: null, menuBudget: null, art: "", tint: "", merge: {}, items: [], html: "", token: {}, flags: {} });
-  axes.push({ key: "speech", label: label("axis"), roll: "", default: "silent", derive: { from: "", max: null }, options: ["silent", "speaks"].map(option) });
+  axes.push({ key: SPEECH_AXIS, label: label("axis"), roll: "", default: "silent", derive: { from: "", max: null }, options: ["silent", "speaks"].map(option) });
   for (const row of by.options) {
     const spoken = chanceOf(row) >= ALWAYS ? { merge: {}, flags: {} } : takeSpeaking(row, rows.get(row.key) ?? {});
-    cells.push({ by: [by.key, "speech"], key: `${row.key}|speaks`, items: [], ...spoken }, { by: [by.key, "speech"], key: `${row.key}|silent`, merge: {}, items: [], flags: {} });
+    cells.push({ by: [by.key, SPEECH_AXIS], key: `${row.key}|speaks`, items: [], ...spoken }, { by: [by.key, SPEECH_AXIS], key: `${row.key}|silent`, merge: {}, items: [], flags: {} });
   }
 }

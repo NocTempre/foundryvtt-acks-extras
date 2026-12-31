@@ -9,17 +9,18 @@
 import { automationOn } from "../lib/automations.mjs";
 import { BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE } from "../lib/bucket.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
+import { throwsAsDamage } from "../lib/dice-parts.mjs";
 import { bindHeld, bindSockets } from "../lib/document-socket.mjs";
 import { creatureOrGroupChoices, isCreatureOrGroup, libraryChoices } from "../lib/library-choices.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
-import { isLocation } from "../lib/place.mjs";
+import { isLocation } from "../lib/place-kind.mjs";
 import { abstractHead } from "../lib/scene-art.mjs";
 import { asksBoard, rollAction } from "../lib/throw-dialog.mjs";
 import { landTyped } from "../lib/typing-kept.mjs";
 import { docOf, makeLoc, numOrNull } from "../lib/util.mjs";
 import { FIGHT_TYPE, MODULE_ID } from "./constants.mjs";
 import { chasedHeads } from "./encounter-card.mjs";
-import { encounterTerrainOf } from "./encounter-terrains.mjs";
+import { encounterTerrainOf } from "../lib/encounter-terrains.mjs";
 import { pressEvasion } from "./evasion-card.mjs";
 import { FIGHT_PREFIX, applyFight, fightNow, foesFrom, isFight, partyNamed, rollFight, throwHoard, throwLoyalty, throwMagic, throwSplit, writeFight } from "./fight.mjs";
 import { lossOf, spoilsOf } from "./fight-logic.mjs";
@@ -27,7 +28,7 @@ import { askFormation, askResult, askRoll, bandsAt, metBy } from "./fight-boards
 import { figuresView, forcesView, goersShown, setFree, sideSockets } from "./fight-forces.mjs";
 import { SOCKETS, afterView, footView, rollView } from "./fight-view.mjs";
 import { foraySet, partiesNow, tablesNow } from "./foray.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { formationSets } from "./rules.mjs";
 import { skirmishSet } from "./skirmish.mjs";
 import { openOrders } from "./skirmish-orders.mjs";
@@ -82,7 +83,7 @@ function valueOf(box) {
   const { fightField: field = "", worked = "" } = box.dataset;
   if ("checked" in box && box.type === "checkbox") return box.checked;
   const typed = box.value.trim();
-  if (field === "dice" && typed && !Roll.validate(typed)) return undefined;
+  if (field === "dice" && typed && !throwsAsDamage(typed)) return undefined;
   if (WORDS.has(field)) return typed === worked ? "" : typed;
   if (typed === worked) return null;
   const number = numOrNull(typed.replace("−", "-").replaceAll(/[+,]/gu, ""));

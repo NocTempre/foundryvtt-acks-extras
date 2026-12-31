@@ -62,7 +62,7 @@ import { NAME_GAP, PRICE_LEAD, TRAILING_AMOUNT, THOUSANDS_SPLIT, dropCapitals } 
 /** How many pages either side of the recipe's page are searched first. */
 const WINDOW = 14;
 
-/** The fewest fitting rows that make a page a candidate; a page's row count is never the threshold. */
+/** The fewest fitting rows that make a page a candidate, where a recipe states no `fewest`; a page's row count is never the threshold. */
 const MIN_FIT = 6;
 
 /** Lone footnote marks the text layer y-merges into a row. */
@@ -76,6 +76,7 @@ const PREDICATES = Object.freeze({
   "fraction": /^(\d+(\s*\/\s*\d+)?|[-–—])$/,
   "letters": /[A-Z]{2}/i,
   "span": /\b(?:instant|(?:round|turn|hour|day)s?)\b/iu, // a cell that prints a length of time
+  "price-range": /^\d[^–—-]*[–—-]\s*\d/u, // a cell that prints two prices and the dash between them
   "price": PRICE_LEAD, // a cell that opens with an amount in coin units (the pattern is `gear-prices.mjs`'s)
 });
 
@@ -288,12 +289,15 @@ export function bandRows(items, recipe) {
 }
 
 /**
- * The rows of a page by the recipe's shape: price lines where it names `sides`, a priced list's where it names `bands`, else label-band rows.
+ * The rows of a page by the recipe's shape: price lines where it names `sides` (its fitting ones alone where it states `fittingOnly`), a priced list's where it names `bands`, else label-band rows.
  * @param {Run[]} items
- * @param {{sides?: unknown, bands?: Bands}} recipe
+ * @param {{sides?: unknown, fittingOnly?: boolean, bands?: Bands}} recipe
  */
 function rowsOnPage(items, recipe) {
-  if (recipe.sides) return sideLines(items, recipe);
+  if (recipe.sides) {
+    const lines = sideLines(items, recipe);
+    return recipe.fittingOnly ? lines.filter((line) => rowFits(line, recipe)) : lines;
+  }
   return recipe.bands ? bandRows(items, { ...recipe, bands: recipe.bands }) : gridRows(items, recipe);
 }
 
@@ -398,7 +402,7 @@ export async function readGrid(doc, recipe, read = pageItems) {
     return seen.get(p).rows ?? [];
   };
   const ranked = () =>
-    [...seen].filter(([, s]) => s.fit >= MIN_FIT).sort((a, b) => b[1].fit - a[1].fit || Math.abs(a[0] - guess) - Math.abs(b[0] - guess) || a[0] - b[0]);
+    [...seen].filter(([, s]) => s.fit >= (recipe.fewest ?? MIN_FIT)).sort((a, b) => b[1].fit - a[1].fit || Math.abs(a[0] - guess) - Math.abs(b[0] - guess) || a[0] - b[0]);
   // A lone line is page furniture where a lone line with its text stands at its baseline two pages away.
   const furniture = async (p, row) => {
     if (!lone(row) || row.y == null) return false;

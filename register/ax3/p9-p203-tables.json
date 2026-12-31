@@ -1,6 +1,16 @@
 [
   {
     "id": "ax3.festivalSpecialEncounters",
+    "brings": {
+      "r3": {"who": [{"ref": "ax3.npc48"}, {"ref": "ax3.npc49"}, {"ref": "ax3.npc104", "count": [48, 50]}], "die": [179, 183], "outcomes": [{"on": [205, 208], "who": [{"ref": "ax3.npc12"}]}, {"on": [238, 241], "who": [{"ref": "ax3.npc13"}]}, {"on": [269, 272], "who": [{"ref": "ax3.npc17"}]}, {"on": [296, 299], "who": [{"ref": "ax3.npc58"}]}, {"on": [353, 357], "who": [{"ref": "ax3.npc26"}]}]},
+      "r5": {"who": [{"ref": "ax3.npc19"}]},
+      "r6": {"who": [{"ref": "ax3.npc60"}]},
+      "r7": {"who": [{"ref": "ax3.npc65"}, {"ref": "ax3.special25u-3-o7", "count": [0, 1]}]},
+      "r8": {"who": [{"ref": "ax3.npc117", "count": [302, 305]}]},
+      "r9": {"who": [{"ref": "ax3.npc118", "count": [432, 435]}, {"ref": "ax3.npc117", "count": [568, 571]}]},
+      "r10": {"die": [108, 112], "outcomes": [{"on": [134, 135], "who": [{"ref": "ax3.npc12"}]}, {"on": [165, 166], "who": [{"ref": "ax3.npc8"}]}, {"on": [194, 197], "who": [{"ref": "ax3.npc10"}]}, {"on": [222, 225], "who": [{"ref": "ax3.npc9"}]}, {"on": [250, 253], "who": [{"ref": "ax3.npc13"}]}, {"on": [281, 285], "who": [{"ref": "ax3.npc109"}]}]},
+      "r13": {"who": [{"ref": "ax3.npc75"}, {"ref": "ax3.special25u-3-o3", "count": [401, 404]}]}
+    },
     "kind": "kind.rolltable",
     "book": "ax3",
     "name": "Festival District — Special Encounters",
@@ -17,6 +27,13 @@
   },
   {
     "id": "ax3.bridgeSpecialEncounters",
+    "brings": {
+      "r3": {"die": [86, 90], "outcomes": [{"on": [152, 155], "who": [{"ref": "ax3.npc123", "count": [159, 163]}]}, {"on": [215, 218], "who": [{"ref": "ax3.npc111", "count": [281, 284]}]}, {"on": [422, 424], "who": [{"ref": "mm.skeleton", "count": [2, 6]}]}]},
+      "r4": {"who": [{"ref": "ax3.npc111", "count": [0, 3]}]},
+      "r5": {"who": [{"ref": "ax3.npc114", "count": [9, 13]}, {"ref": "ax3.npc111", "count": [67, 70]}]},
+      "r10": {"die": [106, 110], "outcomes": [{"on": [132, 135], "who": [{"ref": "ax3.npc58"}, {"ref": "ax3.special36u-6-o0", "count": [337, 341]}]}, {"on": [163, 166], "who": [{"ref": "ax3.npc20"}, {"ref": "ax3.special36u-6-o0", "count": [337, 341]}]}, {"on": [191, 194], "who": [{"ref": "ax3.npc21"}, {"ref": "ax3.special36u-6-o0", "count": [337, 341]}]}, {"on": [219, 223], "who": [{"ref": "ax3.npc22"}, {"ref": "ax3.npc114", "count": [397, 400]}]}]},
+      "r13": {"who": [{"ref": "ax3.special11u-7-o3"}, {"ref": "ax3.special11u-7-o4", "count": [94, 97]}]}
+    },
     "kind": "kind.rolltable",
     "book": "ax3",
     "name": "Bridge District — Special Encounters",
@@ -34,6 +51,13 @@
   },
   {
     "id": "ax3.plazaSpecialEncounters",
+    "brings": {
+      "r2": {"who": [{"ref": "ax3.special7-10-o0"}]},
+      "r6": {"who": [{"ref": "ax3.npc104", "count": [166, 170]}]},
+      "r9": {"who": [{"ref": "ax3.npc111", "count": [160, 163]}], "die": [221, 225], "outcomes": [{"on": [420, 423], "who": [{"ref": "ax3.npc25"}]}, {"on": [478, 479], "who": [{"ref": "mm.baboonRock"}]}]},
+      "r10": {"who": [{"ref": "ax3.npc6"}, {"ref": "ax3.special7-10-o0", "count": [240, 242]}]},
+      "r13": {"who": [{"ref": "ax3.npc24"}, {"ref": "ax3.special36-3-o1", "count": [281, 285]}]}
+    },
     "kind": "kind.rolltable",
     "book": "ax3",
     "name": "Plaza District — Special Encounters",
@@ -50,6 +74,14 @@
   },
   {
     "id": "ax3.towerSpecialEncounters",
+    "brings": {
+      "r3": {"who": [{"ref": "ax3.npc76"}, {"ref": "ax3.special50f2-1-o1", "count": [100, 105]}]},
+      "r7": {"who": [{"ref": "ax3.npc66"}]},
+      "r8": {"who": [{"ref": "ax3.npc77"}]},
+      "r9": {"who": [{"ref": "ax3.npc119", "count": [58, 63]}, {"ref": "ax3.npc67"}]},
+      "r10": {"who": [{"ref": "ax3.special50f2-1-o0", "count": [300, 303]}, {"ref": "ax3.special50f1-1-o0", "count": [320, 325]}], "die": [105, 109], "outcomes": [{"on": [131, 134], "who": [{"ref": "ax3.npc26"}]}, {"on": [167, 170], "who": [{"ref": "ax3.npc28"}]}, {"on": [204, 207], "who": [{"ref": "ax3.npc27"}]}, {"on": [241, 243], "who": [{"ref": "ax3.npc29"}]}]},
+      "r13": {"who": [{"ref": "ax3.npc68"}, {"ref": "ax3.npc69"}]}
+    },
     "kind": "kind.rolltable",
     "book": "ax3",
     "name": "Tower District — Special Encounters",
@@ -67,6 +99,14 @@
   },
   {
     "id": "ax3.templeSpecialEncounters",
+    "brings": {
+      "r4": {"who": [{"ref": "ax3.special75u-3-o0"}]},
+      "r6": {"who": [{"ref": "ax3.poi60-o0", "count": [0, 3]}]},
+      "r8": {"who": [{"ref": "ax3.poi62-o7", "count": [22, 25]}]},
+      "r9": {"who": [{"ref": "ax3.special75u-3-o0"}]},
+      "r10": {"die": [93, 97], "outcomes": [{"on": [115, 116], "who": [{"ref": "ax3.npc30"}]}, {"on": [147, 148], "who": [{"ref": "ax3.npc32"}]}, {"on": [182, 183], "who": [{"ref": "ax3.npc31"}]}, {"on": [216, 217], "who": [{"ref": "ax3.npc33"}]}, {"on": [245, 246], "who": [{"ref": "ax3.npc34"}]}, {"on": [274, 275], "who": [{"ref": "ax3.npc35"}]}, {"on": [303, 307], "who": [{"ref": "ax3.npc36"}]}]},
+      "r12": {"who": [{"ref": "ax3.special7-10-o0"}]}
+    },
     "kind": "kind.rolltable",
     "book": "ax3",
     "name": "Temple District — Special Encounters",
@@ -94,6 +134,15 @@
   },
   {
     "id": "ax3.lakeSpecialEncounters",
+    "brings": {
+      "r3": {"who": [{"ref": "ax3.poi72-o5", "uncounted": true}, {"ref": "ax3.poi73-o1", "uncounted": true}]},
+      "r4": {"die": [191, 195], "outcomes": [{"on": [380, 384], "who": [{"ref": "ax3.npc105"}]}]},
+      "r7": {"who": [{"ref": "ax3.npc123", "count": [0, 3]}, {"ref": "ax3.poi72-o5", "count": [78, 81], "times": [0, 3]}]},
+      "r8": {"who": [{"ref": "ax3.npc111", "count": [436, 439]}]},
+      "r9": {"who": [{"ref": "ax3.npc123", "count": [51, 56]}]},
+      "r12": {"who": [{"ref": "ax3.npc45"}, {"ref": "ax3.npc70"}]},
+      "r13": {"die": [127, 131], "outcomes": [{"on": [136, 139], "who": [{"ref": "ax3.npc99", "count": [146, 149]}]}, {"on": [233, 236], "who": [{"ref": "ax3.npc103", "count": [243, 248]}]}, {"on": [318, 322], "who": [{"ref": "ax3.npc105", "count": [329, 332]}]}]}
+    },
     "kind": "kind.rolltable",
     "book": "ax3",
     "name": "Lake District — Special Encounters",
@@ -110,6 +159,20 @@
   },
   {
     "id": "ax3.palaceSpecialEncounters",
+    "brings": {
+      "r1": {"who": [{"ref": "ax3.npc111", "uncounted": true}]},
+      "r2": {"who": [{"ref": "ax3.npc123"}]},
+      "r3": {"who": [{"ref": "ax3.npc48"}, {"ref": "ax3.npc104", "count": [157, 161]}]},
+      "r4": {"who": [{"ref": "ax3.npc123", "count": [0, 3]}, {"ref": "ax3.poi72-o5", "count": [0, 3]}], "die": [96, 100], "outcomes": [{"on": [102, 105], "who": [{"ref": "ax3.special25u-3-o7", "count": [150, 153]}]}]},
+      "r6": {"who": [{"ref": "ax3.npc111", "uncounted": true}]},
+      "r7": {"who": [{"ref": "ax3.npc104", "count": [15, 18]}, {"ref": "ax3.npc73", "count": [129, 130]}, {"ref": "ax3.npc74"}]},
+      "r8": {"who": [{"ref": "ax3.npc71"}]},
+      "r9": {"who": [{"ref": "ax3.npc111", "count": [0, 5]}, {"ref": "ax3.npc72"}]},
+      "r10": {"die": [149, 153], "outcomes": [{"on": [187, 190], "who": [{"ref": "ax3.npc48"}, {"ref": "ax3.npc104", "count": [218, 220]}]}, {"on": [244, 247], "who": [{"ref": "ax3.npc49"}, {"ref": "ax3.npc104", "count": [316, 317]}]}, {"on": [341, 344], "who": [{"ref": "ax3.npc50"}, {"ref": "ax3.npc104", "count": [316, 317]}]}, {"on": [405, 408], "who": [{"ref": "ax3.npc51"}, {"ref": "ax3.npc74", "count": [445, 446]}]}, {"on": [462, 466], "who": [{"ref": "ax3.npc48"}, {"ref": "ax3.npc49"}, {"ref": "ax3.npc50"}, {"ref": "ax3.npc51"}, {"ref": "ax3.npc104", "count": [550, 552]}, {"ref": "ax3.npc74", "count": [445, 446]}]}]},
+      "r11": {"who": [{"ref": "ax3.npc105"}]},
+      "r12": {"who": [{"ref": "ax3.poi72-o5", "count": [0, 3]}]},
+      "r13": {"who": [{"ref": "ax3.poi72-o5", "count": [0, 3]}, {"ref": "ax3.special75u-3-o0", "count": [44, 49]}]}
+    },
     "kind": "kind.rolltable",
     "book": "ax3",
     "name": "Palace District — Special Encounters",
@@ -127,6 +190,23 @@
   },
   {
     "id": "ax3.cityEncounters",
+    "brings": {
+      "r05-08": {"who": [{"ref": "ax3.special7-10-o0"}]},
+      "r13-16": {"who": [{"ref": "ax3.special7-10-o0", "count": [2, 6]}]},
+      "r17-20": {"who": [{"ref": "ax3.npc120"}]},
+      "r33-36": {"who": [{"ref": "ax3.npc111", "count": [0, 3]}]},
+      "r41-44": {"who": [{"ref": "ax3.npc123", "count": [2, 6]}]},
+      "r49-52": {"who": [{"ref": "ax3.special75u-3-o0"}]},
+      "r61-64": {"die": [172, 176], "outcomes": [{"on": [276, 280], "who": [{"ref": "ax3.npc105"}]}]},
+      "r69-72": {"die": [50, 54], "outcomes": [{"on": [59, 62], "who": [{"ref": "mm.equineMule", "count": [74, 77]}]}, {"on": [130, 133], "who": [{"ref": "mm.equineHeavyHorse"}]}, {"on": [333, 335], "who": [{"ref": "mm.elephant"}]}]},
+      "r73-76": {"who": [{"ref": "ax3.special7-10-o0"}]},
+      "r77-80": {"who": [{"ref": "ax3.npc121"}, {"ref": "ax3.npc111"}]},
+      "r81-84": {"who": [{"ref": "ax3.npc104", "count": [95, 97]}, {"ref": "ax3.npc73"}]},
+      "r85-88": {"who": [{"ref": "ax3.npc122"}]},
+      "r109-112": {"who": [{"ref": "ax3.special11u-7-o5"}, {"ref": "ax3.special11u-7-o3", "count": [174, 177]}, {"ref": "ax3.special11u-7-o4", "count": [189, 194]}, {"ref": "ax3.special25u-3-o5"}, {"ref": "ax3.special25u-3-o3", "count": [248, 253]}, {"ref": "ax3.special25-1-o0", "count": [265, 268]}]},
+      "r115-118": {"who": [{"ref": "ax3.npc112", "count": [16, 21]}, {"ref": "ax3.npc113", "count": [43, 48]}], "die": [206, 210], "outcomes": [{"on": [306, 309], "who": [{"ref": "ax3.special11-1-o2", "count": [333, 337]}]}, {"on": [397, 400], "who": [{"ref": "ax3.special25u-3-o8", "count": [431, 434]}]}]},
+      "r127-130": {"who": [{"ref": "ax3.special11u-7-o3", "count": [74, 77]}]}
+    },
     "kind": "kind.rolltable",
     "book": "ax3",
     "name": "City Encounters Table",
@@ -157,6 +237,28 @@
   },
   {
     "id": "ax3.undercityEncounters",
+    "brings": {
+      "r01": {"who": [{"ref": "mm.acanthaspisGiant", "count": [13, 16]}]},
+      "r03-04": {"who": [{"ref": "mm.beetleGiantLuminous", "count": [84, 87]}]},
+      "r05": {"who": [{"ref": "mm.beetleGiantBombardier", "count": [13, 16]}]},
+      "r06": {"who": [{"ref": "mm.beetleGiantTiger", "count": [98, 101]}, {"ref": "mm.varmintGiantRat", "count": [138, 141]}]},
+      "r07": {"who": [{"ref": "mm.blobBlack"}]},
+      "r08-09": {"who": [{"ref": "mm.carrionHorror", "count": [57, 60]}]},
+      "r17-18": {"who": [{"ref": "mm.massGelatinous"}]},
+      "r19": {"who": [{"ref": "mm.ghoulGrave", "count": [90, 93]}]},
+      "r20-24": {"who": [{"ref": "mm.gooGrey"}]},
+      "r25-29": {"who": [{"ref": "mm.slimeSage"}]},
+      "r30-31": {"who": [{"ref": "mm.locustCavern", "count": [138, 142]}, {"ref": "mm.moldMustard"}]},
+      "r35": {"who": [{"ref": "mm.oozeOchre"}]},
+      "r37-41": {"who": [{"ref": "mm.maggotMurder", "count": [197, 200]}]},
+      "r42-43": {"who": [{"ref": "mm.fungusShrieking", "count": [109, 112]}]},
+      "r45": {"who": [{"ref": "mm.skitteringMaw"}]},
+      "r46-47": {"who": [{"ref": "mm.snakeViper", "count": [93, 96]}]},
+      "r48": {"who": [{"ref": "mm.snakePython", "count": [131, 134]}]},
+      "r51": {"who": [{"ref": "mm.spiderGiantTarantula", "count": [88, 91]}]},
+      "r52-56": {"who": [{"ref": "mm.swarmInsect"}]},
+      "r75-78": {"who": [{"ref": "mm.moldMustard", "count": [332, 335]}]}
+    },
     "kind": "kind.rolltable",
     "book": "ax3",
     "name": "Undercity Encounters Table",

@@ -15,8 +15,8 @@
  * whose length may differ from the page's.
  */
 
-/** The failure of a book this seat holds no PDF of: nothing to save, and nothing to say. */
-const holdsNothing = (err) => err?.kind === "nopdf";
+/** A failure that is none: this seat holds no PDF of the book, or its journal gained a PDF page while this seat's copy was read, and that page's text is made from it. */
+const holdsNothing = (/** @type {{kind?: string} | null | undefined} */ err) => err?.kind === "nopdf" || err?.kind === "moved";
 
 /**
  * The queue that saves connected books' text to the world, one book at a time,

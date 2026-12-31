@@ -13,13 +13,8 @@ export const ROLLER_TEMPLATE = `modules/${MODULE_ID}/templates/magic-items/roll-
 /** The styles a roll offers: the classic chain, and the heroic and gritty rarity lists. */
 export const STYLES = Object.freeze(["classic", "heroic", "gritty"]);
 
-/**
- * The registry document the item-generation tables are read into. The importer
- * (`scripts/importer/magic-item-binding.mjs`, `MAGIC_ITEM_DOC_ID`) writes it;
- * the same id is repeated here so this feature never imports the importer, and
- * `tools/test-magic-item-roll.mjs` pins the two together.
- */
-export const MAGIC_ITEM_DOC = "magicItemTables";
+/** The registry document the item-generation tables are read into. */
+export { MAGIC_ITEM_DOC_ID as MAGIC_ITEM_DOC } from "../lib/rules/table-ids.mjs";
 
 /** The `services` contract name the roll is offered under (docs/lib/API.md). */
 export const MAGIC_ITEM_ROLL_CONTRACT = "magic-item-roll";

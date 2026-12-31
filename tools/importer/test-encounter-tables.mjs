@@ -26,7 +26,10 @@ import {
 import { assembleWandering } from "../../scripts/importer/transforms/wandering-monsters.mjs";
 import { assembleBedRest } from "../../scripts/importer/transforms/bed-rest.mjs";
 import { parseTargetPlus } from "../../scripts/importer/binding-parse.mjs";
+import { MONSTER_TERRAINS } from "../../scripts/lib/rules/table-ids.mjs";
 import { holds as check, passed as pass } from "../suite.mjs";
+
+check("the rules read the grids the binding writes", MONSTER_TERRAINS.join() === Object.values(MONSTER_RAW_KEYS).join());
 
 /* --- the cell parsers ---------------------------------------------------- */
 check("a range band parses", parseBand("3 – 9").min === 3 && parseBand("3 – 9").max === 9);

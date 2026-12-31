@@ -19,8 +19,9 @@ import { countKey, makeLoc, dropBlank } from "../../lib/util.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { buildConstructionPanel } from "./construction.mjs";
 import { buildMagicPanel } from "../../markets/apps/magic-panel.mjs";
-import { ITEM_FLAG as MARKETS_FLAG } from "../../markets/constants.mjs";
-import { applyVariation, isVariationItem, removeVariation, revealVariation, concealVariation } from "../variation-items.mjs";
+import { ITEM_FLAG as MARKETS_FLAG } from "../../lib/market-item.mjs";
+import { applyVariation, removeVariation, revealVariation, concealVariation } from "../variation-items.mjs";
+import { isVariationItem } from "../../lib/variation-read.mjs";
 import { containerFieldsOnlyWhenFired, disguiseItem, revealItem, setApparent, setGearHolds, prepareTorch, readiedWeaponData, wearItem, removeItem, setDestroyed } from "../actions.mjs";
 import { typedApparent } from "../disguise-logic.mjs";
 import { restoreItemLoss } from "../item-loss-flow.mjs";
@@ -190,6 +191,9 @@ export default class AcksItemSheet extends TabGroupsMixin(SecretsMixin(PicksMixi
     band: { template: `${T}/band.hbs` },
     body: { template: `${T}/body.hbs`, scrollable: [""] },
   };
+
+  /** The body waits for the whole set, a table this item reads or not: which page an item opens on is settled once, by a build that has it. */
+  static RULE_PARTS = { body: [equipmentSets.gear] };
 
   static TAB_GROUPS = [
     { id: "use", icon: "fa-dice-d20", label: "ACKS-LIB.tabGroup.use", tabs: ["rolls", "chart", "contents", "durability"] },

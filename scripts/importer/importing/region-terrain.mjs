@@ -1,6 +1,6 @@
 /**
  * A region output's terrain and routes as creation data, from the decode of its
- * base picture: one locked Region of the brush's own shape for each terrain key,
+ * base picture: one locked Region of hexes for each terrain key,
  * and the road and river lines as wall rows.
  *
  * It reads no book and holds no seat: the decode, the hint texts and the shelf
@@ -37,7 +37,7 @@ import { applyKeys } from "../transforms/hex-terrain.mjs";
 import { keyTextOf, servingRecipe } from "../transforms/region-scene.mjs";
 import { hintIn, readHint, resolveKey, waterSaid } from "../transforms/terrain-keys.mjs";
 import { openRegionBook, pressRegionKey, regionDecode } from "../region-press.mjs";
-import { encounterTerrainFor } from "../../formation/encounter-terrains.mjs";
+import { encounterTerrainFor } from "../../lib/encounter-terrains.mjs";
 import { roadWallData } from "../../battlemap/roads.mjs";
 import { waterWallData } from "../../battlemap/water.mjs";
 
@@ -163,7 +163,7 @@ export async function outputTerrain({ outputId, frame, made, press = PRESS }) {
     const at = `${i}:${j}`;
     if (taken.has(at)) return;
     taken.add(at);
-    // A bare ground is no swatch of the brush: it is stored as the kind it reads as, which a Judge can paint too.
+    // A bare ground is offered to no Region: it is stored as the kind it reads as, which a Judge can pick too.
     const kind = encounterTerrainFor(key) || key;
     if (!byKey.has(kind)) byKey.set(kind, []);
     byKey.get(kind).push(at);

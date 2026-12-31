@@ -11,8 +11,9 @@ import { careToday } from "./healers.mjs";
 import { REST_HEAL, stashReader } from "./rest-healing.mjs";
 import { keyOf, mayEditKeyed } from "./edit-keys.mjs";
 import { mouthsOf } from "./formation-model.mjs";
-import { WEATHER_SAVE, weatherSaves } from "./provision-day.mjs";
-import { travelOf, underRoof } from "./travel.mjs";
+import { WEATHER_SAVE, statesAtDayEnd, weatherSaves } from "./provision-day.mjs";
+import { markedCopy } from "./survival-marks.mjs";
+import { travelOf, underRoof } from "./travel-state.mjs";
 import { borneWeight6 } from "../lib/capacity.mjs";
 import { healRate } from "../lib/heal-rate.mjs";
 import { STONE } from "../lib/item-model.mjs";
@@ -34,20 +35,39 @@ const SLEEP = "armourSleep";
 const leastOver = (/** @type {number} */ stone) => Math.floor(stone) + 1;
 
 /**
+ * The row of the weather's save, worked out for the body as the day's meals and
+ * hours leave it, which is the body that throws. The saved change stays the body's own.
+ * @param {Actor} actor
+ * @param {string} actorId
+ * @param {import("../lib/survival.mjs").SurvivalState | undefined} state  where the day leaves its ladders
+ * @returns {Promise<ThrowRow | null>}
+ */
+async function weatherRow(actor, actorId, state) {
+  const thrower = state ? await markedCopy(/** @type {never} */ (actor), state) : actor;
+  const save = saveRow(keyOf(WEATHER_SAVE, actorId), actor.name, /** @type {Parameters<typeof saveRow>[2]} */ (/** @type {unknown} */ (thrower)), "death", { magical: false });
+  return save && { ...save, holder: actor, source: [loc("toll.title"), save.source].filter(Boolean).join(": ") };
+}
+
+/**
  * The rows of tonight's board. What a sleeper throws against is the Judge's to
  * know, so another seat's row shows none.
  * @param {{id: string}} formation
- * @returns {ThrowRow[]}
+ * @returns {Promise<ThrowRow[]>}
  */
-function nightRows(formation) {
+async function nightRows(formation) {
   const t = /** @type {{day: {kind?: string}, camp: {heads: import("./healers.mjs").CareHeads}}} */ (underRoof(travelOf(formation)));
   /** @type {ThrowRow[]} */
   const rows = [];
+  /** @type {Awaited<ReturnType<typeof statesAtDayEnd>> | null} */
+  let ends = null;
   const care = t.day.kind === "camp" ? careToday(formation, t.camp.heads, stashReader(formation.id)) : null;
   for (const { member: { actorId }, actor, bodies } of /** @type {MouthRow[]} */ (mouthsOf(formation).rows)) {
     if (!actor || bodies < 1) continue;
-    const save = weatherSaves(t, actor, actorId) ? saveRow(keyOf(WEATHER_SAVE, actorId), actor.name, /** @type {Parameters<typeof saveRow>[2]} */ (/** @type {unknown} */ (actor)), "death", { magical: false }) : null;
-    if (save) rows.push({ ...save, source: [loc("toll.title"), save.source].filter(Boolean).join(": ") });
+    if (weatherSaves(t, actor, actorId)) {
+      ends ??= await statesAtDayEnd(formation);
+      const row = await weatherRow(actor, actorId, ends.get(actorId));
+      if (row) rows.push(row);
+    }
     if (headOf(t.camp.heads[actorId]).armour) {
       rows.push({
         key: keyOf(SLEEP, actorId), name: actor.name, source: loc("camp.heads.whole.armour"), modifier: 0,
@@ -65,11 +85,11 @@ function nightRows(formation) {
 /**
  * The night's rows this seat may change.
  * @param {{id: string}} formation
- * @returns {ThrowRow[]}
+ * @returns {Promise<ThrowRow[]>}
  */
-export function editableNightRows(formation) {
+export async function editableNightRows(formation) {
   const may = mayEditKeyed(formation, game.user);
-  return nightRows(formation).filter((row) => may(row.key));
+  return (await nightRows(formation)).filter((row) => may(row.key));
 }
 
 /**
@@ -81,7 +101,7 @@ export function editableNightRows(formation) {
  */
 export async function askNight(formation, event) {
   if (!asksBoard(event)) return {};
-  const rows = editableNightRows(formation);
+  const rows = await editableNightRows(formation);
   if (!rows.length) {
     notifyGuidance("info", loc("rest.nothingToChange"));
     return null;

@@ -24,7 +24,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { getFormation, getPartyToken, patchFormation } from "./formation-model.mjs";
 import { ENCOUNTER_ZONE_TYPE, entryZones } from "./encounter-zone.mjs";
 import { moveHalted } from "./hazard-entry-logic.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { enteredZones, entryThrowers } from "./zone-layers.mjs";
 import { encounterCheck } from "./turn-engine.mjs";
 import { cityEntryThrow } from "./settlement-turn.mjs";

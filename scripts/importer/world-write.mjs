@@ -8,9 +8,7 @@
  * stays with the module that owns it, which injects it into its store.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-
-/** The flag a shelf journal, and the Your Books folder, are stamped with. */
-export const SHELF_FLAG = "shelf";
+import { SHELF_FLAG } from "../lib/shelf-records.mjs";
 
 /** Foundry's file picker class: its `implementation` where the application namespace has one, else the global. */
 export const filePicker = () => foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;

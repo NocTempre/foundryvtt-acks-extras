@@ -66,6 +66,9 @@ import { hash36, printKey } from "./printed-name.mjs";
 import { ANY, LOWEST } from "../classes/attributes.mjs";
 import { slug } from "../lib/vocab.mjs";
 import { PLACE_CONTAINER } from "../character-sheet/pdf/plan.mjs";
+import { ATTRIBUTE_TOKENS, COUNT_WORDS, byPrintKey } from "../lib/printed-words.mjs";
+
+export { ATTRIBUTE_TOKENS, COUNT_WORDS, byPrintKey } from "../lib/printed-words.mjs";
 
 /** The texts a span can point into, in the order a class node holds them. */
 const SPAN_TEXTS = Object.freeze(["body", "race", "keyAttribute", "requirements", "templateInt"]);
@@ -112,14 +115,27 @@ export function classTexts(fields) {
   };
 }
 
+/** @typedef {{hash: string, at: number[]}} FigureSpan A figure in a line of running text: the hash of its box's text, and where the figure stands in it. */
+
+/**
+ * What is wrong with a market record's figure span against the text its box reads, empty when it holds.
+ * @param {string} text
+ * @param {FigureSpan} span
+ * @param {string} figure `families`, a whole number, or `marketClass`, a numeral with no letter against it
+ * @returns {string[]}
+ */
+export function figureSpanProblems(text, span, figure) {
+  const out = boxSpanProblems(text, span);
+  if (out.length) return out;
+  const [from = 0, to = 0] = span.at;
+  if (figure === "families") return wholeFigure(text, from, to) === null ? ["the span holds no whole figure"] : [];
+  const isNumeral = ["I", "II", "III", "IV", "V", "VI"].includes(text.slice(from, to));
+  const isBare = [text.charAt(from - 1), text.charAt(to)].every((ch) => ch.toLowerCase() === ch.toUpperCase());
+  return isNumeral && isBare ? [] : ["the span holds no whole numeral"];
+}
+
 /** A text's key: a hash of its exact characters, so the row holds nothing a reader could take for the text. */
 export const textHash = (text) => hash36(String(text ?? ""));
-
-/** A table of generic words by `printKey`, from `{word: value}`. */
-export const byPrintKey = (rows) => new Map(Object.entries(rows).map(([word, value]) => [printKey(word), value]));
-
-/** Attribute abbreviations (key attributes, requirements), by `printKey` to the system's attribute key. */
-export const ATTRIBUTE_TOKENS = byPrintKey({ STR: "str", INT: "int", WIL: "wis", WIS: "wis", DEX: "dex", CON: "con", CHA: "cha" });
 
 /** `ATTRIBUTE_TOKENS` and the words a page names the key attribute with where it is the character's lowest score. */
 export const KEY_ATTRIBUTE_TOKENS = new Map([...ATTRIBUTE_TOKENS, ...byPrintKey({ "lowest ability score": LOWEST })]);
@@ -137,9 +153,6 @@ export const CLEAVE_PHRASES = byPrintKey({
   "class level": { kind: "perLevel", base: 1, per: 1 },
   "two class levels": { kind: "perLevel", base: 0.5, per: 0.5, round: "down" },
 });
-
-/** The number words a printed count is written in, by `printKey` to the count. */
-export const COUNT_WORDS = byPrintKey({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, dozen: 12, thirteen: 13, fourteen: 14, fifteen: 15, twenty: 20 });
 
 /** The words an amount is written in for things that come as a set, which a list of gear counts as one of. */
 const SET_WORDS = byPrintKey({ pair: 2, couple: 2, trio: 3 });
@@ -523,7 +536,8 @@ const nameOfSpan = (text, span) => {
 function wholeWordsOrAbbreviation(text, span) {
   const whole = wholeWords(text, span);
   if (whole !== null || !Array.isArray(span)) return whole;
-  const part = sliceOf(text, span[0], span[1]);
+  const part = /** @type {string|null} */ (sliceOf(text, span[0], span[1]));
+  if (part !== null && part.startsWith("+") && wholeWords(text, [Number(span[0]) + 1, span[1]]) !== null) return part;
   return part !== null && part.endsWith(".") && wholeWords(text, [span[0], span[1] - 1]) !== null ? part : null;
 }
 
@@ -537,10 +551,24 @@ const selectionOfSpan = (text, span, bare = false) => {
   return text[span[0] - 1] === (bare ? " " : "(") && text[span[1]] === ")" ? part : null;
 };
 
-/** The figure a throw span holds: one figure directly inside the brackets of a throw ("(" before it, "+)" after it), else null. */
+/**
+ * Whether a throw is printed with no brackets: a space before its span, and after it a plus that ends the word.
+ * @type {(text: string, span: number[]) => boolean}
+ */
+const isBareThrow = (text, [from = 0, to = 0]) => text[from - 1] === " " && text[to] === "+" && !/[\p{L}\p{N})]/u.test(text[to + 1] ?? "");
+
+/**
+ * The figure a throw span holds: one figure, signed or not, directly inside the brackets of a throw ("(" before it, "+)" after it) or printed bare, else null.
+ * @type {(text: unknown, span: unknown) => number|null}
+ */
 const throwOfSpan = (text, span) => {
-  const figure = Array.isArray(span) ? wholeFigure(text, span[0], span[1]) : null;
-  return figure !== null && text[span[0] - 1] === "(" && text[span[1]] === "+" && text[span[1] + 1] === ")" ? figure : null;
+  if (typeof text !== "string" || !Array.isArray(span)) return null;
+  const [from = 0, to = 0] = span.map(Number);
+  const isBelow = /[-−]/u.test(text[from] ?? "");
+  const figure = /** @type {number|null} */ (wholeFigure(text, from + (isBelow ? 1 : 0), to));
+  const isBracketed = text[from - 1] === "(" && text[to] === "+" && text[to + 1] === ")";
+  if (figure === null || !(isBracketed || isBareThrow(text, [from, to]))) return null;
+  return isBelow ? -figure : figure;
 };
 
 /** The digit a rank span holds (one figure), else null. */
@@ -556,7 +584,7 @@ const rankOfSpan = (text, span) => {
  * is whole words, the selection sits directly inside its brackets (`bare`: the
  * opening bracket is the one a text layer dropped, and a space stands where it was),
  * the aside is a whole bracket that explains the name and selects nothing (the name is read without it),
- * the throw is one figure inside a throw's brackets, the rank is one
+ * the throw is one figure inside a throw's brackets or printed bare, the rank is one
  * figure; the spans lie in text order and do not overlap, and every letter or digit
  * of the cell is inside one, so nothing of the cell is dropped unread. A name
  * answers by its own print through `resolve` (a library surface) and carries no
@@ -597,7 +625,7 @@ export function profCellProblems(entries, text, { resolve = null, exists = null 
       else spans.push(["aside", e.aside]);
     }
     if (e.throw !== undefined) {
-      if (throwOfSpan(text, e.throw) === null) out.push(`${where} throw is not one figure directly inside a throw's brackets`);
+      if (throwOfSpan(text, e.throw) === null) out.push(`${where} throw is not one figure of a throw`);
       else spans.push(["throw", e.throw]);
     }
     if (e.rank !== undefined) {
@@ -1124,6 +1152,29 @@ function profList(line, span, entries) {
   const moved = (e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, Array.isArray(v) ? v.map((n) => n - span[0]) : v]));
   return text === null ? null : { text, entries: entries.map(moved) };
 }
+
+/** @typedef {{name: CharSpan, selection?: CharSpan, aside?: CharSpan, throw?: CharSpan, rank?: CharSpan, bare?: boolean}} ProfSpans */
+
+/**
+ * The proficiencies a list states over a line, each in one form, "Name (selection) rank (throw+)", with the parts it
+ * prints and a throw printed bare left bare; null where the list does not hold.
+ * @param {{list?: unknown, profs?: ProfSpans[]|undefined}} row as a person's facts state them (`personFactsProblems`)
+ * @param {string} line
+ * @returns {string[]|null}
+ */
+export function readStatedProfs(row, line) {
+  if (!row.profs?.length || listProblems(row, line, {}).length) return null;
+  return row.profs.map((e) => {
+    const pick = e.selection ? ` (${selectionOfSpan(line, e.selection, e.bare === true)})` : "";
+    const rank = e.rank ? ` ${rankOfSpan(line, e.rank)}` : "";
+    const thrown = e.throw ? `${throwOfSpan(line, e.throw)}+` : "";
+    const target = thrown && !isBareThrow(line, e.throw) ? `(${thrown})` : thrown;
+    return `${nameOfSpan(line, e.name)}${pick}${rank}${target && ` ${target}`}`;
+  });
+}
+
+/** What is wrong with a proficiency list a row states over a line; empty for a sound one, and one with no entry is not sound. */
+export const statedProfsProblems = (/** @type {{list?: unknown, profs?: ProfSpans[]|undefined}} */ row, /** @type {string} */ line) => (row.profs?.length ? listProblems(row, line, {}) : ["proficiencies: no entries"]);
 
 /** The words a level may be set as, by `printKey`. */
 const LEVEL_WORDS = byPrintKey({ fifth: 5 });

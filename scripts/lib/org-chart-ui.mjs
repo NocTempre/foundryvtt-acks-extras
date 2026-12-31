@@ -25,7 +25,7 @@ import * as org from "./org.mjs";
 import { CONFIRM_REMOVE_SETTING, asksBeforeRemoving, branchKeys, byHandOf, chartCards, countDieOf, dieChangeOf, dieFloorOf, formDraftsOf, familyOfRows, isPartRow, officerCreatureTypes, leaderRoleOf, liftedBy, mayDeleteActor, nextLevelKind, officerActorData, officerChangeOf, officerControls, officerDropVerdict, officerFiguresTip, officerLineRole, officerLineShown, officerSourceOf, officerStateOf, rankOf, readAfterIndex, removalRows, restorableDrafts, roleOf, serviceFlags, serviceKindKey, serviceRowFlags, serviceRows, serviceSummary, serviceTotal, subtreeView, templateOf, thrownOf, unlistedView, withRecall, windowNames } from "./org-chart-ui-logic.mjs";
 import { DELETE_LINKED_SETTING, WARN_DELETE_SETTING, deleteOffered, linkedToDelete, makeUndoMemory, undoOffered, undoView, warningModel } from "./org-delete-logic.mjs";
 import { startChartOffered } from "./org-write-logic.mjs";
-import { isLocation } from "./place.mjs";
+import { isLocation } from "./place-kind.mjs";
 import { packIdOfUuid } from "./summons-logic.mjs";
 import { outputActorType } from "./template-generate.mjs";
 import { docOf, escape, makeLoc } from "./util.mjs";

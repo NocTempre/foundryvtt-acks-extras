@@ -8,7 +8,7 @@
 import { PRIORITY, registerTable, resetTables, expectedTables } from "../scripts/lib/tables.mjs";
 import * as services from "../scripts/lib/services.mjs";
 import { COOKBOOK_ITEMS_CONTRACT, MAGIC_ITEM_DOC, MAGIC_ITEM_ROLL_CONTRACT } from "../scripts/magic-items/constants.mjs";
-import { MAGIC_ITEM_DOC_ID } from "../scripts/importer/magic-item-binding.mjs";
+import { MAGIC_ITEM_DOC_ID } from "../scripts/lib/rules/table-ids.mjs";
 import { judgeEdit, undoJudgeEdit } from "./judge-edit-mock.mjs";
 import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 

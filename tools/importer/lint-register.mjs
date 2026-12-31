@@ -11,6 +11,7 @@ import fs from "node:fs";
 import { mapDoorsProblems } from "../../scripts/importer/door-dots.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { REGISTRY, RASTERS } from "../../scripts/importer/books.mjs";
 import {
   SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, inputProblems, isLinkRow, isRegionOutput, lightsProblems, extractionContext, extractionProblems, outputProblems, zoneProblems,
@@ -19,22 +20,24 @@ import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
 import { lineCreatureOf } from "../../scripts/importer/transforms/place-occupants.mjs";
 import { STAT_SLOTS } from "../../scripts/importer/text-spans.mjs";
 import { staleProblems } from "./cookbook-inputs.mjs";
+import { playLookups } from "./play-lookups.mjs";
 import { isRoomRow } from "./reference-lib.mjs";
-import { mapPlaceProblems } from "./register-rules.mjs";
 import { powersProblems } from "./item-powers.mjs";
 import { TERRAIN_KEY_KIND } from "../../scripts/importer/transforms/terrain-keys.mjs";
+import { keyedRows, tradeRouteProblems } from "./trade-route-rules.mjs";
 import { ROUTE_KEY_KIND, TRADE_ROUTE_KIND } from "../../scripts/importer/transforms/hex-lines.mjs";
 import { countryProblems } from "../../scripts/importer/transforms/hex-terrain.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
-import { ABILITY_CATEGORIES, ROLL_SECRECY, TRAVEL_MODES, WEAR_SLOTS, capabilityForId, isWearSlot } from "../../scripts/lib/vocab.mjs";
+import { lostParts } from "../../scripts/importer/wall-join.mjs";
+import { ABILITY_CATEGORIES, isIndoors, ROLL_SECRECY, TRAVEL_MODES, WEAR_SLOTS, capabilityForId, isWearSlot } from "../../scripts/lib/vocab.mjs";
 import { assignmentProblems, dealingProblems, labelProblems, scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
 import { spellExtractionProblems, spellcastingModProblems } from "./spell-extraction-rules.mjs";
 import { LABELLED_FIELDS, fieldProblem, noteProblem } from "../../scripts/importer/condition-labels.mjs";
 import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/importing/magic-items.mjs";
 import { FACTION_INKS, FACTION_KINDS, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import {
-  KEY_NUMBER, ORDINAL_KINDS, bareKey, domainProblems, erratumProblems, errataIdsOf, isolationProblems, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionInputProblems, regionMapProblems, regionShares, profListSpanProblems, replacementProblems, rowMetaProblems, settingRowsProblems,
-  routeKeyProblems, sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems, terrainKeyProblems, tradeRouteProblems,
+  KEY_NUMBER, ORDINAL_KINDS, bareKey, mapPlaceProblems, domainProblems, erratumProblems, errataIdsOf, isolationProblems, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionInputProblems, regionMapProblems, regionShares, profListSpanProblems, replacementProblems, rowMetaProblems, settingRowsProblems,
+  routeKeyProblems, sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems, terrainKeyProblems,
 } from "./register-rules.mjs";
 
 /** @typedef {{w?: number, h?: number}} PictureSize a picture extraction's size in samples, as authored */
@@ -103,9 +106,8 @@ const RASTER_WORDS = new Set(["scene.rasters.key", "scene.rasters.source", "scen
 // The keys a scene extraction's `grid` block and a zone row's `zone` block may carry.
 const GRID_KEYS = new Set(["family", "even", "box", "centre", "distance", "units", "pixels", "note"]);
 const ZONE_KEYS = new Set(["scene", "table", "place", "outline", "cadence", ...ZONE_FIGURES.map((f) => f.at), "note"]);
-// The strings a `walls` block may hold: the tracer's own vocabulary, its shape
-// held by `wallsProblems`, never a printed word.
-const WALL_WORDS = new Set(["scene.walls.mode", "scene.walls.corrections.is", "scene.walls.corrections.edge", "scene.walls.corrections.drop", "scene.walls.corrections.as", "scene.walls.corrections.fill", "scene.walls.built", "scene.walls.floor", "scene.walls.regions.built"]);
+// The strings a `walls` block may hold: the tracer's own vocabulary, its shape held by `wallsProblems`.
+const WALL_WORDS = new Set(["scene.walls.mode", "scene.walls.corrections.is", "scene.walls.corrections.edge", "scene.walls.corrections.drop", "scene.walls.corrections.as", "scene.walls.corrections.fill", "scene.walls.built", "scene.walls.floor", "scene.walls.regions.built", "scene.walls.lines.is"]);
 // A light's kind is this module's vocabulary, its shape held by `lightsProblems`.
 const LIGHT_WORDS = new Set(["scene.lights.light", "scene.lights.tone"]);
 // A route item's kind and reads are this module's vocabulary (`routesProblems` holds the values); its `serves` names a raster key of the same row and its `ref` a page reference.
@@ -796,12 +798,12 @@ function rollGridProblems(g, at, id) {
 
 /**
  * What is wrong with the travel mode a map adopts, the one it replaces, and its word on its windows.
- * @param {{travel?: string, travelWas?: string, windows?: unknown}} scene
+ * @param {{travel?: string, travelWas?: string|string[], windows?: unknown}} scene
  */
 function travelProblems({ travel, travelWas, windows }) {
-  const modes = Object.entries({ travel, travelWas }).filter(([, mode]) => mode !== undefined && !TRAVEL_MODES.includes(mode));
+  const modes = [["travel", travel], ...[travelWas].flat().map((mode) => ["travelWas", mode])].filter(([, mode]) => mode !== undefined && !TRAVEL_MODES.includes(mode));
   const out = modes.map(([key, mode]) => `${key} ${JSON.stringify(mode)} is not a travel mode (${TRAVEL_MODES.join("|")})`);
-  if (windows !== undefined && (windows !== true || travel !== "delve")) out.push("windows is true on a delved plan of a building above ground, or left out");
+  if (windows !== undefined && (windows !== true || !isIndoors(travel))) out.push("windows is true on a delved or walked plan of a building above ground, or left out");
   return out;
 }
 
@@ -1021,9 +1023,8 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         }
         // The travel mode a map adopts is this module's vocabulary too.
         for (const problem of travelProblems(e.scene ?? {})) err(`${id}: scene.${problem}`);
-        // A walls block is checked here, before compile, so a row over the
-        // corrections cap fails at the lint and not at the compiler, and one
-        // over the budget is warned.
+        // A walls block is checked before compile, so a row over the corrections
+        // cap fails at the lint, and one over the budget is warned.
         if (e.scene?.walls !== undefined) {
           const c = e.scene.crop;
           const cropOk = c && ["x", "y", "w", "h"].every((k) => typeof c[k] === "number");
@@ -1421,7 +1422,7 @@ if (fs.existsSync(COOKBOOK)) {
     // from `scenes`, which every reader takes as the book's maps.
     // A road network's or a river's hints sit in `routeKeys`, shaped the same.
     for (const [section, kind, what] of [["terrainKeys", TERRAIN_KEY_KIND, "terrain key"], ["routeKeys", ROUTE_KEY_KIND, "route key"], ["tradeRoutes", TRADE_ROUTE_KIND, "trade route"]]) {
-      for (const [id, tk] of Object.entries(cb[section] ?? {})) {
+      for (const [id, tk] of keyedRows(cb, section, (said) => err(`${label}: ${said}`))) {
         if (cb.entries?.[id] || cb.scenes?.[id]) err(`${label}: ${section}.${id} shares its id with an entry or a scene`);
         if (tk.kind !== kind) err(`${label}: ${section}.${id} has kind "${tk.kind}"`);
         const instr = tk.key?.fields?.text;
@@ -1483,6 +1484,12 @@ if (fs.existsSync(COOKBOOK)) {
   }
 }
 
+/* --- the lists play asks (`cookbook/play`) are what this cookbook compiles to --- */
+for (const [name, lookup] of fs.existsSync(COOKBOOK) ? Object.entries(await playLookups(COOKBOOK)) : []) {
+  if (!isDeepStrictEqual(readJson(path.join(COOKBOOK, "play", `${name}.json`), `cookbook/play/${name}.json`), lookup)) err(`cookbook/play/${name}.json is stale: run node tools/importer/play-lookups.mjs`);
+}
+
+for (const { id, part } of lostParts(allRows)) err(`${id}: scene.walls joins ${part}, which is no traced map with those storeys`);
 for (const { id, type } of lostDoorTypes(allRows)) err(`${id}: scene.doors names "${type}", which is no kind of door`);
 
 if (errors.length) {

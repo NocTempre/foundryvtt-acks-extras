@@ -18,6 +18,7 @@ import { getPath } from "../dotted-path.mjs";
 import { isRecord } from "../sheet-rows.mjs";
 import { RulesMixin } from "../rules/rules-mixin.mjs";
 import { loadable } from "../rules/rule-set.mjs";
+import { closedOutOfReach } from "../watch-mixin.mjs";
 
 /** @typedef {import("../template-logic.mjs").TemplateSystem} TemplateSystem */
 /** @typedef {import("../template-logic.mjs").TemplateAxis} TemplateAxis */
@@ -224,6 +225,14 @@ export class TemplateSheet extends RulesMixin(HandlebarsApplicationMixin(foundry
    */
   get #canCreate() {
     return game.user.can("ACTOR_CREATE");
+  }
+
+  /**
+   * @override
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
+  _canRender(options) {
+    return closedOutOfReach(this, options) ? false : super._canRender(options);
   }
 
   /**

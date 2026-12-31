@@ -19,7 +19,7 @@ import { handOver } from "../lib/storage.mjs";
 import { isPrimaryGM } from "../lib/util.mjs";
 import { listsGoods, refuseGoods } from "../lib/bundles.mjs";
 import { isCurrency } from "../lib/item-model.mjs";
-import { isLocation } from "../lib/place.mjs";
+import { isLocation } from "../lib/place-kind.mjs";
 import { expectTables } from "../lib/tables.mjs";
 import { vehicleSets } from "./rules.mjs";
 import { ENGINE_DOC } from "./engine.mjs";

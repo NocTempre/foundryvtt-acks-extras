@@ -13,7 +13,7 @@
  * shared record, which is told by its `op` (`recordHandler`).
  */
 import { MODULE_ID, SACRIFICE_HANDLER } from "./constants.mjs";
-import { SACRIFICE_DIE, VICTIM_KINDS, sapientOf, planOf, performSacrifice, checkMarkRequest, SACRIFICE_SETTLE } from "./sacrifice.mjs";
+import { SACRIFICE_DIE, sapientOf, planOf, performSacrifice, checkMarkRequest, SACRIFICE_SETTLE } from "./sacrifice.mjs";
 import { readResearchTables } from "./research-tables.mjs";
 import { failBandOf } from "./research-fail-band.mjs";
 import { aidParts } from "./research-throw.mjs";
@@ -27,7 +27,7 @@ import { summonerOf } from "../lib/summons-logic.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
 import { ANIMAL_TYPE } from "../lib/constants.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
-import { loc, creatureOf, castsDivine, recordHandler, openSacrifice } from "./sacrifice-record-live.mjs";
+import { loc, creatureOf, castsDivine, recordHandler } from "./sacrifice-record-live.mjs";
 import { docOf as resolve } from "../lib/util.mjs";
 import { postInChatMode } from "../lib/roll-audience.mjs";
 import { signed } from "../lib/frame-model.mjs";
@@ -260,13 +260,6 @@ function changedThrow(thrown, actor, edit) {
  */
 export const askSacrifice = (actor, plan, event) =>
   askThrow({ title: loc("card.title"), name: actor.name, modifier: plan.throw.modifier, target: plan.throw.target, holder: actor, id: SACRIFICE_THROW, event });
-
-/** The API, `acksExtras.magic.sacrifice`: open the window for a caster. */
-export const sacrificeApi = {
-  VICTIM_KINDS,
-  /** Open the Blood sacrifice window for a character; one window per caster. */
-  open: openSacrifice,
-};
 
 /** Tell the user why an act or a drop was refused. */
 export const announce = (reason, data) => notifyGuidance("warn", loc(`refused.${reason}`, data));

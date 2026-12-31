@@ -12,8 +12,8 @@
  * Apply writes through `applyGenerated`, which never touches the Judge's pinned
  * overrides.
  *
- * The state form submits on change and re-renders, so the body is a scroll part
- * and the footer stays pinned outside it.
+ * The state form submits on change and re-renders. Each step is a page, and the
+ * footer stays pinned outside them.
  */
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { DEMAND_AGE_HEADERS_SETTING } from "../merchandise-keys.mjs";
@@ -46,6 +46,7 @@ const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
 const DEMAND_PREFIX = `${LANG}.demand`;
 const t = makeLoc(DEMAND_PREFIX);
+const TEMPLATES = `modules/${MODULE_ID}/templates/markets`;
 const envLabel = (key) => game.i18n.localize(`${LANG}.merchandise.env.${key}`);
 
 /** The age-band header text the merchandise import wrote, by column key; empty before an import. */
@@ -92,15 +93,13 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
     this.raceKeys = [];
     /** Catalogue keys as last listed, so a roll cell's index names the same good on submit. */
     this.goodKeys = [];
-    /** Whether the catalogue part has been built; a submit before then holds none of its fields and leaves their state alone. */
-    this.catalogBuilt = false;
   }
 
   static DEFAULT_OPTIONS = {
     id: "acks-extras-markets-demand-generator-{id}",
     tag: "form",
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-generator", "acks-extras-win--board", "acks-extras-win--tall", "acks-extras-least--page"],
-    window: { resizable: true, icon: "fas fa-dice" },
+    window: { resizable: true, icon: "fas fa-dice", contentClasses: ["standard-form"] },
     form: { handler: DemandGenerator.#onForm, submitOnChange: true, closeOnSubmit: false },
     actions: {
       addPick: DemandGenerator.#onAddPick,
@@ -111,9 +110,26 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
     },
   };
 
+  static TABS = {
+    primary: {
+      tabs: [
+        { id: "settlement", icon: "fa-solid fa-city" },
+        { id: "races", icon: "fa-solid fa-people-group" },
+        { id: "land", icon: "fa-solid fa-mountain-sun" },
+        { id: "goods", icon: "fa-solid fa-boxes-stacked" },
+      ],
+      initial: "settlement",
+      labelPrefix: `${DEMAND_PREFIX}.tab`,
+    },
+  };
+
   static PARTS = {
-    settings: { template: `modules/${MODULE_ID}/templates/markets/demand-generator.hbs` },
-    catalog: { template: `modules/${MODULE_ID}/templates/markets/demand-generator-catalog.hbs` },
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
+    settlement: { template: `${TEMPLATES}/demand-generator.hbs`, scrollable: [""] },
+    races: { template: `${TEMPLATES}/demand-generator-races.hbs`, scrollable: [""] },
+    land: { template: `${TEMPLATES}/demand-generator-land.hbs`, scrollable: [".acks-extras-page__list"] },
+    goods: { template: `${TEMPLATES}/demand-generator-goods.hbs`, scrollable: [".acks-extras-page__list"] },
+    foot: { template: `${TEMPLATES}/demand-generator-foot.hbs` },
   };
 
   get title() {
@@ -142,6 +158,7 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const s = this.draft;
+    context.tabs = this._prepareTabs("primary");
     const headers = ageHeaders();
     context.ageOptions = [
       { value: "", label: t("none"), selected: s.ageBand == null },
@@ -153,42 +170,57 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
       { value: "", label: t("none"), selected: !s.elevation },
       ...DEMAND_ELEVATIONS.map((key) => ({ value: key, label: envLabel(key), selected: s.elevation === key })),
     ];
-    context.landRevenueGp = s.landRevenueGp ?? "";
     return context;
   }
 
   /**
-   * The races, rolls, land picks, preview and Apply, once the catalogue and the land-revenue table have settled.
+   * The races, the land picks, the goods and Apply, once the catalogue and the land-revenue table have settled.
    * @override
    * @param {string} partId
    * @param {object} shared
    */
   _prepareRulesPart(partId, shared) {
-    if (partId !== "catalog") return Promise.resolve(shared);
-    const context = { ...shared };
-    const s = this.draft;
+    const build = /** @type {((catalog: object[]) => object) | undefined} */ ({ races: this.#racesContext, land: this.#landContext, goods: this.#goodsContext, foot: DemandGenerator.#footContext }[partId]);
+    if (!build) return Promise.resolve(shared);
     const catalog = demandGoods(merchandiseCatalog());
-    this.goodKeys = catalog.map((row) => row.key);
+    return Promise.resolve({ ...shared, ...build.call(this, catalog) });
+  }
+
+  /** @param {object[]} catalog */
+  static #footContext(catalog) {
+    return { hasCatalog: catalog.length > 0 };
+  }
+
+  /** @param {object[]} catalog */
+  #racesContext(catalog) {
     this.raceKeys = racesOf(catalog);
-    this.catalogBuilt = true;
+    return { raceBoxes: this.raceKeys.map((key, index) => ({ index, label: key, checked: this.draft.races.has(key) })) };
+  }
 
-    context.hasCatalog = catalog.length > 0;
-    context.raceBoxes = this.raceKeys.map((key, index) => ({ index, label: key, checked: s.races.has(key) }));
-
+  /** @param {object[]} catalog */
+  #landContext(catalog) {
+    const s = this.draft;
     const counts = countsFor(s.landRevenueGp);
-    context.countsLine = counts
-      ? t("counts", { plus: counts.plus, plusDelta: signed(counts.plusDelta), minus: counts.minus, minusDelta: signed(counts.minusDelta) })
-      : "";
-    context.canRollPicks = Boolean(counts) && hasRandomBands(catalog);
-
     const labelOf = new Map(catalog.map((row) => [row.key, row.label]));
-    context.picks = s.picks.map((p, index) => ({ index, label: labelOf.get(p.category) ?? p.category, delta: signed(p.delta) }));
-    context.goodOptions = catalog.map((row) => ({ value: row.key, label: row.label }));
-    context.pickDelta = s.pickDelta ?? "";
+    return {
+      landRevenueGp: s.landRevenueGp ?? "",
+      countsLine: counts
+        ? t("counts", { plus: counts.plus, plusDelta: signed(counts.plusDelta), minus: counts.minus, minusDelta: signed(counts.minusDelta) })
+        : "",
+      canRollPicks: Boolean(counts) && hasRandomBands(catalog),
+      picks: s.picks.map((p, index) => ({ index, label: labelOf.get(p.category) ?? p.category, delta: signed(p.delta) })),
+      goodOptions: catalog.map((row) => ({ value: row.key, label: row.label })),
+      pickDelta: s.pickDelta ?? "",
+    };
+  }
 
+  /** @param {object[]} catalog */
+  #goodsContext(catalog) {
+    const s = this.draft;
+    this.goodKeys = catalog.map((row) => row.key);
     const landDeltas = new Map();
     for (const p of s.picks) landDeltas.set(p.category, (landDeltas.get(p.category) ?? 0) + p.delta);
-    context.rows = catalog.map((row, index) => {
+    const rows = catalog.map((row, index) => {
       const step = baseDemand({
         environment: row.environment,
         ageBand: s.ageBand,
@@ -210,8 +242,7 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
         base: signed(step.base),
       };
     });
-    context.stepARoll = baseDemandRoll();
-    return Promise.resolve(context);
+    return { rows, stepARoll: baseDemandRoll() };
   }
 
   /** Copy the form's inputs into the working state, then redraw the preview. */
@@ -222,14 +253,15 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
     s.water = new Set(DEMAND_WATER.filter((key) => d.water?.[key]));
     s.biome = new Set(DEMAND_BIOMES.filter((key) => d.biome?.[key]));
     s.elevation = d.elevation || null;
-    const revenue = d.landRevenueGp === "" || d.landRevenueGp == null ? null : Number(d.landRevenueGp);
-    s.landRevenueGp = Number.isFinite(revenue) ? revenue : null;
-    if (this.catalogBuilt) {
-      s.races = new Set(this.raceKeys.filter((_, i) => d.race?.[i]));
-      for (const [i, key] of this.goodKeys.entries()) {
-        const value = d.a?.[i];
-        if (value !== undefined) s.a[key] = Math.trunc(Number(value) || 0);
-      }
+    // A page not built yet sends none of its fields, and its state is left alone.
+    if (d.landRevenueGp !== undefined) {
+      const revenue = d.landRevenueGp === "" || d.landRevenueGp === null ? null : Number(d.landRevenueGp);
+      s.landRevenueGp = Number.isFinite(revenue) ? revenue : null;
+    }
+    if (d.race) s.races = new Set(this.raceKeys.filter((_, i) => d.race?.[i]));
+    for (const [i, key] of this.goodKeys.entries()) {
+      const value = d.a?.[i];
+      if (value !== undefined) s.a[key] = Math.trunc(Number(value) || 0);
     }
     s.pickDelta = wholeOrNull(d.pickDelta);
     // The typed change is read by Add pick; redrawing on its change would

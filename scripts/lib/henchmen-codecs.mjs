@@ -14,6 +14,7 @@
  * parse. Where these tables are loaded, and what a pending one does, is
  * `docs/henchmen/DECISIONS.md`, "The henchmen tables are rules tables".
  */
+import { PEOPLES } from "./peoples.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import { KEYED, LISTED, bandResults, col, dieOf, indexTable, nullRowsCodec, readBands, readIndex, subName, tableData, tableName, topOf, uuidOf, withBand, withKey, withMember } from "./table-shapes.mjs";
@@ -70,8 +71,5 @@ function troopTypeTablesCodec() {
   };
 }
 
-/** The races a conscript row prints a share for. */
-const CONSCRIPT_RACES = ["human", "dwarf", "elf", "kobold", "goblin", "orc", "hobgoblin", "gnoll", "lizardman", "bugbear", "ogre"];
-
-registerCodec("wages.conscriptShares", nullRowsCodec("conscriptShares", [col("type", "string"), ...CONSCRIPT_RACES.map((race) => col(race, "number"))]));
+registerCodec("wages.conscriptShares", nullRowsCodec("conscriptShares", [col("type", "string"), ...PEOPLES.map((race) => col(race, "number"))]));
 registerCodec("followers.troopTypeTables", troopTypeTablesCodec());

@@ -10,8 +10,10 @@ import { cadenceFor, spendJourneyMiles, throwDayNavigation } from "../../formati
 import { closeDay } from "../../formation/day-close.mjs";
 import { userOwnsMember } from "../../formation/membership.mjs";
 import { requestBringIn, requestTakeOut } from "../../formation/player-requests.mjs";
-import { sightingLines, sightingsOf } from "../../formation/sightings.mjs";
-import { DAY_KINDS, mapReadingAt, setDayKind, setJourneyMode, travelOf } from "../../formation/travel.mjs";
+import { sightingLines } from "../../formation/sightings.mjs";
+import { sightingsOf } from "../../formation/sighting-store.mjs";
+import { setDayKind, setJourneyMode } from "../../formation/travel.mjs";
+import { DAY_KINDS, mapReadingAt, travelOf } from "../../formation/travel-state.mjs";
 import { rootCarrierOf } from "../../lib/attachment.mjs";
 import { dawnAfter } from "../../lib/world-time.mjs";
 import { reinsOf } from "../../vehicles/occupants.mjs";

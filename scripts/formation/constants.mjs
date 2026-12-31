@@ -11,30 +11,19 @@
 import { MODULE_ID } from "../lib/constants.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { atRestFormation } from "./at-rest.mjs";
+import { formationValue } from "../lib/formation-kind.mjs";
+
+export { FLAG_FORMATION_ID, FORMATION_DOC, formationValue, PARTY_TYPE, TRAP_ZONE_TYPE } from "../lib/formation-kind.mjs";
 // The turn's length and its rounds are the module's own time unit, read
 // through lib (`lib/time-unit.mjs`); nothing here states them.
 export { MODULE_ID };
-
-/** Flag on the party TokenDocument / party Actor pointing back at a formation. */
-export const FLAG_FORMATION_ID = "formationId";
 
 /** The hook a turn's wandering table fires once drawn, on the client that drew it, with `{formation, results, distance, base}`. */
 export const ENCOUNTER_DRAWN = "acksExtras.encounterDrawn";
 /** Called where a party comes into a city from outside it, with `{formationId, name, sceneId}`. */
 export const CITY_REACHED = "acksExtras.cityReached";
-/** The dedicated party actor sub-type (`party-actor.mjs`). */
-export const PARTY_TYPE = `${MODULE_ID}.party`;
 /** Flag on member actors while the party is winded (marker Active Effect id). */
 export const WINDED_EFFECT_NAME = "Winded";
-
-/** The registered document this feature's printed figures arrive in. */
-export const FORMATION_DOC = "formation";
-
-/**
- * One printed figure, or null when nothing is registered — the same shape
- * `flight.mjs` and `foraging.mjs` read.
- */
-export const formationValue = (key) => optTable(FORMATION_DOC, key);
 
 /**
  * Turns of exploration a party may spend before it owes a rest, or null when
@@ -231,9 +220,6 @@ export const POLE_ITEM_PATTERN = /\bpole\b|polearm|spear|pike|halberd|glaive|lan
  * Foundry: its class extends a Foundry base at load time.
  */
 export const TRAP_ITEM_TYPE = `${MODULE_ID}.trap`;
-
-/** The Trap Zone RegionBehavior sub-type. Named here for the same reason. */
-export const TRAP_ZONE_TYPE = `${MODULE_ID}.trapZone`;
 
 /** The Region behavior sub-type of a stretch of sewer sludge. */
 export const SLUDGE_BEHAVIOR_TYPE = `${MODULE_ID}.sludge`;

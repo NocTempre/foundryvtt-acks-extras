@@ -14,6 +14,8 @@
  *   E2E_FAULT_PATHS       with E2E_FAULT, comma-separated pathspecs: only these files go back;
  *                         `<path>=<local file>` serves that file in its place
  *   E2E_SERVE_TREE        any value: the seats load this checkout's files (`routeTree`, seat.mjs)
+ *   E2E_AGAIN, E2E_FROM, E2E_TO, E2E_BEFORE
+ *                         the steps of a long walk to play alone (`carry-on.mjs`); never a pass, never recorded
  *   CAPTURE_BROWSER       a browser's executable, in place of the machine's Edge
  *
  * This file and `seat.mjs` and `ledger.mjs` import nothing of Playwright, so a

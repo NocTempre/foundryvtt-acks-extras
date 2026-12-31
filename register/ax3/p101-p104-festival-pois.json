@@ -195,7 +195,7 @@
     "meta": {
       "group": "Festival District — Points of Interest"
     },
-    "occupantsInText": [{"named": [565, 580], "index": 0, "count": [561, 564], "note": [518, 694]}, {"of": "ax3.special25-1", "index": 0, "count": [733, 736], "note": [696, 785]}, {"of": "ax3.special25u-3", "index": 7, "note": [787, 879]}, {"named": [899, 907], "index": 1, "note": [885, 935]}],
+    "occupantsInText": [{"named": [565, 580], "index": 0, "count": [561, 564], "note": [518, 694]}, {"of": "ax3.special25-1", "index": 0, "count": [733, 736], "note": [696, 785]}, {"of": "ax3.special25u-3", "index": 7, "note": [787, 879]}, {"of": "ax3.special25u-3", "index": 6, "note": [885, 935]}],
     "things": [{"kind": "container", "name": [196, 205], "copies": [6, 10], "holds": [{"good": [216, 246]}, {"good": [248, 284]}, {"good": [290, 308]}]}, {"kind": "floor", "hidden": true, "holds": [{"good": [321, 383]}]}]
   },
   {

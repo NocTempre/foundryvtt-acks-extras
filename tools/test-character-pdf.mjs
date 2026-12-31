@@ -23,7 +23,7 @@ import { BOOKS, bookIsForm, identifyBook } from "../scripts/importer/books.mjs";
 import { domainChecks, domainPagePlan, domainPageValues, domainUpdate, sheetLine } from "../scripts/character-sheet/pdf/domain-page.mjs";
 import { ledgerOf, peasantFamiliesOf, urbanFamiliesOf } from "../scripts/domains/domain-logic.mjs";
 
-globalThis.game = { i18n: { format: (key, data = {}) => `${key}${Object.keys(data).length ? JSON.stringify(data) : ""}` } };
+globalThis.game = { journal: Object.assign([], { get: () => null }), i18n: { format: (key, data = {}) => `${key}${Object.keys(data).length ? JSON.stringify(data) : ""}` } };
 const { notesBlock, replaceNotesBlock } = await import("../scripts/character-sheet/pdf/notes.mjs");
 
 let passed = 0;
@@ -438,19 +438,23 @@ test("the export's book is the importer's form entry, and a count another book s
 });
 test("the blank is a fresh copy of the open sheet, and nothing when it is not open", async () => {
   const asked = [];
-  const open = { BOOKS, bookBytes: async (id) => (asked.push(id), new Uint8Array([7, 8])) };
+  const open = { bookOpen: () => true, bookBytes: async (id) => (asked.push(id), new Uint8Array([7, 8])) };
   const blank = await blankSheet(open);
   assert.deepEqual([...blank.bytes], [7, 8]);
   assert.equal(blank.label, BOOKS[SHEET_BOOK].label);
   assert.deepEqual(asked, [SHEET_BOOK]);
-  assert.equal(await blankSheet({ BOOKS, bookBytes: async () => null }), null);
-  assert.equal(await blankSheet({ BOOKS, bookBytes: async () => new Uint8Array() }), null);
+  assert.equal(await blankSheet({ bookOpen: () => false, bookBytes: async () => new Uint8Array([7]) }), null);
+  for (const none of [null, new Uint8Array()]) assert.equal(await blankSheet({ bookOpen: () => true, bookBytes: () => Promise.resolve(none) }), null);
   assert.equal(await blankSheet(null), null, "no importer on this seat");
+  const staged = { id: "j1", getFlag: () => ({ book: SHEET_BOOK }), pages: [{ type: "pdf", src: "books/sheet.pdf", testUserPermission: () => true }] };
+  const fetched = (path) => Promise.resolve({ ok: path === "books/sheet.pdf", arrayBuffer: () => Promise.resolve(new Uint8Array([5, 6]).buffer) });
+  const held = await holding(globalThis.game, { journal: Object.assign([staged], { get: () => staged }) }, () => holding(globalThis, { fetch: fetched }, () => blankSheet(null)));
+  assert.deepEqual([...held.bytes], [5, 6], "the staged sheet needs no importer");
 });
 
 section("official sheet: a class the world cannot bind");
 globalThis.Hooks ??= { on() {}, once() {}, callAll() {} };
-const { answerGear, classUnbound, matchAbility, matchClass, stackAnswering, typedGear, typedGearMatch } = await import("../scripts/character-sheet/pdf/match.mjs");
+const { answerGear, classUnbound, matchAbility, matchClass, ownedCopies, stackAnswering, typedGear, typedGearMatch } = await import("../scripts/character-sheet/pdf/match.mjs");
 
 test("a short base name resolves by exact match", () => {
   const world = [{ name: "Staff" }, { name: "Quarterstaff" }];
@@ -505,6 +509,13 @@ test("a name only a stub answers matches the stub, which binds nothing and is re
     assert.deepEqual(picks, ["def.prof.x,def.power.x", "def.prof.x,def.power.x"], "whatever the order, a proficiency box takes the proficiency");
     assert.equal(classUnbound(null, false), true, "no class at all is unbound");
   });
+});
+test("a craft a sheet names for the smith is the copy that holds the smith's work", () => {
+  const doc = { uuid: "Item.craft", name: "Art/Craft", type: "ability", flags: {} };
+  const copy = (/** @type {string[]} */ ...selections) => ({ ...doc, uuid: "", flags: { "acks-extras": { grantedFrom: "uuid:Item.craft", extras: { selections } } } });
+  const actor = { items: [copy("oresmithing"), copy("baking")] };
+  assert.deepEqual(ownedCopies(actor, { doc, ref: "uuid:Item.craft", selection: "oresmith" }), [actor.items[0]]);
+  assert.deepEqual(ownedCopies(actor, { doc, ref: "uuid:Item.craft", selection: "tinsmith" }), []);
 });
 test("a class with rows is unbound only when its bind did not take", () => {
   const real = classDoc("Kiln Warden", 3);
@@ -680,6 +691,18 @@ test("a magic staff the sheet attacks with lands as the staff its page describes
   const doc = (/** @type {string} */ type, /** @type {string} */ name, /** @type {object} */ system, /** @type {object} */ flags) => ({ type, name, system, flags: { "acks-extras": flags }, getFlag: (/** @type {string} */ _scope, /** @type {string} */ key) => /** @type {Record<string, unknown>} */ (flags)[key], toObject: () => ({ type, name, system, flags: { "acks-extras": flags } }) });
   Object.assign(globalThis.game, { items: [doc("weapon", "Staff", { cost: 1, damage: "1d4" }, { cookbook: { id: "def.weapon.staff" } }), doc("item", "Staff of Mending", { cost: 90 }, { cookbook: { id: "x.item1" }, markets: { magic: true } })] });
   for (const wielded of [true, false]) assert.partialDeepStrictEqual((await typedGear("Staff of Mending", { wielded })).data, { type: wielded ? "weapon" : "item", name: "Staff of Mending", system: { cost: 90, ...(wielded ? { damage: "1d4" } : {}) }, flags: { "acks-extras": { cookbook: { id: "x.item1" } } } });
+});
+test("an ordinary arm typed with a bonus has it on its figures, and one the library holds as magic keeps its own", async () => {
+  const doc = (/** @type {string} */ type, /** @type {string} */ name, /** @type {object} */ system, magic = false) => ({ type, name, system, flags: {}, getFlag: (/** @type {string} */ _scope, /** @type {string} */ key) => (key === "markets" && magic ? { magic } : undefined), toObject: () => ({ type, name, system }) });
+  Object.assign(globalThis.game, { items: [doc("weapon", "Zubflail", {}), doc("armor", "Zubmail", { ac: { value: 11 } }), doc("armor", "Quuxshield +7", { ac: { value: 8 } }, true), doc("armor", "Vorpmail +7", { ac: { value: 9 } })] });
+  const made = await Promise.all(["Zubflail +7", "Zubflail", "Red Zubmail +7", "Quuxshield +7", "Vorpmail +7"].map((line) => typedGear(line)));
+  assert.partialDeepStrictEqual(made, [{ bonus: { attack: 7, damage: 7 } }, {}, { ac: { value: 18 } }, { ac: { value: 8 } }, { ac: { value: 9 } }].map((system) => ({ data: { system } })));
+  assert.ok(!JSON.stringify(made[1]?.data).includes("bonus"));
+});
+test("a line that names no measure is the flask of a thing, not the bulk of it", async () => {
+  const row = (/** @type {string} */ type, /** @type {string} */ name, /** @type {number} */ weight6, /** @type {string} */ id) => ({ type, name, system: { weight6 }, flags: {}, getFlag: (/** @type {string} */ _scope, /** @type {string} */ key) => (key === "cookbook" ? { id, cite: "RR p. 1" } : undefined), toObject: () => ({ type, name, system: { weight6 } }) });
+  Object.assign(globalThis.game, { items: [row("item", "Lamp Oil (9 st)", 54, "def.priced.a-bulk"), row("item", "Oil, Lamp (small)", 1, "def.priced.b-small"), row("item", "Pitch (9 st)", 54, "def.priced.pitch-9-st"), row("weapon", "Pitch", 1, "def.weapon.pitch")] });
+  for (const [line, name] of [["Flasks of Lamp Oil", "Oil, Lamp (small)"], ["Vial of Pitch", "Pitch"]]) assert.equal((await typedGear(line ?? "")).base?.name, name);
 });
 test("a hand line and a backpack line naming one stack store a row other than the one drawn", async () => {
   const bench = gearBench([daggerRow("d", 2), backpack]);

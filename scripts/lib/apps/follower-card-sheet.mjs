@@ -25,6 +25,7 @@ import { skipDialogFor } from "../roll-dialog.mjs";
 import { promptDivide } from "../stack-prompt.mjs";
 import { showStoredInputs } from "../patches/stored-inputs.mjs";
 import { notifyGuidance } from "../notify.mjs";
+import { closedOutOfReach } from "../watch-mixin.mjs";
 
 /**
  * What Commit does with the card's per-attack overrides. A row bakes onto the
@@ -165,6 +166,14 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     band: { template: `modules/${MODULE_ID}/templates/lib/frame/band.hbs` },
     card: { template: FOLLOWER_CARD_TEMPLATE, scrollable: [""] },
   };
+
+  /**
+   * @override
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
+  _canRender(options) {
+    return closedOutOfReach(this, options) ? false : super._canRender(options);
+  }
 
   /** @override */
   async _prepareContext(options) {

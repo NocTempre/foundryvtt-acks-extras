@@ -20,7 +20,7 @@ import { signed } from "../lib/frame-model.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
+import { executeAsGM, registerHandler, senderOwns } from "../lib/sockets.mjs";
 import { makeLoc } from "../lib/util.mjs";
 
 const HIDDEN_ROLL_PREFIX = `${LANG_PREFIX}.hiddenRoll`;
@@ -81,12 +81,12 @@ function attitudeName(tone, rung) {
 }
 
 /**
- * Whisper the Judges the roll with its hidden standing. Runs on the Judge's seat; posts nothing where none bears.
- * @param {Thrown} thrown
+ * Whisper the Judges the roll with its hidden standing. Runs on the Judge's seat; posts nothing where none bears, or for a sender who does not own the roller.
+ * @param {Thrown & {requestUserId?: string | null}} thrown
  */
-async function tellJudges(thrown) {
+async function tellJudges({ requestUserId = null, ...thrown }) {
   const [actor, target] = await Promise.all([partyOf(thrown.actorUuid), partyOf(thrown.targetUuid)]);
-  const rows = actor ? hiddenRows(actor, target) : [];
+  const rows = actor && senderOwns(requestUserId, /** @type {never} */ (actor)) ? hiddenRows(actor, target) : [];
   if (!actor || !rows.length) return;
   await influenceSets["roller"]?.load();
   const total = rows.reduce((sum, row) => sum + row.value, thrown.total);
@@ -127,7 +127,7 @@ async function applyResult(button) {
   return true;
 }
 
-registerHandler(HANDLER, (payload) => tellJudges(/** @type {Thrown} */ (payload)));
+registerHandler(HANDLER, (payload) => tellJudges(/** @type {Parameters<typeof tellJudges>[0]} */ (payload)));
 
 /** Pass every finished reaction to the Judge's seat, and bind the card's button (called from the init hook). */
 export function installHiddenStanding() {

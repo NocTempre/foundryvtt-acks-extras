@@ -7,10 +7,9 @@ actually are. GM only.
 ## Open Map setup
 
 **Battlemap** in the scene controls, the ruler icon, holds the ways of sampling a
-map, **Clear all samples**, the **Country brush**, the road and water presets,
+map, **Clear all samples**, the road and water presets,
 **Map setup** and **Map modes**. The *Maps* folder of the *ACKS Extras Macros*
-compendium opens the same windows: **Battlemap Setup (GM)**, **Map Modes (GM)**
-and **Terrain Palette (GM)**, the Country brush's. Entering the group brings the window up, and
+compendium opens the same windows: **Battlemap Setup (GM)** and **Map Modes (GM)**. Entering the group brings the window up, and
 closing it loses nothing: samples and typed numbers belong to the scene. The
 scene's configuration is a second way in, which views that scene first. With a
 scene of your own in place of Reed fields:
@@ -156,16 +155,25 @@ they are picked; Apply does not write them. In the Map setup window:
    *Map setup with the party system, the ground and the territory of the whole
    scene.*
 
-**Delve** runs a party's turn clock, **Journey** the day's march and **In the
-city** crosses in blocks. A formation arriving takes that system, and follows a
+**Delve** runs a party's turn clock, **Journey** the day's march, **In the
+city** crosses in blocks, and **Kept together** moves the party as one group and
+takes no time for its walking. A formation arriving takes that system, and follows a
 change while it stands there. A map left *Not declared* calls for the first of
-these that fits, and one that fits none leaves the party in the mode it came in:
+these that fits:
 
 - **Journey**, where a cell is a mile or more.
 - **In the city**, where the place the map belongs to has a market, or a district
   is drawn on it.
-- **Delve**, on any other map in squares, a building inside a city included. The
-  city's count of blocks and turns goes on when the party steps out again.
+- **Delve**, where an ACKS Encounter Zone on it states a dungeon level.
+- **Kept together**, on any other map in squares, a building inside a city
+  included. The city's count of blocks and turns goes on when the party steps out
+  again.
+
+On any other map, such as a picture with no grid, a journey or a city goes on
+and a delve becomes **Kept together**. So declare your own dungeon maps
+**Delve**, here or with the icon on the map's card in the scene navigation bar.
+What the book counts as a dungeon, a ruin, a cave, a sewer or a lair among them,
+is on JJ p. 235.
 
 **Ground here** and **Territory here** are what a hex nobody painted reads as, and all that a map
 with no hexes has. **Climate of this map** is shared by every hex.
@@ -183,7 +191,7 @@ With the icon's picker open:
 
    ![](../releases/v11.12.0/battlemap-scene-nav.png)
 
-   *The three systems to choose from.*
+   *The systems to choose from.*
 
 2. Press **In the city**.
 
@@ -226,43 +234,46 @@ formation's party token is left to the formation rules. In the Map setup window:
 
 ## Painting the country
 
-The **Country brush** tool in the scene controls arms a brush on a hex-gridded
-map and opens its palette. **Brush paints** picks what it paints:
+On a hex map the country is said by Foundry's own Regions. The **Regions** scene
+controls draw one. **Draw Grid Spaces** takes a hex at each press, and a double
+click on the last hex finishes the Region; the other tools draw any other shape.
+With **Select Regions** in hand, a double click on a Region opens its window. On
+a hex map the **Appearance** tab there says what country the Region is, and one
+Region may say all three:
 
-- **Terrain** is one swatch per kind of country the encounter tables know, with
-  any further kind the imported travel tables name. Each becomes a tinted region
-  everyone can see.
-- **Territory** is civilized, borderlands, outlands or unsettled, drawn for the
-  Judge alone as a map mode.
-- **Domain** appears once the world holds a domain, and paints hexes into one
-  ([Domains](domains.md#on-the-map)).
+- **Terrain** is one of the kinds of country the encounter tables know, with any
+  further kind the imported travel tables name.
+- **Territory** is civilized, borderlands, outlands or unsettled. The Territory
+  map mode draws it, for the Judge alone.
+- **Domain** holds a domain, dropped there from the **Actors** sidebar tab or
+  taken from its list ([Domains](domains.md#on-the-map)).
 
-With the palette open:
+In the window of a Region drawn on a hex map:
 
-1. Press **7 hexes**. Press **Erase**.
+1. Pick **Swamp (marshy)** under **Terrain**. Pick **Borderlands** under **Territory**.
 
-   ![](../releases/v2026.11.29/battlemap-country-brush.png)
+The button at the foot of the window saves it. While a Region has the name
+Foundry gave it, a pick also fills in its name, its color and who sees it, all
+on the same tab: terrain shows to everyone, territory and domains only on the
+**Regions** controls.
 
-   *The Country brush on its Terrain tab: one swatch per kind of country, the
-   eraser, and the three brush sizes beneath them.*
-
-2. Press **Territory**. You see **Map shows**.
-
-Clicking or dragging on the map paints hexes, one value per hex on each tab, and
-painting over replaces; the eraser clears the current tab alone. **Brush size**
-covers the hex under the pointer, or one or two rings around it, and lasts while
-the palette is open. **Escape** puts the brush down and leaves the palette open.
-A drag across a window paints nothing behind it.
+What you see is what counts. A Region covers each hex whose center is inside it,
+and once it says a country its outline snaps to those hexes. It takes them out
+of any other Region that says the same kind of thing and nothing else, and a
+notice names what each one lost. Undoing the drawing does not give them back. A Region that
+also says something more, such as a place or an encounter zone, keeps its shape:
+there the two overlap, the one made last wins, and the notice says so. Foundry's tools also move,
+reshape and delete a Region, the ones an import drew or an older version of the
+module painted among them; a locked one opens from the **Placeables** sidebar tab.
 
 ### Map modes
 
 The map shows one mode at a time over its terrain. **Terrain** is the map as
 everyone sees it, **Territory** draws a border in each territory's colour inside
-the painted hexes, and **Domains** does the same for painted domains. **Trade routes** draws every
+its hexes, and **Domains** does the same for domains. **Trade routes** draws every
 [trade route](markets.md#draw-a-trade-route) along its road or river, with its
 traders' pictures; a press on a line picks it. The **Map
-modes** tool in the scene controls opens the window, and so does the brush's
-Territory or Domain tab. In the Map Modes window:
+modes** tool in the scene controls opens the window. In the Map Modes window:
 
 1. Press **Terrain**. Press **Territory**.
 
@@ -274,13 +285,10 @@ Territory or Domain tab. In the Map Modes window:
 2. Tick **Handout view**. Untick **Handout view**.
 3. Press **Terrain**.
 
-A mode stays on until another is picked, though one picked while painting holds
-only until the next stroke on the brush's layer. The window lists what each
+A mode stays on until another is picked. The window lists what each
 colour means, what a hex with no border reads as, and the map's climate.
 **Opacity** fades the borders and waits on Terrain, which draws none. **Handout
-view** hides them, and the road and water markers, until the next Territory or
-Domains stroke. Players never see a map mode, and the territory regions show only
-on the Regions control.
+view** hides them, and the road and water markers. Players never see a map mode.
 
 ## Rivers and coasts
 

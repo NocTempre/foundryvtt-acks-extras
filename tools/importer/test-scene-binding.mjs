@@ -24,6 +24,8 @@ import {
   GRID_SCENE_PADDING, SCENE_LINK_KIND, isLinkRow, linkBoxOnFirstStorey, linkEndKey, linkRect, compassOf, spanOf, COMPASS, linkRegionData, LINK_ASK, linkQuestion,
 } from "../../scripts/importer/scene-binding.mjs";
 import { carryStrip, coverProblems, wallPart } from "../../scripts/battlemap/map-cover-logic.mjs";
+import { withCovers, withRooms } from "../../scripts/importer/room-join.mjs";
+import { linkFeet, stairRegion } from "../../scripts/importer/stair-link.mjs";
 import { isWorldCopy } from "../../scripts/lib/library.mjs";
 import { readCountWord } from "../../scripts/importer/executor.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
@@ -293,8 +295,8 @@ ok("an import built from the system's own compendium is not", !isWorldCopy({ ...
 {
   const src = importingSource();
   const body = (name) => src.slice(src.indexOf(`async function ${name}(`), src.indexOf("\n}\n", src.indexOf(`async function ${name}(`)));
-  ok("the held-id set leaves a library copy out", body("importedIdsOfType").includes("!isWorldCopy(d)"));
-  ok("the template lookup leaves a library copy out", body("importedActorsOfType").includes("game.actors.filter((a) => a.type === type && !isWorldCopy(a))"));
+  ok("the held-id set leaves a library copy out", body("importedIdsOfType").includes("isOwnImport(d)"));
+  ok("the template lookup leaves a library copy out", body("importedActorsOfType").includes("isOwnImport(a) &&"));
 
   // A presence read and a write target both pass a copy over; a link read
   // (a place, a leader, a holding, a relation's other end) still finds one.
@@ -305,13 +307,11 @@ ok("an import built from the system's own compendium is not", !isWorldCopy({ ...
   ok("a roll table's forced repair writes onto the library's table", body("cookbookImportRollTables").includes("rewriteTable(await importedTable(id, { copies: false })"));
   // A book's Rebuild runs the step narrowed to a book that may print no table.
   ok("a narrowed roll-table run with nothing to write returns before the warning", /if \(books\) return \{ made, skipped \};[\s\S]*notice\("noTables"/.test(body("cookbookImportRollTables")));
-  ok("the table lookup leaves a copy out when asked", body("importedTable").includes("(copies || !isWorldCopy(t))"));
-  // The picker's one delete is a held character restored as the Judge answered.
-  const restore = body("repairPregens");
-  ok("the picker's restore of a character leaves a copy out", restore.includes("!isWorldCopy(d)"));
-  ok("and a character a player owns", restore.includes("!playersCharacter(d)"));
-  ok("an adventure book's repair deletes nothing", !/delete(Imported|Documents)\(/.test(body("cookbookReimportAdventure")));
-  ok("a companion slot links the library's creature, not a copy", body("resolveCompanion").includes("importedActor(effect.ref, { copies: false })"));
+  ok("the table lookup leaves a copy out when asked", body("importedTable").includes("(copies || isOwnImport(t))"));
+  // A repair deletes what the library's own reading gives, a character a player owns with it ("yes, they can make copies if needed for now").
+  const wiped = body("ownDocs");
+  ok("a repair deletes the import's own documents alone", wiped.includes("await importedDocs(type)") && body("readLibrary").includes("underOwnId(doc)"));
+  ok("a character a player owns included", !wiped.includes("playersCharacter"));
 }
 
 /* ---------------- the picture and the geometry turn by one rule ---------------- */
@@ -731,7 +731,7 @@ for (const [id, row] of scenes) {
     const [x, y] = f.toScene(p.at[0], p.at[1]);
     if (x < 0 || y < 0 || x > f.width || y > f.height) stray.push(`${p.id} off the picture`);
     const quarterOf = (eid) => cb.entries[eid]?.meta?.group?.split(" — ", 1)[0];
-    const under = rings.filter((r) => pointInRing(x, y, r.ring)).map((r) => quarterOf(r.place));
+    const under = rings.filter((/** @type {{ring: number[]}} */ r) => pointInRing(x, y, r.ring)).map((r) => quarterOf(r.place));
     if (under.length !== 1 || under[0] !== quarterOf(p.id)) stray.push(`${p.id} under ${under.join("+") || "nothing"}`);
   }
   check(`${id}: every place stands in its own quarter in scene pixels`, stray, []);
@@ -744,6 +744,42 @@ for (const [id, row] of scenes) {
   const alone = rings.filter((r, i) => cornerSets.every((other, j) => !(j !== i && [...cornerSets[i]].some((c) => other.has(c))))).map((r) => r.place);
   check(`${id}: every quarter shares a corner with a neighbour`, alone, []);
   ok(`${id}: the picture is a city's size in feet`, f.width > 1000 && f.height > 1000 && f.width < 8000 && f.height < 8000, `${f.width}x${f.height}`);
+}
+
+/* ---------------- one plan out of its sections ---------------- */
+
+{
+  // Two sections of a plan drawn at half their size: a point 10 off a section's grid centre lies 5 off that centre on the plan.
+  const grid = (/** @type {number} */ w, /** @type {[number, number]} */ centre) => ({ family: "square", box: { w, h: w }, centre });
+  const part = (/** @type {string} */ id, /** @type {object[]} */ covers) => ({ grid: grid(20, [100, 100]), places: [{ id, at: [100, 100], outline: [[90, 90, 110, 90, 110, 110]] }], covers });
+  /** @type {Record<string, unknown>} */
+  const sections = {
+    a: part("z.a", [{ box: [100, 100, 10, 10], from: [120, 100] }, { box: [90, 90, 4, 4], from: [80, 90], secret: 2 }]),
+    b: part("z.b", [{ box: [100, 100, 10, 10], from: [120, 100], secret: 1 }, { line: [0, 0, 9, 0], wide: 2, from: [0, 9, 9, 9], of: "z.other" }]),
+  };
+  const plan = {
+    grid: grid(10, [50, 50]), covers: [{ box: [1, 1, 2, 2], from: [5, 1], secret: 1 }],
+    places: [{ id: "z.a", at: [50, 50], storey: 2 }, { id: "z.b", at: [80, 50] }],
+    walls: { mode: "joined", parts: [{ scene: "a", on: [50, 50] }, { scene: "b", on: [80, 50] }, { scene: "gone", on: [0, 0] }] },
+  };
+  const rooms = withRooms(plan, (id) => sections[id]).places;
+  check("a plan's room takes its section's outline and keeps the plan's storey", rooms[0], { outline: [[45, 45, 55, 45, 55, 55]], id: "z.a", at: [50, 50], storey: 2 });
+  check("each section lies where the plan sets it", /** @type {{outline?: unknown}} */ (rooms[1]).outline, [[75, 45, 85, 45, 85, 55]]);
+  const { covers } = withCovers(/** @type {{covers: {secret?: number}[]}} */ (plan), (id) => sections[id]);
+  check("a section's cover is carried onto the plan with the piece it copies", covers[0], { line: [50, 52.5, 55, 52.5], wide: 5, from: [60, 52.5, 65, 52.5] });
+  check("no two secrets of a plan share a number, and its own covers lie last", covers.map((c) => c.secret ?? 0), [0, 3, 4, 1]);
+  check("a map that joins no sections is left as it is", withCovers(sections.a, () => null), sections.a);
+}
+
+{
+  const ends = [{ end: { place: "z.a" }, level: 1 }, { end: { place: "z.b" }, level: 0 }];
+  const link = (/** @type {object} */ more = {}) => ({ mode: "teleport", ends: [{ scene: "p", level: 1 }, { scene: "p" }], ...more });
+  const feet = (/** @type {object} */ l) => linkFeet(l, ends).map(({ end, mode, to }) => [end.end.place, mode, to]);
+  check("a shaft between two levels lands beside its way back", feet(link()), [["z.a", "teleport", [2]], ["z.b", "teleport", [3]], ["z.b", "landing", []], ["z.a", "landing", []]]);
+  check("a chute goes one way", feet(link({ both: false })), [["z.a", "teleport", [1]], ["z.b", "landing", []]]);
+  check("a teleport on one level is as it was", feet(link({ ends: [{ scene: "p" }, { scene: "p" }] })), [["z.a", "teleport", [1]], ["z.b", "teleport", [0]]]);
+  const scene = { levels: [{ id: "up", elevation: { bottom: 40, top: 80 } }, { id: "low", elevation: { bottom: 0, top: 40 } }] };
+  check("a landing spans its level's floor alone", stairRegion({ mode: "landing", scene, level: 1 }, { toScene: (/** @type {number} */ x, /** @type {number} */ y) => [x, y] }), { elevation: { bottom: 40, top: 40 } });
 }
 
 if (failed) {

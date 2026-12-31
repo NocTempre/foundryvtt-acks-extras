@@ -15,6 +15,9 @@ import { isRecord } from "./sheet-rows.mjs";
 /** The registry document that holds every book's art rows. */
 export const BOOK_ART_DOC = "bookArt";
 
+/** The books whose pictures are imported, one table of the document each. */
+export const ART_BOOKS = Object.freeze(["jj", "rr", "tt", "ax1", "ax2", "ax3", "ax4", "ax5", "ax6", "jsi", "sks"]);
+
 /** What a row pictures: a card's back, its face, or a texture over it. */
 export const ART_SIDES = Object.freeze(["back", "face", "texture"]);
 

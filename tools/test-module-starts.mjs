@@ -5,6 +5,9 @@
  * Language is read when something is drawn, never while a file loads: a read
  * that throws there stops the whole module, and each one found is named here.
  *
+ * The entry alone also names every table an import stores: a reload runs only
+ * that, and a table it cannot name reads as never imported.
+ *
  * Foundry's classes answer to any name, so of what a hook does this says one
  * thing: a skirmish's listeners let an ordinary item, actor and token pass.
  *
@@ -47,6 +50,16 @@ function anything() {
   });
 }
 
+/**
+ * `<docId>.<tableId>` of every table the extractions read that an import stores.
+ * @returns {Promise<string[]>}
+ */
+async function storedIds() {
+  const { EXTRACTION_BOOKS } = await import("../scripts/importer/table-extractions.mjs");
+  const { RAW_TABLES } = await import("../scripts/importer/raw-tables.mjs");
+  return Object.entries(EXTRACTION_BOOKS).flatMap(([docId, tables]) => Object.keys(tables).map((id) => `${docId}.${id}`)).filter((id) => !RAW_TABLES.has(id));
+}
+
 /** @type {Set<string>} */
 const early = new Set();
 const game = {
@@ -64,22 +77,31 @@ await testAsync("the entry loads before Foundry has a language, a setting or a w
   await import("../scripts/module.mjs");
 });
 
+await testAsync("no join loads the importer, its data's readers or the PDF library", () => {
+  assert.deepEqual([...loaded].map((url) => url.replace(ROOT.href, "")).filter((file) => /^(?:scripts\/importer|vendor\/pdfjs)\//u.test(file)), [], "scripts/importer-stub/loader.mjs loads these when they are asked for");
+  return Promise.resolve();
+});
+
+const { codecIds, parseTableId } = await import("../scripts/lib/table-codecs.mjs");
+const readable = new Set(codecIds());
+
+await testAsync("a reload reads every table an import stores, before anything loads the importer", async () => {
+  const claimed = new Map((await storedIds()).map((id) => [id, readable.has(id) ? parseTableId(`table.${id}`)?.key : null]));
+  assert.ok(claimed.size > readable.size / 2);
+  assert.deepEqual([...claimed].filter(([id, key]) => key !== id).map(([id]) => id), [], "run node tools/importer/derived-tables.mjs");
+  assert.deepEqual(new Set(codecIds()), readable, "the importer registers a table play cannot read");
+  assert.deepEqual((await import("../scripts/lib/rules/catalog/derived.mjs")).default, (await import("./importer/derived-catalog.mjs")).derivedTables(), "run node tools/importer/derived-tables.mjs");
+});
+
 await testAsync("so does every file it leaves for later", async () => {
-  await import("../scripts/henchmen/apps/train-dialog.mjs");
-  await import("../scripts/importer/condition-labels.mjs");
-  await import("../scripts/importer/ocr.mjs");
-  await import("../scripts/importer/picture-text.mjs");
-  await import("../scripts/lib/board-tables.mjs");
-  await import("../scripts/lib/data/gear-extras.mjs");
-  await import("../scripts/lib/door-pick.mjs");
-  await import("../scripts/magic/cast-control.mjs");
-  await import("../scripts/magic/apps/cast-dialog.mjs");
-  await import("../scripts/magic/apps/devotion-window.mjs");
-  await import("../scripts/magic/apps/item-design-window.mjs");
-  await import("../scripts/magic/apps/sacrifice-window.mjs");
-  await import("../scripts/markets/engine/till.mjs");
-  await import("../scripts/monsters/kits-app.mjs");
-  await import("../scripts/monsters/recipe-editor.mjs");
+  await Promise.all([
+    import("../scripts/henchmen/apps/train-dialog.mjs"), import("../scripts/importer/module.mjs"), import("../scripts/importer/marks-repair.mjs"),
+    import("../scripts/importer/condition-labels.mjs"), import("../scripts/importer/ocr.mjs"), import("../scripts/importer/picture-text.mjs"),
+    import("../scripts/lib/board-tables.mjs"), import("../scripts/lib/data/gear-extras.mjs"), import("../scripts/lib/door-pick.mjs"),
+    import("../scripts/magic/cast-control.mjs"), import("../scripts/magic/apps/cast-dialog.mjs"), import("../scripts/magic/apps/devotion-window.mjs"),
+    import("../scripts/magic/apps/item-design-window.mjs"), import("../scripts/magic/apps/sacrifice-window.mjs"), import("../scripts/markets/engine/till.mjs"),
+    import("../scripts/monsters/kits-app.mjs"), import("../scripts/monsters/recipe-editor.mjs"), import("../scripts/monsters/troop-body.mjs"),
+  ]);
   const files = globSync("scripts/**/*.mjs", { cwd: ROOT }).map((file) => file.replaceAll("\\", "/"));
   assert.ok(files.length > 0);
   assert.deepEqual(files.filter((file) => !loaded.has(new URL(file, ROOT).href)), [], "import these here too");
@@ -88,6 +110,35 @@ await testAsync("so does every file it leaves for later", async () => {
 await testAsync("no file reads language while it loads", () => {
   assert.deepEqual([...early], [], "read these when something is drawn, not at the top of the file");
   return Promise.resolve();
+});
+
+await testAsync("asked for, the importer starts with every name its stand-in holds, and a book's Adventure waits for it", async () => {
+  const { acksExtras } = await import("../scripts/namespace.mjs");
+  const { importerHere, loadImporter } = await import("../scripts/importer-stub/loader.mjs");
+  const { standIn } = await import("../scripts/importer-stub/api.mjs");
+  const { guardAdventures } = await import("../scripts/importer-stub/adventures.mjs");
+  /** @type {string[]} */
+  const order = [];
+  const proto = { prepareImport: () => Promise.resolve(order.push(importerHere() ? "after" : "before")) };
+  const say = { localize: String, format: String, has: () => false, lang: "en" };
+  const [store, page] = [{ getItem: () => null, setItem: () => null, removeItem: () => null }, { addEventListener: () => null }];
+  Object.assign(globalThis, { CONFIG: { Adventure: { documentClass: { prototype: proto } } }, localStorage: store, window: page, document: page, setInterval: () => 0 });
+  Object.defineProperty(game, "i18n", { value: say, configurable: true });
+  Object.assign(game, { user: { isGM: true }, settings: { get: () => null }, journal: [], packs: [], items: [], actors: [], tables: [], scenes: [] });
+  guardAdventures();
+  let steered = 0;
+  Object.assign(Hooks, { on: (/** @type {string} */ name) => (steered += name === "preImportAdventure" ? 1 : 0) });
+  const lost = new Set(["powers"]);
+  const fetchJsonWithTimeout = (/** @type {string} */ url) => (url.endsWith("/powers.json") && lost.delete("powers") ? Promise.reject(new Error("offline")) : Promise.resolve({ books: [], content: ["powers"] }));
+  Object.assign(world["foundry"] ?? {}, { utils: { fetchJsonWithTimeout } });
+  await assert.rejects(loadImporter(), /powers/u, "a file of its data that did not arrive fails the load");
+  assert.equal(importerHere(), null);
+  await proto.prepareImport.call({ name: "Reed ford", flags: {}, getFlag: () => null });
+  assert.deepEqual(order, ["before"], "another's Adventure waits for nothing");
+  await proto.prepareImport.call({ name: "Reed ford", flags: { "acks-extras": { cookbook: { kind: "kind.bookAdventure" } } }, getFlag: () => null });
+  assert.deepEqual(order, ["before", "after"]);
+  assert.equal(steered, 1, "the next ask loads it whole, and steers an import once");
+  assert.deepEqual(new Set(Object.keys(/** @type {{importer: object}} */ (acksExtras).importer)), new Set(Object.keys(standIn).filter((name) => name !== "load")));
 });
 
 await testAsync("a skirmish's listeners let what is no fight pass", async () => {

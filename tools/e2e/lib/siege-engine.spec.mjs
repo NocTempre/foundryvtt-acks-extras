@@ -13,7 +13,7 @@ import { test, expect, live, play } from "../fixtures.mjs";
 live(import.meta.url);
 
 const {
-  FRIENDLY, OWNER, PRESS, aboard, actorRows, beast, blocked, chat, drag, faces, field, fight, forcingAttack, label, offered, openSheet, opens, person, posts,
+  FRIENDLY, OWNER, PRESS, aboard, actorRows, beast, blocked, chat, drag, editing, faces, field, fight, forcingAttack, label, offered, openSheet, opens, person, posts,
   postsNothing, put, rollRow, shut, sidebarTab, statuses, stored, tab, tagOf, target, throwIt, told, turn, visit, weapon, withSettings, worked,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: fight batch 5 and artillery" } };
@@ -45,15 +45,18 @@ test("each kind of engine fills its figures grey, and a typed one stands over th
   await stored(judge, made.uuid, "system.kind").toBe("engine");
   await tab(sheet, "figures");
   const grey = (/** @type {string} */ name) => sheet.locator(`input[name="${name}"]`).getAttribute("placeholder");
+  // The siphon's range is one figure in the table, its least; how far its stream goes is printed as its area (RR p. 137).
+  const reachOf = (/** @type {string} */ kind) => (kind === "fireSiphon" ? "system.engine.areaFt" : "system.engine.rangeMaxFt");
   /** @type {string[]} */
   const seen = [];
   for (const kind of KINDS) {
     await sheet.locator('select[name="system.engine.type"]').selectOption(kind);
     await stored(judge, made.uuid, "system.engine.type").toBe(kind);
     await expect(sheet.locator('select[name="system.engine.type"]')).toHaveValue(kind);
-    const figures = await Promise.all(["system.ac", "system.shp.max", "system.engine.weightStone", "system.engine.rangeMaxFt", "system.engine.steps.0.crew", "system.engine.steps.0.rounds"].map(grey));
+    const figures = await Promise.all(["system.ac", "system.shp.max", "system.engine.weightStone", reachOf(kind), "system.engine.steps.0.crew", "system.engine.steps.0.rounds"].map(grey));
     if (figures.every((figure) => !figure)) blocked("needs import: the Revised Rulebook's war machines (artilleryRatings)");
     expect.soft(figures.filter((figure) => !figure), `${kind}: figures the import left blank`).toEqual([]);
+    if (kind === "fireSiphon") expect.soft(await grey("system.engine.rangeMaxFt"), "a greatest range the table does not print").toBeFalsy();
     seen.push(figures.join("|"));
   }
   expect(new Set(seen).size, "the kinds that differ from one another").toBeGreaterThan(KINDS.length / 2);
@@ -190,6 +193,8 @@ test("a vehicle's cover fills grey by what it is built as, and an imported speci
   const own = await beast(ledger, `Moss copy ${tagOf()}`);
   const item = await ledger.create("Item", copied, { parent: own.uuid });
   const attack = await openSheet(judge, item.uuid);
+  // An item's own sheet is locked until its pencil is pressed; an ability's is not.
+  if (copied.type !== "ability") await editing(attack);
   await tab(attack, copied.type === "ability" ? "rolls" : "strike");
   const fields = attack.locator('[name*=".strike."]:visible');
   await expect(fields.first()).toBeVisible();

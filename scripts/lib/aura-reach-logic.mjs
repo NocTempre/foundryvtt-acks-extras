@@ -451,11 +451,12 @@ export function groupByKind(entries, kindOf) {
  * The unsaved Region data a snapshot tests tokens against. `centre` is
  * `{token}` (the bearer's token source: an emanation of its footprint, as
  * core's `createTokenEmanation` builds one) or `{point: {x, y, elevation,
- * level}}` (a circle). The radius is the range in grid units times
+ * level}}` (a circle) or `{outline: {points, elevation, level}}` (a polygon of
+ * its own, the range its height alone). The radius is the range in grid units times
  * `dimensions.distancePixels`, since a shape's radius is in pixels; a range in
  * feet passed as the radius contains almost nothing.
  *
- * @param {{token?: object, point?: object}} centre
+ * @param {{token?: object, point?: object, outline?: {points: number[], elevation?: number, level?: string | null}}} centre
  * @param {number} range in the scene's own units (`grid.units`), never raw feet
  * @param {{distance: number, distancePixels: number}} dimensions the scene's
  * @returns {{ok: true, data: object}|{ok: false, reason: string}}
@@ -485,7 +486,19 @@ export function snapshotRegionData(centre, range, dimensions) {
       data: { shapes: [{ type: "circle", x, y, radius }], elevation: { bottom: elevation - reach, top: elevation + reach }, levels: level ? [level] : [] },
     };
   }
-  return { ok: false, reason: "centre" };
+  return outlineData(centre, reach);
+}
+
+/**
+ * The Region data of an outline of its own.
+ * @param {{outline?: {points: number[], elevation?: number, level?: string | null}} | null | undefined} centre
+ * @param {number} reach how far up and down it goes
+ * @returns {{ok: true, data: object}|{ok: false, reason: string}}
+ */
+function outlineData(centre, reach) {
+  if (!centre?.outline) return { ok: false, reason: "centre" };
+  const { points, elevation = 0, level } = centre.outline;
+  return { ok: true, data: { shapes: [{ type: "polygon", points }], elevation: { bottom: elevation - reach, top: elevation + reach }, levels: level ? [level] : [] } };
 }
 
 /* -------------------------------------------- */

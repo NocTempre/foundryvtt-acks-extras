@@ -13,7 +13,7 @@
  * earlier printing's unique paragraphs, an item pair keeps none.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { answersFor, claimIds } from "./place-pair.mjs";
+import { answersFor, claimIds } from "../lib/source-stamp.mjs";
 
 /** The book a cookbook id belongs to: the part before its first dot. */
 const bookOf = (id) => String(id ?? "").split(".", 1)[0];

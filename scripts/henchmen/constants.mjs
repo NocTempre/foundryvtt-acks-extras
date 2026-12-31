@@ -88,3 +88,6 @@ export const HOOKS = Object.freeze({
   ROSTER_CHANGED: `${NAMESPACE}.rosterChanged`,
   SLANDER_CHANGED: `${NAMESPACE}.slanderChanged`,
 });
+
+/** Flag on the group actor holding its pay state, `{ lastPaidTime, arrearsGp }`; a group never enters the core `henchmenList`. */
+export const FLAG_GROUP_PAY = "groupPay";

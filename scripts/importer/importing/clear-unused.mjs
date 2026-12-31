@@ -14,13 +14,14 @@
  * these, or that a person brought into the world (`broughtIn`), is listed as staying.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { LOCATION_TYPE } from "../../location/constants.mjs";
-import { FACTION_TYPE } from "../../factions/constants.mjs";
+import { LOCATION_TYPE } from "../../lib/place-kind.mjs";
+import { FACTION_TYPE } from "../../lib/faction-kind.mjs";
 import { cookbookId, libraryPacks } from "../../lib/library.mjs";
 import { isMarkerActor } from "../../lib/place.mjs";
 import { isActiveGMSeat } from "../../lib/util.mjs";
-import { getFormations, getMemberActor } from "../../formation/formation-model.mjs";
-import { ADVENTURE_TYPE, BOOK_ADVENTURE_KIND } from "../adventure-binding.mjs";
+import { getFormations } from "../../formation/formation-model.mjs";
+import { getMemberActor } from "../../lib/member-speed.mjs";
+import { ADVENTURE_TYPE, BOOK_ADVENTURE_KIND } from "../../lib/imported-items.mjs";
 import { bookIsJudges } from "../books.mjs";
 import { bookOf, bookOfCookbookId, cookbookEntry } from "./state.mjs";
 import { isOrganisationRow, organisationPlan, writtenRows } from "../faction-binding.mjs";

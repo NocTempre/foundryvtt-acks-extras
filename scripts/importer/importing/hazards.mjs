@@ -8,6 +8,7 @@
  * them with the rest. The claim has no entry, so no repair or rebuild owns it
  * (`rebuildVerdict`) and every one leaves a hazard standing.
  */
+import { pausePoint } from "../import-run.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { HAZARD_KEYS } from "../../formation/hazard-keys.mjs";
 import { HAZARD_ITEM_TYPE } from "../../formation/constants.mjs";
@@ -15,7 +16,8 @@ import { HAZARD_CLAIM } from "../../lib/source-stamp.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import { bindHazard } from "../hazard-binding.mjs";
 import { lineOfClaim } from "./state.mjs";
-import { claimImport, createDoc, ensureFolderPath, importedItem, ourPacksOfType } from "./target.mjs";
+import { claimImport, createDoc, ensureFolderPath, importedItem } from "./target.mjs";
+import { ourPacksOfType } from "../../lib/imported-items.mjs";
 import { importNotice, notice, said } from "../notice.mjs";
 
 /** The folder of the library's Item compendium the hazards are filed in. */
@@ -58,6 +60,7 @@ export async function importHazards({ quiet = false } = {}) {
   const made = [];
   let present = 0;
   for (const key of HAZARD_KEYS) {
+    await pausePoint();
     const id = `${HAZARD_CLAIM}${key}`;
     if (await importedItem(id)) {
       present++;

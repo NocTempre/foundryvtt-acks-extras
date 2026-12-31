@@ -2,14 +2,38 @@
 <section class="tab acks-extras-routes__page{{#if tab.active}} active{{/if}}" data-group="primary" data-tab="all">
   {{#if open}}
   {{#if map}}{{> "modules/acks-extras/templates/markets/routes/map.hbs" map}}{{else}}<div class="acks-extras-routes__none">{{#if scene}}<img src="{{scene}}" alt="">{{/if}}<p>{{localize "ACKS-MARKETS.routes.noScene"}}</p></div>{{/if}}
+  {{#if found}}
   <div class="acks-extras-routes__side acks-extras-routes__list">
-    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.betweenMarkets"}}</h3><span class="acks-extras-frame__rule-note acks-nums">{{routes.length}}</span></div>
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.found"}}</h3>{{#if found.rows}}<label class="acks-extras-routes__want"><input type="checkbox" data-action="wantRoute" data-key="" {{#if found.all}}checked{{/if}}> {{localize "ACKS-MARKETS.routes.foundAll"}}</label><span class="acks-extras-frame__rule-note acks-nums">{{found.count}}</span>{{/if}}</div>
+    <ul class="acks-extras-routes__rows is-lined">
+      {{#each found.rows}}
+      <li>{{> "modules/acks-extras/templates/markets/routes/mark.hbs" key=mark}}<label class="acks-extras-routes__want"><input type="checkbox" data-action="wantRoute" data-key="{{key}}" {{#if on}}checked{{/if}}> {{name}}</label><span class="acks-nums">{{miles}}</span><span>{{#if warn}}<span class="acks-extras-frame__chip is-warn">{{warn}}</span>{{/if}}</span></li>
+      {{else}}<li class="is-none">{{localize "ACKS-MARKETS.routes.foundNone"}}</li>
+      {{/each}}
+    </ul>
+  </div>
+  <footer class="form-footer">
+    <button type="button" class="acks-btn acks-btn--secondary" data-action="findRoutes" data-shut="1"><i class="fa-solid fa-arrow-left" inert></i> {{localize "ACKS-MARKETS.routes.foundBack"}}</button>
+    {{#if found.rows}}<button type="button" class="acks-btn" data-action="ok"{{#unless found.n}} disabled{{/unless}}><i class="fa-solid fa-plus" inert></i> {{found.add}}</button>{{/if}}
+  </footer>
+  {{else}}
+  <div class="acks-extras-routes__side acks-extras-routes__list">
+    <div class="acks-extras-frame__rule is-wrapped"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.betweenMarkets"}}</h3>
+      {{#if lists}}<span class="acks-extras-routes__toggle is-end" role="group" aria-label="{{localize 'ACKS-MARKETS.routes.betweenMarkets'}}">{{#each lists}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="listRoutes" data-key="{{key}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"{{#if key}} data-tooltip="ACKS-MARKETS.routes.throughTip"{{/if}}>{{label}} {{n}}</button>{{/each}}</span>{{else}}<span class="acks-extras-frame__rule-note acks-nums">{{routes.length}}</span>{{/if}}</div>
+    {{#unless showsOthers}}
     <ul class="acks-extras-routes__rows is-lined">
       {{#each routes}}
       <li class="{{#if on}}acks-extras-pick is-on{{/if}}">{{> "modules/acks-extras/templates/markets/routes/mark.hbs" key=mark say=way}}<button type="button" class="acks-extras-bucket__open" data-action="pickRoute" data-key="{{key}}">{{name}}</button><span class="acks-nums">{{miles}}</span><span>{{#if kept}}<span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-MARKETS.routes.byHand"><i class="fa-solid fa-hands-holding" inert></i> {{warn}}</span>{{else if warn}}<span class="acks-extras-frame__chip is-warn">{{warn}}</span>{{/if}}</span></li>
       {{else}}<li class="is-none">{{localize "ACKS-MARKETS.routes.noRoutes"}}</li>
       {{/each}}
     </ul>
+    {{else}}
+    <ul class="acks-extras-routes__rows is-lined">
+      {{#each throughs}}
+      <li class="{{#if on}}acks-extras-pick is-on{{/if}}">{{> "modules/acks-extras/templates/markets/routes/mark.hbs" key=mark say=way}}<button type="button" class="acks-extras-bucket__open" data-action="pickRoute" data-key="{{key}}"{{#if via}} data-tooltip-text="{{via}}"{{/if}}>{{name}}</button><span class="acks-nums">{{miles}}</span><span>{{#if kept}}<span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-MARKETS.routes.byHand"><i class="fa-solid fa-hands-holding" inert></i> {{warn}}</span>{{else if warn}}<span class="acks-extras-frame__chip is-warn">{{warn}}</span>{{/if}}</span></li>
+      {{/each}}
+    </ul>
+    {{/unless}}
     <div class="acks-extras-frame__rule is-spaced"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.steadyRoutes"}}</h3><span class="acks-extras-frame__rule-note acks-nums">{{steadies.length}}</span></div>
     <ul class="acks-extras-routes__rows">
       {{#each steadies}}
@@ -21,5 +45,7 @@
       {{/each}}
     </ul>
   </div>
+  {{#if canSearch}}<footer class="form-footer"><button type="button" class="acks-btn acks-btn--secondary" data-action="findRoutes" data-tooltip="ACKS-MARKETS.routes.findTip"><i class="fa-solid fa-magnifying-glass" inert></i> {{localize "ACKS-MARKETS.routes.find"}}</button></footer>{{/if}}
+  {{/if}}
   {{/if}}
 </section>

@@ -286,3 +286,8 @@
   padding: var(--acks-sp-4);
   border: var(--acks-border-hair);
 }
+
+.acks-ui .acks-extras-people__none {
+  margin: 0;
+  color: var(--acks-extras-empty-ink);
+}

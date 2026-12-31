@@ -65,15 +65,16 @@ import { REALM_ACTIONS, realmMonthView } from "./realm-board.mjs";
 import { PLAN_ACTIONS, realmPlanView } from "./realm-plan-board.mjs";
 import { SCALE_TEMPLATE } from "../../lib/scale.mjs";
 import { keepUnrenderedFields, rowListUpdate, rowsOf } from "../../lib/sheet-rows.mjs";
-import { isLocation } from "../../lib/place.mjs";
+import { isLocation } from "../../lib/place-kind.mjs";
 import { docOf, escape, makeLoc } from "../../lib/util.mjs";
 import { isGoods } from "../../lib/item-model.mjs";
 import { refuseGoods } from "../../lib/bundles.mjs";
 import { TabGroupsMixin } from "../../lib/tab-groups.mjs";
 import { ALIGNMENTS } from "../../lib/vocab.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
-import { FACTION_TYPE } from "../../factions/constants.mjs";
+import { FACTION_TYPE } from "../../lib/faction-kind.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { closedOutOfReach } from "../../lib/watch-mixin.mjs";
 import { abstractHead } from "../../lib/scene-art.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -248,6 +249,14 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
       labelPrefix: `${LANG_PREFIX}.sheet.tab`,
     },
   };
+
+  /**
+   * @override
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
+  _canRender(options) {
+    return closedOutOfReach(this, options) ? false : super._canRender(options);
+  }
 
   /** @override */
   async _prepareContext(options) {

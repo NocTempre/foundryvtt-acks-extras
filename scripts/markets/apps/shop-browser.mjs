@@ -8,15 +8,17 @@
 import { LANG } from "../constants.mjs";
 import { citeOf } from "../../lib/tables.mjs";
 import { gpLabel } from "../../lib/figure-text.mjs";
+import { onPress, passOf } from "../../lib/greyed.mjs";
 import { spendableGp } from "../../lib/money.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { refusalText } from "../engine/refusal.mjs";
 import { performAskScarce } from "../engine/scarce-goods.mjs";
+import { bargainAt } from "../engine/bargain.mjs";
 import { buyQuote } from "../engine/trade.mjs";
 import { bindStockBar, stockBar } from "./magic-stock-bar.mjs";
 import { refreshShopItems } from "./shop-item.mjs";
-import { toGp } from "../rules/pricing.mjs";
+import { swungCp, toGp } from "../rules/pricing.mjs";
 import { shelfGlyph } from "../glyphs.mjs";
 import { SHELVES, MAGIC_SHELF, groupsOf, outOfStock, shelfOf } from "../rules/shelves.mjs";
 
@@ -26,7 +28,7 @@ const loc = makeLoc(LANG);
  * A catalog row as the Trade tab prepares it.
  * @typedef {import("../rules/shelves.mjs").ShelvedRow & {
  *   rowKey: string, img: string, costGp: number, magicBaseGp: number, held?: boolean, heldItemId?: string, sourceUuid?: string,
- *   availability?: {status: string, band?: string}, availabilityLabel: string, canBuy: boolean, canOrder: boolean,
+ *   availability?: {status: string, band?: string}, availabilityLabel: string, canBuy: boolean, whyBuy: string,
  * }} TradeRow
  * @typedef {{shelf: string, group: string, query: string, sort: string, showOut: boolean}} ShopView
  * @typedef {import("./shop-item.mjs").ItemSheetHost & {element: HTMLElement, _shopView?: ShopView, _shopBuyer?: string, _askingScarce?: boolean, actor: {uuid: string}, render: () => unknown}} ShopSheet
@@ -74,19 +76,26 @@ function sourceLabel(row) {
 }
 
 /**
- * What a row costs its buyer before any bargaining, and what the figure is
+ * What a row costs its buyer, their Bargaining in it, and what the figure is
  * made of. Magic stock reads the market's buying price where it is imported,
  * else the item's own cost.
  * @param {TradeRow} row
+ * @param {{name: string} | null} buyer
  * @param {object} goods the market's goods
  * @returns {{priceGp: number, priceTip: string}}
  */
-function priceOf(row, goods) {
+function priceOf(row, buyer, goods) {
   const source = sourceLabel(row);
-  const quote = row.magic ? buyQuote({ itemData: row, costGp: row.costGp, magic: true, magicBaseGp: row.magicBaseGp, goods }) : null;
-  if (!quote || "error" in quote) return { priceGp: row.costGp, priceTip: loc("shop.costTip", { source }) };
+  const { swing, winner } = bargainAt({ actor: buyer, kind: row.magic ? "magic" : "goods" });
+  const quote = row.magic ? buyQuote({ itemData: row, costGp: row.costGp, magic: true, magicBaseGp: row.magicBaseGp, goods, bargain: winner }) : null;
+  const unpriced = !quote || "error" in quote;
+  const theirs = winner && !(row.magic && unpriced) ? ` ${loc("terms.withTrader", { name: buyer?.name ?? "" })}` : "";
+  if (unpriced) {
+    const cp = theirs && swing ? swungCp(row.costGp * 100, { direction: "buy", bargain: "party", bargainPct: { buy: swing.buyPct, sell: swing.sellPct } }) : row.costGp * 100;
+    return { priceGp: toGp(Math.round(cp)), priceTip: `${loc("shop.costTip", { source })}.${theirs}` };
+  }
   const tip = loc("shop.magicCostTip", { base: gpLabel(row.magicBaseGp), source });
-  return { priceGp: toGp(quote.unitCp), priceTip: cited(tip, citeOf("magicItems", "priceProse")) };
+  return { priceGp: toGp(quote.unitCp), priceTip: `${cited(tip, citeOf("magicItems", "priceProse"))}.${theirs}` };
 }
 
 /**
@@ -130,7 +139,7 @@ export function prepareShop(sheet, context) {
   const shown = rows.map((row, index) => {
     const { shelf, group } = shelfOf(row);
     held.add(shelf).add(`${shelf}.${group}`);
-    const { priceGp, priceTip } = priceOf(row, goods);
+    const { priceGp, priceTip } = priceOf(row, buyer, goods);
     return Object.assign(row, {
       index, shelf, group, priceGp, priceTip,
       priceLabel: gpLabel(priceGp),
@@ -167,15 +176,16 @@ const unaskedCount = (rows) => rows.filter((row) => row.availability?.status ===
 /**
  * Ask the market for every scarce good, and say what turned up.
  * @param {ShopSheet} sheet
+ * @param {Event} event
  */
-async function askAll(sheet) {
+async function askAll(sheet, event) {
   const buyer = sheet._shopBuyer;
   if (!buyer || sheet._askingScarce) return;
   sheet._askingScarce = true;
   sheet.render();
   try {
     const place = /** @type {Parameters<typeof performAskScarce>[0]} */ (/** @type {unknown} */ (sheet.actor));
-    const answer = await performAskScarce(place, { actorUuid: buyer });
+    const answer = await performAskScarce(place, { actorUuid: buyer, ...passOf(event) });
     if (answer && "error" in answer) notifyGuidance("warn", refusalText(answer.error, answer));
     else if (answer) notifyGuidance("info", loc("shop.askedScarce", { found: answer.found, asked: answer.asked }));
   } finally {
@@ -276,11 +286,14 @@ export function bindShop(sheet) {
   on("[data-shop-search]", "change", (el) => ({ query: el.value }));
   on("[data-shop-sort]", "change", (el) => ({ sort: el.value }));
   on("[data-shop-out]", "change", (el) => ({ showOut: el.checked }));
-  shop.querySelector("[data-shop-ask]")?.addEventListener("click", () => {
-    askAll(sheet).catch((/** @type {unknown} */ error) => {
-      console.error("acks-extras | the market's scarce goods could not be rolled", error);
+  const ask = /** @type {HTMLElement | null} */ (shop.querySelector("[data-shop-ask]"));
+  if (ask) {
+    onPress(ask, (event) => {
+      askAll(sheet, event).catch((/** @type {unknown} */ error) => {
+        console.error("acks-extras | the market's scarce goods could not be rolled", error);
+      });
     });
-  });
+  }
   // Enter in a form's field submits the form.
   shop.querySelector("[data-shop-search]")?.addEventListener("keydown", (event) => {
     if (/** @type {KeyboardEvent} */ (event).key === "Enter") event.preventDefault();

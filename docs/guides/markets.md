@@ -84,12 +84,16 @@ On the market's sheet, with an item of your own in place of Tarn lantern:
 1. Open the **Trade** tab. Type `Tarn` under **Search goods…**. Tick **Show out of stock**.
 2. Press **Tarn lantern**. You see **Tarn lantern**.
 
+- Each price has the buyer's Bargaining in it, magic items included (RR 40).
 - A row's buy button opens the purchase window: quantity, an optional merchant
   Bargaining profile (GM), and for a large party the dedicated shopping day (RR
   124). Countable gear merges, so thirty swords arrive as thirty swords to hand
   out. What arrives is the item the row lists, from its own source.
 - Selling offers your own priced goods at their condition-reduced value; sold
   goods leave play.
+- A market buys only so many magic items of each rarity in a month (TT 27). The
+  **Sales** tab shows what is left of each, for every covenant together, and what
+  yours sold.
 - **Spend a search day** spends another dedicated day looking: your party's caps
   rise by one base increment and scarce goods get a fresh look.
 
@@ -146,11 +150,13 @@ reached ([being somewhere](location.md#be-somewhere-to-leave-something-there)).
 A player's purchase, sale, import order, commission, venture day or exchange
 for a character who cannot is refused before anything is rolled, and nothing
 moves. Where the market is on a map, the refusal names the character, the map
-and the market.
+and the market. A market that is on no map is reached by a claim on it:
+the character has it pinned, or they or somebody they march with hold it.
 
-The Judge's seat is not held to it. A trade the Judge makes for a character
-who is not there goes through, and a line opening **Judge's override** states
-the refusal that was set aside.
+A control that a market's rule refuses is grey, with the reason beside it or on
+hover. The Judge's right click on it does it anyway, and the receipt and the
+history are marked **By hand**. What isn't there cannot be passed: coin a purse
+lacks, or goods already gone.
 
 ## Changing coin
 
@@ -244,9 +250,28 @@ road between them:
    **Drop a market**. You see **Ways between them**.
 3. Press **Add route**. You see **Shift**.
 
-A way is offered for each road and river that joins the two. One that passes
-another market can be taken as a route for each stretch. Where nothing is drawn
-the line is dotted and straight, and the miles are typed.
+A way is offered for each road and river that joins the two. Where it passes
+another market it adds a route for each stretch, and the whole way is grey: the
+Judge can still pick it with a right click. Where nothing is drawn the line is
+dotted and straight, and the miles are typed.
+
+**Road and water are two ways.** Where a road runs beside a river, each gets its
+own route and neither lies on the other. A town may stand up to a space and a
+half off its river or shore.
+
+**One route to each stretch.** Two markets further apart trade over the routes
+between them, where both are in range by the whole distance. **All routes** lists
+these when you press **Through others**, and a change to one holds for the whole
+way. A route that lies on others says so: **Part it there** puts the routes
+between neighbors in its place.
+
+**Find what is missing.** On **All routes** the Judge can press **Find routes on
+this map**. It lists every road and river between two neighboring markets that
+has no route yet, each checked, and adds those you leave checked. One marked
+over its range moves nothing until you keep it.
+
+**Already in the printed demand** is checked at first on a route between two
+markets whose demand came from a book. It moves nothing until you uncheck it.
 
 **The window warns and the Judge decides.** A route longer than either market's
 range is added by **Add anyway**; one that is out of range later, because a class
@@ -258,8 +283,9 @@ moves it by, and what it comes to. The Judge can type over the first two, and a
 figure typed over shows gold hands, which put the worked one back. **Traffic** shows who
 trades over the route this month and how much each covenant moves.
 
-**Steady route** makes a trader's own (RR 41): the trader, two markets they have
-been in, and a good for each. Its line shows the trader's picture on every
+**Steady route** is another thing: one trader's regular business over those routes
+(RR 41). It moves no demand, and may run from any market to any other, past those
+between. It takes the trader, two markets they have been in, and a good for each. Its line shows the trader's picture on every
 stretch it uses. The number of routes and the impact come from the trader's level,
 the price steps from the book, and the Judge can type over each.
 
@@ -308,7 +334,8 @@ then shows its modifier; a false result asks the same choice and reads the same
 at both stages. The Judge gets a whispered card when a good is chosen. On the
 report's sheet, "Answer from the market" fills a partial report from the
 market's demand; on a false report the Judge types each figure, and clearing
-one returns the good to waiting. The assessment card links the report.
+one returns the good to waiting. A result that asks for expertise fills in the
+goods the trader's trades name, and the Judge adds the others they cover (RR 373). The assessment card links the report.
 
 ### Read a partial report
 
@@ -324,6 +351,11 @@ On the sheet of a report with a good chosen and not yet answered:
 
 Importing a setting book that prints a regional demand grid and domain
 records (AX3) gives each market its class, urban families and base demand.
+AX3 holds the whole region's figures, so import the equipment tables of RR
+first, then AX3, then the adventures you run. One fort AX3's grid leaves out
+takes its demand from AX1; its class is in AX5 and AX6, which are switched off,
+so set it by hand on the place's sheet, under **Market → Size and coin**. JJ alone gives the
+larger towns their class and families and no demand.
 A market the book gives no other entry becomes a location of its own; its
 printed name arrives with the import. Older-edition goods translate to your
 merchandise through the Judge's aliases first, then the module's map. A good
@@ -335,8 +367,9 @@ page wrote.
 
 ## Mercantile ventures
 
-Ventures run from a market's **Ventures** tab, on dedicated days that resolve as
-game time passes, and read the Mercantile rules tables. The top of the tab shows
+Ventures run from a market's **Ventures** tab, one dedicated activity a day for
+each trader. Its answer comes once its hours have passed (RR 373), and the next
+starts the day after. They read the Mercantile rules tables. The top of the tab shows
 how your venture stands and **Needs you now**: the answers, bills and trips
 waiting. Below, **Goods** has a row for each good, and picking one opens its
 trade above the table; **Carriage**, **Investments and loans**, **Demand** and
@@ -351,10 +384,10 @@ trade above the table; **Carriage**, **Investments and loans**, **Demand** and
     merchandise type is not listed and not charged.
   - **What the gate takes.** The toll falls on capacity, loaded or empty, and
     market impact is fixed from the imported baselines (RR 371). The tariff (RR
-    372) falls on every load listed and each good brought to sell, at the rate
+    372) falls on every load of your own and each good brought to sell, at the rate
     your book prints for the market's class on each good's base price; a good
-    marked exempt on its merchandise sheet pays nothing. Every charge is shown,
-    good by good, before you confirm, and the trader pays it all in one payment.
+    marked exempt on its merchandise sheet pays nothing. Every charge is shown before you
+    confirm, good by good under **What the gate counts**, and the trader pays it all in one payment.
     A market can instead charge its city's own toll and duty (the **Gate toll**
     switch on its Settings tab, the owner's on a hand-made market and the
     Judge's on an imported one): each is thrown once at the gate from your
@@ -362,7 +395,13 @@ trade above the table; **Carriage**, **Investments and loans**, **Demand** and
   - **No charge.** A member at the market who rules its domain pays neither. A
     good marked **Smuggled** pays no tariff, and a party that sneaks in pays no
     toll and smuggles everything it brings. Either way the Judge is told what
-    came in and resolves the attempt.
+    came in. **Throw to smuggle** on that card throws the smuggler's Sneaking
+    (RR 362, 365); a right click first asks who smuggles, the days of planning
+    left undone, the shares over their limit, whether one kind of good was
+    chosen and whether the smuggler never lay low after the last one. The result goes to the Judge and the trader. When the smuggler is
+    caught, **Take the goods** takes them from whoever carries them, and only when the
+    Judge presses it. A load that is **Not moved** is not held back from sale:
+    that is the Judge's to say.
   - **As the party or separately** (RR ch. 8, Entering the Market, Parties). A
     party of more than one chooses. Separately, each character posts an entry of
     their own, with their own vehicles, goods and toll, trades in a venture of
@@ -388,20 +427,29 @@ trade above the table; **Carriage**, **Investments and loans**, **Demand** and
   market report (RR 373). The bribe is paid to the market as the day is posted.
   From a player's seat the throw is secret and the player sees `???`.
 - **Solicit**, on a good's row in Goods, opens base stones × impact to trade
-  and reveals the month's price (rolled once per type per month). Scarce goods
+  and reveals the month's price (rolled once per type per month). The Judge can
+  roll or type it earlier with the die beside the price (RR 375). Scarce goods
   may open less than a stone a day. That cannot be traded yet (RR 373): the row
   reads **Gathering**, and the part adds up with each day you solicit, in later
   months and visits too, until a whole stone is open.
+  Under Standing the row says what a day opens, or **Extreme demand only**, and
+  the Judge alone also reads what a day opens for such a good. Under Demand,
+  **wants** names the market your party's reports say wants the good most, where that
+  beats this one, and is a link to the report. A day that comes to nothing
+  posts a card with the reason to the trader and the Judge.
 - **Trade**, on a solicited good you have picked, takes buy or sell, the stones and the
-  hold. **Haggle** first for a better price (RR 376): what comes of it (a step
+  hold. A sale shows what the goods cost and the profit (RR 424). **Haggle** first for a better price (RR 376): what comes of it (a step
   on the price, a concession to accept or decline, more talk, no more talk, or
   a merchant who will not deal) stands for that character and good until the
   month turns. The Judge can adjust the roll, and clear what stands with the x.
+  A grey button says on hover why it can't be pressed; the Judge's right click
+  does it anyway.
 - **Leave the market** when you are done, or to declare again: you pay your
   stay, the toll and tariff stay with the gate, whole stones you solicited
   close, and your party's days still queued are withdrawn. Leaving is refused
   while your purse cannot cover the stay. Entering again pays the gate again. The Judge
-  can type what the stay costs with a right click.
+  can type what the stay costs with a right click. A caravan that sets out leaves for
+  you (below).
 - **A visit that runs past the month's end goes on.** The party is still in the
   market when the new month begins and pays no second toll. Whole stones
   solicited last month have lapsed and the prices are new. It does not go on for a trader
@@ -419,6 +467,18 @@ buy, load, leave, travel, enter, deliver and sell.
 the good it carries at each (RR 41), and a good shows a **Route** mark in Goods
 at its own market. The Judge can give one to any character; a player's needs the power.
 
+**A caravan carries the visit along.** **Set out**, on the Caravan page of the
+**Trade routes** window, leaves the market for those who go: their stay is paid,
+their queued days are withdrawn, and a card says what was done. The visit goes on
+for whoever of the covenant stays at the market. The Judge's right click on
+**Set out** first asks whether they leave and what the stay costs. As with leaving, a
+player's caravan waits while goods are still being loaded or a purse is short. When the caravan has
+arrived, the toll's name on the **Log** page opens the market it came to, on the
+form to enter, filled in with the caravan's trader, people and wagons. Each can be
+unticked, and the gold button fills them in again. Nothing is paid before the
+trader enters. The **Automations** switches **Setting out leaves the market** and
+**A caravan fills in the gate** turn these off.
+
 **Goods are handled before they leave.** A purchase, a sale and a shipper's cargo
 each take time to load or unload (RR 377, 382), and a player cannot leave the
 market until it is done. **Needs you now** asks **Who watches the goods**. A lot
@@ -432,7 +492,8 @@ shipper's cargo the card says how much is missing, and the claim is the Judge's.
 **Carriage** is cargo and passengers taken along for a fee (RR 378-382). A trip is
 announced, a day is spent asking for each kind, a contract is thrown for what
 they offer, and the load is taken on for part of its fee. A charter takes the
-whole caravan. Shippers' cargo pays no tariff at the gate. Passengers can be
+whole caravan. Shippers' cargo is listed at the gate and pays no tariff; it can be
+smuggled too, and what the Judge takes from a smuggler who is caught earns nothing more. Passengers can be
 bought food for the days of travel as they come aboard. The rest is paid on
 **Deliver**, once the carrier has entered the market the trip goes to. The next
 trip opens filled in from the last one, the other way about, or from the steady
@@ -442,8 +503,8 @@ and can be typed over.
 
 ### Announce a trip
 
-On the **Ventures** tab of the market you leave from, with Old harbor marked on
-the same map, four squares of 6 miles away:
+On the **Ventures** tab of the market you leave from, with Marcus's token at it
+and Old harbor marked on the same map, four squares of 6 miles away:
 
 1. Press **Carriage**. Press **Announce a trip**. You see **Announce a trip from Old ford**.
 2. Pick **Old harbor (24 mi.)** under **Market**. Type `7` under **Days until it

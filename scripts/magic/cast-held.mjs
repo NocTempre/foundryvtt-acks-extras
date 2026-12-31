@@ -553,7 +553,7 @@ export async function magicHeldEnd(payload = {}) {
   const spell = recipients[0]?.spellUuid ? spellOfUuid(recipients[0].spellUuid) : null;
   let tail;
   if (spell?.parent?.uuid === caster.uuid) {
-    const { castDurationOf } = await import("./cast-spell.mjs");
+    const { castDurationOf } = await import("./cast-figures.mjs");
     const { byCookbookId, libraryTwinReady } = await import("../lib/library.mjs");
     await libraryTwinReady(spell);
     tail = castDurationOf(spell, { byCookbookId, fromUuidSync: (u) => fromUuidSync(u) }, null).tail;

@@ -8,9 +8,9 @@
  * `cls` and `levelDie`.
  */
 import { noteBlank } from "../blank-reads.mjs";
-import { valueOf } from "../placed-values.mjs";
+import { valueOf } from "../../lib/placed-values.mjs";
 
-/** @typedef {{[role: string]: import("../placed-values.mjs").Fields}} LeaderCells */
+/** @typedef {{[role: string]: import("../../lib/placed-values.mjs").Fields}} LeaderCells */
 /** @typedef {{ac?: number, hd?: string, hp?: number, dmg?: number, speed?: number, morale?: number, as?: string, cls?: string, levelDie?: string}} RoleFigures */
 /** @typedef {{[role: string]: RoleFigures}} Leaders by role key */
 

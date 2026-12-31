@@ -160,9 +160,7 @@ await t("any phase but the Save press writes nothing", () => {
   assert.deepEqual(onHitOutcome({ phase: "apply", saved: false, card: FLAG }), { records: [], names: [], life: "raised" });
 });
 
-await t("installOnHit registers the writer without a world", async () => {
-  await installOnHit();
-});
+await t("installOnHit registers the writer without a world", installOnHit);
 
 /* The shot: the stack is read before the spend empties it. */
 const bow = { id: "w", name: "Zorgle Bow", type: "weapon", system: { missile: true, melee: false } };
@@ -238,7 +236,7 @@ await t("a poisoned weapon calls for the target's save on a hit, and pricks an u
 
 await t("a creature's venom is its poison, or the special attack that is one", async () => {
   const { venomOn } = await import("../scripts/equipment/item-sheet/poison-fields.mjs");
-  const { strikeFlag } = await import("../scripts/importer/monster-strikes.mjs");
+  const { strikeFlag } = await import("../scripts/monsters/monster-strikes.mjs");
   const bears = (/** @type {object} */ flags, type = "weapon") => venomOn({ type, flags: { [MODULE_ID]: flags } });
   const bite = strikeFlag({ on: "bite", kinds: ["paralyzed"], unit: "turn", rounds: "2d3", save: { category: "death", modifier: { flat: -3 } } }, "XX p. 9");
   // An import of an earlier build holds no mark.

@@ -7,6 +7,7 @@
  * `library-target.mjs`, which opens the shelves this file reads.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { familyOf } from "./play-lookups.mjs";
 import { stampOf } from "./source-stamp.mjs";
 
 /**
@@ -627,53 +628,27 @@ export async function libraryTwinReady(doc) {
 }
 
 /**
- * The page an imported definition prints on, read through the importer's api
- * (lib never imports the importer): "" with no importer, before its cookbook
- * has loaded, or for an id it does not know.
- * @param {string} id a cookbook id
- * @returns {string}
- */
-export function cookbookCite(id) {
-  if (!id) return "";
-  try {
-    const api = /** @type {{importer?: {cookbookCite?: (id: string) => unknown}} | undefined} */ (/** @type {unknown} */ (globalThis.acksExtras));
-    return textOf(api?.importer?.cookbookCite?.(id));
-  } catch {
-    return "";
-  }
-}
-
-/**
- * The family template and variant option the importer folds an entry into, read
- * through its api; null for an entry of its own or with no importer.
- * @param {string} id a cookbook id
- * @returns {{family: string, variant: string} | null}
- */
-export function cookbookFamilyOf(id) {
-  const api = /** @type {{importer?: {cookbookFamilyOf?: (id: string) => {family: string, variant: string} | null}} | undefined} */ (/** @type {unknown} */ (globalThis.acksExtras));
-  return api?.importer?.cookbookFamilyOf?.(id) ?? null;
-}
-
-/**
  * The library's document an importer id names: its own, else the family template that holds it as a variant.
  * @param {string} id
  * @param {{prefer?: ((doc: LibraryDoc) => boolean) | null}} [options] see `pickCarrier`
  * @returns {Promise<LibraryDoc | null>}
  */
 export const creatureByCookbookId = async (id, options = {}) =>
-  (await byCookbookIdAsync("Actor", id, options)) ?? byCookbookIdAsync("Actor", cookbookFamilyOf(id)?.family ?? "", options);
+  (await byCookbookIdAsync("Actor", id, options)) ?? byCookbookIdAsync("Actor", (await familyOf(id))?.family ?? "", options);
 
 /**
  * The index fields the library's readers rely on, by document type, beyond the
  * core ones. An index row carries a flag only once its path is declared in
  * `CONFIG.<Type>.compendiumIndexFields` and a client `getIndex()` has been
- * built with it, so a reader that matches on a stamp declares it here.
+ * built with it, so a reader that matches on a stamp declares it here. Never a
+ * path another one runs through: the server answers no index asked for a field
+ * and for one beneath it, and any reader may ask for `cookbook.id`.
  */
 export const LIBRARY_INDEX_FIELDS = Object.freeze({
   Item: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.aliasOf`, `flags.${MODULE_ID}.extras.category`, `flags.${MODULE_ID}.extras.powerValue`, `flags.${MODULE_ID}.kit`, `flags.${MODULE_ID}.spell.type`, `flags.${MODULE_ID}.spell.lists`, "system.forceMod", "system.helpers", "system.helpersAdd", "system.batter", "system.openChance"]),
-  Actor: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.types`]),
+  Actor: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.leadersOf`, `flags.${MODULE_ID}.cookbook.kind`, `flags.${MODULE_ID}.tokenArt`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.types`]),
   RollTable: Object.freeze([`flags.${MODULE_ID}.cookbook.id`]),
-  Adventure: Object.freeze([`flags.${MODULE_ID}.cookbook`]),
+  Adventure: Object.freeze(["id", "merged", "kind", "book", "contents", "maps"].map((key) => `flags.${MODULE_ID}.cookbook.${key}`)),
 });
 
 /**

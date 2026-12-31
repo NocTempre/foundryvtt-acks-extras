@@ -115,7 +115,7 @@
   },
   {"id": "ax3.special69u-5", "kind": "kind.location", "book": "ax3", "name": "Special Location 69u 5", "anchor": {"hash": "1rpx0ym", "as": "runin"}, "pages": [176], "meta": {"space": "ax3.special69u", "parent": "ax3.special69u"}, "things": [
       {"kind": "fixture", "holds": [{"good": [364, 382], "cost": {"gp": [384, 389]}}]},
-      {"kind": "container", "name": [460, 472], "holds": [{"coin": "gp", "at": [482, 487]}]}
+      {"kind": "container", "name": [460, 472], "lock": {}, "holds": [{"coin": "gp", "at": [482, 487]}]}
     ]},
   {
     "id": "ax3.special69u-6",

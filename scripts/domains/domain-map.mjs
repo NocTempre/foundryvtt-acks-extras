@@ -1,25 +1,25 @@
 /* global game, foundry, Hooks */
 /**
- * Domains on the map: the country brush's DOMAIN layer, the Domains map mode,
+ * Domains on the map: the DOMAIN layer a scene's Regions say, the Domains map mode,
  * and a domain's territory rows read off the map. The one file of this
  * feature that touches battlemap, which names no feature: both registries are
  * battlemap's, and everything registered here reads the world's domain actors.
  *
- * A hex is painted into a domain by the domain's uuid
- * (`flags["acks-extras"].domain`, the cells the region's core `grid` shape holds),
- * on the Regions control alone, since the Domains mode draws it. The layer
+ * A hex is a domain's where a Region that names the domain's uuid holds it
+ * (`flags["acks-extras"].domain`). The layer
  * derives the hex's territory — the domain's class — which a territory painted
  * on the hex overrides. A domain deleted leaves regions naming a uuid nothing
  * answers to: such a hex derives nothing, and the mode draws it in one neutral
- * colour so the Judge can find it and erase it.
+ * colour so the Judge can find the Region.
  */
-import { LANG_PREFIX } from "./constants.mjs";
+import { DOMAIN_TYPE, LANG_PREFIX } from "./constants.mjs";
 import { allDomains, isDomain } from "./domains.mjs";
 import {
   borderTier, domainColors, domainRecord, hexCountOf, realmChain, realmOrder, territoryRows,
 } from "./domain-logic.mjs";
 import { indexPlaces } from "../lib/place-logic.mjs";
 import { rowsOf } from "../lib/sheet-rows.mjs";
+import { actorSocket } from "../lib/actor-socket.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import {
   hexLabelFromOffset, isHexScene, layerCellsOf, paintLayerChanged, registerPaintLayer,
@@ -62,11 +62,7 @@ registerPaintLayer({
   values: () => realmOrder(realm().records),
   label: labelOf,
   color: (uuid) => realm().colors.get(uuid) ?? ORPHAN_COLOR,
-  // The palette's swatches fold under each realm's sovereign.
-  groups: {
-    of: (uuid) => realmChain(uuid, realm().index)[0],
-    label: labelOf,
-  },
+  socket: (write) => actorSocket({ write, takes: isDomain, refusal: loc("sheet.notADomain"), types: [DOMAIN_TYPE] }),
   // A hex's class is its domain's (RR §VIII.3); a domain not yet classified, or gone, implies none.
   derives: { key: "territory", of: (uuid) => domainAt(uuid)?.system?.classification || null },
 });
@@ -99,7 +95,6 @@ export function domainWeights() {
 registerMapMode({
   key: DOMAIN_LAYER,
   label: `${LANG_PREFIX}.map.mode`,
-  layer: DOMAIN_LAYER,
   plan: (scene) => layerPlan(scene, DOMAIN_LAYER),
   legend: domainLegend,
   weights: domainWeights,
@@ -113,7 +108,7 @@ registerMapMode({
 export function paintedHexesOf(domain) {
   const uuid = domain?.uuid;
   if (!uuid) return [];
-  // A hex is the layer's first claim before it is a domain's, so one two regions hold counts for the first alone.
+  // A hex two domains' Regions hold counts for the one that answers there alone.
   return [...(game.scenes ?? [])].filter(isHexScene).flatMap((scene) => layerCellsOf(scene, DOMAIN_LAYER)
     .filter((cell) => cell.value === uuid)
     .map(({ key }) => {
@@ -132,11 +127,11 @@ export function hexCountFor(domain) {
   return hexCountOf(territoryOf(domain));
 }
 
-/** The domain fields the map draws from: its name labels a swatch, its liege places its colour and border, its class is the hex's. */
+/** The domain fields the map draws from: its name labels the legend, its liege places its colour and border, its class is the hex's. */
 const DRAWN_FIELDS = Object.freeze(["name", "system.parentUuid", "system.classification"]);
 
 /**
- * Redraw the map and the palette when a domain they draw changes with no
+ * Redraw the map when a domain it draws changes with no
  * region written: one is made or deleted, or renamed, given another liege or
  * another class. Called once, at init.
  */

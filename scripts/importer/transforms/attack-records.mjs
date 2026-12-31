@@ -10,7 +10,8 @@
  * the Damage cell where only that says what the attack is), the natural weapon
  * it is (`as`), and its damage one way: `dice` a roll or a flat figure, `weapon`
  * true for whatever is wielded with `mod` the span of the figure added to it, or
- * `words` any other wording; one that states none deals no damage of its own.
+ * `words` any other wording, or `none` true where the page says a hit deals none. One
+ * that states none of them has a damage the page gives by the case, and its field stays blank.
  * `glyph` is the place of the mark for its damage type.
  *
  * A template prints one routine for a form and a damage cell for each rank, so
@@ -19,7 +20,7 @@
  */
 
 /** @typedef {[number, number]} Span */
-/** @typedef {{name?: Span, named?: Span, as?: string, dice?: Span, weapon?: true, mod?: Span, words?: Span, glyph?: number}} Strike */
+/** @typedef {{name?: Span, named?: Span, as?: string, dice?: Span, weapon?: true, mod?: Span, words?: Span, none?: true, glyph?: number}} Strike */
 /** @typedef {{throw?: Span, strikes: Strike[]}} Mode */
 /** @typedef {{strikes: {name: Span, as?: string, slot: number, type?: number}[]}} FormMode */
 /** @typedef {{name: string|null, naturalWeapon: string|null, damage: string, glyph: string|null, mod?: number}} Segment `mod` the figure a weapon's damage takes, where the strike states one */
@@ -58,8 +59,11 @@ const shaped = (part, shape) => {
 /** @type {(name: string|null) => string|null} A name with its first letter a capital. */
 const titled = (name) => (name ? name.charAt(0).toUpperCase() + name.slice(1) : null);
 
-/** @type {(strike: Strike) => boolean} Whether a strike states no damage: a web, a grab. */
-const dealsNone = ({ dice, weapon, words }) => dice === undefined && weapon === undefined && words === undefined;
+/** What a weapon's damage field holds for a hit that deals none. */
+const NO_DAMAGE = "0";
+
+/** @type {(strike: Strike) => boolean} Whether a strike states nothing of its damage. */
+const saysNothing = ({ dice, weapon, words }) => dice === undefined && weapon === undefined && words === undefined;
 
 /**
  * The damage a strike states, as the text a weapon's damage field takes: null where its span does not hold it.
@@ -68,7 +72,8 @@ const dealsNone = ({ dice, weapon, words }) => dice === undefined && weapon === 
  * @returns {string|null}
  */
 function damageOf(strike, damage) {
-  if (dealsNone(strike)) return "";
+  if (strike.none) return NO_DAMAGE;
+  if (saysNothing(strike)) return "";
   if (strike.dice) return shaped(partOf(damage, strike.dice), ROLL)?.replace(/[×x]/iu, "*") ?? null;
   if (!strike.weapon) return partOf(damage, strike.words);
   if (!strike.mod) return "By weapon";
@@ -77,7 +82,7 @@ function damageOf(strike, damage) {
 }
 
 /** @type {(strike: Strike) => boolean} Whether a strike states its damage more than one way, or a figure to add to no weapon. */
-const tangled = ({ dice, weapon, words, mod }) => [dice, weapon, words].filter((way) => way !== undefined).length > 1 || (mod !== undefined && !weapon);
+const tangled = ({ dice, weapon, words, none, mod }) => [dice, weapon, words, none].filter((way) => way !== undefined).length > 1 || (mod !== undefined && !weapon);
 
 /**
  * What a strike reads as, and what is wrong with it.
@@ -90,7 +95,7 @@ function readStrike(strike, { attacks, damage }) {
   const problems = [];
   const name = strike.named ? partOf(damage, strike.named) : partOf(attacks, strike.name);
   if ((strike.name || strike.named) && name === null) problems.push("name is not whole words of its cell");
-  if (tangled(strike)) problems.push("states its damage one way: a roll, a weapon or words");
+  if (tangled(strike)) problems.push("states its damage one way: a roll, a weapon, words or none");
   const dealt = damageOf(strike, damage);
   if (dealt === null) problems.push("damage does not read as it is stated");
   const glyph = strike.glyph === undefined ? null : (damage[strike.glyph] ?? null);
@@ -120,6 +125,19 @@ export function readAttacks(statement, cells) {
     return { throw: hit === null ? null : Number(hit), segments };
   });
   return { modes, problems };
+}
+
+/** @typedef {{attackCells?: Mode[]}} Stated an entry that may state its attacks */
+
+/**
+ * The routines a label column's two values hold by the entry's statement, or null where it states none or they do not hold.
+ * @param {Mode[]|undefined} statement
+ * @param {{fields: {stats?: {attacks?: string, damage?: string}}}} node the executed entry
+ * @returns {ReturnType<typeof readAttacks>["modes"]|null}
+ */
+export function statedModes(statement, { fields: { stats: { attacks = "", damage = "" } = {} } }) {
+  const { modes, problems } = readAttacks(statement, { attacks, damage });
+  return statement && !problems.length ? modes : null;
 }
 
 /**

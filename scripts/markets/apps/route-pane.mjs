@@ -47,7 +47,7 @@ export const legendOf = (keys = LEGEND) => keys.map((key) => ({ key, label: loc(
 
 /** How a line is drawn, as `route-mark.hbs` draws its short piece in a list. */
 export const markOf = (/** @type {{water: boolean, drawn: boolean, far: boolean}} */ { water, drawn, far }) => {
-  if (far) return "far";
+  if (far) return water && drawn ? "far-water" : "far";
   if (!drawn) return "none";
   return water ? "water" : "road";
 };

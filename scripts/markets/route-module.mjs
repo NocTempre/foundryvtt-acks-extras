@@ -7,7 +7,7 @@
 import { MODULE_ID, ROUTE_TYPE, VENTURE_TYPE } from "./constants.mjs";
 import TradeRouteData from "./data/route-data.mjs";
 import VentureData from "./data/venture-data.mjs";
-import { LOCATION_TYPE } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
 import { registerRouteSheet } from "./apps/route-sheet.mjs";
 import { registerVentureSheet } from "./apps/venture-sheet.mjs";
 

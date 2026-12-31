@@ -16,7 +16,7 @@ import { listed, pressedNode } from "./entry-import.mjs";
 import { passagesOf } from "./games.mjs";
 import { deedsLeft, secretsPatch } from "./place-secrets.mjs";
 import { cookbookEntry, data, stampForEntry } from "./state.mjs";
-import { PLACE_GOOD, claimImport, createDoc, importedActor, importedItem, placeGoodHeld, targetFolder } from "./target.mjs";
+import { PLACE_GOOD, claimImport, createDoc, importedActor, importedItem, placeGoodUnder, targetFolder } from "./target.mjs";
 
 /** @typedef {{outcome?: string, benefit?: string, faction?: string, turns?: boolean, burns?: string, people?: Record<string, string>}} CarousingRow the ids a place's row links; `burns` is the place its fires burn, `people` who each offer is about, by its printed row */
 /** @typedef {{entry: string, roll: At, on: At, weeks: At, cause: string, blame: string, before: string, after: string, building?: Building}} FireRow where a place's fires are printed, and the ids of their tables */
@@ -217,7 +217,7 @@ async function luckToken(bookId, cite) {
   const id = `${bookId}.luckToken`;
   const build = async () => {
     const name = game.i18n.localize(`${LANG_PREFIX}.ui.luckToken`);
-    const before = await placeGoodHeld(id, name);
+    const before = await placeGoodUnder(id);
     if (before) return before;
     const folder = /** @type {{id: string}|null} */ (await targetFolder("Item", bookId, "Treasure"));
     /** @type {unknown} */

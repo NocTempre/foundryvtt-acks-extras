@@ -36,6 +36,8 @@ import { throwsSet } from "../lib/throws.mjs";
 import { asksBoard } from "../lib/throw-dialog.mjs";
 import { spellOfUuid } from "./item-spell.mjs";
 
+export { anchorsNeeded } from "./cast-rows.mjs";
+
 /** The message flag a recurring prompt carries beside its card model: `{cardId, castId, round, combatId, moment, bearer}`. */
 export const RECUR_FLAG = "recurOf";
 
@@ -86,42 +88,6 @@ export const bearerHolds = (key, row, records) => (records?.length ?? 0) > 0 && 
 export function anchorStands(row, key, { casterRecord, records }) {
   if (row?.recurAt === "casterTurn") return casterRecord === true && (row.recurTarget === "pick" || bearerHolds(key, row, records));
   return bearerHolds(key, row, records);
-}
-
-/** Did the save leave this entry nothing? A passed save that dealt nothing and wrote no record. */
-const negated = (entry) => entry?.saved === true && !(entry.applied > 0) && !entry.recordIds?.length;
-
-/**
- * The recurring rows of one bearer that need an anchor written because the cast
- * left none: each applied recurring row with a moment and a bearer to meet, that
- * the save did not negate and that wrote no record of its own. A row `recurSave:
- * row` or `fail` needs a record carrying its own key (a fail row always writes its anchor, a pass of its save at the cast and a condition it wrote there included); any other needs one record of the cast
- * on the bearer, so only the first of them writes it where nothing else did.
- *
- * @param {object} from
- * @param {Array<{row: object, key: string}>} from.rows  the spell's keyed rows for the cast
- * @param {Array<{rowKey: string, entry: object}>} from.applied  the bearer's entries this application wrote
- * @returns {Array<{row: object, key: string}>}
- */
-export function anchorsNeeded({ rows, applied }) {
-  const entries = new Map((applied ?? []).map((a) => [a.rowKey, a.entry]));
-  // A condition a fail row wrote carries its key and is no anchor (`anchorKeys`), so it does not stand for any other row.
-  const failing = new Set((rows ?? []).filter(({ row }) => row.recurSave === "fail").map(({ key }) => key));
-  let held = (applied ?? []).some((a) => a.entry?.recordIds?.length && !failing.has(a.rowKey));
-  const out = [];
-  for (const keyed of rows ?? []) {
-    const { row, key } = keyed;
-    const entry = entries.get(key);
-    // A fail row's pass or written condition (an `eachRound` twin resolves at the cast) neither ends nor stands for its recurrence: it always needs the anchor.
-    const fails = row.recurSave === "fail";
-    if (!isRecurring(row) || !row.recurAt || row.recurTarget === "pick" || entry?.state !== "applied" || (!fails && (negated(entry) || entry.recordIds?.length))) continue;
-    if (OWN_RECORD_SAVES.includes(row.recurSave)) out.push(keyed);
-    else if (!held) {
-      out.push(keyed);
-      held = true;
-    }
-  }
-  return out;
 }
 
 /**
@@ -577,7 +543,7 @@ async function pressed(message, rowKey) {
 
 /** Why a cast's row leaves an actor out, null where it does not. */
 async function refusalAt(/** @type {object} */ card, /** @type {string} */ rowKey, /** @type {Actor} */ actor) {
-  const { castGateExtrasOf } = await import("./cast-spell.mjs");
+  const { castGateExtrasOf } = await import("./cast-figures.mjs");
   const { targetGate } = await import("./cast-gates.mjs");
   const { spell, keyed, lookups } = await pressed({ flags: { [MODULE_ID]: { castCard: card } } }, rowKey);
   if (!spell || !keyed) return null;
@@ -605,7 +571,7 @@ export async function pressRecurSave(message, { target, row }) {
   // A prompt's bearers are the actors holding the records, so the target is an actor as often as it is a token.
   const actor = doc?.documentName === "Actor" ? doc : (doc?.actor ?? null);
   if (!keyed || !caster || !actor) return void notify("warn", "noTargets");
-  const { rollResist, rollRow, castGateExtrasOf } = await import("./cast-spell.mjs");
+  const { rollResist, rollRow, castGateExtrasOf } = await import("./cast-figures.mjs");
   const { castAbilitiesOf, castSaveParts } = await import("./cast-ability-use.mjs");
   const { targetGate } = await import("./cast-gates.mjs");
   const { racesReady } = await import("../lib/actor-read.mjs");
@@ -651,7 +617,7 @@ export async function pressRecurRoll(message, { target, row, event }) {
   if (keyed.row.recurTarget === "pick") {
     const tokens = [...(game.user.targets ?? [])].map((t) => t.document ?? t).filter((t) => t?.actor);
     if (tokens.length !== 1) return void notify("warn", "recurOneTarget");
-    const { castFiguresOf } = await import("./cast-spell.mjs");
+    const { castFiguresOf } = await import("./cast-figures.mjs");
     const { tokenGapFeet } = await import("../lib/distance-units.mjs");
     const { actorToken } = await import("../lib/patches/attack-throw.mjs");
     const [token] = tokens;
@@ -666,7 +632,7 @@ export async function pressRecurRoll(message, { target, row, event }) {
     if (game.user.isGM && asksBoard(event)) payload.allow = true;
   } else payload.targetKey = target;
   if (keyed.row.type === "damage" || keyed.row.type === "heal") {
-    const { rollRow } = await import("./cast-spell.mjs");
+    const { rollRow } = await import("./cast-figures.mjs");
     payload.entries[0].rolled = (await rollRow(caster, spell, card, keyed)).total;
   }
   await send(CAST_ROLL_HANDLER, payload);

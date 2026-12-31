@@ -993,6 +993,12 @@
   color: var(--acks-warning-ink);
 }
 
+.acks-extras-treasure .acks-extras-treasure-card__note.is-cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .acks-extras-treasure .acks-extras-treasure-card__foot {
   position: relative;
   z-index: 2;

@@ -10,6 +10,7 @@
  * Run: node tools/test-scene-part.mjs
  */
 import assert from "node:assert/strict";
+import { rowFor } from "../scripts/lib/body-worth.mjs";
 import { passed, testRound } from "./suite.mjs";
 
 const handlers = {};
@@ -66,7 +67,7 @@ globalThis.game = {
 const asPlayer = () => { game.user.isGM = false; };
 globalThis.Actor = { updateDocuments: async (updates) => { writes.push(...updates); } };
 
-const { mirrorCreatedLinks, linkScene, linkRegion, unlinkScene, unlinkRegion, isScenePart, registerSceneLinkSync } = await import("../scripts/location/scene-link.mjs");
+const { mirrorCreatedLinks, regionOnScene, linkScene, linkRegion, unlinkScene, unlinkRegion, isScenePart, registerSceneLinkSync } = await import("../scripts/location/scene-link.mjs");
 registerSceneLinkSync();
 
 /** A document of this name holding the module's flags, resolvable by its uuid. */
@@ -116,6 +117,33 @@ await t("a part created linked writes no mirror, so the place keeps its own map"
   assert.deepEqual(writes, []);
   assert.equal(place.system.sceneUuid, "Scene.OwnMap");
 });
+
+const add = (/** @type {unknown} */ to, /** @type {object} */ what) => {
+  /** @type {{target: object}} */
+  const { target } = { target: to };
+  Object.assign(target, what);
+};
+const pointAt = (/** @type {unknown} */ at, /** @type {string} */ regionUuid) => {
+  /** @type {{system: object}} */
+  const { system } = at;
+  Object.assign(system, { regionUuid });
+};
+/** @type {(whole: unknown, part: unknown, held: unknown, second: unknown) => Promise<void>} */
+const onBoth = async (whole, part, held, second) => {
+  add(whole, { regions: [held] });
+  add(part, { regions: [second] });
+  add(held, { parent: whole });
+  add(second, { parent: part });
+  assert.equal(await mirrorCreatedLinks(part), 1, "a room on no map takes the part's");
+  pointAt(place, "Scene.Whole.Region.R");
+  writes.length = 0;
+  assert.equal(await mirrorCreatedLinks(part), 0);
+  assert.equal(regionOnScene(place, whole), held);
+  assert.equal(regionOnScene(place, part), second);
+  assert.equal(regionOnScene(place, sceneOf("Scene.Else")), null);
+};
+await t("a room on the whole map keeps that mirror when a part is made, and is found on either", () =>
+  onBoth(sceneOf("Scene.Whole"), sceneOf("Scene.Part", { part: 1 }), regionOf("Scene.Whole.Region.R"), regionOf("Scene.Part.Region.R")));
 
 await t("linking a part sets its flag and touches no place", async () => {
   const part = sceneOf("Scene.Part", { part: 2, link: "" });
@@ -367,6 +395,13 @@ await t("unlinking a Region needs the region and the place it names", async () =
   assert.equal(await unlinkRegion(region), true);
   assert.equal(place.system.regionUuid, "");
   assert.equal(region.getFlag(MODULE, "location"), undefined);
+});
+
+await t("a body takes the page's row of its own family, and a word shortened only where the page puts a period", () => {
+  const rows = ["Crab, Giant", "Roc, Giant", "Raptor, Med.", "Wolf", "Wolf, Dire"].map((name) => ({ id: name, name }));
+  const row = (/** @type {string} */ name) => rowFor(rows, { name, age: "", hitDice: 3 })?.name ?? "";
+  assert.deepEqual(["Crab, Giant", "Giant Crab (hurt) 2", "Spider, Giant Crab", "Giant Crab Spider", "Fish, Giant Rockfish", "Raptor, Medium", "Wolf, Common", "Dire Wolf"].map(row),
+    ["Crab, Giant", "Crab, Giant", "", "", "", "Raptor, Med.", "Wolf", "Wolf, Dire"]);
 });
 
 console.log(`scene-part: ${passed} checks OK`);

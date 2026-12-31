@@ -355,7 +355,7 @@ The owner's word 4, 2026-12-10: "Seems like compendium, should only need to reco
 
 **Cost.** The stored figure is as old as the last experience write or table write: a 0th-level character that gains or loses a proficiency keeps the figure written before (the sheet and the ready check read the live count where the table is held, as before). Removing all imports leaves the stored figures standing. A seat that has not loaded the table reads no threshold until the load lands, and the sync API answers blank there.
 
-## 2026-12-11 — A write of `zeroLevelXp` is the figure keeper's pass (R3)
+## 2026-12-11 — A write of `zeroLevelXp` is the figure keeper's pass (R3) — SUPERSEDED IN PART 2026-12-30
 
 Supersedes in part 2026-12-10 "The 0th-level threshold is stored on the character" (its "A write of `zeroLevelXp` runs a pass" bullet). The new evidence: R3 builds the keeper (`docs/lib/DECISIONS.md`, 2026-12-11), which picks one seat and keeps a begun-and-finished mark where the pass ran on the writing Judge's seat alone and was lost when that seat closed mid-pass. The threshold is the figure `zeroLevelThreshold` (`zero-level.mjs`): stored in `system.details.xp.next` of a tracked 0th-level character, recomputed on a write of `zeroLevelXp`, and kept as it stands where the compendium no longer holds the table. `reconcileZeroThresholds` and its subscription in `registerLevelUp` go; `settleZeroThreshold` stays as the update's own store, through the figure's `update`. Example: a Judge changes the per-proficiency figure and another Judge's window is the lowest-id GM; that seat rewrites `xp.next` on the characters that differ.
 
@@ -493,3 +493,30 @@ The owner, of the class's Templates page: "starting templates are a whole separa
 - **Nothing converts a world's old rows.** The class is imported again.
 - **A template edited by hand is left by an import**, as before. Build, Detach and Unbind are gone: a template is made with New template and taken off with its cross.
 - **Rejected.** A new item sub-type for a template: core's bundle already holds a list of documents and drops them on an actor.
+
+## 2026-12-30 — The 0th-level threshold is stored on every 0th-level character
+
+Supersedes in part 2026-12-11 "A write of `zeroLevelXp` is the figure keeper's pass" (its "tracked"). The new evidence: a character no player owns and nobody hired stored no threshold, so it never got a **Choose class** button; the owner, asked about the level-up arrow and its siblings: "Yes to the button fixes". The rest is the session's.
+
+- **Tracking greys the button and no longer decides the figure.** (The grey: superseded 2026-12-31.) The keeper's version rises to 3, so an updated world's first `ready` stores it.
+- **The ready notice, the cap and the shares stay with tracked characters.** (The notice: superseded 2026-12-31.)
+- **A next experience a person typed is never written over**, and is the threshold it is held against. Only a blank, the field's default, a class row's figure and the module's own are filled.
+- **Cost.** A typed figure equal to the system's default reads as the default until the module has stored one.
+
+## 2026-12-31 — A shared copy is told by the pick its name writes, and a repair takes it
+
+Supersedes in part the importer's ruling "A part goes only with its class" (`partLeavesWithClass`), for a repair and for specialized abilities only. The new evidence: a repair kept every shared copy, so a wrong name or a double stayed for good. The owner asked for the faults that keep a check red to be fixed; the shape is the session's.
+
+- **The key holds the label, not the printed spelling.** A copy made earlier is read under the same rule, so no new double joins it.
+- **In an open family a pick is matched to an entry only where one of its words opens with it**, the longest first (RR 107 lists two trades, one inside the other's name). A trade the list does not hold keeps the words of its page. The exception is a smith's work, which is written as the smith: the list names its smiths so, and JJ 254 gives the one word as the other's craft. The owner, on two such copies: "only if they are truly separate, I'm betting not". A closed family is matched as before: it holds every pick there is.
+- **A repair takes every shared part, gear and spells included**, that no document it leaves links and nobody edited. The one made again keeps its id. A gear description kept over a repair was made a second time once its good had joined another book's. The owner: "It should be a step added to the import loop, nothing more". Remove Imports takes shared parts as before.
+- **A gear description made earlier is told by the good that holds its base today.** So an import finds it after two books' goods have joined.
+- **Rejected:** renaming and merging on every import. An import adds only.
+
+## 2026-12-31 — The ready notice comes for every character
+
+**The owner:** "Level up notice is easy, just take away the filter that was hiding it for non-owners".
+
+The notice no longer asks whether a character's experience is tracked, and goes where it goes for any other: the seat that wrote the experience, and the character's owners.
+
+**The Level up button, Choose class and the arrow on the system's own sheet** are no longer grey for such a character. The owner: "How many other unecessary filters have you added? I told you the rule is follow foundry permissions". Whoever owns the document presses them. The cap and the shares still ask whether experience is tracked.

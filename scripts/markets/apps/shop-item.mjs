@@ -5,6 +5,7 @@
  * a seat that may observe the document and that its sheet hides nothing from.
  */
 import { MODULE_ID, LANG } from "../constants.mjs";
+import { passAction } from "../../lib/greyed.mjs";
 import { stoneLabel } from "../../lib/figure-text.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 import { keyboardButtons } from "../../lib/tab-keys.mjs";
@@ -20,12 +21,15 @@ const loc = makeLoc(LANG);
  * @typedef {{id: string | null, name: string, system: {market: {goods: object}}, items: {get: (id: string) => unknown}}} ShopPlace
  * @typedef {{img?: string, system: {weight6?: number, description?: string}, sheet: {render: (options: object) => unknown} | null, testUserPermission: (user: unknown, level: string) => boolean}} ShopDocument
  * @typedef {(this: ItemSheetHost, event: Event, target: HTMLElement) => unknown} RowAction
- * @typedef {{actor: ShopPlace, options: {actions: Record<string, unknown>}, _tradeRows?: ShopRow[], _shopItems?: Set<OpenItem>}} ItemSheetHost
+ * @typedef {{actor: ShopPlace, options: {actions: Record<string, unknown>}, _tradeRows?: ShopRow[], _shopItems?: Set<OpenItem>, _whySearch?: string}} ItemSheetHost
  * @typedef {{row: ShopRow | undefined, render: () => unknown, close: () => unknown}} OpenItem  an open row window, as the sheet keeps it
  */
 
 /** The radix an unsafe character of a row's key is spelled in, in a window id. */
 const HEX = 16;
+
+/** @type {(row: ShopRow | undefined, whySearch: string) => string} why the window's grey buttons are grey: Buy's reason, then the search's where it is offered */
+const greyedFor = (row, whySearch) => [row?.whyBuy, row?.canBuy ? "" : whySearch].filter(Boolean).join(" ");
 
 /** One shop row's window. It reads the row from the sheet at each draw, so a sale made beside it shows. */
 class ShopItemWindow extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -34,7 +38,7 @@ class ShopItemWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-shop-item", "acks-extras-win--prompt"],
     position: { height: /** @type {const} */ ("auto") },
     window: { resizable: true },
-    actions: { shopAct: ShopItemWindow.#onAct, shopOpenItem: ShopItemWindow.#onOpenItem },
+    actions: { shopAct: /** @type {never} */ (passAction(ShopItemWindow.#onAct)), shopOpenItem: ShopItemWindow.#onOpenItem },
   };
 
   /** @override */
@@ -80,11 +84,14 @@ class ShopItemWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       : await fromUuid(row?.sourceUuid ?? "").catch(() => null);
     const item = /** @type {ShopDocument | null} */ (/** @type {unknown} */ (doc ?? null));
     const gm = game.user.isGM;
+    const whySearch = this.#sheet._whySearch ?? "";
     this.#item = item && (gm || (item.testUserPermission(game.user, "OBSERVER") && !effectsConcealed(/** @type {Parameters<typeof effectsConcealed>[0]} */ (/** @type {unknown} */ (item)), { gm }))) ? item : null;
     return Object.assign(context, {
       headed: { name: this.title, img: this.#item?.img, icon: "fa-solid fa-store" },
       row,
       rowKey: this.#rowKey,
+      whySearch,
+      why: greyedFor(row, whySearch),
       item: this.#item,
       weightLabel: stoneLabel(this.#item?.system.weight6),
       description: this.#item ? await enrichFor(/** @type {Parameters<typeof enrichFor>[0]} */ (/** @type {unknown} */ (this.#item)), this.#item.system.description) : "",
@@ -112,8 +119,8 @@ class ShopItemWindow extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {HTMLElement} target
    */
   static #onAct(event, target) {
-    const action = /** @type {RowAction | undefined} */ (this.#sheet.options.actions[target.getAttribute("data-act") ?? ""]);
-    action?.call(this.#sheet, event, target);
+    const action = /** @type {RowAction | {handler: RowAction} | undefined} */ (this.#sheet.options.actions[target.getAttribute("data-act") ?? ""]);
+    (typeof action === "object" ? action.handler : action)?.call(this.#sheet, event, target);
   }
 
   /**

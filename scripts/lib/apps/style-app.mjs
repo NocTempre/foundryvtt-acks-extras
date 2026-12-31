@@ -14,7 +14,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { bindSockets, socketView } from "../document-socket.mjs";
 import { notifyFault, notifyGuidance } from "../notify.mjs";
 import { openSingleton, openWindowOf, raiseOpenSibling } from "../open-window.mjs";
-import { STYLE_PREFIX, isIcon, isStyle, ownLook, previewStyle, saveStyle, seenAs, styleOf, stylesOffered, useStyle, valuesOf, worldStyleKey } from "../style.mjs";
+import { STYLE_PREFIX, drawWorlds, isIcon, isStyle, ownLook, previewStyle, saveStyle, seenAs, styleOf, stylesOffered, useStyle, valuesOf, worldStyleKey } from "../style.mjs";
 import { STYLE_ROWS, VALUE_PAGES } from "../style-catalog.mjs";
 import { SHIPPED, VALUES, WORDS_FLOOR, fitting, hardToRead, papersOf, rangeOf, withDraft } from "../style-logic.mjs";
 import { keyboardTabs } from "../tab-keys.mjs";
@@ -333,10 +333,17 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @param {string} key */
   async #use(key) {
-    if (key === worldStyleKey() || !(await this.#letGo())) return;
+    const inUse = key === worldStyleKey();
+    if ((inUse && ownLook() === "world") || !(await this.#letGo())) return;
     this.#open = key;
-    await useStyle(key);
+    if (!inUse) await useStyle(key);
+    await StyleApp.#showHere();
     await this.refresh();
+  }
+
+  /** Let this seat draw the style just put in use, and say so where that ends a look of its own. */
+  static async #showHere() {
+    if (await drawWorlds()) notifyGuidance("info", loc("drawsWorlds"));
   }
 
   /** @type {(target: EventTarget | null) => {key: string, value: string} | null} The value a control states, "" for one that does not fit. */
@@ -433,6 +440,7 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       if (this.#name === name) this.#name = "";
       this.#open = kept;
+      if (kept === worldStyleKey()) await StyleApp.#showHere();
     } catch (error) {
       notifyFault("error", error instanceof Error ? error.message : String(error));
     }

@@ -179,6 +179,25 @@ export const tableExtractions = {
         ],
         emit: { container: "rows", keyField: "type" },
       },
+      // How many items of each rarity a market buys in a month, all sellers together (TT 27).
+      transactionsByRarity: {
+        shape: "gridRows",
+        optional: true,
+        printedPage: 27,
+        locate: "Transactions by Rarity",
+        column: { xMin: 40, xMax: 592, yMin: 545, yMax: 620 },
+        labelMaxX: 200,
+        marketCells: 6,
+        cellPattern: "raw",
+        rows: [
+          { key: "common", labelRe: "^c\\s*ommon", labelPattern: "costBand" },
+          { key: "uncommon", labelRe: "^u\\s*ncommon", labelPattern: "costBand" },
+          { key: "rare", labelRe: "^r\\s*are", labelPattern: "costBand" },
+          { key: "veryRare", labelRe: "^very", labelPattern: "costBand" },
+          { key: "legendary", labelRe: "^legendary", labelPattern: "costBand" },
+        ],
+        emit: { container: "rows", keyField: "rarity" },
+      },
     },
   },
   magicItemTables: {

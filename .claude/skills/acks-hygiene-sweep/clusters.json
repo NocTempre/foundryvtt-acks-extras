@@ -425,8 +425,7 @@
     "scripts/importer/weapon-tables.mjs",
     "scripts/importer/armor-tables.mjs",
     "scripts/importer/gear-prices.mjs",
-    "scripts/importer/stats.mjs",
-    "scripts/importer/stats-map.mjs"
+    "scripts/importer/stats.mjs"
    ]
   },
   {
@@ -435,6 +434,20 @@
    "label": "entry point + support scripts + stylesheet",
    "files": [
     "scripts/importer/module.mjs",
+    "scripts/importer-stub/ability-buttons.mjs",
+    "scripts/importer-stub/adventures.mjs",
+    "scripts/importer-stub/api.mjs",
+    "scripts/importer-stub/loader.mjs",
+    "scripts/importer-stub/module.mjs",
+    "scripts/importer-stub/region-button.mjs",
+    "scripts/lib/ability-names.mjs",
+    "scripts/lib/book-links.mjs",
+    "scripts/lib/imported-items.mjs",
+    "scripts/lib/play-lookups.mjs",
+    "scripts/lib/region-maps.mjs",
+    "scripts/lib/seat-books.mjs",
+    "scripts/lib/shelf-records.mjs",
+    "scripts/location/shelf-map.mjs",
     "scripts/importer/books.mjs",
     "scripts/importer/getting-started.mjs",
     "scripts/importer/progress.mjs",

@@ -585,20 +585,24 @@
 
 .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__key {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(150px * var(--acks-extras-k)), 1fr));
-  gap: var(--acks-sp-3) var(--acks-sp-5);
-  padding: var(--acks-sp-4);
+  grid-template-columns: repeat(auto-fit, minmax(max(22%, 130px * var(--acks-extras-k)), 1fr));
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  padding: var(--acks-sp-3);
   border: var(--acks-rule-hair) solid var(--acks-tint-2);
   border-radius: 0;
   background: var(--acks-paper-warm);
 }
 
-.acks-extras-party-sheet__key-head,
-.acks-extras-party-sheet__key-foot {
-  grid-column: 1 / -1;
+/* A heading and its list share their two rows with the groups beside them, so every list starts on one line. */
+.acks-extras-party-sheet__key-group {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
 }
 
 .acks-extras-party-sheet__key-head {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -608,7 +612,8 @@
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
 
-.acks-extras.acks-extras-party-sheet :is(.acks-extras-party-sheet__key-head p, .acks-extras-party-sheet__key-foot) {
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__key-head p {
+  max-width: none;
   margin: 0;
   font-family: var(--acks-font-body);
   font-size: var(--acks-extras-fs-row);
@@ -630,7 +635,8 @@
 
 .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__key-group ul {
   display: grid;
-  gap: var(--acks-sp-2);
+  align-content: start;
+  gap: var(--acks-sp-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1718,6 +1724,7 @@
 }
 
 .acks-extras:is(.party-sheet, .skill-audit) .warnings p {
+  max-width: none;
   margin: var(--acks-sp-1) 0;
   font-size: var(--acks-fs-label);
 }
@@ -2069,6 +2076,7 @@
 .acks-extras:is(.party-sheet, .skill-audit) .add-light {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--acks-sp-2);
   margin-top: var(--acks-sp-2);
 }
@@ -2078,7 +2086,7 @@
   min-width: 8em;
 }
 
-.acks-extras:is(.party-sheet, .skill-audit) .add-light button {
+.acks-extras:is(.party-sheet, .skill-audit) .add-light button:where(:not(.acks-extras-pick-socket button)) {
   flex: 0 0 auto;
   width: auto;
   padding: 0 var(--acks-sp-4);
@@ -2435,8 +2443,8 @@
 /* --- Spells --- */
 
 .acks-extras:is(.party-sheet, .skill-audit) .add-spell input[type="text"] {
-  flex: 1 1 10em;
-  min-width: 8em;
+  flex: 1 1 13em;
+  min-width: 13em;
 }
 
 .acks-extras:is(.party-sheet, .skill-audit) .add-spell input[type="number"] {
@@ -2742,10 +2750,9 @@
    grows past the screen. Widths are ems and ramp steps: the type knob reaches
    every part. */
 
-.acks-extras-door-window .acks-extras-door-body {
+.acks-extras-door-window.application > .acks-extras-door-content {
   display: grid;
-  grid-template: "record heave" auto "lock heave" 1fr "lock batter" auto / minmax(0, 1fr) minmax(0, 1fr);
-  align-content: start;
+  grid-template: "record heave" auto "lock heave" auto "lock batter" auto "foot foot" auto / minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .acks-extras-door-window [data-application-part="record"] { grid-area: record; }
@@ -2755,10 +2762,11 @@
 
 .acks-extras-door-window .acks-extras-door-part {
   min-width: 0;
-  margin: var(--acks-sp-4) var(--acks-sp-5) 0;
+  margin: var(--acks-sp-3) var(--acks-sp-5) 0;
 }
 
 .acks-extras-door-window .acks-extras-door-footer-slot {
+  grid-area: foot;
   position: sticky;
   bottom: 0;
   margin-block-start: var(--acks-sp-4);
@@ -2768,7 +2776,7 @@
   display: flex;
   align-items: center;
   gap: var(--acks-sp-3);
-  margin: 0 0 var(--acks-sp-3);
+  margin: 0 0 var(--acks-sp-2);
   padding-block-end: var(--acks-sp-2);
   border-block-end: var(--acks-rule-hair) solid var(--acks-spot);
   font-size: var(--acks-fs-h3);
@@ -2776,10 +2784,12 @@
   text-transform: var(--acks-caps);
 }
 
+/* The picture stands beside the first two rows alone; the rows under it take its width. */
 .acks-extras-door-window .acks-extras-door-record {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--acks-sp-4);
+  display: grid;
+  grid-template-columns: minmax(0, 10em) minmax(0, 1fr) auto;
+  gap: var(--acks-sp-1) var(--acks-sp-4);
+  align-items: center;
 }
 
 .acks-extras-door-window .acks-extras-door-grid {
@@ -2787,9 +2797,11 @@
   flex: 1 1 auto;
   min-width: 0;
   grid-template-columns: minmax(0, 10em) minmax(0, 1fr);
-  gap: var(--acks-sp-3) var(--acks-sp-4);
+  gap: var(--acks-sp-1) var(--acks-sp-4);
   align-items: center;
 }
+
+.acks-extras-door-window .acks-extras-door-record > .acks-extras-door-grid { display: contents; }
 
 /* What is true of the door, yes or no, on one line. */
 .acks-extras-door-window .acks-extras-door-state {
@@ -2833,7 +2845,7 @@
 }
 
 .acks-extras-door-window .acks-extras-door-type {
-  grid-column: 1 / -1;
+  grid-column: 1 / 3;
 }
 
 .acks-extras-door-window .acks-extras-door-helpers {
@@ -2853,6 +2865,7 @@
 }
 
 .acks-extras-door-window .acks-extras-door-spikes {
+  grid-column: 2 / -1;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -2871,6 +2884,7 @@
    the seat's theme and shows on a dark one. */
 .acks-extras-door-window .acks-extras-door-art {
   display: grid;
+  grid-area: 1 / 3 / span 2;
   flex: 0 0 auto;
   place-items: center;
   inline-size: 6em;

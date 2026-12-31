@@ -24,25 +24,6 @@
     <input type="text" name="system.nearWhy" value="{{system.nearWhy}}" aria-label="{{localize 'ACKS-INFLUENCE.attitude.nearWhy'}}" placeholder="{{localize 'ACKS-INFLUENCE.attitude.nearWhy'}}" {{#unless editable}}disabled{{/unless}}>
   </div>
 
-  <fieldset>
-    <legend>{{localize 'ACKS-INFLUENCE.attitude.attempts'}}</legend>
-    {{#each tones}}
-      <div class="form-group">
-        <label>{{this.label}}</label>
-        <input type="number" name="system.attempts.{{this.key}}"
-               value="{{this.value}}" data-dtype="Number" min="0" {{#unless ../editable}}disabled{{/unless}}>
-      </div>
-    {{/each}}
-  </fieldset>
-  </div>
-
-  <div class="acks-extras-page__column">
-  <fieldset>
-    <legend>{{localize 'ACKS-INFLUENCE.favor.title'}}</legend>
-    <div class="acks-extras-regard__lines acks-extras-regard__lines--flush">{{> "modules/acks-extras/templates/influence/favor-list.hbs"}}</div>
-    {{#if canWrite}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="favorAdd"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-INFLUENCE.favor.add"}}</button>{{/if}}
-  </fieldset>
-
   <div class="form-group stacked">
     <label>{{localize 'ACKS-INFLUENCE.attitude.notes'}}</label>
     {{!-- The sheet's ONLY render of system.notes: a second control of the same
@@ -61,6 +42,25 @@
     <div class="acks-influence-attitude-notes" data-prose>{{{notesHTML}}}</div>
     {{/if}}
   </div>
+  </div>
+
+  <div class="acks-extras-page__column">
+  <fieldset>
+    <legend>{{localize 'ACKS-INFLUENCE.attitude.attempts'}}</legend>
+    {{#each tones}}
+      <div class="form-group">
+        <label>{{this.label}}</label>
+        <input type="number" name="system.attempts.{{this.key}}"
+               value="{{this.value}}" data-dtype="Number" min="0" {{#unless ../editable}}disabled{{/unless}}>
+      </div>
+    {{/each}}
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize 'ACKS-INFLUENCE.favor.title'}}</legend>
+    <div class="acks-extras-regard__lines acks-extras-regard__lines--flush">{{> "modules/acks-extras/templates/influence/favor-list.hbs"}}</div>
+    {{#if canWrite}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="favorAdd"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-INFLUENCE.favor.add"}}</button>{{/if}}
+  </fieldset>
   </div>
 
 </section>

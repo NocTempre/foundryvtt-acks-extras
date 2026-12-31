@@ -6,7 +6,7 @@ Re-issued 2026-11-14.
 
 The trade layer runs from trade routes through venturer powers. What is not built:
 
-- **Loot as merchandise**, JJ Ch7 venues, and the setting books'
+- **A control on an item's sheet for the trade good it sells as**, JJ Ch7 venues, and the setting books'
   market-local business rules, contracts tables and venues.
 - **Goods handled by a caravan's own crew** (RR 377): the merchants' warehouse
   handles every load, at its pace. One watcher is taken as enough for any
@@ -15,9 +15,6 @@ The trade layer runs from trade routes through venturer powers. What is not buil
   are counted and nothing is thrown for them.
 - **What shippers claim for cargo lost** (RR 382): the card says how much is
   gone, and the Judge settles it.
-- **The smuggling throw**: the gate records what is smuggled in and tells
-  the Judge; the Smuggling hijink itself (RR §VIII.5) and confiscation are
-  the domains feature's hijinks, not built.
 - **A Judge's `gateToll` is overwritten only by repair's force.** The
   merged-repair path has no per-field force for `goods.gateToll`: only
   `repair.force` overwrites a value a Judge set, and a re-import does not.
@@ -26,8 +23,7 @@ The trade layer runs from trade routes through venturer powers. What is not buil
   (`markets/data/report-data.mjs`) is reserved and nothing writes it.
 - **Source-market ledgers for import hubs** — hubs are abstract markets
   with fresh availability per order.
-- **Other setting books' market data.** AX1's demand grid (not yet in the
-  register), By This Axe's dwarven families-to-class bracket and its Charter
+- **Other setting books' market data.** By This Axe's dwarven families-to-class bracket and its Charter
   of Monopoly duty, AX3's business page and venues, and
   the Treasure Tome's gem, jewelry and special-treasure tables. Each rides the
   row above that first consumes it.

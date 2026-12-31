@@ -1,7 +1,7 @@
-/* global foundry, game, canvas, ui, Hooks */
+/* global foundry, game, canvas */
 /**
- * The region map's picture switch: a Token Controls button, Region map picture,
- * and the window it opens. The window lists the pictures this seat can offer for
+ * The region map's picture switch: the window its Token Controls button opens
+ * (`importer-stub/region-button.mjs`). The window lists the pictures this seat can offer for
  * the viewed region scene (the pictures already made on the server, those this
  * seat can cut now from an open book whose PDF it can reach, the held map files,
  * and the made pictures of map files the world does not hold), in the order the
@@ -11,8 +11,7 @@
  * window opens. Show writes the initial level's `background.src` and `textures`
  * (`levelSwitch`) and nothing else.
  *
- * The button is drawn for the scene whose stamp names a region output and for a
- * seat Foundry lets update that scene; no role is read. A Judge's copy carries a
+ * A Judge's copy carries a
  * warning on every seat while it is selected, since everyone viewing the scene
  * sees what it prints. The list is read each time the window opens and nothing is
  * kept between opens. The pure half (`regionOutputOf`, `pictureWindowContext`,
@@ -22,17 +21,15 @@ import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { BOOKS } from "../books.mjs";
 import { data, bookOfCookbookId } from "../importing/state.mjs";
 import { isRegionOutput, outputExtraction, pictureOrder, sceneFrame } from "../scene-binding.mjs";
-import { levelSwitch, pictureQueue, regionInputs, regionRoute, switchChoices, texturePlacement } from "../transforms/region-scene.mjs";
+import { levelSwitch, pictureQueue, regionInputs, switchChoices, texturePlacement } from "../transforms/region-scene.mjs";
 import { isPixelMiss } from "../executor.mjs";
 import { artDirectoryListing, madeRegionRaster, pressOutputItem, pressedRegionPicture, regionBookCuts, regionRasterHeld, regionRasterPlacement } from "../region-press.mjs";
 import { worldRasterShelf } from "../raster-shelf.mjs";
+import { regionStampOf } from "../../lib/region-maps.mjs";
 import { escape as esc } from "../../lib/util.mjs";
 import { notifyFault } from "../../lib/notify.mjs";
 
 const loc = (key, values) => (values ? game.i18n.format(`${LANG_PREFIX}.${key}`, values) : game.i18n.localize(`${LANG_PREFIX}.${key}`));
-
-/** The tool's name on the Token Controls. */
-const TOOL = "acksRegionPicture";
 
 /** The chip class of each tag, the Books tab's own tag styles; the warn chip is the band's own. */
 const CHIP = Object.freeze({
@@ -79,27 +76,14 @@ export function liveSeat() {
  * @returns {{id: string, row: ?object, pixelsPerPoint: number}|null}
  */
 export function regionOutputOf(scene, books = data.books.values()) {
-  const flag = scene?.getFlag?.(MODULE_ID, "cookbook");
-  const pixelsPerPoint = Number(flag?.pixelsPerPoint);
-  if (!flag?.id || regionRoute(flag.id) !== "output" || !(pixelsPerPoint > 0)) return null;
+  const stamp = regionStampOf(scene);
+  if (!stamp) return null;
   let row = null;
   for (const cb of books) {
-    const found = cb?.scenes?.[flag.id];
+    const found = cb?.scenes?.[stamp.id];
     if (isRegionOutput(found?.scene)) row = found;
   }
-  return { id: flag.id, row, pixelsPerPoint };
-}
-
-/**
- * Whether the Region map picture button is drawn for the scene on this seat: the
- * scene is a region output and Foundry lets the user update it. The cookbook is
- * not asked, since controls are first drawn before it has loaded.
- * @param {object} scene
- * @param {object} user
- * @returns {boolean}
- */
-export function mayShowPicture(scene, user) {
-  return Boolean(regionOutputOf(scene, [])) && Boolean(scene.canUserModify?.(user, "update"));
+  return { ...stamp, row };
 }
 
 /**
@@ -304,35 +288,3 @@ export async function openRegionPicture(scene = canvas.scene) {
   if (index === -1) return null;
   return (await showPicture({ scene, output, choice: context.choices[index], label: context.rows[index].label })) ? chosen : null;
 }
-
-/**
- * Whether an update's changes touch a scene's ownership, as a nested object or as dotted keys.
- * @param {object} changes
- * @returns {boolean}
- */
-export const changesOwnership = (changes) => changes?.ownership !== undefined || Object.keys(changes ?? {}).some((key) => key.startsWith("ownership."));
-
-/** The button's visibility is read when the controls are prepared, and core prepares them on a canvas draw only: a change of the viewed scene's ownership prepares them again on this seat. */
-Hooks.on("updateScene", (scene, changes) => {
-  if (scene.id !== canvas?.scene?.id || !changesOwnership(changes) || !regionOutputOf(scene, [])) return;
-  ui.controls?.render?.({ reset: true });
-});
-
-/** The button on the Token Controls: drawn for a region scene on a seat that may update it, one handler only (a `button: true` tool is called on `onChange` and `onClick` alike). */
-Hooks.on("getSceneControlButtons", (controls) => {
-  const tokens = controls.tokens ?? controls.find?.((c) => c.name === "tokens" || c.name === "token");
-  if (!tokens) return;
-  const tool = {
-    name: TOOL,
-    title: loc("regionPicture.tool"),
-    icon: "fa-solid fa-map",
-    button: true,
-    visible: mayShowPicture(canvas?.scene, game.user),
-    onChange: () => openRegionPicture().catch((error) => {
-      console.error(`${MODULE_ID} | region map picture`, error);
-      fail("regionPicture.failed", { label: loc("regionPicture.tool") });
-    }),
-  };
-  if (Array.isArray(tokens.tools)) tokens.tools.push(tool);
-  else tokens.tools[tool.name] = tool;
-});

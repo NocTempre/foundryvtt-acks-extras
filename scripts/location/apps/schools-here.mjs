@@ -5,7 +5,7 @@ import { LANG_PREFIX } from "../constants.mjs";
 import { fighterAt } from "../games/record.mjs";
 import { kept } from "../school/logic.mjs";
 import { allSchools, isSchool, living, storedSchool } from "../school/store.mjs";
-import { FACTION_TYPE } from "../../factions/constants.mjs";
+import { FACTION_TYPE } from "../../lib/faction-kind.mjs";
 import { bindSockets, socketListView } from "../../lib/document-socket.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 

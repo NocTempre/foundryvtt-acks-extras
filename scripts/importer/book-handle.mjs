@@ -54,7 +54,7 @@
  * handle holds no PDF engine and no Foundry: `open(buffer)` fingerprints and
  * returns `{doc, numPages, title}`, or throws for a file that is another book.
  */
-import { releaseDoc } from "./release-doc.mjs";
+import { releaseDoc } from "../lib/pdf.mjs";
 import { identifyBook } from "./books.mjs";
 import { picturesOf } from "./picture-reads.mjs";
 

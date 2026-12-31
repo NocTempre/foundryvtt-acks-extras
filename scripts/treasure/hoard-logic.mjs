@@ -42,6 +42,9 @@
  */
 
 import { rollDice } from "../lib/template-logic.mjs";
+import { parseDice } from "../lib/dice-parts.mjs";
+
+export { parseDice } from "../lib/dice-parts.mjs";
 
 /** Columns of a type row that are labels or the row's stated terms, not cells to roll. */
 const LABEL_KEYS = new Set(["category", "avgValue", "terms"]);
@@ -55,15 +58,15 @@ const PERCENTILE = "1d100";
  * @typedef {{total: number, sides: number | null, min: number, max: number, expr: string, error?: undefined}} Thrown
  * @typedef {(expr: string | number) => {total: number | null, sides: number | null} | null} Roller
  * @typedef {{key: string, names?: string[], pool: "coins" | "gems" | "jewelry" | "magic", column?: string | null, label?: string, tableRef?: string | null, typeList?: boolean, values?: string, die?: string}} Kind
- * @typedef {import("../importer/transforms/hoard-cells.mjs").SpecialTerms} SpecialTerms
+ * @typedef {{count: string, kind?: string, noun?: string, worth?: string, coin?: string, weight6?: number, per?: string, perGp?: string, limp?: boolean, or?: {count: string, kind: string}}} SpecialTerms
  * @typedef {{min?: number, max?: number, lo?: number, hi?: number, __missing?: boolean, value?: string | number, valueGp?: number, type?: string, result?: string, text?: string, terms?: SpecialTerms}} Band
  * @typedef {{bands: (Band | null)[], die?: string, cite?: string | null, per?: number, keep?: string[]}} BandTable
- * @typedef {{chance: number | null, count: string | null, noun: string | null, column: string, nounFirst?: boolean, lists?: string[], each?: boolean}} Term
- * @typedef {{chance?: number | null, count?: string | number | null, noun?: string | null, nounFirst?: boolean, lists?: string[], each?: boolean}} StatedTerm
+ * @typedef {{chance: number | null, count: string | null, noun: string | null, column: string, nounFirst?: boolean, lists?: string[], each?: boolean, errata?: string}} Term
+ * @typedef {{chance?: number | null, count?: string | number | null, noun?: string | null, nounFirst?: boolean, lists?: string[], each?: boolean, errata?: string}} StatedTerm
  * @typedef {Record<string, string | number | null | undefined> & {terms?: Record<string, (StatedTerm | null)[]>}} TypeRow
  * @typedef {{type?: {rows?: Partial<Record<string, TypeRow>>, cite?: string | null}, values?: Partial<Record<string, BandTable>>, special?: Partial<Record<string, BandTable>>}} Tables
  * @typedef {{pool: "coins", coin: {key: string, count: number}, label: string, cite: string | null}} CoinCard
- * @typedef {{pool: "gems" | "jewelry", valueGp: number, label: string, cite: string | null}} ValuedCard
+ * @typedef {{pool: "gems" | "jewelry", valueGp: number, label: string, cite: string | null, either?: {label: string, count: number, valueGp: number}}} ValuedCard
  * @typedef {{pool: "magic", tableRef: string | null, typeList?: boolean, lists?: string[], label: string, cite: string | null}} MagicCard
  * @typedef {{pool: "special", label: string, cite: string | null, count?: number, worth?: number, per?: number, perGp?: number, coin?: string, weight6?: number, limp?: boolean}} SpecialCard
  * @typedef {CoinCard | ValuedCard | MagicCard | SpecialCard} Card
@@ -82,27 +85,6 @@ export const fold = (s) =>
     .toLowerCase()
     .replaceAll(/\s+/g, " ")
     .replaceAll(/^[\s.,;:]+|[\s.,;:]+$/g, "");
-
-const DICE_RE = /^(\d*)d(\d+)([+-]\d+)?$/i;
-
-/**
- * A dice expression read into `{count, sides, mod, min, max}`: the range a
- * roll of it must fall in. A bare whole number is `{sides: null}` and is not
- * thrown. Null for anything else.
- * @param {string | number | null | undefined} expr
- * @returns {{count: number, sides: number | null, mod: number, min: number, max: number} | null}
- */
-export function parseDice(expr) {
-  const s = String(expr ?? "").replaceAll(/\s+/g, "");
-  if (/^\d+$/.test(s)) return { count: 0, sides: null, mod: Number(s), min: Number(s), max: Number(s) };
-  const m = DICE_RE.exec(s);
-  if (!m) return null;
-  const count = m[1] === "" ? 1 : Number(m[1]);
-  const sides = Number(m[2]);
-  const mod = m[3] ? Number(m[3]) : 0;
-  if (!count || !sides) return null;
-  return { count, sides, mod, min: count + mod, max: count * sides + mod };
-}
 
 /**
  * A roller from an rng (`() => [0, 1)`), thrown with the shared dice
@@ -240,7 +222,7 @@ export function readTerms(row, column) {
     const count = one.count === undefined || one.count === null ? "" : String(one.count).trim();
     if (!count) return refuse("count-blank");
     const noun = typeof one.noun === "string" && one.noun.trim() ? one.noun.trim() : null;
-    terms.push({ chance, count, noun, ...(one.nounFirst === true ? { nounFirst: true } : {}), ...listsOf(one), column });
+    terms.push({ chance, count, noun, ...(one.nounFirst === true ? { nounFirst: true } : {}), ...listsOf(one), ...(one.errata ? { errata: one.errata } : {}), column });
   });
   if (!terms.length && errors.length) return { error: errors[0] };
   return { terms, ...(errors.length ? { errors } : {}) };
@@ -406,7 +388,7 @@ export function dealHoard({ type, tables, kinds, roll, units = {}, special = tru
         }
         continue;
       }
-      const n = throwOn(term.count, where, typeCite, { count: true, ...said });
+      const n = throwOn(term.count, where, typeCite, { count: true, ...said, ...(term.errata ? { errata: term.errata } : {}) });
       if (n.error) { fail(n, where); continue; }
       const count = n.total;
 
@@ -488,9 +470,10 @@ function dealValued({ kind, count, values, where, roll, audit, fail, extra = {} 
  * @param {Roller} args.roll
  * @param {AuditRow[]} args.audit
  * @param {Fail} args.fail
+ * @param {boolean} [args.offered] whether the result is only offered beside the lot, which stays
  * @returns {Card[] | null} null where the terms do not read
  */
-function dealTerms({ terms, text, cite, where, tables, kinds, roll, audit, fail }) {
+function dealTerms({ terms, text, cite, where, tables, kinds, roll, audit, fail, offered = false }) {
   /** @type {{count: number, worth?: number, per?: number, perGp?: number}} */
   const amounts = { count: 0 };
   for (const part of /** @type {const} */ (["count", "worth", "per", "perGp"])) {
@@ -505,7 +488,7 @@ function dealTerms({ terms, text, cite, where, tables, kinds, roll, audit, fail 
   }
   const { count, worth } = amounts;
   const { noun = "", kind: key, coin = "gp", weight6 = 0, limp = false } = terms;
-  audit.push({ where, special: true, cite, goods: { result: text, count, countText: terms.count, ...(terms.worth ? { worth, worthText: terms.worth, coin } : {}) } });
+  audit.push({ where, special: true, cite, goods: { result: text, count, countText: terms.count, ...(terms.worth ? { worth, worthText: terms.worth, coin } : {}), ...(offered ? { offered } : {}) } });
   if (!key) return [{ pool: "special", label: noun, ...amounts, coin, weight6, limp, cite }];
   const kind = kinds.find((k) => k.key === key && k.pool !== "magic");
   if (!kind) {
@@ -525,7 +508,9 @@ function dealTerms({ terms, text, cite, where, tables, kinds, roll, audit, fail 
  * Swap lots for special treasures in place: each lot of a coin card (its
  * list's `per` coins; a remainder short of a lot is not one), and each gem or
  * piece of jewelry, throws on its kind's special list. A result in the list's
- * `keep` leaves the lot as it was. Any other takes the lot's place: coin joins
+ * `keep` leaves the lot as it was; where it prints other gems or jewelry to take
+ * instead (`terms.or`), they are thrown too and the card offers them as `either`.
+ * Any other takes the lot's place: coin joins
  * its coin card, gems and jewelry are valued on their own list and not swapped
  * again, and goods are one `special` card with the number and the worth of each
  * thrown once for the lot. A result with no `terms` is a card of its text, and
@@ -540,18 +525,28 @@ function dealTerms({ terms, text, cite, where, tables, kinds, roll, audit, fail 
  * @param {Fail} args.fail
  */
 function dealSpecial({ cards, thrown, tables, kinds, roll, audit, fail }) {
-  /** @type {(list: BandTable, where: string, replace: () => void) => void} */
-  const swap = (list, where, replace) => {
+  /** @type {(lot: ValuedCard, terms: SpecialTerms, said: {text: string, cite: string | null, where: string}) => void} */
+  const offer = (lot, terms, said) => {
+    const others = (dealTerms({ terms, ...said, tables, kinds, roll, audit, fail, offered: true }) ?? []).filter((one) => "valueGp" in one);
+    const kind = kinds.find((k) => k.key === terms.kind);
+    if (kind && others.length > 0) lot.either = { label: labelOf(kind), count: others.length, valueGp: others.reduce((sum, one) => sum + one.valueGp, 0) };
+  };
+  /** @type {(list: BandTable, where: string, lot: {card: Card, kind: Kind}, replace: () => void) => void} */
+  const swap = (list, where, { card: lot, kind }, replace) => {
     const hit = rollOnBands(list, list.die, roll, { exact: true });
     if (hit.error) {
       fail(hit, where);
       return;
     }
     const cite = list.cite ?? null;
-    audit.push({ where, expr: list.die, sides: hit.roll.sides, min: hit.roll.min, max: hit.roll.max, total: hit.roll.total, cite, special: true });
+    audit.push({ where, expr: list.die, sides: hit.roll.sides, min: hit.roll.min, max: hit.roll.max, total: hit.roll.total, cite, special: true, name: labelOf(kind) });
     const { result, text = "", terms } = hit.row;
     const said = result ?? text;
-    if (!said || (list.keep ?? []).some((k) => fold(k) === fold(said))) return;
+    if (!said) return;
+    if ((list.keep ?? []).some((k) => fold(k) === fold(said))) {
+      if (terms?.or && "valueGp" in lot) offer(lot, terms.or, { text: said, cite, where });
+      return;
+    }
     const made = terms ? dealTerms({ terms, text: said, cite, where, tables, kinds, roll, audit, fail }) : [/** @type {Card} */ ({ pool: "special", label: said, cite })];
     if (!made) return;
     replace();
@@ -562,7 +557,8 @@ function dealSpecial({ cards, thrown, tables, kinds, roll, audit, fail }) {
     }
   };
 
-  for (const { card, kind } of thrown) {
+  for (const one of thrown) {
+    const { card, kind } = one;
     const list = tables.special?.[kind.key];
     const where = `special.${kind.key}`;
     if (!list) {
@@ -577,12 +573,12 @@ function dealSpecial({ cards, thrown, tables, kinds, roll, audit, fail }) {
       }
       const lots = Math.floor(card.coin.count / per);
       for (let i = 0; i < lots; i++) {
-        swap(list, where, () => {
+        swap(list, where, one, () => {
           card.coin.count -= per;
         });
       }
     } else {
-      swap(list, where, () => {
+      swap(list, where, one, () => {
         cards.splice(cards.indexOf(card), 1);
       });
     }

@@ -24,7 +24,7 @@ export { abilityRefs, hasCapability, holdsAbility, itemHasCapability } from "../
 
 /**
  * The skill ladders the world's imported skills carry now live with the
- * abilities, where a borrowed throw reads them (`abilities/skill-ladders.mjs`).
+ * abilities, where a borrowed throw reads them (`lib/skill-ladders.mjs`).
  * Re-exported so formation's windows keep one import site.
  */
 export {
@@ -37,7 +37,7 @@ export {
   importedSkillFor,
   importedSkillKeys,
   ladderRows,
-} from "../abilities/skill-ladders.mjs";
+} from "../lib/skill-ladders.mjs";
 
 /* -------------------------------------------- */
 /*  GM overrides — the audit layer over the union */

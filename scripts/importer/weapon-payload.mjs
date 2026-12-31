@@ -1,6 +1,7 @@
 // @ts-check
 /** The weapon item data an imported creature's strike becomes. */
-import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
+import { MODULE_ID } from "./constants.mjs";
+import { DEFAULT_IMG } from "../lib/constants.mjs";
 import { weaponBaseDamage } from "../lib/damage-type.mjs";
 import { naturalTypeOf } from "../monsters/natural-weapons.mjs";
 

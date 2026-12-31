@@ -159,8 +159,8 @@ t("an occupant is read by its quick-stat label: a creature, a count and its stat
 
 const people = Object.entries(entries).filter(([, e]) => e.kind === "kind.npc");
 
-t("the book's 16 people are NPC 1 to NPC 16, read off the page by key", () => {
-  assert.deepEqual(people.map(([id]) => id).sort(), Array.from({ length: 16 }, (_, i) => `ax1.npc${i + 1}`).sort());
+t("the book's 18 people are NPC 1 to NPC 18, read off the page by key", () => {
+  assert.deepEqual(people.map(([id]) => id).sort(), Array.from({ length: 18 }, (_, i) => `ax1.npc${i + 1}`).sort());
   const wrong = people.filter(([id, e]) => {
     const name = e.fields?.name;
     return e.name !== `NPC ${id.slice(7)}` || name?.op !== "heading" || !/^[0-9a-z]+$/.test(name.hash ?? "")
@@ -169,11 +169,11 @@ t("the book's 16 people are NPC 1 to NPC 16, read off the page by key", () => {
   assert.deepEqual(wrong.map(([id]) => id), []);
 });
 
-t("fifteen people are characters; the one whose block is a monster's is not", () => {
-  assert.deepEqual(people.filter(([, e]) => e.meta?.actor !== "character").map(([id]) => id), ["ax1.npc2"]);
+t("sixteen people are characters; the two whose blocks are monsters' are not", () => {
+  assert.deepEqual(people.filter(([, e]) => e.meta?.actor !== "character").map(([id]) => id), ["ax1.npc2", "ax1.npc17"]);
 });
 
-t("every person has one quick-stat block, and prose where the page prints a write-up; the five a room's text describes have none", () => {
+t("every person has one quick-stat block, and prose where the page prints a write-up; those a room or a table describes have none", () => {
   const wrong = people.filter(([id, e]) => {
     const { description: d, statline: s } = e.fields;
     return (Number(id.slice(7)) > 11 ? d !== undefined : d?.op !== "text" || !d.paras?.length) || s?.op !== "value" || s.pattern !== "statline" || !(s.box || s.boxes?.length);
@@ -212,17 +212,17 @@ function parentChain(id) {
   return out;
 }
 
-t("the fort's own map is a city's, its buildings are delved with their windows kept, its dungeon's levels are delved, and the region's pictures are journeyed", () => {
-  /** @typedef {{kind: string, scene: {travel?: string, walls?: object, windows?: boolean, travelWas?: string}}} Plan */
+t("the fort's own map is a city's, its buildings keep the party together with their windows kept, its dungeon's levels are delved, and the region's pictures are journeyed", () => {
+  /** @typedef {{kind: string, scene: {travel?: string, walls?: object, windows?: boolean, travelWas?: string|string[]}}} Plan */
   const plansOf = (/** @type {unknown} */ rows) => /** @type {Record<string, Plan>} */ (rows);
   const plans = plansOf(cb.scenes);
   const travel = Object.fromEntries(Object.entries(plans).filter(([, row]) => row.kind === "kind.scene").map(([id, row]) => [id, row.scene.travel]));
   const fort = fortMaps();
   assert.equal(fort.length, 16, "the overview, its thirteen building plans and two gridless drawings");
-  for (const map of fort) assert.equal(travel[map], map === "ax1.fortMap" ? "settlement" : "delve", map);
+  for (const map of fort) assert.equal(travel[map], map === "ax1.fortMap" ? "settlement" : "together", map);
   for (const map of fort) {
     const { walls, windows, travelWas } = plans[map].scene;
-    if (walls) assert.deepEqual([windows, travelWas], [true, "settlement"], map);
+    if (walls) assert.deepEqual([windows, travelWas], [true, ["settlement", "delve"]], map);
   }
   assert.deepEqual(Object.fromEntries(Object.entries(travel).filter(([id]) => !fort.includes(id))),
     { "ax1.level1Map": "delve", "ax1.level2Map": "delve", "ax1.p76Map": "journey", "ax1.regionMap": "journey" });
@@ -266,8 +266,13 @@ t("the forest is a zone over part of the region map, reading its chance and its 
   assert.deepEqual(patterns, { target: "rollTarget", travel: "factor" }, id);
   const { crop } = cb.scenes[zone.scene].scene;
   const xs = zone.outline.filter((_, i) => i % 2 === 0);
+  /** @type {number[]} */
   const ys = zone.outline.filter((_, i) => i % 2 === 1);
   assert.ok(xs.length > 4 && xs.every((x) => x >= crop.x && x <= crop.x + crop.w) && ys.every((y) => y >= crop.y && y <= crop.y + crop.h), `${id} lies inside the region map`);
+});
+
+t("the forest's wagon brings the beasts under its riders and before it, each with a count read off the row", () => {
+  assert.deepEqual(/** @type {Record<string, {brings: {r6: {who: {ref: string, count?: number[]}[]}}}>} */ (entries)["ax1.forestEncounters"]?.brings.r6.who.filter(({ ref }) => ref.startsWith("mm.equine")).map(({ ref, count }) => [ref, count?.length]), [["mm.equineLightHorse", 2], ["mm.equineHeavyHorse", 2]]);
 });
 
 /* ---------------- prose boxes ---------------- */

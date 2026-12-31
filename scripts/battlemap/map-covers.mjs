@@ -16,7 +16,7 @@
 import { ART_DIR, FLAG_COVER, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { boundsOf, carryStrip, floorPieces, meet, roundAll, stripOf, wallPieces } from "./map-cover-logic.mjs";
 import { activeLevel, backgroundSrc } from "./scene-image.mjs";
-import { TRAP_ZONE_TYPE } from "../formation/constants.mjs";
+import { TRAP_ZONE_TYPE } from "../lib/formation-kind.mjs";
 import { automated } from "../lib/automations.mjs";
 import { THING_KINDS, trapMarks } from "../lib/place-things-logic.mjs";
 import { THINGS_FLAG, thingsOf } from "../lib/place-things.mjs";
@@ -24,7 +24,7 @@ import { playersOnlyUpdates, PLAYERS_ONLY_FLAG } from "../lib/players-only-tile.
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { buildPointerCatcher } from "../lib/pointer-catcher.mjs";
 import { isActiveGMSeat, makeLoc } from "../lib/util.mjs";
-import { regionOfLocation } from "../location/scene-link.mjs";
+import { regionOfLocation } from "../lib/scene-place.mjs";
 
 /** @typedef {import("./map-cover-logic.mjs").Strip} Strip */
 /** @typedef {import("./map-cover-logic.mjs").Rect} Rect */

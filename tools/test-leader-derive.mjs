@@ -21,7 +21,9 @@ import {
   LEADER_DOC,
   LEADER_TABLES,
 } from "../scripts/monsters/leader-derive.mjs";
-import { derivedLeaderRoles, hdOf, statedLeaderRoles, ratingText, SOURCE_AXIS, SOURCE, STANDARD_ROLE } from "../scripts/importer/leader-roles.mjs";
+import { derivedLeaderRoles, statedLeaderRoles, SOURCE_AXIS, SOURCE } from "../scripts/importer/leader-roles.mjs";
+import { hdOf, ratingText } from "../scripts/monsters/hit-dice.mjs";
+import { STANDARD_ROLE } from "../scripts/monsters/roles.mjs";
 import { axisOffersChoice, chooseAxes, optionAvailable, resolveActor, seededRng } from "../scripts/lib/template-logic.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 import { derivationTips } from "../scripts/monsters/statblock.mjs";

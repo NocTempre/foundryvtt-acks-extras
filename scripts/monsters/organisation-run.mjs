@@ -12,7 +12,7 @@ import { dealRows } from "../treasure/printed-hoards.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { generateFromTemplate } from "../lib/template-generate.mjs";
 import { axesOf, variantOptionOf } from "../lib/template-logic.mjs";
-import { isMonsterChassis } from "../lib/actor-read.mjs";
+import { isFromLine, isMonsterChassis } from "../lib/actor-read.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import { loadVariantCreatures, variantCreatures } from "../lib/template-variants.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
@@ -26,7 +26,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { letterOf } from "../treasure/search-logic.mjs";
 import { newPot, potOf, setDealMonsters } from "../treasure/pot.mjs";
 import { GRADE_SOURCE, NO_TRAIT, NO_TROOP, importedOrganisation } from "./organisation.mjs";
-import { STANDARD_ROLE } from "../importer/leader-roles.mjs";
+import { STANDARD_ROLE } from "./roles.mjs";
 import { planOrganisationRoll } from "./organisation-logic.mjs";
 import { cardView, withHoards } from "./organisation-card.mjs";
 import { monsterSets } from "./rules.mjs";
@@ -71,6 +71,7 @@ export const ROLE_NO_ROLL = Object.freeze([ROLE_AXIS]);
  */
 export function pinsOf(spec, extra = {}, family = null) {
   const pins = { variant: spec.variant, troop: spec.troop || NO_TROOP, trait: spec.trait || NO_TRAIT, ...extra };
+  if (spec.kit) Object.assign(pins, { kit: String(spec.kit) });
   const role = spec.role || bodyRoleOf(family);
   if (role) pins.role = role;
   if (spec.grade === GRADE_SOURCE) pins.leaderSource = GRADE_SOURCE;
@@ -116,7 +117,7 @@ export async function makeLeaderActor(family, spec, op, mount = null) {
 
 /** The creatures an outside reference may name: the library's own, and the variants its held templates stand for. */
 export const outsideLibrary = () => [
-  ...libraryRows("Actor", isMonsterChassis).map(({ name, uuid }) => ({ name, uuid })),
+  ...libraryRows("Actor", isMonsterChassis).map((row) => ({ name: row.name, uuid: row.uuid, fromLine: isFromLine(row) })),
   ...variantCreatures().map(({ name, uuid, label, variant }) => ({ name, uuid, label, variant })),
 ];
 

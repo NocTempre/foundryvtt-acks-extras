@@ -28,6 +28,9 @@ import { BUILT_TYPES, OWN_WORDS } from "./spell-builds.mjs";
 
 export { axBands };
 
+/** Where the Journal's list of monster venoms stands, which the equipment import presses. */
+export { VENOM_GRID as venomGrid } from "./venom-grid.mjs";
+
 /** The types the Journal prints worked builds for, and what a spell keeps as its own page has it (`spell-builds.mjs`). */
 export const printedBuilds = { types: BUILT_TYPES, ownWords: OWN_WORDS };
 

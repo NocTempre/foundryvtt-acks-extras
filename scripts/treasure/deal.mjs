@@ -15,11 +15,18 @@ import { heldCostAdd, heldVariations, isLibraryVariation, masterworkFigure } fro
 import { keyOfItem, rowsSettled } from "../equipment/weapon-rows.mjs";
 import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { isMagical } from "../lib/item-model.mjs";
-import { isWorldCopy, libraryDocsWhere, libraryHeld } from "../lib/library.mjs";
+import { byCookbookIdAsync, isWorldCopy, libraryDocsWhere, libraryHeld } from "../lib/library.mjs";
 import * as services from "../lib/services.mjs";
-import { citeOf, getDoc, hasDoc } from "../lib/tables.mjs";
+import { citeOf, ensure, getDoc, hasDoc, optTable } from "../lib/tables.mjs";
 import { LANG_PREFIX as ITEM_LANG, MAGIC_ITEM_DOC } from "../magic-items/constants.mjs";
 import { contentHtml, contentRows } from "../magic-items/contents-words.mjs";
+import { asAmmunition, asRow, ofType } from "../magic-items/rolled-item.mjs";
+import { effectRowsOf, pickGroups } from "../magic/cast-rows.mjs";
+import { POWER_SPEND } from "../lib/ability-powers.mjs";
+import { cleanDesign, workDesign } from "../magic/item-design.mjs";
+import { powersOf } from "../magic/item-power.mjs";
+import { readDesignTables } from "../magic/research-aftermath.mjs";
+import { variationDataOf } from "../lib/variation-copy.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { LANG, MAGIC_ITEM_ROLL_CONTRACT, MODULE_ID, PHASE } from "./constants.mjs";
 import { dealKey, dealLines, dealMessages, groupMonsters, monsterRows, runLetterDeal } from "./deal-logic.mjs";
@@ -34,7 +41,7 @@ import { dealRecord } from "./deal-record.mjs";
 import { rollerFrom } from "./hoard-logic.mjs";
 import { magicItemSets } from "../magic-items/rules.mjs";
 import { refuseNull } from "./rules.mjs";
-import { armsBases, armsColumns, derivedApparentOf, holdsMagicPlaceholder, isArmsBaseRow, rollMagicTruths } from "./magic-deal-logic.mjs";
+import { armsBases, armsColumns, derivedApparentOf, findBase, holdsMagicPlaceholder, isArmsBaseRow, rollMagicTruths } from "./magic-deal-logic.mjs";
 import { addTruths, markDealt, newPot, openPot, postTableLine, potOf, truthsFromItem } from "./pot.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
@@ -241,20 +248,65 @@ async function rollMagicCards({ letter, truths, style = "classic", roller, armsS
   return rolled ?? rollMagicTruths({ truths, style, where: `${letter}.magic`, lists: null, roll: null, resolve: null });
 }
 
+/** @typedef {{toObject: () => object}} Linked A document a rolled row links to. */
+
+/**
+ * Whether the imported arms grids list this type as ammunition.
+ * @param {string} [type]
+ */
+const listsAmmunition = (type) => Boolean(type) && Object.values(/** @type {Record<string, {type?: string}[]>} */ (optTable(MAGIC_ITEM_DOC, "armsAmmo") ?? {})).some((bands) => bands.some((band) => band.type === type));
+
+/**
+ * What one piece of ammunition of a bonus costs by the imported costs, null where they are not in hand.
+ * @param {number} bonus
+ * @param {number} foe the further bonus against one kind of creature
+ */
+function ammunitionCost(bonus, foe) {
+  const design = cleanDesign({ bonus, foe, ammunition: "arrows" });
+  return design ? workDesign(design, readDesignTables()).cost : null;
+}
+
+/**
+ * A rolled row's item as the find the row says it is (`magic-items/rolled-item.mjs`): a plain arm as the kind rolled
+ * for it, an item of several strengths at the row's, a potion whose spell is of one type as the type thrown for it.
+ * @param {Linked} item the linked document
+ * @param {{text?: string, armsType?: string}} row the roll's item
+ * @param {{bases?: object[], die: (expr: string) => {total: number}|Promise<{total: number}>}} at `bases`: `armsBases`'
+ * @returns {Promise<{data: object, variations: object[]} | null>} null where the row says nothing its item does not
+ */
+async function asRowOf(item, row, { bases = [], die }) {
+  const plain = /** @type {import("../magic-items/rolled-item.mjs").ItemData} */ (/** @type {unknown} */ (item.toObject()));
+  const base = row.armsType ? /** @type {{uuid?: string | null} | null} */ (findBase(row.armsType, bases)) : null;
+  const kind = base?.uuid ? await fromUuid(base.uuid) : null;
+  const shot = !base && listsAmmunition(row.armsType);
+  let data = shot ? asAmmunition(plain, row, ({ bonus, foe }) => ammunitionCost(bonus, foe)) : asRow(plain, row, /** @type {typeof plain | null} */ (/** @type {unknown} */ (kind?.toObject() ?? null)));
+  for (const power of powersOf(data)) {
+    if (power.spend !== POWER_SPEND.item || !power.spell) continue;
+    const spell = await byCookbookIdAsync("Item", power.spell);
+    const types = pickGroups(spell ? effectRowsOf(spell) : [], power.mode).find(({ id }) => id === "type")?.options ?? [];
+    const { total } = types.length > 0 ? await die(`1d${types.length}`) : { total: 0 };
+    const token = types[total - 1]?.token;
+    if (token) data = ofType(data, power.key, token);
+  }
+  return data === plain ? null : { data, variations: variationDataOf(item) };
+}
+
 /** The magic cards' roll with the item tables in hand; `null` where they did not load. */
 const rollWithTables = magicItemSets.roll.command(async ({ letter, truths, style, roller, armsSetting }) => {
   const provider = services.get(MAGIC_ITEM_ROLL_CONTRACT);
   const arms = await armsSeam().catch(() => ({}));
+  await ensure("itemDesign");
+  const die = /** @type {(expr: string) => {total: number} | Promise<{total: number}>} */ (roller) ?? rollerFrom(() => CONFIG.Dice.randomUniform());
   return rollMagicTruths({
     truths,
     style,
     where: `${letter}.magic`,
     lists: (await acksExtras.magicItems?.starts?.()) ?? null,
-    die: roller ?? rollerFrom(() => CONFIG.Dice.randomUniform()),
+    die,
     roll: typeof provider?.roll === "function" ? (args) => provider.roll({ ...args, roller }) : null,
-    resolve: async (uuid) => {
-      const item = await fromUuid(uuid);
-      return item ? truthsFromItem(item) : null;
+    resolve: async (uuid, row) => {
+      const item = /** @type {Linked | null} */ (await fromUuid(uuid));
+      return item ? truthsFromItem(item, await asRowOf(item, row, { bases: /** @type {{bases?: object[]}} */ (arms).bases, die }), row.count ?? null) : null;
     },
     armsSetting,
     write: (/** @type {import("../magic-items/contents-logic.mjs").Contents} */ contents, /** @type {number} */ at) => {

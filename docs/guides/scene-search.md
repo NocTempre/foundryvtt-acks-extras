@@ -16,8 +16,8 @@ Here (GM)**, in the *ACKS Extras Macros* compendium, does the same without the
 party sheet, for the party whose token is selected or the one on the scene in view.
 
 The scene opens at the place the party's token stands in, the nearest where areas
-overlap; with no token, or no place, it says so and nothing opens. The treasure
-is rolled then and dealt face down.
+overlap, and from a fight's card at the place the fight was at; with no place, it says
+so and nothing opens. The treasure is rolled then and dealt face down.
 
 **The card's Deal block** sets the deal made when Search the scene is pressed: Table style,
 the Arms and armor column, Special treasure and Met in their lair (off, the Judge
@@ -25,6 +25,10 @@ is warned and the deal goes on). Once the scene is open a line replaces it, and 
 seat that cannot edit the card sees none. Treasure tables, there and on a
 treasure pot's rail, opens the ACKS Extras — Rules Tables compendium on them, for a
 seat that may modify world settings. A body's **Table** mark opens its table.
+
+**The fallen are in the search whichever button opens it.** Search here brings in those
+of a fight fought at that place whose card nobody has pressed, on that card's Deal block. A
+search already open takes them in too, from either button, and keeps what was found.
 
 **A card opens one scene.** After it ends, the Judge's press reopens it with the
 same place, treasure and finds, and a player's press is refused.

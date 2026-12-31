@@ -90,6 +90,19 @@ function livePack() {
   return pack;
 }
 
+/** Stamp ids no codec claims, already told this session. */
+const unknown = new Set();
+
+/**
+ * Says once per table that the pack holds it and this version of the module has no way to read it: such a table otherwise reads as never imported.
+ * @param {string} id the table's stamp id
+ */
+function tellUnknown(id) {
+  if (unknown.has(id)) return;
+  unknown.add(id);
+  console.warn(`${MODULE_ID} | the rules compendium holds "${id}", which this version cannot read: it counts as not imported`);
+}
+
 /**
  * The index rows of the pack's stamped tables, grouped: codec key → sub-key
  * (`null` for the main table) → row. The stamp is on an index row only after
@@ -104,6 +117,7 @@ function groupMembers(pack, docId = null) {
   for (const row of pack.index.values()) {
     const id = stampedTableId(row);
     const parsed = id ? parseTableId(id) : null;
+    if (id && !parsed) tellUnknown(id);
     if (!parsed || (docId && parsed.docId !== docId)) continue;
     let subs = groups.get(parsed.key);
     if (!subs) groups.set(parsed.key, (subs = new Map()));

@@ -317,6 +317,7 @@
   },
   {
     "id": "ax1.fort11b",
+    "lines": {"0": {"list": [103, 112], "profs": [{"name": [103, 110], "rank": [111, 112]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 11b",
@@ -660,7 +661,7 @@
   },
   {
     "id": "ax1.fort18c",
-    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}]}},
+    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}], "list": [138, 166], "profs": [{"name": [138, 147]}, {"name": [149, 166]}]}},
     "things": [
       {"kind": "exit", "name": [1543, 1558], "hidden": true},
       {"kind": "container", "lock": {}, "name": [1616, 1639], "copies": [1665, 1669], "holds": [{"coin": "cp", "at": [1682, 1687]}]},
@@ -779,7 +780,7 @@
   },
   {
     "id": "ax1.fort19a",
-    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}]}},
+    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}], "list": [138, 166], "profs": [{"name": [138, 147]}, {"name": [149, 166]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 19a",
@@ -906,7 +907,7 @@
   },
   {
     "id": "ax1.fort19h",
-    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}]}},
+    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}], "list": [138, 166], "profs": [{"name": [138, 147]}, {"name": [149, 166]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 19h",
@@ -983,7 +984,7 @@
   },
   {
     "id": "ax1.fort19l",
-    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}]}},
+    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}], "list": [138, 166], "profs": [{"name": [138, 147]}, {"name": [149, 166]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 19l",
@@ -1245,6 +1246,7 @@
   },
   {
     "id": "ax1.fort20h-k",
+    "lines": {"0": {"list": [120, 148], "profs": [{"name": [120, 129]}, {"name": [131, 148]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 20h-k",

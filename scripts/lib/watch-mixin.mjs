@@ -10,6 +10,7 @@
  * document sheet through the document's `apps`, and `installOpeningWatched`
  * covers the moment before the sheet stands there.
  */
+import { MODULE_ID } from "./constants.mjs";
 import { isModuleWindow } from "./window-resize.mjs";
 
 /** How long a burst of watched changes settles before the one render, in milliseconds. A window with its own figure sets `static WATCH_SETTLE_MS`. */
@@ -19,6 +20,22 @@ export const WATCH_SETTLE_MS = 60;
  * @typedef {(...args: never[]) => unknown} WatchTest  Written against the arguments of the one hook it is listed under.
  * @typedef {[Hooks.HookName, WatchTest | null | undefined, "close"?]} WatchEntry
  */
+
+/**
+ * For `_canRender`: close a document sheet this seat may no longer view, since
+ * core warns at each redraw it refuses. A forced opening keeps core's refusal.
+ * @param {{rendered: boolean, isVisible?: boolean, close: () => Promise<unknown>}} sheet
+ * @param {{force?: boolean | undefined} | null | undefined} options
+ * @returns {boolean} true when the draw is not to go on
+ */
+export function closedOutOfReach(sheet, options) {
+  if (sheet.isVisible !== false) return false;
+  if (!sheet.rendered) return !options?.force;
+  sheet.close().catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | closing a sheet out of reach failed`, error);
+  });
+  return true;
+}
 
 /**
  * Watch hooks for a window. `Base` is a `HandlebarsApplicationMixin` over an
@@ -98,6 +115,14 @@ export function WatchMixin(Base) {
           if (!matches || matches(...args)) respond();
         })]);
       }
+    }
+
+    /**
+     * @override
+     * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+     */
+    _canRender(options) {
+      return closedOutOfReach(this, options) ? false : super._canRender(options);
     }
 
     /**

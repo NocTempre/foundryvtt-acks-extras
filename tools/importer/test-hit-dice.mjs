@@ -10,7 +10,7 @@
  * Usage: node tools/importer/test-hit-dice.mjs
  */
 import assert from "node:assert/strict";
-import { parseHitDice } from "../../scripts/importer/stats.mjs";
+import { parseHitDice } from "../../scripts/monsters/hit-dice.mjs";
 import { hdFormula } from "../../scripts/lib/actor-read.mjs";
 import { passed as n, test as t } from "../suite.mjs";
 

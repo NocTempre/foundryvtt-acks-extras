@@ -4,7 +4,7 @@
  * captured, its attack is refused, the round's end counts it for its side's
  * morale, and the party's Rewards count it as overcome, once.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, live, play, pressMenu } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -22,8 +22,7 @@ const C = (/** @type {string} */ id) => label(`ACKS-LIB.condition.${id}`);
 async function yields(judge, combat, actor, status) {
   await sidebarTab(judge, "combat");
   const id = (await combatants(judge, combat.uuid)).find(({ actorId }) => actorId === actor.id)?._id ?? "";
-  await judge.locator(`#combat [data-combatant-id="${id}"]`).click({ button: "right" });
-  await judge.locator("#context-menu li").filter({ hasText: C(status) }).click();
+  await pressMenu(judge, judge.locator(`#combat [data-combatant-id="${id}"]`), C(status));
   await expect.poll(async () => (await statuses(judge, actor.uuid)).includes(status)).toBe(true);
 }
 
@@ -69,7 +68,10 @@ test("surrendered, then captured, a foe's attack is refused, its side checks mor
     const rows = win.locator('[data-tab="experience"] tbody tr').filter({ hasText: first.name });
     await expect(rows).toHaveCount(1);
     await expect(rows.locator('[data-field="foeCount"]')).toHaveValue("1");
-    await expect(win.locator('[data-tab="experience"] tbody tr').filter({ hasText: second.name })).toHaveCount(0);
+    // A foe met and still standing is listed too, for the Judge to count by hand, and is worth nothing till then.
+    const stands = win.locator('[data-tab="experience"] tbody tr').filter({ hasText: second.name });
+    await expect(stands.locator('[data-field="foeCount"]')).toHaveValue("0");
+    await expect(stands.locator("td.num strong")).toHaveText("0");
     await shut(win);
   };
   await counted();

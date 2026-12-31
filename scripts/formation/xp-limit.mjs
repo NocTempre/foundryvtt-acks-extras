@@ -1,13 +1,11 @@
 // @ts-check
 /* global game */
+
+export { beforeBonus } from "../classes/xp-bonus.mjs";
 /**
  * The most one adventure can teach (RR p. 311): experience that stops one point short of a
  * second new level. The Rewards window fills each gain in under it, and a gain typed there stands over it.
  */
-import { withXpBonus } from "../classes/xp-bonus.mjs";
-
-/** A percentage's whole. */
-const WHOLE = 100;
 
 /** @typedef {{uuid: string}} Named */
 /** @typedef {{bonus: number, source: string | null, classItem?: unknown}} Adjustment */
@@ -82,17 +80,4 @@ export function gainCell(row, gains) {
   const { actor, worked, held, typed } = /** @type {{actor: Named} & ReturnType<typeof gainOf>} */ (row);
   const note = held || typed ? game.i18n.format(`ACKS-FORMATION.xp.${held ? "gainHeld" : "gainTyped"}`, { xp: String(worked) }) : "";
   return { uuid: actor.uuid, said: gains[actor.uuid] ?? "", note };
-}
-
-/**
- * What to hand the system so that, once it adds its own percentage, the character gains `xp` and never more.
- * @param {unknown} row a division's row
- * @returns {number}
- */
-export function beforeBonus(row) {
-  const { xp, bonus } = /** @type {{xp: number, bonus: number}} */ (row);
-  if (bonus <= -WHOLE) return xp;
-  let handed = Math.floor((xp * WHOLE) / (WHOLE + bonus));
-  while (withXpBonus(handed + 1, bonus) <= xp) handed += 1;
-  return handed;
 }

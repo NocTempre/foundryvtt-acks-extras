@@ -89,7 +89,7 @@ export function moveHeadIntoHeader(root) {
   }
 }
 
-/** Give every window its one header, after each render. Called once, at `init`. */
+/** Give every window its one header, after each render. Called once, ahead of `installWindowResize`. */
 export function installWindowHeads() {
   Hooks.on("renderApplicationV2", (_app, element) => {
     moveHeadIntoHeader(element);

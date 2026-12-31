@@ -33,13 +33,10 @@
  * Foundry-free except for the notices (`ui`) and the translations (`game`).
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_ROLL_MODS, MORALE_ROLL_KEY } from "./constants.mjs";
-import { addAttackContributor } from "./patches/attack-throw.mjs";
-import { gateVerdict, isRollGate, registerGate, resolveStacking, stackingPart } from "./typed-modifiers.mjs";
+import { gateVerdict, registerGate, resolveStacking, stackingPart } from "./typed-modifiers.mjs";
 import { ACTOR_TYPE, ROLL_MODS_ON, capabilityForId, hasScope, satisfies, scopeApplies } from "./vocab.mjs";
-import { vocabLabel } from "./magic-vocab.mjs";
-import { saveSpec } from "./saves.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
-import { acMath, acWaivedSet, attributableStatuses, conditionNameKey, ownStatuses, subjectOf } from "./conditions.mjs";
+import { acWaivedSet, attributableStatuses, conditionNameKey, ownStatuses, subjectOf } from "./conditions.mjs";
 import { hasCapability } from "./capabilities.mjs";
 import { abilityImmunity } from "./ability-immunity.mjs";
 import { actorAlignment, areEnemies, creatureKinds } from "./actor-read.mjs";
@@ -57,7 +54,7 @@ const FROM_ITEM = "item";
 const FROM_SPELL = "spell";
 
 /** One notice or label, localized under this file's lang root. */
-function loc(key, data = {}) {
+export function loc(key, data = {}) {
   const full = `${LANG_PREFIX}.rollMods.${key}`;
   const i18n = globalThis.game?.i18n;
   return i18n?.format ? i18n.format(full, data) : [full, ...Object.values(data)].join(" ");
@@ -537,9 +534,9 @@ export function spellStackingPart(entry, sign = 1) {
 }
 
 /** Whether a part was built by `stackingPart` and carries a finite, nonzero figure. */
-const usable = (p) => Array.isArray(p?.caps) && p.ref && typeof p.ref === "object" && Number.isFinite(p.value) && p.value !== 0;
+export const usable = (p) => Array.isArray(p?.caps) && p.ref && typeof p.ref === "object" && Number.isFinite(p.value) && p.value !== 0;
 
-const withCite = (part) => (part.cite ? `${part.label} (${part.cite})` : part.label);
+export const withCite = (part) => (part.cite ? `${part.label} (${part.cite})` : part.label);
 
 /**
  * Resolve a weapon's own bonus parts and a record's parts on one field, item
@@ -580,13 +577,8 @@ export function scopeCtxFor(other, { sourceAlignment = null, enemy = null } = {}
 }
 
 /** The scope verdict of one entry against `other`, the bearer's token and the other's deciding `enemy`. */
-function settle(entry, other, enemy) {
+export function settle(entry, other, enemy) {
   return scopeApplies(entry.part, scopeCtxFor(other, { sourceAlignment: entry.sourceAlignment, enemy }));
-}
-
-/** A notice to tell once per attack: `{key, level, lang, data}`. */
-function note(entry, lang, level, data, extra = "") {
-  return { key: `${lang}|${entry.effect?.id ?? entry.id}|${entry.part.key ?? ""}|${entry.part.on}|${extra ?? ""}`, level, lang, data };
 }
 
 /* -------------------------------------------- */
@@ -594,7 +586,7 @@ function note(entry, lang, level, data, extra = "") {
 /* -------------------------------------------- */
 
 /** A part's figure as a finite, nonzero number, else null: a part with no figure never reaches stacking. */
-const figureOf = (part) => {
+export const figureOf = (part) => {
   if (part?.value == null || part.value === "") return null;
   const n = Number(part.value);
   return Number.isFinite(n) && n !== 0 ? n : null;
@@ -607,7 +599,7 @@ const refsOf = (part) => [].concat(part?.ref ?? [], part?.refs ?? []).filter((r)
 const narrowedBy = (part) => (part?.when || part?.magical === true ? { circumstance: String(part.when ?? ""), magical: part.magical === true } : {});
 
 /** A part's list field as an array of non-blank strings. */
-const listOf = (value) => (Array.isArray(value) ? value : []).map(String).filter(Boolean);
+export const listOf = (value) => (Array.isArray(value) ? value : []).map(String).filter(Boolean);
 
 /**
  * Whether a part's narrowing fields admit the roll, read BEFORE any stacking so
@@ -622,7 +614,7 @@ const listOf = (value) => (Array.isArray(value) ? value : []).map(String).filter
  * only a caller that names the circumstance can settle). A part declaring `when`
  * or `magical` where the caller named no circumstance is null, never applied.
  */
-function narrow(part, { subject = null, rollKey, save, kind, byRef = true, circumstances = null, magical } = {}) {
+export function narrow(part, { subject = null, rollKey, save, kind, byRef = true, circumstances = null, magical } = {}) {
   const checks = [];
   const refs = byRef ? refsOf(part) : [];
   if (refs.length) checks.push(subject ? refs.some((r) => satisfies([subject], r)) : null);
@@ -853,219 +845,6 @@ export function ownSaveParts(saver, rows, { save, ctx = {} } = {}) {
 /* -------------------------------------------- */
 /*  The attack seam                              */
 /* -------------------------------------------- */
-
-/**
- * The attacker's own parts on one field of its weapon's roll. A part scoped to
- * a throw (`rollKey`, `saves`) is not an attack part and is skipped. A part is
- * narrowed by the attack's `kind` first (a part that misses it adds nothing),
- * then its gate is asked with the whole attack (`token`, `target`,
- * `targetActor`, `item`, and `type`, the kind). A gate that answers no adds
- * nothing; one that cannot answer is told where it is a roll gate, whose figure
- * the attack may yet supply, and is silent where it is an item gate, which says
- * only that this weapon is not the one it reads.
- */
-function attackerSide(ctx, on, rows, told, kind) {
-  const { actor, item, token, target, targetActor } = ctx;
-  const own = rollModsOf(actor).filter((e) => e.part.on === on);
-  if (!own.length) return;
-  const applying = [];
-  const data = { target: actor?.name ?? "", attacker: ctx.targetName ?? "" };
-  for (const entry of own) {
-    const { part } = entry;
-    if (part.itemId && part.itemId !== item?.id) continue;
-    // A part scoped to a throw (`rollKey`, `saves`) is no attack part; narrowing it by the attack could only report it unreadable.
-    if (part.rollKey || listOf(part.saves).length) continue;
-    const fit = narrow(part, { kind, byRef: false });
-    if (fit === false) continue;
-    const gate = part.gate?.kind ? part.gate : null;
-    const held = gate ? gateVerdict(actor, gate, { token, target, targetActor, item, type: kind }) : true;
-    // An item gate that cannot answer is silent, ahead of every notice below.
-    if (held === false || (held === null && !isRollGate(gate.kind))) continue;
-    const verdict = settle(entry, targetActor, areEnemies(token, target));
-    if (!verdict.undetermined && !verdict.applies) continue;
-    if (verdict.undetermined || fit === null || held === null) {
-      // With no target there is no one it could apply against to name.
-      const lang = data.attacker ? "notice.undetermined" : "notice.undeterminedNoTarget";
-      told.push(note(entry, lang, "warn", { ...data, spell: entry.label }, targetActor?.uuid));
-      continue;
-    }
-    if (held === true) applying.push(spellStackingPart(entry, verdict.sign));
-  }
-  if (!applying.length) return;
-  const resolved = resolveItemParts(itemBonusParts(item, on), applying);
-  rows.push(...resolved.rows);
-  for (const p of resolved.droppedSpells) {
-    told.push({
-      key: `notice.yielded|${p.effect?.id ?? p.ref?.id}|${p.key ?? ""}|${on}`,
-      level: "info",
-      lang: "notice.yielded",
-      data: { spell: p.label, item: item?.name ?? "", to: p.yieldsTo },
-    });
-  }
-}
-
-/**
- * The saving throw a ward part names (its `save`, a system save key) as the
- * attacker would make it: `{save, number}` with the save's label and its target
- * number, or null when the part names none or the attacker has no target stored.
- * A ward is told, never refused; the figure is for the Judge who rolls it.
- */
-function wardSaveTarget(attacker, part) {
-  if (typeof part?.save !== "string" || !part.save) return null;
-  const { target } = saveSpec(attacker, part.save);
-  if (typeof target !== "number" || !Number.isFinite(target)) return null;
-  return { save: vocabLabel("saveCategory", part.save), number: target };
-}
-
-/**
- * The armour class a `set` part adds to an attack of one kind, as the lift
- * above what the target already has: `max(0, figure − (ac.value − dexMod +
- * conditions))`. Armour, shield, powers (all in `ac.value`) and the target's
- * conditions compete with the set and never add to it; a character's Dexterity
- * modifier, which `ac.value` carries, is read out of that comparison and
- * stays on top, and a monster has none. The conditions are the module's own
- * rows (`acMath`) and the steps its condition effects make to `system.ac.mod`
- * (`conditionSteps`) where its `ac.value` does not already hold them, as a
- * character's does (`acStepsCounted`). Null where the target's armour class is
- * not a number.
- */
-function armourLift(targetActor, figure, kind) {
-  const base = Number(targetActor?.system?.ac?.value);
-  if (!Number.isFinite(base)) return null;
-  const character = targetActor.type === ACTOR_TYPE.character;
-  const dex = character ? Number(targetActor.system?.scores?.dex?.mod) || 0 : 0;
-  const subject = subjectOf(targetActor);
-  const own = subject?.statuses && [...subject.statuses].length ? acMath(subject, undefined, { kind }).total : 0;
-  const steps = acStepsCounted(targetActor) ? 0 : sumSteps(conditionSteps(targetActor, CONDITION_STEP_KEYS.ac).steps);
-  return Math.max(0, figure - (base - dex + own + steps));
-}
-
-/**
- * The target's `ac` parts, as the minus terms they are on an attack against it,
- * and its `ward` parts, told. A part is narrowed by the attack's `kind` and
- * tested through `partHolds` first, then the parts that apply are resolved
- * together: a `set` part is its lift (`armourLift`), so a set and an add meet in
- * one resolution and the larger stands. A set whose lift is 0 is told as
- * yielding to the target's own armour class and never reaches it.
- */
-function defenderSide(ctx, rows, told, kind) {
-  const { actor, token, target, targetActor } = ctx;
-  const theirs = rollModsOf(targetActor).filter((e) => e.part.on === "ac" || e.part.on === "ward");
-  if (!theirs.length) return;
-  const enemy = areEnemies(token, target);
-  const applying = [];
-  for (const entry of theirs) {
-    const { part } = entry;
-    const data = { spell: entry.label, target: ctx.targetName ?? "", attacker: actor?.name ?? "" };
-    if (part.on === "ward") {
-      const verdict = settle(entry, actor, enemy);
-      if (verdict.applies || verdict.undetermined) {
-        const throwTarget = wardSaveTarget(actor, part);
-        if (throwTarget === null) told.push(note(entry, "notice.ward", "warn", data, actor?.uuid));
-        else told.push(note(entry, "notice.wardSave", "warn", { ...data, ...throwTarget }, actor?.uuid));
-      }
-      continue;
-    }
-    const fit = narrow(part, { kind, byRef: false });
-    if (fit === false) continue;
-    const holds = partHolds(targetActor, part, { item: ctx.item, token: target });
-    if (holds === false) continue;
-    if (fit === null || holds === null) {
-      told.push(note(entry, "notice.undetermined", "warn", data, actor?.uuid));
-      continue;
-    }
-    const verdict = settle(entry, actor, enemy);
-    if (verdict.undetermined) {
-      told.push(note(entry, "notice.undetermined", "warn", data, actor?.uuid));
-      continue;
-    }
-    if (!verdict.applies) continue;
-    if (part.mode === "set") {
-      const figure = figureOf(part);
-      const lift = figure === null ? null : armourLift(targetActor, figure, kind);
-      if (lift === null) continue;
-      if (lift === 0) {
-        told.push({
-          key: `notice.yielded|${entry.effect?.id ?? entry.id}|${part.key ?? ""}|ac`,
-          level: "info",
-          lang: "notice.yielded",
-          data: { spell: entry.label, item: ctx.targetName ?? "", to: loc("ownAc", { target: ctx.targetName ?? "" }) },
-        });
-        continue;
-      }
-      applying.push({ ...spellStackingPart({ ...entry, part: { ...part, value: lift } }), setTo: figure, kind });
-      continue;
-    }
-    applying.push(spellStackingPart(entry, verdict.sign));
-  }
-  const { kept, dropped } = resolveStacking(applying.filter(usable));
-  for (const p of kept) {
-    const name = withCite(p);
-    const label = p.mode === "set" ? loc("onTargetKind", { name, target: ctx.targetName ?? "", kind: loc(`kind.${p.kind}`) }) : loc("onTarget", { name, target: ctx.targetName ?? "" });
-    rows.push({ label, value: -p.value });
-  }
-  for (const p of dropped) {
-    told.push({
-      key: `notice.yielded|${p.effect?.id ?? p.ref?.id}|${p.key ?? ""}|ac`,
-      level: "info",
-      lang: "notice.yielded",
-      data: { spell: p.label, item: ctx.targetName ?? "", to: p.yieldsTo },
-    });
-  }
-}
-
-/**
- * The rows a record's parts add to one question of the attack in flight, and
- * the notices to tell. `question` is `attack` or `damage`: the attacker's parts
- * on that field and, for `attack`, the target's `ac` parts as terms against the
- * attacker. Cached on `ctx.rollMods` by question and attack type, because the
- * dialog's preview asks again on every keystroke.
- *
- * @param {object} ctx  the attack's context (`attackContext`)
- * @param {string} attackType  the attack's kind (`melee`, `missile` or `thrown`): a part's `attackKinds` is narrowed by it, a roll gate reads it as `type`, and it keys the cache
- * @param {"attack"|"damage"} question
- * @returns {{rows: {label: string, value: number}[], told: {key: string, level: string, lang: string, data: object}[]}}
- */
-export function rollModRows(ctx, attackType, question) {
-  const cache = (ctx.rollMods ??= {});
-  const key = `${question}:${attackType}`;
-  if (cache[key]) return cache[key];
-  const rows = [];
-  const told = [];
-  attackerSide(ctx, question, rows, told, attackType);
-  if (question === "attack" && ctx.targetActor) defenderSide(ctx, rows, told, attackType);
-  return (cache[key] = { rows, told });
-}
-
-/** Say each notice once per attack: a later question, or the preview asking again, finds its key already told. */
-function tell(ctx, told) {
-  const seen = (ctx.rollModsTold ??= new Set());
-  for (const t of told) {
-    if (seen.has(t.key)) continue;
-    seen.add(t.key);
-    notifyGuidance(t.level, loc(t.lang, t.data));
-  }
-}
-
-/** The attack seam's contributor. A spell carrier's attack throw is read; its damage is the spell's own. */
-const rollModsContributor = {
-  carriers: ["attack"],
-  attack(ctx, attackType, modifiers) {
-    const { rows, told } = rollModRows(ctx, attackType, "attack");
-    tell(ctx, told);
-    return rows.length ? [...modifiers, ...rows] : modifiers;
-  },
-  damage(ctx, attackType, modifiers) {
-    const { rows, told } = rollModRows(ctx, attackType, "damage");
-    tell(ctx, told);
-    return rows.length ? [...modifiers, ...rows] : modifiers;
-  },
-};
-
-/** Put the records' parts on the attack throw and the damage roll. At `ready`, after the roll gates. */
-export function installRollMods() {
-  addAttackContributor(rollModsContributor);
-}
 
 /* -------------------------------------------- */
 /*  Item gates                                   */

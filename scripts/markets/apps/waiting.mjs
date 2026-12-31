@@ -11,6 +11,7 @@ import { loansOf } from "../engine/capital.mjs";
 import { tripsOf } from "../engine/carriage.mjs";
 import { guildhousesOf } from "../engine/guildhouses.mjs";
 import { lotsUnwatched } from "../engine/handled-goods.mjs";
+import { workLeft } from "../engine/dedicated-day.mjs";
 import { investmentsOf } from "../engine/investments.mjs";
 import { merchandiseFor } from "../engine/merchandise.mjs";
 import { partyMembers, partyOf } from "../engine/parties.mjs";
@@ -31,7 +32,7 @@ const SOON_DAYS = 7;
  * @typedef {import("../rules/haggle.mjs").Haggle} Haggle
  * @typedef {{label: string, tone: string}} Chip
  * @typedef {{haggle?: string, view?: string, holding?: string, roll?: boolean, tip?: string, other?: {holding: string, label: string}, carriage?: string, from?: string, trip?: string, cancel?: string, watch?: Array<{uuid: string, name: string}>, id?: string, label?: string}} Act
- * @typedef {{days: number, what: string, detail: string, needs: boolean, chip?: Chip, act?: Act}} Waiting
+ * @typedef {{days: number, hours?: number | null, what: string, detail: string, needs: boolean, chip?: Chip, act?: Act}} Waiting
  * @typedef {Waiting & {when: string}} WaitingRow
  * @typedef {{id: string, kind: string, status: string, category: string, tripId: string, partyId: string, actorUuid: string, resolveTime: number}} QueuedAction
  * @typedef {{category: string, priceCp: number, monthStartTime: number}} MonthPrice
@@ -179,12 +180,15 @@ function daysWaiting(place, shown, { isGM }) {
     const about = category ? merchOf(category)?.label ?? category : tripsOf(place).find((trip) => trip.id === tripId)?.destination ?? "";
     const trader = /** @type {{isOwner?: boolean} | null} */ (actorOfUuid(actorUuid));
     const mayCancel = isGM || trader?.isOwner === true;
-    return { days: Math.max(0, daysUntil(resolveTime)), what: [loc(`ventures.kind.${kind}`), about].filter(Boolean).join(": "), detail: isGM ? nameOf(actorUuid) : "", needs: false, ...(mayCancel ? { act: { cancel: id } } : {}) };
+    return { ...workLeft(resolveTime), what: [loc(`ventures.kind.${kind}`), about].filter(Boolean).join(": "), detail: isGM ? nameOf(actorUuid) : "", needs: false, ...(mayCancel ? { act: { cancel: id } } : {}) };
   });
 }
 
-/** @type {(days: number) => string} */
-const whenOf = (days) => (days > 0 ? loc("imports.etaDays", { days }) : loc("now.today"));
+/** @type {(row: {days: number, hours?: number | null}) => string} */
+const whenOf = ({ days, hours = null }) => {
+  if (hours !== null) return loc("imports.etaHours", { hours });
+  return days > 0 ? loc("imports.etaDays", { days }) : loc("now.today");
+};
 
 /**
  * Everything that waits at a market for a trader.
@@ -208,5 +212,5 @@ export function waitingAt(place, seat) {
     ...returnsWaiting(place, mine, isGM),
     ...daysWaiting(place, ({ partyId }) => everyone || (trader !== null && partyId === party), seat),
   ];
-  return rows.toSorted((a, b) => a.days - b.days).map((row) => ({ ...row, when: whenOf(row.days) }));
+  return rows.toSorted((a, b) => a.days - b.days || (a.hours ?? 0) - (b.hours ?? 0)).map((row) => ({ ...row, when: whenOf(row) }));
 }

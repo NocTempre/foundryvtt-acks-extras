@@ -68,17 +68,26 @@ import { driftSummary } from "./lost.mjs";
 import { sailingReadout, seaView } from "./sea-view.mjs";
 import { shadowFor, shadowsOf, truePositionToken } from "./shadow.mjs";
 import {
-  travelOf, trueTravelOf, countryOf, tokenCentre, dayBudget, dayIsSpent, effectiveSeason, navigationOwed,
-  ancillarySlots, ancillarySlotsProvenance, DAY_KINDS, ANCILLARY_ACTIVITIES, FOLLOWING_KINDS, ROAD_KINDS, SHOWN_KINDS, TERRITORY_KEYS,
-  underRoof,
+  countryOf,
+  tokenCentre,
+  dayBudget,
+  dayIsSpent,
+  effectiveSeason,
+  navigationOwed,
+  ancillarySlotsProvenance,
+  ANCILLARY_ACTIVITIES,
+  FOLLOWING_KINDS,
+  ROAD_KINDS,
+  TERRITORY_KEYS,
 } from "./travel.mjs";
+import { travelOf, trueTravelOf, ancillarySlots, DAY_KINDS, SHOWN_KINDS, underRoof } from "./travel-state.mjs";
 import { episodeScene } from "./lost-episode.mjs";
 import { compassBetween, compassPad } from "./plate.mjs";
 import { cadenceOf } from "./march.mjs";
 import { cadenceMilesFor } from "./encounter-card.mjs";
 import {
   climateColorFor, climateLabelFor, colorFor, hexLabelFromOffset, isHexScene, labelFor, layerColorFor, layerLabelFor,
-  layerValueAt, paintableValues,
+  layerValueAt,
 } from "../battlemap/terrain-paint.mjs";
 import { COUNTRY_KEYS } from "../battlemap/country.mjs";
 import { ROAD_TINT, WATER_TINT } from "../battlemap/road-markers.mjs";
@@ -102,7 +111,8 @@ import { hunterName } from "./hunt.mjs";
 import { marchLength } from "./base-logic.mjs";
 import { baseView } from "./base-view.mjs";
 import { ownsMember, userOwnsMember } from "./membership.mjs";
-import { TERRAIN, travelMultiplier } from "../vehicles/vehicle-speed.mjs";
+import { travelMultiplier } from "../vehicles/vehicle-speed.mjs";
+import { TERRAIN } from "../lib/vehicle-terrain.mjs";
 import { roadUsed, widePace } from "./wide-march.mjs";
 import { sureFooting } from "./burden-beasts.mjs";
 import { carrierPool, wheelsEnter } from "./conveyance.mjs";
@@ -123,8 +133,8 @@ import {
   conditionsOf,
   generatorReady,
 } from "./weather.mjs";
-import { ENCOUNTER_TERRAINS, encounterTerrainFor } from "./encounters.mjs";
-import { encounterTerrainOf } from "./encounter-terrains.mjs";
+import { ENCOUNTER_TERRAINS } from "./encounters.mjs";
+import { encounterTerrainOf } from "../lib/encounter-terrains.mjs";
 import { expeditionFrom, expeditionTip } from "../lib/movement-scales.mjs";
 import { countKey, docOf, fractionLabel, makeLoc, tenths } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
@@ -787,7 +797,7 @@ export function buildWarnings(formation, speed) {
   const restOwed = !journeying && restEnforced();
   if (restOwed && formation.clock.winded) {
     warnings.mode.push(game.i18n.localize("ACKS-FORMATION.warnings.winded"));
-  } else if (restOwed && restDueFor(formation)) {
+  } else if (restOwed && travelOf(formation).mode !== "together" && restDueFor(formation)) {
     warnings.mode.push(game.i18n.format("ACKS-FORMATION.warnings.restDue", { n: formation.clock.turnsSinceRest, max: restInterval(formation) }));
   }
   if (speed <= 0 && formation.members.length) {
@@ -986,6 +996,7 @@ export function expeditionMiles(formation) {
 /** The modes the band's select offers, in order, with the label of each. */
 const STRIP_MODES = Object.freeze({
   delve: "ACKS-FORMATION.strip.modeDelve",
+  together: "ACKS-FORMATION.strip.modeTogether",
   journey: "ACKS-FORMATION.travel.legend",
   settlement: "ACKS-FORMATION.settlement.legend",
 });
@@ -1098,6 +1109,7 @@ export function buildStripView(formation, speed, travelView = null) {
     mode,
     isDelve: mode === "delve",
     isJourney: mode === "journey",
+    isTogether: mode === "together",
     isSettlement: mode === "settlement",
     modeLabel: loc(STRIP_MODES[mode]),
     modeOptions: Object.entries(STRIP_MODES).map(([value, label]) => ({
@@ -1134,7 +1146,8 @@ export function buildStripView(formation, speed, travelView = null) {
       roundsPartial: clock.roundsPartial ?? 0,
       sinceRest: clock.turnsSinceRest,
       restMax: restInterval(formation),
-      restOn: restEnforced(),
+      // A party kept together counts no turns toward a rest, and still shows the one it owes.
+      restOn: restEnforced() && (mode !== "together" || Boolean(clock.winded)),
       winded: Boolean(clock.winded),
       carryFeet: clock.carryFeet,
       roundsPerTurn: roundsPerTurn(),
@@ -2149,7 +2162,7 @@ function buildJudgeTravel(formation, t) {
   };
 }
 
-/** The country keys the Country section draws as cards, each with the brush layer it is painted on. */
+/** The country keys the Country section draws as cards, each with the map layer that answers it. */
 const COUNTRY_CARDS = Object.freeze([
   { key: "ground", label: "ACKS-FORMATION.travel.ground", layer: "terrain" },
   { key: "road", label: "ACKS-FORMATION.travel.roadLabel", layer: null },
@@ -2183,7 +2196,7 @@ function countryLabel(key, value) {
 }
 
 /**
- * The colour a card's swatch is painted in: the brush's for a ground or a
+ * The colour a card's swatch is painted in: the map's for a ground or a
  * territory (a ground in the colour of the encounter terrain it stands for,
  * where that one is on it), the climate's own, the overlay's for a road or a
  * river, and none where the party is on neither.
@@ -2213,27 +2226,14 @@ function countryChip(provenance, value, mapValue) {
 }
 
 /**
- * The value a paint chip arms its brush with: the card's own where that
- * layer's brush lays it, a bare ground's own table (`encounterTerrainFor`),
- * else the brush's last.
- */
-function paintBrushFor(layer, key, t) {
-  const values = paintableValues(layer);
-  const held = key === "ground"
-    ? [t.encounterTerrain, t.ground, encounterTerrainFor(t.ground)]
-    : [t[key]];
-  return held.find((v) => v && values.includes(v)) ?? "";
-}
-
-/**
  * The Country section's context. Each card — ground, road, following,
  * territory, and the climate the Sky tab reads — carries the value
  * `travelOf` resolved, the source that answered it (`provenance`), what the
  * map alone says under it (`mapValue`), the chip their difference earns and
  * the action that retires the word behind the chip (`clearAction`).
- * `paintable` offers a Judge the brush for the card's layer where the party's
- * token stands in a hex the map has not painted on it. `judge` is set on each
- * card a Judge's seat reads, which draws the source, the chips and the brush;
+ * `paintable` offers a Judge core's Region tools where the party's token
+ * stands in a hex no Region answers for on the card's layer. `judge` is set on each
+ * card a Judge's seat reads, which draws the source, the chips and that offer;
  * a player's cards carry none of them. `encountersDrawOn` names the table the
  * encounter throws use: for a Judge the true position's (`trueTravelOf`), for
  * a player the believed hex's, which is all a party lost without knowing it
@@ -2247,7 +2247,7 @@ function buildCountryView(formation, t, { judge = Boolean(game.user?.isGM) } = {
   const card = ({ key, label, layer }) => {
     const value = key === "climate" ? t.weather.climate : t[key];
     const mapValue = mapValues[key] ?? null;
-    const paintable = Boolean(layer) && Boolean(centre) && layerValueAt(scene, centre, layer) == null;
+    const paintable = Boolean(layer) && Boolean(centre) && layerValueAt(scene, centre, String(layer)) == null;
     return {
       key,
       judge,
@@ -2262,15 +2262,13 @@ function buildCountryView(formation, t, { judge = Boolean(game.user?.isGM) } = {
       mapValue,
       mapLabel: mapValue == null ? null : countryLabel(key, mapValue),
       paintable,
-      paintLayer: layer,
-      paintBrush: paintable ? paintBrushFor(layer, key, t) : "",
     };
   };
   const drawn = judge ? trueTravelOf(formation) : t;
   const table = encounterTerrainOf(drawn);
   return {
     cards: COUNTRY_CARDS.map(card),
-    // The climate is the map's setting, never a hex's, so its card has no brush.
+    // The climate is the map's setting, never a hex's, so its card offers no Region.
     climate: card({ key: "climate", label: "ACKS-FORMATION.travel.weather.climate", layer: null }),
     encountersDrawOn: table ? game.i18n.localize(ENCOUNTER_TERRAINS[table].label) : null,
   };

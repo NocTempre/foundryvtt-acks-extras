@@ -7,8 +7,9 @@
  * copies of those become checks rather than writes. Abilities, languages,
  * gear and spells come next, because their Active Effects are what the sheet's
  * totals already include. Only then are the plain values written, and any one
- * an effect now touches is reported as a check, never written as a base. Checks
- * are read off the prepared character last. See docs/character-sheet/DECISIONS.md,
+ * an effect now touches is reported as a check, never written as a base. The
+ * open language slots are counted on those values, and checks are read off the
+ * prepared character last. See docs/character-sheet/DECISIONS.md,
  * "An editable field holds the stored value".
  *
  * Re-importing onto the same character adds what is missing and doubles
@@ -30,7 +31,7 @@ import { applyClass, grantFixedAwards } from "../../classes/apply.mjs";
 import { FLAG_CLASSES } from "../../classes/constants.mjs";
 import { normalizeHd } from "../../classes/hitpoints.mjs";
 import { rankedCopies } from "../../classes/grants.mjs";
-import { ensureLanguage } from "../../classes/languages.mjs";
+import { buysTongues, ensureLanguage, settleOpenSlots } from "../../classes/languages.mjs";
 import { HAND_PLACES, placeItem } from "../../equipment/placement.mjs";
 import { handsLabel, holdHands, settleHands } from "../../equipment/hands-settle.mjs";
 import { wearLocation } from "../../equipment/wear.mjs";
@@ -51,9 +52,9 @@ import { diceText, finite, numbers } from "./parse.mjs";
 import { sheetDomain, weaponThrow } from "./export.mjs";
 import { contributorsReady } from "../../lib/patches/attack-throw.mjs";
 import { domainChecks, domainPagePlan, domainUpdate } from "./domain-page.mjs";
-import { DOMAIN_TYPE } from "../../domains/constants.mjs";
+import { DOMAIN_TYPE, seenVassalsOf } from "../../lib/realm.mjs";
 import { normalizeDomain } from "../../domains/domain-logic.mjs";
-import { familiesOf, ledgerFor, placeFamilies, seenVassalsOf } from "../../domains/domains.mjs";
+import { familiesOf, ledgerFor, placeFamilies } from "../../domains/domains.mjs";
 import { recordOf, writeStructures } from "../../domains/structures.mjs";
 import { ADVENTURING_KEYS, COIN_KEYS, MOVE_KEYS, PLACE_CONTAINER, SAVE_BOOK_KEYS, SCORE_KEYS, buildPlan } from "./plan.mjs";
 import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed, ownedWeapon, typedGear, weaponKey } from "./match.mjs";
@@ -837,6 +838,8 @@ export async function importSheet({ actor = null, values, createHenchmen = false
   const size = sizeKeyOfText(plan.sizeText);
   if (plan.sizeText && !size) report.unmatched.push({ kind: "size", name: plan.sizeText });
   await writePlain(target, plan, report, { bound, size });
+  // An ability that buys tongues opens slots as it lands, on the Intellect held before the sheet's: counted again here.
+  if (bound && target.items.some((i) => buysTongues(i, i))) await settleOpenSlots(target, cls);
   // The loadout effect lands after the equip that asked for it, and the checks read the figures it leaves (RR p. 15).
   await refreshLoadout(target);
   verify(target, plan, report);

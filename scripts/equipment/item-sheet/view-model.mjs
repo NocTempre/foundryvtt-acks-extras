@@ -18,6 +18,7 @@
  *   container  {holds, capacityStone, capacityStated, capacityTip, load6, cap6, locked, lockMod, quality,
  *              keys[], fragile, jammed, accepts[], refusal, contents[], canSee} | null
  *   provision  what the Provision fieldset shows (`provision-fields.mjs` `provisionView`), absent in a bare snapshot
+ *   strike     what the Special attack page shows (`strikeView`), absent in a bare snapshot
  *   poison     what the Poison fieldset shows (`poison-fields.mjs` `poisonView`), absent in a bare snapshot
  *   weather    what the Weather fieldset shows (`weather-fields.mjs` `weatherView`), null on a type that is not read
  *   spellbook  {pagesUsed, pagesCap (null until imported), hasCap, capTip, usedTip, groups[]} | null
@@ -282,9 +283,11 @@ export function buildItemSheetModel(snap, viewer = {}) {
   // The Judge sees the charges of every plain item; another seat sees them only on an item that counts some and
   // hides nothing from it (`concealed`), so the fieldset's absence never tells a magic item from a plain one.
   const charges = snap.charges && (gm || (!concealed && snap.charges.of > 0)) ? snap.charges : null;
+  // A special attack is the Judge's to put on; another seat sees one it holds, for the same reason.
+  const strike = snap.strike && (gm || (!concealed && snap.strike.on)) ? snap.strike : null;
   const more = ["powers", "details", "price", "about",
     ...(snap.provision?.offered || charges || snap.weather?.offered ? ["supply"] : []),
-    ...(snap.strike?.on ? ["strike"] : []),
+    ...(strike?.on ? ["strike"] : []),
     ...(poison?.on ? ["poison"] : []),
     ...CONSTRUCTION_PAGES.filter((key) => key !== "handling" || snap.type === ITEM_TYPE.weapon),
     "options"];
@@ -568,6 +571,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
       refusal: container?.refusal ?? "",
       provision: snap.provision?.offered ? snap.provision : null,
       poison,
+      strike,
       charges: charges ? { ...charges, tip: gm && magic.is ? charges.judgeTip : charges.tip } : null,
       weather: snap.weather?.offered ? snap.weather : null,
       disguisable: Boolean(dis.enabled),

@@ -8,6 +8,7 @@
  */
 import { LANG } from "./constants.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
+import { throwsAsDamage } from "../lib/dice-parts.mjs";
 import { citeOf, ensure, optTable } from "../lib/tables.mjs";
 import { askBoard } from "../lib/throw-dialog.mjs";
 import { makeLoc, numOrNull } from "../lib/util.mjs";
@@ -59,7 +60,7 @@ async function thrownOutcome({ phase, saved, card, actor, subjectToken }) {
   const nothing = { records: [], names: [], life: "raised" };
   if (phase !== "verdict" || saved || !actor) return nothing;
   const formula = stopDice(card);
-  if (formula && !Roll.validate(formula)) return { ...nothing, judge: true, why: "figure" };
+  if (formula && !throwsAsDamage(formula)) return { ...nothing, judge: true, why: "figure" };
   const { dealToSubject } = await import("../lib/item-run.mjs");
   const rolled = formula ? (await new Roll(formula).evaluate()).total : null;
   const dealt = rolled === null ? nothing : await dealToSubject({ rolled, types: [...DAMAGE_TYPES], saved: false, reduction: null, actor, subjectToken });

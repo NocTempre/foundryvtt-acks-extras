@@ -12,10 +12,12 @@
  * later); no printed word or number appears.
  */
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
-import { blockDigest, bookText, bookTextBlock, insertBookTextAfter, keepParagraphs, sumKey, swapBookText } from "../../scripts/importer/prose.mjs";
+import { blockDigest, bookText, bookTextBlock, insertBookTextAfter, sumKey, swapBookText } from "../../scripts/importer/prose.mjs";
+import { keepParagraphs } from "../../scripts/lib/book-prose.mjs";
 import { withBlockSums } from "../../scripts/importer/refresh.mjs";
 import { poiLocationData } from "../../scripts/importer/poi-binding.mjs";
-import { answersFor, bindPatch, claimIds, nameClaim, nameOwner, placePairs, rowBlockPatch, takeoverPatch } from "../../scripts/importer/place-pair.mjs";
+import { bindPatch, nameClaim, nameOwner, placePairs, rowBlockPatch, takeoverPatch } from "../../scripts/importer/place-pair.mjs";
+import { answersFor, claimIds } from "../../scripts/lib/source-stamp.mjs";
 import { blockSum, decides } from "../../scripts/importer/held-edits.mjs";
 import { applied } from "./update-mock.mjs";
 import { holds as ok, passed as pass, same as eq } from "../suite.mjs";
@@ -83,6 +85,9 @@ eq("its roster, folder and image stay", [taken.system.roster, taken.folder, take
 eq("an empty role is filled", taken.system.role, "gate");
 
 const renamed = { ...eHeld, name: "Judge's Keep" };
+const empty = { ...eHeld, system: { ...eHeld.system, roster: [] } };
+eq("an empty roster is filled from the later book, and a kept one is not written over",
+  [takeoverPatch(empty, { ...later, roster }, earlier)["system.roster"], "system.roster" in takeoverPatch(eHeld, { ...later, roster: [{ uuid: "Actor.other" }] }, earlier)], [roster, false]);
 ok("a place the Judge renamed keeps its name", !("name" in takeoverPatch(renamed, later, earlier)));
 const moved = { ...eHeld, system: { ...eHeld.system, parentUuid: "Actor.judgesChoice", region: "Judge's region" } };
 const movedPatch = takeoverPatch(moved, later, earlier);

@@ -24,7 +24,8 @@
  * book's own place, and what a room's stat lines name are its occupants.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { LOCATION_TYPE, isPlaceRole } from "../location/constants.mjs";
+import { isPlaceRole } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
 import { creatureKeys } from "../lib/vocab.mjs";
 import { LAIR_KEY, lairData } from "../lib/lair-logic.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";

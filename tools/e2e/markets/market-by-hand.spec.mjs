@@ -74,6 +74,8 @@ test("two markets and the route between them, built by hand, equal the ones an i
     expect(await trading.clock(judge)).toBe(day);
     const trader = await ledger.create("Actor", { name: "Marcus", type: "character" });
     await ledger.create("Item", { name: "Gold", type: "money", system: { quantity: 5000, coppervalue: 100 } }, { parent: trader.uuid });
+    // Who trades stands at the market.
+    await trading.mapOf(ledger, [{ id: to.split(".").at(-1) ?? "" }, trader], 0);
     visits.push(await trading.tradeAt(judge, { market: to, trader: trader.uuid, good: GOOD }));
   }
   expect(visits[0]?.rows.length).toBeGreaterThan(0);

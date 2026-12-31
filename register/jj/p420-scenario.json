@@ -375,6 +375,7 @@
   },
   {
     "id": "jj.scenario4-npc4",
+    "lines": {"line": {"list": [193, 274], "profs": [{"name": [193, 212]}, {"name": [214, 221], "rank": [222, 223]}, {"name": [225, 233]}, {"name": [235, 254]}, {"name": [256, 274]}]}},
     "kind": "kind.npc",
     "book": "jj",
     "name": "Scenario 4 NPC 4",

@@ -111,7 +111,7 @@ async function tabled(bookId, { types = "", tables = [] }, tableOf) {
  * @param {(id: string) => Promise<Linked|null>} tableOf
  * @returns {Promise<Linked|null>}
  */
-async function makeTable(bookId, { id, name, cite, group, formula }, results, tableOf) {
+export async function makeTable(bookId, { id, name, cite, group, formula }, results, tableOf) {
   const held = await tableOf(id);
   if (held) return held;
   const folder = /** @type {{id: string}|null} */ (await targetFolder("RollTable", bookId, group));

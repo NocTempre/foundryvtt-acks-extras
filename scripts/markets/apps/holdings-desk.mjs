@@ -6,18 +6,22 @@
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { askOne } from "../../lib/ask.mjs";
 import { gpLabel, gpText } from "../../lib/figure-text.mjs";
+import { onPress, passOf } from "../../lib/greyed.mjs";
 import { citeOf } from "../../lib/tables.mjs";
 import { withSwap } from "../../lib/table-swaps.mjs";
 import { asksBoard, askThrowsUnder, mayEditThrows } from "../../lib/throw-dialog.mjs";
 import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { daysUntil } from "../../lib/world-time.mjs";
-import { capitalLeft, disreputableAt, loansOf, mayBorrow, performLoan } from "../engine/capital.mjs";
-import { guildhousesOf, mayFound, monopolyCp, performGuildhouse, rollGuildFollowers } from "../engine/guildhouses.mjs";
+import { borrowRule, capitalLeft, disreputableAt, loansOf, mayBorrow, performLoan } from "../engine/capital.mjs";
+import { foundRule, guildhousesOf, mayFound, monopolyCp, monopolyRule, performGuildhouse, rollGuildFollowers } from "../engine/guildhouses.mjs";
 import { fortunePenalty, investmentLeft, investmentRoom, investmentsOf, performInvestment } from "../engine/investments.mjs";
 import { performLoss } from "../engine/lost-goods.mjs";
 import { plainMonth, rollFortune } from "../engine/fortunes.mjs";
 import { capitalTerms, guildFollowers, investmentTerms, riskLevels, unwatchedLoss, warehouseTerms } from "../engine/printed-trade.mjs";
-import { performWarehouse, warehouseRoom, warehousesOf } from "../engine/warehouses.mjs";
+import { performWarehouse, warehouseLeft, warehouseRoom, warehousesOf } from "../engine/warehouses.mjs";
+import { err } from "../engine/market-writes.mjs";
+import { whyShut } from "../engine/refusal.mjs";
+import { awayRule } from "../engine/why-not.mjs";
 import { INVESTMENT_KINDS } from "../rules/investments.mjs";
 import { report } from "./carriage-desk.mjs";
 import { askFigures, typedOver } from "./figures-form.mjs";
@@ -53,6 +57,7 @@ function loansContext(place, { trader, isGM }) {
   const canBorrow = trader !== null && terms !== null && (isGM || mayBorrow(trader));
   return {
     canBorrow,
+    why: trader ? whyShut(borrowRule(/** @type {never} */ (trader))) : "",
     shown: canBorrow || rows.length > 0,
     disreputable: disreputableAt(place, trader),
     left: left === null ? "" : loc("loan.left", { gp: left }),
@@ -61,6 +66,13 @@ function loansContext(place, { trader, isGM }) {
       id, pledge, borrower: nameOf(actorUuid), principal: gpOf(principalCp), monthly: gpOf(monthlyCp), dueDays: Math.max(0, daysUntil(nextDueTime)), owed: owedCp ? gpOf(owedCp) : "",
     })),
   };
+}
+
+/** @type {(uuid: string, rule: (actor: never) => {error: string} | null) => {error: string} | null} a rule of a character's, asked of whoever holds the row */
+function ruleFor(uuid, rule) {
+  /** @type {unknown} */
+  const actor = actorOfUuid(uuid);
+  return actor ? rule(/** @type {never} */ (actor)) : null;
 }
 
 /**
@@ -75,10 +87,11 @@ function guildhouseContext(place, { trader, isGM }) {
   const canFound = trader !== null && (isGM || mayFound(trader));
   return {
     canFound,
+    why: trader ? whyShut(foundRule(/** @type {never} */ (trader))) : "",
     followersTip: loc("guildhouse.followersTip", { gp: least === undefined ? "?" : gpText(least) }),
     shown: canFound || rows.length > 0,
     rows: rows.map((house) => ({
-      id: house.id, owner: nameOf(house.actorUuid), worth: gpOf(house.worthCp), monopoly: house.monopoly,
+      id: house.id, owner: nameOf(house.actorUuid), worth: gpOf(house.worthCp), monopoly: house.monopoly, why: house.monopoly ? "" : whyShut(ruleFor(house.actorUuid, monopolyRule)),
       monthly: house.monopoly ? gpOf(monopolyCp(place, house)) : "", ready: house.accruedCp ? gpOf(house.accruedCp) : "",
     })),
   };
@@ -219,7 +232,7 @@ async function writeMonth(sheet, held, { rolled, fortune: filled }) {
   if (!data) return;
   const n = (/** @type {string} */ field) => Number(data[field] ?? 0);
   const fortune = { note: String(data["note"] ?? "").trim(), returnPct: n("returnPct"), worthPct: n("worthPct"), factorPct: n("factorPct"), factorMonths: n("factorMonths"), idleMonths: n("idleMonths"), closed: Boolean(data["closed"]) };
-  await report(sheet, performInvestment(sheet.actor, "fortune", { id: held.id, rolled, fortune }));
+  await report(sheet, performInvestment(sheet.actor, "fortune", { id: held.id, waiting: held.waiting, rolled, fortune }));
 }
 
 /**
@@ -303,9 +316,13 @@ async function editGuildhouse(sheet, id) {
 /** @type {(name: string, label: string, more?: Partial<Field>) => Field} */
 const number = (name, label, more = {}) => ({ name, label: loc(label), type: "number", min: 0, ...more });
 
+/** @type {(code: string, asked: number, left: number | null) => {error: string} | null} the rule against more than a limit leaves, null where there is none */
+const overRule = (code, asked, left) => (left !== null && asked > left ? err(code, { remaining: gpText(left) }) : null);
+
 /**
  * The forms that begin a holding, by what is begun: the questions, and the write their answers make.
- * @type {Record<string, (sheet: Sheet, trader: Holder) => {question: Question, write: (answers: Answers) => Promise<object | undefined>}>}
+ * `why` is the rule against the answers as they stand; every form is refused to a trader who is not here.
+ * @type {Record<string, (sheet: Sheet, trader: Holder) => {question: Question, why?: (answers: Answers) => {error: string} | null, write: (answers: Answers) => Promise<object | undefined>}>}
  */
 const BEGIN = {
   rent: (sheet, trader) => ({
@@ -314,14 +331,16 @@ const BEGIN = {
       hint: rentTip(),
       fields: [number("stones", "ventures.stones", { value: 100, min: 1 }), ...(mayEditThrows(game.user) ? [number("rent", "warehouse.rentLabel", { tip: loc("warehouse.rentTip") })] : [])],
     },
-    write: ({ stones, rent }) => performWarehouse(sheet.actor, "rent", { actorUuid: trader.uuid, stones: Number(stones), monthlyGp: typedOver(rent) }),
+    why: ({ stones }) => overRule("noWarehouseSpace", Number(stones), warehouseLeft(sheet.actor)),
+    write: ({ stones, rent, passes }) => performWarehouse(sheet.actor, "rent", { actorUuid: trader.uuid, stones: Number(stones), monthlyGp: typedOver(rent), passes }),
   }),
   found: (sheet, trader) => ({
     question: {
       title: "guildhouse.found", label: "guildhouse.found", icon: "fas fa-landmark", hint: loc("guildhouse.hint"),
       fields: [number("guild", "loan.amount"), ...(game.user.isGM ? [{ name: "guildOwned", label: loc("guildhouse.owned"), check: true, tip: loc("guildhouse.ownedTip") }] : [])],
     },
-    write: ({ guild, guildOwned }) => performGuildhouse(sheet.actor, "found", { actorUuid: trader.uuid, gp: Number(guild), owned: guildOwned === true }),
+    why: () => foundRule(/** @type {never} */ (trader)),
+    write: ({ guild, guildOwned, passes }) => performGuildhouse(sheet.actor, "found", { actorUuid: trader.uuid, gp: Number(guild), owned: guildOwned === true, passes }),
   }),
   borrow: (sheet, trader) => {
     const terms = capitalTerms();
@@ -331,7 +350,8 @@ const BEGIN = {
         hint: [terms ? loc("loan.rates", { open: terms.openPct, pledged: terms.pledgedPct }) : "", citeOf("mercantile", "capitalProse")].filter(Boolean).join(" · "),
         fields: [number("loan", "loan.amount"), { name: "pledge", label: loc("loan.pledge"), type: "text", tip: loc("loan.pledgeTip") }, ...(mayEditThrows(game.user) ? [number("loanRate", "loan.rate", { tip: loc("loan.rateTip") })] : [])],
       },
-      write: ({ loan, pledge, loanRate }) => performLoan(sheet.actor, "borrow", { actorUuid: trader.uuid, gp: Number(loan), pledge: String(pledge ?? ""), ratePct: typedOver(loanRate) }),
+      why: ({ loan }) => borrowRule(/** @type {never} */ (trader)) ?? overRule("noCapital", Number(loan), capitalLeft(sheet.actor)),
+      write: ({ loan, pledge, loanRate, passes }) => performLoan(sheet.actor, "borrow", { actorUuid: trader.uuid, gp: Number(loan), pledge: String(pledge ?? ""), ratePct: typedOver(loanRate), passes }),
     };
   },
   invest: (sheet, trader) => ({
@@ -345,8 +365,9 @@ const BEGIN = {
         ...(mayEditThrows(game.user) ? [number("investRate", "invest.rate", { tip: loc("invest.rateTip") })] : []),
       ],
     },
-    write: ({ investName, investKind, investRisk, investGp, investRate }) =>
-      performInvestment(sheet.actor, "invest", { actorUuid: trader.uuid, name: String(investName ?? ""), kind: String(investKind), risk: Number(investRisk), gp: Number(investGp), ratePct: typedOver(investRate) }),
+    why: ({ investGp }) => overRule("overInvested", Number(investGp), investmentLeft(sheet.actor, trader.uuid)),
+    write: ({ investName, investKind, investRisk, investGp, investRate, passes }) =>
+      performInvestment(sheet.actor, "invest", { actorUuid: trader.uuid, name: String(investName ?? ""), kind: String(investKind), risk: Number(investRisk), gp: Number(investGp), ratePct: typedOver(investRate), passes }),
   }),
 };
 
@@ -358,7 +379,7 @@ const BEGIN = {
  */
 async function begin(sheet, trader, act) {
   const made = trader && BEGIN[act]?.(sheet, trader);
-  const answers = made && await askFigures({ ...made.question, title: loc(made.question.title), label: loc(made.question.label) });
+  const answers = made && await askFigures({ ...made.question, why: (now) => awayRule(sheet.actor, trader.uuid) ?? made.why?.(/** @type {Answers} */ (now)) ?? null, title: loc(made.question.title), label: loc(made.question.label) });
   if (answers) await report(sheet, made.write(answers));
 }
 
@@ -366,12 +387,13 @@ async function begin(sheet, trader, act) {
  * Pay on a loan: all of it, or the sum typed.
  * @param {Sheet} sheet
  * @param {string} id
+ * @param {Event} event
  */
-async function payLoan(sheet, id) {
+async function payLoan(sheet, id, event) {
   const loan = loansOf(sheet.actor).find((row) => row.id === id);
   if (!loan) return;
   const typed = await askOne({ title: loc("loan.payTitle"), label: loc("loan.payLabel"), type: "number", value: (loan.owedCp + loan.principalCp) / CP_PER_GP, attrs: { min: 0, step: "any" }, hint: loc("loan.payHint"), okLabel: loc("spells.pay") });
-  if (typed) await report(sheet, performLoan(sheet.actor, "repay", { id, gp: Number(typed) }));
+  if (typed) await report(sheet, performLoan(sheet.actor, "repay", { id, gp: Number(typed), ...passOf(event) }));
 }
 
 /**
@@ -382,31 +404,29 @@ async function payLoan(sheet, id) {
 export function bindHoldings(sheet, trader) {
   const desk = sheet.element.querySelector("[data-venture-desk]");
   if (!desk) return;
-  /** @type {Record<string, (id: string, board: boolean) => Promise<unknown> | null>} */
+  /** @type {Record<string, (id: string, event: Event) => Promise<unknown> | null>} */
   const acts = {
     ...Object.fromEntries(Object.keys(BEGIN).map((act) => [act, () => begin(sheet, trader, act)])),
-    rentPay: (id) => report(sheet, performWarehouse(sheet.actor, "keep", { id, act: "pay" })),
-    rentEnd: (id) => report(sheet, performWarehouse(sheet.actor, "keep", { id, act: "end" })),
-    guildFollowers: (id, board) => drawFollowers(sheet, id, board),
+    rentPay: (id, event) => report(sheet, performWarehouse(sheet.actor, "keep", { id, act: "pay", ...passOf(event) })),
+    rentEnd: (id, event) => report(sheet, performWarehouse(sheet.actor, "keep", { id, act: "end", ...passOf(event) })),
+    guildFollowers: (id, event) => drawFollowers(sheet, id, asksBoard(event)),
     guildEdit: (id) => editGuildhouse(sheet, id),
-    monopoly: (id) => report(sheet, performGuildhouse(sheet.actor, "monopoly", { id })),
-    guildCollect: (id) => report(sheet, performGuildhouse(sheet.actor, "collect", { id })),
-    repay: (id) => payLoan(sheet, id),
-    forgive: (id) => report(sheet, performLoan(sheet.actor, "forgive", { id })),
-    fortune: (id, board) => settleMonth(sheet, id, board),
-    loss: (id, board) => rollLoss(sheet, id, board),
-    lossNone: (id) => report(sheet, performLoss(sheet.actor, "loss", { id, pct: 0 })),
-    collect: (id) => report(sheet, performInvestment(sheet.actor, "collect", { id })),
-    cashIn: (id) => report(sheet, performInvestment(sheet.actor, "cashIn", { id })),
+    monopoly: (id, event) => report(sheet, performGuildhouse(sheet.actor, "monopoly", { id, ...passOf(event) })),
+    guildCollect: (id, event) => report(sheet, performGuildhouse(sheet.actor, "collect", { id, ...passOf(event) })),
+    repay: (id, event) => payLoan(sheet, id, event),
+    forgive: (id, event) => report(sheet, performLoan(sheet.actor, "forgive", { id, ...passOf(event) })),
+    fortune: (id, event) => settleMonth(sheet, id, asksBoard(event)),
+    loss: (id, event) => rollLoss(sheet, id, asksBoard(event)),
+    lossNone: (id, event) => report(sheet, performLoss(sheet.actor, "loss", { id, pct: 0, ...passOf(event) })),
+    collect: (id, event) => report(sheet, performInvestment(sheet.actor, "collect", { id, ...passOf(event) })),
+    cashIn: (id, event) => report(sheet, performInvestment(sheet.actor, "cashIn", { id, ...passOf(event) })),
   };
   for (const button of /** @type {NodeListOf<HTMLElement>} */ (desk.querySelectorAll("[data-holding]"))) {
     const act = button.dataset["holding"] ?? "";
-    const press = (/** @type {Event} */ event) => {
-      event.preventDefault();
-      acts[act]?.(button.dataset["id"] ?? "", asksBoard(event))?.catch((/** @type {unknown} */ error) => {
+    onPress(button, (event) => {
+      acts[act]?.(button.dataset["id"] ?? "", event)?.catch((/** @type {unknown} */ error) => {
         console.error(`${MODULE_ID} | a holding could not be written`, error);
       });
-    };
-    for (const type of button.hasAttribute("data-holding-roll") ? ["click", "contextmenu"] : ["click"]) button.addEventListener(type, press);
+    }, button.hasAttribute("data-holding-roll"));
   }
 }

@@ -24,6 +24,7 @@ import {
   assignSceneCheck,
   configureSceneSearchApi,
   endSceneSearch,
+  joinSceneSearch,
   openSceneSearch,
   readSceneSearch,
   sceneAssignments,
@@ -33,7 +34,7 @@ import {
 } from "./api.mjs";
 import { resolveSceneRound } from "./round.mjs";
 import { announceSceneShown, openSceneScreen, registerSceneScreen } from "./screen.mjs";
-import { configureWaysIn, searchForParty, searchSceneHere, seatOwnsCardParty } from "./ways-in-live.mjs";
+import { configureWaysIn, foughtAt, searchForParty, searchSceneHere, seatOwnsCardParty } from "./ways-in-live.mjs";
 import { postRollCard, sceneReasonText } from "./words.mjs";
 
 Hooks.once("init", () => {
@@ -50,13 +51,14 @@ Hooks.once("init", () => {
   registerHarvestActivity({ takeOff: takeOffBodies });
   registerSceneScreen();
   configureSceneSearchApi({ plan: turnPlan, request: requestPartyAction, announce: announceSceneShown, drawTable: drawFallenTable });
-  configureWaysIn({ open: openSceneSearch, openScreen: openSceneScreen, stamp: markCardOpened, record: recordOfMessage });
+  configureWaysIn({ open: openSceneSearch, join: joinSceneSearch, openScreen: openSceneScreen, stamp: markCardOpened, record: recordOfMessage });
   acksExtras.sceneSearch = {
     open: openSceneSearch,
     searchHere: searchSceneHere,
     /** The same search with no party named: the selected one, the one on this scene, or the one picked. */
     searchForParty,
     seatOwnsCardParty,
+    foughtAt,
     end: endSceneSearch,
     show: showSceneSearch,
     openScreen: openSceneScreen,

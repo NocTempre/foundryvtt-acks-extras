@@ -933,3 +933,36 @@ scrolls or maps deals one card each. What one holds is a secret block in its des
 scroll's spells also stand in the list a stored effect is kept in (`magic.stored`).
 
 **Rejected:** a Judge's field of its own on the item sheet, which core's secret block already is.
+
+## 2026-12-29 — Special treasure is handed over as goods
+
+The owner, 2026-12-29: "If it is RAW ACKS use it. Need to be clear on Providence of a button/function from there".
+
+**Ruled.** Idea: Ugh-that-guy, PR 13. Built anew; none of its code is used.
+
+| Control | Page |
+| --- | --- |
+| A claim, or a filing at a place, gives the goods with their number, worth and weight | JJ 128-129 |
+| The trade good a lot is, filled in at the deal or picked, and its load of one unit a stone | JJ 128, RR 374 |
+| The pen on a Judge's card, and the switch "Special treasure as goods" | JJ 128 |
+
+The session's choices: a card holds its goods in an optional field, so one dealt before still pays coin, and so does a
+captive. A lot is marked by itself only where one good alone is named and the lot's worth a stone stands within two of
+that good's price steps, or where the good's own item lists it as a loot kind; otherwise the Judge picks. What is left under a whole stone is an ordinary item of that good.
+
+**Rejected:** a list in the code of which special treasure is which good, which is the book's.
+
+## 2026-12-30 — Every find can be taken, and a rolled arm says its kind and its creature
+
+The owner: "Those and the small extras", on the faults and gaps a check of the whole roller found.
+
+| Control | Page |
+| --- | --- |
+| A find that is only a name is taken, or put away, as a plain item of that name | JJ 160, TT 47 |
+| The kind of arm in brackets after its name, where the pot has an arms and armor column | JJ 163, TT 51 |
+| The creature of "versus X", rolled, with a pen on the Judge's card | JJ 164, TT 51 |
+| The brilliant or the gems (in the Journal, also the gem or the ornamentals), exchanged and back on the Judge's card | JJ 129, TT 25 |
+
+The session's choices: the first of the two is dealt and the other offered, as one card of their count and worth; two kinds from
+"roll twice" are joined in the name; with no creature list imported the X stays; a pot whose find could not be put away
+stays open and says so.

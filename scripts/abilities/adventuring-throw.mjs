@@ -28,7 +28,7 @@ import { rollsOf, keyOf, measures, throwOutcome, defaultKeyOf, citeOf, modifiesP
 import { itemHasCapability } from "../lib/capabilities.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { isAdventuring, ADVENTURING_REF } from "../classes/grants.mjs";
-import { bashStrPart } from "../formation/doors.mjs";
+import { bashStrPart } from "../lib/door-strength.mjs";
 
 /** The Adventuring keys whose figure takes the thrower's Strength (`bashStrPart`). */
 export const STRENGTH_ADVENTURING = Object.freeze(["dungeonbashing"]);

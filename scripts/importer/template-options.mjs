@@ -10,7 +10,7 @@ import { cellText } from "./cell-text.mjs";
 import { statExtras, statBlockExtras } from "./transforms/stat-block.mjs";
 import { blockSaves } from "./transforms/stat-block-saves.mjs";
 import { blockFigures } from "./transforms/stat-block-figures.mjs";
-import { parseHitDice } from "./stats.mjs";
+import { parseHitDice } from "../monsters/hit-dice.mjs";
 import { DAMAGE_TYPES } from "../lib/vocab.mjs";
 import { TREASURE_LETTERS } from "../monsters/config.mjs";
 

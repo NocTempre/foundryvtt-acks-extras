@@ -70,8 +70,8 @@ grids are read whole.
 
 What is still unpriced, and why:
 
-- **Structures** (43 entries), **lodging** and **provisions** are not in the
-  adventuring-gear or clothing grids. They are priced in their own tables,
+- **Structures** (43 entries), the inns' **lodging** and **provisions** are not
+  in the grids the import reads. They are priced in their own tables,
   which have no reader yet.
 - **Barding** prints a dash for cost and encumbrance in the armour table; the
   figures live elsewhere.
@@ -124,7 +124,7 @@ Coins and trade bars (copper, silver, gold, platinum) and furs are not in the
 equipment grids at all — they are money and freight, priced in their own
 sections. The elven helmet has no row in the books read so far. The weapon and
 armour rows carry no description: the run-in entries (RR pp. 138–141) are not
-read. Nor are the armour grid's special column, the war machines, the
+read. Nor are the armour grid's special column, the
 JJ's shield variants or AX1's weapons.
 
 ## A priced livestock row is still a thing, not a creature
@@ -392,14 +392,10 @@ not. Left:
   duplicates"; the Lairs & Encounters book took the place actor (DECISIONS
   2026-11-13, "Lairs & Encounters is a Judge's book…"), and whether the
   monster book's lairs take the same shape is open.
-- **Eighteen entries whose Spoils block yields no spoils field.** The
-  executor's `SPOIL_RE` reads a component as one figure of weight and price.
-  Seven print a single figure it misses: `giantHill`, `hippopotamus`,
-  `lizardGiantGecko`, `rhinocerosWoolly`, `statueAnimatedChryselephantine`,
-  `statueAnimatedCrystal`, `galdrtr`. Eleven print a range, alternatives, a
-  weight per count or no weight: `draugr`, `wildHuntsman`, `herdAnimal`, five
-  human variants, `faerieSprite`, `nymphNaiad`, `manes`. A runtime read of
-  those shapes is a slice of its own, not prototyped. Eight more print no
+- **Ten entries whose Spoils block yields no spoils field.** They print a
+  range, alternatives or a count to the stone: `draugr`, `wildHuntsman`,
+  `herdAnimal`, five human variants, `faerieSprite`, `nymphNaiad`. The owner
+  left them out of the next release (2026-12-30). Eight more print no
   component and stay empty (`batCommon`, `halfling`, `raptorSmall`, four
   swarms, `wormGiantOverview`).
 - **Tables and second blocks on the pages a description runs onto.** The
@@ -461,42 +457,13 @@ leader. Left:
     Fierce): a bullet with no run-in name has nothing for a row to anchor on, so
     none is a power document until a locator by position exists.
 
-## Repair in place: what it does not write yet
+## Repair: what is left of the write in place
 
-Repair writes what a fresh read yields over a
-held document. Four things it does not write yet:
-
-- **A field the page stopped printing.** Outside a monster's stat paths, a
-  repair cannot tell a field the page states as none from one this seat could
-  not read, so the old value stays. Each binder would have to declare which
-  fields its entry claims to fill, as `REFILL_STAT_PATHS` does for a monster.
-- **The equipment annotation layer.** A repair annotates only a held row that
-  declares no slots, so a container capacity or ammunition bundle corrected
-  there reaches only new documents. Whether a repair annotates every held row is
-  undecided (equipment DECISIONS 2026-11-10).
-- **Edits to `system` a Judge made.** A repair keeps only the fields each kind
-  lists as the Judge's. A read snapshot stamped at import, under a new flag,
-  would let it tell an edited field from a stale one.
-- **A per-field force.** Only `repair.force` overwrites a set value, so a
-  field the Judge set on a market, such as its gate-toll switch, has no way to
-  be forced from the book alone.
-
-Rules tables merge. A repair that removed the world layer before re-reading
-would undo "a re-read that finds nothing keeps what it had".
-
-## Edits taken: what a repair still leaves
-
-- **A place two books print.** Either side of a pair is joined by its own step
-  and a repair does not rebuild the join, edits taken or not. Wanted: a
-  rewrite that rebuilds the joined place from both rows.
-- **A pregenerated character's grants.** Answered *Write the book over it*,
-  its sheet import runs again and its biography is written, but an item the
-  import granted that a Judge edited is
-  not replaced. Every grant carries the same `minted` flag and no record of
-  what was granted, so an edited grant cannot be told from an untouched one:
-  replacing one needs a per-item sum written at import, and an item the class
-  bind made does not come back while the bind skips a character already at
-  that class and level. Its round trip wants a live walk before it ships.
+- **The write over a held document.** `withRewrite` and each binder's `repair`
+  branch are reached by no repair any more. They come out with the source merge
+  tool, which decides whether it needs them.
+- **Parts no repair makes again.** A starting kit that several classes share
+  belongs to none of them.
 
 ## Overhead token art: what is not built
 

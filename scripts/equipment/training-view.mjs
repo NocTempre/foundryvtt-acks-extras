@@ -31,7 +31,7 @@
  */
 import { SIZE, WEAPON_CATEGORY } from "./config.mjs";
 import { hasWeaponRows, keyForName, optionUnits, weaponFocusGroup, weaponKeys, weaponLists, weaponOptions, weaponRow } from "../lib/weapons.mjs";
-import { grantMatches, classifyGrantToken, normalizeGrantToken } from "./proficiency.mjs";
+import { grantMatches, classifyGrantToken, normalizeGrantToken } from "./grant-tokens.mjs";
 import { damageTypeIcon } from "../lib/damage-type.mjs";
 import { slug } from "../lib/vocab.mjs";
 

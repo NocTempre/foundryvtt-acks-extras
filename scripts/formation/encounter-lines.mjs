@@ -18,7 +18,7 @@ import { countDice, rollCount, throwLair } from "../lib/occupant-count.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
 import { variantCreatures } from "../lib/template-variants.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { namedCreatures } from "./creature-link.mjs";
+import { namedCreatures, listedLinks } from "./creature-link.mjs";
 import { tokenPoint, truePartyPoint } from "./zones.mjs";
 
 /** The lang root of these lines' strings. */
@@ -29,7 +29,7 @@ const loc = makeLoc(MET_PREFIX);
 export const MET_FLAG = "met";
 
 /** @typedef {{id: string}} Formation */
-/** @typedef {{uuid: string, variant?: string, formula: string}} Named a creature a throw named, a template's variant by its key, with the count printed beside it */
+/** @typedef {{uuid: string, variant?: string, formula: string, linked?: boolean}} Named a creature a throw named, a template's variant by its key, with the count printed beside it; `linked`: by a link, which may be to a person */
 /** @typedef {{uuid: string, variant: string, name: string, formula: string, count: number, lair: boolean}} MetLine `lair`: met in its lair */
 /** @typedef {MetLine & {source: string, roll: import("../lib/occupant-count.mjs").CountRoll | null, lairText: string}} RolledLine `lairText`: the lair throw in words, "" for none */
 /** @typedef {"kept" | "placed"} How */
@@ -47,16 +47,38 @@ export async function actorOf(uuid) {
 }
 
 /**
- * The creatures drawn table results name: a document result is its own document, a text one is read for names.
+ * The creatures drawn table results name: a document result is its own document, a text one the actors it lists (`listedLinks`), else those its words name.
  * @param {TableResult[]} results
  * @returns {Named[]}
  */
 export function creaturesIn(results) {
-  return results.flatMap((r) => {
-    if (r.documentUuid) return [{ uuid: r.documentUuid, formula: "" }];
+  return results.flatMap(/** @returns {Named[]} */ (r) => {
+    if (r.documentUuid) return [{ uuid: r.documentUuid, formula: "", linked: true }];
+    const listed = listedLinks(r.description);
+    if (listed.length) return listed.filter(({ type }) => type === "Actor").map(({ uuid, formula }) => ({ uuid, formula, linked: true }));
     const titled = namedCreatures(r.name);
     return titled.length ? titled : namedCreatures(r.description);
   });
+}
+
+/**
+ * The creatures drawn results bring: those they name, and those of each table a result's text lists, thrown on here.
+ * @param {TableResult[]} results
+ * @param {string[]} [above] the tables already thrown on, none twice
+ * @returns {Promise<Named[]>}
+ */
+export async function creaturesDrawn(results, above = []) {
+  /** @type {Named[]} */
+  const met = [];
+  for (const result of results) {
+    met.push(...creaturesIn([result]));
+    const tables = listedLinks(result.description).filter(({ uuid, type }) => type === "RollTable" && !above.includes(uuid));
+    for (const { uuid } of tables) {
+      const table = /** @type {RollTable | null} */ (/** @type {unknown} */ (await fromUuid(uuid).catch(() => null)));
+      if (table) met.push(...(await creaturesDrawn(/** @type {TableResult[]} */ (/** @type {unknown} */ ((await table.roll()).results)), [...above, uuid])));
+    }
+  }
+  return met;
 }
 
 /**
@@ -70,11 +92,24 @@ function groundOf(at) {
 }
 
 /**
+ * The line of a person a result lists: one, or as many of that sheet as the count says.
+ * @param {string} uuid
+ * @param {string} name
+ * @param {string} written the count, "" for none
+ * @returns {Promise<RolledLine>}
+ */
+async function personLine(uuid, name, written) {
+  const { formula, source } = countDice(null, { formula: written });
+  const roll = await rollCount(formula);
+  return { uuid, variant: "", name, formula, count: roll?.total ?? 1, source, roll, lair: false, lairText: "" };
+}
+
+/**
  * Throw the count of each creature named: the count printed beside it, else the creature's
  * own number on that line. Whether it is in its lair comes first and says which side is read:
  * as the ground they are met on states, else by a throw against its lair chance (JJ 42; MM 15
  * for a dungeon), which a city's streets have no step for. A side that gives no number of bodies leaves the wandering one.
- * One that is no creature with bodies is left out.
+ * A linked person comes alone unless a count is written, and has no lair; anybody else who is no creature with bodies is left out.
  * @param {Named[]} named
  * @param {import("../lib/group-encounter-logic.mjs").RollContext} context
  * @param {PartyPoint | null} at where they are met
@@ -84,9 +119,13 @@ export async function rollMet(named, context, at) {
   const { home, throws, stated } = groundOf(at);
   /** @type {RolledLine[]} */
   const lines = [];
-  for (const { uuid, variant = "", formula } of named) {
+  for (const { uuid, variant = "", formula, linked = false } of named) {
     const found = variant ? variantCreatures().find((row) => row.uuid === uuid && row.variant === variant) : await actorOf(uuid);
-    if (!found || !isCreatureStack({ template: { type: found.type } })) continue;
+    if (!found) continue;
+    if (!isCreatureStack({ template: { type: found.type } })) {
+      if (linked && found.type === "character") lines.push(await personLine(uuid, found.name, formula));
+      continue;
+    }
     const creature = /** @type {import("../lib/library.mjs").LibraryDoc} */ (/** @type {unknown} */ (found));
     const thrown = throws ? await throwLair(creature) : null;
     const lair = home || Boolean(thrown?.inLair);
@@ -179,7 +218,7 @@ export const metFlags = (formation, met) => ({ [MET_FLAG]: { ...met, formationId
  */
 export async function meetOnJourney(formation, creature, results) {
   const outright = isRecord(creature) && typeof creature["uuid"] === "string" ? [{ uuid: creature["uuid"], variant: typeof creature["variant"] === "string" ? creature["variant"] : "", formula: "" }] : [];
-  const drawn = creaturesIn(/** @type {TableResult[] | null | undefined} */ (results) ?? []);
+  const drawn = await creaturesDrawn(/** @type {TableResult[] | null | undefined} */ (results) ?? []);
   const lines = await rollMet([...outright, ...drawn], "wilderness", standing(formation, ""));
   if (!lines.length) return null;
   const met = metOf(formation, lines);

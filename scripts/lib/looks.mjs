@@ -14,6 +14,9 @@ export const SETTING_LOOKS = Object.freeze({
   sea: { icon: "fa-sailboat" },
 });
 
+/** A party only kept together on a map: no setting of its own, so plain ink and no colour. */
+export const TOGETHER_ICON = "fa-people-group";
+
 /** What a class trains in: the metals, tactics among them for a list of a warlord's kind. */
 export const TRAINING = Object.freeze(worded("ACKS-LIB.enum.training.", {
   fighting: { icon: "fa-swords acks-extras-gi--crossed-swords" },

@@ -169,6 +169,7 @@ import { installPowerPlace, registerPowerPlace } from "./power-place-live.mjs";
 import { POWER_DOC, POWER_TABLE } from "./power-place.mjs";
 import * as itemRun from "./item-run.mjs";
 import { installItemRunPresenter } from "./item-run-presenter.mjs";
+import { installCardAreas } from "./card-areas.mjs";
 import { installItemRunCardIndex } from "./item-run-card-index.mjs";
 import { installItemRunStrip, reachStripFor } from "./item-run-strip.mjs";
 import { SCALE_TEMPLATE } from "./scale.mjs";
@@ -186,7 +187,8 @@ import { installAttackBoard } from "./attack-board.mjs";
 import { SETTING_ERRATA } from "./errata.mjs";
 import { installStaticInitiative, SETTING_STATIC_INITIATIVE, STATIC_RULES, staticInitiativePicked } from "./static-initiative.mjs";
 import { installRollGates } from "./roll-gates.mjs";
-import { countsOnce, installRollMods, ownSaveParts, partHolds, recordImmunity, recordParts, registerItemBonusSource, rollModsOf, throwResolution } from "./roll-mods.mjs";
+import { countsOnce, ownSaveParts, partHolds, recordImmunity, recordParts, registerItemBonusSource, rollModsOf, throwResolution } from "./roll-mods.mjs";
+import { installRollMods } from "./roll-mod-rows.mjs";
 import { availableRollMods, castableSpells, registerSpellReach, registerSpellSource, spellSourcesReady, spellRefOf, SPELL_CAPACITY } from "./spell-sources.mjs";
 import { StatusPaletteMenu, openStatusPalette, refreshStatusPalette } from "./apps/status-palette-app.mjs";
 import {
@@ -215,6 +217,8 @@ import { registerLibRepairChecks } from "./repair-checks.mjs";
 import { RepairMenu, openRepairTool } from "./apps/repair-app.mjs";
 import { AutomationsMenu } from "./apps/automations-app.mjs";
 import { registerAutomations } from "./automations.mjs";
+import { registerTableCount } from "./table-count.mjs";
+import { drawTableCount, showTableCount } from "./apps/table-count-app.mjs";
 import { reportProblem } from "./report-data.mjs";
 import { adjustTargets, installRecreatedHitPoints } from "./hp.mjs";
 import { hpEligibility, planHpChange } from "./hp-logic.mjs";
@@ -927,7 +931,6 @@ Hooks.once("init", () => {
 
   registerSceneSettings();
   installHeadScene();
-  installWindowHeads();
 
   // The Surprise Matrix's results on one card (patches/surprise-card.mjs; docs/lib/DECISIONS.md,
   // "2026-08-11 — Surprise results consolidate onto one card"). Read at click
@@ -1121,6 +1124,7 @@ Hooks.once("init", () => {
   });
 
   registerAutomations();
+  registerTableCount({ draw: drawTableCount, show: showTableCount });
   game.settings.registerMenu(MODULE_ID, "automations", {
     name: `${LANG_PREFIX}.automation.menuName`,
     label: `${LANG_PREFIX}.automation.menuLabel`,
@@ -1323,6 +1327,8 @@ Hooks.on("renderApplicationV2", (_app, element) => keyboardWindow(elementOf(elem
 Hooks.on("renderApplicationV2", (app, element) => hideEditorSecrets(app, elementOf(element)));
 for (const type of ["Item", "Actor"]) Hooks.on(`preUpdate${type}`, keepHiddenSecrets);
 
+// A window is measured with its head in the title bar, so the head moves first.
+installWindowHeads();
 installWindowResize();
 
 // The Daylight radius field on core's Light Source configuration window.
@@ -1400,6 +1406,7 @@ Hooks.once("ready", () => {
   itemRun.installItemRun();
   installItemRunPresenter();
   installItemRunCardIndex();
+  installCardAreas();
   installItemRunStrip();
   installReachGlyph();
   installItemRunHud();

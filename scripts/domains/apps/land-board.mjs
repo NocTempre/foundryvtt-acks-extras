@@ -5,15 +5,18 @@
  * (RR 339), a click to roll them and a right click to set the figures first,
  * and the press on a card that raises a domain's classification (RR 340).
  */
-import { ARRIVALS, CLASSIFICATIONS, DOMAIN_KINDS, LANG_PREFIX, PEOPLES } from "../constants.mjs";
+import { ARRIVALS, CLASSIFICATIONS, DOMAIN_KINDS, LANG_PREFIX } from "../constants.mjs";
 import { LAND_WAYS } from "../land-logic.mjs";
 import { sharedOut } from "../month-logic.mjs";
+import { allDomains } from "../domains.mjs";
 import { askMuster } from "./levy-board.mjs";
 import { MUSTER, RAISE, daysToAdminister, familyRoom, followersOf, hexLimitOf, monthSet, shiftOf } from "../month.mjs";
 import { bindCardButtons } from "../../lib/card-buttons.mjs";
 import { MODULE_ID } from "../../lib/constants.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { PEOPLES, peopleOfLand } from "../../lib/peoples.mjs";
+import { peopleName } from "../../henchmen/spec-label.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { renderRollCard } from "../../lib/roll-card.mjs";
 import { askBoard, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
@@ -44,7 +47,7 @@ export function landView(domain) {
   return {
     howOptions: choices(LAND_WAYS, land.how, "how"),
     kindOptions: choices(DOMAIN_KINDS, land.kind, "kind"),
-    peopleOptions: choices(PEOPLES, land.people, "people"),
+    peopleOptions: [{ value: "", label: peopleName(peopleOfLand({ kind: land.kind })), selected: land.people === "" }, ...PEOPLES.filter((people) => people === land.people || people !== peopleOfLand({ kind: land.kind })).map((value) => ({ value, label: peopleName(value), selected: value === land.people }))],
     shift: String(shiftOf(domain)),
     perHex: String(hexLimitOf(domain) ?? ""),
     days: days === null ? "" : loc("days", { n: gpText(Math.ceil(days * 10) / 10) }),
@@ -129,7 +132,8 @@ export function installLand() {
       [`[data-action="${MUSTER}"]`]: async (button) => {
         const { domain: uuid = "", from = "", gp = "" } = button.dataset;
         const domain = /** @type {DomainActor | null} */ (wholeDoc(uuid));
-        if (domain) await askMuster(domain, { gp: numOrNull(gp), from });
+        const sender = /** @type {DomainActor[]} */ (/** @type {unknown} */ (allDomains())).find(({ name, system }) => name === from && system.parentUuid === uuid);
+        if (domain) await askMuster(domain, { gp: numOrNull(gp), from, ...(sender ? { people: peopleOfLand(sender.system.land) } : {}) });
       },
       [`[data-action="${RAISE}"]`]: async (button) => {
         const domain = /** @type {DomainActor | null} */ (wholeDoc(button.dataset["domain"] ?? ""));

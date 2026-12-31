@@ -5,7 +5,8 @@
  * drawer presses by, so a press and the words it reads can never part. A page is
  * found by the key of its printed heading.
  */
-import { blocksOn, folioOf, PAGES } from "../../../judge-screen/blocks.mjs";
+import { blocksOn, folioOf } from "../../../judge-screen/blocks.mjs";
+import { PAGES } from "../../../lib/judge-pages.mjs";
 
 /** The least type size of a page's own heading, in points. */
 const HEAD_H = 10;

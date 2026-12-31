@@ -12,19 +12,19 @@
  *
  * `reads` is a tree of the value it makes. A place is `{as, at, to}`,
  * half-open characters of the text read as a kind of
- * `placed-values.mjs`. A list holds nodes, a record holds nodes by field, and `{pairs: [[place,
+ * `lib/placed-values.mjs`. A list holds nodes, a record holds nodes by field, and `{pairs: [[place,
  * node], ...]}` is a record whose field names are themselves read off the page.
  * `set` is merged in as written.
  */
 import { textHash } from "./text-spans.mjs";
-import { valueOf, WORDS } from "./placed-values.mjs";
+import { valueOf, WORDS } from "../lib/placed-values.mjs";
 import { noteBlank } from "./blank-reads.mjs";
 import { printKey } from "./printed-name.mjs";
 
 /** @typedef {Pick<import("./extract.mjs").Item, "str"|"x"|"y">} Run */
 /** @typedef {{page?: number, xMin: number, xMax: number, yMin: number, yMax: number}} Box `page` counts from the located page */
-/** @typedef {import("./placed-values.mjs").Tree} Node */
-/** @typedef {import("./placed-values.mjs").Slug} Slug */
+/** @typedef {import("../lib/placed-values.mjs").Tree} Node */
+/** @typedef {import("../lib/placed-values.mjs").Slug} Slug */
 /** @typedef {{key?: string, boxes: Box[], hash: string, reads: Node, set?: object}} StatedRow */
 /** @param {string} text */
 const collapsed = (text) => text.replaceAll(/\s+/gu, " ").trim();

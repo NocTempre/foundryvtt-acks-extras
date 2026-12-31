@@ -66,6 +66,8 @@ async function road({ judge, ledger }) {
   const harbor = await ledger.create("Actor", town("Old harbor", 4, { [GOOD]: -2 }));
   const marcus = await ledger.create("Actor", traveller("Marcus", [ford.uuid, harbor.uuid], { ownership: { default: 0, [seat]: OWNER } }));
   await ledger.create("Item", COIN, { parent: marcus.uuid });
+  // A trader deals only where they stand: a map of each market, Marcus on both.
+  for (const market of [ford, harbor]) await trading.mapOf(ledger, [market, marcus], 0);
   await routeByHand(judge, { from: ford.uuid, to: harbor.uuid, miles: NEAR });
   await stored(judge, harbor.uuid, `${GOODS}.demandShifts.length`).toBe(1);
   // The one good the Judge's page has a figure for: its name, and where it stands.

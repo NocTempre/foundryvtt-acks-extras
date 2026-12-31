@@ -6,6 +6,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { framePartIds, frameTabs, MODE_PAGES, TAB_IDS } from "../scripts/formation/frame-view.mjs";
 import { hasTabIcon } from "../scripts/lib/compact-tabs.mjs";
 import { PartWaits } from "../scripts/lib/rules/part-waits.mjs";
@@ -31,8 +32,8 @@ const sheet = read("scripts/formation/party-actor.mjs");
 /** @type {string[][]} The tabs of each group down the side. */
 const groups = [...(/static TAB_GROUPS = \[(?<rows>.*?)\n {2}\];/su.exec(sheet)?.groups?.["rows"] ?? "").matchAll(/tabs: \[(?<ids>[^\]]*)\]/gu)].map((row) => [...(row.groups?.["ids"] ?? "").matchAll(/"(?<id>\w+)"/gu)].map((id) => id.groups?.["id"] ?? ""));
 
-/** Every way the row is chosen: the four modes, by seat, with and without a standing camp. */
-const seats = ["delve", "journey", "settlement", "sea"].flatMap((mode) => [true, false].flatMap((isGM) => [true, false].map((camp) => ({ mode: mode === "sea" ? "journey" : mode, atSea: mode === "sea", isGM, camp }))));
+/** Every way the row is chosen: the modes, by seat, with and without a standing camp. */
+const seats = ["delve", "journey", "settlement", "together", "sea"].flatMap((mode) => [true, false].flatMap((isGM) => [true, false].map((camp) => ({ mode: mode === "sea" ? "journey" : mode, atSea: mode === "sea", isGM, camp }))));
 
 test("every tab stands in one group", () => {
   eq([groups.flat().length, new Set(groups.flat())], [TAB_IDS.length, new Set(TAB_IDS)], "the groups name each tab once");
@@ -129,6 +130,39 @@ await testAsync("a press that opened a window waits for its own parts, and hears
   waits.close();
   await second;
   eq([heard, drawn], [[true, false], 0], "whole once the tables are in, and told that it closed");
+});
+
+await testAsync("a page the window no longer has is not asked for again, and holds no press back", async () => {
+  const outline = { inert: false, classList: { contains: (/** @type {string} */ c) => c === PENDING_CLASS } };
+  const real = { classList: { contains: () => false } };
+  /** @type {(string[] | null)[]} */
+  const drawn = [];
+  /** @type {Record<string, object>} */
+  let elements = { frame: outline, base: outline };
+  const waits = new PartWaits({ sets: () => [], parts: () => ({}), elements: () => /** @type {never} */ (elements), rendered: () => true, draw: (parts) => drawn.push(parts), settleMs: () => 0, localize: (key) => key });
+  const part = (/** @type {string[]} */ ids) => /** @type {never} */ (Object.fromEntries(ids.map((id) => [id, { template: id }])));
+  waits.configure(part(["frame", "base"]));
+  waits.mark(["frame", "base"]);
+  // The party turned to another way of traveling before the tables came in: the next render has no such page, and its old element still stands.
+  waits.configure(part(["frame"]));
+  elements = { frame: real, base: outline };
+  waits.mark(["frame"]);
+  await setTimeout(5);
+  eq([waits.busy(), drawn.flat().includes("base")], [false, false], "the page that went is neither waited on nor drawn");
+  waits.mark(["base"]);
+  await setTimeout(5);
+  eq([waits.busy(), drawn.flat().includes("base")], [false, false], "nor when a draw asked for before the change comes last");
+
+  const Waiting = RulesMixin(/** @type {import("../scripts/lib/picks.mjs").HandlebarsBase} */ (/** @type {unknown} */ (CountedApplication)));
+  Object.assign(Waiting, { PARTS: { frame: {}, base: {} } });
+  // What the window has now, as its own class would answer it.
+  Object.assign(Waiting.prototype, { _configureRenderParts: () => part(["frame"]) });
+  /** @type {unknown} */
+  const made = new Waiting();
+  const app = /** @type {{_configureRenderParts: (options: {parts?: string[]}) => object}} */ (made);
+  const options = { parts: ["frame", "base", "misspelled"] };
+  app._configureRenderParts(options);
+  eq(options.parts, ["frame", "misspelled"], "a draw asked for before the change leaves the page out, and a name no window has is still told");
 });
 
 console.log(`\n${passed} checks passed`);

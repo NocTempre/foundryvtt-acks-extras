@@ -1,6 +1,7 @@
 [
   {
     "id": "ax3.special68u",
+    "lines": {"0": {"list": [124, 149], "profs": [{"name": [124, 139]}, {"name": [141, 149]}]}},
     "kind": "kind.location",
     "book": "ax3",
     "name": "Special Location 68u",
@@ -117,7 +118,7 @@
     },
     "occupantsInText": [{"named": [183, 194], "of": "ax3.special68u-2", "index": 0, "count": [179, 182], "note": [137, 224]}]
   },
-  {"id": "ax3.special68u-6", "kind": "kind.location", "book": "ax3", "name": "Special Location 68u 6", "anchor": {"hash": "16uriqn", "as": "runin"}, "pages": [173, 174], "meta": {"space": "ax3.special68u", "parent": "ax3.special68u"}, "things": [{"kind": "container", "name": [548, 556], "holds": [{"coin": "ep", "at": [558, 563]}]}, {"kind": "container", "name": [569, 577], "holds": [{"coin": "gp", "at": [579, 584]}]}, {"kind": "container", "name": [590, 598], "holds": [{"coin": "gp", "at": [600, 605]}]}, {"kind": "container", "name": [611, 619], "holds": [{"coin": "pp", "at": [621, 626]}]}, {"kind": "container", "name": [422, 440], "holds": [{"good": [645, 655], "cost": {"gp": [657, 660]}}, {"good": [667, 680], "cost": {"gp": [682, 687]}}, {"good": [692, 732], "cost": {"gp": [734, 739]}}, {"good": [746, 777], "cost": {"gp": [779, 785]}}, {"good": [794, 817], "at": [790, 793], "cost": {"gp": [819, 822]}}, {"good": [834, 854], "cost": {"gp": [856, 861]}}, {"good": [872, 936], "cost": {"gp": [938, 943]}}]}, {"kind": "trap", "name": [482, 505], "hidden": true, "trap": {"text": [422, 505], "save": "blast"}, "copies": [422, 426]}]},
+  {"id": "ax3.special68u-6", "keys": [{"at": [225, 228], "held": ["ax3.npc32"]}, {"at": [526, 544], "held": ["ax3.npc32"]}], "kind": "kind.location", "book": "ax3", "name": "Special Location 68u 6", "anchor": {"hash": "16uriqn", "as": "runin"}, "pages": [173, 174], "meta": {"space": "ax3.special68u", "parent": "ax3.special68u"}, "things": [{"kind": "container", "name": [548, 556], "lock": {"key": "ax3.special68u-6-t9"}, "holds": [{"coin": "ep", "at": [558, 563]}]}, {"kind": "container", "name": [569, 577], "lock": {"key": "ax3.special68u-6-t9"}, "holds": [{"coin": "gp", "at": [579, 584]}]}, {"kind": "container", "name": [590, 598], "lock": {"key": "ax3.special68u-6-t9"}, "holds": [{"coin": "gp", "at": [600, 605]}]}, {"kind": "container", "name": [611, 619], "lock": {"key": "ax3.special68u-6-t9"}, "holds": [{"coin": "pp", "at": [621, 626]}]}, {"kind": "container", "name": [422, 440], "lock": {"key": "ax3.special68u-6-t9"}, "holds": [{"good": [645, 655], "cost": {"gp": [657, 660]}}, {"good": [667, 680], "cost": {"gp": [682, 687]}}, {"good": [692, 732], "cost": {"gp": [734, 739]}}, {"good": [746, 777], "cost": {"gp": [779, 785]}}, {"good": [794, 817], "at": [790, 793], "cost": {"gp": [819, 822]}}, {"good": [834, 854], "cost": {"gp": [856, 861]}}, {"good": [872, 936], "cost": {"gp": [938, 943]}}]}, {"kind": "trap", "name": [482, 505], "hidden": true, "trap": {"text": [422, 505], "save": "blast"}, "copies": [422, 426]}]},
   {
     "id": "ax3.special68u-7",
     "kind": "kind.location",
@@ -137,6 +138,7 @@
   },
   {
     "id": "ax3.special68u-8",
+    "keys": [{"at": [471, 475], "held": ["ax3.npc32", "ax3.special68u-1-o0", "ax3.special75u-2-o0"]}],
     "kind": "kind.location",
     "book": "ax3",
     "name": "Special Location 68u 8",

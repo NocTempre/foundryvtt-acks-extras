@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Handlebars from "handlebars";
-import { stage } from "./foundry-mock.mjs";
+import { Coll, embeddedItem, embedding, stage } from "./foundry-mock.mjs";
 import { passed, testRound } from "./suite.mjs";
 
 const prompts = [];
@@ -225,6 +225,47 @@ await test("the Class tab row is shown only for an elected ladder, open until on
   assert.doesNotMatch(given, /data-tooltip-text/);
   assert.equal(render({ c: { damageBonus: null }, editable: true }).trim(), "");
   assert.match(render({ c: { damageBonus: { held: false, options: [] } }, editable: false }), /<select[^>]*disabled/);
+});
+
+await test("an imported character's open language slots count the sheet's Intellect, whichever write lands first", async () => {
+  const { importSheet } = await import("../scripts/character-sheet/pdf/apply.mjs");
+  const { buysTongues, settleOpenSlots, slotsOf } = await import("../scripts/classes/languages.mjs");
+  const tongues = embeddedItem({ _id: "tongues", name: "Many Tongues", type: "ability", system: {}, flags: { [MODULE_ID]: { languageGrant: 3 } } }, { uuid: "World", items: new Map() }, "tongues");
+  const cls = Object.assign(classWith("meleeDamageBonus"), { id: "cls", flags: {} });
+  Object.assign(cls.system, { languages: { granted: [], count: 1 } });
+  Object.assign(globalThis.game, { items: [tongues, cls], users: { activeGM: null }, user: { can: () => true } });
+  const settle = /** @type {(actor: unknown, held: unknown) => Promise<void>} */ (/** @type {unknown} */ (settleOpenSlots));
+  // The hook on a new ability settles by itself (classes/module.mjs): at once, or after the scores are written.
+  for (const late of [false, true]) {
+    const int = { value: 10, mod: 0 };
+    const actor = {
+      id: "a", uuid: "Actor.a", name: "Fixture", type: "character", isOwner: true, overrides: {}, effects: new Coll(), items: new Coll(),
+      flags: { [MODULE_ID]: { [FLAG_CLASSES]: { uuid: cls.uuid, key: "fixture" } } },
+      system: { details: { level: 4 }, scores: { int } },
+      update: (/** @type {Record<string, unknown>} */ changes) => Promise.resolve(changes["system.scores.int.value"] === "16" || changes["system.scores.int.value"] === 16 ? Object.assign(int, { value: 16, mod: 2 }) : int),
+    };
+    const add = embedding(actor, (data, parent) => {
+      const item = embeddedItem(data, parent, `i${actor.items.size}`);
+      return Object.assign(item, { setFlag: (/** @type {string} */ scope, /** @type {string} */ key, /** @type {unknown} */ value) => item.update({ [`flags.${scope}.${key}`]: value }) });
+    });
+    let owed = false;
+    Object.assign(actor, {
+      createEmbeddedDocuments: async (/** @type {string} */ _kind, /** @type {object[]} */ datas) => {
+        const made = datas.map((data) => add(data));
+        owed ||= datas.some((data) => buysTongues(data, data));
+        if (owed && !late && !actor.items.some((item) => slotsOf(item))) {
+          owed = false;
+          await settle(actor, cls);
+        }
+        return made;
+      },
+    });
+    const open = () => actor.items.map((item) => slotsOf(item)?.capacity ?? 0).filter(Boolean);
+    await importSheet({ actor, values: { "class": "Fixture", "level": "4", "features": "Many Tongues", "score.int": "16" }, writeDomain: false, unattended: true, record: false });
+    assert.deepEqual(open(), [6], "one of the class, three of the ability, two of Intellect, as the import ends");
+    await settle(actor, cls);
+    assert.deepEqual(open(), [6], "and a settle that comes after it changes nothing");
+  }
 });
 
 console.log(`\n${passed} passed`);

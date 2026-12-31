@@ -5,7 +5,7 @@
  * it back. Then what a switch thrown in the middle of something leaves behind,
  * the switches that reach every seat, and the form that holds them all.
  */
-import { test, expect, joinFight, live, play, sidebarTab, wilds } from "../fixtures.mjs";
+import { test, expect, joinFight, live, play, sidebarTab, stage, wilds } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -71,7 +71,7 @@ test("each row the attack window fills by itself goes with its switch, and a typ
     { key: "automateConditionalAbilities", by: hero, roll: "atk:melee", at: giant, adds: 3 },
   ];
   for (const { key, by, on, roll, at, row, adds } of rows) {
-    await test.step(key, async () => {
+    await stage(key, async () => {
       await target(judge, token(at));
       /** @type {number[]} */
       const sums = [];
@@ -87,7 +87,18 @@ test("each row the attack window fills by itself goes with its switch, and a typ
     });
   }
 
-  await test.step("automateDamagePrompt", async () => {
+  await stage("automateListedDamage", async () => {
+    // The system fills a two-handed damage nobody entered with a die of its own.
+    const plain = await weapon(ledger, hero, `Reed plain ${tag}`, "1d5");
+    const unstated = await worked(judge, plain.uuid, "system.damage.alternate.formula");
+    await switched(judge, "automateListedDamage", async (isOn) => {
+      const listed = await weapon(ledger, hero, `Reed listed ${tag} ${isOn}`, "1d5/1d9");
+      await stored(judge, listed.uuid, "system.damage.base.formula").toBe(isOn ? "1d5" : "1d5/1d9");
+      await stored(judge, listed.uuid, "system.damage.alternate.formula").toBe(isOn ? "1d9" : unstated);
+    });
+  });
+
+  await stage("automateDamagePrompt", async () => {
     const blank = await weapon(ledger, hero, `Reed blank ${tag}`, "");
     await target(judge, token(giant));
     await switched(judge, "automateDamagePrompt", async (isOn) => {
@@ -111,7 +122,7 @@ test("the figures an attack brings about go with their switches: a cleave, a cla
   const { tokens } = await field(judge, ledger, `Reed lane ${tag}`, [{ actor: hero, column: 4, side: FRIENDLY }, { actor: foe, column: 5, faces: LEFT }, { actor: beside, column: 6, faces: LEFT }]);
   const [, first, second] = tokens.map(({ id }) => id);
 
-  await test.step("a cleave, and one made by hand with the switch off", () => switched(judge, "automateCleaves", async (isOn) => {
+  await stage("a cleave, and one made by hand with the switch off", () => switched(judge, "automateCleaves", async (isOn) => {
     await put(judge, foe.uuid, { "system.hp.value": 3 });
     await target(judge, first ?? "");
     await throwIt(judge, await opens(await rollRow(judge, hero.uuid, `wpn:${sword.id}:atk:melee`)), [[19, 20]]);
@@ -126,7 +137,7 @@ test("the figures an attack brings about go with their switches: a cleave, a cla
     await expect(chat(judge).last()).toContainText(Q("cleave.nth", { n: 1 }));
   }));
 
-  await test.step("a clamber asks for its climb first", () => switched(judge, "automateClambering", async (isOn) => {
+  await stage("a clamber asks for its climb first", () => switched(judge, "automateClambering", async (isOn) => {
     await withSettings(judge, { overlayManeuvers: true }, async () => {
       const open = await opens(await rollRow(judge, sword.uuid, "man:clamber"));
       await expect(open.locator(PART.clamber)).toHaveCount(isOn ? 1 : 0);
@@ -144,7 +155,7 @@ test("the figures an attack brings about go with their switches: a cleave, a cla
     });
   }));
 
-  await test.step("nonlethal hits in the Mortal Wounds window", async () => {
+  await stage("nonlethal hits in the Mortal Wounds window", async () => {
     // Nobody rolls on Mortal Wounds above 0 hit points, so the sheet offers it at 0 (RR 301).
     await put(judge, hero.uuid, { "system.hp.value": 0 });
     await marked(judge, hero.uuid, "acks-extras.nonlethal");
@@ -174,7 +185,7 @@ test("what a turn, a fall and a fight's two ends bring about goes with their swi
   await ledger.create("Wall", { c: [1050, 400, 1050, 700], door: 1, ds: 1 }, { parent: ground.scene.uuid });
   const [, mover] = ground.tokens;
 
-  await test.step("fear carried into a fight, which a status on the token stands in for", () => switched(judge, "automateFearInFight", async (isOn) => {
+  await stage("fear carried into a fight, which a status on the token stands in for", () => switched(judge, "automateFearInFight", async (isOn) => {
     const title = label("ACKS-INFLUENCE.fearStart.title");
     const had = await chat(judge, title).count();
     const combat = await fight(judge, ledger, ground, [dread, walker]);
@@ -189,7 +200,7 @@ test("what a turn, a fall and a fight's two ends bring about goes with their swi
   }));
 
   const combat = await fight(judge, ledger, ground, [dread, walker]);
-  await test.step("an attack a turn's start sets off, made from the sheet by hand", () => switched(judge, "automateTurnStartAttacks", async (isOn) => {
+  await stage("an attack a turn's start sets off, made from the sheet by hand", () => switched(judge, "automateTurnStartAttacks", async (isOn) => {
     await turn(judge, combat, isOn ? 3 : 2, 0);
     const starts = () => turn(judge, combat, isOn ? 3 : 2, 1);
     const gaze = `Moss gaze ${tag}`;
@@ -200,7 +211,7 @@ test("what a turn, a fall and a fight's two ends bring about goes with their swi
     }
   }));
 
-  await test.step("a frightened runner's saves, called for from the sheet by hand", () => switched(judge, "automateRunning", async (isOn) => {
+  await stage("a frightened runner's saves, called for from the sheet by hand", () => switched(judge, "automateRunning", async (isOn) => {
     const round = isOn ? 5 : 4;
     await turn(judge, combat, round, 1);
     await marked(judge, walker.uuid, "frightened");
@@ -219,7 +230,7 @@ test("what a turn, a fall and a fight's two ends bring about goes with their swi
     await marked(judge, walker.uuid, "frightened", false);
   }));
 
-  await test.step("a frightened creature's retreat at running speed owes the same save (RR 293, 308)", async () => {
+  await stage("a frightened creature's retreat at running speed owes the same save (RR 293, 308)", async () => {
     await turn(judge, combat, 6, 1);
     await marked(judge, walker.uuid, "frightened");
     await drag(judge, mover?.uuid ?? "", { x: 1600, y: 500 });
@@ -228,7 +239,7 @@ test("what a turn, a fall and a fight's two ends bring about goes with their swi
     await marked(judge, walker.uuid, "frightened", false);
   });
 
-  await test.step("the undead at 0 hit points, and a beastman's grog", async () => {
+  await stage("the undead at 0 hit points, and a beastman's grog", async () => {
     const grog = `Moss grog ${tag}`;
     await switched(judge, "automateZeroHp", async (isOn) => {
       const said = label("ACKS-LIB.zeroHp.destroyed", { name: bones.name });
@@ -256,7 +267,7 @@ test("what a turn, a fall and a fight's two ends bring about goes with their swi
   });
   await ledger.sweepTracked({ only: [combat.uuid] });
 
-  await test.step("searching the fallen, which the party sheet opens by hand", () => switched(judge, "automateSearchFallen", async (isOn) => {
+  await stage("searching the fallen, which the party sheet opens by hand", () => switched(judge, "automateSearchFallen", async (isOn) => {
     // A fight whose fallen carry nothing has nothing to search, and posts no card.
     if (!isOn) await ledger.create("Item", { name: "Gold", type: "money", system: { quantity: 5, coppervalue: 100 } }, { parent: bones.uuid });
     const ended = await fight(judge, ledger, ground, [walker, bones]);
@@ -277,7 +288,7 @@ test("bait, delayed damage and a group's bodies go with their switches", NEW, as
   const ground = await field(judge, ledger, `Reed flight ${tag}`, [{ actor: runner, column: 3, side: FRIENDLY }, { actor: hound, column: 5, faces: LEFT }, { actor: prey, column: 6, side: FRIENDLY }]);
   const combat = await fight(judge, ledger, ground, [runner, hound, prey]);
 
-  await test.step("goods dropped in flight", () => switched(judge, "automateBait", async (isOn) => {
+  await stage("goods dropped in flight", () => switched(judge, "automateBait", async (isOn) => {
     const round = isOn ? 2 : 1;
     await turn(judge, combat, round, 0);
     const sack = await ledger.create("Item", holder(`Reed sack ${tag}`), { parent: runner.uuid });
@@ -292,7 +303,7 @@ test("bait, delayed damage and a group's bodies go with their switches", NEW, as
     else await postsNothing(judge, passes, Q("bait.title"));
   }));
 
-  await test.step("damage put off to the next round, which waits on the creature while the switch is off", async () => {
+  await stage("damage put off to the next round, which waits on the creature while the switch is off", async () => {
     await put(judge, combat.uuid, { round: 3, turn: 1 });
     await target(judge, ground.tokens[2]?.id ?? "");
     await throwIt(judge, await opens(await rollRow(judge, hound.uuid, `atk:${spit.id}`, "statblock")), [[19, 20]]);
@@ -314,7 +325,7 @@ test("bait, delayed damage and a group's bodies go with their switches", NEW, as
     await expect.poll(waiting).toBe(0);
   });
 
-  await test.step("an onset of one round on a creature struck in its own turn lands as the round of its next turn ends (JJ 92)", async () => {
+  await stage("an onset of one round on a creature struck in its own turn lands as the round of its next turn ends (JJ 92)", async () => {
     // The prey acts first from here on, so that its turn's end and the round's end are two moments.
     const own = (await combatants(judge, combat.uuid)).find(({ actorId }) => actorId === prey.id)?._id ?? "";
     await put(judge, `${combat.uuid}.Combatant.${own}`, { initiative: 10 });
@@ -332,7 +343,7 @@ test("bait, delayed damage and a group's bodies go with their switches", NEW, as
     await expect.poll(waiting).toBe(0);
   });
 
-  await test.step("a group's token joining a fight, its bodies placed from its sheet by hand", async () => {
+  await stage("a group's token joining a fight, its bodies placed from its sheet by hand", async () => {
     const pack = await ledger.create("Actor", wilds.troop(`Moss pack ${tag}`, 2, { system: { hp: { hd: "1d8", value: 4, max: 4 } } }));
     const token = await ledger.create("Token", { name: pack.name, actorId: pack.id, actorLink: true, x: 1500, y: 900 }, { parent: ground.scene.uuid });
     // The first body placed makes the creature the bodies stand on, which goes with the test.
@@ -360,13 +371,13 @@ test("a switch thrown in the middle: an open attack ends, a break is mended, not
   const combat = await fight(judge, ledger, ground, [thrower, mark, beside]);
   await target(judge, ground.tokens[1]?.id ?? "");
 
-  await test.step("an attack open while its row's switch goes off", async () => {
+  await stage("an attack open while its row's switch goes off", async () => {
     const open = await opens(await rollRow(judge, thrower.uuid, "atk:melee"));
     await expect(open.locator(PART.charge)).toBeVisible();
     await withSettings(judge, { automateCharges: false }, () => throwIt(judge, open, [[12, 20]]));
   });
 
-  await test.step("a broken shaft seen and mended with long weapons off", async () => {
+  await stage("a broken shaft seen and mended with long weapons off", async () => {
     await snapped(judge, spear.uuid);
     await ledger.create("Item", { name: "Gold", type: "money", system: { quantity: 50, coppervalue: 100 } }, { parent: thrower.uuid });
     await withSettings(judge, { automateLongWeapons: false }, async () => {
@@ -377,7 +388,7 @@ test("a switch thrown in the middle: an open attack ends, a break is mended, not
     });
   });
 
-  await test.step("running switched off and on in mid-turn owes nothing for the time between", async () => {
+  await stage("running switched off and on in mid-turn owes nothing for the time between", async () => {
     await turn(judge, combat, 4, 0);
     await marked(judge, thrower.uuid, "frightened");
     const owed = label("ACKS-FORMATION.running.fear.save");
@@ -483,7 +494,7 @@ test("a splash's posted buttons work after the switch goes off, and days it was 
   const combat = await fight(judge, ledger, ground, [thrower, mark, beside]);
   await target(judge, ground.tokens[1]?.id ?? "");
 
-  await test.step("the splash's buttons after the switch goes off", async () => {
+  await stage("the splash's buttons after the switch goes off", async () => {
     await throwIt(judge, await opens(await rollRow(judge, thrower.uuid, `wpn:${oil.id}:atk:missile`)), [[19, 20], [2, 8]]);
     const splash = chat(judge, Q("splash.title", { source: oil.name })).last();
     await expect(splash).toContainText(beside.name);
@@ -496,7 +507,7 @@ test("a splash's posted buttons work after the switch goes off, and days it was 
     });
   });
 
-  await test.step("the days a switch was off give nothing back later", async () => {
+  await stage("the days a switch was off give nothing back later", async () => {
     await put(judge, beside.uuid, { "system.hp.value": 10 });
     await marked(judge, beside.uuid, "acks-extras.nonlethal");
     await withSettings(judge, { automateNonlethal: false }, () => days(judge, 2));

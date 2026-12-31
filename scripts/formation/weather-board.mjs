@@ -7,7 +7,8 @@
 import { decodeTable } from "../lib/table-codecs.mjs";
 import { askThrowsUnder, editedThrow } from "../lib/throw-dialog.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { effectiveSeason, trueTravelOf } from "./travel.mjs";
+import { effectiveSeason } from "./travel.mjs";
+import { trueTravelOf } from "./travel-state.mjs";
 import { dayThrows, namesWeather, WEATHER_DOC } from "./weather.mjs";
 
 const WEATHER_PREFIX = "ACKS-FORMATION.travel.weather";

@@ -97,6 +97,7 @@ const was = { CONFIG: globalThis.CONFIG, Hooks: globalThis.Hooks, ui: globalThis
 const { fire } = conditionWorld({ Actor: FakeActor, info: (message) => log.push(`told ${message}`), format: (k, data) => `${k} ${JSON.stringify(data ?? {})}` });
 
 try {
+  CONFIG.queries ??= {};
   installConditionRolls();
 
   // Damage ends the records that name it, by id, and no others.
@@ -120,6 +121,30 @@ try {
     assert.deepEqual(seen().filter((l) => !l.startsWith("told")), ["delete a", "delete b", "lift slumbering"], "the attacker's records go, and the attack wakes its target");
     assert.deepEqual(actor.effects.map((e) => e.id), ["d"], "a record that waits on damage outlives the attack");
     ok("a resolved attack deletes the attacker's own records that name an attack");
+  }
+
+  // A player's attack on a creature that is not theirs is asked of the Judge's client, which has to answer.
+  {
+    const target = bearer("abed far", [], { statuses: ["slumbering"] });
+    const attacker = Object.assign(bearer("far striker", []), { testUserPermission: (/** @type {{id: string}} */ user) => user.id === "anna" });
+    /** @type {{fromUuidSync: unknown}} */
+    const world = globalThis;
+    const held = { find: world.fromUuidSync, users: /** @type {unknown} */ (game.users) };
+    world.fromUuidSync = (/** @type {string} */ uuid) => ({ target, attacker })[uuid] ?? null;
+    game.users = { get: (/** @type {string} */ id) => ({ id, isGM: false, viewedScene: null }), activeGM: null };
+    await tick();
+    const asked = /** @type {[string, (data: object, by: object) => Promise<unknown>][]} */ (Object.entries(/** @type {object} */ (CONFIG.queries)));
+    const answer = asked.find(([name]) => name.endsWith("statesAttacked"))?.[1];
+    assert.ok(answer, "the Judge's client answers for a target the attacker does not own");
+    await answer({ payload: { uuid: "target", attackerUuid: "attacker" } }, { user: { id: "berta" } });
+    await tick();
+    assert.deepEqual(seen(), [], "an attacker the sender does not own wakes nobody");
+    await answer({ payload: { uuid: "target", attackerUuid: "attacker" } }, { user: { id: "anna" } });
+    await tick();
+    assert.equal(/** @type {string[]} */ (seen())[0], "lift slumbering");
+    world.fromUuidSync = held.find;
+    Object.assign(game, { users: held.users });
+    ok("a player's attack wakes a sleeper that is not theirs, and only for an attacker who is");
   }
 
   // What is not damage, or not this client's, does nothing.

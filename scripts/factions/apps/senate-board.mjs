@@ -6,8 +6,7 @@
  * shows; a right click opens the figures of it first.
  */
 import { LANG_PREFIX } from "../constants.mjs";
-import { allDomains, vassalsOf } from "../../domains/domains.mjs";
-import { realmFamilies } from "../../domains/month.mjs";
+import { allDomains, vassalsOf, realmFamilies } from "../../lib/realm.mjs";
 import { plain } from "../hijinks.mjs";
 import { BRIBE_TERMS, PETITION_KINDS, SENATE_STATES, partiesOf, rowFor, seatsOf } from "../senate-logic.mjs";
 import {

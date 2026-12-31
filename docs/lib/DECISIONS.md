@@ -162,7 +162,7 @@ reads", shows the loads gone.
 
 *Cost:* an attacker with no throw cannot roll an attack at all, where before it rolled against the armour class alone, which was a figure the page never printed. Supersedes the "What it cost" clause of the monsters entry named above.
 
-## 2026-11-14 — Where the automation would refuse, a player is blocked and a Judge is warned
+## 2026-11-14 — Where the automation would refuse, a player is blocked and a Judge is warned — SUPERSEDED IN PART 2026-12-30
 
 **Ruled.** `depositReach` refused a deposit for a character out of reach of the place, and its clauses are about the character, not the client, so the Judge's own deposit was refused as a player's is. The owner was asked "(a) the Judge bypasses reach; (b) reach stands" and answered, verbatim: **"5A, general automation rule for repo, players get blocks, judges get warnings"**. The repo's rule for automation: where the module would refuse an action, a player is blocked and a Judge is warned and proceeds. The warning names what the automation would have refused, and it is a lang string, never a rule sentence.
 
@@ -5966,3 +5966,37 @@ A walk handed a half-drunk water skin from one character to another and found it
 **Chosen in the building, not by the owner.** The whole stack moves, with what is packed in it. A drag between sheets the user does not both own moves nothing and says so. A creature's natural attack, a spell or an ability is no gear and is still copied, as is anything off an actor in a compendium.
 
 **Ruled by the owner the same day**, on whether gear dragged off a place's sheet should move too: "Yes". It goes by `retrieve`, the road **Take it back** takes, and so does coin. Core lets only a seat that owns the place start the drag.
+
+## 2026-12-30 — In a market a refused act is grey, and the Judge's right click passes it
+
+**Ruled by the owner**, on the question what a refused Buy looks like: "Greyed, right click passes it".
+
+**Superseded in part.** "Where the automation would refuse, a player is blocked and a Judge is warned" (2026-11-14), for markets. It stands everywhere else.
+
+**Built.** The window greys by the rule the writer itself refuses with, so the two cannot differ. The right click sends `passes`, which the writer heeds from a Judge alone. The history's row and the receipt say it was done by hand, and only where a rule was in fact passed.
+
+**Chosen in the building, not by the owner.** A rule can be passed; a fact cannot: coin that is not there, goods already gone, a good with no price, a press that was already done. The Judge's own acts (the month's price, a month's fortune, a loan forgiven) stay on a normal click, as nothing refuses them.
+
+**Rejected.** A dialog that asks whether to go on: the grey control has said why before the press.
+
+## 2026-12-30 — Play registers every stored table itself, from one generated file
+
+On the first Foundry run of the importer loaded on demand, 461 of 1,569 stored tables read as never imported after a reload: the codecs derived from the extractions were registered only by an importer file.
+
+**Superseded in part.** "`registerDerivedCodecs` registers it at the foot of `table-extractions.mjs`" (2026-12-17). The rest of that ruling stands: one derivation, pointed at each extraction.
+
+**Built, the session's choice.** `tools/importer/derived-tables.mjs` writes the derived rows to `lib/rules/catalog/derived.mjs`, and `lib/rules/catalog.mjs` registers them with the hand-written ones. The derivation (`derived-catalog.mjs`) is a tool now and does not ship. The importer registers no codec. `tools/test-module-starts.mjs` loads the entry alone, as a reload does, and refuses a table it cannot name or a stale file.
+
+**Rejected.** Loading the extractions at the first unknown table, which wakes the importer in play; and the row stored on each table, which every world would have to import again to get.
+
+**Found beside it.** Restoring one table to the book's values asked for its sources before the importer had named them, so a table assembled from another document's pages was read without them. It loads the importer first.
+
+## 2026-12-30 — The area of a throw that acts once is the Region drawn for it
+
+**Ruled by the owner**: "See on the screen and behave like a region are what I want to ensure are the same"; on bursts and splashes in this release: "Yes".
+
+**Built.** `reachSnapshot` hands back what it tested with, the card keeps it as `area`, and `lib/card-areas.mjs` makes a core Region of the same shapes, heights and levels while the card is open. An engine's line and a siphon's stream are tested against a Region too, so a body counts by core's containment and no longer by its edge touching the line.
+
+**Chosen in the building, not by the owner.** It carries no behavior, so it acts once. It is locked, in the board's ink for harm (plain ink for a power used once, which may be a help), and stays six seconds after the last result, so a use that settles at once is seen. The Judge alone sees one by a hidden or private thrower, or that involves nobody a player owns. A Region deleted by hand is not drawn again.
+
+**Rejected.** A template or a drawing beside the test, which could differ from it. Cutting the area at walls: neither the test nor the drawing does. A Region for an area that held nobody: it has no card to go with.

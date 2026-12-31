@@ -11,7 +11,8 @@
 import { BASE_PREFIX, MODULE_ID, PARTY_CAMP_FLAG } from "./constants.mjs";
 import { isDeployed } from "../lib/place.mjs";
 import { stackCountOf } from "../lib/item-model.mjs";
-import { isProvider, retrieve, storedItems } from "../lib/storage.mjs";
+import { retrieve } from "../lib/storage.mjs";
+import { isProvider, storedItems } from "../lib/storage-read.mjs";
 import { actorTokens, makeLoc } from "../lib/util.mjs";
 import { atBase, backInRanks, errandAt } from "./base-logic.mjs";
 import { getMemberActor, partyCarriers } from "./formation-model.mjs";

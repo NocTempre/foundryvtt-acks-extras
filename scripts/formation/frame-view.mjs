@@ -22,12 +22,13 @@
  * permission tests, so this file reads no `game` permission:
  * `{isGM, ownsMember, ownsEveryMember, ownsParty, canBrowse}`.
  */
-import { SAVE_ICONS } from "../character-sheet/constants.mjs";
+import { SAVE_ICONS } from "../lib/frame-model.mjs";
 import { saveKindOf } from "../lib/actor-compat.mjs";
 import { makeLoc, tenths } from "../lib/util.mjs";
 import { lightCite } from "../lib/light.mjs";
 import { timeUnitCite, turnSeconds } from "../lib/time-unit.mjs";
-import { BLOOD_ICON, SETTING_LOOKS } from "../lib/looks.mjs";
+import { BLOOD_ICON, SETTING_LOOKS, TOGETHER_ICON } from "../lib/looks.mjs";
+import { isIndoors } from "../lib/vocab.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.frame";
 const loc = makeLoc(LANG_PREFIX);
@@ -36,6 +37,7 @@ const DASH = "—";
 /** The mode tab's template, by travel mode. The part id is `mode` in all of them. */
 export const MODE_TEMPLATES = Object.freeze({
   delve: "formation-tab-dungeon.hbs",
+  together: "formation-tab-dungeon.hbs",
   journey: "formation-tab-wilderness.hbs",
   settlement: "formation-tab-city.hbs",
   sea: "formation-tab-sea.hbs",
@@ -57,6 +59,7 @@ export const modeTabOf = (mode, atSea) => (mode === "journey" && atSea ? "sea" :
  */
 export const MODE_PAGES = Object.freeze({
   delve: Object.freeze(["plan", "crossing", "stores", "night", "base"]),
+  together: Object.freeze(["plan", "crossing", "stores", "night", "base"]),
   journey: Object.freeze(["day", "movement", "stores", "night", "base", "country", "points", "forage", "sky"]),
   settlement: Object.freeze(["streets", "base"]),
   sea: Object.freeze(["day", "course", "stores", "night", "base", "waters", "wind", "forage", "sky"]),
@@ -100,6 +103,7 @@ function seatTabIds({ mode, isGM, atSea = false, camp = false, without = [] }) {
  */
 const MODE_TAB = Object.freeze({
   delve: { label: "ACKS-FORMATION.tab.dungeon", icon: `fa-solid ${SETTING_LOOKS.delve.icon}`, setting: "delve" },
+  together: { label: "ACKS-FORMATION.tab.together", icon: `fa-solid ${TOGETHER_ICON}`, setting: "" },
   journey: { label: "ACKS-FORMATION.tab.wilderness", icon: `fa-solid ${SETTING_LOOKS.journey.icon}`, setting: "journey" },
   settlement: { label: "ACKS-FORMATION.tab.city", icon: `fa-solid ${SETTING_LOOKS.settlement.icon}`, setting: "settlement" },
   sea: { label: "ACKS-FORMATION.tab.sea", icon: `fa-solid ${SETTING_LOOKS.sea.icon}`, setting: "sea" },
@@ -111,6 +115,7 @@ const MODE_TAB = Object.freeze({
  */
 const ORDER_TAB = Object.freeze({
   delve: "ACKS-FORMATION.tab.order",
+  together: "ACKS-FORMATION.tab.order",
   journey: "ACKS-FORMATION.tab.train",
   settlement: "ACKS-FORMATION.tab.company",
 });
@@ -290,10 +295,10 @@ function figureCells(view, { seat, headcount, hitPoints, clockTime }) {
       reading: journey && strip.speed?.partsLine ? strip.speed.partsLine : loc("figure.feetReading", { n: feet ?? 0 }),
       sub: `${feet ?? 0}'`,
       cls: view.hurried ? "is-warn" : "",
-      parts: mode === "delve" ? strip.delve?.tips?.speed ?? "" : "",
+      parts: isIndoors(mode) ? strip.delve?.tips?.speed ?? "" : "",
       ...(journey
         ? { action: "goTab", tab: strip.atSea ? "course" : "movement", press: loc("presses.movement") }
-        : pressIf(seat.ownsMember, "togglePace", loc("presses.pace"))),
+        : pressIf(seat.ownsMember && mode !== "together", "togglePace", loc("presses.pace"))),
     });
   }
 
@@ -304,7 +309,7 @@ function figureCells(view, { seat, headcount, hitPoints, clockTime }) {
 
 /**
  * What the light cell reads by mode: on a journey the hours to the next dusk
- * or dawn; in the delve the fewest turns left among the lights burning, or,
+ * or dawn; in the delve and kept together the fewest turns left among the lights burning, or,
  * with no flame lit, the state a member's shining magic light reads; in the
  * city the hour line the board follows.
  */
@@ -320,7 +325,7 @@ function lightReading(view, { mode, clockTime }) {
     }
     return { reading: clock.time || loc("figure.noClock"), sub: clock.time || DASH };
   }
-  if (mode === "delve") {
+  if (isIndoors(mode)) {
     // The light table's page where imported, else the page that prints it, on a world with nothing imported.
     const cite = lightCite() ?? loc("tip.refLight");
     const left = (view.lights ?? []).filter((l) => l.lit).map((l) => Number(l.remaining)).filter(Number.isFinite);
@@ -505,6 +510,7 @@ function headsOf(view, { headcount, seat = {} }) {
       tip: loc("head.delveTip", { turns, elapsed, length: tenths(turnSeconds() / 60), cite: timeUnitCite() }),
       asks,
     },
+    together: { title: loc("head.together"), sub: loc("head.togetherSub"), tip: loc("head.togetherTip", { turns, elapsed }), asks },
     settlement: { title: loc("head.city", { turns }), sub: loc("head.citySub"), tip: loc("head.cityTip", { turns }), asks },
   }[mode];
   const sea = /** @type {{sub: string}|null|undefined} */ (view.travel?.sea);

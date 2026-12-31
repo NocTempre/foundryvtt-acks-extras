@@ -12,7 +12,6 @@ import { BUCKET_TEMPLATE } from "../../lib/bucket.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { bindSockets, socketView } from "../../lib/document-socket.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
-import { openAtTab } from "../../lib/open-at-tab.mjs";
 import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
 import { sceneOf } from "../../lib/scene-art.mjs";
 import { rollAction } from "../../lib/throw-dialog.mjs";
@@ -26,12 +25,15 @@ import { refusalText } from "../engine/refusal.mjs";
 import { steadyRoutes, strandedRoutes } from "../engine/route-map.mjs";
 import { setLoad } from "../engine/route-traffic.mjs";
 import { mayRoute, setRouteLimit } from "../engine/steady-routes.mjs";
-import { addTradeRoute, changeTradeRoute, removeTradeRoute, setShift, tradeRoutes } from "../engine/trade-routes.mjs";
+import { addFound, addTradeRoute, splitRoute } from "../engine/new-route.mjs";
+import { changeTradeRoute, removeTradeRoute, setShift, tradeRoutes } from "../engine/trade-routes.mjs";
 import { formationSets } from "../../formation/rules.mjs";
 import { marketSets } from "../rules.mjs";
 import { goodSocket, goodView, marketSocket, marketView } from "./route-sockets.mjs";
+import { canSearch, foundPage, searchMap, wanted } from "./found-routes.mjs";
 import { allPage, demandPage, goodLine, marketAt, marketsFor, newPage, ROUTES_FOLDER, routesMap, steadyPage, trafficPage, waysFor } from "./routes-view.mjs";
-import { cargoSocket, caravanSocket, findCargo, isShut, moverSocket, placeByHand, setOut, setStage, settle, swapEnds, takeOut, traderSocket, tripWriters, walkOn } from "./trip-acts.mjs";
+import { isShut, passAction } from "../../lib/greyed.mjs";
+import { cargoSocket, caravanSocket, findCargo, moverSocket, openGate, placeByHand, setOut, setStage, settle, swapEnds, takeOut, traderSocket, tripWriters, walkOn } from "./trip-acts.mjs";
 import { TRIP_PAGE, tripLayer, tripOn, tripPage } from "./trip-pages.mjs";
 import { vehicleSocket, wayPage, wayWriters } from "./way-page.mjs";
 
@@ -66,7 +68,7 @@ const part = (/** @type {string} */ page) => ({ template: `${ROUTES_FOLDER}/${pa
 const heldRoute = (key) => [...steadyRoutes(), ...strandedRoutes()].find((route) => route.key === key);
 
 /** @type {() => Draft} */
-const freshDraft = () => ({ from: "", to: "", pick: "", water: false, miles: null });
+const freshDraft = () => ({ from: "", to: "", pick: "", water: false, miles: null, counted: null });
 /** @type {(trader?: string) => SteadyDraft} */
 const freshSteady = (trader = "") => ({ key: "", trader, markets: ["", ""], goods: ["", ""], impact: null, priceSteps: null });
 
@@ -79,8 +81,8 @@ export class RoutesWindow extends TabGroupsMixin(/** @type {import("../../lib/fr
     classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-routes", "acks-extras-win--wide", "acks-extras-win--tall", "acks-extras-least--wide"],
     window: { icon: "fa-solid fa-route", title: `${ROUTES_PREFIX}.title`, resizable: true },
     actions: /** @type {never} */ (/** @type {Record<string, Press | object>} */ ({
-      pickRoute: RoutesWindow.#pick, pickWay: RoutesWindow.#pickWay, setWater: RoutesWindow.#setWater, ok: rollAction(RoutesWindow.#make, (target) => target.closest("[data-tab]") !== null && OF_TRIP.includes(/** @type {HTMLElement | null} */ (target.closest("[data-tab]"))?.dataset["tab"] ?? "")),
-      dropRoute: RoutesWindow.#drop, keepRoute: RoutesWindow.#keep, readAt: RoutesWindow.#readAt, turnGoods: RoutesWindow.#turn, ownMiles: RoutesWindow.#ownMiles,
+      pickRoute: RoutesWindow.#pick, pickWay: passAction(RoutesWindow.#pickWay), setWater: RoutesWindow.#setWater, ok: rollAction(RoutesWindow.#make, (target) => target.closest("[data-tab]") !== null && OF_TRIP.includes(/** @type {HTMLElement | null} */ (target.closest("[data-tab]"))?.dataset["tab"] ?? "")),
+      dropRoute: RoutesWindow.#drop, keepRoute: RoutesWindow.#keep, splitRoute: RoutesWindow.#split, countRoute: RoutesWindow.#count, listRoutes: RoutesWindow.#list, findRoutes: RoutesWindow.#search, wantRoute: RoutesWindow.#want, readAt: RoutesWindow.#readAt, turnGoods: RoutesWindow.#turn, ownMiles: RoutesWindow.#ownMiles,
       ownFigure: RoutesWindow.#ownFigure, dropSteady: RoutesWindow.#dropSteady, newSteady: RoutesWindow.#newSteady, openUuid: RoutesWindow.#openUuid,
       pickCaravan: RoutesWindow.#pickCaravan, setStage: RoutesWindow.#stage, swapEnds: rollAction(RoutesWindow.#swap), takeOut: RoutesWindow.#takeOut, findCargo: RoutesWindow.#findCargo,
       moveCaravan: RoutesWindow.#moveCaravan, caravanDay: rollAction(RoutesWindow.#walk), settleTrip: rollAction(RoutesWindow.#settle), openGate: RoutesWindow.#openGate,
@@ -114,6 +116,12 @@ export class RoutesWindow extends TabGroupsMixin(/** @type {import("../../lib/fr
   #steady = freshSteady();
   /** @type {{at: string, first: number}} the market read on the Demand page, and the first good listed */
   #demand = { at: "", first: 0 };
+
+  /** @type {boolean | null} whether All routes lists those that pass other markets, or null for the list the picked one is on */
+  #passing = null;
+
+  /** @type {import("./found-routes.mjs").Search | null} the stretches with no route that All routes lists, while a search is open */
+  #found = null;
   /** @type {string} the party whose trip is open, "" for the route's first */
   #caravan = "";
   /** @type {string} the ship or wagon tried on the Way page */
@@ -231,10 +239,11 @@ export class RoutesWindow extends TabGroupsMixin(/** @type {import("../../lib/fr
       return { map: routesMap(seat, this.#picked, tripLayer(route, trip)), ...tripPage(page, { seat, route, trip, rests: this.#rests }) };
     }
     const map = routesMap(seat, this.#picked);
+    if (page === PAGE.all && this.#found) return { map, ...foundPage(this.#found) };
     if (page === PAGE.demand && route) return { map, ...demandPage(route, seat, this.#demand) };
     if (page === PAGE.way && route) return { map, ...wayPage(route, seat, { vehicle: this.#vehicle || (this.#trip?.journey.deepest?.ship.uuid ?? ""), map }) };
     if (page === PAGE.traffic && route) return { map, ...trafficPage(route) };
-    return { map, scene: map ? "" : await sceneOf("market"), ...allPage(seat, this.#picked) };
+    return { map, scene: map ? "" : await sceneOf("market"), ...allPage(seat, this.#picked, this.#passing), canSearch: seat.judge && canSearch() };
   }
 
   /** The two market sockets of a page that makes a route. */
@@ -411,6 +420,8 @@ export class RoutesWindow extends TabGroupsMixin(/** @type {import("../../lib/fr
     this.#caravan = "";
     this.#vehicle = "";
     this.#rests = {};
+    this.#passing = null;
+    this.#found = null;
     this.#demand = { at: "", first: 0 };
     const steady = heldRoute(key);
     if (!steady) return;
@@ -451,9 +462,18 @@ export class RoutesWindow extends TabGroupsMixin(/** @type {import("../../lib/fr
     if (trip && OF_TRIP.includes(this.tabGroups["primary"] ?? "")) {
       if (isShut(event, target)) return undefined;
       this.tabGroups["primary"] = PAGE.journey;
-      return this.#tell(await setOut(trip));
+      return this.#tell(await setOut(trip, event));
     }
-    return this.tabGroups["primary"] === PAGE.steady ? this.#setSteady() : this.#add();
+    if (this.tabGroups["primary"] === PAGE.steady) return this.#setSteady();
+    return this.tabGroups["primary"] === PAGE.all ? this.#addFound() : this.#add();
+  }
+
+  /** Make the routes left checked in a search. */
+  async #addFound() {
+    const search = this.#found;
+    if (!search || !this.#say(await addFound(wanted(search)))) return;
+    this.#found = null;
+    await this.render();
   }
 
   /** Make every route of the picked way that is not there yet, or once more where all of them are. */
@@ -462,8 +482,10 @@ export class RoutesWindow extends TabGroupsMixin(/** @type {import("../../lib/fr
     if (!picked) return;
     const fresh = picked.parts.filter((one) => !one.held);
     let made = "";
-    for (const { ends: [owner, other], miles, far } of fresh.length ? fresh : picked.parts) {
-      const answer = await addTradeRoute(owner, { marketUuid: other.uuid, miles, water: picked.water, typed: this.#draft.miles !== null || !picked.drawn, kept: far });
+    const parts = fresh.length ? fresh : picked.parts;
+    // The button already said what they lie on. Of several the whole way is what is asked for, so the range decides on each.
+    for (const { ends: [owner, other], miles, far } of parts) {
+      const answer = await addTradeRoute(owner, { marketUuid: other.uuid, miles, water: picked.water, typed: this.#draft.miles !== null || !picked.drawn, kept: far && parts.length === 1, counted: this.#draft.counted, passes: true });
       if (!this.#say(answer)) return;
       made ||= answer.id ?? "";
     }
@@ -486,6 +508,45 @@ export class RoutesWindow extends TabGroupsMixin(/** @type {import("../../lib/fr
   static async #keep() {
     const route = this.#route;
     if (route) this.#say(await changeTradeRoute(route.id, { kept: !route.kept }));
+    return this.#redraw();
+  }
+
+  /** @type {Press} Part a route that passes other markets into the routes between them. */
+  static async #split() {
+    const route = this.#route;
+    if (route) this.#say(await splitRoute(route.id));
+    return this.#redraw();
+  }
+
+  /** @type {Press} Say whether the markets' printed figures hold a route already, the one being made or the one picked. */
+  static async #count(_event, target) {
+    const counted = /** @type {HTMLInputElement} */ (target).checked;
+    if (this.tabGroups["primary"] === PAGE.fresh) this.#draft = { ...this.#draft, counted };
+    else if (this.#route) this.#say(await changeTradeRoute(this.#route.id, { counted }));
+    return this.#redraw();
+  }
+
+  /** @type {Press} List the stretches of the map that have no route, or go back to the routes there are. */
+  static #search(_event, target) {
+    this.#found = target.dataset["shut"] ? null : searchMap();
+    return this.#redraw();
+  }
+
+  /** @type {Press} */
+  static #want(_event, target) {
+    const { off, legs } = this.#found ?? { off: new Set(), legs: [] };
+    const { key } = target.dataset;
+    const { checked } = /** @type {HTMLInputElement} */ (target);
+    for (const leg of legs.filter((one) => !key || one.key === key)) {
+      if (checked) off.delete(leg.key);
+      else off.add(leg.key);
+    }
+    return this.#redraw();
+  }
+
+  /** @type {Press} Which list All routes shows. */
+  static #list(_event, target) {
+    this.#passing = target.dataset["key"] === "through";
     return this.#redraw();
   }
 
@@ -589,17 +650,15 @@ export class RoutesWindow extends TabGroupsMixin(/** @type {import("../../lib/fr
   static async #settle(event, target) {
     const trip = this.#trip;
     if (!trip || isShut(event, target)) return undefined;
-    const answer = await settle(trip, this.#rests);
+    const answer = await settle(trip, this.#rests, event);
     if (!answer.error) this.#rests = {};
     return this.#tell(answer);
   }
 
   /** @type {Press} The last market's own Ventures tab, where its gate is paid. */
-  static async #openGate(_event, target) {
-    const market = /** @type {{sheet: import("../../lib/open-at-tab.mjs").TabbedWindow} | null} */ (/** @type {unknown} */ (actorOfUuid(target.dataset["uuid"] ?? "")));
-    if (!market) return undefined;
-    await openAtTab(market.sheet, "ventures");
-    return undefined;
+  static #openGate() {
+    const trip = this.#trip;
+    return trip && openGate(trip);
   }
 
   /** @type {Press} */

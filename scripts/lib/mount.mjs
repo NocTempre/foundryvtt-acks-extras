@@ -10,7 +10,8 @@
  * A mount need not be an `acks-extras.animal` — a character can ride a
  * monster.
  */
-import { resolveActorSync, handOver } from "./storage.mjs";
+import { handOver } from "./storage.mjs";
+import { resolveActorSync } from "./storage-read.mjs";
 import { ANIMAL_TYPE } from "./constants.mjs";
 import { isMonsterChassis } from "./actor-read.mjs";
 import { abilityRank } from "./capabilities.mjs";

@@ -1,6 +1,9 @@
 <div class="acks-extras-markets-trade">
   <div class="acks-extras-markets-toolbar">
     {{> "modules/acks-extras/templates/markets/trade-picker.hbs"}}
+    {{#if tradeClass.canList}}
+    <button type="button" class="acks-btn acks-btn--secondary" aria-pressed="{{#if tradeClass.judgeListed}}true{{else}}false{{/if}}" data-action="toggleKnownMarket" data-tooltip="ACKS-MARKETS.trade.knownMarketHint"><i class="fas fa-map-pin" aria-hidden="true"></i> {{localize "ACKS-MARKETS.trade.knownMarket"}}</button>
+    {{/if}}
   </div>
 
   <div data-venture-desk>
@@ -11,20 +14,17 @@
     {{#each desk.chips}}<span class="acks-extras-frame__chip{{#if tone}} is-{{tone}}{{/if}}" data-tooltip-text="{{tip}}">{{label}}</span>{{/each}}
   </div>
   {{> "modules/acks-extras/templates/markets/facts.hbs" facts=desk.facts}}
+  {{#if desk.entered}}
   <div class="acks-extras-markets-toolbar">
-    {{#if desk.entered}}
-    <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="ventureAssess" data-tooltip="ACKS-MARKETS.ventures.assessHint"><i class="fas fa-dice" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.assess"}}</button>
-    <button type="button" class="acks-btn acks-btn--secondary" data-ask data-tooltip="ACKS-MARKETS.ventures.leaveHint"><i class="fas fa-door-closed" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.leave"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="ventureAssess"{{#if desk.why.day}} aria-disabled="true" data-tooltip-text="{{desk.why.day}}"{{else}} data-tooltip="ACKS-MARKETS.ventures.assessHint"{{/if}}><i class="fas fa-dice" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.assess"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary" data-ask="leave" data-tooltip="ACKS-MARKETS.ventures.leaveHint"><i class="fas fa-door-closed" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.leave"}}</button>
     <span class="acks-extras-markets-ask" hidden>{{localize "ACKS-MARKETS.ventures.leaveBody"}} {{desk.leaveStay}}
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="ventureLeave"{{#if desk.leaveTip}} data-tooltip-text="{{desk.leaveTip}}"{{/if}}>{{localize "ACKS-MARKETS.ventures.leave"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="ventureLeave"{{#if desk.why.leave}} aria-disabled="true"{{/if}} data-tooltip-text="{{#if desk.why.leave}}{{desk.why.leave}}{{else}}{{desk.leaveTip}}{{/if}}">{{localize "ACKS-MARKETS.ventures.leave"}}</button>
       <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-ask-no>{{localize "ACKS-MARKETS.ventures.desk.no"}}</button>
     </span>
-    {{/if}}
-    {{#if tradeClass.canList}}
-    <button type="button" class="acks-btn acks-btn--secondary" aria-pressed="{{#if tradeClass.judgeListed}}true{{else}}false{{/if}}" data-action="toggleKnownMarket" data-tooltip="ACKS-MARKETS.trade.knownMarketHint"><i class="fas fa-map-pin" aria-hidden="true"></i> {{localize "ACKS-MARKETS.trade.knownMarket"}}</button>
-    {{/if}}
-    {{#if desk.entered}}<span class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.ventures.desk.dayHint"}}</span>{{/if}}
+    <span class="acks-extras-frame__hint">{{#if desk.why.day}}{{desk.why.day}}{{else}}{{localize "ACKS-MARKETS.ventures.desk.dayHint"}}{{/if}}</span>
   </div>
+  {{/if}}
 
   {{#if desk.now.length}}{{> "modules/acks-extras/templates/markets/waiting.hbs" now=desk.now}}{{/if}}
 
@@ -57,6 +57,7 @@
         <span class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.ventures.desk.demandHint"}}</span>
       </div>
       {{/if}}
+      <div class="acks-extras-page__list">
       <table class="acks-table acks-table--compact acks-extras-markets-entry-goods">
         <thead><tr><th scope="col">{{localize "ACKS-MARKETS.ventures.category"}}</th><th scope="col">{{localize "ACKS-MARKETS.ventures.desk.demand"}}</th></tr></thead>
         <tbody>
@@ -78,6 +79,7 @@
           {{/each}}
         </tbody>
       </table>
+      </div>
       {{#if isGM}}{{> "modules/acks-extras/templates/markets/trade-routes.hbs" desk.routes}}{{/if}}
 
       {{#if reportRows.length}}

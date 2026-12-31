@@ -31,7 +31,7 @@ import { coinTemplate, creditCoin, ownCoin } from "../lib/money.mjs";
 import { bundleSizeOf, unitsOfCount, stackCountOf } from "../lib/item-model.mjs";
 import { nameWith } from "../lib/name-match.mjs";
 import { allDescribedGoods } from "../lib/bundles.mjs";
-import { withVariations } from "../equipment/variation-items.mjs";
+import { withVariations } from "../lib/variation-copy.mjs";
 import { resolveBase, templateItemName, buildGearData } from "./template-packages.mjs";
 import { COIN_NAMES, applyShortfall, coinOf, expandTemplate, legalTemplates } from "./starting-templates.mjs";
 import { intBonusPicks } from "./chargen-values.mjs";

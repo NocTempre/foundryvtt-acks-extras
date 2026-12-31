@@ -14,9 +14,10 @@
  * believes.
  */
 import { MODULE_ID, LANG, REPORT_TYPE, TRADE_HOUSE_SETTING } from "../constants.mjs";
-import { LOCATION_TYPE } from "../../location/constants.mjs";
+import { LOCATION_TYPE } from "../../lib/place-kind.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { STORAGE_KEY, setProvider, storedItems, ownerOf, resolveActorSync } from "../../lib/storage.mjs";
+import { STORAGE_KEY, setProvider, ownerOf } from "../../lib/storage.mjs";
+import { storedItems, resolveActorSync } from "../../lib/storage-read.mjs";
 import { HOUSE_OWNER } from "../../lib/money.mjs";
 import { registerHandler, relayToGM, requesterOf } from "../../lib/sockets.mjs";
 import { actorAt, docOf, numOrNull } from "../../lib/util.mjs";

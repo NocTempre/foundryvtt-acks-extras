@@ -12,6 +12,7 @@
   },
   {
     "id": "ax6.ghast",
+    "attackCells": [{"strikes": [{"name": [3, 7], "as": "bite", "dice": [0, 3]}, {"name": [8, 12], "as": "claw", "dice": [4, 7]}, {"name": [8, 12], "as": "claw", "dice": [8, 11]}]}],
     "kind": "kind.monsterLegacy",
     "book": "ax6",
     "name": "Ghast",
@@ -33,6 +34,7 @@
   },
   {
     "id": "ax6.roper",
+    "attackCells": [{"strikes": [{"name": [5, 9], "as": "bite", "dice": [0, 3]}, {"name": [13, 20], "words": [6, 15]}]}],
     "kind": "kind.monsterLegacy",
     "book": "ax6",
     "name": "Roper",

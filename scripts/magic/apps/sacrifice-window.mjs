@@ -55,7 +55,7 @@ export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(Appli
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-frame-vars", "acks-extras-sacrifice", "acks-extras-flush", "acks-extras-panes", "acks-extras-win--prompt"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-frame-vars", "acks-extras-sacrifice", "acks-extras-flush", "acks-extras-panes", "acks-extras-win--prompt", "acks-extras-least--page"],
     tag: "form",
     window: { icon: "fa-solid fa-droplet", resizable: true },
     position: { height: "auto" },

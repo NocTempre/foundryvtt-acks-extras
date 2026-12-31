@@ -11,12 +11,13 @@ import { mayEditThrows } from "../../lib/throw-dialog.mjs";
 import { citeOf } from "../../lib/tables.mjs";
 import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { daysUntil } from "../../lib/world-time.mjs";
-import { enchantersFor, performEnchanting } from "../engine/magic-commission.mjs";
+import { enchanterRule, enchantersFor, performEnchanting } from "../engine/magic-commission.mjs";
 import { refusalText } from "../engine/refusal.mjs";
 import { buildCatalog } from "../engine/trade.mjs";
 import { marketSets } from "../rules.mjs";
 import { enchantPlan } from "../rules/magic-commission.mjs";
 import { askFigures, typedOver } from "./figures-form.mjs";
+import { awayRule } from "../engine/why-not.mjs";
 import { askMarketForm } from "./market-form.mjs";
 
 const loc = makeLoc(LANG);
@@ -56,7 +57,7 @@ async function act(sheet, write, request, done) {
  */
 export async function openMagicCommission(sheet, item, trader) {
   await /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["commission"]).load();
-  const casters = enchantersFor(sheet.actor, item, game.user.isGM);
+  const casters = enchantersFor(item, game.user.isGM);
   if (!casters) {
     notifyGuidance("warn", loc("enchanting.noFigures"));
     return;
@@ -70,7 +71,7 @@ export async function openMagicCommission(sheet, item, trader) {
     const plan = enchantPlan({ costCp, row, harder: 0, ownComponents: false });
     return plan ? [{ level: row.level, label: loc("enchanting.caster", { level: row.level, days: plan.days, target: plan.target }) }] : [];
   });
-  const data = /** @type {{buyerUuid: string, level?: number, harder?: number, ownComponents?: boolean} | null} */ (
+  const data = /** @type {{buyerUuid: string, level?: number, harder?: number, ownComponents?: boolean, passes?: boolean} | null} */ (
     await askMarketForm({
       title: loc("enchanting.title", { name: item.name, location: sheet.actor.name }),
       template: `modules/${MODULE_ID}/templates/markets/magic-commission.hbs`,
@@ -84,10 +85,11 @@ export async function openMagicCommission(sheet, item, trader) {
       label: loc("enchanting.submit"),
       icon: "fas fa-wand-magic-sparkles",
       disabled: !options.length,
+      why: ({ buyerUuid }) => awayRule(sheet.actor, buyerUuid) ?? enchanterRule(sheet.actor),
     })
   );
   if (!data) return;
-  const request = { buyerUuid: data.buyerUuid, itemName: item.name, sourceUuid: item.sourceUuid ?? "", level: Number(data.level), harder: Number(data.harder) || 0, ownComponents: Boolean(data.ownComponents), resolutionId: foundry.utils.randomID() };
+  const request = { buyerUuid: data.buyerUuid, itemName: item.name, sourceUuid: item.sourceUuid ?? "", level: Number(data.level), harder: Number(data.harder) || 0, ownComponents: Boolean(data.ownComponents), passes: data.passes, resolutionId: foundry.utils.randomID() };
   await act(sheet, "order", request, ({ days, gp }) => loc("enchanting.placed", { name: item.name, days: String(days), gp: String(gp) }));
 }
 

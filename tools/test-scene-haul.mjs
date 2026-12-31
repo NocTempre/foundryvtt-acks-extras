@@ -480,14 +480,18 @@ const staged = (deal = {}) => L.normalizePot({ phase: PHASE.staging, deal });
   const bodies = new Map();
   const deleted = [];
   const body = (uuid, ids, { sticky = false } = {}) => {
-    const items = new Map(ids.map((id) => [id, { id, delete: async () => (deleted.push(`${uuid}|${id}`), sticky || items.delete(id)) }]));
+    const items = new Map(ids.map((id) => [id, { id }]));
+    items.take = async (/** @type {string} */ _name, /** @type {string[]} */ taken) => {
+      deleted.push(...taken.map((one) => `${uuid}|${one}`));
+      if (!sticky) for (const one of taken) items.delete(one);
+    };
     bodies.set(uuid, items);
     return items;
   };
   globalThis.fromUuidSync = (uuid) => {
     const pile = piles.find((p) => p.uuid === uuid);
     if (pile) return pile;
-    return bodies.has(uuid) ? { documentName: "Actor", items: { get: (id) => bodies.get(uuid).get(id) } } : null;
+    return bodies.has(uuid) ? { documentName: "Actor", items: bodies.get(uuid), deleteEmbeddedDocuments: bodies.get(uuid).take } : null;
   };
   const cardsOf = (pile) => pile.cards.contents;
   const cardOf = (pile, key) => cardsOf(pile).find((c) => c.flags[MODULE_ID][CARD_FLAG].lot === key)?.id;

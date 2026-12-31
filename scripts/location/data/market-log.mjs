@@ -1,21 +1,14 @@
 // @ts-check
 /**
  * The market's ledgers as the place holds them: the rows not yet in their
- * journal (`markets/engine/market-ledger.mjs`), which every writer adds to, and the whole.
+ * journal (`markets/engine/market-ledger.mjs`), and the whole.
  */
 import { ledgerRows } from "../../lib/ledger.mjs";
+import { MARKET_LEDGER } from "../../lib/market-queue.mjs";
 
 /** The kinds of ledger a market keeps. */
-export const MARKET_LEDGER = "market";
+export { MARKET_LEDGER };
 export const SEARCH_LEDGER = "search";
-
-/**
- * The waiting rows with more added.
- * @param {unknown} rows
- * @param {object[]} entries
- * @returns {object[]}
- */
-export const appendMarketLog = (rows, ...entries) => [...(/** @type {object[] | null | undefined} */ (rows) ?? []), ...entries];
 
 /**
  * One of a place's ledgers whole, oldest first: its journal's rows, then those still on the place.

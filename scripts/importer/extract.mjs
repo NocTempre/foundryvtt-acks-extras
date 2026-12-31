@@ -7,7 +7,8 @@
  * pdf.js falls back to its fake worker. Nothing here persists; callers
  * receive plain strings and decide caching.
  */
-import { getDocument, GlobalWorkerOptions, OPS } from "../../vendor/pdfjs/pdf.mjs";
+import { OPS } from "../../vendor/pdfjs/pdf.mjs";
+import { openPdf } from "../lib/pdf.mjs";
 import { BOOKS } from "./books.mjs";
 import { liveDoc } from "./book-handle.mjs";
 import { plainMarks } from "./printed-marks.mjs";
@@ -23,38 +24,51 @@ const PROFILE_PAGES = 24; // pages sampled to learn a document's furniture
 const PROFILE_MIN_RUNS = 20; // runs that make a page evidence rather than a plate
 const PROFILE_MIN_PAGES = 3; // sampled pages a parity needs before its profile is trusted
 
-/**
- * A spoil component, `name (weight st, cost gp, effects)`: the whole-stone
- * part of the weight is optional, the stone unit may close with a period, and
- * the effects group is paren-aware. Shared with executor.mjs, which imports it
- * from here to avoid a cycle.
- */
-export const SPOIL_RE = /([A-Za-z][A-Za-z' -]*?)\s*\((?:(\d+)\s*)?(?:(\d)\/6\s*)?st\.?,\s*([\d,]+)\s*gp(?:,\s*((?:[^()]|\([^)]*\))+?))?\)/g;
+/** A stone's sixths. */
+const SIXTHS = 6;
+/** What a component is called, and the bracket opened after it. */
+const SPOIL_NAME = String.raw`(?<name>[A-Za-z][A-Za-z' -]*)\(`;
+const SPOIL_COST = String.raw`(?<cost>\d[\d,]*)\s*gp`;
+/** Its effects, brackets inside them included, up to the closing bracket; or, where the page prints none, to the next bullet, sentence or end. */
+const SPOIL_EFFECTS = String.raw`(?:(?:,(?<effects>(?:[^()•]|\([^)]*\))+))?\)|,(?<unclosed>[^()•]+?)(?=•|$|\s[A-Z]))`;
+/** Its weight: stone, sixths or both, the unit long, short, misspaced or left out. */
+const SPOIL_WEIGHT = String.raw`(?:(?<stone>\d+)(?![\d/])\s*)?(?:(?<part>\d)\/(?<of>\d+)\s*)?(?:stone|st\.?|t s)?`;
+/** The ways a component is printed: weight first, price first, told in a sentence with no weight, and price last with no weight. */
+const SPOIL_FORMS = [
+  String.raw`${SPOIL_NAME}${SPOIL_WEIGHT},\s*${SPOIL_COST}${SPOIL_EFFECTS}`,
+  String.raw`${SPOIL_NAME}${SPOIL_COST},\s*${SPOIL_WEIGHT}${SPOIL_EFFECTS}`,
+  String.raw`(?<whose>[A-Z][a-z ]+?) can also be harvested for an? ${SPOIL_NAME}${SPOIL_COST}${SPOIL_EFFECTS}`,
+  String.raw`${SPOIL_NAME}(?<effects>[^()\d]+),\s*${SPOIL_COST}\)`,
+  // ratchet-ok: the layout of a printed component list, its units and brackets; built from strings, so the check does not see it
+].map((form) => new RegExp(form, "gu"));
 
 /**
- * The vendored pdf.js folder, absolute, from where this file was served. A
- * host may answer a module file's request with a redirect to another origin.
- * A worker's script may not follow one, and a path relative to the page is no
- * specifier pdf.js's main-thread fallback can import; an absolute URL on the
- * serving origin passes both, and pdf.js wraps a cross-origin one itself.
+ * The spoil components a text lists, in page order: `name (weight, cost, effects)` and the ways the
+ * page departs from it. `weight6` is 0 where no weight is printed, and `effects` is the list as printed.
+ * @param {string} text
+ * @returns {{name: string, weight6: number, cost: number, effects: string}[]}
  */
-const VENDOR = new URL("../../vendor/pdfjs/", import.meta.url);
+export function spoilsIn(text) {
+  return SPOIL_FORMS.flatMap((form) => [...text.matchAll(form)])
+    .toSorted((a, b) => a.index - b.index)
+    .map(({ groups = {} }) => {
+      const { name = "", whose, stone = "0", part, of = "", cost = "", effects, unclosed = "" } = /** @type {Record<string, string|undefined>} */ (groups);
+      return {
+        name: name.trim() + (whose ? ` (${whose})` : ""),
+        weight6: Number(stone) * SIXTHS + (part ? sixthsOf(Number(part), of) : 0),
+        cost: Number(cost.replaceAll(",", "")),
+        effects: (effects ?? unclosed).trim(),
+      };
+    });
+}
 
 /**
- * Where the wasm image decoders live (openjpeg/jbig2/qcms). JPEG2000 images
- * decode only through these; without them a page render that needs one hangs.
- * Browser-only (the module sets it at boot); the offline tools never decode
- * pixels.
+ * A printed fraction of a stone in sixths; a whole number run into its fraction (`a/b6`) reads as `a b/6`.
+ * @param {number} part
+ * @param {string} of
  */
-let WASM_URL = null;
-
-/**
- * Points pdf.js at its vendored worker script and wasm decoders. The module
- * calls it at boot; Node never does, and keeps pdf.js's fake worker.
- */
-export function wirePdfjs() {
-  GlobalWorkerOptions.workerSrc = new URL("pdf.worker.mjs", VENDOR).href;
-  WASM_URL = new URL("wasm/", VENDOR).href;
+function sixthsOf(part, of) {
+  return of.length > 1 ? part * SIXTHS + Number(of.charAt(0)) : Math.round((part * SIXTHS) / Number(of));
 }
 
 /**
@@ -65,21 +79,9 @@ export function wirePdfjs() {
  * @returns {Promise<{doc: {numPages: number}, numPages: number, title: string}>}
  */
 export async function openBook(data, { book = null } = {}) {
-  const task = getDocument({
-    data: new Uint8Array(data),
-    useSystemFonts: true,
-    // Errors only: pdf.js warns about image headers it then corrects itself.
-    verbosity: 0,
-    ...(WASM_URL ? { wasmUrl: WASM_URL } : {}),
-  });
-  // A file that will not open still holds its worker until the task ends.
-  const doc = await task.promise.catch(async (/** @type {unknown} */ error) => {
-    await task.destroy();
-    throw error;
-  });
-  const meta = await doc.getMetadata().catch(() => null);
-  if (book) useTypography(doc, book);
-  return { doc, numPages: doc.numPages, title: meta?.info?.Title ?? "" };
+  const opened = await openPdf(data);
+  if (book) useTypography(opened.doc, book);
+  return opened;
 }
 
 /**

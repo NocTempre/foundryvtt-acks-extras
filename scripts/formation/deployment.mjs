@@ -14,16 +14,18 @@ import {
   isStackMember,
   isSummonMember,
   memberStash,
+  partyFloor,
   patchDeployments,
   patchFormation,
   readFormations,
   updateFormation,
 } from "./formation-model.mjs";
 import { columnPlacement, columnSpacing, deploySpot, spotFits } from "./column.mjs";
+import { announce } from "./announce.mjs";
 import { atBase, squaresBeside } from "./base-logic.mjs";
-import { gatherSummons } from "./membership.mjs";
+import { gatherSummons } from "./summon-members.mjs";
 import { campActors, wakeBody } from "./camp-sleep.mjs";
-import { storedPosition } from "../lib/token-centre.mjs";
+import { setTokenDown, storedPosition } from "../lib/token-centre.mjs";
 
 /**
  * Putting members on the map and gathering them back in: the combat deploy
@@ -172,6 +174,8 @@ export async function deployMembers(formation, { members = formation.members, de
   const column = besideSpots ? null : columnPlacement(formation, partyToken);
   const fits = column ? spotFits(formation, partyToken) : null;
   const gs = Number(scene.grid?.size);
+  // Above the party token, so that one standing on its square is the one the pointer takes, also while the token is hidden for a fight.
+  const stand = { ...partyFloor(partyToken), sort: at.sort + 1 };
 
   const toCreate = [];
   const stacked = [];
@@ -198,7 +202,7 @@ export async function deployMembers(formation, { members = formation.members, de
     const { x, y } = spot ? deploySpot(spot, { w: data.width, h: data.height, gs, fits }) : cellPosition(formation, scene, origin, cell, heading);
     data.x = x;
     data.y = y;
-    Object.assign(data, besideSpots?.(1)[0]);
+    Object.assign(data, besideSpots?.(1)[0], stand);
     data.hidden = false;
     toCreate.push({ member, data });
   }
@@ -246,7 +250,7 @@ export async function deployMembers(formation, { members = formation.members, de
           // The party's own are at home nowhere it goes.
           settles: false,
           // A stack's bodies are one cell each.
-          place: (k) => deploySpot(spots[first + k] ?? spots.at(-1), { gs, fits }),
+          place: (k) => ({ ...deploySpot(spots[first + k] ?? spots.at(-1), { gs, fits }), ...stand }),
         });
         created.push(...bodies);
         body += n;
@@ -280,15 +284,22 @@ function settledAnchor(token, scene, formation) {
   return { x: Math.round(corner.x / gs) * gs, y: Math.round(corner.y / gs) * gs };
 }
 
+/** The floor a body stands on, where it is another than the party token's: a body in the air over the same floor lifts no party. */
+function otherFloor(/** @type {object} */ body, /** @type {object} */ partyToken) {
+  const floor = partyFloor(body);
+  return floor.level === partyFloor(partyToken).level ? null : floor;
+}
+
 /**
  * Bring members back inside the party token, keeping everything that
  * happened to them while they were out. A cell that went out as a stack
  * comes back through the group model, which folds every body's delta home
  * and reports losses under the actor's own name, one entry per body.
  *
- * @returns {Promise<{fallen: string[], anchor: {x, y}|null}>} the names of any
- *   who came back down (`bodyDown`: to be carried or abandoned), and the position to
- *   re-anchor the party token and its movement tracking at.
+ * @returns {Promise<{fallen: string[], anchor: {x, y}|null, floor: {level, elevation}|null}>} the names of any
+ *   who came back down (`bodyDown`: to be carried or abandoned), the position to
+ *   re-anchor the party token and its movement tracking at, and the floor its
+ *   people ended on where that is another than the token's.
  */
 export async function recallMembers(formation, { members = formation.members } = {}) {
   const partyToken = getPartyToken(formation);
@@ -297,7 +308,7 @@ export async function recallMembers(formation, { members = formation.members } =
 
   const fallen = [];
   const toDelete = [];
-  let anchor = null;
+  let settled = null;
 
   for (const member of formation.members) {
     if (!wanted.has(member)) continue;
@@ -320,7 +331,7 @@ export async function recallMembers(formation, { members = formation.members } =
     delete member.detached;
     // The party re-forms where its people actually stood, on its own scene.
     const here = bodies.find((t) => t.parent?.id === scene?.id);
-    if (!anchor && here) anchor = settledAnchor(here, scene, formation);
+    settled ??= here ? { anchor: settledAnchor(here, scene, formation), floor: partyToken ? otherFloor(here, partyToken) : null } : null;
     if (wasStack) {
       const actor = getMemberActor(member);
       if (!actor) continue; // the stack's sheet is gone; the marker is cleared regardless
@@ -348,7 +359,30 @@ export async function recallMembers(formation, { members = formation.members } =
   const perScene = new Map();
   for (const token of toDelete) perScene.set(token.parent, [...(perScene.get(token.parent) ?? []), token.id]);
   for (const [where, ids] of perScene) await where.deleteEmbeddedDocuments("Token", ids);
-  return { fallen, anchor };
+  return { fallen, anchor: settled?.anchor ?? null, floor: settled?.floor ?? null };
+}
+
+/**
+ * Set the party token down where its people were gathered, and show it. A token that did not arrive is shown where it stands, with
+ * the clock's baseline, and the Judges are told.
+ * @param {{name: string, clock: {lastPosition: {x: number, y: number}}}} formation
+ * @param {{move: (to: object, how: object) => Promise<boolean>, update: (change: object) => Promise<unknown>}} partyToken
+ * @param {{anchor?: {x: number, y: number}|null, floor?: object|null}} at what `recallMembers` answers
+ */
+export async function standUp(formation, partyToken, { anchor = null, floor = null }) {
+  if (anchor) {
+    try {
+      await setTokenDown(partyToken, { ...anchor, ...floor });
+    } catch (error) {
+      console.error(`${MODULE_ID} | ${formation.name}'s token could not be moved to its people`, error);
+    }
+  }
+  await partyToken.update({ hidden: false });
+  const at = storedPosition(partyToken);
+  if (!anchor || (at.x === anchor.x && at.y === anchor.y)) return;
+  formation.clock.lastPosition = at;
+  await updateFormation(formation);
+  await announce(formation, game.i18n.localize("ACKS-FORMATION.chat.gatherShort"), { whisper: true });
 }
 
 /**

@@ -11,7 +11,7 @@
  */
 import { automationOn } from "../lib/automations.mjs";
 import { MODULE_ID } from "./constants.mjs";
-import { ITEM_FLAGS } from "../equipment/constants.mjs";
+import { ITEM_FLAGS } from "../lib/item-flags.mjs";
 import { creatureKinds, racesReady } from "../lib/actor-read.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
 import { effectActor } from "../lib/effect-scan.mjs";

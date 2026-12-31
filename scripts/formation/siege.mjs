@@ -7,6 +7,7 @@
  * battle of the Battles tab. Each press writes the siege and posts what it stood
  * on. The reckoning is `siege-logic.mjs`.
  */
+import { throwsAsDamage } from "../lib/dice-parts.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { inTurn } from "../lib/record-delete.mjs";
@@ -218,11 +219,11 @@ export async function fireMine(place, siege, { mine, dice = null, petard = null,
   const { figures, dice: printed } = siegeTables();
   const own = dice ?? printed.mine ?? "";
   const charge = petard ?? mine.petard;
-  if (!Roll.validate(own)) return false;
+  if (!throwsAsDamage(own)) return false;
   /** @type {Rolled[]} */
   const rolls = [];
   const fall = await throwDice(own, rolls);
-  const blast = charge && Roll.validate(charge) ? await throwDice(charge, rolls) : null;
+  const blast = charge && throwsAsDamage(charge) ? await throwDice(charge, rolls) : null;
   const shp = Math.max(0, fall.total * (figures.mineTimes ?? 0) + (blast ? blast.total * (figures.petardTimes ?? 0) : 0) + more);
   const after = { ...battered(siege, shp), mines: siege.mines.filter(({ id }) => id !== mine.id) };
   await writeSiege(place, siege.id, (held) => ({ dealt: battered(held, shp).dealt, mines: held.mines.filter(({ id }) => id !== mine.id) }));

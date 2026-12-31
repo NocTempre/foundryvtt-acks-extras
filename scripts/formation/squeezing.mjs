@@ -18,7 +18,7 @@
 import { holdsAbility } from "../lib/capabilities.mjs";
 import { PROFICIENCY_QUERIES, proficiencyTerm } from "../lib/typed-modifiers.mjs";
 import { formationValue } from "./constants.mjs";
-import { bashStrBonus } from "./doors.mjs";
+import { bashStrBonus } from "../lib/door-strength.mjs";
 
 const CONTORTIONISM = /contortionism/i;
 

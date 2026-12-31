@@ -24,6 +24,7 @@ import { forgetImportedIndex } from "../../scripts/importer/importing.mjs";
 import { data as cookbookData } from "../../scripts/importer/importing/state.mjs";
 import { REPAIR, mergedTally, refreshPlan, repairTally } from "../../scripts/importer/refresh.mjs";
 import { editKey, readKey } from "../../scripts/importer/held-edits.mjs";
+import { stableDocId } from "../../scripts/lib/source-stamp.mjs";
 import { CLASS_TYPE } from "../../scripts/classes/constants.mjs";
 import { assembleReadTables, applyReadTables } from "../../scripts/importer/tables-phases.mjs";
 import { LANGUAGES_DOC_ID } from "../../scripts/importer/language-binding.mjs";
@@ -204,7 +205,7 @@ const BUILD_TEXT = "testclass hd 3 fighting 2 thievery 1 arcane 2 folk 1 yields 
 /** An imported class holding no build yet; its `update` fills the schema's row defaults as the model does. */
 const heldClass = () => {
   const doc = {
-    id: "cl1".padEnd(16, "0"),
+    id: stableDocId(CLASS_ID),
     uuid: "Item.cl1",
     documentName: "Item",
     name: "Testclass",

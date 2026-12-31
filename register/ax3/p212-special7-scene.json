@@ -9,7 +9,8 @@
       "note": "Geometry in page points, top-left origin: the crop is the plan inside its frame, below the heading and the scale bar; the grid block is one drawn square of its lattice, centred on a square near the middle, fitted from the drawn lines; the distance is the plan's drawn square, a quarter of the scale bar's first hundred feet. Each key stands on its circle.",
       "crop": { "x": 68.26, "y": 65, "w": 475.47, "h": 332 },
       "place": "ax3.special7",
-      "travel": "delve",
+      "travel": "together",
+      "travelWas": "delve",
       "grid": {
         "family": "square",
         "box": { "w": 11.95, "h": 11.95 },

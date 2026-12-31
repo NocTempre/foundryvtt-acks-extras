@@ -21,7 +21,7 @@ import { campActors, campEffects, sleepBody, wakeBody, CAMP_SLEEP_FLAG, CAMP_STA
 import { gatherRecalled, isMemberDeployed, deployMembers, deployedTokens, recallMembers } from "./deployment.mjs";
 import { getFormation, getMemberActor, getPartyToken, isDown, patchDeployments, realMembers, restsAwake } from "./formation-model.mjs";
 import { SETTLEMENT_LOCATIONS } from "./settlement.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");

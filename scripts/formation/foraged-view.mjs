@@ -5,7 +5,8 @@
  * of the Sightings feed, so clearing that entry clears the table.
  */
 import { kindLabel } from "./forage-run.mjs";
-import { sightingLines, sightingsOf } from "./sightings.mjs";
+import { sightingLines } from "./sightings.mjs";
+import { sightingsOf } from "./sighting-store.mjs";
 import { signed } from "../lib/frame-model.mjs";
 
 /** @typedef {import("./forage-run.mjs").ForageThrow} ForageThrow */

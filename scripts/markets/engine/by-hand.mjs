@@ -56,7 +56,7 @@ function senderOf(payload) {
 
 /**
  * A price with the unit a hand typed (`unitGp`) standing over it as its last stage; a price no table supports takes the typed one alone.
- * @template {{unitCp?: number, breakdown?: Array<{label: string, cp: number}>, error?: string, missing?: string | null}} Priced
+ * @template {{unitCp?: number, exactCp?: number, breakdown?: Array<{label: string, cp: number}>, error?: string, missing?: string | null}} Priced
  * @param {Priced} priced
  * @param {unknown} payload the trade's request
  * @returns {Priced}
@@ -66,7 +66,7 @@ export function pricedByHand(priced, payload) {
   if (typed === null) return priced;
   const { error: _error, ...rest } = priced;
   const cp = Math.round(typed * 100);
-  return /** @type {Priced} */ ({ ...rest, ...("missing" in rest ? { missing: null } : {}), unitCp: cp, breakdown: [...(priced.breakdown ?? []), { label: "hand", cp }] });
+  return /** @type {Priced} */ ({ ...rest, ...("missing" in rest ? { missing: null } : {}), unitCp: cp, exactCp: cp, breakdown: [...(priced.breakdown ?? []), { label: "hand", cp }] });
 }
 
 /**

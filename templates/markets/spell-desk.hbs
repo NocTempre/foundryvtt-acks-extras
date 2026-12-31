@@ -19,7 +19,7 @@
       <tr>
         <th scope="row">{{label}}</th>
         {{#each cells}}
-        <td>{{#if (and none (not @root.isGM))}}<span data-tooltip-text="{{tip}}">{{localize "ACKS-MARKETS.spells.none"}}</span>{{else}}<button type="button" data-spell-hire="{{service}}" aria-label="{{label}}" data-tooltip-text="{{tip}}"><strong class="acks-nums">{{left}}</strong><span class="acks-nums">{{costGp}}{{localize "ACKS-LIB.unit.gp"}}</span></button>{{/if}}</td>
+        <td><button type="button" data-spell-hire="{{service}}" aria-label="{{label}}"{{#if why}} aria-disabled="true"{{/if}} data-tooltip-text="{{#if why}}{{why}} {{/if}}{{tip}}"><strong class="acks-nums">{{left}}</strong><span class="acks-nums">{{costGp}}{{localize "ACKS-LIB.unit.gp"}}</span></button></td>
         {{/each}}
       </tr>
       {{/each}}

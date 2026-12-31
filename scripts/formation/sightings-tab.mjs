@@ -8,7 +8,8 @@
  */
 import { makeLoc } from "../lib/util.mjs";
 import { metIn, metKeepTip, metPlaceTip } from "./encounter-lines.mjs";
-import { ENCOUNTER_RESOLUTIONS, SIGHTING_KINDS, sightingsView } from "./sightings.mjs";
+import { ENCOUNTER_RESOLUTIONS, sightingsView } from "./sightings.mjs";
+import { SIGHTING_KINDS } from "./sighting-store.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 

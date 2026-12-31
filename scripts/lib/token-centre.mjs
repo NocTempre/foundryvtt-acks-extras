@@ -130,3 +130,17 @@ export function tokenCorner(centre, doc, scene = doc?.parent) {
   const { dx, dy } = centreOffset(doc, scene);
   return { x: centre.x - dx, y: centre.y - dy };
 }
+
+/**
+ * Set a token down with its top-left corner at `to`, as a hand lifting it off the map does. Core walks a plain write of a
+ * position, and the first wall or floor between, or a stair on the way, ends it there.
+ *
+ * @param {unknown} token a token document
+ * @param {Point & {level?: string, elevation?: number}} to
+ * @param {Record<string, unknown>} [options] marks for the update's hooks
+ * @returns {Promise<Point>} where the token stands
+ */
+export async function setTokenDown(token, to, options = {}) {
+  await /** @type {{move: (to: object, how: object) => Promise<boolean>}} */ (token).move({ ...to, action: "displace" }, { ...options, animate: false, autoRotate: false, showRuler: false, constrainOptions: { ignoreWalls: true, ignoreCost: true } });
+  return storedPosition(token);
+}

@@ -25,10 +25,11 @@ import { mayRoute, routeItems } from "../engine/steady-routes.mjs";
 import { hasEffectFlag } from "../../henchmen/effects.mjs";
 import { partyOf, partyMembers } from "../engine/parties.mjs";
 import { merchandiseFor } from "../engine/merchandise.mjs";
-import { objectsOf, allReports, plainReport, performGive, performRetire } from "../engine/trade-objects.mjs";
-import { beliefsFor, compareBeliefs, groupByMarket, heldByParty, isTraderProfile, isAwaiting, dmLabel } from "../rules/reports.mjs";
+import { reportsOf } from "../engine/party-reports.mjs";
+import { objectsOf, plainReport, performGive, performRetire } from "../engine/trade-objects.mjs";
+import { beliefsFor, compareBeliefs, groupByMarket, isTraderProfile, isAwaiting, dmLabel } from "../rules/reports.mjs";
 import { historyNetGp, signedGp } from "../rules/ledger.mjs";
-import { resolveActorSync } from "../../lib/storage.mjs";
+import { resolveActorSync } from "../../lib/storage-read.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 import { outcomeLabel, ownsReport, beliefTipText, beliefFigure } from "./report-sheet.mjs";
 import { openTradeRoutes } from "./routes-window.mjs";
@@ -143,13 +144,7 @@ function routesOf(actor) {
 export function buildTraderTab(actor, { _traderCompare: compare = null, _traderView: view = "now", _ventureMonth: month } = {}) {
   const shown = traderViews(actor, view, month);
   const isGM = game.user.isGM;
-  const partyId = partyOf(actor).id;
-  const who = { partyId, memberUuids: [...partyMembers(partyId).map((a) => a.uuid), actor.uuid] };
-
-  // The character's own reports and every other report their party holds.
-  const mine = new Map(objectsOf(actor.uuid).map((item) => [item.uuid, item]));
-  for (const item of allReports()) if (!mine.has(item.uuid) && heldByParty(plainReport(item), who)) mine.set(item.uuid, item);
-  const items = [...mine.values()];
+  const { who, items } = reportsOf(actor);
   const plainRows = items.map(plainReport);
 
   const groups = groupByMarket(plainRows).map((group) => ({

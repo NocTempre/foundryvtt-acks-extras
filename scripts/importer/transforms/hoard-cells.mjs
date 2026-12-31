@@ -16,6 +16,8 @@
  * - `count` is one dice or whole-figure token, or one number word or article
  *   (`COUNT_WORDS`, `ARTICLE_COUNTS`) that says one; a clause whose page prints
  *   no count states none, and its count stays blank until a Judge gives it;
+ * - `like` is the clause above it whose count it takes, where the page dropped its
+ *   own by a misprint, and `errata` the entry of `ERRATA.md` that says so;
  * - `noun` is the words the clause names its kind by, read as the text between
  *   its first and last word (a bracket the span opened closes with it);
  * - `first` is 1 where the noun is printed before the count;
@@ -36,7 +38,7 @@
  */
 import { COUNT_WORDS, byPrintKey } from "../text-spans.mjs";
 import { printKey } from "../printed-name.mjs";
-import { parseDice } from "../../treasure/hoard-logic.mjs";
+import { parseDice } from "../../lib/dice-parts.mjs";
 
 /**
  * The books whose treasure-type grids this transform reads: the ones the
@@ -111,6 +113,7 @@ export function hoardCellProblems(text, cell) {
       const first = clause.first === 1;
       if (first ? noun[1] !== count[0] : count[1] !== noun[0]) problems.push(`${at}: the noun and the count are not neighbours in the order stated`);
     }
+    if (misliked(cell.read, clause, n)) problems.push(`${at}: likens its count to no clause above it, or names no erratum`);
     if (clause.lists != null && !(noun != null && Array.isArray(clause.lists) && clause.lists.length > 1 && clause.lists.every((id) => typeof id === "string" && id))) problems.push(`${at}: its lists are not two or more ids beside a noun`);
     const start = Math.min(...[chance, count, noun].filter(isSpan).map((s) => s[0]));
     if (Number.isFinite(start)) {
@@ -124,6 +127,20 @@ export function hoardCellProblems(text, cell) {
     if (n > 1) problems.push(`token ${i} is in ${n} spans`);
   });
   return problems;
+}
+
+/** @typedef {{count?: number[], like?: number, errata?: string}} CountPlaces */
+
+/** @type {(clauses: CountPlaces[], clause: CountPlaces) => number[] | undefined} The count of the clause this one is like. */
+const likeCount = (clauses, { like }) => (like === undefined ? undefined : clauses[like]?.count);
+
+/** @type {(clauses: CountPlaces[], clause: CountPlaces, n: number) => boolean} Whether clause `n` is likened to none above it, or without an erratum. */
+const misliked = (clauses, clause, n) => clause.like !== undefined && (Boolean(clause.count) || !clause.errata || clause.like >= n || !likeCount(clauses, clause));
+
+/** @type {(clauses: CountPlaces[], clause: CountPlaces, runs: {token: string}[]) => {count: string | null, errata?: string}} */
+function countRead(clauses, clause, runs) {
+  const at = (clause.count ?? likeCount(clauses, clause))?.[0];
+  return { count: at === undefined ? null : countOf(runs[at]?.token ?? ""), ...(clause.errata ? { errata: clause.errata } : {}) };
 }
 
 /**
@@ -158,7 +175,7 @@ export function hoardTerms(text, cell) {
   if (!runs.length) return [];
   return cell.read.map((clause) => ({
     chance: clause.chance ? Number.parseInt(runs[clause.chance[0]].token, 10) : null,
-    count: clause.count ? countOf(runs[clause.count[0]].token) : null,
+    ...countRead(cell.read, clause, runs),
     noun: clause.noun ? nounText(String(text), runs, clause.noun) : null,
     ...(clause.first === 1 ? { nounFirst: true } : {}),
     ...(clause.lists ? { lists: [...clause.lists], ...(clause.each === 1 ? { each: true } : {}) } : {}),
@@ -175,8 +192,8 @@ const SIXTHS = 6;
  * @typedef {{at: number, by?: number, plus?: AmountPlaces}} AmountPlaces a figure, what it is multiplied by, and a further amount
  * @typedef {{n: number, count: AmountPlaces, noun?: {from: number, to: number}, kind?: string, worth?: AmountPlaces, coin?: number,
  *   weight?: {whole?: number, part?: number, over?: number}, items?: boolean, per?: number, perGp?: number, limp?: boolean,
- *   cover?: {from: number, to: number}}} SpecialPlaces one special result's places (`table-extractions-treasure-special.mjs`)
- * @typedef {{count: string, kind?: string, noun?: string, worth?: string, coin?: string, weight6?: number, per?: string, perGp?: string, limp?: boolean}} SpecialTerms
+ *   or?: {count: AmountPlaces, kind: string}, cover?: {from: number, to: number}}} SpecialPlaces one special result's places (`table-extractions-treasure-special.mjs`)
+ * @typedef {import("../../treasure/hoard-logic.mjs").SpecialTerms} SpecialTerms
  */
 
 const isAmount = (/** @type {string} */ token) => isFigure(token) || parseDice(token) !== null;
@@ -196,8 +213,8 @@ export function specialProblems(text, stated) {
   const tokens = hoardTokenRuns(text).map((run) => run.token);
   if (!stated || typeof stated !== "object") return ["no place is stated"];
   if (stated.n !== tokens.length) return [`${tokens.length} tokens, not ${stated.n}`];
-  const { count, worth, weight, noun, kind, coin, per, perGp, cover } = stated;
-  const figures = new Set([...placesOf(count), ...placesOf(worth), weight?.whole, weight?.part, weight?.over, per, perGp].filter((i) => i !== undefined));
+  const { count, worth, weight, noun, kind, coin, per, perGp, cover, or } = stated;
+  const figures = new Set([...placesOf(count), ...placesOf(or?.count), ...placesOf(worth), weight?.whole, weight?.part, weight?.over, per, perGp].filter((i) => i !== undefined));
   const covered = (/** @type {number} */ i) => cover !== undefined && i >= cover.from && i < cover.to;
   return [
     ...(Boolean(kind) === Boolean(noun) ? ["not one of a noun and a kind"] : []),
@@ -245,7 +262,7 @@ export function specialTerms(text, stated) {
   const tokens = runs.map((run) => run.token);
   const { kind, noun, worth, coin, weight, items, per, perGp, limp } = stated;
   const count = amountText(tokens, stated.count);
-  if (kind || !noun) return { count, kind };
+  if (kind || !noun) return { count, kind, ...(stated.or ? { or: { count: amountText(tokens, stated.or.count), kind: stated.or.kind } } : {}) };
   return {
     count,
     noun: nounText(text, runs, [noun.from, noun.to]),

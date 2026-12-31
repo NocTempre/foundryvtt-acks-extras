@@ -83,11 +83,9 @@
           <td class="acks-nums"><span data-tooltip-text="{{priceTip}}">{{priceLabel}}</span></td>
           <td><span {{#if availabilityTip}}data-tooltip-text="{{availabilityTip}}"{{/if}}>{{availabilityLabel}}</span></td>
           <td class="row-actions">
-            {{#if canOrder}}
-            <button type="button" class="acks-extras-ctl" data-action="openPurchase" data-key="{{rowKey}}" data-tooltip aria-label="{{localize 'ACKS-MARKETS.trade.buy'}}"><i class="fas fa-coins" aria-hidden="true"></i></button>
-            {{/if}}
+            <button type="button" class="acks-extras-ctl" data-action="openPurchase" data-key="{{rowKey}}"{{#if whyBuy}} aria-disabled="true" data-tooltip-text="{{whyBuy}}"{{else}} data-tooltip{{/if}} aria-label="{{localize 'ACKS-MARKETS.trade.buy'}}"><i class="fas fa-coins" aria-hidden="true"></i></button>
             {{#unless canBuy}}
-            <button type="button" class="acks-extras-ctl" data-action="postSearch" data-key="{{rowKey}}" data-tooltip aria-label="{{localize 'ACKS-MARKETS.searches.post'}}"><i class="fas fa-eye acks-extras-gi--hunter-eyes" aria-hidden="true"></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="postSearch" data-key="{{rowKey}}"{{#if @root.whyShop.search}} aria-disabled="true" data-tooltip-text="{{@root.whyShop.search}}"{{else}} data-tooltip{{/if}} aria-label="{{localize 'ACKS-MARKETS.searches.post'}}"><i class="fas fa-eye acks-extras-gi--hunter-eyes" aria-hidden="true"></i></button>
             {{/unless}}
             {{#unless held}}
             <button type="button" class="acks-extras-ctl" data-action="openCommission" data-key="{{rowKey}}" data-tooltip aria-label="{{localize 'ACKS-MARKETS.commissions.open'}}"><i class="fas fa-hammer" aria-hidden="true"></i></button>

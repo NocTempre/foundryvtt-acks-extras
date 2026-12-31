@@ -378,6 +378,7 @@
   },
   {
     "id": "jj.scenario5-npc3",
+    "lines": {"line": {"list": [170, 227], "profs": [{"name": [170, 180]}, {"name": [182, 191]}, {"name": [193, 201]}, {"name": [203, 211]}, {"name": [213, 227]}]}},
     "kind": "kind.npc",
     "book": "jj",
     "name": "Scenario 5 NPC 3",

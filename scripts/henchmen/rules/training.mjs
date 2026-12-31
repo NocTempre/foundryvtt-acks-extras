@@ -48,11 +48,11 @@ export function trainingFigures(type, n) {
  * already. A month that sent fitter or poorer recruits multiplies the share of a type
  * not everyone can learn by its `factor` (JJ 112). Null where the share is not stored.
  * @param {string} type
- * @param {{current: number, trained?: Record<string, number>, factor?: number}} pool the stack's living conscripts and the bodies it has trained, by type
+ * @param {{current: number, trained?: Record<string, number>, factor?: number, people?: string}} pool the stack's living conscripts, the bodies it has trained, by type, and their people
  * @returns {number|null}
  */
-export function qualifying(type, { current, trained = {}, factor = 1 }) {
-  const printed = conscriptShare(type);
+export function qualifying(type, { current, trained = {}, factor = 1, people }) {
+  const printed = conscriptShare(type, people);
   if (printed === null) return null;
   const share = printed < 1 ? Math.min(1, printed * factor) : printed;
   const sent = Object.values(trained).reduce((n, v) => n + count(v), 0);

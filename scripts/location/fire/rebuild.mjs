@@ -6,7 +6,7 @@
  * and workers hired or timber bought bring the day it opens nearer. A place
  * with no cost to rebuild has its weeks alone, and nothing speeds them.
  */
-import { spendGold } from "../../henchmen/acks-adapter.mjs";
+import { spendGold } from "../../lib/spend-gold.mjs";
 import { WORKERS, costOf, crewOn, dayOf, daysLeft, laborOf, mostHeads, runWork } from "../../domains/site-logic.mjs";
 import { freshWork, siteSet, siteTables, warningsOf, workerName, writeWork, writeWorks } from "../../domains/site.mjs";
 import { gpLabel, gpText } from "../../lib/figure-text.mjs";

@@ -7,7 +7,7 @@
  * deleted. A copy of a market starts with none of the routes it was copied with.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { FLAG_MARKET_CLASS } from "../../location/constants.mjs";
+import { FLAG_MARKET_CLASS } from "../../lib/place-kind.mjs";
 import { automated, unswitched } from "../../lib/automations.mjs";
 import { isActiveGMSeat } from "../../lib/util.mjs";
 import { settlePrintedRoutes, waitForReturn } from "./printed-routes.mjs";

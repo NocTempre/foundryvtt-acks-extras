@@ -6,6 +6,7 @@
  * writes nothing; the window (`board-window.mjs`) holds the presses.
  */
 import { CLASS_TYPE } from "../../classes/constants.mjs";
+import { reasonShown } from "../../lib/greyed.mjs";
 import { ownPicture } from "../../lib/scene-art.mjs";
 import { libraryRows } from "../../lib/library.mjs";
 import { optTable } from "../../lib/tables.mjs";
@@ -91,6 +92,11 @@ export class BoardView {
     return loc("state.week", { n: String(Math.max(1, one.feesPaid.length)) });
   }
 
+  /** The rule against a search here, or null. */
+  refusal(/** @type {Spec} */ spec) {
+    return refusalOf(spec, this.reach);
+  }
+
   /**
    * One button.
    * @param {Spec} spec
@@ -103,7 +109,7 @@ export class BoardView {
     const name = specLabel(spec, this.market);
     const mine = this.mine.get(key);
     const covered = spec.kind === "henchman" && !spec.general && this.mine.has("henchman:*") && !mine;
-    const refused = refusalOf(spec, this.reach);
+    const refused = this.refusal(spec);
     const shared = mine ? "" : this.payer(spec);
     const waiting = mine?.status === "waiting";
     const off = !mine && (Boolean(refused) || covered || !this.may);
@@ -122,7 +128,7 @@ export class BoardView {
   tip({ name, mine, covered, refused, shared }) {
     if (mine?.status === "waiting") return loc("tip.waiting", { name, board: this.payer(mine.spec, mine.commissioned) || loc("state.nobody") });
     if (mine) return loc(mine.ending ? "tip.ending" : "tip.on", { name, state: this.stand(mine), gp: String(paidGp(mine)) });
-    if (refused) return loc(`why.${refused.why}`, { cap: String(refused.cap ?? "") });
+    if (refused) return reasonShown(loc(`why.${refused.why}`, { cap: String(refused.cap ?? "") }));
     if (covered) return loc("why.covered");
     if (!this.may) return loc("why.notYours");
     if (shared) return loc("tip.shared", { board: shared });

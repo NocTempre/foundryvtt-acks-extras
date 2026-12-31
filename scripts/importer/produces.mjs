@@ -9,59 +9,9 @@
  * from. Pure — Node tests and the gate import it.
  */
 import { BOOKS } from "./books.mjs";
+import { joinCites } from "../lib/cites.mjs";
 
-/** One citation's book-and-pages part, `"RR p.272, 274-275"`. */
-const CITE_PART = /^([A-Z0-9]+)\s*p\.\s*(.+)$/;
-
-/** A page run longer than this is not a page list; it is left out rather than expanded. */
-const MAX_RUN = 200;
-
-/** Ascending pages as runs: `[229, 230, 231, 247]` → `"229-231, 247"`. */
-function foldPages(pages) {
-  const runs = [];
-  for (const p of pages) {
-    const last = runs.at(-1);
-    if (last && p === last[1] + 1) last[1] = p;
-    else runs.push([p, p]);
-  }
-  return runs.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(", ");
-}
-
-/**
- * Several citations as one: each book once, its pages merged and folded into
- * runs, books in first-seen order. A part that is not in the `"XX p.N"` form
- * is kept as written, once. Null when nothing is left.
- *
- * @param {Array<string|null|undefined>} cites
- * @returns {string|null}
- */
-export function joinCites(cites) {
-  const byBook = new Map();
-  const loose = [];
-  for (const cite of cites) {
-    for (const raw of String(cite ?? "").split(/;\s*/)) {
-      const part = raw.trim();
-      if (!part) continue;
-      const m = CITE_PART.exec(part);
-      if (!m) {
-        if (!loose.includes(part)) loose.push(part);
-        continue;
-      }
-      const pages = byBook.get(m[1]) ?? new Set();
-      for (const tok of m[2].split(/,\s*/)) {
-        const r = /^(\d+)(?:\s*[-–]\s*(\d+))?$/.exec(tok.trim());
-        if (!r) continue;
-        const from = Number(r[1]);
-        const to = Number(r[2] ?? r[1]);
-        if (to < from || to - from > MAX_RUN) continue;
-        for (let p = from; p <= to; p++) pages.add(p);
-      }
-      if (pages.size) byBook.set(m[1], pages);
-    }
-  }
-  const parts = [...byBook].map(([book, pages]) => `${book} p.${foldPages([...pages].sort((a, b) => a - b))}`);
-  return [...parts, ...loose].join("; ") || null;
-}
+export { joinCites } from "../lib/cites.mjs";
 
 /**
  * The printed page one table extraction reads, in the cookbook's citation form

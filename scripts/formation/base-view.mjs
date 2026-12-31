@@ -80,17 +80,17 @@ function rationDays(keepers, place) {
   return Math.floor(food / bodies + EPSILON);
 }
 
-/** @type {(party: Party) => boolean} */
-const inDelve = (party) => !["journey", "settlement"].includes(party.travel?.mode ?? "");
+/** @type {(party: Party) => boolean} In a dungeon or only kept together, where the party may set a base up. */
+const maySetUp = (party) => !["journey", "settlement"].includes(party.travel?.mode ?? "");
 
 /**
- * Whether the party sheet has a Base page: always in a delve, elsewhere while a base stands or somebody keeps one.
+ * Whether the party sheet has a Base page: always in a dungeon and where the party is kept together, elsewhere while a base stands or somebody keeps one.
  * @param {unknown} party a `Party`
  * @returns {boolean}
  */
 export function baseShown(party) {
   const formation = /** @type {Party|null} */ (party);
-  return formation !== null && (inDelve(formation) || Boolean(baseOf(formation)) || awayOf(formation).length > 0);
+  return formation !== null && (maySetUp(formation) || Boolean(baseOf(formation)) || awayOf(formation).length > 0);
 }
 
 /**
@@ -101,7 +101,7 @@ export function baseView(party) {
   const formation = /** @type {Party} */ (party);
   const base = baseOf(formation);
   const away = awayOf(formation);
-  if (!base && away.length === 0) return inDelve(formation) ? { stands: false, canSetUp: Boolean(getPartyToken(formation)) } : null;
+  if (!base && away.length === 0) return maySetUp(formation) ? { stands: false, canSetUp: Boolean(getPartyToken(formation)) } : null;
 
   const keepers = away.filter((member) => !member.base?.errand).map(keeperOf);
   const errands = away.flatMap((member) => {

@@ -10,7 +10,8 @@ import { MODULE_ID } from "./constants.mjs";
 import { cookbookId, shelfIndex } from "./library.mjs";
 import { bodyCount, liveRows } from "./group-logic.mjs";
 import { isContainer } from "./item-model.mjs";
-import { coinTotalGC, isProvider, storedItems, storageFlagOf, STORAGE_KEY } from "./storage.mjs";
+import { coinTotalGC, storageFlagOf, STORAGE_KEY } from "./storage.mjs";
+import { isProvider, storedItems } from "./storage-read.mjs";
 import {
   LIB_ID,
   OCCUPANT_KIND,
@@ -38,6 +39,9 @@ import { inService, isMonsterChassis } from "./actor-read.mjs";
 import { packIdOfUuid } from "./summons-logic.mjs";
 import { docOf } from "./util.mjs";
 import { notifyGuidance } from "./notify.mjs";
+import { GROUND_FLAG, isGroundPile, isLocation, LOCATION_TYPE } from "./place-kind.mjs";
+
+export { GROUND_FLAG, isGroundPile, isLocation } from "./place-kind.mjs";
 
 // Re-export the Foundry-free half so consumers reach it all through
 // `acksLib.places`, while the pure half stays independently Node-importable.
@@ -73,18 +77,12 @@ export const PLACE_HOOKS = Object.freeze({
   SPLIT: "acksLibPlaceSplit",
 });
 
-/** The location actor sub-type. Named here, not imported, to keep lib edge-free. */
-const LOCATION_TYPE = `${MODULE_ID}.location`;
-
 /** The equipment feature's containment vocabulary — read generically, never imported. */
 const CONTAINED_IN = "containedIn";
 
 /* -------------------------------------------- */
 /*  Recognising places                           */
 /* -------------------------------------------- */
-
-/** Is this actor our location sub-type? */
-export const isLocation = (doc) => doc?.documentName === "Actor" && doc?.type === LOCATION_TYPE;
 
 /**
  * Is a new place opened to the table by default? Only where its creation data
@@ -129,18 +127,6 @@ export const isPlace = (doc) => isLocation(doc) || isContainerItem(doc) || isPro
  * writes it.
  */
 export const isDeployed = (doc) => isProvider(doc) && Boolean(doc?.getFlag?.(MODULE_ID, PLACE_KEY)?.deployed);
-
-/** The flag key, under `flags.acks-extras`, that marks a location as a ground pile. */
-export const GROUND_FLAG = "ground";
-
-/**
- * Is this actor a GROUND PILE — the location a character's container and its
- * contents are set down into (`location/ground.mjs`, the one writer)? A pile is
- * a place that holds goods and has a token, but it is not a point of interest:
- * `location/here.mjs` leaves it out of the places a map offers. Read here, on
- * the `isDeployed` precedent, so lib readers can tell one without the feature.
- */
-export const isGroundPile = (doc) => isLocation(doc) && Boolean(doc?.getFlag?.(MODULE_ID, GROUND_FLAG));
 
 /**
  * Is this a pile strewn over the ground it lies on (caltrops), and not goods put down to be kept?

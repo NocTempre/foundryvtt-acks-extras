@@ -1,6 +1,7 @@
 [
   {
     "id": "ax1.abomination",
+    "attackCells": [{"strikes": [{"dice": [0, 3]}, {"dice": [4, 7]}, {"dice": [8, 11]}]}],
     "kind": "kind.monsterLegacy",
     "book": "ax1",
     "name": "Abomination",

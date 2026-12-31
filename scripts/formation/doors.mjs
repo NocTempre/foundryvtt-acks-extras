@@ -26,6 +26,9 @@ import { postInChatMode, postToJudges } from "../lib/roll-audience.mjs";
 import { lockAfterFailure } from "./trap-rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { batterOf, doorTypeOf, doorTypeReady, typeOfRow } from "./door-types.mjs";
+import { figure } from "../lib/door-strength.mjs";
+
+export { bashStrBonus, bashStrFactor, bashStrPart } from "../lib/door-strength.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.doors";
 
@@ -37,23 +40,8 @@ const LOCKED = 2;
 /** The highest face of the die a bash rolls (a d20). */
 const DIE_TOP = 20;
 
-/**
- * One imported magnitude: a finite number at or above `min` (a whole number
- * where `whole`), else null. Nothing stands in for a figure that is not there.
- */
-function figure(key, { whole = false, min = 0 } = {}) {
-  const raw = formationValue(key);
-  if (raw == null || raw === "") return null;
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n < min || (whole && !Number.isInteger(n))) return null;
-  return n;
-}
-
 /** The most spikes a door holds (RR p. 267), or null until imported. */
 export const maxSpikes = () => figure("doorSpikeMax", { whole: true, min: 1 });
-
-/** What a point of Strength modifier is worth on a Dungeonbashing throw (RR p. 267), or null until imported. */
-export const bashStrFactor = () => figure("bashStrengthFactor");
 
 /** The top of the unmodified results that botch a bash (RR p. 267), or null until imported. */
 export const bashBotchBand = () => figure("bashBotchBand", { whole: true });
@@ -88,43 +76,6 @@ export const MAX_SPIKES = null;
  * them through `doorRows()`.
  */
 export const DOOR_KINDS = Object.freeze([]);
-
-/**
- * Strength's contribution to a Dungeonbashing throw for a given modifier: 0 for
- * a modifier of zero, which needs no figure, and null for any other modifier
- * while the factor is not imported. The one reader every surface that resolves
- * such a throw uses. See docs/formation/DECISIONS.md, "Strength on a
- * Dungeonbashing throw has one owner".
- *
- * @param {number} strMod
- * @returns {number|null}
- */
-export function bashStrBonus(strMod) {
-  const mod = Number(strMod) || 0;
-  if (!mod) return 0;
-  const factor = bashStrFactor();
-  return factor == null ? null : mod * factor;
-}
-
-/**
- * Strength's part in an actor's own Dungeonbashing figure, as the figure's
- * parts list it: `{kind: "strength", label, value, cite}`, with a positive
- * value lowering the target. Null where it is worth nothing, and
- * `{missing: "bashStrengthFactor"}` where the modifier is not zero and the
- * factor is not imported. The one place that figure takes its thrower's
- * Strength: `adventuringThrow` and `resolveCheck` add it, and a surface that
- * itemizes Strength itself (a bash, which takes the stronger of a pair; a
- * squeeze push) asks them for the figure without it.
- *
- * @param {Actor} actor
- * @returns {{kind: "strength", label: string, value: number, cite: string}|{missing: string}|null}
- */
-export function bashStrPart(actor) {
-  const value = bashStrBonus(abilityMod(actor, "str"));
-  if (value == null) return { missing: "bashStrengthFactor" };
-  if (!value) return null;
-  return { kind: "strength", label: game.i18n.localize("ACKS-FORMATION.doors.mod.str"), value, cite: game.i18n.localize("ACKS-FORMATION.doors.page.bash") };
-}
 
 /** The key a door row is stored under: its place in the grid and its printed label together, since two rows can share a name. */
 export const doorKey = (row) => `${row.ordinal}:${row.label}`;

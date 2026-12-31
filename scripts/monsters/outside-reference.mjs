@@ -16,7 +16,7 @@
  * into the recipe's part shape, at generation, over the imported cells, so a
  * Judge's override of a table counts without a repair.
  */
-import { roleNamed } from "../importer/placed-values.mjs";
+import { roleNamed } from "../lib/placed-values.mjs";
 
 /** Words a page puts before a creature to say what is done with it, not what it is: dropped before the fold. */
 export const QUALIFIERS = Object.freeze(["trained"]);
@@ -57,10 +57,11 @@ const containsAll = (big, small) => small.every((t) => big.includes(t)) && big.l
  * tokens equal the word's and no other entry's do; a word with no equal entry
  * lists, as `candidates`, the entries that carry every one of its tokens and
  * more, and is never resolved by them. A template's variant is also known by its
- * own word (`label`) where no other variant has it.
+ * own word (`label`) where no other variant has it. A creature of an adventure's own
+ * line (`fromLine`) answers only where no other entry does.
  *
  * @param {string} word the creature as the page prints it
- * @param {{name: string, uuid?: string, label?: string, variant?: string}[]} entries the library's index
+ * @param {{name: string, uuid?: string, label?: string, variant?: string, fromLine?: boolean}[]} entries the library's index
  * @param {{qualifiers?: string[]}} [options]
  * @returns {{status: string, entry: object|null, candidates: object[]}}
  */
@@ -68,10 +69,12 @@ export function resolveOutside(word, entries, { qualifiers = QUALIFIERS } = {}) 
   const wanted = foldTokens(word, qualifiers);
   if (!wanted.length) return { status: REFERENCE.none, entry: null, candidates: [] };
   const folded = (entries ?? []).filter((e) => e?.name).map((entry) => ({ entry, tokens: foldTokens(entry.name, []) }));
-  const equal = folded.filter((f) => sameTokens(f.tokens, wanted)).map((f) => f.entry);
+  const named = folded.filter((f) => sameTokens(f.tokens, wanted)).map((f) => f.entry);
+  const own = folded.filter((f) => f.entry.variant && sameTokens(foldTokens(f.entry.label, []), wanted)).map((f) => f.entry);
+  const books = named.filter((entry) => !entry.fromLine);
+  const equal = books.length > 0 || own.length === 1 ? books : named;
   if (equal.length === 1) return { status: REFERENCE.resolved, entry: equal[0], candidates: [] };
   if (equal.length > 1) return { status: REFERENCE.ambiguous, entry: null, candidates: equal };
-  const own = folded.filter((f) => f.entry.variant && sameTokens(foldTokens(f.entry.label, []), wanted)).map((f) => f.entry);
   if (own.length === 1) return { status: REFERENCE.resolved, entry: own[0], candidates: [] };
   const wider = folded.filter((f) => containsAll(f.tokens, wanted)).map((f) => f.entry);
   return { status: wider.length ? REFERENCE.partial : REFERENCE.none, entry: null, candidates: wider };

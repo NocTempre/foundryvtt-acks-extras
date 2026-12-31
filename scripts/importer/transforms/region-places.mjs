@@ -17,7 +17,7 @@ import { printedNameOf } from "../printed-name.mjs";
 import { entryText } from "../prose.mjs";
 import { placeName } from "../market-profile-binding.mjs";
 import { isMapPlace } from "../poi-binding.mjs";
-import { readNameSpan } from "../text-spans.mjs";
+import { figureSpanProblems, readNameSpan, spanText } from "../text-spans.mjs";
 import { cookbookEntry, bookOf } from "../importing/state.mjs";
 
 /**
@@ -59,7 +59,11 @@ export const REGION_PLACES = Object.freeze([
 export const REGION_MARKETS = Object.freeze([
   "ax1.marketGrid1", "ax1.mkt2",
   "ax3.marketGrid1", "ax3.marketGrid2",
-  "ax3.mkt2", "ax3.mkt5", "ax3.mkt6", "ax3.mkt10", "ax3.mkt19", "ax3.mkt20", "ax3.mkt21",
+  "ax3.mkt1", "ax3.mkt2", "ax3.mkt3", "ax3.mkt4", "ax3.mkt5", "ax3.mkt6", "ax3.mkt7", "ax3.mkt8", "ax3.mkt9",
+  "ax3.mkt10", "ax3.mkt11", "ax3.mkt12", "ax3.mkt13", "ax3.mkt14", "ax3.mkt15", "ax3.mkt16", "ax3.mkt17", "ax3.mkt18",
+  "ax3.mkt19", "ax3.mkt20", "ax3.mkt21", "ax3.mkt22", "ax3.mkt23", "ax3.mkt24", "ax3.mkt25", "ax3.mkt26",
+  "ax5.mkt25", "ax6.mkt25",
+  "jj.mkt2", "jj.mkt5", "jj.mkt6", "jj.mkt10", "jj.mkt20", "jj.mkt21",
 ]);
 
 /** Whether the keyed place `id` belongs to a book listed in `KEYED_BOOKS`. */
@@ -110,7 +114,28 @@ export function placeBuild(records, { id, entry }) {
   return { name: isMapPlace(entry) ? mapPlaceName(node, entry) : printedNameOf(node, entry.name), notes: entryText(node, id, entry.cite) };
 }
 
-/** @typedef {{market: string, gridClassErratum?: string | null, familiesErratum?: string | null, gateToll?: string | null, treasureTax?: object | null}} MarketMeta what a market record states of its market */
+/** @typedef {{families?: string|null, marketClass?: string|null}} MarketFigures a market record's figures, as printed */
+
+/**
+ * A market record's figures: its two cells, or the characters its row's spans point at.
+ * @param {{fields: object}} node
+ * @param {{figureSpans?: Record<string, import("../text-spans.mjs").FigureSpan>}} entry
+ * @returns {MarketFigures|null} null where a line is another printing's
+ */
+function recordFigures({ fields }, { figureSpans }) {
+  if (!figureSpans) return /** @type {MarketFigures} */ (fields);
+  const lines = /** @type {Record<string, {text: string}[]|undefined>} */ (fields);
+  /** @type {Record<string, string|null>} */
+  const read = {};
+  for (const [figure, span] of Object.entries(figureSpans)) {
+    const text = lines[figure]?.[0]?.text ?? "";
+    if (figureSpanProblems(text, span, figure).length) return null;
+    read[figure] = spanText(text, span.at);
+  }
+  return read;
+}
+
+/** @typedef {{market: string, listed?: boolean, gridClassErratum?: string | null, familiesErratum?: string | null, gateToll?: string | null, treasureTax?: object | null}} MarketMeta what a market record states of its market */
 
 /**
  * A book's market rows from the records the press put: each market record's
@@ -127,15 +152,18 @@ export function marketBuild(records, { records: recordRows, grids: gridRows }) {
   let refused = 0;
   for (const [id, e] of recordRows) {
     const node = placeNode(records, id);
-    if (!node || !e.meta?.market) {
+    const figures = node && recordFigures(node, e);
+    if (!figures || !e.meta?.market) {
       refused++;
       continue;
     }
-    const { market, gridClassErratum = null, familiesErratum = null, gateToll = null, treasureTax = null } = /** @type {MarketMeta} */ (e.meta);
+    const { market, listed = false, gridClassErratum = null, familiesErratum = null, gateToll = null, treasureTax = null } = /** @type {MarketMeta} */ (e.meta);
     recordOf[market] = {
-      families: node.fields.families,
-      marketClass: node.fields.marketClass,
-      name: placeName(printedNameOf(node, "")),
+      // A line of a liege's list counts peasant families, then urban ones.
+      families: listed ? figures.families?.split("/", 2).at(1) : figures.families,
+      marketClass: figures.marketClass,
+      // A line of a liege's list opens with the ruler, so it names no place.
+      name: listed ? "" : placeName(printedNameOf(node, "")),
       gridClassErratum,
       familiesErratum,
       gateToll,

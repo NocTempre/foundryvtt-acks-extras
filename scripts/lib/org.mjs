@@ -27,7 +27,8 @@ import {
 import { planUndo } from "./org-delete-logic.mjs";
 import { runPlan } from "./org-run.mjs";
 import { ORG_PROTOTYPE_FLAG, planDelete, planEdit, planStartChart, planUndoStart, planUnlist, startChildData } from "./org-write-logic.mjs";
-import { isLocation, removeOccupant } from "./place.mjs";
+import { removeOccupant } from "./place.mjs";
+import { isLocation } from "./place-kind.mjs";
 import { docOf } from "./util.mjs";
 import { classLevel } from "./actor-read.mjs";
 

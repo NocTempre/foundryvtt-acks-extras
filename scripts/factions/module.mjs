@@ -22,6 +22,7 @@ import { FactionData } from "./data/faction-data.mjs";
 import { FactionSheet, registerFactionSheet, districtRegionOptions } from "./apps/faction-sheet.mjs";
 import { hijinkIncome } from "./hijinks.mjs";
 import { installFactionMoney } from "./money.mjs";
+import { smugglingThrow } from "./smuggling-throw.mjs";
 import * as services from "../lib/services.mjs";
 import { installFactionInfluence } from "./influence-listener.mjs";
 import { addStanding, editStanding, removeStanding, turnStanding } from "./ledger.mjs";
@@ -47,6 +48,7 @@ Hooks.once("init", () => {
   CONFIG.Actor.dataModels[FACTION_TYPE] = FactionData;
   registerFactionSheet();
   services.register("campaign-income.hijinks", { of: hijinkIncome });
+  services.register("smuggling-throw", smugglingThrow);
 
   game.settings.register(MODULE_ID, SETTING_STANDING_STEP, {
     name: `${LANG_PREFIX}.settings.standingStep.name`,

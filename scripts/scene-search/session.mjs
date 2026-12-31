@@ -17,9 +17,9 @@ import { MODULE_ID } from "../lib/constants.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { sceneFeetPerPixel } from "../lib/distance-units.mjs";
 import { thingsOf, updateThingOn } from "../lib/place-things.mjs";
-import { regionDistance } from "../lib/regions.mjs";
+import { onLevels, regionDistance } from "../lib/regions.mjs";
 import { docOf, unset } from "../lib/util.mjs";
-import { regionOfLocation } from "../location/scene-link.mjs";
+import { regionOnScene } from "../lib/scene-place.mjs";
 import { isDoor } from "../formation/doors.mjs";
 import { getFormation, getPartyActor, getPartyToken } from "../formation/formation-model.mjs";
 import { ROLES } from "../formation/constants.mjs";
@@ -28,6 +28,7 @@ import { isPot, viewOf } from "../treasure/pot.mjs";
 import { isFound } from "../treasure/pot-logic.mjs";
 import { LAYER, REVEAL_PREFIXES, SESSION_FLAG } from "./constants.mjs";
 import { plateNames } from "./plate-logic.mjs";
+import { beyondReach } from "./scene-logic.mjs";
 import { appendLog, normalizeSession, sessionEntries } from "./session-logic.mjs";
 
 /** @typedef {import("./constants.mjs").SceneEntry} SceneEntry */
@@ -84,23 +85,25 @@ const AREA_MARGIN = 0.25;
  * the Judge sees, and its methodical search names its own wall in a `wall:`
  * reveal, so finding it shows the wall as an ordinary door. Where the place is a
  * Region of this scene, only the doors within its area are read; with no such
- * Region (the place is the whole map) only the secret ones are, since every
- * ordinary door of a map is not what a search is about.
+ * Region (a pin, or the whole map) only the secret ones are, since every
+ * ordinary door of a map is not what a search is about, and a search lists of
+ * them those `near` answers for.
  * @param {Actor} place
  * @param {Scene.Stored|null|undefined} scene
+ * @param {((door: {id: string, point: {x: number, y: number}}) => boolean)|null} [near]
  */
-function doorRows(place, scene) {
+function doorRows(place, scene, near = null) {
   if (!scene) return [];
   const secret = CONST.WALL_DOOR_TYPES?.SECRET ?? 2;
-  const region = regionOfLocation(place);
-  const area = region && region.parent?.id === scene.id ? region : null;
+  const area = regionOnScene(place, scene);
   const margin = scene.grid.size * AREA_MARGIN;
   const rows = [];
   for (const wall of scene.walls) {
     if (!isDoor(wall) || !Array.isArray(wall.c) || wall.c.length !== 4) continue;
     const hidden = Number(wall.door) === secret;
-    if (area ? regionDistance(area, wall.c) > margin : !hidden) continue;
+    if (area ? regionDistance(area, wall.c) > margin || !onLevels(wall, area.levels) : !hidden) continue;
     const row = { id: wall.id, hidden, point: { x: (wall.c[0] + wall.c[2]) / 2, y: (wall.c[1] + wall.c[3]) / 2 } };
+    if (!area && near && !near(row)) continue;
     if (hidden) row.layers = { [LAYER.METHODICAL]: { yields: { reveal: [`${REVEAL_PREFIXES[1]}${wall.id}`] } } };
     rows.push(row);
   }
@@ -114,10 +117,24 @@ function doorRows(place, scene) {
  * keep that it was found, and a zone has no point to measure a reach to.
  * @param {Actor} place
  * @param {Scene.Stored|null|undefined} scene
+ * @param {Parameters<typeof doorRows>[2]} [near] which secret doors a place with no area lists; all of them where none is given
  * @returns {{doors: object[], oldTraps: object[]}}
  */
-export function derivedInputs(place, scene) {
-  return { doors: doorRows(place, scene), oldTraps: [] };
+export function derivedInputs(place, scene, near = null) {
+  return { doors: doorRows(place, scene, near), oldTraps: [] };
+}
+
+/**
+ * Whether a search of a place with no area lists a secret door: one in the party's reach, by its pole where somebody
+ * carries one, or one this search already looked at.
+ * @param {SceneParty} formation
+ * @param {SceneSession} session
+ * @returns {NonNullable<Parameters<typeof doorRows>[2]>}
+ */
+function nearParty(formation, session) {
+  const pole = freshOf(formation).members?.find((m) => m.roles?.includes(ROLES.POLE))?.actorId ?? null;
+  const reach = reachContext(formation, session, pole);
+  return ({ id, point }) => `${REVEAL_PREFIXES[1]}${id}` in session.states || !beyondReach({ point }, reach);
 }
 
 /**
@@ -143,7 +160,32 @@ export function readWorld(formation) {
   const place = placeOfSession(session);
   if (!session || !place) return null;
   const scene = session.sceneId ? game.scenes?.get(session.sceneId) : null;
-  return { session, place, entries: sessionEntries({ things: thingsOf(place), session, waiting: waitingLots(session), ...derivedInputs(place, scene) }) };
+  return { session, place, entries: sessionEntries({ things: thingsOf(place), session, waiting: waitingLots(session), ...derivedInputs(place, scene, nearParty(formation, session)) }) };
+}
+
+/**
+ * A read of the open search for one listing of the turn plan: made once where the context carries a memo (`planView`'s), afresh where it carries none.
+ * @template T
+ * @param {{sceneMemo?: Map<string, unknown>} | null | undefined} ctx
+ * @param {string} key
+ * @param {() => T} read
+ * @returns {T}
+ */
+export function readOnce(ctx, key, read) {
+  const memo = ctx?.sceneMemo;
+  if (!memo) return read();
+  if (!memo.has(key)) memo.set(key, read());
+  return /** @type {T} */ (memo.get(key));
+}
+
+/**
+ * The open search a turn plan's context stands in (`readWorld`), read once a listing.
+ * @param {{formation?: SceneParty, sceneMemo?: Map<string, unknown>} | null | undefined} ctx
+ * @returns {import("./constants.mjs").SceneWorld|null}
+ */
+export function worldOfPlan(ctx) {
+  const formation = ctx?.formation;
+  return formation ? readOnce(ctx, "world", () => readWorld(formation)) : null;
 }
 
 /**

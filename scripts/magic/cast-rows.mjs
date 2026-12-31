@@ -397,3 +397,39 @@ export function selfAnchors(rows) {
   const first = own.find((keyed) => !alone.has(keyed));
   return own.filter((keyed) => keyed === first || alone.has(keyed));
 }
+
+/** Did the save leave this entry nothing? A passed save that dealt nothing and wrote no record. */
+const negated = (entry) => entry?.saved === true && !(entry.applied > 0) && !entry.recordIds?.length;
+
+/**
+ * The recurring rows of one bearer that need an anchor written because the cast
+ * left none: each applied recurring row with a moment and a bearer to meet, that
+ * the save did not negate and that wrote no record of its own. A row `recurSave:
+ * row` or `fail` needs a record carrying its own key (a fail row always writes its anchor, a pass of its save at the cast and a condition it wrote there included); any other needs one record of the cast
+ * on the bearer, so only the first of them writes it where nothing else did.
+ *
+ * @param {object} from
+ * @param {Array<{row: object, key: string}>} from.rows  the spell's keyed rows for the cast
+ * @param {Array<{rowKey: string, entry: object}>} from.applied  the bearer's entries this application wrote
+ * @returns {Array<{row: object, key: string}>}
+ */
+export function anchorsNeeded({ rows, applied }) {
+  const entries = new Map((applied ?? []).map((a) => [a.rowKey, a.entry]));
+  // A condition a fail row wrote carries its key and is no anchor (`anchorKeys`), so it does not stand for any other row.
+  const failing = new Set((rows ?? []).filter(({ row }) => row.recurSave === "fail").map(({ key }) => key));
+  let held = (applied ?? []).some((a) => a.entry?.recordIds?.length && !failing.has(a.rowKey));
+  const out = [];
+  for (const keyed of rows ?? []) {
+    const { row, key } = keyed;
+    const entry = entries.get(key);
+    // A fail row's pass or written condition (an `eachRound` twin resolves at the cast) neither ends nor stands for its recurrence: it always needs the anchor.
+    const fails = row.recurSave === "fail";
+    if (!isRecurring(row) || !row.recurAt || row.recurTarget === "pick" || entry?.state !== "applied" || (!fails && (negated(entry) || entry.recordIds?.length))) continue;
+    if (OWN_RECORD_SAVES.includes(row.recurSave)) out.push(keyed);
+    else if (!held) {
+      out.push(keyed);
+      held = true;
+    }
+  }
+  return out;
+}

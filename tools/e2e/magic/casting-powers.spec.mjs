@@ -35,7 +35,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {() => string} tagOf
  * @property {(why: string) => never} blocked
  */
-const { expect } = fixtures;
+const { expect, stage } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, label, indexRows, wholeOf, openSheet, opens, tab, shut, shownPage, drawnOut, stored, cardsHolding, sidebarTab, advanceDay, tagOf, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -325,7 +325,7 @@ test("Skirmishing keeps the Armor Class through a charge, a run and a retreat wh
       const sheet = await openSheet(judge, hero.uuid);
       const bare = await armour(sheet);
       for (const move of ["charging", "acks-extras.running", "retreating"]) {
-        await test.step(`${hero.name}: ${move}`, async () => {
+        await stage(`${hero.name}: ${move}`, async () => {
           await marked(judge, hero.uuid, move, true);
           if (waived) expect(await armour(sheet), "Armor Class kept").toBe(bare);
           else await expect.poll(() => armour(sheet), { message: "Armor Class lost" }).toBeLessThan(bare);

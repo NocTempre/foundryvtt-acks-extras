@@ -283,9 +283,9 @@ stat line on the fields and text closing on its page.
   **Reimport One Shelf (GM)** macro or of the **Rebuild** tab.
 - Running it again doubles nothing, and a printed spell the world lacks lands
   beside the rest.
-- *Repair in place* reads the entries again, keeping the cast counter; a
-  description you wrote stands until you take the book's in *Your edits and the
-  book* ([importer guide](importer.md#repair-in-place)).
+- A repair makes the library's spells again from the book, without your changes;
+  the copies on characters' sheets stay as they are
+  ([importer guide](importer.md#repair)).
 
 Importing a pregenerated character or NPC also imports each spell it names and
 puts it on the sheet; one no open book prints is listed as missing in the

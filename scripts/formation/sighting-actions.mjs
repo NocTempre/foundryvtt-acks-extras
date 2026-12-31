@@ -8,7 +8,8 @@
  */
 import { makeLoc } from "../lib/util.mjs";
 import { buildFeedView } from "./sightings-tab.mjs";
-import { clearSightings, revealSighting, settleSighting, sightingsOf } from "./sightings.mjs";
+import { clearSightings, revealSighting, settleSighting } from "./sightings.mjs";
+import { sightingsOf } from "./sighting-store.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { rollAction } from "../lib/throw-dialog.mjs";
 import { settleMet } from "./encounter-lines-run.mjs";

@@ -22,7 +22,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { matchKinds } from "../lib/actor-read.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
 import { MONSTER_TYPES } from "./config.mjs";
-import { DEFAULT_IMG } from "../importer/constants.mjs";
+import { DEFAULT_IMG } from "../lib/constants.mjs";
 
 /** The registry figure keys each shape is built from; a row holding them is that shape. */
 const FIGURE = Object.freeze({

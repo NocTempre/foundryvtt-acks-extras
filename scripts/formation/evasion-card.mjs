@@ -33,7 +33,7 @@ import { getFormation, getMemberActor, getPartyActor, partySpeed, realMembers } 
 import { askNavigation, postFlightNavigation } from "./navigation-card.mjs";
 import { formationSets, refuseCard } from "./rules.mjs";
 import { isParty } from "./party-record.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { wideCost, wideFigure } from "./wide-march.mjs";
 
 /**

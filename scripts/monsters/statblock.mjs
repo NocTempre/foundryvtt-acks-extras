@@ -15,7 +15,7 @@
 import { SAVE_KEYS, signed, clampPct } from "../lib/frame-model.mjs";
 import { convertedDie } from "./kits.mjs";
 import { loadStanding } from "../lib/load-rule.mjs";
-import { printKey } from "../importer/printed-name.mjs";
+import { printKey } from "../lib/printed-words.mjs";
 import { numOrNull, toNum as num } from "../lib/util.mjs";
 import { blankLoyaltyCite } from "../lib/score-bounds.mjs";
 import { damageTypeOf, extraordinaryOf } from "../lib/damage-type.mjs";

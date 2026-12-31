@@ -9,7 +9,7 @@ import { employerLoyaltyMods } from "./events.mjs";
 import { changeUnitLoyalty } from "./unit-loyalty.mjs";
 import { henchmenSets } from "../rules.mjs";
 import { loyaltyChange } from "../rules/loyalty.mjs";
-import { printedBands } from "../../influence/printed.mjs";
+import { printedBands } from "../../lib/morale-bands.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { renderRollCard } from "../../lib/roll-card.mjs";

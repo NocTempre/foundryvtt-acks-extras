@@ -46,7 +46,7 @@
  * Every length is in cells of the picture's own lattice (`raster.cell`
  * pixels), so one recipe serves every picture of the lattice at any size.
  */
-import { ENCOUNTER_TERRAINS } from "../../formation/encounter-terrains.mjs";
+import { ENCOUNTER_TERRAINS } from "../../lib/encounter-terrains.mjs";
 import { pointInRing } from "../scene-binding.mjs";
 
 /** The coarse grounds: the `ground` of every encounter terrain that has one. A point's `terrain` is one of these or an encounter terrain that stands on one. */
@@ -804,7 +804,7 @@ export function voteCells(frame, { pieces, stated, fallback = new Map(), exclude
  * Put the keys the Judge's copy gave a read's keyed points into its cells. A cell
  * of a keyed point (`by: "keyed"`) takes its point's key; a point with no key
  * (`keys[point]` null or absent: the area's hints did not read) leaves its cells
- * out of the answer, listed in `report.keyed.blank`, for the brush: they are
+ * out of the answer, listed in `report.keyed.blank`, for the Judge: they are
  * never defaulted and never guessed. Every other cell, and a read with no keyed
  * point, comes back as it was.
  * @param {{cells: object[], report: object}} read a decode (`decodeHexMap`)

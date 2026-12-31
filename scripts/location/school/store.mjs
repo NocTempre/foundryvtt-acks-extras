@@ -6,9 +6,10 @@
  * once the games have decided it.
  */
 import { LANG_PREFIX, LOCATION_TYPE } from "../constants.mjs";
-import { FACTION_TYPE } from "../../factions/constants.mjs";
+import { FACTION_TYPE } from "../../lib/faction-kind.mjs";
 import { moneyRow } from "../../factions/money.mjs";
-import { grantGold, spendGold } from "../../henchmen/acks-adapter.mjs";
+import { grantGold } from "../../henchmen/acks-adapter.mjs";
+import { spendGold } from "../../lib/spend-gold.mjs";
 import { isDead } from "../../formation/formation-model.mjs";
 import { classLevel } from "../../lib/actor-read.mjs";
 import { isBeing } from "../../lib/actor-socket.mjs";

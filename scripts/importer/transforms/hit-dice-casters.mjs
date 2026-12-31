@@ -8,7 +8,7 @@
  * (`importing/monster.mjs`).
  */
 import { noteBlank } from "../blank-reads.mjs";
-import { parseHitDice } from "../stats.mjs";
+import { parseHitDice } from "../../monsters/hit-dice.mjs";
 import { findByRef } from "../../classes/registry.mjs";
 import { coreSlotsPatch, repertoireFor, slotsOfClass, spellPayload } from "../../magic/repertoire.mjs";
 

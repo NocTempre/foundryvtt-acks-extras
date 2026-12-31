@@ -28,9 +28,10 @@ import {
 } from "./standing.mjs";
 import { isConcealedMember } from "./standing-logic.mjs";
 import { getFormationForActor } from "../formation/formation-model.mjs";
-import { travelOf } from "../formation/travel.mjs";
+import { travelOf } from "../formation/travel-state.mjs";
 import { findDistrict } from "../formation/district-zone.mjs";
-import { HOOKS, isReactionMode } from "../influence/constants.mjs";
+import { isReactionMode } from "../influence/constants.mjs";
+import { HOOKS } from "../lib/influence-hooks.mjs";
 
 /** Register the listener (called from the init hook). */
 export function installFactionInfluence() {

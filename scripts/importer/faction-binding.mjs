@@ -15,7 +15,8 @@
  * See docs/importer/DECISIONS.md, "An organisation the book introduces by name is an authored row".
  */
 import { MODULE_ID } from "./constants.mjs";
-import { FACTION_INKS, FACTION_KINDS, FACTION_TYPE, RELATION_STANCES } from "../factions/constants.mjs";
+import { FACTION_INKS, FACTION_KINDS, RELATION_STANCES } from "../factions/constants.mjs";
+import { FACTION_TYPE } from "../lib/faction-kind.mjs";
 import { districtPlaceId, poiGroupOf } from "./poi-binding.mjs";
 import { caseCarriesNothing, printKey, titleCaseHeading } from "./printed-name.mjs";
 

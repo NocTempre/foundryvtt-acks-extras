@@ -166,19 +166,21 @@ export const inSiege = (where) => where === "besieging" || where === "besieged";
 
 /**
  * When an army is next thrown for: each week from the end of its first months out, or from the start of a siege.
- * @param {{where: Where, since: number | null}} state
+ * A clock set back owes no throw already made: the next one is after `thrownTo`.
+ * @param {{where: Where, since: number | null, thrownTo?: number | null}} state
  * @param {{now: number, week: number, grace: number}} times `grace` is how long a campaign runs before the first throw
  * @returns {number | null} null for an army in garrison or one whose start is not said
  */
-export function nextThrow({ where, since }, { now, week, grace }) {
+export function nextThrow({ where, since, thrownTo = null }, { now, week, grace }) {
   if (where === "garrison" || since === null) return null;
   const first = since + (inSiege(where) ? 0 : grace) + week;
-  return now < first ? first : first + (Math.floor((now - first) / week) + 1) * week;
+  const after = Math.max(now, thrownTo ?? now);
+  return after < first ? first : first + (Math.floor((after - first) / week) + 1) * week;
 }
 
 /**
  * The moments a weekly throw fell due while the clock moved, the first first.
- * @param {{where: Where, since: number | null}} state
+ * @param {{where: Where, since: number | null, thrownTo?: number | null}} state
  * @param {{from: number, to: number, week: number, grace: number}} times
  * @returns {number[]}
  */

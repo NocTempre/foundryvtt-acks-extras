@@ -29,7 +29,7 @@ import { readPersonFacts, personFactsProblems } from "../text-spans.mjs";
 
 /** The people whose own entries state their facts (`facts`): each is refused without them. */
 const STATED = new Set([
-  "ax1.npc11", "ax1.npc12", "ax1.npc13", "ax1.npc14", "ax1.npc15", "ax1.npc16",
+  "ax1.npc11", "ax1.npc12", "ax1.npc13", "ax1.npc14", "ax1.npc15", "ax1.npc16", "ax1.npc18",
   "le.npc1", "le.npc2", "le.npc3", "le.npc4", "le.npc5", "le.npc6", "le.npc7", "le.npc8", "le.npc9", "le.npc10", "le.npc11",
   "le.npc12", "le.npc13", "le.npc14", "le.npc15", "le.npc16", "le.npc17", "le.npc18", "le.npc19", "le.npc20", "le.npc21",
   "oys.npc2", "oys.npc4", "oys.npc6", "oys.npc7", "oys.npc8", "oys.npc11", "oys.npc12",
@@ -37,7 +37,7 @@ const STATED = new Set([
   "ax3.npc80", "ax3.npc81", "ax3.npc82", "ax3.npc88",
   "ax3.npc89", "ax3.npc90", "ax3.npc91", "ax3.npc92", "ax3.npc93", "ax3.npc94", "ax3.npc95", "ax3.npc96", "ax3.npc97",
   "ax3.npc98", "ax3.npc100", "ax3.npc101", "ax3.npc102", "ax3.npc103", "ax3.npc104",
-  "ax3.npc106", "ax3.npc107", "ax3.npc108", "ax3.npc109",
+  "ax3.npc106", "ax3.npc107", "ax3.npc108", "ax3.npc109", "ax3.npc120", "ax3.npc121", "ax3.npc122",
   "ax4.npc1", "ax4.npc2", "ax4.npc3", "ax4.npc4", "ax4.npc5", "ax4.npc6", "ax4.npc7",
   "ax5.npc1", "ax5.npc2", "ax5.npc3", "ax5.npc4", "ax5.npc5", "ax5.npc6", "ax5.npc7", "ax5.npc8", "ax5.npc9", "ax5.npc10",
   "ax6.npc1", "ax6.npc2",
@@ -141,6 +141,13 @@ function rowOf(id, own) {
   const rows = /** @type {Record<string, {class: number[]|null}>} */ (ROWS);
   return /** @type {{class: number[]|null}|undefined} */ (own) ?? rows[String(id)];
 }
+
+/**
+ * Whether a row states this person's facts, its proficiencies among them.
+ * @param {unknown} id the person's cookbook id
+ * @param {unknown} [own] the entry's own `facts`
+ */
+export const statesFacts = (id, own) => rowOf(id, own) !== undefined;
 
 /**
  * What is wrong with one person's row against its executed line (`personFactsProblems`).

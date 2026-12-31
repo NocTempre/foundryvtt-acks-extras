@@ -11,7 +11,8 @@
 import { creaturesIn, actorOf } from "../formation/encounter-lines.mjs";
 import { isRollTable } from "../lib/document-socket.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
-import { allPlaces, isLocation, occupantRow, parentUuidOf } from "../lib/place.mjs";
+import { allPlaces, occupantRow, parentUuidOf } from "../lib/place.mjs";
+import { isLocation } from "../lib/place-kind.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { traceLine } from "../lib/roll-dialog.mjs";

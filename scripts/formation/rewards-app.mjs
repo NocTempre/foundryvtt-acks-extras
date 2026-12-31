@@ -9,8 +9,10 @@ import { SETTING_FORMATIONS, getFormation, getMemberActor, realMembers } from ".
 import { SHARE_KIND, participantsOf, reasonLabel, shareFor } from "./xp-shares.mjs";
 import { recoveredFrom } from "./treasure-xp.mjs";
 import { ExperienceFields, sourceLines } from "./rewards-foes.mjs";
-import { dealXpTotal, readBonuses, xpSection } from "./xp-app.mjs";
+import { dealXpTotal, readBonuses, shownSection } from "./xp-app.mjs";
 import { buildTreasureView, cpText, divisionCard, payTransfers, transfersOf, undividedLines } from "./rewards-view.mjs";
+import { passAction, passOf, reasonShown } from "../lib/greyed.mjs";
+import { isJudge } from "../lib/throw-dialog.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { henchmenSets } from "../henchmen/rules.mjs";
 import { classesSets } from "../classes/rules.mjs";
@@ -41,6 +43,12 @@ const WHY_KEY = Object.freeze({
 
 /** A refusal code from the pot, in words. */
 const refusalText = (code) => (game.i18n.has(`ACKS-TREASURE.refuse.${code}`) ? game.i18n.localize(`ACKS-TREASURE.refuse.${code}`) : String(code ?? ""));
+
+/** What the experience button says of the characters no player owns: why it is grey, or, `lit` by a henchman's share, what a Judge's right click adds. */
+const whyUnowned = (/** @type {boolean} */ lit) => {
+  if (!lit) return reasonShown(loc("why.unowned"));
+  return isJudge(game.user) ? loc("why.alsoUnowned") : "";
+};
 
 /** What a fresh window holds typed: nothing, with the party's own pot chosen. */
 const freshDraft = () => ({ potId: undefined, gains: {}, shares: {}, worths: {}, picks: {}, counts: {}, alsoHolds: {} });
@@ -112,7 +120,7 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
     window: { title: `${LANG_PREFIX}.title`, icon: "fa-solid fa-star", resizable: true },
     actions: {
       // The adjustment each member takes is computed from the bands, and a division reads each share from the wage ladder, so neither runs on tables that did not load.
-      ...classesSets.experience.actions({ dealExperience: RewardsApp.#dealExperience }),
+      ...classesSets.experience.actions({ dealExperience: passAction(RewardsApp.#dealExperience) }),
       nameFoe: RewardsApp.#nameFoe,
       removeFoe: RewardsApp.#removeFoe,
       ...henchmenSets.wages.actions({ divideTreasure: RewardsApp.#divideTreasure }),
@@ -299,12 +307,14 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
     if (unread.length) for (const [actor, bonus] of await readBonuses(unread)) this.#bonuses.set(actor, bonus);
     const worth = this.#worth.worth(formation, this.#recovered());
     const { total } = worth;
-    const xp = xpSection(actors, total, this.#bonuses, this.#draft.gains);
+    const xp = shownSection(actors, total, this.#bonuses, this.#draft.gains);
     context.xp = {
       ...this.#worth.context(worth),
       rows: xp.rows,
       excluded: xp.excluded,
-      canDeal: total > 0 && xp.rows.length > 0 && !this.#busy,
+      passed: xp.passed,
+      canDeal: total > 0 && xp.shared && !this.#busy,
+      why: total > 0 && xp.unowned && !this.#busy ? whyUnowned(xp.shared) : "",
     };
   }
 
@@ -377,8 +387,9 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
    * read again here, so what is dealt is what the world holds at the press; a
    * total below nothing is refused.
    * @this {RewardsApp}
+   * @param {Event} event
    */
-  static async #dealExperience() {
+  static async #dealExperience(event) {
     if (this.#busy) return;
     const formation = this.formation;
     if (!formation) return;
@@ -392,7 +403,7 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
     this.#busy = true;
     try {
       this.#bonuses = await readBonuses(actors);
-      const dealt = await dealXpTotal(actors, worth.total, this.#bonuses, sourceLines(worth), this.#draft.gains);
+      const dealt = await dealXpTotal(actors, worth.total, this.#bonuses, sourceLines(worth), { gains: this.#draft.gains, ...passOf(event) });
       if (!dealt) return;
       this.#draft.gains = {};
       await this.#worth.dealt(worth);

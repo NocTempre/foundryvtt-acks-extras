@@ -91,6 +91,9 @@ export function entryStatus(entry) {
 /** @type {(entry: SceneEntry) => boolean} Has any check been made at this entry? */
 const touched = (entry) => LAYER_NAMES.some((name) => layerState(entry, name).done);
 
+/** @type {(entry: SceneEntry) => boolean} Whether something waits at an entry, as the seat may know it: a hidden one, which the Judge alone reads, waits to be found itself. */
+const waits = (entry) => entry.moreRemains || (!isVisible(entry) && Boolean(entry.more?.length));
+
 /**
  * What an entry has given up, in short lines: the items and who found them, each
  * clue, "Found nothing" where every check made was in vain, and "Nothing more
@@ -109,7 +112,7 @@ export function findsOf(entry, haul, t) {
     if (clue && layerState(entry, name).found) lines.push(t(`${ROOT}finds.clue`, { clue }));
   }
   if (!lines.length && touched(entry)) lines.push(t(`${ROOT}finds.nothing`));
-  if (touched(entry) && !entry.moreRemains) lines.push(t(`${ROOT}finds.complete`));
+  if (touched(entry) && !waits(entry)) lines.push(t(`${ROOT}finds.complete`));
   return lines;
 }
 
@@ -226,7 +229,7 @@ export function sheetControl(entry, { isGM, name, resolves, t }) {
 }
 
 /** @type {(entry: SceneEntry, parts: Part[]) => boolean} Whether nothing is left to do at an entry, as the seat may know it: a check was made, nothing more is said to be here, and no part it knows of waits. */
-const lookedThrough = (entry, parts) => touched(entry) && !entry.moreRemains && parts.every((part) => part.done || part.ruined);
+const lookedThrough = (entry, parts) => touched(entry) && !waits(entry) && parts.every((part) => part.done || part.ruined);
 
 /**
  * What a check is called at an entry. A player is not told which proficiency an unfamiliar thing takes.

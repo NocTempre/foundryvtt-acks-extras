@@ -15,7 +15,7 @@ import { platoonAnswer } from "../henchmen/rules/followers.mjs";
 import { troopRow } from "../henchmen/rules/troops.mjs";
 import { ARTILLERY } from "../formation/siege-logic.mjs";
 import { clampedAt } from "../influence/reaction-result.mjs";
-import { printedBands } from "../influence/printed.mjs";
+import { printedBands } from "../lib/morale-bands.mjs";
 import { monsterSaveRow } from "../monsters/save-progressions.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { rowsOf } from "../lib/sheet-rows.mjs";

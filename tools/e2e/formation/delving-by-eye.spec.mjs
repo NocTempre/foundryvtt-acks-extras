@@ -4,7 +4,7 @@
  * its stack, the words of a Place of Power's form, and what the journey's speed
  * names for a wide marching order and for sure-footed beasts in mountains.
  */
-import { test, expect, live, play, tipPages, tipWords, travelMode } from "../fixtures.mjs";
+import { test, expect, live, play, stage, tipPages, tipWords, travelMode } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -72,7 +72,7 @@ test("the journey's speed names a wide order in close country, and mountains cro
   /** @type {[string, Made[], string, string, boolean][]} */
   const cases = [["wide", crowd, "forest", "pace.wide", true], ["beasts", [await beast(ledger, `Mule ${tag}`)], "mountains", "terrain.sureFooted", false]];
   for (const [name, people, ground, reason, abreast] of cases) {
-    await test.step(name, async () => {
+    await stage(name, async () => {
       const [first] = people;
       if (!first) return;
       const made = await party(judge, ledger, `Reed ${name} ${tag}`, people);

@@ -5,6 +5,7 @@
  * planner itself is `grab-logic.mjs`; the relay (`pot-relay.mjs`) runs both.
  */
 import { REFUSAL, PHASE } from "./constants.mjs";
+import { givesGoods } from "./goods-logic.mjs";
 import { isFound, normalizeTruth, potCards } from "./pot-logic.mjs";
 
 /**
@@ -21,10 +22,10 @@ export function resolveParty(pot, parties) {
   return listed.length === 1 ? listed[0] : null;
 }
 
-const offered = (view) => potCards(view).filter((c) => isFound(c) && c.face !== null && c.face !== undefined && !c.truth.claimedBy);
+const offered = (view) => potCards(view).filter((c) => isFound(c) && typeof c.face === "number" && !c.truth.claimedBy);
 
 /** A value card: worth only, delivered as minted coin (`deliverTruth`), not a coin stack and no goods. */
-const isValueCard = (truth) => !truth.coin && truth.valueGp != null;
+const isValueCard = (truth) => !truth.coin && truth.valueGp != null && !givesGoods(truth);
 
 /**
  * The distinct worths of the value cards the pot offers a grab, which is what

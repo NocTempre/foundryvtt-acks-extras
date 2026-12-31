@@ -38,7 +38,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { citeOf, ensure, expectTables, getLayer, held, onTablesWritten, PRIORITY } from "./tables.mjs";
 import { packHoldsTable } from "./table-codecs.mjs";
 import { rulesPack } from "./library.mjs";
-import { sameValue } from "../importer/held-edits.mjs";
+import { sameValue } from "./held-edits.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 
 /** @typedef {Record<string, unknown>} CalendarConfig Core's calendar config as this file builds and reads it; each key is checked where it is read. */

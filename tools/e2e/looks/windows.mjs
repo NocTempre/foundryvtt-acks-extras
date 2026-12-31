@@ -22,11 +22,11 @@ import { cutWords, shot, windowMeasure } from "../shot.mjs";
 /** @typedef {import("@playwright/test").Locator} Locator */
 /** @typedef {{ id: string, uuid: string, name: string }} Made */
 /** @typedef {import("../play.mjs").Ledger} Ledger */
-/** @typedef {{ judge: Page, ledger: Ledger, tag: string }} Ground */
+/** @typedef {{ judge: Page, player?: Page, ledger: Ledger, tag: string }} Ground `player` for a row that names the player's seat or needs one connected */
 /** @typedef {() => Promise<Locator>} Opens */
 /**
- * One window: what the test calls it, the class that draws it, and the fixtures it stands on, which answer how it is opened. `after` closes what is no framed window, and `only` names the one look a row is held in, for a window with too many pages for one test.
- * @typedef {{ name: string, shows: string, ground: (ground: Ground) => Promise<Opens>, after?: (judge: Page) => Promise<unknown>, only?: string }} WindowRow
+ * One window: what the test calls it, the class that draws it, and the fixtures it stands on, which answer how it is opened. `after` closes what is no framed window, `only` names the one look a row is held in, for a window with too many pages for one test, and `seat` whose window is looked at, the Judge's where it names none.
+ * @typedef {{ name: string, shows: string, ground: (ground: Ground) => Promise<Opens>, after?: (judge: Page) => Promise<unknown>, only?: string, seat?: "player" }} WindowRow
  */
 /** @typedef {{ look: "book" | "core", scheme: "light" | "dark", font: number, sizes: boolean }} Look */
 /**
@@ -120,7 +120,7 @@ export const call = (page, file, name, ...args) => page.evaluate(async ([from, w
     "henchmen/apps/board-window.mjs": () => import("/modules/acks-extras/scripts/henchmen/apps/board-window.mjs"),
     "henchmen/apps/roster-app.mjs": () => import("/modules/acks-extras/scripts/henchmen/apps/roster-app.mjs"),
     "henchmen/apps/throw-dialog.mjs": () => import("/modules/acks-extras/scripts/henchmen/apps/throw-dialog.mjs"),
-    "importer/apps/import-manager.mjs": () => import("/modules/acks-extras/scripts/importer/apps/import-manager.mjs"),
+    "importer-stub/api.mjs": () => import("/modules/acks-extras/scripts/importer-stub/api.mjs"),
     "influence/influence-app.mjs": () => import("/modules/acks-extras/scripts/influence/influence-app.mjs"),
     "judge-screen/table-window.mjs": () => import("/modules/acks-extras/scripts/judge-screen/table-window.mjs"),
     "lib/apps/hp-app.mjs": () => import("/modules/acks-extras/scripts/lib/apps/hp-app.mjs"),
@@ -136,6 +136,7 @@ export const call = (page, file, name, ...args) => page.evaluate(async ([from, w
     "location/apps/unrest-window.mjs": () => import("/modules/acks-extras/scripts/location/apps/unrest-window.mjs"),
     "magic/apps/devotion-window.mjs": () => import("/modules/acks-extras/scripts/magic/apps/devotion-window.mjs"),
     "magic/apps/item-design-window.mjs": () => import("/modules/acks-extras/scripts/magic/apps/item-design-window.mjs"),
+    "magic/sacrifice-open.mjs": () => import("/modules/acks-extras/scripts/magic/sacrifice-open.mjs"),
     "magic/sacrifice-record-live.mjs": () => import("/modules/acks-extras/scripts/magic/sacrifice-record-live.mjs"),
     "markets/apps/demand-generator.mjs": () => import("/modules/acks-extras/scripts/markets/apps/demand-generator.mjs"),
     "markets/apps/routes-window.mjs": () => import("/modules/acks-extras/scripts/markets/apps/routes-window.mjs"),
@@ -370,22 +371,24 @@ function sheetOf(folder, shots) {
 
 /**
  * Open one window in every look and answer what it breaks. A tabbed window is held on every page.
- * @param {{ judge: Page, ledger: Ledger }} seats
+ * @param {{ judge: Page, player?: Page, ledger: Ledger }} seats
  * @param {WindowRow} row
  * @returns {Promise<Report>}
  */
-async function lookOver({ judge, ledger }, row) {
+async function lookOver({ judge, player, ledger }, row) {
+  const page = row.seat === "player" ? player : judge;
+  if (!page) throw new Error(`${row.name} is looked at from a player's seat, and the test opens none`);
   /** @type {Report} */
   const report = { faults: [], unsure: [], eye: [], shots: [] };
   const folder = row.name.replaceAll(/[^a-z0-9]+/giu, "-");
-  const view = judge.viewportSize();
-  await judge.setViewportSize(SCREEN);
+  const view = page.viewportSize();
+  await page.setViewportSize(SCREEN);
   try {
-    const open = await row.ground({ judge, ledger, tag: tagOf() });
+    const open = await row.ground({ judge, ...(player ? { player } : {}), ledger, tag: tagOf() });
     // A window keeps the size it was dragged to, so every look opens it before any is drawn small.
     const looks = Object.entries(LOOKS).filter(([name]) => row.only === undefined || name === row.only).map(([name, look]) => ({ name, look, small: false }));
     for (const { name, look, small } of [...looks, ...looks.filter((each) => each.look.sizes).map((each) => ({ ...each, small: true }))]) {
-      const undress = await dress(judge, look);
+      const undress = await dress(page, look);
       try {
         const win = await open();
         if (!small) await read(win, { folder, at: `${name} opening`, axe: true }, report);
@@ -395,12 +398,12 @@ async function lookOver({ judge, ledger }, row) {
         }
       } finally {
         await row.after?.(judge);
-        await closeAll(judge);
+        await closeAll(page);
         await undress();
       }
     }
   } finally {
-    if (view) await judge.setViewportSize(view);
+    if (view) await page.setViewportSize(view);
   }
   sheetOf(folder, report.shots);
   return report;
@@ -408,7 +411,7 @@ async function lookOver({ judge, ledger }, row) {
 
 /**
  * What one window breaks, in every look and size; what no check can judge is noted on the test.
- * @param {{ judge: Page, ledger: Ledger }} seats
+ * @param {{ judge: Page, player?: Page, ledger: Ledger }} seats
  * @param {WindowRow} row
  * @param {import("@playwright/test").TestInfo} info
  * @returns {Promise<string[]>}

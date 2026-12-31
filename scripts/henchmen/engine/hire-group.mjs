@@ -6,7 +6,7 @@
  * actor-per-body), and an optional officer leads the card they land on (RR
  * 171). The card is a new company, an existing one, or a platoon card inside
  * one (`target`). An officer is a market officer hired as a lone leveled actor
- * through the full `hire()` pipeline, or a character already hired (the employer
+ * in the same turn (`hireInTurn`), or a character already hired (the employer
  * in person, or one of the employer's hirelings); every kind is read by
  * `troopCapability` and written by `officerUnitFields`, so the press runs one
  * code path whoever stands in the slot. A stack's prototype is a stat block
@@ -14,43 +14,53 @@
  * reaches answers the Reaction to Hiring Offer first (`rollGroupHire`); the
  * writes here hire the heads that said yes. Army-scale command is not this file's.
  */
-import { MODULE_ID, HOOKS } from "../constants.mjs";
+import { MODULE_ID, HOOKS, FLAG_GROUP_PAY } from "../constants.mjs";
 import { noticeCard } from "../../lib/roll-card.mjs";
-import { holdOnce } from "../../lib/hold-once.mjs";
 import { drawnOnce } from "../../lib/press-safe-change.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE, commandByLeader, commandStatus, officerUnitFields, worldGroups } from "../../lib/group-logic.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
-import { hireHere, employerOwnership, writePlaceList, answerRow, claimResolution, hasBribery, tryAgainContent } from "./hire.mjs";
+import { listOf, marketChanges, queued, slandered, tookAnswer } from "./market-lists.mjs";
+import { pressHiring, writerWords } from "./hiring-press.mjs";
+import { hireInTurn, hasBribery, mayCreate, rowHeld, rowRefusal } from "./hire.mjs";
+import { afterAnswers, answerRows, takeHeads } from "./offer-rows.mjs";
+import { employerOwnership } from "./hire-limits.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { startingLoyalty, hireStart } from "../rules/loyalty.mjs";
-import { HIRING_OUTCOMES, isHired, takeFromRow } from "../rules/bulk-offer.mjs";
-import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
-import { appendMarketLog } from "../../location/data/market-log.mjs";
+import { HIRING_OUTCOMES, isHired } from "../rules/bulk-offer.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { actorAt, locOr } from "../../lib/util.mjs";
 import { SLOT_VOCAB } from "../../lib/proficiency-strip.mjs";
-import { executeAsGM, registerHandler, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
+import { gmReachable, senderOwns } from "../../lib/sockets.mjs";
+import { byHandLine, reasonShown } from "../../lib/greyed.mjs";
+import { defineActs } from "../../lib/market-acts.mjs";
+import { unlessPassed } from "../../lib/market-queue.mjs";
+import { gpText } from "../../lib/figure-text.mjs";
 import { commandRungs, monthlyWage, signingBonusBonuses, signingBonusCost, typedWage, wageTroopType } from "../rules/wages.mjs";
 import { leadsUnit } from "../rules/troop-capability.mjs";
 import { troopCapability } from "./troop-capability.mjs";
 import { hiredClassName } from "../rules/candidates.mjs";
-import { CONSCRIPT_TYPE, TROOP_KINDS, printedHp, serviceFigures, serviceOfKind, troopClassName, troopKitRef, troopRow, veteranFits } from "../rules/troops.mjs";
+import { CONSCRIPT_TYPE, TROOP_KINDS, peopleOf, printedHp, serviceFigures, serviceOfKind, troopClassName, troopKitRef, troopRow, veteranFits } from "../rules/troops.mjs";
 import { byCookbookIdAsync } from "../../lib/library.mjs";
+import { HUMAN, peopleKept } from "../../lib/peoples.mjs";
+import { troopCreature } from "./troop-creature.mjs";
+import { troopTitle } from "../spec-label.mjs";
 import { now } from "../time.mjs";
 import { henchmenSets, refuseAnswer, refuseGroup } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { STOCK_HIT_DICE } from "../../lib/stock-dice.mjs";
 
-/** Mark `count` heads of a market row hired; the rest of the row stays on the market (`takeFromRow`). The write runs on the client that holds the market's chain, and a refusal there stops the hire. */
-async function takeCandidateHeads(location, candidateId, count) {
-  const result = await writePlaceList(location, "takeHeads", { candidateId, count });
-  if (result?.error) throw new Error(`hire group: the market refused the row (${result.error})`);
-}
-
-/** Flag on the group actor holding its pay state, `{ lastPaidTime, arrearsGp }`; a group never enters the core `henchmenList`. */
-export const FLAG_GROUP_PAY = "groupPay";
-
 const acksGroups = () => globalThis.acksExtras?.lib?.groups ?? null;
+
+/**
+ * @typedef {import("./market-lists.mjs").Row & {quantity?: number, troopType?: string, name?: string, level?: number, wageGp?: number, wageUnit?: string}} Candidate
+ * @typedef {{type?: string, elan?: boolean, wageTyped?: number | null}} Service what a stack is billed by
+ * @typedef {{candidate: Candidate, count: number, kind: string, serviceType: string | null, index: number, answers: string[] | null}} Line
+ * @typedef {Line & {hiredAnswers: string[], refusals: string[], stacks: {count: number, service: Service}[]}} AnsweredLine
+ * @typedef {{lines: AnsweredLine[], officerAnswer: string | null, officerHired: boolean, heads?: {offered: number, hired: number}, stands: boolean}} Press
+ * @typedef {{target: {groupUuid: string | null, name: string}, troops: object[], officer: {candidateId?: string, actorUuid?: string, answer?: string | null} | null, signingBonus: number, resolutionId: string | null}} Picks
+ * @typedef {{card: Awaited<ReturnType<typeof createCompany>>, name: string, officerActor: Actor | null, officerCandidateId: string | null, plan: Line[], fromQueue: boolean}} Settled
+ * @typedef {{turn: import("../../lib/market-acts.mjs").Turn, location: Actor, employer: Actor, picks: Picks, settled: Settled, press: Press, bonus: {troops: number, officer: number}, requesterId: string | null}} Job a settled press on its way to the market
+ */
 
 /** Longest name a new company takes, whoever typed it. */
 const NAME_MAX = 80;
@@ -118,12 +128,12 @@ function troopPrototype(candidate, row) {
  * and no stand-in is made.
  * @param {Actor} group
  * @param {string} stackKey
- * @param {object|null} row the stack's troop row (`troopRow`); a stack with no row stays bare
+ * @param {ReturnType<typeof troopRow>} row the stack's troop row (`troopRow`); a stack with no row stays bare
  */
 export async function dressStack(group, stackKey, row) {
   if (!row?.key) return;
   try {
-    const bundle = await byCookbookIdAsync("Item", troopKitRef(row.key));
+    const bundle = await byCookbookIdAsync("Item", troopKitRef(row.key, row.people));
     // Read when a hire needs it: the kit writer stands on lib's group documents, which a hire without a kit never loads.
     if (bundle) await (await import("../../monsters/kit-give.mjs")).giveToStack(group, stackKey, bundle, { by: "roll" });
   } catch (error) {
@@ -187,11 +197,11 @@ export function hiredHumans(employer) {
   let veterans = 0;
   for (const unit of hiredUnitsOf(employer).filter(isCompanyOf(employer))) {
     for (const card of billedGroups(unit)) {
-      for (const stack of card.system?.stacks ?? []) {
-        if (!stack.service?.type || stack.service.type === CONSCRIPT_TYPE) continue;
-        const n = Math.max(0, Number(stack.size?.current) || 0);
+      for (const { service, size } of /** @type {{service?: Service, size?: {current?: number}}[]} */ (card.system?.stacks ?? [])) {
+        if (!service?.type || service.type === CONSCRIPT_TYPE || peopleOf(service) !== HUMAN) continue;
+        const n = Math.max(0, Number(size?.current) || 0);
         humans += n;
-        if (stack.service.veteran === true) veterans += n;
+        if (service.veteran === true) veterans += n;
       }
     }
   }
@@ -260,17 +270,15 @@ export async function createCompany(leader, place, name, { loyalty: base = hireS
     },
   });
   if (group) await group.setFlag(MODULE_ID, FLAG_GROUP_PAY, { lastPaidTime: now(), arrearsGp: 0 });
-  return group;
+  return group ?? null;
 }
 
 /**
- * Hire troops and/or an officer from the market onto one card. While a GM is
- * connected on another client the writes are made there, once, owned as a
- * single hire is. A seat that cannot create actors with no GM connected queues
- * the press where it owns the place (`queueGroupHire`, answered `queued`), as a
- * single hire queues, and is refused (`no-writer`) before anything is written
- * where it does not. The over-command warning shows on the seat that asked,
- * whichever client made the unit.
+ * Hire troops and/or an officer from the market onto one card, from any seat: one
+ * act, "hiring.group". A seat that cannot create actors with no GM connected queues
+ * the press where it owns the place (answered `queued`), as a single hire queues.
+ * The over-command warning shows on the seat that asked, whichever client made the
+ * unit.
  *
  * The troop lines of a rolled press each carry `answers`, one outcome per head
  * in head order (`rollGroupHire` makes them): only a head whose answer hires is
@@ -284,27 +292,19 @@ export async function createCompany(leader, place, name, { loyalty: base = hireS
  * @param {Array<{candidateId:string, quantity?:number, kind?:"regular"|"veteran"|"elite"|"eliteMarine"}>} [opts.troops] lines of troops: several lines may name one market row and share the heads it holds; a line's kind is regular where omitted, and a Player's seat is refused elite troops and any veteran past the share (`troopRefusal`)
  * @param {{candidateId: string, answer?: string|null}|{actorUuid: string}|null} [opts.officer] a market officer to hire, or a character already hired (the employer included), who leads the card; a market officer carrying an `answer` was rolled and is hired only when the answer hires
  * @param {number} [opts.signingBonus] the reaction bonus of the signing-bonus tier the roll was made at, priced for each head hired from its own wage
- * @param {string} [opts.resolutionId] the claim key of a resolved roll: a second application of the same id hires nothing (`resolved`)
+ * @param {string} [opts.resolutionId] the press's key, that of its roll: a second application of the same id hires nothing
  * @returns {Promise<{group?:Actor|null, stacks:string[], officer?:Actor|null, officerError?:string, overCommand?:object, heads?:{offered:number, hired:number}, queued?:true, error?:string}>} `group` is null where nobody hired said yes, and where the press was queued
  */
-export const hireAsGroup = henchmenSets.pay.command(async (location, employer, { target, troops = [], officer = null, signingBonus = null, resolutionId = null } = {}) => {
-  const picks = plainPicks({ target: target ?? defaultTarget(employer), troops, officer, signingBonus, resolutionId });
+export const hireAsGroup = henchmenSets.pay.command(async (location, employer, { target, troops = [], officer = null, signingBonus = null, resolutionId = null, passes = false } = {}) => {
+  const picks = plainPicks({ target: target ?? defaultTarget(employer), troops, officer, signingBonus, resolutionId, passes });
   const refused = groupHireRefusal(employer, picks);
   if (refused) return { error: refused, stacks: [] };
-  let result;
-  if (writerElsewhere()) {
-    const answer = await executeAsGM("placeHireGroup", { locationUuid: location.uuid, employerUuid: employer.uuid, ...picks });
-    if (!answer) return { error: "no-writer", stacks: [] };
-    if (answer.error) return { error: answer.error, stacks: [] };
-    result = { group: await actorAt(answer.groupUuid), stacks: answer.stacks ?? [], officer: await actorAt(answer.officerUuid), officerError: answer.officerError, overCommand: answer.overCommand, heads: answer.heads };
-  } else if (game.user.can("ACTOR_CREATE")) {
-    result = await hireAsGroupHere(location, employer, picks, game.user.isGM ? null : game.user.id);
-  } else if (location.isOwner) {
-    result = await queueGroupHire(location, employer, picks);
-  } else {
-    return { error: "no-writer", stacks: [] };
-  }
-  if (result.overCommand) notifyGuidance("warn", game.i18n.format(result.overCommand.key, result.overCommand.data));
+  const answer = await pressHiring("group", location, { ...picks, employerUuid: employer.uuid });
+  if (answer.error) return { ...answer, stacks: [] };
+  const { groupUuid, officerUuid, ...told } = answer;
+  const result = { ...told, group: await actorAt(groupUuid), officer: await actorAt(officerUuid) };
+  const over = /** @type {{key: string, data: Record<string, string>} | undefined} */ (result.overCommand);
+  if (over) notifyGuidance("warn", game.i18n.format(over.key, over.data));
   return result;
 }, { refuse: refuseGroup });
 
@@ -313,14 +313,10 @@ function defaultTarget(employer) {
   return { groupUuid: employer ? (firstCompany(employer)?.uuid ?? null) : null, name: "" };
 }
 
-/** Whether some client can make the hire: a GM is connected on another client, or this seat may create actors. */
-const canHire = () => writerElsewhere() || game.user.can("ACTOR_CREATE");
-
 /**
  * Everything a press reads on the asking seat before the dice are thrown: the
- * picks as plain values, whether any client can write the hire or this seat
- * can queue it on a place it owns (`no-writer` where neither), and every
- * refusal `settleHire` finds, with the troop lines planned against the market
+ * picks as plain values, whether any client can write the hire (`no-writer`
+ * where none can, which this seat has been told), and every refusal `settleHire` finds, with the troop lines planned against the market
  * as it stands. The writer settles the same again where it writes.
  * @param {Actor} location
  * @param {Actor} employer
@@ -328,33 +324,37 @@ const canHire = () => writerElsewhere() || game.user.can("ACTOR_CREATE");
  * @returns {Promise<{error: string}|{picks: object, plan: object[], officerCandidateId: string|null}>}
  */
 export const settleForRoll = henchmenSets.pay.command(async (location, employer, raw) => {
-  const picks = plainPicks({ target: raw?.target ?? defaultTarget(employer), troops: raw?.troops ?? [], officer: raw?.officer ?? null });
+  const picks = plainPicks({ target: raw?.target ?? defaultTarget(employer), troops: raw?.troops ?? [], officer: raw?.officer ?? null, passes: raw.passes });
   const refused = groupHireRefusal(employer, picks);
   if (refused) return { error: refused };
-  if (!canHire() && !location.isOwner) return { error: "no-writer" };
-  const settled = await settleHire(location, employer, picks, game.user.isGM ? null : game.user.id);
-  if (settled.error) return { error: settled.error };
+  if (!location.isOwner && !gmReachable()) return { error: "no-writer" };
+  const settled = await settleHire(location, employer, picks, game.user.isGM ? null : game.user.id, { pass: (rule) => (picks.passes && game.user.isGM ? null : { ...rule, passable: true }) });
+  if (settled.error) return settled;
   return { picks, plan: settled.plan, officerCandidateId: settled.officerCandidateId };
 }, { refuse: refuseAnswer });
 
-/** The reason a refused hire is shown under, in the lang file's words where it has them. */
-export const reasonText = (code) => locOr(`ACKS-HENCHMEN.group.error.${code}`, locOr(`ACKS-HENCHMEN.hire.error.${code}`, code));
+/** @type {(code: string) => string} The reason a refused hire is shown under, in the lang file's words where it has them. */
+export const reasonText = (code) => writerWords(code) ?? locOr(`ACKS-HENCHMEN.group.error.${code}`, locOr(`ACKS-HENCHMEN.hire.error.${code}`, code));
 
 /**
  * Tell the seat that asked what a group hire came to: the refusal, the press
  * queued until a GM connects, the officer that could not be hired, nobody
  * having said yes, or the hire with how many heads answered yes; and open the
- * company's sheet. A second application of a resolved roll (`resolved`) says
- * nothing.
+ * company's sheet. A press with no GM to write it was told so already.
  * @param {Actor} location
  * @param {object} result what `hireAsGroup` answered
  */
 export function announceGroupHire(location, result) {
-  const say = (level, key, data) => notifyGuidance(level, game.i18n.format(key, data));
-  if (result.error === "resolved") return;
-  if (result.error === "no-writer") return say("warn", "ACKS-HENCHMEN.group.noWriter");
+  const say = (/** @type {"info" | "warn" | "error"} */ level, /** @type {string} */ key, /** @type {Record<string, string>} */ data) => notifyGuidance(level, game.i18n.format(key, data));
+  if (result.error === "no-writer") return;
+  if (result.error === "bonus-short") return say("warn", "ACKS-HENCHMEN.group.bonusShort", { name: result.payer, gp: gpText(result.gp) });
+  const words = result.error ? writerWords(result.error) : null;
+  if (words) {
+    notifyGuidance("warn", words);
+    return;
+  }
   if (result.error === "hiring-unread") return say("warn", "ACKS-HENCHMEN.group.hiringUnread");
-  if (result.error) return say("warn", "ACKS-HENCHMEN.group.hireFailed", { reason: reasonText(result.error) });
+  if (result.error) return say("warn", "ACKS-HENCHMEN.group.hireFailed", { reason: result.passable ? reasonShown(reasonText(result.error)) : reasonText(result.error) });
   if (result.queued) {
     say("info", "ACKS-HENCHMEN.group.queuedInfo");
     location.sheet?.render(false);
@@ -393,37 +393,44 @@ function planTroops(location, employer, troops, fromQueue = false) {
   const plan = [];
   for (const [index, pick] of troops.entries()) {
     const candidate = getCandidate(location, pick.candidateId);
-    if (!candidate || !onOffer(candidate, fromQueue)) continue;
-    // a network find is in its holder's market and nobody else's
-    if (candidate.networkFor && candidate.networkFor !== employer.uuid) continue;
+    if (rowRefusal(candidate, employer, fromQueue)) continue;
+    const { troopType, people } = /** @type {{troopType?: string, people?: string}} */ (candidate);
     const held = left.has(candidate.id) ? left.get(candidate.id) : Math.max(1, Math.floor(Number(candidate.quantity ?? 1)) || 1);
     if (held < 1) continue;
     const count = Math.max(1, Math.min(Math.floor(Number(pick.quantity ?? held)) || 1, held));
     left.set(candidate.id, held - count);
-    const serviceType = candidate.troopType ? wageTroopType(candidate.troopType, location.system?.market?.compositeVariant) : null;
+    const serviceType = troopType ? wageTroopType(troopType, /** @type {string | undefined} */ (location.system?.market?.compositeVariant), peopleOf({ people })) : null;
     plan.push({ candidate, count, kind: pick.kind, serviceType, index, answers: Array.isArray(pick.answers) ? pick.answers.slice(0, count) : null });
   }
   return plan;
 }
+
+/** @typedef {import("../rules/troops.mjs").Service} Service */
+/** @typedef {{candidate: {people?: string}, count: number, kind: string, serviceType: string | null}} TroopLine */
 
 /**
  * The error that stops a plan of troop lines for a seat that is not the Judge's:
  * elite troops and elite marines are the Judge's alone (`judge-only`), a veteran
  * whose row is not read is held off (`kind-unread`), and the veterans, with this
  * hire's, may not pass the share of the employer's hired human mercenaries
- * with this hire's (`veteran-ceiling`; an unread share is no allowance). Null for a
- * Judge's seat (`requesterId` null) and for a plan with no veteran.
+ * with this hire's (`veteran-ceiling`; an unread share is no allowance). A Judge's
+ * seat (`requesterId` null) is held to a share that is read, and to nothing else.
+ * @param {Actor} employer
+ * @param {TroopLine[]} plan
+ * @param {string | null} requesterId
  */
 function troopRefusal(employer, plan, requesterId) {
-  if (!requesterId) return null;
-  if (plan.some((line) => line.kind === "elite" || line.kind === "eliteMarine")) return "judge-only";
+  if (requesterId && plan.some((line) => line.kind === "elite" || line.kind === "eliteMarine")) return "judge-only";
+  const isHuman = (/** @type {TroopLine} */ { candidate }) => peopleOf(candidate) === HUMAN;
   const veterans = plan.filter((line) => line.kind === "veteran");
-  if (!veterans.length) return null;
-  if (veterans.some((line) => serviceFigures({ type: line.serviceType, ...serviceOfKind("veteran") })?.each == null)) return "kind-unread";
-  const sum = (lines) => lines.reduce((n, line) => n + line.count, 0);
+  if (veterans.length === 0) return null;
+  if (requesterId && veterans.some((line) => serviceFigures({ type: line.serviceType ?? "", people: line.candidate.people, ...serviceOfKind("veteran") })?.each == null)) return "kind-unread";
+  // The share is of humans alone: every dwarf and elf is a veteran (RR 430).
+  if (!veterans.some(isHuman)) return null;
+  const sum = (/** @type {TroopLine[]} */ lines) => lines.reduce((n, line) => n + line.count, 0);
   const have = hiredHumans(employer);
-  const fits = veteranFits({ humans: have.humans, veterans: have.veterans, addHumans: sum(plan.filter((line) => line.serviceType)), addVeterans: sum(veterans) });
-  return fits === true ? null : "veteran-ceiling";
+  const fits = veteranFits({ humans: have.humans, veterans: have.veterans, addHumans: sum(plan.filter((line) => line.serviceType && isHuman(line))), addVeterans: sum(veterans.filter(isHuman)) });
+  return fits === true || (fits === null && !requesterId) ? null : "veteran-ceiling";
 }
 
 /**
@@ -434,24 +441,29 @@ function troopRefusal(employer, plan, requesterId) {
  * is a character already hired is the employer or one of the employer's roster.
  * The troop lines are planned here too (`planTroops`) and refused for a seat that
  * may not take them (`troopRefusal`). A queued press (`fromQueue`) finds its
- * market rows reserved, and takes them as on offer.
- * @returns {Promise<{error: string}|{card: Actor|null, name: string, officerActor: Actor|null, officerCandidateId: string|null, plan: object[], fromQueue: boolean}>}
+ * market rows reserved, and takes them as on offer. `pass` answers a rule's refusal,
+ * or null where the Judge's press goes past it.
+ * @param {Actor} location
+ * @param {Actor} employer
+ * @param {Picks} picks
+ * @param {string | null} requesterId
+ * @param {{fromQueue?: boolean, pass: (rule: {error: string}) => {error: string, passable?: boolean} | null}} how
+ * @returns {Promise<{error: string, passable?: boolean}|Settled>}
  */
-async function settleHire(location, employer, { target, officer, troops }, requesterId, fromQueue = false) {
+async function settleHire(location, employer, { target, officer, troops }, requesterId, { fromQueue = false, pass }) {
   let card = null;
   if (target.groupUuid) {
     card = await actorAt(target.groupUuid);
-    if (!card || card.type !== GROUP_TYPE) return { error: "no-target" };
+    if (card?.type !== GROUP_TYPE) return { error: "no-target" };
     const root = billedRootOf(card);
-    if (!root || root.system.unit.employerUuid !== employer.uuid || root.system.unit.category !== "mercenary") return { error: "not-your-company" };
+    if (root?.system.unit.employerUuid !== employer.uuid || root.system.unit.category !== "mercenary") return { error: "not-your-company" };
   }
   let officerActor = null;
   let officerCandidateId = null;
   if (officer?.candidateId) {
     const candidate = getCandidate(location, officer.candidateId);
-    if (!candidate) return { error: "no-candidate" };
-    if (!onOffer(candidate, fromQueue)) return { error: "not-available" };
-    if (candidate.networkFor && candidate.networkFor !== employer.uuid) return { error: "not-yours" };
+    const refusal = rowHeld(location, candidate, employer, fromQueue);
+    if (refusal) return refusal;
     if (!leadsUnit(troopCapability(candidate).command)) return { error: "not-an-officer" };
     officerCandidateId = candidate.id;
   } else if (officer?.actorUuid) {
@@ -463,87 +475,56 @@ async function settleHire(location, employer, { target, officer, troops }, reque
   }
   if (requesterId && !senderOwns(requesterId, ...[card, officerActor].filter(Boolean))) return { error: "not-yours" };
   const plan = planTroops(location, employer, troops, fromQueue);
-  const refused = troopRefusal(employer, plan, requesterId);
-  if (refused) return { error: refused };
+  const rule = troopRefusal(employer, plan, requesterId);
+  const refused = rule ? pass({ error: rule }) : null;
+  if (refused) return refused;
   return { card, name: target.name, officerActor, officerCandidateId, plan, fromQueue };
 }
 
-/** Whether a market row may be hired: on offer, or held for the queued press that is now being hired (`fromQueue`). */
-const onOffer = (candidate, fromQueue) => candidate.status === "available" || (fromQueue && candidate.status === "reserved");
-
 /**
- * `hireAsGroup` on the client that makes the actors: it never relays, so the
- * relayed handler runs it without a second round trip. Settles every refusal
- * first (`settleHire`), so nothing is paid or written for a hire that is refused,
- * and holds a seat that is not the Judge's to a rolled press (`roll-required`).
- * A press carrying a claim key (`resolutionId`) is applied once: the key is
- * claimed on the press's first market row before anything is written, and a
- * second application finds it taken (`resolved`).
- * Answers the card, its stack keys, the officer, an officer that could not be
- * hired, how many heads of a rolled press said yes, and, where the unit is
- * larger than its commander can lead, the notice's key and data for the asking
- * seat to show.
+ * Settle a press and write it, inside an act's turn: every refusal first
+ * (`settleHire`), so nothing is paid or written for a press that is refused, a
+ * seat that is not the Judge's held to a rolled press (`roll-required`), and the
+ * bonus of those who said yes against the employer's coin (`bonus-short`). A seat
+ * that cannot create actors queues it.
+ * @param {import("../../lib/market-acts.mjs").Turn} turn
+ * @param {Actor|null} employer
+ * @param {unknown} raw the picks as `hireAsGroup` takes them
  * @param {string|null} requesterId the user whose ownership of the card and the officer is checked, null for a Judge's seat
+ * @param {boolean} [fromQueue] whether the press was queued, and takes its reserved rows as on offer
+ * @returns {Promise<import("../../lib/market-acts.mjs").Answer>} `groupUuid`, `stacks`, `officerUuid`, `officerError`, `overCommand`, `heads` and `queued`, as `hireAsGroup` reads them
  */
-const hireAsGroupHere = henchmenSets.pay.command(async (location, employer, picks, requesterId = null) => {
-  // Every row hired writes the market, and a big market's sheet takes seconds to draw.
-  return drawnOnce(location, () => applyPress(location, employer, picks, requesterId, writeGroupHire));
-}, { refuse: refuseGroup });
-
-/**
- * Settle a press and hand it to `write` once: the refusals, `roll-required`
- * and the claim of `hireAsGroupHere`, whichever write follows them. A queued
- * press being hired (`fromQueue`) takes its reserved rows as on offer.
- */
-async function applyPress(location, employer, picks, requesterId, write, fromQueue = false) {
+export async function pressInTurn(turn, employer, raw, requesterId, fromQueue = false) {
+  const location = /** @type {Actor} */ (/** @type {unknown} */ (turn.location));
+  const picks = plainPicks(raw);
   const refused = groupHireRefusal(employer, picks);
-  if (refused) return { error: refused, stacks: [] };
-  const settled = await settleHire(location, employer, picks, requesterId, fromQueue);
-  if (settled.error) return { error: settled.error, stacks: [] };
+  if (refused) return { error: refused };
+  if (tookAnswer(location, turn.request.resolutionId)) return { error: "duplicate" };
+  const settled = await settleHire(location, employer, picks, requesterId, { fromQueue, pass: (rule) => unlessPassed(location, rule) });
+  if (settled.error) return settled;
   const rolledOfficer = !settled.officerCandidateId || Object.hasOwn(picks.officer, "answer");
-  if (requesterId && (settled.plan.some((line) => !line.answers) || !rolledOfficer)) return { error: "roll-required", stacks: [] };
-  const id = picks.resolutionId;
-  if (!id) return write(location, employer, picks, settled, requesterId);
-  return holdOnce(pressesInFlight, id, { error: "resolved", stacks: [] }, async () => {
-    const row = settled.plan[0]?.candidate.id ?? settled.officerCandidateId;
-    if (!row || !(await claimResolution(location, { resolutionId: id, candidateId: row }))) return { error: "resolved", stacks: [] };
-    return await write(location, employer, picks, settled, requesterId);
-  });
+  if (requesterId && (settled.plan.some((line) => !line.answers) || !rolledOfficer)) return { error: "roll-required" };
+  const press = readPress(picks, settled);
+  const bonus = bonusOf(location, employer, picks, settled, press);
+  const gp = bonus.troops + bonus.officer;
+  if (gp > 0 && Math.round(adapter.getGold(employer, { within: location }) * 100) < Math.round(gp * 100)) return { error: "bonus-short", payer: employer.name, gp };
+  const job = { turn, location, employer, picks, settled, press, bonus, requesterId };
+  // Every row hired writes the market, and a big market's sheet takes seconds to draw.
+  return drawnOnce(location, () => (mayCreate() ? writeGroupHire(job) : writeQueuedPress(job)));
 }
 
-/** The claim keys being applied on this client now, so a second delivery of one finds it taken before the market is read. */
-const pressesInFlight = new Set();
+defineActs({
+  // A press is a rolled one or the Judge's own, so like an offer to one hireling it asks that its sender own
+  // the employer, whose coin is spent and whose owners own the unit, and not the place.
+  "hiring.group": {
+    rules: henchmenSets.recruit,
+    steps: ["coin", "company", "market", "troops"],
+    writes: (_location, /** @type {{employerUuid: string, target?: {groupUuid?: string}, officer?: {actorUuid?: string}}} */ { employerUuid, target, officer }) => Promise.all([employerUuid, target?.groupUuid, officer?.actorUuid].map(actorAt)),
+    run: async (turn) => pressInTurn(turn, await actorAt(turn.request.employerUuid), turn.request, turn.request.requestUserId ?? null),
+  },
+});
 
-/**
- * Queue a press on a place this seat owns, for a seat that cannot create
- * actors while no GM is connected: settled and claimed as a hire is, by this
- * seat's user (`applyPress`), then written as `writeQueuedPress`.
- */
-function queueGroupHire(location, employer, picks) {
-  return applyPress(location, employer, picks, game.user.id, writeQueuedPress);
-}
-
-/**
- * Hire a press queued on the place (`writeQueuedPress`), on a GM's client. It
- * is settled again as the user who queued it, whose ownership of the employer,
- * the card and the officer is checked as a relayed press's is, and its claim
- * key is the queue entry's own id, so a second sweep of the entry hires
- * nothing (`resolved`). An entry naming no known user is refused
- * (`no-requester`): a blank requester is the Judge's seat, which no queued
- * press speaks for.
- * @param {Actor} location
- * @param {Actor} employer
- * @param {{id: string, userId: string, press: object}} entry the `pendingHires` entry
- * @returns {Promise<object>} what `hireAsGroupHere` answers
- */
-export const hireQueuedPress = henchmenSets.pay.command(async (location, employer, entry) => {
-  const userId = entry.userId;
-  if (!userId || !game.users.get(userId)) return { error: "no-requester", stacks: [] };
-  if (!senderOwns(userId, employer)) return { error: "not-yours", stacks: [] };
-  return applyPress(location, employer, plainPicks({ ...entry.press, resolutionId: entry.id }), userId, writeGroupHire, true);
-}, { refuse: refuseGroup });
-
-/** The market rows a queued press holds reserved: each troop line's and a market officer's. */
+/** @type {(press: unknown) => string[]} The market rows a queued press holds reserved: each troop line's and a market officer's. */
 export const queuedRows = (press) => [...(press?.troops ?? []).map((line) => line?.candidateId), press?.officer?.candidateId].filter((id) => typeof id === "string" && id);
 
 /**
@@ -552,6 +533,9 @@ export const queuedRows = (press) => [...(press?.troops ?? []).map((line) => lin
  * market officer's answer, how many heads a rolled press offered and hired,
  * and whether anyone stands on the card. A line never rolled answers yes for
  * every head.
+ * @param {Picks} picks
+ * @param {Settled} settled
+ * @returns {Press}
  */
 function readPress(picks, settled) {
   const lines = settled.plan.map((line) => {
@@ -570,7 +554,7 @@ function readPress(picks, settled) {
   const standing = lines.reduce((n, line) => n + line.accepted + line.elan, 0);
   const offered = lines.reduce((n, line) => n + line.count, 0) + (settled.officerCandidateId ? 1 : 0);
   return {
-    lines,
+    lines: lines.map((line) => ({ ...line, stacks: stacksOf(line) })),
     officerAnswer,
     officerHired,
     heads: rolled ? { offered, hired: standing + (officerHired ? 1 : 0) } : undefined,
@@ -578,74 +562,79 @@ function readPress(picks, settled) {
   };
 }
 
-/** Answer the heads of a press that refused on their market rows (`answerRow`), the market officer's among them, and post the Try again line where one did. */
-async function answerRefusals(location, employer, { lines, officerAnswer, officerHired }, settled) {
-  const refusalsOf = new Map();
-  for (const line of lines) if (line.refusals.length) refusalsOf.set(line.candidate.id, [...(refusalsOf.get(line.candidate.id) ?? []), ...line.refusals]);
-  if (officerAnswer && !officerHired) refusalsOf.set(settled.officerCandidateId, [officerAnswer]);
-  for (const [row, outcomes] of refusalsOf) await answerRow(location, employer, row, outcomes);
-  if ([...refusalsOf.values()].some((outcomes) => outcomes.includes("tryAgain"))) {
-    void ChatMessage.create({ content: tryAgainContent(employer), speaker: ChatMessage.getSpeaker({ actor: employer }) });
-  }
+/**
+ * The stacks a line's heads stand in: those who said yes, and those who said it with élan apart, each with the service it is billed by.
+ * @param {Line & {accepted: number, elan: number}} line
+ * @returns {{count: number, service: Service}[]}
+ */
+function stacksOf({ candidate, serviceType, kind, accepted, elan }) {
+  return [[accepted, false], [elan, true]].filter(([count]) => count).map((/** @type {[number, boolean]} */ [count, withElan]) => {
+    /** @type {Service} */
+    const service = { ...(serviceType ? { type: serviceType, ...serviceOfKind(kind), ...peopleKept(peopleOf(candidate)) } : {}), ...(withElan ? { elan: true } : {}) };
+    service.wageTyped = keptWage(candidate, service, kind);
+    return { count, service };
+  });
 }
 
 /**
- * The writes of a settled press queued for the next GM connect. The heads that
- * refused answer on their market rows as a hire's do (`answerRefusals`). The
- * heads that said yes, and a market officer who did, are taken from their rows
- * as reserved, and the entry naming those rows, with only their answers, is
- * appended to `pendingHires` in the same write, so no row stays reserved for an
- * entry that was never written. Nothing is queued where nobody said yes.
- * Answers `queued` and the heads.
+ * The market as a press's refusals leave it, the market officer's among them (`answerRows`).
+ * @param {Job} job
  */
-async function writeQueuedPress(location, employer, picks, settled, requesterId) {
-  const press = readPress(picks, settled);
-  await answerRefusals(location, employer, press, settled);
-  if (!press.stands) return { group: null, stacks: [], officer: null, heads: press.heads };
-  const written = await serializeMarketWrite(location, async () => {
-    const candidates = (location.system.candidates ?? []).map((c) => c.toObject?.() ?? foundry.utils.deepClone(c));
-    const reserve = (id, count) => {
-      const at = candidates.findIndex((c) => c.id === id && c.status === "available");
-      if (at === -1) return null;
-      const { rows, takenId } = takeFromRow(candidates[at], count, () => foundry.utils.randomID(), "reserved");
-      candidates.splice(at, 1, ...rows);
-      return takenId;
-    };
-    const troops = [];
-    for (const line of press.lines) {
-      const candidateId = line.hiredAnswers.length ? reserve(line.candidate.id, line.hiredAnswers.length) : null;
-      if (candidateId) troops.push({ candidateId, quantity: line.hiredAnswers.length, kind: line.kind, answers: line.hiredAnswers });
-    }
-    let officer = settled.officerCandidateId ? null : picks.officer;
-    if (settled.officerCandidateId && press.officerHired) {
-      const candidateId = reserve(settled.officerCandidateId, 1);
-      if (candidateId) officer = { candidateId, answer: press.officerAnswer };
-    }
-    // Every row another write took meanwhile: nothing is left to queue.
-    if (!troops.length && !officer) return false;
-    const entry = {
-      id: foundry.utils.randomID(),
-      candidateId: "",
-      specialHireId: "",
-      employerUuid: employer.uuid,
-      signingGp: 0,
-      time: now(),
-      result: { outcome: "", natural: 0, total: 0 },
-      userId: requesterId,
-      press: { target: picks.target, troops, officer, signingBonus: picks.signingBonus },
-    };
-    const queue = [...(location.system.pendingHires ?? []).map((p) => p.toObject?.() ?? p), entry];
-    const reserved = { time: now(), type: "reserve", note: `queued hire for ${employer.name}`, actorUuid: employer.uuid };
-    const log = appendMarketLog((location.system.market?.marketLog ?? []).map((l) => l.toObject?.() ?? l), reserved);
-    await location.update({ "system.market.candidates": candidates, "system.market.pendingHires": queue, "system.market.marketLog": log });
-    return true;
-  });
-  if (!written) return { error: "not-available", stacks: [] };
+function refusalsOf({ turn, location, employer, settled, press: { lines, officerAnswer, officerHired } }) {
+  /** @type {Map<string, (string | null)[]>} */
+  const answers = new Map();
+  for (const { candidate, refusals } of lines) if (refusals.length) answers.set(candidate.id, [...(answers.get(candidate.id) ?? []), ...refusals]);
+  if (settled.officerCandidateId && officerAnswer && !officerHired) answers.set(settled.officerCandidateId, [officerAnswer]);
+  return answerRows(listOf(location, "candidates"), employer, answers, turn.request.resolutionId);
+}
+
+/** @type {(lines: AnsweredLine[]) => {id: string, count: number}[]} The heads a press's lines hire, by market row. */
+const takesOf = (lines) => lines.filter(({ hiredAnswers }) => hiredAnswers.length).map(({ candidate, hiredAnswers }) => ({ id: candidate.id, count: hiredAnswers.length }));
+
+/**
+ * The one write of a press queued for the next GM connect: the heads that
+ * refused answer on their market rows, the heads that said yes, and a market
+ * officer who did, are reserved on rows of their own, and the entry naming those
+ * rows, with only their answers, joins `pendingHires`. Nothing is queued where
+ * nobody said yes.
+ * @param {Job} job
+ * @returns {Promise<import("../../lib/market-acts.mjs").Answer>}
+ */
+async function writeQueuedPress(job) {
+  const { turn, location, employer, picks, settled, press, requesterId } = job;
+  const refusals = refusalsOf(job);
+  if (!press.stands) {
+    await turn.save({ ...marketChanges({ candidates: refusals.rows }), ...slandered(location, refusals.lines) });
+    afterAnswers(location, employer, refusals);
+    return { ok: true, stacks: [], heads: press.heads };
+  }
+  const hiring = press.lines.filter(({ hiredAnswers }) => hiredAnswers.length);
+  const officerId = press.officerHired ? settled.officerCandidateId : null;
+  const { rows, taken } = takeHeads(refusals.rows, [...takesOf(hiring), ...(officerId ? [{ id: officerId, count: 1 }] : [])], "reserved");
+  const named = settled.officerCandidateId ? null : picks.officer;
+  const { changes, row } = queued(location, employer, [{
+    id: foundry.utils.randomID(),
+    candidateId: "",
+    specialHireId: "",
+    employerUuid: employer.uuid,
+    signingGp: 0,
+    time: now(),
+    result: { outcome: "", natural: 0, total: 0 },
+    userId: requesterId,
+    press: {
+      target: picks.target,
+      troops: hiring.map(({ hiredAnswers, kind }, at) => ({ candidateId: taken[at], quantity: hiredAnswers.length, kind, answers: hiredAnswers })),
+      officer: officerId ? { candidateId: taken.at(-1), answer: press.officerAnswer } : named,
+      signingBonus: picks.signingBonus,
+    },
+  }]);
+  await turn.save({ ...marketChanges({ candidates: rows }), ...slandered(location, refusals.lines), ...changes }, [row]);
+  afterAnswers(location, employer, refusals);
   void ChatMessage.create({
     content: noticeCard("reserved", `<p>${game.i18n.format("ACKS-HENCHMEN.group.queuedChat", { employer: employer.name })}</p>`),
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
-  return { queued: true, stacks: [], heads: press.heads };
+  return { ok: true, queued: true, stacks: [], heads: press.heads };
 }
 
 /** The reaction bonus a roll chose, as the signing-bonus tier (1 to 3) that buys it, 0 for none or one the import does not read. */
@@ -661,7 +650,7 @@ function signingGpOf(employer, tier, wage) {
 }
 
 /** The monthly wage a row's heads are priced a signing bonus on: what their stack bills, else the wage the row states. */
-const wageOfHeads = (candidate, service) => typedWage(candidate) ?? serviceFigures(service)?.each ?? monthlyWage(candidate.wageGp, candidate.wageUnit);
+const wageOfHeads = (/** @type {Candidate} */ candidate, /** @type {Parameters<typeof serviceFigures>[0]} */ service) => typedWage(candidate) ?? serviceFigures(service)?.each ?? monthlyWage(candidate.wageGp, candidate.wageUnit);
 
 /** The monthly wage a hired stack keeps as its own: the one a hand set on its row, else the row's for regular troops no table prices; null where the tables bill it. */
 const keptWage = (/** @type {unknown} */ candidate, /** @type {Parameters<typeof serviceFigures>[0]} */ service, /** @type {unknown} */ kind) => {
@@ -670,69 +659,81 @@ const keptWage = (/** @type {unknown} */ candidate, /** @type {Parameters<typeof
 };
 
 /**
- * The writes of a settled hire. Each troop line is hired for the heads whose
- * answer hires (every head of a line never rolled): an answer of élan stands as
- * a stack of its own (`service.elan`), and the rest of a row's heads, those
- * that refused and those not asked, answer through the market row
- * (`answerRow`). The card is made only once a head or an officer is to stand on
- * it, so a press every head refuses leaves no empty company. A signing bonus is
- * paid for each head hired, priced from its own wage; a stack has no hireling to
- * receive it, so the employer's coin is spent and no one is credited.
+ * What a press's signing bonus comes to, each head hired priced from its own wage: the troops' part and the market officer's.
+ * @param {Actor} location
+ * @param {Actor} employer
+ * @param {Picks} picks
+ * @param {Settled} settled
+ * @param {Press} press
  */
-async function writeGroupHire(location, employer, picks, settled, requesterId) {
-  const groups = acksGroups();
-  const press = readPress(picks, settled);
-  const { lines, officerAnswer, officerHired, heads, stands } = press;
-  const officerRow = settled.officerCandidateId ? getCandidate(location, settled.officerCandidateId) : null;
-
-  // The card is made before any market row answers, so a card that cannot be made leaves the market and the claim's rows as they were; it is made only once a head or an officer is to stand on it.
-  const group = settled.card ?? (stands ? await createCompany(employer, location, settled.name) : null);
-  if (stands && !group) return { error: "group-create-denied", stacks: [] };
-
-  // The heads that refused are answered on their market rows next, so the heads that said yes are taken from what remains of each row.
-  await answerRefusals(location, employer, press, settled);
-
-  if (!stands) return { group: null, stacks: [], officer: null, heads };
-
-  // Troops → counted merc stacks.
+function bonusOf(location, employer, picks, settled, press) {
   const tier = signingTierOf(picks.signingBonus);
-  let signingTotal = 0;
+  const officer = press.officerHired ? getCandidate(location, settled.officerCandidateId) : null;
+  return {
+    troops: press.lines.reduce((sum, { candidate, stacks }) => sum + stacks.reduce((n, { count, service }) => n + count * signingGpOf(employer, tier, wageOfHeads(candidate, service)), 0), 0),
+    officer: officer ? signingGpOf(employer, tier, monthlyWage(officer.wageGp, officer.wageUnit)) : 0,
+  };
+}
+
+/**
+ * The writes of a settled hire. The troops' bonus is paid before anyone joins: a
+ * stack has no hireling to receive it, so the employer's coin is spent and no one
+ * is credited. The card is made only once a head or an officer is to stand on it, so
+ * a press every head refuses leaves no empty company. The market is written once,
+ * its refusals and the heads taken together, before the troops stand on the card.
+ * @param {Job} job
+ * @returns {Promise<import("../../lib/market-acts.mjs").Answer>}
+ */
+async function writeGroupHire(job) {
+  const { turn, location, employer, settled, press, bonus, requesterId } = job;
+  const groups = acksGroups();
+  const { lines, officerAnswer, officerHired, heads, stands } = press;
+  const refusals = refusalsOf(job);
+  if (!stands) {
+    await turn.save({ ...marketChanges({ candidates: refusals.rows }), ...slandered(location, refusals.lines) });
+    afterAnswers(location, employer, refusals);
+    return { ok: true, stacks: [], heads };
+  }
+  if (bonus.troops > 0) {
+    const reason = game.i18n.format("ACKS-HENCHMEN.group.signingReason", { group: settled.card?.name ?? (settled.name || newCompanyName(employer)) });
+    const paid = await turn.step("coin", () => adapter.spendGold(employer, bonus.troops, reason, { within: location, judge: !requesterId }));
+    if (!paid) return { error: "bonus-short", payer: employer.name, gp: bonus.troops };
+  }
+  const group = settled.card ?? (await turn.step("company", () => createCompany(employer, location, settled.name)));
+  if (!group) return { error: "group-create-denied" };
+  await turn.save(
+    { ...marketChanges({ candidates: takeHeads(refusals.rows, takesOf(lines), "hired").rows }), ...slandered(location, refusals.lines) },
+    [{ type: "hire", note: `${group.name} → ${employer.name}`, actorUuid: employer.uuid, gp: 0 - bonus.troops }],
+  );
+  afterAnswers(location, employer, refusals);
+
   const stacks = [];
-  for (const { candidate, kind, serviceType, accepted, elan } of lines) {
+  for (const { candidate, kind, serviceType, stacks: standing } of lines) {
     // The row the body is read from: a veteran's own row, any other kind's regular row
     // (an elite troop or an elite marine adds to the wage and nothing else). It gives the
     // prototype its level and class and the stack its loadout A.
-    const row = serviceType ? troopRow({ type: serviceType, veteran: kind === "veteran" }) : null;
-    const fixedHp = printedHp(row);
-    let taken = 0;
-    for (const [count, withElan] of [[accepted, false], [elan, true]]) {
-      if (!count) continue;
-      const proto = troopPrototype(candidate, row);
-      taken += count;
-      const key = await groups.addStack(group, proto, { count, fixedHp });
-      if (!key) continue;
-      stacks.push(key);
-      // Mounted weight (command capacity) and the kind's RR 166 / RR 440 base morale.
-      const mounted = MOUNTED_TYPES.has(candidate.troopType);
-      // An unread base is stored as null (unknown), never as a 0 that claims
-      // the troop type adds nothing, and never the regular figure in a veteran's place.
-      const service = { ...(serviceType ? { type: serviceType, ...serviceOfKind(kind) } : {}), ...(withElan ? { elan: true } : {}) };
-      service.wageTyped = keptWage(candidate, service, kind);
-      const baseMorale = serviceFigures(service)?.morale ?? null;
-      await groups.patchStack(group, key, (s) => {
-        if (candidate.troopType) s.template.label = troopName(candidate.troopType);
-        s.service = { ...s.service, ...service };
-        s.template.uuid = null;
-        s.mounted = mounted;
-        s.baseMorale = baseMorale;
-      });
-      await dressStack(group, key, row);
-      signingTotal += count * signingGpOf(employer, tier, wageOfHeads(candidate, service));
+    const people = peopleOf(candidate);
+    const row = serviceType ? troopRow({ type: serviceType, veteran: kind === "veteran", people }) : null;
+    const creature = serviceType ? await troopCreature(people, serviceType) : null;
+    for (const { count, service } of standing) {
+      await turn.step("troops", async () => {
+        const key = await groups.addStack(group, creature ?? troopPrototype(candidate, row), { count, fixedHp: printedHp(row) });
+        if (!key) return null;
+        stacks.push(key);
+        await groups.patchStack(group, key, (s) => {
+          if (candidate.troopType) s.template.label = troopTitle(candidate.troopType, people);
+          s.service = { ...s.service, ...service };
+          if (!creature) s.template.uuid = null;
+          // Mounted weight (command capacity) and the kind's RR 166 / RR 440 base morale: an
+          // unread base is stored as null (unknown), never as a 0 that claims the troop type
+          // adds nothing, and never the regular figure in a veteran's place.
+          s.mounted = MOUNTED_TYPES.has(candidate.troopType);
+          s.baseMorale = serviceFigures(service)?.morale ?? null;
+        });
+        await dressStack(/** @type {never} */ (group), key, row);
+        return key;
+      }, `${count} ${troopName(candidate.troopType) || candidate.name || ""}`.trim());
     }
-    if (taken) await takeCandidateHeads(location, candidate.id, taken);
-  }
-  if (signingTotal > 0) {
-    await adapter.spendGold(employer, signingTotal, game.i18n.format("ACKS-HENCHMEN.group.signingReason", { group: group.name }), { within: location, judge: !requesterId });
   }
 
   // Officer: a market officer is hired as a lone leveled actor, a character already
@@ -746,18 +747,17 @@ async function writeGroupHire(location, employer, picks, settled, requesterId) {
   let officerError = null;
   const employerLevel = Number(employer.system?.details?.level ?? 0) || 0;
   if (settled.officerCandidateId && officerHired) {
-    const signingBonusGp = signingGpOf(employer, tier, monthlyWage(officerRow?.wageGp, officerRow?.wageUnit));
-    const result = await hireHere(location, settled.officerCandidateId, employer, {
+    const result = await hireInTurn(turn, settled.officerCandidateId, employer, {
       category: "specialist",
-      ...(settled.fromQueue ? { fromQueue: true } : {}),
+      fromQueue: settled.fromQueue,
       ...(officerAnswer === "acceptElan" ? { elan: true } : {}),
-      ...(signingBonusGp > 0 ? { signingBonusGp, judge: !requesterId } : {}),
+      ...(bonus.officer > 0 ? { signingBonusGp: bonus.officer, judge: !requesterId } : {}),
     });
-    officer = result?.actor ?? null;
-    if (result?.error) officerError = result.error;
+    officer = result.actor ?? null;
+    if (result.error) officerError = result.error;
   }
   if (officer) {
-    await group.update({ "system.unit.officerUuid": officer.uuid, ...officerUnitFields(troopCapability(officer).command, employerLevel) });
+    await turn.step("company", () => group.update({ "system.unit.officerUuid": officer.uuid, ...officerUnitFields(troopCapability(officer).command, employerLevel) }));
   }
 
   // RR 169: warn when the unit is larger than its commander can lead; the hire
@@ -779,12 +779,12 @@ async function writeGroupHire(location, employer, picks, settled, requesterId) {
 
   Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });
   void ChatMessage.create({
-    content: noticeCard("musters", `<p>${stacks.length || !officer
+    content: noticeCard("musters", `${byHandLine(location.uuid)}<p>${stacks.length || !officer
       ? game.i18n.format("ACKS-HENCHMEN.group.hiredChat", { employer: employer.name, group: group.name, stacks: stacks.length, total: group.system.totalCurrent })
       : game.i18n.format("ACKS-HENCHMEN.group.ledChat", { employer: employer.name, group: group.name, officer: officer.name })}</p>`),
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
-  return { group, stacks, officer, officerError, overCommand, heads };
+  return { ok: true, groupUuid: group.uuid, stacks, officerUuid: officer?.uuid ?? "", ...(officerError ? { officerError } : {}), ...(overCommand ? { overCommand } : {}), heads };
 }
 
 /** The outcomes a roll may give a head, as plain values: anything else is no answer (null), so the head is neither hired nor refused. */
@@ -799,8 +799,8 @@ function plainOfficer(officer) {
   return null;
 }
 
-/** The picks a call carries, as plain values: the payload's shape is never trusted, and a name is trimmed and held to a length. */
-function plainPicks({ target, troops, officer, signingBonus = null, resolutionId = null }) {
+/** @type {(raw: {target?: {groupUuid?: unknown, name?: unknown} | null, troops?: unknown, officer?: unknown, signingBonus?: unknown, resolutionId?: unknown, passes?: unknown}) => Picks} The picks a call carries, as plain values: the payload's shape is never trusted, and a name is trimmed and held to a length. */
+function plainPicks({ target, troops, officer, signingBonus = null, resolutionId = null, passes = false }) {
   const name = typeof target?.name === "string" ? target.name.trim().slice(0, NAME_MAX) : "";
   return {
     target: { groupUuid: typeof target?.groupUuid === "string" && target.groupUuid ? target.groupUuid : null, name },
@@ -815,18 +815,6 @@ function plainPicks({ target, troops, officer, signingBonus = null, resolutionId
     officer: plainOfficer(officer),
     signingBonus: Number.isFinite(Number(signingBonus)) ? Number(signingBonus) : 0,
     resolutionId: typeof resolutionId === "string" && resolutionId ? resolutionId : null,
+    ...(passes === true ? { passes } : {}),
   };
 }
-
-// The relayed group hire, on the GM's client. A relayed press is a rolled one
-// (`roll-required`), so like a relayed offer to one hireling it asks that the sender own
-// the employer, whose coin is spent and whose owners own the unit, and not the place; the
-// card the troops join and the officer actor taken are checked once they resolve (`settleHire`).
-registerHandler("placeHireGroup", async ({ locationUuid, employerUuid, requestUserId, ...raw }) => {
-  const [location, employer] = await Promise.all([actorAt(locationUuid), actorAt(employerUuid)]);
-  if (!location || !employer) return { error: "no-candidate" };
-  if (!senderOwns(requestUserId, employer)) return { error: "not-yours" };
-  const result = await hireAsGroupHere(location, employer, plainPicks(raw), requestUserId ?? null);
-  if (result.error) return { error: result.error };
-  return { groupUuid: result.group?.uuid ?? "", stacks: result.stacks, officerUuid: result.officer?.uuid ?? "", officerError: result.officerError ?? undefined, overCommand: result.overCommand, heads: result.heads };
-});

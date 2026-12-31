@@ -75,8 +75,19 @@ import { PRODUCES as TERRAIN_SIGHT_PRODUCES } from "./transforms/terrain-sight.m
 import { PRODUCES as WANDERING_PRODUCES } from "./transforms/wandering-monsters.mjs";
 import { PRODUCES as MARCH_PRODUCES } from "./transforms/march.mjs";
 import { PRODUCES as SEA_VOYAGE_PRODUCES } from "./transforms/sea-voyage.mjs";
-import { EXTRACTION_BOOKS, registerExtractionCodecs } from "./table-extractions.mjs";
-import { codecFor, declareRawTables, declareSources } from "../lib/table-codecs.mjs";
+// Every codec, so that which tables have one is known below.
+import "../lib/rules/catalog.mjs";
+import "../lib/wound-codecs.mjs";
+import "../lib/encounter-codecs.mjs";
+import "../lib/people-codecs.mjs";
+import "../lib/treasure-codecs.mjs";
+import "../lib/harvest-codecs.mjs";
+import "../lib/calendar-codecs.mjs";
+import "../lib/equipment-codecs.mjs";
+import "../lib/henchmen-codecs.mjs";
+import "../lib/magic-item-codecs.mjs";
+import { EXTRACTION_BOOKS } from "./table-extractions.mjs";
+import { codecFor, declareRawTables, declareSources, isDerivedCodec } from "../lib/table-codecs.mjs";
 
 /**
  * The bindings with page reads, each a `PRODUCES` map (`{docId: {engineTable: rawTable|rawTable[]|null}}`).
@@ -92,13 +103,13 @@ const BINDINGS = Object.freeze([BATTLES_PRODUCES, SIEGES_PRODUCES, TREASURE_PROD
 const rawNames = (map) => Object.values(map).flatMap((from) => [from ?? []].flat()).filter((raw) => !(raw in map));
 
 /**
- * Every extraction of `docId` that no hand codec stores, as keys.
+ * Every extraction of `docId` that no hand codec stores, as keys: a derived codec is written for what this leaves.
  * @param {string} docId
  * @param {Iterable<string>} [ids] the extractions asked about; all of them by default
  * @returns {string[]}
  */
 const unstored = (docId, ids = Object.keys(EXTRACTION_BOOKS[docId] ?? {})) =>
-  [...ids].filter((id) => EXTRACTION_BOOKS[docId]?.[id] && !codecFor(`${docId}.${id}`)).map((id) => `${docId}.${id}`);
+  [...ids].filter((id) => EXTRACTION_BOOKS[docId]?.[id] && (!codecFor(`${docId}.${id}`) || isDerivedCodec(`${docId}.${id}`))).map((id) => `${docId}.${id}`);
 
 /**
  * `<docId>.<tableId>` of every raw table.
@@ -113,7 +124,6 @@ export const RAW_TABLES = new Set([
   "followers.classGrid",
 ]);
 declareRawTables(RAW_TABLES);
-registerExtractionCodecs(RAW_TABLES);
 
 /**
  * The sources one extraction gives the table assembled from it.

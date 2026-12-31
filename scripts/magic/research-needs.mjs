@@ -5,7 +5,7 @@
  * Pure: the page's levels are the imported passages', and one not read asks
  * for nothing.
  */
-import { levelFor } from "../markets/rules/magic-commission.mjs";
+import { levelFor } from "../lib/commission-level.mjs";
 
 /**
  * @typedef {{kind: string, researcher: string, casterLevel?: number | null}} Project

@@ -97,7 +97,7 @@ The other steps of ruling, where they are done:
 ## Territory
 
 1. Open the **Territory → Hexes** tab. Press **Add tract**.
-2. Type `0304, 0305` under **Numbers**. Type `120` under **Families**.
+2. Type `0304, 0305` under **Hex numbers**. Type `120` under **Families**.
 
 A row is a hex, or a run of hexes your record only gives as a total: a typed
 count stands in for numbers that are not listed. **Shown** lets players who can read the
@@ -105,19 +105,19 @@ sheet see that row's land value.
 
 ### On the map
 
-On a hex map, the Country brush's **Domain** pill paints hexes into a domain
-(see [Painting the country](battlemap.md#painting-the-country)). The
+On a hex map, the hexes of a Region are the domain's that its **Domain** field
+holds (see [Painting the country](battlemap.md#painting-the-country)). The
 **Domains** map mode draws each domain in a colour of its own, a vassal in a
-shade of its liege's, with the border heaviest where two realms part. A hex
-painted into a domain reads as the domain's classification unless you paint
-it a territory of its own.
+shade of its liege's, with the border heaviest where two realms part. A hex in
+a domain reads as the domain's classification unless a Region gives it a
+territory of its own.
 
-The **Hexes** tab lists the hexes painted into the domain after its own rows,
-each with a paintbrush mark. **Keep** turns one into a row of the record, or
-ties it to a row that counts hexes without naming them. Erasing a hex on the
-map deletes no row; the row is marked until you remove it.
+The **Hexes** tab lists the map's hexes of the domain after its own rows,
+each with a mark. **Keep** turns one into a row of the record, or
+ties it to a row that counts hexes without naming them. Taking a hex out of the
+Region deletes no row; the row is marked until you remove it.
 
-On a hex map with three domains painted, in the Map modes window:
+On a hex map with a Region for each of three domains, in the Map modes window:
 
 1. Press **Domains**. You see **Barony of Dale**. The map shows **Reed marshes**.
 

@@ -23,6 +23,41 @@ export const REPORT_OUTCOMES = Object.freeze(["success", "partial", "expertise",
  */
 export const shownOutcome = (outcome, isGM) => (!isGM && outcome === "false" ? "partial" : outcome);
 
+/** The proficiency an ability's name opens with where it is one an expert is known by (RR p. 373). */
+const EXPERT_TRADE = /^\s*(?:art\s*\/\s*craft|art|craft|profession)\b/iu;
+
+/**
+ * The trade an Art, Craft or Profession ability names, `Craft (weaving)` as `weaving`; "" where it names none.
+ * @param {string} name
+ * @returns {string}
+ */
+export const tradeNamed = (name) => (EXPERT_TRADE.test(name) ? name.replace(EXPERT_TRADE, "").replaceAll(/^[\s(:,–-]+|[\s)\d]+$/gu, "").toLowerCase() : "");
+
+/** The shortest word whose closing s is read as a plural: "gas" keeps it, "oils" does not. */
+const PLURAL_FROM = 4;
+
+/**
+ * A name's words with a space at each end and between, a plural read as its singular; "" where it has none.
+ * @param {string} text
+ * @returns {string}
+ */
+function spaced(text) {
+  const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  return words.length ? ` ${words.map((word) => (word.length >= PLURAL_FROM ? word.replace(/s$/u, "") : word)).join(" ")} ` : "";
+}
+
+/**
+ * Whether an ability's own words name a good, whole words only: the good's label in the ability's name, or its trade in the label.
+ * @param {string} name the ability's
+ * @param {string} label the good's
+ * @returns {boolean}
+ */
+export function namesGood(name, label) {
+  const good = spaced(label);
+  const trade = spaced(tradeNamed(name));
+  return good !== "" && (spaced(name).includes(good) || (trade !== "" && good.includes(trade)));
+}
+
 /**
  * Does a party hold this report? Yes when its `partyId` is the party's or its
  * assessor is one of the party's members.

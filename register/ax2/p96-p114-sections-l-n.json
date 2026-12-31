@@ -374,6 +374,7 @@
   },
   {
     "id": "ax2.locL20",
+    "lines": {"0": {"attacks": [{"name": [40, 45], "throw": [46, 47], "dmg": [70, 73]}, {"name": [40, 45], "throw": [46, 47], "dmg": [74, 77]}, {"name": [56, 60], "throw": [61, 62], "dmg": [81, 84]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location L20",
@@ -580,7 +581,7 @@
   },
   {
     "id": "ax2.locM11",
-    "lines": {"1": {"attacks": [{"name": [39, 44], "throw": [45, 46], "dmg": [69, 72]}, {"name": [39, 44], "throw": [45, 46], "dmg": [73, 76]}, {"name": [55, 59], "throw": [60, 61], "dmg": [80, 83]}]}},
+    "lines": {"0": {"attacks": [{"name": [40, 45], "throw": [46, 47], "dmg": [70, 73]}, {"name": [40, 45], "throw": [46, 47], "dmg": [74, 77]}, {"name": [56, 60], "throw": [61, 62], "dmg": [81, 84]}]}, "1": {"attacks": [{"name": [39, 44], "throw": [45, 46], "dmg": [69, 72]}, {"name": [39, 44], "throw": [45, 46], "dmg": [73, 76]}, {"name": [55, 59], "throw": [60, 61], "dmg": [80, 83]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location M11",

@@ -26,7 +26,7 @@ import { escape as esc, makeLoc, numOrNull } from "../lib/util.mjs";
 /** @typedef {"recruitment" | "war" | "battle" | "peace"} Kind */
 /** @typedef {{uuid: string, manned: boolean}} Engine A piece of artillery the army takes with it. */
 /** @typedef {{at: number, gp: number}} Tribute Coin a vagary brought in. */
-/** @typedef {{rows: Force[], where: Where, since: number | null, foe: string, engines: Engine[], modifier: number | null, tributes: Tribute[]}} VagaryRecord */
+/** @typedef {{rows: Force[], where: Where, since: number | null, thrownTo: number | null, foe: string, engines: Engine[], modifier: number | null, tributes: Tribute[]}} VagaryRecord `thrownTo` is the latest week the clock threw for. */
 /** @typedef {{entry?: string, natural?: number | null, modifier?: number | null, day?: number | null, saves?: number | null}} Said What a hand set for this roll; `saves` moves the saves its result asks for. */
 /** @typedef {{label: string, value: number}} Part One thing that moves a roll. */
 /** @typedef {Roll.Evaluated<Roll<Record<string, unknown>>>} Rolled */
@@ -54,7 +54,7 @@ export const signedText = (value) => (value < 0 ? `−${Math.abs(value)}` : `+${
 /* ------------------------- the record ------------------------- */
 
 /** @type {VagaryRecord} */
-const BLANK = Object.freeze({ rows: [], where: "garrison", since: null, foe: "", engines: [], modifier: null, tributes: [] });
+const BLANK = Object.freeze({ rows: [], where: "garrison", since: null, thrownTo: null, foe: "", engines: [], modifier: null, tributes: [] });
 
 /**
  * What an actor keeps of its vagaries.

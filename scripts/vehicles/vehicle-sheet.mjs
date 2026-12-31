@@ -31,8 +31,10 @@ import { holdFrom } from "./hold.mjs";
 import { deploymentOf, deploySite, deployVehicle, strikeVehicle } from "./deploy.mjs";
 import { borneWeight6, load6 } from "../lib/capacity.mjs";
 import { attach, detach } from "../lib/attachment.mjs";
-import { handOver, isProvider, storesByOwner, storageFlagOf, quantityOf, offersCount } from "../lib/storage.mjs";
-import { isLocation, parentUuidOf, placeIndex, placePath, setParent } from "../lib/place.mjs";
+import { handOver, storesByOwner, storageFlagOf, quantityOf, offersCount } from "../lib/storage.mjs";
+import { isProvider } from "../lib/storage-read.mjs";
+import { parentUuidOf, placeIndex, placePath, setParent } from "../lib/place.mjs";
+import { isLocation } from "../lib/place-kind.mjs";
 import { occupantsOf, draftPullOf, derivedSkills } from "./occupants.mjs";
 import { ENGINE_CREW, isEngine } from "./engine.mjs";
 import { engineView } from "./engine-view.mjs";
@@ -42,7 +44,7 @@ import { fractionLabel } from "../lib/util.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { boardForBestPace, reboardLast } from "./boarding.mjs";
-import { explorationSpeedOf, getMemberActor } from "../formation/formation-model.mjs";
+import { explorationSpeedOf, getMemberActor } from "../lib/member-speed.mjs";
 import { STONE, encumbering6, isCurrency, stackCountOf } from "../lib/item-model.mjs";
 import { deliverDrop, dropBundle, landCoin } from "../lib/bundles.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
@@ -50,8 +52,9 @@ import { expeditionFrom, expeditionTip, TRAVEL_PACE } from "../lib/movement-scal
 import { enrichFor } from "../lib/secrets.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { vehicleSets } from "./rules.mjs";
-import { ITEM_FLAG as MARKETS_FLAG } from "../markets/constants.mjs";
+import { ITEM_FLAG as MARKETS_FLAG } from "../lib/market-item.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { closedOutOfReach } from "../lib/watch-mixin.mjs";
 import { rollAction } from "../lib/throw-dialog.mjs";
 import { HAZARD_KINDS, WATERS } from "./navigation.mjs";
 
@@ -191,6 +194,14 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
       for (const tab of Object.values(tabs)) Object.assign(tab, { active: tab.id === first, cssClass: tab.id === first ? "active" : "" });
     }
     return tabs;
+  }
+
+  /**
+   * @override
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
+  _canRender(options) {
+    return closedOutOfReach(this, options) ? false : super._canRender(options);
   }
 
   async _prepareContext(options) {

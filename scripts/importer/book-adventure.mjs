@@ -3,7 +3,7 @@
  * A book's Adventure's import, steered: an import adds what this world is
  * missing and writes to nothing it holds. Core's own import runs; this only
  * waits for the library before it, narrows what it was handed, and only for
- * an Adventure carrying one of `ADVENTURE_KINDS`: a book's. Every other
+ * an Adventure `isCookbookAdventure` names: a book's. Every other
  * Adventure imports as core imports it. The arithmetic is
  * `adventure-binding.mjs`; the step that writes the Adventure is
  * `importing/adventure-maps.mjs` (`ensureBookAdventure`).
@@ -12,17 +12,15 @@ import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { sceneThumb } from "../battlemap/scene-thumb.mjs";
 import { mirrorCreatedLinks } from "../location/scene-link.mjs";
 import { LIBRARY_TYPES, byCookbookId, cookbookId, libraryActors, libraryCold, loadLibrary } from "../lib/library.mjs";
+import { ADVENTURE_TYPE, BOOK_ADVENTURE_KIND, isCookbookAdventure } from "../lib/imported-items.mjs";
 import {
-  ADVENTURE_TYPE, ADVENTURE_KINDS, BOOK_ADVENTURE_KIND, fillPlan, includedKeys, applyFill, refsOf, currentActors,
+  fillPlan, includedKeys, applyFill, refsOf, currentActors,
 } from "./adventure-binding.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
-import { wrapDocumentMethod } from "../lib/document-wrap.mjs";
+import { NOTHING, runOf, settleRun } from "./import-fill.mjs";
 
 /** The cookbook kind an Adventure carries, or "". */
 const kindOf = (adventure) => String(adventure?.flags?.[MODULE_ID]?.cookbook?.kind ?? "");
-
-/** Whether this Adventure is one the importer wrote, of a kind the hooks steer. */
-export const isCookbookAdventure = (adventure) => ADVENTURE_KINDS.includes(kindOf(adventure));
 
 /**
  * A directory card with no picture reads as a scene that failed. Core draws
@@ -121,71 +119,13 @@ function fillImport(adventure, toCreate, toUpdate, fill = null) {
   return plan;
 }
 
-/**
- * The runs `importFill` waits on, by the token it carries in the import's
- * options: core hands the options to both hooks and returns nothing a caller
- * could read the fill's outcome from, so the outcome travels here.
- */
-const runs = new Map();
-
-/** The run an import's options name, or undefined. */
-const runOf = (options) => runs.get(options?.[MODULE_ID]?.run);
-
-/** Settle the run an import's options name, once. */
-function settleRun(options, outcome) {
-  const run = runOf(options);
-  if (!run || run.settled) return;
-  run.settled = true;
-  run.resolve(outcome);
-}
-
-/** What a run reports of an import that created nothing. */
-const NOTHING = Object.freeze({ added: 0, held: 0, shelved: 0, skipped: 0, scenes: [] });
-
-/**
- * `Adventure#_getSheetClass`, wrapped: a cookbook Adventure's window is core's own ApplicationV2 importer, unless its own
- * sheet was picked by hand. Core makes that window for every import, shown or not, and its default is the deprecated one.
- * @this {Adventure}
- * @param {() => unknown} wrapped
- */
-function currentWindow(wrapped) {
-  if (!isCookbookAdventure(this) || this.getFlag("core", "sheetClass")) return wrapped();
-  return foundry.applications.sheets.AdventureImporterV2 ?? wrapped();
-}
-
-/**
- * One import of a book's Adventure, narrowed (`fill`: `roots`, `followHeld`;
- * see `fillPlan`), run through core's own `Adventure#import` and the hooks
- * above. Resolves once the mirrors, thumbnails, link pass and controls pass of
- * what it made have run, and always resolves: a fill the hook refuses or
- * cancels settles it with `refused`.
- * @param {Adventure} adventure a book's Adventure on its shelf
- * @param {{roots?: string[], followHeld?: boolean}} fill
- * @returns {Promise<{added: number, held: number, shelved: number, skipped: number, scenes: string[], refused?: string}>}
- *   `scenes` are the world ids of the maps the fill made or found held
- */
-export async function importFill(adventure, fill) {
-  const token = foundry.utils.randomID();
-  const run = { settled: false, started: false, resolve: null };
-  const done = new Promise((resolve) => { run.resolve = resolve; });
-  runs.set(token, run);
-  try {
-    await adventure.import({ dialog: false, [MODULE_ID]: { ...fill, run: token } });
-    // A hook that refused never reached `importAdventure`.
-    if (!run.started) settleRun({ [MODULE_ID]: { run: token } }, { ...NOTHING, refused: "notRun" });
-    return await done;
-  } finally {
-    runs.delete(token);
-  }
-}
-
 /** `preImportAdventure`: narrow the import to the fill, or cancel it. Never async. */
 function steerImport(adventure, options, toCreate, toUpdate) {
   if (!isCookbookAdventure(adventure)) return;
   const say = (key, data = {}) => `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.adventure.${key}`, { name: adventure.name, ...data })}`;
   // A cold shelf answers the library lookups with nothing, which would read
   // every library document as missing and create a world twin of each.
-  // `warmBeforePrepare` has waited for the library, so a shelf still cold
+  // `warmForImport` has waited for the library, so a shelf still cold
   // here is one that would not load.
   if (libraryCold(LIBRARY_TYPES)) {
     loadLibrary(LIBRARY_TYPES);
@@ -262,27 +202,22 @@ function afterImport(adventure, options, created) {
 const WARM_TRIES = 3;
 
 /**
- * `Adventure#prepareImport`, wrapped: a cookbook Adventure's import waits for
- * the library before core lists what it would create, so the fill core runs
- * next, in a hook it does not await, reads every shelf whole. Core empties an
- * idle shelf, so this
- * is the common case and not a startup one. Each warm reads only the shelves
- * cold when it starts, so one emptied during it is warmed by the next; a
- * shelf that never loads is left to `steerImport`, which refuses.
+ * Waits for the library before core lists what a book's Adventure would create,
+ * so the fill core runs next, in a hook it does not await, reads every shelf
+ * whole. Core empties an idle shelf, so this is the common case. Each warm
+ * reads only the shelves cold when it starts, so one emptied during it is
+ * warmed by the next; a shelf that never loads is left to `steerImport`, which
+ * refuses.
+ * @param {{name: string}} adventure
  */
-async function warmBeforePrepare(wrapped, ...args) {
-  if (isCookbookAdventure(this) && libraryCold(LIBRARY_TYPES)) {
-    ui.notifications.info(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.adventure.libraryWarming`, { name: this.name })}`);
-    for (let n = 0; n < WARM_TRIES && libraryCold(LIBRARY_TYPES); n++) await loadLibrary(LIBRARY_TYPES);
-  }
-  return wrapped(...args);
+export async function warmForImport(adventure) {
+  if (!libraryCold(LIBRARY_TYPES)) return;
+  ui.notifications.info(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.adventure.libraryWarming`, { name: adventure.name })}`);
+  for (let n = 0; n < WARM_TRIES && libraryCold(LIBRARY_TYPES); n++) await loadLibrary(LIBRARY_TYPES);
 }
 
-/** Register both import hooks, the wait before them and the window; called once, at `init`. */
+/** Register both import hooks; called once, as the importer starts. */
 export function registerBookAdventureHooks() {
   Hooks.on("preImportAdventure", steerImport);
   Hooks.on("importAdventure", afterImport);
-  // Without this one, a book Adventure's import refuses while the library is cold.
-  wrapDocumentMethod("Adventure", "prepareImport", warmBeforePrepare);
-  wrapDocumentMethod("Adventure", "_getSheetClass", currentWindow, "MIXED");
 }

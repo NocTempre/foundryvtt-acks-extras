@@ -32,7 +32,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string, onto: Locator) => Promise<void>} bring
  * @property {(page: Page, text: string) => Promise<Locator>} card
  * @property {(page: Page, next: number[][]) => Promise<void>} faces
- * @property {(page: Page, uuid: string, at: string) => { toBe: (want: unknown) => Promise<void>, toEqual: (want: unknown) => Promise<void>, toHaveLength: (n: number) => Promise<void>, toBeTruthy: () => Promise<void> }} stored
+ * @property {(page: Page, uuid: string, at: string) => { toBe: (want: unknown) => Promise<void>, toEqual: (want: unknown) => Promise<void>, toMatchObject: (want: object) => Promise<void>, toHaveLength: (n: number) => Promise<void>, toBeTruthy: () => Promise<void> }} stored
  * @property {(ledger: Ledger, name: string, how: { gp?: number, owners?: Record<string, number> }) => Promise<{ actor: Made, uuid: string }>} person
  * @property {(judge: Page) => Promise<{ player: string }>} playerIds
  * @property {(page: Page, text: string) => Locator} dialog
@@ -296,7 +296,8 @@ test("an offer is a person or an item dropped on the menu, and the menu shows th
   await editing(sheet, "lodging");
   const menu = sheet.locator('[data-bucket="lodgingMenu"]');
   for (const [at, made] of [bed, lady, plain].entries()) {
-    await bring(judge, made.uuid, menu);
+    // On an offer already there it would become that offer's own.
+    await bring(judge, made.uuid, menu.getByText(label("ACKS-LOCATION.carousing.dropOffer")));
     await stored(judge, place.uuid, "system.lodging.events").toHaveLength(at + 1);
   }
   await stored(judge, place.uuid, "system.lodging.events.0.cost").toBe(3);
@@ -305,6 +306,35 @@ test("an offer is a person or an item dropped on the menu, and the menu shows th
   await expect(offerOn(sheet, lady.name).locator("img")).toHaveAttribute("src", FACE_SRC);
   await expect(await opens(offerOn(sheet, lady.name).locator('[data-action="socketOpen"]'))).toContainText(lady.name);
   await stored(judge, place.uuid, "system.carousing.events").toHaveLength(0);
+});
+
+test("a drop on an offer brings its own name and price, and keeps those the Judge typed", NEW, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const [straw, feather] = [await ledger.create("Item", { name: `Straw bed ${tag}`, type: "item", system: { cost: 3 } }), await ledger.create("Item", { name: `Feather bed ${tag}`, type: "item", system: { cost: 7 } })];
+  const lady = await ledger.create("Actor", { name: `Moss ${tag}`, type: "character" });
+  const place = await ledger.create("Actor", { name: `Reed inn ${tag}`, type: PLACE });
+  const sheet = await openSheet(judge, place.uuid);
+  await editing(sheet, "lodging");
+  const offer = () => stored(judge, place.uuid, "system.lodging.events.0");
+  await bring(judge, straw.uuid, sheet.locator('[data-bucket="lodgingMenu"]').getByText(C("dropOffer")));
+  await offer().toMatchObject({ uuid: straw.uuid, name: straw.name, cost: 3 });
+  await bring(judge, feather.uuid, offerOn(sheet, straw.name));
+  await offer().toMatchObject({ uuid: feather.uuid, name: feather.name, cost: 7 });
+
+  await offerOn(sheet, feather.name).locator('[data-action="editOffer"]').click();
+  const board = dialog(judge, C("offerTitle"));
+  await board.locator('[name="name"]').fill("Reed room");
+  await board.locator('button[data-action="once"]').click();
+  await offer().toMatchObject({ name: "Reed room", cost: 7 });
+  await bring(judge, straw.uuid, offerOn(sheet, "Reed room"));
+  await offer().toMatchObject({ uuid: straw.uuid, name: "Reed room", cost: 3 });
+  await offerOn(sheet, "Reed room").locator('[data-action="editOffer"]').click();
+  await board.locator('[name="cost"]').fill("5");
+  await board.locator('button[data-action="once"]').click();
+  await offer().toMatchObject({ cost: 5 });
+  await bring(judge, lady.uuid, offerOn(sheet, "Reed room"));
+  await offer().toMatchObject({ uuid: lady.uuid, name: "Reed room", cost: 5 });
+  await stored(judge, place.uuid, "system.lodging.events").toHaveLength(1);
 });
 
 test("an ordinary inn takes one offer's price and throws nothing", NEW, async ({ judge, player, ledger }) => {

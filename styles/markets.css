@@ -10,7 +10,7 @@
 }
 
 /* The goods scroll alone, so the page is as high as its window. */
-.acks-extras-location-sheet .tab.active:is([data-tab="trade"], [data-tab="orders"], [data-tab="sales"]) {
+.acks-extras-location-sheet .tab.active:is([data-tab="trade"], [data-tab="orders"], [data-tab="sales"], [data-tab="ventures"]) {
   display: flex;
   flex-direction: column;
 }
@@ -20,9 +20,24 @@
   min-height: 0;
 }
 
+/* So do the goods of a venture: every box down to their list fills the page, and the list takes what the rest leaves it. */
+.acks-extras-markets-trade :has([data-venture-panel]:not([hidden]) > .acks-extras-page__list),
+[data-venture-panel]:not([hidden]):has(> .acks-extras-page__list) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--acks-sp-2);
+}
+
+[data-venture-panel] > .acks-extras-page__list {
+  flex: 1 1 0;
+  min-height: 7em;
+}
+
 .acks-extras-markets-orders {
   display: flex;
   flex-direction: column;
+  gap: var(--acks-sp-2);
   min-height: 0;
 }
 
@@ -340,6 +355,10 @@
   gap: var(--acks-sp-3);
 }
 
+.acks-extras-markets-trader > span {
+  white-space: nowrap;
+}
+
 .acks-extras-markets-party {
   padding: var(--acks-sp-2) 0;
 }
@@ -357,15 +376,16 @@
   color: var(--acks-ink-soft);
 }
 
-/* The Demand Generator. The state form submits on change and re-renders, so
-   the window content is the scroller (`acks-extras-scroll`). Sizes that live in
-   boxes are em, so the type knob reaches the boxes as well as the glyphs. */
+/* The Demand Generator. Sizes that live in boxes are em, so the type knob
+   reaches the boxes as well as the glyphs. */
 
-.acks-extras-markets-generator-settings,
-.acks-extras-markets-generator-catalog {
-  flex: 0 0 auto;
-  padding-right: var(--acks-sp-2);
-  font-family: var(--acks-font-ui);
+.acks-extras-markets-generator .acks-extras-markets-generator-page.active {
+  gap: var(--acks-sp-2);
+  overflow: hidden;
+}
+
+.acks-extras-markets-generator .acks-extras-markets-generator-page > :not(.acks-extras-page__list) {
+  flex: none;
 }
 
 .acks-extras-markets-generator-footer {
@@ -380,6 +400,7 @@
   font-size: var(--acks-fs-body);
   line-height: var(--acks-lh-snug);
   margin: var(--acks-sp-1) 0;
+  max-width: none;
 }
 
 .acks-extras-markets-generator-grid {
@@ -449,6 +470,10 @@
 
 .acks-extras-markets-generator-table {
   width: 100%;
+}
+
+.acks-extras-markets-generator-table.acks-table td {
+  vertical-align: middle;
 }
 
 .acks-extras-markets-generator-table.acks-table :is(th, td):not(:first-child) {
@@ -768,6 +793,11 @@
   border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
 }
 
+.acks-extras-markets-entry-vehicle > img {
+  width: 2em;
+  height: 2em;
+}
+
 .acks-extras-markets-entry-vehicle.active {
   --acks-warning-ink: var(--acks-extras-pick-careful);
 
@@ -856,7 +886,7 @@
 }
 
 .acks-extras-markets-views.is-main {
-  margin: var(--acks-sp-5) 0 var(--acks-sp-3);
+  margin: var(--acks-sp-1) 0;
 }
 
 .acks-extras-markets-hold {
@@ -867,9 +897,33 @@
   margin-top: var(--acks-sp-3);
 }
 
+/* The box that finds a good shares its row with what the list shows. */
+.acks-extras-markets-toolbar > [data-goods-find] {
+  flex: 0 1 20em;
+  width: auto;
+}
+
 .acks-extras-markets-goods td.acks-nums,
 .acks-extras-markets-trader-table td.acks-nums {
   white-space: nowrap;
+}
+
+@container (max-width: 52em) {
+  .acks-table-scroll > .acks-extras-markets-goods {
+    min-width: 100%;
+  }
+
+  .acks-extras-markets-goods th:first-child {
+    min-width: 9em;
+  }
+
+  .acks-extras-markets-goods .acks-extras-frame__chip {
+    white-space: normal;
+  }
+
+  .acks-extras-markets-goods td.acks-nums .acks-extras-frame__row-line {
+    white-space: normal;
+  }
 }
 
 .acks-extras-markets-trader-table td input[type="number"] {

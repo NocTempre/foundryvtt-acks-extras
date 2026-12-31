@@ -620,7 +620,7 @@
   },
   {
     "id": "ax2.locG14",
-    "lines": {"0": {"attacks": [{"name": [63, 68], "throw": [69, 70], "dmg": [104, 110]}, {"name": [83, 94], "throw": [95, 96], "dmg": [126, 131]}]}},
+    "lines": {"0": {"attacks": [{"name": [63, 68], "throw": [69, 70], "dmg": [104, 110]}, {"name": [83, 94], "throw": [95, 96], "dmg": [126, 131]}], "list": [451, 482], "profs": [{"name": [451, 466]}, {"name": [468, 482]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location G14",

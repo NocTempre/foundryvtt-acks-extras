@@ -5,6 +5,7 @@
  * and its token stood on the scene in view.
  */
 import { pickOne } from "../lib/ask.mjs";
+import { floorInView } from "../lib/body-placement.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { storedPosition, tokenCorner } from "../lib/token-centre.mjs";
 import { makeLoc } from "../lib/util.mjs";
@@ -16,12 +17,10 @@ const loc = makeLoc(BRING_PREFIX);
 
 /** @typedef {{x: number, y: number}} Point */
 /** @typedef {{id: string, name: string, sceneId?: string | null, members: object[]}} Party */
-/** @typedef {{id: string, elevation?: {base?: number}}} Floor */
 /**
  * What this file reads of the canvas, any part of which may be missing on a seat that draws no map.
  * @typedef {object} View
  * @property {Scene | null} [scene]
- * @property {Floor | null} [level]
  * @property {{controlled: {document: TokenDocument}[]} | null} [tokens]
  * @property {{pivot: Point}} [stage]
  * @property {{sceneRect: Point & {width: number, height: number}}} [dimensions]
@@ -75,12 +74,6 @@ async function show(token) {
   await inView().animatePan(token.object?.center ?? storedPosition(token));
 }
 
-/** Where a token new to the scene stands in height: on the floor in view, where it has floors. */
-function floorInView() {
-  const { level } = inView();
-  return level ? { level: level.id, elevation: level.elevation?.base ?? 0 } : {};
-}
-
 /**
  * The members out on their own on another scene, by name.
  * @param {Party} party
@@ -127,7 +120,7 @@ export async function bringPartyHere(partyId) {
   }
   const size = old ? { width: old.width, height: old.height, shape: old.shape } : { width: 1, height: 1 };
   const at = tokenCorner(middleOfView(scene), /** @type {never} */ (size), /** @type {never} */ (scene));
-  if (!old) return Boolean(await ensurePartyToken(party, scene, at.x, at.y));
+  if (!old) return Boolean(await ensurePartyToken(party, scene, at.x, at.y, floorInView()));
   const left = leftOut(party, scene);
   if (!(await moveToken(old, scene, at))) return false;
   if (left.length > 0) ui.notifications.info(loc("leftOut", { names: left.join(", ") }));

@@ -24,65 +24,59 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { CITY_REACHED } from "./constants.mjs";
-import { isPrimaryGM, numOrNull } from "../lib/util.mjs";
+import { isPrimaryGM } from "../lib/util.mjs";
 import { autoVerdict, isAutoFail, rollThrow } from "../lib/throws.mjs";
 import { traceLine } from "../lib/roll-dialog.mjs";
 import { editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { parentUuidOf, resolvePlaceSync } from "../lib/place.mjs";
-import { patchFormation, patchFormations, getFormation, getFormations, getPartyToken, realMembers, getMemberActor, getPartyActor, derivedMovementMode, vesselOf } from "./formation-model.mjs";
+import { patchFormation, patchFormations, getFormation, getFormations, getPartyToken, realMembers, getMemberActor, getPartyActor, vesselOf } from "./formation-model.mjs";
 import { holdsAbility } from "./ability-bridge.mjs";
 import { mayAdvanceWorldTime, untilNextDawn, calendarDay } from "../lib/world-time.mjs";
-import { TRAVEL_PACE, expeditionCite } from "../lib/movement-scales.mjs";
-import { atRestAncillaryHours, atRestKnown } from "./at-rest.mjs";
+import { expeditionCite } from "../lib/movement-scales.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
 import { SECONDS_PER_DAY } from "../lib/time-unit.mjs";
-import { hexLabelFromOffset, isHexScene, layerRegionsOf } from "../battlemap/terrain-paint.mjs";
+import { layerRegionsOf } from "../battlemap/terrain-paint.mjs";
 import { GRID_TYPE } from "../battlemap/constants.mjs";
 import { sceneTravelSystem, systemCalledFor } from "../battlemap/scene-setup.mjs";
-import { COUNTRY_KEYS, countryAt, riverTableFor } from "../battlemap/country.mjs";
-import { FOLLOWING_KINDS, TERRITORY_KEYS } from "./country-keys.mjs";
-import { TRAVEL_MODES } from "../lib/vocab.mjs";
-import { seaIn, seaSubmitted } from "./sea-record.mjs";
-import { SLOT_HOURS, marchBudget, marchIsSpent } from "./march.mjs";
-import { sceneHasDistrict, sceneHasMarket } from "./district-find.mjs";
+import { COUNTRY_KEYS } from "../battlemap/country.mjs";
+import { FOLLOWING_KINDS, TERRITORY_KEYS } from "../lib/country-keys.mjs";
+import { isIndoors, TRAVEL_MODES } from "../lib/vocab.mjs";
+import { seaSubmitted } from "./sea-record.mjs";
+import { marchBudget, marchIsSpent } from "./march.mjs";
+import { sceneHasDistrict, sceneHasDungeonLevel, sceneHasMarket } from "./district-find.mjs";
 import { worldSeason } from "./season.mjs";
+import { PRECIPITATION_KINDS, SEASONS, TEMPERATURE_BANDS, WIND_BANDS, advanceGround, conditionsOf, generateDay, terrainMudProne } from "./weather.mjs";
 import {
-  CLIMATES,
-  PRECIPITATION_KINDS,
-  SEASONS,
-  TEMPERATURE_BANDS,
-  WIND_BANDS,
-  advanceGround,
-  conditionsOf,
-  freshFooting,
-  generateDay,
-  terrainMudProne,
-} from "./weather.mjs";
+  ancillarySlots,
+  campPresent,
+  campTarget,
+  COUNTRY_DEFAULTS,
+  COUNTRY_VALID,
+  DAY_KINDS,
+  dayConfirmedOf,
+  freshDay,
+  mapReadingAt,
+  NAVIGATION_HISTORY,
+  NAVIGATION_THROW,
+  navigationEntryOf,
+  navigationOf,
+  resolveCountry,
+  sameReading,
+  SHOWN_KINDS,
+  slotsKnown,
+  storedTravelOf,
+  trapCount,
+  travelBase,
+  travelOf,
+  trueTravelOf,
+  underRoof,
+} from "./travel-state.mjs";
 
 /** World setting: how many day entries a formation's travel log keeps. */
 
 /** A day in seconds: what a travel day ends on when the clock keeps no calendar to read a dawn from. */
 export const DAY_SECONDS = SECONDS_PER_DAY;
-
-/**
- * How many ancillary activities a fresh day budgets: the imported ancillary
- * hours (the `travel` document's `expedition` table, RR p. 272, stored on the
- * party actor by the figure keeper: `at-rest.mjs`), cut into slots of
- * `SLOT_HOURS`. Null while those hours are not imported, and a fresh day then
- * carries no slots. A stored day keeps the slots it was made with. Null also
- * while the hours are not yet computed: a writer that stores a day built from it
- * checks `slotsKnown` first.
- * @param {unknown} [formation] the formation record, which names its party actor
- * @returns {number|null}
- */
-export function ancillarySlots(formation) {
-  const hours = atRestAncillaryHours(formation);
-  return hours == null ? null : Math.floor(hours / SLOT_HOURS);
-}
-
-/** Whether `ancillarySlots` is the party's answer: its actor stores the hours (or it has none to). */
-export const slotsKnown = atRestKnown;
 
 /**
  * Where the slot count came from, for its tooltip: the page the expedition
@@ -97,16 +91,6 @@ export function ancillarySlotsProvenance(formation) {
     ? game.i18n.format("ACKS-FORMATION.chat.cadenceFrom.import", { cite })
     : game.i18n.localize("ACKS-FORMATION.chat.cadenceFrom.override");
 }
-
-/**
- * How the day itself is spent: a forced march spends every ancillary slot on
- * the road, and camp is a day that goes nowhere.
- */
-export const DAY_KINDS = Object.freeze({
-  march: { label: "ACKS-FORMATION.travel.day.march", pace: "dedicated", travels: true },
-  forced: { label: "ACKS-FORMATION.travel.day.forced", pace: "forced", travels: true, consumesAncillary: true },
-  camp: { label: "ACKS-FORMATION.travel.day.camp", pace: null, travels: false },
-});
 
 /**
  * What an ancillary hour can be spent on, and the encounter cadence each
@@ -126,7 +110,7 @@ export const ANCILLARY_ACTIVITIES = Object.freeze({
 
 /** The road vocabulary is the vehicles feature's; re-exported for callers. */
 export { ROAD_KINDS } from "../vehicles/vehicle-speed.mjs";
-import { ROAD_KINDS, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
+import { TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { settlementOf, reenterSettlement, carryStay, sceneStamp, HOUR_MODES } from "./settlement.mjs";
 import { withHunt } from "./hunt.mjs";
@@ -134,17 +118,35 @@ import { postSky } from "./weather-card.mjs";
 import { skyFor, skyFrom, readSkyCache, writeSkyCache, priorSky } from "./sky.mjs";
 import { runProvisionDay, toldOf } from "./provision-day.mjs";
 import { storesTold } from "./sea-stores.mjs";
-import { headsOf, headPatchOf, withHeadPatch, withNoSleepCleared } from "./camp-head.mjs";
+import { headPatchOf, withHeadPatch, withNoSleepCleared } from "./camp-head.mjs";
 import { forcedMarchBar, warnForcedMarchBarred, announceBarOverridden } from "./march-bar.mjs";
-import { isMode } from "../lib/movement-modes.mjs";
 import { FLIGHT_LOADS } from "./flight.mjs";
-import { lostOf } from "./lost.mjs";
-import { shadowFor } from "./shadow.mjs";
 import { roadUsed } from "./wide-march.mjs";
 import { nightLightIn } from "./night-sight.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
+
+export {
+  ancillarySlots,
+  COUNTRY_DEFAULTS,
+  DAY_KINDS,
+  dayConfirmedOf,
+  freshDay,
+  mapReadingAt,
+  NAVIGATION_BY,
+  NAVIGATION_HISTORY,
+  NAVIGATION_THROW,
+  navigationOf,
+  sameReading,
+  seatJourneyHex,
+  SHOWN_KINDS,
+  slotsKnown,
+  storedTravelOf,
+  travelOf,
+  trueTravelOf,
+  underRoof,
+} from "./travel-state.mjs";
 
 /**
  * The three things a formation can be doing, re-exported from `lib/vocab.mjs`
@@ -155,55 +157,6 @@ export { TRAVEL_MODES };
 
 /** The country's own vocabularies live in a leaf the battlemap reads too; re-exported for callers. */
 export { FOLLOWING_KINDS, TERRITORY_KEYS };
-
-/** A declared count as a whole number of at least zero. */
-const trapCount = (n) => Math.max(0, Math.floor(Number(n) || 0));
-
-/**
- * A fresh, unspent day board, with the slots the formation's party stores.
- * @param {string} [kind]
- * @param {unknown} [formation] the formation record, which names its party actor
- */
-export function freshDay(kind = "march", formation = null) {
-  const spec = DAY_KINDS[kind] ? kind : "march";
-  const slots = ancillarySlots(formation) ?? 0;
-  return {
-    kind: spec,
-    activities: Array.from({ length: slots }, () => null),
-    hexesEntered: 0,
-    // Extra distance the day's bends cost over straight crossings, in hexes.
-    winding: 0,
-    // What the day has spent, unrounded: miles walked, the hours those miles
-    // took (the march's hours, not a resolved ancillary slot's), the miles and
-    // seconds not yet worth a cadence unit or a whole second (`spendMarch`),
-    // and the seconds the world clock has advanced for the day, slots included.
-    miles: 0,
-    hours: 0,
-    cadenceCarry: 0,
-    carrySeconds: 0,
-    secondsAdvanced: 0,
-    // Which ancillary slots have been resolved (a search hour, a forage).
-    done: Array.from({ length: slots }, () => false),
-    /** Whether the party has been asked to call this day done; a kind change resets it. */
-    offered: false,
-    // The day's own declaration: how many traps the order managed. It ends
-    // with the day. Going without sleep is a head's (`camp-head.mjs`).
-    traps: 0,
-    // Who called the plan settled and when (`dayConfirmedOf`); null until
-    // someone does, and null again after any change to the kind, a box or the
-    // traps (`dayPlanChanged`).
-    confirmed: null,
-  };
-}
-
-/**
- * A stored confirmation as `{by, at}` (the confirming user's id and the world
- * clock's seconds), or null for anything that is not one.
- */
-export function dayConfirmedOf(raw) {
-  if (!raw || typeof raw !== "object" || typeof raw.by !== "string" || !raw.by) return null;
-  return { by: raw.by, at: Number.isFinite(Number(raw.at)) ? Number(raw.at) : 0 };
-}
 
 /**
  * Whether the day's plan differs between two boards: the kind, any box, or the
@@ -237,6 +190,7 @@ export function withDayKind(day, kind, formation) {
     next.cadenceCarry = day.cadenceCarry ?? 0;
     next.carrySeconds = day.carrySeconds ?? 0;
     next.secondsAdvanced = day.secondsAdvanced ?? 0;
+    next.nightThrown = day.nightThrown ?? 0;
     next.done = next.activities.map((_, n) => Boolean(day.done?.[n]));
     next.traps = trapCount(day.traps);
   }
@@ -276,137 +230,8 @@ export function dayIsSpent(day, budget, { dark = false } = {}) {
   return marchIsSpent(day, budget, { dark });
 }
 
-/**
- * What each country key answers when no source says anything: the module's
- * own defaults, the last source `travelOf` consults.
- */
-export const COUNTRY_DEFAULTS = Object.freeze({
-  ground: "grassland",
-  encounterTerrain: "",
-  territory: "borderlands",
-  climate: "",
-  road: "none",
-  following: "none",
-});
-
-/**
- * Which values each country key may take, from any source. An encounter
- * terrain is checked against its own vocabulary at use, by the encounter
- * engine, so travel takes any non-empty key without importing it.
- */
-const COUNTRY_VALID = Object.freeze({
-  ground: (v) => typeof v === "string" && v !== "",
-  encounterTerrain: (v) => typeof v === "string" && v !== "",
-  territory: (/** @type {string} */ v) => TERRITORY_KEYS.includes(v),
-  climate: (v) => typeof v === "string" && Object.hasOwn(CLIMATES, v),
-  road: (v) => ROAD_KINDS.includes(v),
-  following: (v) => FOLLOWING_KINDS.includes(v),
-});
-
 /** Is `value` one a country key may take? */
 export const countryValueValid = (key, value) => Boolean(COUNTRY_VALID[key]?.(value));
-
-/** The movement mode that carries a party on the water (`MOVEMENT_MODES.vessel`). */
-const WATER_BORNE = "vessel";
-
-/**
- * The modes that stand on the Judge's word alone: hours aloft are declared, and
- * a boat nobody holds a sheet for has no attachment to read.
- */
-const DECLARED_MODES = Object.freeze(["flying", WATER_BORNE]);
-
-/**
- * The Judge's word on how the whole party moves (`movement.set`), a mode key,
- * or null for the automatic reading.
- */
-function movementSetOf(t) {
-  const set = t.movement?.set;
-  return isMode(set) ? set : null;
-}
-
-/** The mode in force: a declared mode's word, else what the attachments say. */
-const movementModeOf = (formation, set) => (DECLARED_MODES.includes(set) ? set : derivedMovementMode(formation));
-
-/**
- * The map's cached reading (`travel.map`) where it still describes the party:
- * written on the scene the party's token stands on now. Anywhere else, or with
- * no party token, the map says nothing.
- */
-function mapReadingOf(formation, t) {
-  const map = t.map;
-  if (!map || typeof map !== "object") return null;
-  if (!map.sceneId || map.sceneId !== formation?.sceneId || !formation?.tokenId) return null;
-  return map;
-}
-
-/**
- * The six country keys resolved, each by the first source that answers it:
- * the Judge's override (`travel.override`), the map's reading of the party's
- * hex (`travel.map`), the declared record, then the module's default. A
- * declared value equal to the default reads as the default.
- *
- * The map's provenance is the reading's own `source` passed through: `map`,
- * `scene`, or the key of the layer that derived the value; a reading naming no
- * source is the map's.
- *
- * While the party moves on the water and a water line runs under it, the map's
- * encounter terrain is the river's table for the ground. An overridden ground
- * takes the table with it: the map's and the record's tables describe the
- * ground they were read with, so neither answers and the ground's own table
- * (`encounterTerrainFor`) does. The river's table stands.
- *
- * `mapValues` is what the map alone answers for each key, null where it says
- * nothing, whether or not a source above it won.
- *
- * @returns {{values: Record<string, string>, provenance: Record<string,
- *   string>, mapValues: Record<string, string|null>, map: object|null}}
- *   `provenance` is `override`, `map`, `scene`, a deriving layer's key,
- *   `declared` or `default`
- */
-function resolveCountry(formation, t, movementMode) {
-  const map = mapReadingOf(formation, t);
-  const override = t.override && typeof t.override === "object" ? t.override : {};
-  const declared = {
-    ground: t.ground ?? formation?.ground,
-    encounterTerrain: t.encounterTerrain,
-    territory: t.territory,
-    climate: t.weather?.climate,
-    road: t.road,
-    following: t.following,
-  };
-  const waterBorne = movementMode === WATER_BORNE && Boolean(map?.water);
-  const values = {};
-  const provenance = {};
-  const mapValues = {};
-  for (const key of COUNTRY_KEYS) {
-    const valid = COUNTRY_VALID[key];
-    // `ground` is first in COUNTRY_KEYS, so the river's table reads the resolved ground.
-    const river = key === "encounterTerrain" && waterBorne;
-    const fromMap = river ? riverTableFor(values.ground) : map?.[key];
-    mapValues[key] = valid(fromMap) ? fromMap : null;
-    if (valid(override[key])) {
-      values[key] = override[key];
-      provenance[key] = "override";
-      continue;
-    }
-    // A table read with another ground is not the overridden ground's.
-    const grounded = key === "encounterTerrain" && !river && provenance.ground === "override";
-    if (mapValues[key] != null && !grounded) {
-      values[key] = fromMap;
-      // Afloat, the river's table is the map's water.
-      provenance[key] = (!river && map.source?.[key]) || "map";
-      continue;
-    }
-    if (!grounded && valid(declared[key]) && declared[key] !== COUNTRY_DEFAULTS[key]) {
-      values[key] = declared[key];
-      provenance[key] = "declared";
-      continue;
-    }
-    values[key] = COUNTRY_DEFAULTS[key];
-    provenance[key] = "default";
-  }
-  return { values, provenance, mapValues, map };
-}
 
 /**
  * The country under the party as `travelOf` resolves it — `values`,
@@ -416,200 +241,6 @@ function resolveCountry(formation, t, movementMode) {
 export function countryOf(formation) {
   return resolveCountry(formation, formation?.travel ?? {}, travelBase(formation).movement.mode);
 }
-
-/**
- * What a player's seat is shown of the hex the party stands in, the Judge's
- * choice (`travel.shown`): `believed`, the party token's hex as the map reads
- * it, and the default; `unknown`, a blank plate and no country at all.
- */
-export const SHOWN_KINDS = Object.freeze(["believed", "unknown"]);
-
-/** How many navigation throws `travel.navigation.history` keeps, newest first. */
-export const NAVIGATION_HISTORY = 10;
-
-/** Who made a navigation throw: the day's first step off a road, or the Judge's own press. */
-export const NAVIGATION_BY = Object.freeze(["step", "judge"]);
-
-/** The Judge's answer to "is there anything here" as the record keeps it: the stock's, yes or no; null where nothing was said. */
-const PRESENT_ANSWERS = Object.freeze(["stock", "yes", "no"]);
-const campPresent = (v) => (PRESENT_ANSWERS.includes(v) ? v : null);
-/** What the search looks for: a point's id, `elsewhere`, or `anything` for an empty or missing word. */
-const campTarget = (v) => (typeof v === "string" && v ? v : "anything");
-
-/** A day key as `journeyDayKey` writes it, or null for anything that is not a non-empty string. */
-const dayKeyOrNull = (v) => (typeof v === "string" && v ? v : null);
-
-/** A whole day count, or null for anything that is not a finite number. */
-const dayCountOrNull = (v) => {
-  const n = numOrNull(v);
-  return n == null ? null : Math.floor(n);
-};
-
-/** One stored throw normalized, or null for anything that is not one. */
-function navigationEntryOf(e) {
-  if (!e || typeof e !== "object") return null;
-  return {
-    day: dayKeyOrNull(e.day),
-    count: dayCountOrNull(e.count),
-    hexLabel: String(e.hexLabel ?? ""),
-    target: numOrNull(e.target),
-    total: numOrNull(e.total),
-    natural: numOrNull(e.natural),
-    success: typeof e.success === "boolean" ? e.success : null,
-    by: NAVIGATION_BY.includes(e.by) ? e.by : NAVIGATION_BY[0],
-  };
-}
-
-/**
- * The navigation record of a travel subtree, normalized: `thrownOn`, the day
- * key of the last throw (null when none was made); `lastResult`, that throw;
- * `history`, the last `NAVIGATION_HISTORY` throws, newest first. A throw is
- * `{ day, count, hexLabel, target, total, natural, success, by }`: `day` the
- * key it was claimed under (`journeyDayKey`), `count` the End-day counter it
- * was made on, which the sheet shows as the log shows its days; `success` is
- * null for a throw that could not be made (its target unimported).
- */
-export function navigationOf(travel) {
-  const n = travel?.navigation && typeof travel.navigation === "object" ? travel.navigation : {};
-  return {
-    thrownOn: dayKeyOrNull(n.thrownOn),
-    lastResult: navigationEntryOf(n.lastResult),
-    history: (Array.isArray(n.history) ? n.history : []).map(navigationEntryOf).filter(Boolean).slice(0, NAVIGATION_HISTORY),
-  };
-}
-
-/**
- * The travel subtree with every key but the country's answered: what
- * `travelOf` resolves the country over, and `storedTravelOf` keeps it raw in.
- */
-function travelBase(formation) {
-  const t = formation?.travel ?? {};
-  return {
-    mode: TRAVEL_MODES.includes(t.mode) ? t.mode : "delve",
-    pace: TRAVEL_PACE[t.pace] ? t.pace : "dedicated",
-    weather: {
-      raining: false,
-      snowing: false,
-      auto: false,
-      fronts: false,
-      climate: "",
-      season: "spring",
-      temperature: "",
-      temperatureNight: "",
-      precipitation: "",
-      wind: "",
-      // The night's light (`NIGHT_LIGHTS`), "" while nobody set it.
-      moonlight: "",
-      rolls: null,
-      ...t.weather,
-      footing: { ...freshFooting(), ...t.weather?.footing },
-    },
-    // Where day-or-night comes from (`HOUR_MODES`): the world clock unless the
-    // Judge says otherwise.
-    hour: Object.hasOwn(HOUR_MODES, t.hour ?? "") ? t.hour : "clock",
-    hex: { label: "", note: "", i: null, j: null, ...t.hex },
-    // `done` is one boolean per slot the day carries, however many it was made with.
-    day: {
-      ...freshDay("march", formation),
-      ...t.day,
-      done: (Array.isArray(t.day?.activities) ? t.day.activities : freshDay("march", formation).activities).map((_, n) => Boolean(t.day?.done?.[n])),
-      traps: trapCount(t.day?.traps),
-      confirmed: dayConfirmedOf(t.day?.confirmed),
-    },
-    // The camp's declarations: water is at hand (the hex's, one throw reads
-    // it), the night's answers one head at a time (`camp-head.mjs`), and the
-    // search's two answers, kept so the selects re-draw what the Judge chose.
-    camp: {
-      water: Boolean(t.camp?.water), heads: headsOf(t.camp?.heads),
-      present: campPresent(t.camp?.present), target: campTarget(t.camp?.target),
-    },
-    // Traps declared on a day that did not make a whole batch, carried to the
-    // next; and the runs the sky has kept a condition, keyed by condition.
-    trapsCarry: trapCount(t.trapsCarry),
-    weatherRuns: { ...t.weatherRuns },
-    dayCount: Number(t.dayCount) || 0,
-    lost: lostOf(t),
-    // What a player's seat is shown of the party's hex (`SHOWN_KINDS`).
-    shown: SHOWN_KINDS.includes(t.shown) ? t.shown : SHOWN_KINDS[0],
-    navigation: navigationOf(t),
-    // How the order moves (flying, afloat, on foot), independent of `mode`
-    // above, which is the kind of adventuring. `mode` is the answer and is
-    // never stored (`storedTravelOf`); `set` is the Judge's word.
-    movement: {
-      mode: movementModeOf(formation, movementSetOf(t)),
-      set: movementSetOf(t),
-      hoursAloft: Math.max(0, Number(t.movement?.hoursAloft) || 0),
-      // The length of the travelling day, declared and never assumed, so a
-      // flier that spent part of it aloft is priced on the share. Zero means the
-      // whole travelling day was spent flying.
-      dayHours: Math.max(0, Number(t.movement?.dayHours) || 0),
-      load: FLIGHT_LOADS[t.movement?.load] ? t.movement.load : "normal",
-    },
-    settlement: settlementOf(t),
-    // The voyage: the wind's direction and the course, read while a vessel carries the party.
-    sea: seaIn(t),
-    // The arrangement as the last group press found it, for its Undo.
-    lastArrangement: t.lastArrangement && typeof t.lastArrangement === "object" ? t.lastArrangement : null,
-    log: Array.isArray(t.log) ? t.log : [],
-  };
-}
-
-/**
- * The travel subtree, defaults answered and the country resolved; never
- * mutates the record. The six country keys (`ground`, `encounterTerrain`,
- * `territory`, `road`, `following`, and the climate at `weather.climate`)
- * are each the first answer of override → map → scene default → declared →
- * default (`resolveCountry`), and `provenance` names which answered. `map` and
- * `override` are the record's own. This is the reader's view: a writer spreads
- * `storedTravelOf`, or the resolved values would be written back as the
- * Judge's declaration.
- */
-export function travelOf(formation) {
-  const t = formation?.travel ?? {};
-  const base = travelBase(formation);
-  const { values, provenance } = resolveCountry(formation, t, base.movement.mode);
-  return {
-    ...base,
-    ground: values.ground,
-    road: values.road,
-    following: values.following,
-    territory: values.territory,
-    encounterTerrain: values.encounterTerrain,
-    weather: { ...base.weather, climate: values.climate },
-    ...(t.map !== undefined ? { map: t.map } : {}),
-    ...(t.override !== undefined ? { override: t.override } : {}),
-    provenance,
-  };
-}
-
-/**
- * The travel subtree as a writer spreads it: every key `travelOf` defaults is
- * defaulted the same way, and the country keys are left as stored (absent where
- * the record holds none) with `map` and `override` carried, so a patch writes
- * back only what it changed.
- */
-export function storedTravelOf(formation) {
-  const t = formation?.travel ?? {};
-  const stored = travelBase(formation);
-  for (const key of ["ground", "road", "following", "territory", "encounterTerrain", "map", "override"]) {
-    if (t[key] !== undefined) stored[key] = t[key];
-  }
-  // The mode is an answer, never a fact of the record.
-  delete stored.movement.mode;
-  return stored;
-}
-
-/**
- * The day as a party underground has it: a delve keeps the record of the
- * journey it left, so its weather, its country, the water beside its road and
- * the kind of day it marched are none of the delve's. Any other day is as read.
- * @template {{mode: string, camp: object, day: object}} T
- * @param {T} travel  a `travelOf` answer
- * @returns {T}
- */
-export const underRoof = (travel) => (travel.mode === "delve"
-  ? { ...travel, weather: {}, ground: "", road: "", following: "", encounterTerrain: "", camp: { ...travel.camp, water: false }, day: { ...travel.day, kind: "march", activities: [] } }
-  : travel);
 
 /**
  * A day's log entry with what its meals came to, where there is anything to tell.
@@ -632,7 +263,7 @@ export function composeLogEntry(travel, { miles = null, hours = null, hexes = nu
     ground: travel.ground,
     road: travel.road,
     territory: travel.territory,
-    dayKind: travel.mode === "delve" ? "delve" : travel.day?.kind ?? "march",
+    dayKind: isIndoors(travel.mode) ? travel.mode : travel.day?.kind ?? "march",
     pace: DAY_KINDS[travel.day?.kind]?.pace ?? null,
     activities: (travel.day?.activities ?? []).filter(Boolean),
     // The day's declarations ride the row, since End day resets the board
@@ -708,6 +339,8 @@ export async function setJourneyMode(formationId, journey, { sceneId = null, arr
         ? { map: mapReadingAt(token.parent, tokenCentre(corner, token.parent), { at: game.time?.worldTime ?? null }) }
         : {}),
     };
+    // A pace is a rate of walking, which a party kept together does not count.
+    if (mode === "together") record.stance = { ...record.stance, pace: "careful" };
     record.clock = {
       ...record.clock,
       paused: false,
@@ -741,14 +374,14 @@ function enteredSettlement(travel, sceneId) {
 
 /**
  * Is a party taking up this city again only coming out of one of its buildings?
- * A building is a delve and the city goes on round it, so its tally is kept and
+ * In a building the city goes on round the party, so its tally is kept and
  * nobody has reached the city. The board still names the city only while every
  * map since was one of its own (`leftSettlement`).
  * @param {{mode: string, settlement: Board}} travel
  * @param {string | null} stamp
  */
 function stepsOut(travel, stamp) {
-  return travel.mode === "delve" && stamp !== null && travel.settlement.sceneId === stamp;
+  return isIndoors(travel.mode) && stamp !== null && travel.settlement.sceneId === stamp;
 }
 
 /** @typedef {{sceneId?: string | null}} Board what a settlement board says of the city its tally is counted in */
@@ -826,8 +459,9 @@ function cityMapOf(place, links) {
  * The travel system a scene calls for, and what said so: the one the Judge
  * declared (the battlemap setup tool writes it), else a journey for a map
  * whose cell is a mile or more across, else a settlement for the map of a place
- * with a market or a map with a district drawn on it, else a delve for a map in
- * squares, else nothing.
+ * with a market or a map with a district drawn on it, else a delve for a map
+ * that states a dungeon level, else a party kept together for one in squares,
+ * else nothing.
  * @returns {ReturnType<typeof systemCalledFor>}
  */
 export function inferredTravelSystem(scene) {
@@ -836,13 +470,14 @@ export function inferredTravelSystem(scene) {
     expedition: isExpeditionScale(scene),
     districts: sceneHasDistrict(scene),
     market: sceneHasMarket(scene),
+    dungeon: sceneHasDungeonLevel(scene),
     squares: scene?.grid?.type === GRID_TYPE.SQUARE,
   });
 }
 
 /**
  * The encounter line a scene reads: what it calls for, else the mode of a party
- * standing on it, else the delve its squares call for. A settlement has neither line, so it answers nothing.
+ * standing on it. A settlement and a party kept together have neither line, so they answer nothing.
  * @returns {"dungeon"|"wilderness"|null}
  */
 export function sceneEncounterLine(scene) {
@@ -867,22 +502,24 @@ export function sceneScaleChanged(changes) {
 /**
  * Take the travel system the scene calls for (`inferredTravelSystem`); it
  * runs when a party token lands and when the declaration itself changes. A
- * scene that says nothing and shows nothing (a picture with no grid) changes
- * nothing, so a party mid-march is not reset by crossing it.
+ * scene that says nothing and shows nothing (a picture with no grid) leaves a
+ * journey and a city as they were, so a party mid-march is not reset by crossing
+ * it, and ends a delve, since nothing says it is a dungeon.
  *
  * A second city is an arrival even though the mode does not change
  * (`boardIsElsewhere`); a map of a building inside the city is the same city
  * (`cityStampOf`).
  *
- * @returns {Promise<{mode: string, source: string}|null>} the mode adopted and
+ * @returns {Promise<{mode: string, source: string|null}|null>} the mode adopted and
  *   what called for it, or null if nothing moved.
  */
 export async function adoptSceneSystem(formationId, scene) {
-  const { system, source } = inferredTravelSystem(scene);
-  if (!system) return null;
+  const { system: called, source } = inferredTravelSystem(scene);
   const formation = getFormation(formationId);
   if (!formation) return null;
   const t = travelOf(formation);
+  const system = called ?? (t.mode === "delve" ? "together" : null);
+  if (!system) return null;
   const sceneId = cityStampOf(scene);
   const elsewhere = system === "settlement" && boardIsElsewhere(t.settlement, sceneId);
   if (t.mode === system && !elsewhere) {
@@ -1039,39 +676,6 @@ export function enterHex(formationId, label) {
 export { tokenCentre };
 
 /**
- * The map's reading at a point, in the shape `travel.map` caches it:
- * `countryAt`'s six keys with their `source` and the `water` under the point,
- * plus the scene and the hex they were read on (`i`/`j` null off a hex grid)
- * and the world time `at` which they were read.
- */
-export function mapReadingAt(scene, point, { at = null } = {}) {
-  const reading = countryAt(scene, point);
-  const offset = isHexScene(scene) ? scene.grid.getOffset(point) : null;
-  return {
-    sceneId: scene?.id ?? null,
-    i: offset?.i ?? null,
-    j: offset?.j ?? null,
-    at,
-    ...Object.fromEntries(COUNTRY_KEYS.map((key) => [key, reading[key] ?? null])),
-    source: { ...reading.source },
-    water: reading.water ?? null,
-  };
-}
-
-/**
- * Do two map readings say the same thing about the same place? `at` is not
- * compared, so a re-read that found nothing new is not worth a write.
- */
-export function sameReading(a, b) {
-  if (!a || !b) return a === b;
-  if (a.sceneId !== b.sceneId || (a.i ?? null) !== (b.i ?? null) || (a.j ?? null) !== (b.j ?? null)) return false;
-  for (const key of COUNTRY_KEYS) {
-    if ((a[key] ?? null) !== (b[key] ?? null) || (a.source?.[key] ?? null) !== (b.source?.[key] ?? null)) return false;
-  }
-  return (a.water?.kind ?? null) === (b.water?.kind ?? null) && Boolean(a.water?.navigable) === Boolean(b.water?.navigable);
-}
-
-/**
  * The reading a trace step carries, at the step's offset: its `map` (a
  * `mapReadingAt` result), with any of `ground`, `encounterTerrain` and `road`
  * the step names laid over it as the map's own answer, read on the step's
@@ -1133,57 +737,6 @@ export function traceStep(travel, { label = "", i = null, j = null, map = null, 
         : travel.day,
     },
   };
-}
-
-/**
- * Seat a journeying party under a token that was set down rather than walked
- * (stepped onto its true position): the hex and the map's reading of it change
- * and nothing is counted. Off a hex grid only the reading is written; a
- * formation not on a journey changes nothing. `at` is the corner to read at; a
- * caller hearing a move passes the stored one (`storedPosition`), since a drawn
- * token's own `x`/`y` lag it.
- */
-export function seatJourneyHex(tokenDoc, formationId, at = tokenDoc) {
-  const scene = tokenDoc?.parent;
-  if (!scene) return Promise.resolve(null);
-  const corner = { x: at.x, y: at.y, width: tokenDoc.width, height: tokenDoc.height };
-  const reading = mapReadingAt(scene, tokenCentre(corner, scene), { at: game.time?.worldTime ?? null });
-  const hexed = reading.i != null && reading.j != null;
-  return patchFormation(formationId, (record) => {
-    const t = storedTravelOf(record);
-    if (t.mode !== "journey") return false;
-    const moved = hexed && !(t.hex.i === reading.i && t.hex.j === reading.j);
-    if (!moved && sameReading(t.map, reading)) return false;
-    record.travel = {
-      ...t,
-      ...(moved ? { hex: { ...t.hex, label: hexLabelFromOffset(reading), i: reading.i, j: reading.j } } : {}),
-      map: reading,
-    };
-  });
-}
-
-/**
- * The travel subtree read where the party really is. While a lost episode is
- * open and its shadow stands on the episode's scene, this is `travelOf`
- * resolved over the map's reading at the shadow (hex, country, water), through
- * the Judge's override and the grounded rule as at the token; otherwise it is
- * `travelOf` itself. The reading is taken on the episode's scene even where
- * the party token has since been placed on another. The encounter column reads
- * this; the sheet reads `travelOf`, the hex the party believes it stands in.
- * Never written back.
- */
-export function trueTravelOf(formation) {
-  const t = travelOf(formation);
-  if (!t.lost.phase) return t;
-  const scene = game.scenes?.get(t.lost.sceneId ?? formation?.sceneId) ?? null;
-  const shadow = scene ? shadowFor(scene, formation?.id) : null;
-  if (!shadow) return t;
-  const map = mapReadingAt(scene, tokenCentre(shadow, scene), { at: t.map?.at ?? null });
-  const stored = formation.travel ?? {};
-  const hex = map.i != null && map.j != null
-    ? { ...stored.hex, label: hexLabelFromOffset(map), i: map.i, j: map.j }
-    : stored.hex;
-  return travelOf({ ...formation, sceneId: scene.id, travel: { ...stored, map, hex } });
 }
 
 /**
@@ -1363,9 +916,6 @@ export async function rollStrayFace() {
  * @returns {number}
  */
 export const navigationModifier = (spec) => (spec.competence?.bonus ?? 0) + (spec.weather ?? 0) + (spec.flight ?? 0);
-
-/** The id a saved change to the land navigation throw is kept under on the party. */
-export const NAVIGATION_THROW = "navigation";
 
 /**
  * The day's navigation throw: a d20 against the terrain's imported target,
@@ -1951,7 +1501,7 @@ export async function rollWeatherNow(formationId, { by = null } = {}) {
  * off a road (`throwDayNavigation`, journey.mjs).
  *
  * @param {string} formationId
- * @param {{miles?: number|null, hours?: number|null, hexes?: number|null, notes?: string, edits?: import("../lib/throw-dialog.mjs").ThrowEdits, rations?: {food?: string, water?: string}, clock?: boolean}} [day] `edits` is what a hand changed on End day's board, `rations` a cut of what each mouth may have, and `clock` false for a day the world's clock has passed already
+ * @param {{miles?: number|null, hours?: number|null, hexes?: number|null, notes?: string, edits?: import("../lib/throw-dialog.mjs").ThrowEdits, rations?: {food?: string, water?: string}, clock?: boolean | number}} [day] `edits` is what a hand changed on End day's board, `rations` a cut of what each mouth may have, and `clock` false for a day the world's clock has passed already, or the world's time to move it on to where that is not the next dawn
  * @returns the log entry written, with what the meals came to as `told` where there is anything to tell, or null when the formation is gone
  */
 export async function endDay(formationId, { miles = null, hours = null, hexes = null, notes = "", edits = {}, rations = {}, clock = true } = {}) {
@@ -1992,7 +1542,7 @@ export async function endDay(formationId, { miles = null, hours = null, hexes = 
     };
   });
   if (!record) return null;
-  const jump = untilNextDawn() ?? Math.max(0, DAY_SECONDS - advancedToday);
-  if (clock && jump > 0 && mayAdvanceWorldTime()) await game.time.advance(jump);
+  const jump = typeof clock === "number" ? clock - game.time.worldTime : untilNextDawn() ?? Math.max(0, DAY_SECONDS - advancedToday);
+  if (clock !== false && jump > 0 && mayAdvanceWorldTime()) await game.time.advance(jump);
   return withTold(entry, provisions ? toldOf(provisions) : []);
 }

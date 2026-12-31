@@ -9,7 +9,7 @@
     "anchor": { "runin": "Ballista, Repeating:" },
     "assists": { "priceCell": { "x0": 226, "x1": 256, "y0": 127, "y1": 131 } },
     "pages": [70],
-    "meta": { "category": "equipment", "group": "weapon" }
+    "meta": { "category": "equipment", "group": "engine", "engine": "repeatingBallista" }
   },
   {
     "id": "def.equip.craftsmansTools",

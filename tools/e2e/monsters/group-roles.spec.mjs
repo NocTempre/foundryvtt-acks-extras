@@ -24,6 +24,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator) => Promise<void>} shut
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
  * @property {(field: Locator, value: string) => Promise<unknown>} pickFrom
+ * @property {(list: Locator, name: string) => Locator} choiceNamed
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
  * @property {(page: Page, type: string, fields?: string[]) => Promise<Row[]>} actorRows
@@ -31,7 +32,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, shut, opens, pickFrom, sidebarTab, wholeOf, actorRows, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, shut, opens, choiceNamed, pickFrom, sidebarTab, wholeOf, actorRows, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -126,11 +127,12 @@ for (const people of PEOPLES) {
       if (people === "Orc") expect(stacks.map(({ template }) => template.label), "its guard beasts are the creature itself").toContain(GUARD);
 
       // The village's own window is open on its chart, whose first card is in view with no scrolling sideways.
-      const chart = judge.locator("[data-org-host]").last();
-      await expect(chart.locator("li[data-key]").first()).toBeInViewport({ ratio: 0.2 });
+      const chart = judge.locator("[data-org-host][data-org-root]").last();
+      await expect(chart.locator('[role="tree"] > li > div').first()).toBeInViewport({ ratio: 0.5 });
       await chart.screenshot({ path: test.info().outputPath(`village-${people.toLowerCase()}.png`) });
-      const posted = judge.locator("#chat [data-message-id]").last();
+      const posted = (await sidebarTab(judge, "chat")).locator("[data-message-id]").filter({ hasText: label("ACKS-MONSTERS.organisation.card.title", { name: (await whole(judge, copy.uuid)).name }) }).last();
       await posted.screenshot({ path: test.info().outputPath(`village-told-${people.toLowerCase()}.png`) });
+      await sidebarTab(judge, "actors");
     } finally {
       for (const row of await made()) await ledger.track(row.uuid, "Actor");
     }
@@ -237,8 +239,9 @@ test("a creature found among a family's variants is itself in a room and in an i
   await room.locator('[data-room-field="kind"]').selectOption("monster");
   const pick = async (/** @type {Locator} */ scope, /** @type {string} */ name) => {
     const list = await opens(scope.locator('[data-action="socketList"]'));
-    const row = list.getByRole("radio", { name }).first();
-    if ((await row.count()) === 0) blocked("needs import: the Monstrous Manual's monsters and templates");
+    const row = choiceNamed(list, name).first();
+    if ((await list.getByRole("radio", { name }).count()) === 0) blocked("needs import: the Monstrous Manual's monsters and templates");
+    await expect(row, `a row bears the whole name ${name}`).toBeAttached();
     await row.check();
     await list.locator('[data-action="ok"]').click();
     await expect(list).toHaveCount(0);

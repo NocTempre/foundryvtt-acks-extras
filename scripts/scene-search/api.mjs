@@ -17,31 +17,34 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { docOf } from "../lib/util.mjs";
-import { LOCATION_TYPE } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
 import { addThingTo, thingsOf, updateThingOn } from "../lib/place-things.mjs";
 import { THING_KINDS } from "../lib/place-things-logic.mjs";
 import { SEARCH_FLAG, normalizeRecord } from "../treasure/search-logic.mjs";
 import { getFormation, getPartyActor } from "../formation/formation-model.mjs";
 import { REFUSAL } from "../treasure/constants.mjs";
+import { postDealRecord } from "../treasure/deal.mjs";
 import { truthsOfDrop } from "../treasure/pot.mjs";
 import { ACTIVITY, HARVEST, LAYER, LAYER_OF_ACTIVITY, SCENE, SESSION_REFUSAL } from "./constants.mjs";
 import { sceneOptionsFor } from "./activities.mjs";
 import { postTurnedUp } from "./finds.mjs";
 import { seatParts } from "./harvest.mjs";
 import { partOfOption } from "./harvest-logic.mjs";
-import { addSceneLots, dealSceneHaul, leftBehind, mapSceneLots, reattachSceneHaul } from "./haul.mjs";
+import { addSceneLots, bringBodies, dealLateHaul, dealSceneHaul, leftBehind, mapSceneLots, reattachSceneHaul } from "./haul.mjs";
 import { lairHolder } from "./holds-logic.mjs";
 import { holdSources } from "./holds.mjs";
 import { sceneView, seatView } from "./scene-logic.mjs";
 import { bodiesFromRecord, playerLog, roomKeyOf, sessionEntries } from "./session-logic.mjs";
-import { readSession, readWorld, writeSession } from "./session.mjs";
+import { placeOfSession, readSession, readWorld, writeSession } from "./session.mjs";
 
 /** @typedef {import("./constants.mjs").SceneSession} SceneSession */
 /** @typedef {import("./constants.mjs").SceneWorld} SceneWorld */
 /** @typedef {import("./constants.mjs").SceneParty} SceneParty */
 /** @typedef {import("./constants.mjs").SceneLot} SceneLot */
 /** @typedef {import("./constants.mjs").Source} Source */
+/** @typedef {import("./constants.mjs").SceneBody} SceneBody */
 /** @typedef {{partyId: string, placeUuid: string, sceneId?: string|null, recordMessageId?: string|null, sources?: Source[]|null, name?: string, metInLair?: boolean, confirmLair?: (warning: {letters: string[]}) => (boolean|Promise<boolean>)}} OpenArgs */
+/** @typedef {{partyId: string, recordMessageId: string, style?: string, special?: boolean, metInLair?: boolean, armsSetting?: string, confirmLair?: OpenArgs["confirmLair"]}} JoinArgs */
 /** @typedef {{partyId: string, actorId: string, layer: string, entryKey: string}} AssignArgs */
 /** @typedef {{partyId: string, actorId: string}} MemberArgs */
 /** @typedef {{partyId: string, press: string}} PressArgs */
@@ -128,6 +131,24 @@ export function createSceneSearchApi({ plan, request, record = defaultRecord, an
   /** @returns {Promise<PlanApi>} */
   const planOf = async () => (typeof plan === "function" ? plan() : plan);
 
+  /**
+   * A fight's record as a scene's bodies and the sources of its haul, the linked tables drawn where it is to be dealt.
+   * @param {ReturnType<typeof normalizeRecord>} fight
+   * @param {{recordMessageId: string|null, things: PlaceThing[], draws: boolean}} how
+   * @returns {Promise<{bodies: SceneBody[], sources: Source[]}>}
+   */
+  async function fallenOf(fight, { recordMessageId, things, draws }) {
+    /** @type {Record<string, object[]>} */
+    const drawn = {};
+    if (draws && drawTable) {
+      for (const body of fight.fallen) {
+        if (body.combatantId && body.tableUuid) drawn[body.combatantId] = await drawTable({ messageId: recordMessageId, combatantId: body.combatantId, name: body.name ?? "", tableUuid: body.tableUuid });
+      }
+    }
+    const holder = lairHolder(things);
+    return bodiesFromRecord(fight, { drawn, lair: holder ? `thing:${holder.id}` : roomKeyOf(things) });
+  }
+
   /** @param {OpenArgs} args */
   async function open({ partyId, placeUuid, sceneId = null, recordMessageId = null, sources = null, ...deal }) {
     if (!isGM()) return refuse(SESSION_REFUSAL.NOT_ALLOWED);
@@ -141,16 +162,8 @@ export function createSceneSearchApi({ plan, request, record = defaultRecord, an
     // A card that opened a scene once deals nothing again, whoever asks: the session reopens on the record's bodies and takes back the pot its first opening dealt. A deal the caller names (`sources`) is the caller's own and runs as asked.
     const reopening = Boolean(fight?.opened) && !sources;
     // A linked table is a roll, so it is drawn once the cheap refusals are past and only when the deal is the record's own.
-    /** @type {Record<string, object[]>} */
-    const drawn = {};
-    if (fight && !reopening && !sources && drawTable) {
-      for (const body of fight.fallen) {
-        if (body.combatantId && body.tableUuid) drawn[body.combatantId] = await drawTable({ messageId: recordMessageId, combatantId: body.combatantId, name: String(body.name ?? ""), tableUuid: body.tableUuid });
-      }
-    }
     const things = await thingsWithRoom(place);
-    const holder = lairHolder(things);
-    const found = fight ? bodiesFromRecord(fight, { drawn, lair: holder ? `thing:${holder.id}` : roomKeyOf(things) }) : { bodies: [], sources: [] };
+    const found = fight ? await fallenOf(fight, { recordMessageId, things, draws: !reopening && !sources }) : { bodies: [], sources: [] };
     const own = !reopening && !sources;
     const held = own ? await holdSources(things, { drawTable }) : { sources: [], dealt: [] };
     const left = own ? leftBehind(placeUuid) : { sources: [], clear: null };
@@ -180,6 +193,60 @@ export function createSceneSearchApi({ plan, request, record = defaultRecord, an
     await writeSession(formation, session);
     // `potGone` is true where the card kept a pot and it is no longer there, so a reopened scene has its bodies and nothing to find.
     return { ok: true, session: readSession(formation), potUuid, ...(reopening ? { reopened: true, potGone: Boolean(fight.potUuid) && !potUuid } : {}) };
+  }
+
+  /**
+   * What late-come fallen hide: dealt now, or, for a card whose own search has ended, what that search left on them.
+   * @param {ReturnType<typeof normalizeRecord>} fight
+   * @param {{bodies: SceneBody[], sources: Source[]}} fallen
+   * @param {string|null} potUuid the open search's pot
+   * @param {Omit<JoinArgs, "partyId"|"recordMessageId">} deal
+   * @returns {Promise<{ok: true, dealt: object[]} & ReturnType<typeof bringBodies>|Refused>}
+   */
+  async function lateHaul(fight, { bodies, sources }, potUuid, deal) {
+    if (fight.opened) return { ok: true, dealt: [], ...bringBodies(fight, bodies, potUuid) };
+    const made = await dealLateHaul({ ...deal, sources });
+    if (made.ok) return { ok: true, dealt: made.dealt, bodies, lots: made.lots, clear: null };
+    return made.reason === REFUSAL.empty ? { ok: true, dealt: [], bodies, lots: [], clear: null } : refuse(SESSION_REFUSAL.DEAL_FAILED, { detail: made.reason });
+  }
+
+  /**
+   * Take a fight's fallen into the search the party has open: they join its
+   * bodies and what they hide joins its pot, and nothing the search holds
+   * changes. A card whose own search has ended brings its bodies as that search
+   * left them, dealt nothing again, and only to the place it was at. Judge-only.
+   * @param {JoinArgs} args
+   * @returns {Promise<{ok: true, joined: boolean, session?: SceneSession}|Refused>} `joined` false where the fallen are in it already, or their search was elsewhere
+   */
+  async function join({ partyId, recordMessageId, ...deal }) {
+    if (!isGM()) return refuse(SESSION_REFUSAL.NOT_ALLOWED);
+    const formation = partyOf(partyId);
+    const session = formation && readSession(formation);
+    if (!session) return refuse(SESSION_REFUSAL.NO_SESSION);
+    const place = placeOfSession(session);
+    if (!place) return refuse(SESSION_REFUSAL.NO_PLACE);
+    const fight = normalizeRecord(record(recordMessageId));
+    const inSession = new Set(session.bodies.map((body) => body.id));
+    if (fight.fallen.every((body) => inSession.has(body.combatantId ?? "")) || (fight.opened && fight.placeUuid !== session.placeUuid)) return { ok: true, joined: false };
+
+    const fallen = await fallenOf(fight, { recordMessageId, things: await thingsWithRoom(place), draws: !fight.opened });
+    const haul = await lateHaul(fight, fallen, session.potUuid, deal);
+    if (!haul.ok) return haul;
+    // Read again after each wait: the table goes on searching meanwhile.
+    const now = readSession(formation);
+    if (!now) return refuse(SESSION_REFUSAL.NO_SESSION);
+    const added = haul.lots.length ? await addSceneLots(now, partyId, haul.lots) : null;
+    if (added?.ok === false) return refuse(SESSION_REFUSAL.DEAL_FAILED, { detail: added.reason });
+    await haul.clear?.();
+    if (added && haul.dealt.length) await postDealRecord(docOf(added.session.potUuid), haul.dealt);
+    const last = readSession(formation) ?? now;
+    await writeSession(formation, {
+      ...last,
+      ...(added ? { potUuid: added.session.potUuid, lots: added.session.lots } : {}),
+      recordMessageId: last.recordMessageId ?? recordMessageId,
+      bodies: [...last.bodies, ...haul.bodies],
+    });
+    return { ok: true, joined: true, session: readSession(formation) };
   }
 
   /**
@@ -346,7 +413,7 @@ export function createSceneSearchApi({ plan, request, record = defaultRecord, an
     return formation && actor ? sceneOptionsFor(formation, actor) : [];
   }
 
-  return { open, end, show, assign, unassign, ask, read, assignments, options, move, hide };
+  return { open, join, end, show, assign, unassign, ask, read, assignments, options, move, hide };
 }
 
 /**
@@ -369,6 +436,12 @@ export function configureSceneSearchApi(deps) {
  * @param {OpenArgs} args
  */
 export const openSceneSearch = (args) => live.open(args);
+
+/**
+ * Take a fight's fallen into the party's open session (`createSceneSearchApi`'s `join`). Judge-only.
+ * @param {JoinArgs} args
+ */
+export const joinSceneSearch = (args) => live.join(args);
 
 /**
  * Show the scene to the table (`createSceneSearchApi`'s `show`). Judge-only.

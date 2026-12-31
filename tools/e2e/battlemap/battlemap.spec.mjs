@@ -2,17 +2,15 @@
  * The Battlemap group on the Judge's scene controls and the travel system a
  * map declares on its navigation card. A capture tool arms the setup window and
  * a press on the group's own button, after a visit to another control, rests the
- * group at its off tool; the Country brush is drawn off, with its reason, on a
- * scene with no hex grid, opens its palette clear of the middle of the map, and closing the palette puts the
- * group back at rest; a grid change on the scene in view redraws the tools and
- * moves an open setup window's family, parity and units. Each scene card in the
+ * group at its off tool; a Region says its country in Foundry's own window, on a
+ * hex map alone; a grid change on the scene in view moves an open setup window's family, parity and units. Each scene card in the
  * navigation bar carries one icon for a Judge (none on a level row), a click on
  * it picks the declared system and a right click clears it, the record's other
  * fields survive, the setup window's select follows, and a press on the icon
  * never views its scene. A player's seat has neither the group nor an icon.
  * Every scene is the test's own and is swept at its end.
  */
-import { test, expect, live, label, openSheet, shut, stored, tab, viewScene, tagOf, redrawn } from "../fixtures.mjs";
+import { test, drawRegion, expect, landAt, live, label, openSheet, stored, tab, viewScene, tagOf, redrawn } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -20,7 +18,7 @@ const OBSERVER = 2;
 /** Foundry's grid types for flat-topped hexes in odd and in even columns (`CONST.GRID_TYPES`). */
 const [HEX_ODD_COLUMNS, HEX_EVEN_COLUMNS] = [4, 5];
 const FLAG = "flags.acks-extras.battlemap";
-const SYSTEMS = ["delve", "journey", "settlement"];
+const SYSTEMS = ["delve", "journey", "settlement", "together"];
 const MODES = ["square", "corners", "scale", "eraser"];
 /** @type {(key: string, data?: Record<string, string>) => string} */
 const B = (key, data) => label(`ACKS-BATTLEMAP.${key}`, data);
@@ -31,9 +29,6 @@ const group = (page) => control(page, "acksBattlemap");
 /** A tool button of the control that is open. */
 const tool = (page, name) => page.locator(`button[data-action="tool"][data-tool="${name}"]`);
 const assistant = (page) => page.locator('[id="acks-extras-battlemap"]');
-const palette = (page) => page.locator('[id="acks-extras-terrain-palette"]');
-/** @type {(page: import("@playwright/test").Page) => import("@playwright/test").Locator} */
-const mapModes = (page) => page.locator('[id="acks-extras-map-modes"]');
 /** The setup window's stop button, there only while a capture mode is armed. */
 const armedRow = (win) => win.locator('[data-action="disarm"]');
 const isOn = (button, on = true) => expect(button).toHaveAttribute("aria-pressed", String(on));
@@ -96,7 +91,6 @@ test("each capture tool arms the setup window and a press on the group's button 
     await tool(judge, mode).click();
     await isOn(tool(judge, mode));
     await expect(armedRow(win)).toBeVisible();
-    await expect(palette(judge)).toHaveCount(0);
 
     // The resting tool disarms.
     await tool(judge, "off").click();
@@ -115,92 +109,46 @@ test("each capture tool arms the setup window and a press on the group's button 
   }
 });
 
-test("the Country brush is off on a scene with no hex grid, and on a hex scene it opens its palette whose close puts the group at rest", { annotation: { type: "replaces", description: "test-battlemap-controls" } }, async ({ judge, ledger }) => {
-  const flat = await makeScene(ledger, "Brush flat");
-  const hex = await makeScene(ledger, "Brush hex", { grid: { type: HEX_ODD_COLUMNS } });
-  const brush = tool(judge, "terrain");
-  const hint = palette(judge).getByText(B("terrain.disarmedHint"));
-
-  // Drawn off with its reason, which is also its tooltip.
-  await viewScene(judge, flat.id);
-  await reenter(judge);
-  await expect(brush).toBeDisabled();
-  await expect(brush).toHaveAttribute("aria-disabled", "true");
-  await expect(brush).toHaveAttribute("aria-description", B("terrain.hexOnly"));
-  await expect(judge.locator("li").filter({ has: judge.locator('button[data-tool="terrain"]') })).toHaveAttribute("data-tooltip-text", B("terrain.hexOnly"));
-
-  // A hex scene turns it back on, with no reason left.
-  await viewScene(judge, hex.id);
-  await reenter(judge);
-  await expect(brush).toBeEnabled();
-  await expect(brush).not.toHaveAttribute("aria-disabled");
-  await expect(brush).not.toHaveAttribute("aria-description");
-
-  // The tool arms the brush and opens the palette.
-  await brush.click();
-  await expect(palette(judge)).toBeVisible();
-  await isOn(brush);
-  await expect(hint).toHaveCount(0);
-
-  // The middle of the map stays free of Map setup, of the palette and of the map modes a layer opens beside them: a press there paints.
-  await expect(assistant(judge)).toBeVisible();
-  await palette(judge).locator('[data-action="pickLayer"][data-layer="territory"]').click();
-  await palette(judge).locator('[data-action="pickBrush"][data-brush="borderlands"]').click();
-  await expect(mapModes(judge)).toBeVisible();
+test("a Region drawn with Foundry's tools says its country in its window, on a hex map alone, and the one made last answers", { annotation: { type: "replaces", description: "test-battlemap-controls" } }, async ({ judge, ledger }) => {
+  const flat = await makeScene(ledger, "Region flat");
+  const hex = await makeScene(ledger, "Region hex", { grid: { type: HEX_ODD_COLUMNS } });
   const { width, height } = judge.viewportSize();
-  await judge.mouse.click(width / 2, height / 2);
+  const [x, y] = [width / 2, height / 2];
+  const territory = (/** @type {import("@playwright/test").Locator} */ win) => win.locator('[name="flags.acks-extras.territory"]');
+  const save = async (/** @type {import("@playwright/test").Locator} */ win) => {
+    await win.locator('button[type="submit"]').click();
+    await expect(win).toHaveCount(0);
+  };
+
+  await viewScene(judge, flat.id);
+  const plain = await drawRegion(judge, { x: x - 100, y: y - 100 }, { x: x + 100, y: y + 100 });
+  await expect(plain.locator('[name="name"]')).toBeVisible();
+  await expect(territory(plain)).toHaveCount(0);
+  await save(plain);
+
+  await viewScene(judge, hex.id);
+  const wide = await drawRegion(judge, { x: x - 200, y: y - 200 }, { x: x + 200, y: y + 200 });
+  await territory(wide).selectOption("borderlands");
+  await save(wide);
   await stored(judge, hex.uuid, "regions.0.flags.acks-extras.territory").toBe("borderlands");
-  await shut(mapModes(judge));
-  await palette(judge).locator('[data-action="pickLayer"][data-layer="terrain"]').click();
-
-  // Escape puts the brush down and the group at rest, and leaves the palette open; a swatch arms it again.
-  await judge.keyboard.press("Escape");
-  await expect(hint).toBeVisible();
-  await isOn(tool(judge, "off"));
-  await isOn(brush, false);
-  await palette(judge).locator('[data-action="pickBrush"][data-brush="erase"]').click();
-  await expect(hint).toHaveCount(0);
-  await shut(palette(judge));
-  await isOn(tool(judge, "off"));
-
-  // Another tool of the group puts the brush down, and the palette's close then leaves that tool as it is.
-  await brush.click();
-  await expect(palette(judge)).toBeVisible();
-  await tool(judge, "square").click();
-  await expect(hint).toBeVisible();
-  await shut(palette(judge));
-  await isOn(tool(judge, "square"));
-  await tool(judge, "off").click();
-
-  // A palette closed after the Judge went to another control leaves that control current.
-  await brush.click();
-  await expect(palette(judge)).toBeVisible();
-  await control(judge, "walls").click();
-  await shut(palette(judge));
-  await isOn(control(judge, "walls"));
-  await isOn(group(judge), false);
-
-  // Back in the group the remembered brush tool arms nothing and opens no palette.
-  await group(judge).click();
-  await isOn(tool(judge, "off"));
-  await expect(palette(judge)).toHaveCount(0);
-
-  // A palette closed over the toolbar's brush puts the group back at rest.
-  await brush.click();
-  await expect(palette(judge)).toBeVisible();
-  await shut(palette(judge));
-  await isOn(tool(judge, "off"));
-  await isOn(brush, false);
+  // A second Region over its middle is the one the middle hex reads.
+  const small = await drawRegion(judge, { x: x - 90, y: y - 90 }, { x: x + 90, y: y + 90 });
+  await territory(small).selectOption("outlands");
+  await save(small);
+  await stored(judge, hex.uuid, "regions.1.flags.acks-extras.territory").toBe("outlands");
+  await stored(judge, hex.uuid, "regions.1.shapes.0.type").toBe("grid");
+  await stored(judge, hex.uuid, "regions.0.shapes.length").toBe(1);
+  await expect.poll(() => landAt(judge, { x, y })).toBe("outlands");
+  await expect.poll(() => landAt(judge, { x: x - 150, y })).toBe("borderlands");
 });
 
-test("a grid change on the scene in view redraws the tools and moves the open setup window's family, parity and units", { annotation: [{ type: "replaces", description: "test-battlemap-controls" }, { type: "replaces", description: "test-battlemap-scene-nav" }] }, async ({ judge, ledger }) => {
+test("a grid change on the scene in view moves the open setup window's family, parity and units", { annotation: [{ type: "replaces", description: "test-battlemap-controls" }, { type: "replaces", description: "test-battlemap-scene-nav" }] }, async ({ judge, ledger }) => {
   const map = await makeScene(ledger, "Battlemap grid");
   await viewScene(judge, map.id);
   await reenter(judge);
   const win = assistant(judge);
   await park(win);
   await expect(win.locator('select[name="gridFamily"]')).toHaveValue("square");
-  await expect(tool(judge, "terrain")).toBeDisabled();
 
   /**
    * Scene configuration's Grid tab: set the grid type and, where given, the
@@ -224,7 +172,6 @@ test("a grid change on the scene in view redraws the tools and moves the open se
   await expect(win.locator('input[name="hexEven"]')).not.toBeChecked();
   // The canvas redraws with the grid; the Judge is back in the group where core left it, or returns.
   if ((await group(judge).getAttribute("aria-pressed")) !== "true") await group(judge).click();
-  await expect(tool(judge, "terrain")).toBeEnabled();
 
   await configure(HEX_EVEN_COLUMNS);
   await expect(win.locator('input[name="hexEven"]')).toBeChecked();
@@ -279,7 +226,7 @@ test("a card's icon declares the map's system from its picker, a right click cle
 
   // The icon's tooltip says what a click and a right click do.
   await icon(judge, viewed).hover();
-  await expect(judge.getByRole("tooltip")).toContainText(B("nav.tip.settlement"));
+  await expect(judge.getByRole("tooltip")).toContainText(B(`nav.tip.${before}`));
 
   // A right click clears, with no scene menu from the card under it.
   await icon(judge, viewed).click({ button: "right" });

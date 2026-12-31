@@ -20,17 +20,15 @@
 import { SECONDS_PER_HOUR, turnSeconds } from "../lib/time-unit.mjs";
 import { isActiveGMSeat } from "../lib/util.mjs";
 import { getFormation, getPartyScene, partySpeed, patchFormation, readFormations } from "./formation-model.mjs";
-import {
-  claimNavigationDay, journeyDayKey, mapReadingAt, navigationOwed, sameReading, seatJourneyHex, storedTravelOf, tokenCentre,
-  travelOf, traceStep, trueTravelOf,
-} from "./travel.mjs";
+import { claimNavigationDay, journeyDayKey, navigationOwed, tokenCentre, traceStep } from "./travel.mjs";
+import { mapReadingAt, sameReading, seatJourneyHex, storedTravelOf, travelOf, trueTravelOf } from "./travel-state.mjs";
 import { beginEpisode, walkAstrayPath } from "./lost-episode.mjs";
 import { reformIfOver } from "./combat-bridge.mjs";
 import { breakCamp, campStands } from "./camp.mjs";
 import { shadowFor } from "./shadow.mjs";
 import { postNavigationThrow } from "./navigation-card.mjs";
 import { travelReadout } from "./formation-view.mjs";
-import { encounterTerrainOf } from "./encounter-terrains.mjs";
+import { encounterTerrainOf } from "../lib/encounter-terrains.mjs";
 import { cadenceMilesFor, encountersOn, maybeHexThrow } from "./encounter-card.mjs";
 import { journeyZones } from "./encounter-zone.mjs";
 import { SLOT_HOURS, cadenceOf, spendMarch } from "./march.mjs";
@@ -66,15 +64,20 @@ const moveQueues = keyedLanes();
  * from when the move was heard. Resolves with the engine's own answer; a move
  * (or its `afterMove`) that throws rejects without holding the next.
  * `walked`, read with `to`, is the drag's path as core measured it
- * (`walkedFeet`), which the turn clock bills.
+ * (`walkedFeet`), which the turn clock bills. `pace` prices a journey's miles in
+ * place of the party's own speed.
  * @param {object} [options]
  * @param {boolean} [options.primary]
  * @param {{feet: number, origin: {x: number, y: number}}|null} [options.walked]
+ * @param {number|null} [options.pace] miles an hour
  * @param {(span: {from: ?{x: number, y: number}, to: {x: number, y: number}}) => Promise<*>|*} [options.afterMove]
  */
-export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPosition(tokenDoc), { primary = isActiveGMSeat(), walked = null, afterMove = null } = {}) {
-  return moveQueues(formationId, () => (getFormation(formationId) ? spendMove(tokenDoc, formationId, to, primary, walked, afterMove) : null));
+export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPosition(tokenDoc), { primary = isActiveGMSeat(), walked = null, pace = null, afterMove = null } = {}) {
+  return moveQueues(formationId, () => (getFormation(formationId) ? spendMove(tokenDoc, formationId, to, { primary, walked, pace }, afterMove) : null));
 }
+
+/** Resolves once every move of this formation heard so far is spent. */
+export const movesSpent = (formationId) => moveQueues(formationId, () => null);
 
 /**
  * One queued move, in whatever mode: the dispatch and the `afterMove` of the
@@ -85,10 +88,10 @@ export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPositi
  * the next move that loads bills the distance since. The load waits inside the
  * formation's queue, which keeps the moves in the order they were heard.
  */
-const spendMove = formationSets.party.command(async (tokenDoc, formationId, to, primary, walked, afterMove) => {
+const spendMove = formationSets.party.command(async (tokenDoc, formationId, to, how, afterMove) => {
   const before = getFormation(formationId)?.clock?.lastPosition;
   const from = before ? { x: before.x, y: before.y } : null;
-  const result = await dispatchPartyTokenMoved(tokenDoc, formationId, to, primary, walked);
+  const result = await dispatchPartyTokenMoved(tokenDoc, formationId, to, how);
   if (afterMove) await afterMove({ from, to });
   return result;
 }, { refuse: refuseQuiet });
@@ -100,15 +103,15 @@ const spendMove = formationSets.party.command(async (tokenDoc, formationId, to, 
  * whose fight is over first reforms where the move put it (`reformIfOver`), and
  * a camp standing is broken (`breakCamp`).
  */
-async function dispatchPartyTokenMoved(tokenDoc, formationId, to, primary, walked) {
+async function dispatchPartyTokenMoved(tokenDoc, formationId, to, { primary, walked, pace }) {
   if (primary) {
     const reforming = reformIfOver(formationId, { inPlace: true });
     if (reforming) await reforming;
     // A move breaks the camp where the party stands: the party token is the camp.
     // A fight's reform writes the baseline before it moves the token, and moves no camp.
     const stood = readFormations()[formationId]?.clock?.lastPosition;
-    const walked = !stood || stood.x !== to.x || stood.y !== to.y;
-    if (walked && campStands(readFormations()[formationId])) await breakCamp(formationId);
+    const stepped = !stood || stood.x !== to.x || stood.y !== to.y;
+    if (stepped && campStands(readFormations()[formationId])) await breakCamp(formationId);
   }
   const formation = getFormation(formationId);
   if (!formation) return null;
@@ -121,7 +124,7 @@ async function dispatchPartyTokenMoved(tokenDoc, formationId, to, primary, walke
     await seatJourneyHex(tokenDoc, formationId, to);
     return null;
   }
-  return onJourneyTokenMoved(tokenDoc, formationId, { to, primary });
+  return onJourneyTokenMoved(tokenDoc, formationId, { to, primary, pace });
 }
 
 /**
@@ -181,8 +184,8 @@ export function cadenceFor(territory, scene) {
  * clock. `begin` is the episode opener a failed throw calls, `beginEpisode`'s
  * shape; `to` is where the move put the token (`storedPosition`).
  */
-export async function onJourneyTokenMoved(tokenDoc, formationId, { begin = beginEpisode, to = storedPosition(tokenDoc), primary = isActiveGMSeat() } = {}) {
-  const scene = tokenDoc?.parent;
+export async function onJourneyTokenMoved(tokenDoc, formationId, { begin = beginEpisode, to = storedPosition(tokenDoc), primary = isActiveGMSeat(), pace = null } = {}) {
+  const scene = /** @type {Scene|null|undefined} */ (tokenDoc?.parent);
   const formation = getFormation(formationId);
   if (!scene || !formation) return null;
   const here = { x: to.x, y: to.y };
@@ -193,25 +196,26 @@ export async function onJourneyTokenMoved(tokenDoc, formationId, { begin = begin
   const day = journeyDayKey(travelOf(formation));
 
   const spent = isHexScene(scene)
-    ? await stepOnHexes(scene, tokenDoc, formation, { from, here, point, map, miles, spaces, primary })
-    : await spendJourneyMiles(formationId, miles, { scene, reading: map, anchor: here, crossings: spaces });
+    ? await stepOnHexes(scene, tokenDoc, formation, { from, here, point, map, miles, spaces, primary, pace })
+    : await spendJourneyMiles(formationId, miles, { scene, reading: map, anchor: here, crossings: spaces, pace });
   if (spent?.miles > 0 && primary) await throwDayNavigation(formationId, { begin, day });
   return spent;
 }
 
 /**
- * A drag on a hex grid: the hex trace, the truth walked when an episode is
- * open (on the window that runs the automation), then the spend.
+ * The hex trace a step to `point` leaves on a record whose hex and map reading are `prior` and `held`.
+ * Which road, if any, the step followed is asked only where routes are drawn;
+ * a move inside the hex the party stands in is no step, so the road its last
+ * step walked stays the answer.
+ * @param {Scene} scene
+ * @param {{hex: {i: number|null, j: number|null}, map: {sceneId?: string|null, i?: number, j?: number, road?: string}|null}} stands
+ * @param {{x: number, y: number}} point
+ * @param {object|null} map the reading at `point`
  */
-async function stepOnHexes(scene, tokenDoc, formation, { from, here, point, map, miles, spaces, primary }) {
-  const formationId = formation.id;
+function hexTrace(scene, { hex: prior, map: held }, point, map) {
   const offset = scene.grid.getOffset(point);
-  // Which road, if any, this step followed. Asked only where routes are drawn;
-  // a move inside the hex the party stands in is no step, so the road its last
-  // step walked stays the answer.
   let road;
   let winding = 1;
-  const { hex: prior, map: held } = travelOf(formation);
   const standing = prior.i === offset.i && prior.j === offset.j;
   if (standing) {
     if (held?.sceneId === scene.id && held.i === offset.i && held.j === offset.j && held.road != null) road = held.road;
@@ -220,9 +224,48 @@ async function stepOnHexes(scene, tokenDoc, formation, { from, here, point, map,
     road = step.on ? step.road : "none";
     if (step.on) winding = step.winding ?? 1;
   }
-  const trace = { label: hexLabelFromOffset(offset), i: offset.i, j: offset.j, map, road, winding };
+  return { label: hexLabelFromOffset(offset), i: offset.i, j: offset.j, map, road, winding };
+}
+
+/**
+ * What a way costs before it is walked: each step's miles and seconds, priced as
+ * the walk will price it, on the ground the step before it left the party on. A
+ * step nobody can price takes 0 seconds.
+ * @param {TokenDocument} tokenDoc
+ * @param {string} formationId
+ * @param {Array<{x: number, y: number}>} steps where each step puts the token's corner
+ * @returns {Promise<Array<{miles: number, seconds: number, label: string}>|undefined>} undefined where the party's tables did not load
+ */
+export const priceSteps = formationSets.party.command((/** @type {TokenDocument} */ tokenDoc, /** @type {string} */ formationId, /** @type {Array<{x: number, y: number}>} */ steps) => {
+  const scene = tokenDoc.parent;
+  const secondsPerHour = clockReading()?.secondsPerHour ?? SECONDS_PER_HOUR;
+  /** @type {{clock?: {lastPosition?: {x: number, y: number}}}|null} */
+  let party = getFormation(formationId);
+  let from = party?.clock?.lastPosition ?? storedPosition(tokenDoc);
+  return steps.map((to) => {
+    const { miles } = journeyMeasure(scene, from, to);
+    const pace = Number(travelReadout(party, partySpeed(party, { dark: false })).milesPerHour) || 0;
+    const point = tokenCentre(tokenDoc, scene, to);
+    const reading = mapReadingAt(scene, point);
+    const trace = isHexScene(scene) ? hexTrace(scene, travelOf(party), point, reading) : null;
+    party = { ...party, travel: steppedTravel(storedTravelOf(party), { trace, reading }).travel };
+    from = to;
+    return { miles, seconds: pace > 0 ? Math.round((miles / pace) * secondsPerHour) : 0, label: trace?.label ?? "" };
+  });
+}, { refuse: refuseQuiet });
+
+/**
+ * A drag on a hex grid: the hex trace, the truth walked when an episode is
+ * open (on the window that runs the automation), then the spend.
+ * @param {Scene} scene
+ * @param {TokenDocument} tokenDoc
+ * @param {{id: string}} formation
+ * @param {{from: {x: number, y: number}, here: {x: number, y: number}, point: {x: number, y: number}, map: object|null, miles: number, spaces: number|null, primary: boolean, pace: number|null}} step
+ */
+async function stepOnHexes(scene, tokenDoc, formation, { from, here, point, map, miles, spaces, primary, pace }) {
+  const trace = hexTrace(scene, travelOf(formation), point, map);
   if (primary) await walkTheTruth(scene, tokenDoc, formation, { from, to: here });
-  return spendJourneyMiles(formationId, miles, { scene, trace, anchor: here, crossings: spaces });
+  return spendJourneyMiles(formation.id, miles, { scene, trace, anchor: here, crossings: spaces, pace });
 }
 
 /**

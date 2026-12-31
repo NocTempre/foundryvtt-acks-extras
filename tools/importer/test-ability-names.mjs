@@ -7,10 +7,10 @@
  * disagree. The shipped cookbook's own surfaces are checked by
  * test-cookbook-coherence.
  */
-import { abilitySurfaceIndex, loadCookbook, preferredId, rebracket, refForPrintedName, specialtyIn } from "../../scripts/importer/importing.mjs";
+import { abilitySurfaceIndex, loadCookbook, refForPrintedName } from "../../scripts/importer/importing.mjs";
 import { abilityDocument, languageGrantPatch } from "../../scripts/importer/transforms/ability-effects.mjs";
 import { unreadAbility } from "../../scripts/importer/ability-press.mjs";
-import { idForName } from "../../scripts/importer/importing/abilities.mjs";
+import { idForName, preferredId, rebracket, specialtyIn } from "../../scripts/lib/ability-names.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { holds as check, passed as pass } from "../suite.mjs";
 
@@ -54,7 +54,7 @@ for (const [key, hit] of byKey) {
 
 /* --- an NPC's printed name against the world's holdings -------------------- */
 const none = new Set();
-const pick = (ids, present = none) => preferredId(ids, present);
+const pick = (/** @type {string[]} */ ids, present = none) => preferredId(ids, present);
 check("one candidate is no choice", (() => { const g = pick(["def.prof.climbing"]); return !g.ambiguous && !g.ranked; })());
 check("the one the world holds answers outright",
   (() => { const g = pick(["def.prof.acrobatics", "def.power.acrobatics"], new Set(["def.power.acrobatics"])); return g.id === "def.power.acrobatics" && !g.ambiguous && !g.ranked; })());

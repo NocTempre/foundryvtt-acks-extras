@@ -25,26 +25,16 @@
  * Rulings: docs/importer/DECISIONS.md, 2026-11-04.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { STANDARD_ROLE } from "../monsters/roles.mjs";
+import { damageTotal } from "../monsters/leader-cell.mjs";
+import { KIT_AXIS, OWN_KIT, UNARMOURED, damageModOf, TROOP_LABELS } from "../monsters/kits.mjs";
+import { hdOf, ratingText } from "../monsters/hit-dice.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
-import { damageTotal, hdOf, ratingText, STANDARD_ROLE } from "./leader-roles.mjs";
-import { damageModOf, KIT_AXIS, OWN_KIT, UNARMOURED } from "../monsters/kits.mjs";
 import { kitRef } from "./kit-ref.mjs";
 import { loadoutSpecs } from "./transforms/mm-loadouts.mjs";
 import { troopKitWords } from "./transforms/troop-kits.mjs";
 
 export { kitRef };
-
-/** The troop keys, in the order the axis lists them, with their labels. */
-export const TROOP_LABELS = {
-  lightInfantry: "Light Infantry",
-  heavyInfantry: "Heavy Infantry",
-  slingers: "Slingers",
-  bowmen: "Bowmen",
-  compositeBowmen: "Composite Bowmen",
-  longbowmen: "Longbowmen",
-  crossbowmen: "Crossbowmen",
-  [UNARMOURED]: "Unarmoured",
-};
 
 /** Roles a kit dresses: every rank that fights, never a dependant. */
 const DRESSED = new Set(["champion", "subChieftain", "chieftain", "shaman", "witchDoctor"]);

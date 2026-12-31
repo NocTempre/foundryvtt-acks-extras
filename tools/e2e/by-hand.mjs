@@ -6,7 +6,7 @@
  * Nothing here writes a document. The actors it names stand in the sidebar first.
  */
 import { expect } from "@playwright/test";
-import { coreLabel, fillSocket, openSheet, pickFrom, pressTitle, sidebarTab, stored, tab } from "./helpers.mjs";
+import { coreLabel, dragByHand, fillSocket, openSheet, pickFrom, pressMenu, pressTitle, sidebarTab, stored, tab } from "./helpers.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
@@ -92,15 +92,14 @@ export async function bring(page, uuid, onto) {
   const entry = directory.locator(`[data-entry-id="${id}"]`);
   if (!(await entry.isVisible())) await typeIn(directory.locator('input[type="search"]'), await entry.locator(".entry-name").textContent().then((text) => text?.trim()));
   await pressTitle(onto);
-  await entry.dragTo(onto);
+  await dragByHand(entry, onto);
 }
 
 /** @type {(page: Page, uuid: string, level: number) => Promise<void>} Set what every player may do with an actor, as a Judge does: a right click in the sidebar, Configure Ownership, the level for all players. */
 export async function rightsByHand(page, uuid, level) {
   const id = uuid.replace(/^Actor\./u, "");
   const directory = await sidebarTab(page, "actors");
-  await directory.locator(`[data-entry-id="${id}"]`).click({ button: "right" });
-  await page.locator("#context-menu").getByText(await coreLabel(page, "OWNERSHIP.Configure"), { exact: true }).click();
+  await pressMenu(page, directory.locator(`[data-entry-id="${id}"]`), await coreLabel(page, "OWNERSHIP.Configure"));
   const config = page.locator(`[id="DocumentOwnershipConfig-Actor-${id}"]`);
   await expect(config).toBeVisible();
   await config.locator('select[name="default"]').selectOption(String(level));

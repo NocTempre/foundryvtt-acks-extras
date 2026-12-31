@@ -34,6 +34,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(win: Locator, id: string) => Promise<void>} tab
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
+ * @property {(control: Locator, button?: "left" | "right") => Promise<void>} pressIt
  * @property {(win: Locator) => Promise<void>} shut
  * @property {(socket: Locator, uuid: string) => Promise<void>} fillSocket
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
@@ -63,7 +64,7 @@ import * as fixtures from "../fixtures.mjs";
 const { expect, pickFrom } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const {
-  live, tagOf, label, openSheet, tab, opens, shut, fillSocket, sidebarTab, card, cardsHolding, rig, advanceMonths, viewScene, stored, storedSetting, putSetting, leave, rejoin, playerIds,
+  live, tagOf, label, openSheet, tab, opens, pressIt, shut, fillSocket, sidebarTab, card, cardsHolding, rig, advanceMonths, viewScene, stored, storedSetting, putSetting, leave, rejoin, playerIds,
   copyRules, faces, removeDoc, reword, wordsOf, partyOf, putToSea, magicFlags, finishedWork, criticalHit, picture,
 } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -356,17 +357,23 @@ test("the wind's board and a day at sea's do @corpus", NEW, async ({ judge, ledg
   };
   // The wind rolled above stands for its own day, whose board holds no table; the next day rolls its own.
   await dayBoard(0);
-  await press(sheet, "travelEndDay").click();
-  await expect.poll(() => cardsHolding(judge, F("sea.day.title"))).toBeGreaterThan(0);
-  await dayBoard(2);
-  // The wind's quarter is read back off the board the next press opens: it is named in the day's card by its heading.
-  // The table's last row is the water's usual wind, a west wind here.
-  const day = onCard(judge, F("sea.day.title"), (copy) => {
-    const quarter = wordsOf(copy.own.data, -1);
-    return F(`sea.from`, { heading: F(`where.compass.${quarter === "usual" ? "w" : quarter}`) });
-  });
-  await day.count();
-  await walks(judge, ledger, { key: "voyages.windDirection", how: "last", press: () => press(sheet, "travelEndDay"), reads: day.reads });
+  // The table's question before the hours pass is walked in sea-aboard.spec.mjs; here each day closes at its press.
+  const asks = await putSetting(judge, "acks-extras", "automateTableTime", false);
+  try {
+    await press(sheet, "travelEndDay").click();
+    await expect.poll(() => cardsHolding(judge, F("sea.day.title"))).toBeGreaterThan(0);
+    await dayBoard(2);
+    // The wind's quarter is read back off the board the next press opens: it is named in the day's card by its heading.
+    // The table's last row is the water's usual wind, a west wind here.
+    const day = onCard(judge, F("sea.day.title"), (copy) => {
+      const quarter = wordsOf(copy.own.data, -1);
+      return F(`sea.from`, { heading: F(`where.compass.${quarter === "usual" ? "w" : quarter}`) });
+    });
+    await day.count();
+    await walks(judge, ledger, { key: "voyages.windDirection", how: "last", press: () => press(sheet, "travelEndDay"), reads: day.reads });
+  } finally {
+    await putSetting(judge, "acks-extras", "automateTableTime", asks);
+  }
 });
 
 test("the sky is rolled on a card for the Judge alone, keeps its dice for the day, says what a hand changed, reads a copy once, and has no wind aboard @corpus", NEW, async ({ judge, player, ledger }) => {
@@ -453,7 +460,10 @@ test("an investment month's board does @corpus", NEW, async ({ judge, ledger }) 
   await form.locator('[name="investKind"]').selectOption("business");
   await form.locator('[name="investRisk"]').selectOption({ index: 1 });
   await form.locator('[name="investGp"]').fill("5000");
-  await form.locator('footer button[data-action="ok"]').click();
+  // The town stands on no map, so the investor is not there: Invest is grey, and a Judge's right click passes it.
+  const ok = form.locator('footer button[data-action="ok"]');
+  await expect(ok).toHaveAttribute("aria-disabled", "true");
+  await pressIt(ok, "right");
   await expect(sheet.locator('[data-venture-panel="holdings"]')).toContainText("Reed looms");
   // A month's fortune is thrown for once a whole month has passed since the coin went in, which the next month's start may not be.
   await advanceMonths(judge, 2);

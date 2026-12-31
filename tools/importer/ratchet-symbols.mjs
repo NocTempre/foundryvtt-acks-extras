@@ -51,9 +51,10 @@ const IMPORTER = "scripts/importer/";
  * columns and returns its rows as staging records, and `table-press.mjs`,
  * which reads the rules tables through their extractions into staging records,
  * and `open-books.mjs`, which opens, holds and releases the seat's books.
+ * `scripts/lib/pdf.mjs`, which opens a PDF for the importer and the character sheet.
  * Anything under `vendor/pdfjs/` is one too.
  */
-export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|arb\/press|pd\/extract|pd\/press|region-press|ability-press|entry-press|grid-press|table-press|open-books|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|release-doc|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|vendor\/pdfjs\/.+)$/;
+export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|arb\/press|pd\/extract|pd\/press|region-press|ability-press|entry-press|grid-press|table-press|open-books|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|scripts\/lib\/pdf\.mjs|vendor\/pdfjs\/.+)$/;
 
 /** Files whose reads are never counted: the form reader and the tooling. */
 const EXEMPT = /^(scripts\/character-sheet\/pdf\/|tools\/|vendor\/)/;
@@ -71,7 +72,7 @@ export const READS = Object.freeze({
   "picture-text.mjs": "*",
   "ocr.mjs": "*",
   "wall-trace.mjs": "*",
-  "release-doc.mjs": "*",
+  "../lib/pdf.mjs": "*",
   "book-handle.mjs": "*",
   "parsed-book.mjs": "*",
   "book-save.mjs": "*",
@@ -93,14 +94,14 @@ export const READS = Object.freeze({
 export const PURE = new Set([
   // helpers that act on text already read
   "convertName", "joinContinuation", "isPixelMiss", "stemNw", "frequencyTextOf", "slugLabel", "hash36",
-  "printKey", "printedNameOf", "titleCaseHeading", "escapeText", "pictureBlob", "cropBox", "SPOIL_RE",
+  "printKey", "printedNameOf", "titleCaseHeading", "escapeText", "pictureBlob", "cropBox", "spoilsIn",
   "wirePdfjs", "holdingLive",
   // a picked file paired with a book by its name, its size and the registry's title pattern
   "matchFilesToBooks",
   // a loaded cookbook folded into the pages its `ocr` instructions name, with each page's extraction
   "ocrPictureExtractions",
-  // which books an extraction names, and the stored form of its table: neither opens a book
-  "EXTRACTION_BOOKS", "registerExtractionCodecs",
+  // which books an extraction names: opens no book
+  "EXTRACTION_BOOKS",
   // constants and state vocabulary of a tap module
   "CLAUSE_FIELDS", "LOCATABLE_FIELDS", "FREQ", "IDLE_MS", "PARSE_STAMP", "TEXT_STATES", "WALL_MODES",
   "WALL_TRACE_VERSION", "KIND", "BOX_PAD", "SCALE",
@@ -118,7 +119,7 @@ export const isAdapter = (rel) => ADAPTERS.test(rel);
 export const isWatched = (rel) => rel.startsWith("scripts/") && rel.endsWith(".mjs") && !EXEMPT.test(rel) && !ADAPTERS.test(rel);
 
 /** A cheap text test: whether a file could name a tap module or `.sessionDocs`. */
-const MAYBE_READS = new RegExp(`(${Object.keys(READS).map((n) => n.replaceAll(".", "\\.")).join("|")})|${SESSION_MEMBER}`);
+const MAYBE_READS = new RegExp(`(${Object.keys(READS).map((n) => path.posix.basename(n).replaceAll(".", "\\.")).join("|")})|${SESSION_MEMBER}`);
 export const mayRead = (source) => MAYBE_READS.test(source);
 
 /**
@@ -272,12 +273,18 @@ export function resolveSpec(from, spec, has) {
   return [base, `${base}.mjs`, `${base}/index.mjs`].find((c) => has(c)) ?? base;
 }
 
-/** A read binding's key in a row: the tap's path under `scripts/importer/`, `#`, the export. */
-const keyOfBinding = (tap, name) => `${tap.slice(IMPORTER.length)}#${name}`;
+/**
+ * A tap module's path as `READS` names it, from `scripts/importer/`.
+ * @param {unknown} tap
+ */
+const tapName = (tap) => path.posix.relative(IMPORTER, String(tap));
+
+/** A read binding's key in a row: the tap's name, `#`, the export. */
+const keyOfBinding = (tap, name) => `${tapName(tap)}#${name}`;
 
 /** Whether an export of a tap module reads: listed by `READS` and not `PURE`. */
 function reads(tap, name) {
-  const rule = READS[tap.slice(IMPORTER.length)];
+  const rule = READS[tapName(tap)];
   if (!rule || PURE.has(name)) return false;
   return rule === "*" || rule.includes(name);
 }
@@ -303,7 +310,7 @@ export function readsOf(parsed, rel, has, symbols, listed = null) {
   };
   const tapOf = (spec) => {
     const target = resolveSpec(rel, spec, has);
-    return target && target.startsWith(IMPORTER) && READS[target.slice(IMPORTER.length)] ? target : null;
+    return target && READS[tapName(target)] ? target : null;
   };
   const bound = new Map();
   const spaces = new Map();

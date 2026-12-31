@@ -11,7 +11,7 @@
 
 import { ACTOR_TYPE, alignmentKey } from "./vocab.mjs";
 import { summonerOf } from "./summons-logic.mjs";
-import { ANIMAL_TYPE } from "./constants.mjs";
+import { ANIMAL_TYPE, MODULE_ID } from "./constants.mjs";
 import { vitalsOf } from "./vitals.mjs";
 
 /**
@@ -20,6 +20,13 @@ import { vitalsOf } from "./vitals.mjs";
  * their own speeds and hold weapons that are their body.
  */
 export const isMonsterChassis = (actor) => actor?.type === ACTOR_TYPE.monster || actor?.type === ANIMAL_TYPE;
+
+/**
+ * Whether a row was made from an adventure's own stat line, a room's included: it holds that line's figures and
+ * answers to its name only where nothing else does.
+ * @param {{type?: string, flags?: Record<string, {cookbook?: {kind?: string}} | undefined>}} row
+ */
+export const isFromLine = (row) => row.type === ACTOR_TYPE.monster && row.flags?.[MODULE_ID]?.cookbook?.kind === "kind.npc";
 
 /**
  * The monster stat block's flag, where a monster's `types` and its entered

@@ -1,5 +1,5 @@
 // @ts-check
-/* global CONFIG */
+/* global CONFIG, canvas */
 /**
  * Where bodies stand on a scene: the one answer to "which free squares lie round
  * this anchor, and who takes which". A flood fill over the grid's neighbours
@@ -69,6 +69,7 @@ const WALL_INSET = 2;
  * @property {SceneGrid<Cell>} grid `sceneGrid`'s
  * @property {Cell} start the cell the fill begins on
  * @property {{testPoint(point: {x: number, y: number, elevation: number}): boolean} | null} [region] the Region that holds the bodies
+ * @property {{testPoint(point: {x: number, y: number, elevation: number}): boolean} | null} [home] the Region whose squares are taken before any beside it
  * @property {string | null} [level]
  * @property {number} [elevation]
  * @property {string | null} [last] the key of a cell listed after all the rest
@@ -278,20 +279,24 @@ function underfoot(scene, grid) {
  * @returns {Cell[]}
  */
 export function freeSquaresFrom(scene, read) {
-  const { grid, region = null, level = null, elevation = 0 } = read;
+  const { grid, region = null, home = null, level = null, elevation = 0 } = read;
   const walls = wallTests(scene.walls, level);
   /** @type {(c: Cell) => Point} */
   const centre = (c) => grid.centre(c);
   const rect = scene.dimensions.sceneRect;
   /** @type {(c: Cell) => boolean} */
   const onMap = (c) => centre(c).x >= rect.x && centre(c).x <= rect.x + rect.width && centre(c).y >= rect.y && centre(c).y <= rect.y + rect.height;
-  return floodSquares(read.start, {
+  const squares = floodSquares(read.start, {
     grid,
     open: (a, b) => walls.open(centre(a), centre(b)),
     held: (c) => onMap(c) && (!region || region.testPoint({ ...centre(c), elevation })),
     taken: underfoot(scene, grid),
     last: read.last ?? null,
   });
+  if (!home) return squares;
+  /** @type {(c: Cell) => boolean} */
+  const within = (c) => home.testPoint({ ...centre(c), elevation });
+  return [...squares.filter(within), ...squares.filter((c) => !within(c))];
 }
 
 /** @typedef {{getSnappedPosition(position: {x: number, y: number, width: number, height: number, elevation: number}): {x: number, y: number, elevation: number}}} SnapProbe */
@@ -368,4 +373,13 @@ export function placeBodies(scene, anchor, sizes) {
     ...(anchor.elevation != null ? { elevation } : {}),
     ...(level ? { level } : {}),
   }));
+}
+
+/**
+ * Where a token new to the scene in view stands in height: on the floor in view, where it has floors. Core puts one with no level named on the map's first.
+ * @returns {{level?: string, elevation?: number}}
+ */
+export function floorInView() {
+  const { level } = /** @type {{level?: {id: string, elevation?: {base?: number}} | null}} */ (/** @type {unknown} */ (canvas));
+  return level ? { level: level.id, elevation: level.elevation?.base ?? 0 } : {};
 }

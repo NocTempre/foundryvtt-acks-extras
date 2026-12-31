@@ -10,17 +10,23 @@ import { now } from "../../henchmen/time.mjs";
 import { judgeDeclares, senderOwns } from "../../lib/sockets.mjs";
 import { setProvider, storageFlagOf } from "../../lib/storage.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
+import { defineActs } from "../../lib/market-acts.mjs";
 import { actorAt, actorOfUuid, isPrimaryGM, makeLoc } from "../../lib/util.mjs";
 import { dayOfWorldTime, dateLabel, monthsToDays, secondsPerDay } from "../../lib/world-time.mjs";
 import { ventureKey } from "../rules/arbitrage.mjs";
 import { handlingTime, labourCp, spaceLeft } from "../rules/handling.mjs";
 import { visitOf } from "../rules/venture-days.mjs";
-import { asMarket, billMonths, err, logged, marketWriter, personHere } from "./caster-market.mjs";
+import { asMarket, billMonths, err, personHere, pressOf, rowOwner, TRADE, unlessPassed, writeInTurn } from "./caster-market.mjs";
 import { partyOf } from "./parties.mjs";
 import { printedError } from "./printed.mjs";
 import { cargoHandling, warehouseHeldMonths, warehouseTerms } from "./printed-trade.mjs";
 import { postCard } from "./receipt.mjs";
-import { marketMonthStart } from "./trade.mjs";
+import { marketMonthStart, traderIn } from "./trade.mjs";
+
+/**
+ * @template R
+ * @typedef {import("./market-writes.mjs").MarketTurn<R>} MarketTurn
+ */
 
 /**
  * @typedef {import("./caster-market.mjs").Market} Market
@@ -48,8 +54,20 @@ export const warehousesOf = (location) => {
   return foundry.utils.deepClone([...warehouses]);
 };
 
-/** @type {(location: Market, warehouses: Warehouse[], rows?: LogRow[]) => Promise<unknown>} */
-const save = (location, warehouses, rows = []) => location.update({ "system.market.goods.warehouses": warehouses, ...logged(location, rows) });
+/** @type {(warehouses: Warehouse[]) => Record<string, unknown>} */
+const warehousesNow = (warehouses) => ({ "system.market.goods.warehouses": warehouses });
+
+/**
+ * The space this market has left to let, or null where nothing says.
+ * @param {unknown} location
+ * @returns {number | null}
+ */
+export function warehouseLeft(location) {
+  const printed = warehouseTerms();
+  if (!printed) return null;
+  const { urbanFamilies = 0 } = /** @type {{urbanFamilies?: number}} */ (/** @type {unknown} */ (asMarket(location).system.market));
+  return spaceLeft({ families: urbanFamilies, perFamily: printed.perFamily, let: warehousesOf(location).reduce((sum, row) => sum + row.stones, 0) });
+}
 
 /**
  * The space a character rents here and what of it their loads leave free.
@@ -84,7 +102,7 @@ export function warehouseWork(location, { actorUuid, stones, direction, stored }
   const printed = cargoHandling();
   if (!printed) return { feeCp: 0, refusal: /** @type {Answer} */ (printedError("cargoHandlingProse")) };
   const { free } = warehouseRoom(location, actorUuid);
-  if (direction === "buy" && free < stones) return { feeCp: 0, refusal: err("noRoom", { remaining: free, hold: loc("name") }) };
+  if (direction === "buy" && free < stones) return { feeCp: labourCp(stones, printed.stonesPerGp), refusal: err("noRoom", { remaining: free, hold: loc("name") }) };
   return { feeCp: labourCp(stones, printed.stonesPerGp), refusal: null };
 }
 
@@ -137,11 +155,10 @@ export function stillLoading(ventures, key, monthStart, t) {
 
 /**
  * Rent space by the month, the first paid now.
- * @param {Market} location
- * @param {Request & {actorUuid: string, stones: number, monthlyGp?: number | null}} request `monthlyGp` a rent typed over the figured one
+ * @param {MarketTurn<Request & {actorUuid: string, stones: number, monthlyGp?: number | null}>} turn `monthlyGp` a rent typed over the figured one
  * @returns {Promise<Answer>}
  */
-async function writeRent(location, { actorUuid, stones: asked, monthlyGp = null, requestUserId = null }) {
+async function writeRent({ location, request: { actorUuid, stones: asked, monthlyGp = null, requestUserId = null }, save }) {
   const printed = warehouseTerms();
   if (!printed) return /** @type {Answer} */ (printedError("warehouseProse"));
   const { person, refusal } = await personHere(location, actorUuid, requestUserId);
@@ -149,27 +166,27 @@ async function writeRent(location, { actorUuid, stones: asked, monthlyGp = null,
   const judge = judgeDeclares(requestUserId);
   const stones = Math.floor(asked);
   const warehouses = warehousesOf(location);
-  const { urbanFamilies = 0 } = /** @type {{urbanFamilies?: number}} */ (/** @type {unknown} */ (location.system.market));
-  const left = spaceLeft({ families: urbanFamilies, perFamily: printed.perFamily, let: warehouses.reduce((sum, row) => sum + row.stones, 0) });
-  if (stones < 1 || (left !== null && stones > left && !judge)) return err("noWarehouseSpace", { remaining: left ?? 0 });
+  const left = warehouseLeft(location);
+  const full = err("noWarehouseSpace", { remaining: left ?? 0 });
+  const over = stones < 1 ? full : unlessPassed(location, left !== null && stones > left ? full : null);
+  if (over) return over;
   const monthlyCp = monthlyGp !== null && judge ? Math.max(0, Math.round(monthlyGp * 100)) : Math.round(stones * printed.rentCp);
   const paid = await adapter.spendGold(/** @type {never} */ (person), monthlyCp / 100, loc("rentReason"), /** @type {never} */ ({ to: location, at: location, within: location, judge }));
   if (!paid) return err("insufficientGold");
   const t = now();
   warehouses.push({ id: foundry.utils.randomID(), actorUuid: person.uuid, stones, rentedTime: t, nextDueTime: t + monthSeconds(), monthlyCp, owedCp: 0 });
   await setProvider(/** @type {never} */ (location), true);
-  await save(location, warehouses, [{ time: t, type: "warehouse", note: `${person.name}: rented ${stones} st of warehouse, ${monthlyCp / 100}gp a month`, actorUuid: person.uuid, gp: -monthlyCp / 100 }]);
+  await save(warehousesNow(warehouses), [{ type: "warehouse", note: `${person.name}: rented ${stones} st of warehouse, ${monthlyCp / 100}gp a month`, actorUuid: person.uuid, gp: -monthlyCp / 100 }]);
   await postCard(location, person, `<strong>${loc("rented", { name: esc(person.name), stones, gp: monthlyCp / 100 })}</strong>`);
   return { ok: true };
 }
 
 /**
  * Pay the rent owed on a space, or give it up; goods still in it stay where they are, under their owner's name.
- * @param {Market} location
- * @param {Request & {id: string, act: string}} request
+ * @param {MarketTurn<Request & {id: string, act: string}>} turn
  * @returns {Promise<Answer>}
  */
-async function writeKeep(location, { id, act, requestUserId = null }) {
+async function writeKeep({ location, request: { id, act, requestUserId = null }, save }) {
   const warehouses = warehousesOf(location);
   const row = warehouses.find((space) => space.id === id);
   if (!row) return err("noWarehouse");
@@ -178,7 +195,7 @@ async function writeKeep(location, { id, act, requestUserId = null }) {
   const gp = row.owedCp / 100;
   const name = tenant?.name ?? "?";
   if (act === "end") {
-    await save(location, warehouses.filter((space) => space !== row), [{ time: now(), type: "warehouse", note: `${name}: gave up ${row.stones} st of warehouse`, actorUuid: row.actorUuid, gp: 0 }]);
+    await save(warehousesNow(warehouses.filter((space) => space !== row)), [{ type: "warehouse", note: `${name}: gave up ${row.stones} st of warehouse`, actorUuid: row.actorUuid, gp: 0 }]);
     return { ok: true };
   }
   const { person, refusal } = await personHere(location, row.actorUuid, requestUserId);
@@ -186,17 +203,16 @@ async function writeKeep(location, { id, act, requestUserId = null }) {
   const paid = await adapter.spendGold(/** @type {never} */ (person), gp, loc("rentReason"), /** @type {never} */ ({ to: location, at: location, within: location, judge: judgeDeclares(requestUserId) }));
   if (!paid) return err("insufficientGold");
   row.owedCp = 0;
-  await save(location, warehouses, [{ time: now(), type: "warehouse", note: `${name}: warehouse rent, ${gp}gp paid`, actorUuid: row.actorUuid, gp: -gp }]);
+  await save(warehousesNow(warehouses), [{ type: "warehouse", note: `${name}: warehouse rent, ${gp}gp paid`, actorUuid: row.actorUuid, gp: -gp }]);
   return { ok: true };
 }
 
 /**
  * Name who watches the visit's goods being handled (RR p. 377). A lot whose handling was over by then stays unwatched, and what it lost is the Judge's to say.
- * @param {Market} location
- * @param {Request & {actorUuid: string, watchUuid: string}} request
+ * @param {MarketTurn<Request & {actorUuid: string, watchUuid: string}>} turn
  * @returns {Promise<Answer>}
  */
-async function writeWatch(location, { actorUuid, watchUuid, requestUserId = null }) {
+async function writeWatch({ location, request: { actorUuid, watchUuid, requestUserId = null }, save }) {
   const { person, refusal } = await personHere(location, actorUuid, requestUserId);
   if (!person) return refusal;
   const { ventures: held = [], actions = [] } = /** @type {{ventures?: Entered[], actions?: object[]}} */ (location.system.market?.goods ?? {});
@@ -207,7 +223,7 @@ async function writeWatch(location, { actorUuid, watchUuid, requestUserId = null
   if (!visit || !watcher) return err("notEntered");
   visit.watchUuid = watchUuid;
   visit.handled = (visit.handled ?? []).filter(({ doneDay }) => doneDay <= (dayOfWorldTime(now()) ?? 0));
-  await location.update({ "system.market.goods.ventures": ventures });
+  await save({ "system.market.goods.ventures": ventures });
   await postCard(location, person, `<strong>${loc("watched", { name: foundry.utils.escapeHTML(watcher.name ?? "") })}</strong><br>${loc("watchedUntil", { date: dateLabel((visit.loadedDay ?? 0) * secondsPerDay()) })}`);
   return { ok: true };
 }
@@ -231,12 +247,15 @@ export async function settleRents(location, t) {
     if (payer && !paid) await postCard(location, payer, `<strong>${loc("owedLine", { name: esc(payer.name), owed: row.owedCp / 100 })}</strong>`);
     rows.push({ time: t, type: "warehouse", note: `${payer?.name ?? "?"}: warehouse rent, ${dueGp}gp ${paid ? "paid" : "owed"}`, actorUuid: row.actorUuid, gp: paid ? -dueGp : 0 });
   }
-  await save(location, warehouses, rows);
+  await writeInTurn(location, warehousesNow(warehouses), rows);
   return due.length;
 }
 
-/**
- * Run a warehouse write (`rent`, `keep`) on the market's one writer.
- * @type {ReturnType<typeof marketWriter>}
- */
-export const performWarehouse = marketWriter("marketsWarehouse", { rent: writeRent, keep: writeKeep, watch: writeWatch });
+defineActs({
+  "marketsWarehouse.rent": { rules: TRADE, writes: traderIn("actorUuid"), run: writeRent },
+  "marketsWarehouse.keep": { rules: TRADE, writes: rowOwner(warehousesOf, ({ actorUuid }) => actorUuid), run: writeKeep },
+  "marketsWarehouse.watch": { rules: TRADE, writes: traderIn("actorUuid"), run: writeWatch },
+});
+
+/** Ask for a warehouse act (`rent`, `keep`, `watch`) from any seat. */
+export const performWarehouse = pressOf("marketsWarehouse");

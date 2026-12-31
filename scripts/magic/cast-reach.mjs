@@ -17,7 +17,7 @@
 import { rowsOf, rowsOfMode, aimedAtSelf, hasReversedRows, CAST_MODES } from "./cast-rows.mjs";
 import { modParts } from "./cast-mods.mjs";
 import { targetGate } from "./cast-gates.mjs";
-import { castGateExtrasOf } from "./cast-spell.mjs";
+import { castGateExtrasOf } from "./cast-figures.mjs";
 import { invocationFigure } from "./cast-level.mjs";
 import { byCookbookId } from "../lib/library.mjs";
 import { racesReady } from "../lib/actor-read.mjs";

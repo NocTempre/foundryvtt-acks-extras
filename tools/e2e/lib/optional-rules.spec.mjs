@@ -6,7 +6,7 @@
  * cleaving in formation, a critical hit's save, a Fate Point spent on a card and
  * healing at the character's own rate.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, live, play, stage } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -129,7 +129,7 @@ test("the first hit points follow the campaign's rule, and the character gets th
   /** @type {Record<string, number>} */
   const made = {};
   for (const rule of ["standard", "full", "plain", "zeroth"]) {
-    await test.step(rule, () => withSettings(judge, { ...SCORE_SWITCHES, chargenWithoutPackage: true, firstLevelHitPoints: rule }, async () => {
+    await stage(rule, () => withSettings(judge, { ...SCORE_SWITCHES, chargenWithoutPackage: true, firstLevelHitPoints: rule }, async () => {
       const { actor, win } = await generator(judge, ledger, `Reed ${rule} ${tag}`, cls);
       await win.locator('[name="acks-manual"]').check();
       await faces(judge, Array.from({ length: 12 }, () => /** @type {[number, number]} */ ([1, 6])));
@@ -160,8 +160,8 @@ test("with initiative kept, the ones a rule names roll again as the next round o
   const tag = tagOf();
   const people = [await person(ledger, `Reed first ${tag}`), await person(ledger, `Reed middle ${tag}`), await beast(ledger, `Moss last ${tag}`)];
   const ground = await field(judge, ledger, `Reed count ${tag}`, people.map((actor, at) => ({ actor, column: 3 + 4 * at, side: at < 2 ? FRIENDLY : -1 })));
-  /** @type {(rule: string, between: (combat: Made, rows: string[]) => Promise<unknown>, again: boolean[]) => Promise<void>} */
-  const runs = (rule, between, again) => test.step(rule, () => withSettings(judge, { staticInitiative: rule }, async () => {
+  /** @type {(rule: string, between: (combat: Made, rows: string[]) => Promise<unknown>, again: boolean[]) => Promise<boolean>} */
+  const runs = (rule, between, again) => stage(rule, () => withSettings(judge, { staticInitiative: rule }, async () => {
     const combat = await ledger.create("Combat", { scene: ground.scene.id, active: true });
     /** @type {string[]} */
     const rows = [];

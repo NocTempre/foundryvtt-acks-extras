@@ -6,7 +6,7 @@
  */
 import { optTable } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
-import { ENCOUNTER_TERRAINS } from "./encounter-terrains.mjs";
+import { ENCOUNTER_TERRAINS } from "../lib/encounter-terrains.mjs";
 
 /** The registered document these derivations read. */
 export const FORAGING_DOC = "foraging";

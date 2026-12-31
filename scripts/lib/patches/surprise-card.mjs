@@ -25,7 +25,7 @@ import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { makeLoc } from "../util.mjs";
 import { renderRollCard } from "../roll-card.mjs";
 import { withSurpriseConditions } from "../status-effects.mjs";
-import { notifyFault } from "../notify.mjs";
+import { notifyFault, notifyGuidance } from "../notify.mjs";
 import { isRecord } from "../sheet-rows.mjs";
 
 /** @typedef {import("../roll-card.mjs").RollCardRow} RollCardRow */
@@ -312,6 +312,9 @@ export function leaveOutUnrollable(pools) {
 /** The status of a body that starts the fight asleep (RR p. 284). */
 const SLEEP_STATUS = "slumbering";
 
+/** What core's roll throws for a side with nobody in it: the highest figure of no combatants is no number. */
+const NO_OPPONENT = "Infinity";
+
 /** The status core's roll puts on a combatant that fails it. */
 const SURPRISED_STATUS = "surprised";
 
@@ -381,7 +384,8 @@ export function emptySides(pools) {
  * Foundry neither awaits nor catches an action handler, so a throw out of
  * core's roll would leave the matrix open with nothing said. The wrapper
  * catches it and says so; core's `close` was never reached, so the matrix stays
- * open for another cell. Rows already captured still post: their combatants'
+ * open for another cell. A side with nobody in it is no fault: the notice alone
+ * names it, and the cell where neither side rolls still works. Rows already captured still post: their combatants'
  * statuses have landed.
  * @param {SurpriseApp} app
  */
@@ -439,14 +443,13 @@ function wrapRollAction(app) {
     try {
       await roll.call(this, event, target);
     } catch (error) {
-      console.error(`${MODULE_ID} | the surprise roll failed`, error);
       const empty = emptySides(pools);
-      notifyFault(
-        "error",
-        empty.length
-          ? loc("surprise.sideEmpty", { sides: empty.map((side) => loc(`surprise.${side}`)).join(", ") })
-          : loc("surprise.failed"),
-      );
+      if (empty.length && String(error).includes(NO_OPPONENT)) {
+        notifyGuidance("error", loc("surprise.sideEmpty", { sides: empty.map((side) => loc(`surprise.${side}`)).join(", ") }));
+        return;
+      }
+      console.error(`${MODULE_ID} | the surprise roll failed`, error);
+      notifyFault("error", loc("surprise.failed"));
     }
   }
   wrapper[MODULE_ID] = true;

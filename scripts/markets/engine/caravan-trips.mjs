@@ -7,8 +7,9 @@
  */
 import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
 import { canEnter, heldToRoad } from "../../vehicles/vehicle-speed.mjs";
+import { keyedLanes } from "../../lib/lanes.mjs";
 import { judgeDeclares, registerHandler, relayToGM, requesterOf } from "../../lib/sockets.mjs";
-import { COUNTRY_DEFAULTS } from "../../formation/travel.mjs";
+import { COUNTRY_DEFAULTS } from "../../formation/travel-state.mjs";
 import { automationOn } from "../../lib/automations.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { editedStretches, kindsOf, tenth, wayMiles } from "../rules/caravan-trip.mjs";
@@ -17,8 +18,10 @@ import { mayRoute } from "./steady-routes.mjs";
 import { tripsOf } from "./carriage.mjs";
 import { formationSets } from "../../formation/rules.mjs";
 import { marketSets } from "../rules.mjs";
+import { caravanOf, peopleOf, TRIP_FLAG } from "./caravan-company.mjs";
 import { formation } from "./caravan-party.mjs";
-import { tradeRoutes } from "./trade-routes.mjs";
+import { LEAVE_SWITCH, leaveBehind } from "./setting-out.mjs";
+import { holdRoute, tradeRoutes } from "./trade-routes.mjs";
 import { groundsFrom } from "./route-grounds.mjs";
 import { currentShift, draftOf, safeFeet } from "./way-figures.mjs";
 
@@ -40,8 +43,6 @@ import { currentShift, draftOf, safeFeet } from "./way-figures.mjs";
  * @typedef {{ok?: true, error?: string, from?: string, to?: string, wagon?: string, ground?: string}} Answer
  */
 
-/** The party actor's flag that holds its trip. */
-export const TRIP_FLAG = "caravanTrip";
 export const STAGES = /** @type {const} */ (["planning", "underway", "arrived"]);
 
 /** What a trip holds before anybody has walked or typed anything. */
@@ -54,9 +55,6 @@ export function tripOf(actor) {
 }
 
 const parties = () => Object.values(formation.getFormations());
-
-/** @type {(party: Party) => Being[]} the people of a party who march with it */
-export const peopleOf = (party) => formation.realMembers(party).flatMap((member) => (member.left ? [] : formation.getMemberActor(member) ?? []));
 
 /** Whether a seat may see a party's trip: the Judge, one of its own, or one who may look at the party. */
 const seen = (/** @type {Party} */ party, /** @type {PartyActor} */ actor) => game.user.isGM || formation.userOwnsMember(party, game.user) || actor.testUserPermission(game.user, "OBSERVER");
@@ -272,8 +270,17 @@ export function changedTrip(trip, { kind, mover, log, ...own }) {
   return next;
 }
 
+/** The queue of writes to each party's trip: each reads the trip as the write before left it. */
+const trips = keyedLanes();
+
+/** @type {(actor: PartyActor, change: (trip: CaravanTrip) => CaravanTrip) => Promise<unknown>} change a party's trip on its turn, or nothing where it has none by then */
+export const rewriteTrip = (actor, change) => trips(actor.uuid, async () => {
+  const trip = tripOf(actor);
+  if (trip) await writeTrip(actor, change(trip));
+});
+
 /** @type {(actor: PartyActor, trip: CaravanTrip) => Promise<unknown>} */
-export const writeTrip = (actor, trip) => actor.setFlag(MODULE_ID, TRIP_FLAG, trip);
+const writeTrip = (actor, trip) => actor.setFlag(MODULE_ID, TRIP_FLAG, trip);
 
 /** @type {(trip: CaravanTrip | null, act: string, change: object) => boolean} whether an owner who is not the Judge may do this */
 function openToOwners(trip, act, change) {
@@ -286,6 +293,25 @@ function openToOwners(trip, act, change) {
 /** @type {(id: string) => Route | undefined} */
 const routeBy = (id) => tradeRoutes().find((route) => route.id === id);
 
+/** @type {(trip: CaravanTrip) => [Place, Place] | null} */
+const endsOfTrip = (trip) => {
+  const route = routeBy(trip.routeId);
+  return route ? endsOf(route, trip) : null;
+};
+
+/**
+ * The caravan a trader has come to a market in.
+ * @param {{uuid: string}} trader
+ * @param {{uuid: string}} market
+ * @returns {{name: string, people: Being[]} | null}
+ */
+export function arrivedWith(trader, market) {
+  const caravan = caravanOf(trader);
+  if (caravan?.trip.stage !== "arrived") return null;
+  const trip = tripOf(formation.getPartyActor(caravan.party));
+  return trip && endsOfTrip(trip)?.[1].uuid === market.uuid ? { name: caravan.party.name, people: caravan.people } : null;
+}
+
 /** Put a party's trip on a route, unless it is under way on another. */
 async function planOn(/** @type {PartyActor} */ actor, /** @type {CaravanTrip | null} */ trip, /** @type {{routeId: string, from: string}} */ { routeId, from }) {
   const route = routeBy(routeId);
@@ -294,6 +320,7 @@ async function planOn(/** @type {PartyActor} */ actor, /** @type {CaravanTrip | 
     const on = routeBy(trip.routeId);
     return { error: "caravanAway", from: on?.owner.name ?? "", to: on?.other?.name ?? "" };
   }
+  await holdRoute(routeId);
   await writeTrip(actor, freshTrip(route, from));
   return /** @type {const} */ ({ ok: true });
 }
@@ -314,15 +341,27 @@ function ownersRefusal({ actor, party, trip }, { act, change, requestUserId }) {
   return route && trip && journeyOf(route, { actor, party, trip }).shut ? "tooShallow" : null;
 }
 
+/** @type {(party: Party, trip: CaravanTrip, asked: Parameters<typeof leaveBehind>[2]) => ReturnType<typeof leaveBehind>} leave the market a planned trip sets out from; what refuses it refuses the trip */
+async function leftMarket(party, trip, asked) {
+  const market = trip.stage === "planning" && automationOn(LEAVE_SWITCH) ? endsOfTrip(trip)?.[0] : null;
+  return market ? leaveBehind(market, party, asked) : null;
+}
+
 /**
  * Write a party's trip on the one seat that does: `plan` it on a route, `change` it, `setOut`, or `drop` it.
- * @param {{partyUuid: string, act: string, routeId?: string, from?: string, change?: Parameters<typeof changedTrip>[1], requestUserId?: string | null}} asked
+ * @param {{partyUuid: string, act: string, routeId?: string, from?: string, change?: Parameters<typeof changedTrip>[1], leave?: import("./setting-out.mjs").Typed[], requestUserId?: string | null}} asked
  * @returns {Promise<Answer>}
  */
-async function writeCaravan({ partyUuid, act, routeId = "", from = "", change = {}, requestUserId = null }) {
+async function writeCaravan(asked) {
   await /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["rangeOfTrade"]).load();
   await /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (formationSets["party"]).load();
   await /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["way"]).load();
+  await /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["venture"]).load();
+  return trips(asked.partyUuid, writeNow, asked);
+}
+
+/** @type {typeof writeCaravan} `writeCaravan`, on the party's turn */
+async function writeNow({ partyUuid, act, routeId = "", from = "", change = {}, leave = [], requestUserId = null }) {
   const party = parties().find((held) => formation.getPartyActor(held)?.uuid === partyUuid);
   const actor = party ? formation.getPartyActor(party) : null;
   if (!party || !actor) return { error: "noCaravan" };
@@ -335,6 +374,8 @@ async function writeCaravan({ partyUuid, act, routeId = "", from = "", change = 
   }
   if (act === "plan") return planOn(actor, trip, { routeId, from });
   if (!trip) return { error: "noCaravan" };
+  const kept = act === "setOut" ? await leftMarket(party, trip, { typed: leave, requestUserId }) : null;
+  if (kept) return kept;
   await writeTrip(actor, act === "setOut" ? { ...trip, stage: "underway", clock: { at: game.time.worldTime, day: formation.travelOf(party).dayCount } } : turnedAt({ actor, party, trip }, changedTrip(trip, change)));
   return { ok: true };
 }

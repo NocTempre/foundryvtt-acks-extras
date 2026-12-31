@@ -14,7 +14,7 @@
 import { CATALOG_EXCLUDED_SETTING, CATALOG_JUDGE_INCLUDED_SETTING } from "../constants.mjs";
 import { getSetting } from "../settings.mjs";
 import { findGearEntry } from "../../equipment/grant.mjs";
-import { variationDataOf } from "../../equipment/variation-items.mjs";
+import { variationDataOf } from "../../lib/variation-copy.mjs";
 import { openPacks, importedPacks, isJudgeLine } from "../../lib/library.mjs";
 import { WORLD_SOURCE, normalizeExcluded, effectiveExcluded, sourceAllowed, sourceOfUuid } from "../rules/sources.mjs";
 

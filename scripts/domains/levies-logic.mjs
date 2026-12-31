@@ -42,6 +42,16 @@ export function mostOf(kind, families, figures, levyPct = 0) {
 }
 
 /**
+ * How many trained militia so many families keep, each family worth `rate` gold a month of troops at `wage`; null where either is not read.
+ * @param {number} families
+ * @param {number | null} rate
+ * @param {number | null} wage
+ * @param {number} [levyPct]
+ * @returns {number | null}
+ */
+export const trainedMost = (families, rate, wage, levyPct = 0) => (rate === null || !wage ? null : Math.max(0, Math.floor((Math.floor((families * rate) / wage) * (PERCENT + levyPct)) / PERCENT)));
+
+/**
  * How a kind stands: those under arms, on the way, sent home with their training and lost all come out of the most there can be.
  * @param {number | null} most
  * @param {{serving: number, coming: number, home: number, dead: number}} held

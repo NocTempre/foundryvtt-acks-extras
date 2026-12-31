@@ -9,7 +9,7 @@
  */
 import { MODULE_ID, FLAG_BATTLEMAP, LANG_PREFIX } from "./constants.mjs";
 import { sceneSetup } from "./scene-setup.mjs";
-import { encounterFacts } from "../formation/encounter-use.mjs";
+import { encounterFacts } from "../lib/encounter-facts.mjs";
 import { drawTableFields } from "../lib/table-rows.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 import { ENCOUNTER_FIGURES, heldEncounters, heldIncidents } from "./scene-encounters.mjs";

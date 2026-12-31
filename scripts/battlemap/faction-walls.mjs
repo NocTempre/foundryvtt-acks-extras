@@ -16,10 +16,11 @@ import { setWallTint } from "../lib/patches/wall-tint.mjs";
 import { ancestorUuids } from "../lib/place-logic.mjs";
 import { placeIndex, resolvePlaceSync } from "../lib/place.mjs";
 import { regionArea, regionRings } from "../lib/regions.mjs";
-import { FACTION_TYPE, MODULE_ID, NOBODY } from "../factions/constants.mjs";
+import { MODULE_ID, NOBODY } from "../factions/constants.mjs";
+import { FACTION_TYPE } from "../lib/faction-kind.mjs";
 import { factionsControlling, groundHolder, isNobodysGround } from "../factions/standing.mjs";
-import { LOCATION_TYPE } from "../location/constants.mjs";
-import { locationOfRegion } from "../location/scene-link.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
+import { locationOfRegion } from "../lib/scene-place.mjs";
 
 /** @typedef {{uuid: string, system: {color?: {toString: () => string} | string | null}}} Faction */
 /** @typedef {{uuid: string}} Place */

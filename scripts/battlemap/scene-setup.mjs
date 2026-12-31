@@ -12,8 +12,8 @@
  */
 
 import { MODULE_ID, FLAG_BATTLEMAP, GRID_TYPE, HEX_TYPES, TRAVEL_MODES, gridTypeFor } from "./constants.mjs";
-import { TERRITORY_KEYS } from "../formation/country-keys.mjs";
-import { CLIMATES } from "../formation/weather.mjs";
+import { TERRITORY_KEYS } from "../lib/country-keys.mjs";
+import { CLIMATES } from "../lib/climates.mjs";
 
 /** The grid size a hex is measured at before being scaled; any size would do. */
 const HEX_PROBE_SIZE = 100;
@@ -47,8 +47,9 @@ export function sceneTravelSystem(scene) {
  * The travel system a map calls for from what is known of it, and which fact
  * said so: the one declared, else a journey where a cell is a mile or more,
  * else a settlement where its place has a market or a district is drawn, else
- * a delve on squares, else nothing. See docs/formation/DECISIONS.md, "A market
- * makes a map a city, and squares make it a delve". Pure, so the
+ * a delve where a dungeon level is stated, else a party kept together on
+ * squares, else nothing. See docs/formation/DECISIONS.md, "Only a dungeon is
+ * delved". Pure, so the
  * formation (reading a scene) and the setup panel (reading a scene as an
  * Apply would leave it) answer from one rule.
  *
@@ -57,15 +58,17 @@ export function sceneTravelSystem(scene) {
  * @param {boolean} [facts.expedition]  Whether a cell is a mile or more.
  * @param {boolean} [facts.districts]  Whether a district is drawn on the map.
  * @param {boolean} [facts.market]  Whether the place the map draws has a market.
+ * @param {boolean} [facts.dungeon]  Whether an Encounter Zone on the map states a dungeon level.
  * @param {boolean} [facts.squares]  Whether the map's grid is square.
- * @returns {{system: string|null, source: "declared"|"scale"|"market"|"districts"|"squares"|null}}
+ * @returns {{system: string|null, source: "declared"|"scale"|"market"|"districts"|"level"|"squares"|null}}
  */
-export function systemCalledFor({ declared = null, expedition = false, districts = false, market = false, squares = false } = {}) {
+export function systemCalledFor({ declared = null, expedition = false, districts = false, market = false, dungeon = false, squares = false } = {}) {
   if (declared) return { system: declared, source: "declared" };
   if (expedition) return { system: "journey", source: "scale" };
   if (market) return { system: "settlement", source: "market" };
   if (districts) return { system: "settlement", source: "districts" };
-  if (squares) return { system: "delve", source: "squares" };
+  if (dungeon) return { system: "delve", source: "level" };
+  if (squares) return { system: "together", source: "squares" };
   return { system: null, source: null };
 }
 
@@ -103,7 +106,7 @@ export function sceneIncidents(scene) {
 }
 
 /**
- * The country this whole map stands in, under whatever the brush painted: the
+ * The country this whole map stands in, under whatever its Regions say: the
  * answer for an unpainted hex, and the only one on a map that is not a hex
  * map. `ground` is a terrain brush value (a terrain key, read as a painted
  * hex's would be), `territory` a territory key, `climate` a climate code; each

@@ -20,7 +20,7 @@
  */
 import { ARMOR_LADDER } from "./config.mjs";
 import { MODULE_ID } from "./constants.mjs";
-import { armourCeiling } from "./proficiency.mjs";
+import { armourCeiling } from "./armour-rank.mjs";
 import { ITEM_TYPE, slug } from "../lib/vocab.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
 import { inHand, isOverridden } from "../lib/tables.mjs";

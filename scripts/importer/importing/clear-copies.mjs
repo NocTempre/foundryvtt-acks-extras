@@ -10,7 +10,8 @@ import { libraryPacks } from "../../lib/library.mjs";
 import { stableDocId } from "../adventure-binding.mjs";
 import { differsFromBook, movedFields } from "../clear-unused-logic.mjs";
 import { bookOfCookbookId } from "./state.mjs";
-import { deleteImported, ourPacksOfType, placeGoods } from "./target.mjs";
+import { deleteImported, placeGoods } from "./target.mjs";
+import { ourPacksOfType } from "../../lib/imported-items.mjs";
 
 /** @typedef {{createdTime?: number|null, modifiedTime?: number|null, compendiumSource?: string|null, duplicateSource?: string|null, exportSource?: object|null}} Stats */
 /** @typedef {{id: string, uuid: string, name: string, pack: string|null, documentName: string, _stats?: Stats, _source?: Record<string, unknown>, toObject: () => Record<string, unknown>, update: (patch: object) => Promise<unknown>, constructor: {metadata?: {embedded?: Record<string, string>}}}} Held */

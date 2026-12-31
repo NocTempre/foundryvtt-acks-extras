@@ -1,6 +1,6 @@
 /* global game */
 /**
- * The hired human troops' kits minted as bundles: each stored Human Troops row
+ * The hired troops' kits minted as bundles: each stored human, dwarven or elven troop row
  * (`transforms/human-troop-kits.mjs`) becomes one core `bundle` Item of the same
  * shape the beastman kits are (`kit-bundles.mjs`), so the Kits window reads it
  * unchanged. The rows' items are found by the register ids the transform names
@@ -14,17 +14,17 @@ import { mintKitBundles } from "./kit-bundles.mjs";
 import { henchmenSets } from "../../henchmen/rules.mjs";
 
 /** A spec with its bundle name: the variant, the troop type's own label, the loadout letter, and a veteran's mark. */
-function named(spec) {
+function named(/** @type {{type: string, loadout: string | null, veteran: boolean, variantKey: string}} */ spec) {
   const L = (key, data) => game.i18n.format(`${LANG_PREFIX}.kits.${key}`, data);
   const troopKey = `ACKS-HENCHMEN.troop.${spec.type}`;
   const troop = game.i18n.has(troopKey) ? game.i18n.localize(troopKey) : L("humanConscript");
   const kit = [troop, spec.loadout].filter(Boolean).join(" ");
   const label = spec.veteran ? L("humanVeteran", { kit }) : kit;
-  return { ...spec, variant: L("humanVariant"), label };
+  return { ...spec, variant: game.i18n.localize(`ACKS-LIB.people.${spec.variantKey}`), label };
 }
 
 /**
- * Mint (or bring up to date) the kit bundle of every stored Human Troops row. GM only, and nothing
+ * Mint (or bring up to date) the kit bundle of every stored troop row. GM only, and nothing
  * where the tables are not imported. Never throws for one row.
  * @param {{rewrite?: boolean}} [opts] whether a repair is writing the bundles
  * @returns {Promise<{created: string[], updated: string[], unresolved: string[], missing: string[], settles: string[], unmatched: Record<string, number>, crewed: string[]}>}

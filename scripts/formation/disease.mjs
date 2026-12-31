@@ -25,7 +25,7 @@ import { lengthSeconds, rolledCount } from "../lib/timed-condition.mjs";
 import { escape as esc, makeLoc, numOrNull } from "../lib/util.mjs";
 import { secondsPerDay } from "../lib/world-time.mjs";
 import { holdsAbility } from "./ability-bridge.mjs";
-import { ENCOUNTER_TERRAINS } from "./encounter-terrains.mjs";
+import { ENCOUNTER_TERRAINS } from "../lib/encounter-terrains.mjs";
 import { ENCOUNTERS_DOC } from "./encounters.mjs";
 import { forageThrowers } from "./forage-run.mjs";
 import { getPartyActor } from "./formation-model.mjs";

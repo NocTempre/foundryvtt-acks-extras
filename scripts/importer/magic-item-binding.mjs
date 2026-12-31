@@ -28,10 +28,10 @@
  *
  * A row of an item list (one that does not hop, in `classic`, `heroic` or
  * `subtables`) is also linked to the cookbook entry it names, when the caller
- * passes the book's entry keys: `ref` is the id of the entry whose key is the
- * row's `itemKey`, looked up in the book the list was read from (the page
+ * passes the book's entry keys: `ref` is the id of the entry `item-links.mjs`
+ * finds for the row, looked up in the book the list was read from (the page
  * its list cite names, `listCitesOf`, else the book that declared it), and null where
- * none or more than one entry has that key.
+ * none or more than one entry has its name.
  *
  * A row of those lists that names an arm by its bonuses alone is also linked to
  * the grid that types it (`arms`, see `armsBands`), so a roll can name which
@@ -41,15 +41,18 @@ import { MODULE_ID } from "./constants.mjs";
 import * as services from "../lib/services.mjs";
 import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { assembledDoc, joinCites } from "./produces.mjs";
-import { itemKey, printKey } from "./printed-name.mjs";
+import { printKey } from "./printed-name.mjs";
+import { linkBands } from "./item-links.mjs";
 import { contentFields } from "./transforms/item-contents.mjs";
 import { parseCite } from "./books.mjs";
 import { clean, sentence, tiles } from "./treasure-binding.mjs";
 import { BOOK_CODE } from "./books/index.mjs";
-import { ARMS_KIND_ID, ARMS_RAW_KEYS, armsBands, armsCaptions, assembleArms, assembleSettings } from "./transforms/arms-grids.mjs";
+import { ARMS_RAW_KEYS, armsBands, armsCaptions, assembleArms, assembleSettings } from "./transforms/arms-grids.mjs";
+import { ARMS_KIND_ID, MAGIC_ITEM_DOC_ID } from "../lib/rules/table-ids.mjs";
+import { REF_TABLES, SINGLE_LIST_TABLES } from "../lib/rules/magic-item-lists.mjs";
 
-/** The registry document the magic-item tables are read into. */
-export const MAGIC_ITEM_DOC_ID = "magicItemTables";
+/** @type {(bands: unknown, index: unknown, column: unknown) => object[]} `linkBands`, over what this file holds untyped. */
+const linked = /** @type {never} */ (linkBands);
 
 /**
  * Each table of the document as `{table: {column: raw segments in page order}}`.
@@ -111,23 +114,6 @@ export function declarationsOf(books = BOOK_CODE) {
   }
   return { units, alsoKeys };
 }
-
-/**
- * The tables of one list each: every declaration of the table, the shared one
- * and any book's, names the single column `bands`. Such a table is its list
- * (`lib/magic-item-codecs.mjs` stores it as one RollTable), so its cite is its
- * list's own.
- */
-export const SINGLE_LIST_TABLES = Object.freeze(
-  (() => {
-    const columns = new Map();
-    for (const u of declarationsOf().units) {
-      const seen = columns.get(u.table) ?? columns.set(u.table, new Set()).get(u.table);
-      for (const column of Object.keys(u.columns)) seen.add(column);
-    }
-    return [...columns].filter(([, seen]) => seen.size === 1 && seen.has("bands")).map(([table]) => table);
-  })(),
-);
 
 /** The raw keys each engine table reads, over the shared lists and every book's: `{table: [raw key]}`. */
 const rawKeysByTable = (units) => {
@@ -260,22 +246,6 @@ export function listCitesOf(cites = {}, keysOf = SHARED_KEYS) {
   return out;
 }
 
-/** The tables whose non-hopping lists are item lists a row of which can link to an entry. */
-export const REF_TABLES = Object.freeze(["classic", "heroic", "subtables"]);
-
-/**
- * The bands with `ref` on every leaf band and inner band: the entry id `index`
- * (`{key: id|null}`, a null for a key two entries share) holds for the row's
- * `itemKey` (a scroll's or a map's by the name it holds alone), else null. A tail's outer band carries none.
- */
-export function linkBands(bands, index = {}) {
-  const link = (b) => {
-    const key = [b.holds?.name, b.item].map((name) => (typeof name === "string" ? itemKey(name) : "")).find((k) => k && Object.hasOwn(index, k));
-    return { ...b, ref: key ? index[key] ?? null : null };
-  };
-  return bands.map((b) => (b.sub ? { ...b, sub: b.sub.map(link) } : link(b)));
-}
-
 /** The leaf bands of a list: every band with no inner bands, and every inner band. */
 const leavesOf = (bands) => bands.flatMap((b) => (b.sub ? b.sub : [b]));
 
@@ -390,7 +360,7 @@ export function magicItemPlacement(raw = {}, { books = BOOK_CODE, keys = null, c
     for (const l of standing.values()) {
       if (!REF_TABLES.includes(l.table) || l.unit.hops) continue;
       const book = parseCite(standingCites[l.id])?.book ?? l.unit.from;
-      engine[l.table][l.column] = linkBands(engine[l.table][l.column], Object.hasOwn(keys, book) ? keys[book] : {});
+      engine[l.table][l.column] = linked(engine[l.table][l.column], Object.hasOwn(keys, book) ? keys[book] : {}, l.column);
     }
   }
 

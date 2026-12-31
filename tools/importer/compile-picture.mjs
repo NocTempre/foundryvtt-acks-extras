@@ -26,9 +26,10 @@ import { citeFor } from "../../scripts/importer/books.mjs";
 import { pictureRuns, seedPictureRead } from "../../scripts/importer/picture-text.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { descriptionText } from "../../scripts/importer/text-spans.mjs";
+import { LINE, lineOwed, lineProblems, unstatedProfs } from "../../scripts/importer/transforms/line-figures.mjs";
 import { textOccupants } from "../../scripts/importer/transforms/place-occupants.mjs";
 import { isListedRoom } from "../../scripts/importer/transforms/place-rooms.mjs";
-import { thingsProblems } from "../../scripts/importer/transforms/place-things.mjs";
+import { keysProblems, thingsProblems } from "../../scripts/importer/transforms/place-things.mjs";
 import { loadRead } from "./ocr-author-read.mjs";
 import { isRoomRow } from "./reference-lib.mjs";
 
@@ -56,22 +57,25 @@ export function ocrInstruction(page, spec) {
   return { op: "ocr", page, then, ...(unread ? { unread } : {}) };
 }
 
-/** @typedef {{things?: Parameters<typeof thingsProblems>[0], occupantsInText?: Parameters<typeof textOccupants>[0]}} HeldRow a place's row, for what it holds */
-/** @typedef {{fields: {description?: {text?: string}[]}}} HeldRead a place's executed read */
+/** @typedef {import("../../scripts/importer/transforms/line-figures.mjs").LineSpans} LineSpans */
+/** @typedef {{id?: string, things?: Parameters<typeof thingsProblems>[0], keys?: Parameters<typeof keysProblems>[0], occupantsInText?: Parameters<typeof textOccupants>[0], lines?: Record<string, LineSpans>}} HeldRow a row, for what it states by position */
+/** @typedef {{fields: {description?: {text?: string}[], statline?: {text?: string}}}} HeldRead an entry's executed read */
 
 /**
- * What a place's row states of its text by position, as its entry keeps it.
+ * What a row states of its text and of its own stat line by position, as its entry keeps it.
  * @type {(row: HeldRow) => HeldRow}
  */
-const heldParts = ({ things, occupantsInText }) => ({ ...(things ? { things } : {}), ...(occupantsInText ? { occupantsInText } : {}) });
+const heldParts = ({ things, keys, occupantsInText, lines }) => ({ ...(things ? { things } : {}), ...(keys ? { keys } : {}), ...(occupantsInText ? { occupantsInText } : {}), ...(lines ? { lines } : {}) });
 
 /**
  * What does not prove of those, on an executed read.
  * @type {(row: HeldRow, res: HeldRead) => string[]}
  */
-function heldProblems({ things, occupantsInText }, { fields }) {
+function heldProblems({ id = "", things, keys, occupantsInText, lines = {} }, { fields }) {
   const text = descriptionText(fields.description ?? []);
-  return [...(things ? thingsProblems(things, text) : []), ...textOccupants(occupantsInText, text).problems];
+  const own = lines[LINE];
+  const unstated = unstatedProfs(id, { lines }, fields).map((key) => `lines ${key}: the row states none of the proficiencies the line prints`);
+  return [...(things ? thingsProblems(things, text) : []), ...(keys ? keysProblems(keys, text) : []), ...textOccupants(occupantsInText, text).problems, ...(own ? lineProblems(own, fields.statline?.text ?? "") : []), ...unstated];
 }
 
 /**
@@ -79,6 +83,8 @@ function heldProblems({ things, occupantsInText }, { fields }) {
  * @param {HeldRow & {kind: string, name: string, book: string, pages: number[], meta?: object, ocr: Record<string, object>}} row
  */
 export function ocrEntry(row) {
+  const { id = "" } = row;
+  if (lineOwed(id, row)) throw new Error(`${id} states no line`);
   const page = row.pages[0];
   const fields = {};
   for (const [field, spec] of Object.entries(row.ocr)) fields[field] = ocrInstruction(page, spec);
@@ -182,7 +188,7 @@ async function checkAgainstRead({ row, entries, registers, warn, load }) {
     const doc = {};
     seedPictureRead(doc, page, block, reads);
     const res = await executeEntry(doc, { schema: "acks-cookbook/2", entries: { [e.id]: entry }, pictures: { [page]: block } }, registers, e.id, {});
-    for (const problem of [...kindProblems(entry, res), ...heldProblems(entry, res)]) warn(`${e.id}: replayed on the author's read, ${problem}`);
+    for (const problem of [...kindProblems(entry, res), ...heldProblems({ ...entry, id: e.id }, res)]) warn(`${e.id}: replayed on the author's read, ${problem}`);
     // A hashed heading is read with `names` set, which hands on the title of a header that names nothing too.
     const hashed = Object.entries(entry.fields).filter(([, i]) => i.then.op === "heading" && i.then.hash);
     if (hashed.length) {

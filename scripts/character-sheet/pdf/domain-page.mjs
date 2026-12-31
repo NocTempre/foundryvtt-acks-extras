@@ -18,10 +18,22 @@
  */
 import { slug } from "../../lib/vocab.mjs";
 import {
-  hexCountOf, labelsOf, lineAmount, normalizeBond, normalizeDomain, normalizeHolding, normalizeLine,
-  normalizeOtherLine, normalizeStructure, normalizeTerritoryRow, normalizeVassalRow, peasantFamiliesOf,
-  restoreSecrets, shownRecord, strongholdValueOf, urbanFamiliesOf,
+  lineAmount,
+  normalizeBond,
+  normalizeDomain,
+  normalizeHolding,
+  normalizeLine,
+  normalizeOtherLine,
+  normalizeStructure,
+  normalizeTerritoryRow,
+  normalizeVassalRow,
+  peasantFamiliesOf,
+  restoreSecrets,
+  shownRecord,
+  strongholdValueOf,
+  urbanFamiliesOf,
 } from "../../domains/domain-logic.mjs";
+import { hexCountOf, labelsOf } from "../../lib/realm.mjs";
 import { clean, countAndName, finite, lastNumber, listEntries, numText, signedText } from "./parse.mjs";
 
 /** The region boxes, left to right, as the classification each one ticks. */

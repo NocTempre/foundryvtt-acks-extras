@@ -16,29 +16,11 @@
  * recipe's.
  */
 import assert from "node:assert/strict";
-import {
-  hdOf,
-  throwStep,
-  monsterThrowForHd,
-  leaderThrow,
-  saveLevelOf,
-  leaderSaves,
-  saveValues,
-  splitWeaponModifier,
-  roleXp,
-  leaderCell,
-  statedLeaderRoles,
-  overviewIsLore,
-  STANDARD_ROLE,
-  MONSTERS_DOC,
-  THROW_LADDER_TABLE,
-  ladderKey,
-  ladderThrowAt,
-  importedThrowLadder,
-  ratingText,
-  roleAxis,
-  keepHeldRoleDefault,
-} from "../scripts/importer/leader-roles.mjs";
+import { monsterThrowForHd, roleXp, statedLeaderRoles, overviewIsLore, roleAxis, keepHeldRoleDefault } from "../scripts/importer/leader-roles.mjs";
+import { hdOf, ratingText } from "../scripts/monsters/hit-dice.mjs";
+import { throwStep, MONSTERS_DOC, THROW_LADDER_TABLE, ladderKey, ladderThrowAt, importedThrowLadder } from "../scripts/monsters/attack-ladder.mjs";
+import { leaderThrow, saveLevelOf, leaderSaves, saveValues, splitWeaponModifier, leaderCell } from "../scripts/monsters/leader-cell.mjs";
+import { STANDARD_ROLE } from "../scripts/monsters/roles.mjs";
 import { readLeaders, statedLeaders } from "../scripts/importer/transforms/leader-figures.mjs";
 import { placer } from "./importer/recipe-mock.mjs";
 import { monsterSaveRow } from "../scripts/monsters/save-progressions.mjs";
@@ -47,6 +29,7 @@ import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs"
 import { REFILL_STAT_PATHS, REPAIR, refreshPlan } from "../scripts/importer/refresh.mjs";
 import { derivationTips } from "../scripts/monsters/statblock.mjs";
 import { bindLegacyMonster, bindMonster, bindNpc, templateOption } from "../scripts/importer/importing.mjs";
+import { statedLine } from "../scripts/importer/transforms/line-figures.mjs";
 import { attackItems } from "../scripts/importer/importing/monster.mjs";
 import { judgeEdit } from "./judge-edit-mock.mjs";
 import { passed, test as ok } from "./suite.mjs";
@@ -568,6 +551,26 @@ ok("a legacy stat line's by-weapon damage makes a weapon and moves its modifier"
   const plain = bindLegacyMonster({ fields: { stats: { attacks: "1 (claw)", damage: "1d4" } } });
   assert.equal(plain.system.damage, undefined);
   assert.equal(plain.items.find((i) => i.name === "Claw").system.damage.base.formula, "1d4");
+});
+
+ok("a legacy block and a stat line that state their attacks make each of them", () => {
+  const formulas = (/** @type {{items: {name: string, system: {damage: {base: {formula: string}}}}[]}} */ b) => b.items.map((i) => `${i.name} ${i.system.damage.base.formula}`);
+  const stated = [{ strikes: [{ name: [5, 10], as: "claw", dice: [0, 1] }, { name: [5, 10], as: "claw", dice: [2, 3] }, { name: [11, 15], as: "bite", dice: [4, 7] }] }];
+  assert.deepEqual(formulas(bindLegacyMonster({ fields: { stats: { attacks: "3 (2 claws/bite)", damage: "7/7/1d5" } } }, stated)), ["Claws 7", "Claws 2 7", "Bite 1d5"]);
+  const line = "#AT 1 (reed 5+ or weapon 7+), Dmg 1d4 or by weapon +2";
+  const at = (/** @type {string} */ word) => [line.indexOf(word), line.indexOf(word) + word.length];
+  const read = statedLine({ lines: { line: { attacks: [{ name: at("reed"), throw: at("5"), dmg: at("1d4") }, { name: at("weapon"), throw: at("7"), weapon: true, mod: at("+2") }] } } }, "line", { text: line, atk: { count: "1", text: "reed", throw: 5 } }, "zz.reed");
+  const { items } = /** @type {{items: {name: string, system: {bonus: object, damage: {base: {formula: string}}}}[]}} */ (bindNpc({ fields: { statline: read } }));
+  assert.deepEqual(formulas({ items }), ["Reed 1d4", "Weapon By weapon"]);
+  assert.deepEqual(items[1].system.bonus, { attack: -2, damage: 2 });
+  const held = "#AT 1 (reed 5+), Dmg 1d4/1d6";
+  const inHand = (/** @type {string} */ word) => [held.indexOf(word), held.indexOf(word) + word.length];
+  const both = statedLine({ lines: { line: { attacks: [{ name: inHand("reed"), throw: inHand("5"), dmg: inHand("1d4"), both: inHand("1d6") }] } } }, "line", { text: held, atk: { count: "1" } }, "zz.reed");
+  assert.equal(/** @type {{items: {system: {damage: {alternate: {formula: string}}}}[]}} */ (bindNpc({ fields: { statline: both } })).items[0]?.system.damage.alternate.formula, "1d6", "a weapon's second damage is both hands'");
+  assert.deepEqual(formulas(bindNpc({ fields: { statline: { atk: { count: "1" }, dmg: "by weapon" } } })), ["Attack By weapon"]);
+  const named = { atk: { count: "1", throw: 9 }, atks: [{ text: "reed", throw: 9, dmg: null }, { text: "rush", throw: 9, dmg: "1d4" }] };
+  assert.deepEqual(formulas(bindNpc({ fields: { statline: { ...named, dmg: "by weapon +1" } } })), ["Reed By weapon", "Rush 1d4"], "a named weapon with no damage of its own deals what is held");
+  assert.deepEqual(formulas(bindNpc({ fields: { statline: { ...named, dmg: "special" } } })), ["Reed ", "Rush 1d4"], "any other line's stays blank");
 });
 
 ok("a person's by-weapon damage moves its modifier; a die keeps its own", () => {

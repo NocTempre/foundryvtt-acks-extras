@@ -1502,3 +1502,25 @@ a feature no step reaches has no picture.
 ## 2026-12-25 — ESLint refuses an automation with no switch
 
 The owner's rule and what a switch is stand in [the library's record](lib/DECISIONS.md#2026-12-25--every-automation-has-a-switch-in-one-form). `own/automations` (`analysis/automations.mjs`) reads every script and found 256 listeners and attack contributors older than itself, in 100 files. They are recorded in `analysis/eslint-tree-suppressions.json`, whose counts can only fall.
+
+## 2026-12-30 — No file imports itself round, and the feature folders stand in one order
+
+The owner: "Definitely need to strip all circular imports by next release, even if it's a sloppy refactor". Sixteen loops held 68 files. Functions moved unchanged into leaf files until none was left, loads in play counted, and 28 of the 47 pairs of feature folders that imported each other now read one way.
+
+- **`import-x/no-cycle` records nothing.** Its 70 recorded findings are gone, so a new loop fails the lint.
+- **A folder reads itself and the ones before it** in `analysis/folder-order.json`; `import-x/no-restricted-paths` refuses the rest. The order is the one with the fewest files read the wrong way. Those are listed by name in `stillRead`, which only loses rows.
+- **What both sides of a pair use goes to `scripts/lib`.** The old file hands the name on where a test or a published file reads it there.
+
+**Cost.** 25 pairs of folders still have a file read the wrong way: sheets that show another feature's tab, and the classes and equipment with magic. Ending those means changing how a sheet takes in a tab, which is a redesign. The moved code holds `*` types that its old files, never checked, left unsaid: they are recorded, and the lint's total fell.
+
+## 2026-12-31 — A push runs a short set of walks, and a run that judged nothing is no success
+
+**New evidence.** Of the last ten runs of GitHub's live walks none was a real pass: the 1,018 tests do not fit in the two hours a run had, and the one green run ended after fifteen seconds, not judged.
+
+**Ruled**, a session's proposal the owner approved ("Do them all in recommended order"):
+
+- A push runs the smoke and the project `push` (`tools/e2e/playwright.config.mjs`), files that need no book in the world. Every spec is run by hand, or on the test servers by what a change reaches.
+- A run the node could not judge ends as cancelled. A runner that is lost leaves the lines it had printed.
+- A new feature's own suite is written with it. This qualifies 2026-11-28, "Checks are used and thrown away", on the owner's later words in `CLAUDE.md`, "Sizing the task".
+
+**Cost.** A push no longer says anything of the features outside the set.

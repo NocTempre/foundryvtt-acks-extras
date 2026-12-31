@@ -14,7 +14,7 @@ import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { elementOf, makeLoc } from "./util.mjs";
 import { LOOSE_STORE, coinKind, coinOrderOf, coinTotalCp, placeStoreKey } from "./money-logic.mjs";
 import { coinStores, gatherCoin, keepsCoinElsewhere, setCoinOrder, standingCoinScope } from "./money.mjs";
-import { resolveActorSync } from "./storage.mjs";
+import { resolveActorSync } from "./storage-read.mjs";
 
 /** @typedef {import("./money.mjs").CoinStore} CoinStore */
 

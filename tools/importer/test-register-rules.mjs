@@ -3,6 +3,7 @@ import {
   KEY_NUMBER, bareKey, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, replacementProblems, rowMetaProblems, sceneLinkProblems,
   scenePartProblems, siteProblems, spaceKeyed, spaceProblems,
 } from "./register-rules.mjs";
+import { marketRecordProblems } from "./market-record-rules.mjs";
 import { staleProblems } from "./cookbook-inputs.mjs";
 import { holds as check, passed as pass, same } from "../suite.mjs";
 
@@ -197,6 +198,18 @@ flags("a gate toll other than the city's", rowMetaProblems({ id: "ax3.mkt5", boo
 
 none("a market record whose city taxes treasure", rowMetaProblems({ id: "ax3.mkt5", book: "ax3", kind: "kind.marketRecord", meta: { market: "mkt5", treasureTax: { page: 2, crop: {} } } }));
 flags("a treasure tax with no picture", rowMetaProblems({ id: "ax3.mkt5", book: "ax3", kind: "kind.marketRecord", meta: { market: "mkt5", treasureTax: {} } }), /the page and the crop/u);
+
+{
+  const cell = { x0: 1, x1: 9, y0: 1, y1: 9 };
+  const market = (/** @type {object} */ meta, /** @type {object} */ assists, hash = "h1") => marketRecordProblems(new Map([["ax5.mkt1", { id: "ax5.mkt1", kind: "kind.marketRecord", anchor: { hash }, meta, assists }], ["jj.settlement1", { id: "jj.settlement1" }]]));
+  const spans = { marketClass: { box: cell, hash: "h1", at: [3, 4] } };
+  none("a market on a line of a liege's list", market({ listed: true }, { nameBox: cell, familiesBox: cell }));
+  flags("a listed market with a class cell", market({ listed: true }, { nameBox: cell, familiesBox: cell, marketClassBox: cell }), /families cell alone/u);
+  none("a market a sentence states", market({ place: "jj.settlement1" }, { figureSpans: spans }));
+  flags("a stated market whose place no row makes", market({ place: "jj.settlement2" }, { figureSpans: spans }), /names the row its place is made from/u);
+  flags("a stated market anchored by another line", market({ place: "jj.settlement1" }, { figureSpans: spans }, "h2"), /anchors by the hash/u);
+  flags("a figure span with no position", market({ place: "jj.settlement1" }, { figureSpans: { marketClass: { box: cell, hash: "h1" } } }), /its line's box/u);
+}
 
 /* --- the kinds labelled by ordinal --- */
 

@@ -26,9 +26,9 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { htmlText } from "./secrets.mjs";
-import { sourceStamp } from "./source-stamp.mjs";
+import { blockSum, sourceStamp } from "./source-stamp.mjs";
 import { rulesPack } from "./library.mjs";
-import { blockSum, decides, heldEdit } from "../importer/held-edits.mjs";
+import { decides, heldEdit } from "./held-edits.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { replaced, unset } from "./util.mjs";
 

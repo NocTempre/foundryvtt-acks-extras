@@ -10,7 +10,8 @@
  * name and every figure here is this file's own invention; no turn count, throw
  * target, length or penalty stands for any printed one.
  */
-import { statedThings, thingParams, thingsProblems } from "../scripts/importer/transforms/place-things.mjs";
+import { keysProblems, statedKeys, statedThings, thingParams, thingsProblems } from "../scripts/importer/transforms/place-things.mjs";
+import { bringsProblems, rowBrings, rowTexts } from "../scripts/importer/transforms/encounter-people.mjs";
 import { countRoll, statedSpellsProblems } from "../scripts/importer/text-spans.mjs";
 import { occupantCountProblems, occupantNoteProblems, placeOccupants, textOccupants } from "../scripts/importer/transforms/place-occupants.mjs";
 import { normalizeThings, reviseThings, trapMarks } from "../scripts/lib/place-things-logic.mjs";
@@ -35,6 +36,35 @@ const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === i
   eq(things.map((read) => trapMarks({ params: thingParams(read) }).handled), [true, false], "an imported trap waits for a hand, and one its row marks underfoot goes off under a step");
 }
 
+Object.assign(globalThis, {
+  Roll: class {
+    constructor(/** @type {string} */ formula) {
+      [this.dice = 0, this.faces = 0] = formula.split("d").map(Number);
+    }
+
+    evaluateSync({ minimize = false }) {
+      return { total: minimize ? this.dice : this.dice * this.faces };
+    }
+  },
+});
+
+{
+  const texts = rowTexts([{ section: "r2", text: "Two lamplighters and 1d4 moths to each. Throw 1d6: 1-3 a keeper, 3-5 four geese, 6 no-" }, { section: "r2", text: "body." }, { section: "r3", text: "Fog." }, { section: "r3", detail: true, text: "It lifts." }]);
+  const text = texts.get("r2") ?? "";
+  eq([text.endsWith("6 nobody."), texts.get("r3")], [true, "Fog.<p>It lifts.</p>"], "a row wrapped over two columns is one text, and its explanation a paragraph under it");
+  /** @type {(words: string) => [number, number]} */
+  const at = (words) => [text.indexOf(words), text.indexOf(words) + words.length];
+  /** @type {import("../scripts/importer/transforms/encounter-people.mjs").RowPeople} */
+  const stated = { who: [{ ref: "zz.m1", count: at("Two") }, { ref: "zz.m2", count: at("1d4"), times: at("Two") }], die: at("1d6"), outcomes: [{ on: at("1-3"), who: [{ ref: "zz.n1" }] }, { on: at("3-5"), who: [{ ref: "zz.m3", count: at("four") }] }] };
+  const read = rowBrings(stated, text);
+  eq(read.people.map(({ ref, quantity, formula }) => [ref, formula || quantity]), [["zz.m1", 2], ["zz.m2", "(2)*1d4"]], "so many to each is multiplied out");
+  eq([read.formula, read.outcomes.map(({ from, to, people }) => [from, to, people[0]?.ref]), read.problems], ["1d6", [[1, 3, "zz.n1"], [4, 5, "zz.m3"], [6, 6, undefined]], []], "a face two outcomes claim is the first one's, and one nobody claims brings nobody");
+  eq(rowBrings({ who: [{ ref: "zz.m1", uncounted: true }] }, text).people.map(({ quantity, formula }) => [quantity, formula]), [[null, ""]], "people the page gives no number of have none");
+  eq(["2d8", ""].map((cell) => rowBrings({ who: [{ ref: "zz.m1", counted: true }] }, text, cell)).map(({ people, problems }) => [people[0]?.formula, problems.length]), [["2d8", 0], ["", 1]], "people counted by the table's own column take its cell, and a row with none is a problem");
+  const { die: _die, ...dieless } = stated;
+  eq(bringsProblems({ r2: dieless, r9: stated, r3: { who: [{ ref: "zz.m1", count: at("Two") }] } }, texts).map((problem) => problem.slice(0, 2)), ["r2", "r9", "r3"], "outcomes with no die, a row the table lacks and a count off its row are problems");
+}
+
 {
   const text = "a couple of brass lamps, forty-one crates and 30 silver pieces, a guide";
   /** @type {(words: string) => [number, number]} */
@@ -52,6 +82,10 @@ const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === i
   eq(thingsProblems([{ ...chest, kind: "floor" }], text).length, 1, "a lock on what is no container is a problem");
   eq(statedThings({ things: [{ kind: "trap", name: at("guide"), trap: { text: at("a guide"), damage: at("30") } }] }, text, "zz.room2")[0]?.trap?.damage, "30", "a trap that deals a plain number of points keeps it");
   eq([at("guide"), /** @type {[number, number]} */ ([900, 905])].map((named) => textOccupants([{ named }], text)).map((read) => [read.occupants[0]?.name, read.problems]), [["guide", []], ["", ["occupant 0 holds no words in its name"]]], "somebody with no stat line is named by the prose");
+  const guideKey = { at: at("brass lamps"), held: ["zz.n1", "zz.room2-o0"] };
+  eq(statedKeys({ keys: [guideKey, { ...guideKey, at: [900, 905] }] }, text, "zz.room2"), [{ name: "Brass lamps", held: guideKey.held }], "a key is named by its words and goes to whoever holds it, and one off the text is left out");
+  eq([keysProblems([guideKey], text).length, keysProblems([{ ...guideKey, held: [] }, { ...guideKey, at: [900, 905] }], text).length, keysProblems([], text).length], [0, 2, 1], "a key nobody holds, one off the text and an empty list are problems");
+  eq(thingsProblems([{ ...chest, lock: { key: ["zz.room2-t0", "zz.room2-t1"] } }], text), [], "a lock may name several keys");
   const again = textOccupants([{ of: "zz.p1", index: 9, named: at("guide") }, { ref: "zz.n1", index: 8, named: at("guide") }], text).occupants;
   eq(again.map(({ ref, of, index, name }) => [ref, of, index, name]), [["", "zz.p1", 9, "guide"], ["zz.n1", "", 8, "guide"]], "somebody another place names, or an entry stands for, keeps whose they are beside their name");
   const rolls = "3d4x7 crows, 9 + 2D8 geese, 1d3x5,000 ants, 2d6gp";

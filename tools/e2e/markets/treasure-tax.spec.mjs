@@ -11,7 +11,7 @@ import * as fixtures from "../fixtures.mjs";
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
 /** @typedef {{ id: string, uuid: string, name: string }} Made */
-/** @typedef {{ create: (kind: string, data: object, options?: { parent: string }) => Promise<Made> }} Ledger */
+/** @typedef {{ create: (kind: string, data: object, options?: object) => Promise<Made> }} Ledger */
 /** @typedef {{ judge: Page, ledger: Ledger }} Seats */
 /** @typedef {{ toBe: (want: unknown) => Promise<void>, toHaveLength: (want: number) => Promise<void> }} Asked */
 /**
@@ -54,6 +54,8 @@ async function ground(judge, ledger) {
   const seller = await ledger.create("Actor", { name: `Wren ${tag}`, type: "character" });
   const idols = [];
   for (const name of ["Reed idol", "Sedge idol"]) idols.push(await ledger.create("Item", { name, type: "item", system: { cost: WORTH } }, { parent: seller.uuid }));
+  // Who sells stands at the market.
+  await fixtures.trading.mapOf(ledger, [market, seller], 0);
   const sheet = await openSheet(judge, market.uuid);
   await tab(sheet, "gmSettings");
   await sheet.locator('[data-action="toggleTreasureTax"]').click();

@@ -23,7 +23,7 @@ import { ATTACH_FLAG, attach, attachmentOf, carrierChain, carrierOf, detach, sna
 import { dismount, mountActor, riderOf } from "../lib/mount.mjs";
 import { borneBy6, capacity6, load6 } from "../lib/capacity.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
-import { resolveActorSync } from "../lib/storage.mjs";
+import { resolveActorSync } from "../lib/storage-read.mjs";
 import { isEngine } from "../vehicles/engine.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { canEnter } from "../vehicles/vehicle-speed.mjs";
@@ -48,7 +48,7 @@ import {
   syncPartyActorSpeed,
 } from "./formation-model.mjs";
 import { isMemberDeployed } from "./deployment.mjs";
-import { storedTravelOf, travelOf } from "./travel.mjs";
+import { storedTravelOf, travelOf } from "./travel-state.mjs";
 import { formationSets } from "./rules.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");

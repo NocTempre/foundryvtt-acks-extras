@@ -20,7 +20,7 @@ const isPlain = (value) => typeof value === "object" && value !== null && !Array
 export function applyUpdate(target, patch) {
   for (const [key, value] of Object.entries(patch)) {
     const at = target[key];
-    if (key.startsWith("-=") || value instanceof Deletion) Reflect.deleteProperty(target, key.replace("-=", ""));
+    if (key.startsWith("-=") || (value instanceof Deletion && !key.includes("."))) Reflect.deleteProperty(target, key.replace("-=", ""));
     else if (key.includes(".")) {
       const [head = "", ...rest] = key.split(".");
       target[head] ??= {};

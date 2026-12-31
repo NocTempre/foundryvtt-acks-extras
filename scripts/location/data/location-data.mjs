@@ -135,8 +135,7 @@ function candidateField() {
     appearance: str(),
     hitDice: str(), // 0th-level HD line (JJ 252)
     profCount: num({ integer: true }), // JJ 253 general-proficiency count by age
-    // Claim token: the socket that applies a hiring-roll resolution claims it
-    // here first, so a resolution delivered to several GM sockets applies once.
+    // The key of the last offer this row answered: the same press again is refused.
     lastResolutionId: str(),
     // Directed-search replacement (JJ): who this candidate is highlighted
     // for, and month-long availability (exempt from weekly churn).
@@ -166,6 +165,7 @@ function candidateField() {
     wageUnit: str(),
     wageTyped: new fields.BooleanField({ initial: false }), // a hand set the wage, so the stack hired from the row bills it
     troopType: str(),
+    people: str(), // whose troops they are, blank for humans
     specialistType: str(),
     availableFromTime: int(),
     status: new fields.StringField({
@@ -271,6 +271,7 @@ function marketSchema() {
     directedRolls: new fields.ArrayField(
       new fields.SchemaField({ key: str(), time: int(), total: int(0), detail: str() }),
     ),
+    people: str(), // who prevails here, blank for its domain's people
     desertRealm: new fields.BooleanField({ initial: false }), // camel troops available
     compositeVariant: new fields.StringField({
       required: true,
@@ -391,7 +392,7 @@ function marketSchema() {
             result: str(),
           }),
         ),
-        lastResolutionId: str(), // multi-GM-socket claim (see candidateField)
+        lastResolutionId: str(), // as a candidate's
         // Caller-supplied via `addSpecialHire`; stored, not rendered.
         // See docs/location/DECISIONS.md, "Occupant and special-hire `notes` stay: they are write-only, not dead".
         notes: str(),
@@ -596,6 +597,11 @@ export class LocationData extends foundry.abstract.TypeDataModel {
   /* -------------------------------------------- */
   /*  The market gate                              */
   /* -------------------------------------------- */
+
+  /** The market knows its place, so what is asked of a market alone can read the domain it lies in; no part of the data. */
+  prepareBaseData() {
+    if (this.market) Object.defineProperty(this.market, "place", { value: this.parent, enumerable: false, configurable: true });
+  }
 
   /** Does this place have a market? The presence of the subtree is the flag. */
   get hasMarket() {

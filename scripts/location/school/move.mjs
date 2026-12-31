@@ -10,7 +10,7 @@ import { blankSchool } from "./fields.mjs";
 import { allSchools, schoolPatch, storedSchool, unbooked } from "./store.mjs";
 import { LANG_PREFIX, LOCATION_TYPE, MODULE_ID } from "../constants.mjs";
 import { fighterAt } from "../games/record.mjs";
-import { FACTION_TYPE } from "../../factions/constants.mjs";
+import { FACTION_TYPE } from "../../lib/faction-kind.mjs";
 import { FACTION_LEDGER, moneyRow } from "../../factions/money.mjs";
 import { automationOn, unswitched } from "../../lib/automations.mjs";
 import { forgetLedgers, ledgerEntry, ledgerRows } from "../../lib/ledger.mjs";

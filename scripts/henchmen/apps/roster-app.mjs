@@ -11,7 +11,8 @@
 import { MODULE_ID, FLAG_RECORD, HOOKS } from "../constants.mjs";
 import { askOne, pickOne } from "../../lib/ask.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
-import { checkHenchmanLimit, enrollHenchman, sameOwnership, transferOwnership } from "../engine/hire.mjs";
+import { enrollHenchman, sameOwnership, transferOwnership } from "../engine/hire.mjs";
+import { checkHenchmanLimit } from "../engine/hire-limits.mjs";
 import { assignMonsterEmployer } from "../engine/monster-employer.mjs";
 import { dismissHireling } from "../engine/dismiss.mjs";
 import { rosterOf } from "../engine/service-tree.mjs";

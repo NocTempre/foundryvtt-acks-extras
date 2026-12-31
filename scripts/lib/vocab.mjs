@@ -485,12 +485,22 @@ export const MOVEMENT_TYPES = worded("ACKS-LIB.enum.movementType.", {
 });
 
 /**
- * The three things a party can be doing, and the three kinds of map that put
- * them on the table: `delve` ticks dungeon turns, `journey` runs the day
- * board, `settlement` crosses a city. A scene declares which one applies on it
- * (the battlemap's setup tool) and the formation obeys, so the list is shared.
+ * What a party can be doing, and the kinds of map that put it on the table:
+ * `delve` ticks dungeon turns, `journey` runs the day board, `settlement`
+ * crosses a city, and `together` keeps the party in one group and spends no
+ * time on its walking. A scene declares which one applies on it (the
+ * battlemap's setup tool) and the formation obeys, so the list is shared.
  */
-export const TRAVEL_MODES = Object.freeze(["delve", "journey", "settlement"]);
+export const TRAVEL_MODES = Object.freeze(["delve", "journey", "settlement", "together"]);
+
+/** The modes with no road, country or weather of their own, and no city: a dungeon, and any map a party is only kept together on. */
+export const INDOOR_MODES = Object.freeze(["delve", "together"]);
+
+/**
+ * Whether a travel mode is one of `INDOOR_MODES`.
+ * @param {unknown} mode
+ */
+export const isIndoors = (mode) => INDOOR_MODES.some((one) => one === mode);
 
 /* ---------------------------------------------------------------- */
 /*  Ability effect model — the shared binding target                  */
@@ -734,7 +744,7 @@ export const hasSelectionProvider = (item) => PROVIDERS.has(abilitySlug(item));
 /**
  * The pick vocabulary for one ability: a registered provider's first, then its
  * own, else its category's. A closed family is returned as it stands; the
- * registry widens only the open ones.
+ * registry widens only the open ones, which keep their `open` mark.
  *
  * @param {AbilityRef} item
  * @param {string | null | undefined} category
@@ -748,7 +758,7 @@ export function selectionVocabFor(item, category) {
   if (own) {
     const { open, ...options } = own;
     if (!open) return options;
-    return { ...options, ...registeredVocab(family) };
+    return { ...options, ...registeredVocab(family), open };
   }
   return category ? /** @type {Record<string, Vocabulary | undefined>} */ (SELECTION_VOCAB)[category] ?? null : null;
 }
@@ -785,7 +795,9 @@ const isPick = (entry) => !VOCAB_META.has(entry[0]) && typeof entry[1] === "obje
  * Key and alias matches are tried across the whole vocabulary first, then label
  * matches, and only then anything loose, so a pick that names one entry outright
  * is never claimed by another's substring. A vocabulary marked `exact` stops
- * before the loose pass. Loose matching needs four characters.
+ * before the loose pass. Loose matching needs four characters. In an `open`
+ * family a pick may name what the list lacks, so there a key counts only where
+ * one of the pick's words opens with it, the longest first.
  *
  * @param {Vocabulary | null | undefined} vocab
  * @param {NameInput} pick
@@ -801,16 +813,25 @@ export function matchSelectionKey(vocab, pick) {
   for (const [key, def] of entries) {
     if (f === slug(def.label)) return key;
   }
-  if (vocab["exact"] === true) return null;
+  if (vocab["exact"] === true || f.length < MIN_LOOSE_PICK) return null;
+  const open = isOpenVocab(vocab);
   for (const [key, def] of entries) {
-    const label = slug(def.label);
-    if (f.length >= MIN_LOOSE_PICK && (label.includes(f) || key.includes(f) || f.includes(key))) return key;
+    if (slug(def.label).includes(f) || key.includes(f) || (!open && f.includes(key))) return key;
   }
-  return null;
+  if (!open) return null;
+  const words = String(pick).split(/[^\p{L}\p{N}]+/u);
+  const tails = words.map((_, at) => slug(words.slice(at).join(" ")));
+  const opened = entries.map(([key]) => key).filter((key) => tails.some((tail) => tail.startsWith(key)));
+  return opened.toSorted((one, other) => other.length - one.length)[0] ?? null;
 }
+
+/** The end of a pick that names a smith's work and not the smith. */
+const SMITHS_WORK = /(?<=\p{L}smith)ing$/iu;
 
 /**
  * How one pick is written for a reader: its vocabulary label, else itself.
+ * In an `open` family a smith's work is written as the smith, the form the
+ * family's own list has (RR 107), so the two words are one pick.
  * @param {Vocabulary | null | undefined} vocab
  * @param {NameInput} pick
  * @returns {string}
@@ -818,7 +839,9 @@ export function matchSelectionKey(vocab, pick) {
 export function selectionLabel(vocab, pick) {
   const key = matchSelectionKey(vocab, pick);
   const entry = key && vocab ? vocab[key] : undefined;
-  return typeof entry === "object" ? entry.label : String(pick ?? "").trim();
+  if (typeof entry === "object") return entry.label;
+  const typed = String(pick ?? "").trim();
+  return isOpenVocab(vocab) ? typed.replace(SMITHS_WORK, "") : typed;
 }
 
 /**
@@ -826,7 +849,7 @@ export function selectionLabel(vocab, pick) {
  *
  * The "(X)" suffix is derived from the picks: any existing suffix is replaced
  * rather than appended to, and a name with no picks left loses it. It carries
- * labels, not keys, and a pick the shortlist does not name is written as typed.
+ * labels, not keys, and a pick the shortlist does not name as `selectionLabel` writes it.
  *
  * @param {NameInput} baseName
  * @param {ReadonlyArray<NameInput> | null | undefined} picks

@@ -7,10 +7,11 @@
  * is left out, so no word reaches a numeric field.
  */
 import { cellText } from "../cell-text.mjs";
-import { unitNamed } from "../placed-values.mjs";
+import { unitNamed } from "../../lib/placed-values.mjs";
 import { firstToken } from "../printed-name.mjs";
 import { withExpedition } from "./expedition-speeds.mjs";
-import { SIZES, MOVEMENT_TYPES } from "../../monsters/config.mjs";
+import { MOVEMENT_TYPES } from "../../monsters/config.mjs";
+import { SIZES } from "../../lib/sizes.mjs";
 import { SENSE_TYPES } from "../../lib/vocab.mjs";
 
 /** A word's letters alone, in lower case, so a break or a capital in the cell does not matter. */

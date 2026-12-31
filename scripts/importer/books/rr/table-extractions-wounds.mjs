@@ -19,7 +19,7 @@
  * key) and never by its place. Every cell is stored as printed, beside
  * `label` (the band as printed) and `spans`, the cell's mechanics stated by
  * position (`books/rr/table-extractions-wounds-cells.mjs`,
- * `transforms/wound-cells.mjs`). A file here never imports another book's
+ * `lib/wound-cells.mjs`). A file here never imports another book's
  * folder or `table-extractions.mjs`.
  */
 import { WOUND_SPANS } from "./table-extractions-wounds-cells.mjs";

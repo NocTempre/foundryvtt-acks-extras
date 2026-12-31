@@ -33,6 +33,9 @@ const make = async (/** @type {Ledger} */ ledger, /** @type {string} */ kind, /*
 /** A row that puts a condition on the caster for as long as the spell lasts. */
 const SELF_ROW = { key: "r1", type: "conditionGrant", appliesTo: "self", conditions: ["hidden"], lasts: "duration", saveEffect: "none" };
 
+/** What a timed cast on its own caster leaves, each record once and for as long: the cast's own (docs/magic/DECISIONS.md, ruling 44), then the condition it put on them. */
+const RUNNING = (/** @type {object} */ duration) => [{ role: "caster", duration }, { role: "recipient", duration }];
+
 /** A world spell with one effect row and a duration of the test's own, in minutes. */
 const spellOf = (/** @type {Ledger} */ ledger, /** @type {string} */ name, /** @type {object} */ row = SELF_ROW, minutes = 90) =>
   make(ledger, "Item", recorded({ name, type: "spell", system: { lvl: 1 } }, { spell: { duration: { shape: "fixed", value: minutes, unit: "minutes" }, save: { category: "none" }, effects: [row] } }));
@@ -59,9 +62,8 @@ test("a dose is drunk: the effect lands on the drinker, one leaves the stack and
   const { use, sheet } = await powersOn(judge, potion);
   await use.click();
   await stored(judge, potion.uuid, "system.quantity").toBe(2);
-  await expect.poll(() => leftBy(judge, hero, potion)).toHaveLength(1);
   // 7 minutes of the item against 90 of the spell.
-  await expect.poll(() => leftBy(judge, hero, potion)).toMatchObject([{ duration: { value: 420, units: "seconds" } }]);
+  await expect.poll(() => leftBy(judge, hero, potion)).toMatchObject(RUNNING({ value: 420, units: "seconds" }));
   await expect(await newestCard(judge, potion.name)).toContainText(label("ACKS-MAGIC.cast.note.level", { value: 7 }));
   await close(sheet);
 
@@ -70,7 +72,7 @@ test("a dose is drunk: the effect lands on the drinker, one leaves the stack and
   const second = await itemOf(ledger, hero, `Dose second bottle ${tag}`, [{ key: "p", spell: other.uuid, spend: "item" }], { system: { quantity: 2 } });
   const drunk = await powersOn(judge, second);
   await drunk.use.click();
-  await expect.poll(() => leftBy(judge, hero, second)).toHaveLength(1);
+  await expect.poll(() => leftBy(judge, hero, second)).toMatchObject(RUNNING({}));
   await stored(judge, second.uuid, "system.quantity").toBe(1);
 });
 
@@ -108,8 +110,10 @@ test("a use a day stays spent until the next dawn", { annotation: { type: "repla
 
   const { use } = await powersOn(player, ring);
   await use.click();
-  await expect.poll(() => leftBy(judge, hero, ring)).toHaveLength(1);
-  const cards = await cardsHolding(judge, ring.name);
+  await expect.poll(() => leftBy(judge, hero, ring)).toMatchObject(RUNNING({}));
+  // The first record lands before the cast's card does.
+  const cards = 1;
+  await expect.poll(() => cardsHolding(judge, ring.name), "the first use's card").toBe(cards);
 
   // The hour before the next dawn it is still spent.
   await advanceToHour(judge, (dawn + hoursPerDay - 1) % hoursPerDay);
@@ -119,7 +123,7 @@ test("a use a day stays spent until the next dawn", { annotation: { type: "repla
 
   await advanceToHour(judge, dawn);
   await use.click();
-  await expect.poll(() => cardsHolding(judge, ring.name)).toBeGreaterThan(cards);
+  await expect.poll(() => cardsHolding(judge, ring.name)).toBe(cards + 1);
 });
 
 test("what works while worn comes and goes with the item, and a worn thing takes its slot", { annotation: { type: "replaces", description: "hand check: worn item on when worn, off when taken off or deleted; ring, helm, talisman and brooch slots" } }, async ({ judge, ledger }) => {

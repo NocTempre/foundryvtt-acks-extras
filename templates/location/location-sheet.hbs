@@ -23,6 +23,10 @@
       <button type="button" class="acks-tag acks-extras-place-scene{{#if scene.active}} is-active{{/if}}" data-action="openScene" data-tooltip="{{localize 'ACKS-LOCATION.place.openSceneHint'}}">
         <i class="fas fa-map" aria-hidden="true"></i> {{scene.name}}
       </button>
+      {{else if roomMap}}
+      <button type="button" class="acks-tag acks-extras-place-scene" data-action="openRoom" data-tooltip="{{localize 'ACKS-LOCATION.place.openRoomHint'}}">
+        <i class="fas fa-map" aria-hidden="true"></i> {{roomMap.name}}
+      </button>
       {{else if shelfMap}}
       {{#if shelfMap.worldId}}
       <button type="button" class="acks-tag acks-extras-place-scene" data-action="openScene" data-scene-id="{{shelfMap.worldId}}" data-tooltip="{{localize 'ACKS-LOCATION.place.openSceneHint'}}">
@@ -276,9 +280,7 @@
             <td>{{refusalCount}}</td>
             <td>{{statusLabel}}</td>
             <td class="row-actions">
-              {{#if isAvailable}}
-              <a class="acks-extras-ctl" data-action="recruit" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
-              {{/if}}
+              <button type="button" class="acks-extras-ctl" data-action="recruit"{{#if whyOffer}} aria-disabled="true"{{/if}} data-tooltip-text="{{#if whyOffer}}{{whyOffer}}{{else}}{{localize 'ACKS-HENCHMEN.candidate.recruit'}}{{/if}}" aria-label="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake" inert></i></button>
               {{#if @root.editable}}
               <a class="acks-extras-ctl" data-action="editCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.edit'}}"><i class="fas fa-pen"></i></a>
               <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
@@ -314,9 +316,7 @@
               {{#if notes}}
               <i class="fas fa-note-sticky acks-extras-row-note" data-tooltip-text="{{notes}}"></i>
               {{/if}}
-              {{#if isAvailable}}
-              <a class="acks-extras-ctl" data-action="recruitSpecial" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
-              {{/if}}
+              <button type="button" class="acks-extras-ctl" data-action="recruitSpecial"{{#if whyOffer}} aria-disabled="true"{{/if}} data-tooltip-text="{{#if whyOffer}}{{whyOffer}}{{else}}{{localize 'ACKS-HENCHMEN.candidate.recruit'}}{{/if}}" aria-label="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake" inert></i></button>
               {{#if @root.editable}}
               <a class="acks-extras-ctl" data-action="editSpecialNote" data-tooltip="{{localize 'ACKS-LOCATION.place.noteHint'}}"><i class="fas fa-pen"></i></a>
               <a class="acks-extras-ctl" data-action="setSpecialLimit" data-tooltip="{{localize 'ACKS-HENCHMEN.special.setLimit'}}"><i class="fas fa-hourglass-half acks-extras-gi--hourglass"></i></a>
@@ -364,9 +364,7 @@
           <td>{{refusalCount}}</td>
           <td>{{statusLabel}}</td>
           <td class="row-actions">
-            {{#if isAvailable}}
-            <a class="acks-extras-ctl" data-action="recruit" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
-            {{/if}}
+            <button type="button" class="acks-extras-ctl" data-action="recruit"{{#if whyOffer}} aria-disabled="true"{{/if}} data-tooltip-text="{{#if whyOffer}}{{whyOffer}}{{else}}{{localize 'ACKS-HENCHMEN.candidate.recruit'}}{{/if}}" aria-label="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake" inert></i></button>
             {{#if @root.editable}}
             <a class="acks-extras-ctl" data-action="editCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.edit'}}"><i class="fas fa-pen"></i></a>
             <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
@@ -407,9 +405,7 @@
           <td{{#if wageGp}} data-tooltip="ACKS-LOCATION.tip.wage"{{/if}}>{{#if wageGp}}{{wageGp}} {{localize "ACKS-LIB.unit.gp"}}/{{wageUnit}}{{/if}}</td>
           <td>{{statusLabel}}</td>
           <td class="row-actions">
-            {{#if isAvailable}}
-            <a class="acks-extras-ctl" data-action="recruit" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
-            {{/if}}
+            <button type="button" class="acks-extras-ctl" data-action="recruit"{{#if whyOffer}} aria-disabled="true"{{/if}} data-tooltip-text="{{#if whyOffer}}{{whyOffer}}{{else}}{{localize 'ACKS-HENCHMEN.candidate.recruit'}}{{/if}}" aria-label="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake" inert></i></button>
             {{#if @root.editable}}
             <a class="acks-extras-ctl" data-action="editCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.edit'}}"><i class="fas fa-pen"></i></a>
             <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
@@ -455,9 +451,7 @@
           <td>{{refusalCount}}</td>
           <td>{{statusLabel}}</td>
           <td class="row-actions">
-            {{#if isAvailable}}
-            <a class="acks-extras-ctl" data-action="recruit" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
-            {{/if}}
+            <button type="button" class="acks-extras-ctl" data-action="recruit"{{#if whyOffer}} aria-disabled="true"{{/if}} data-tooltip-text="{{#if whyOffer}}{{whyOffer}}{{else}}{{localize 'ACKS-HENCHMEN.candidate.recruit'}}{{/if}}" aria-label="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake" inert></i></button>
             {{#if @root.editable}}
             <a class="acks-extras-ctl" data-action="editCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.edit'}}"><i class="fas fa-pen"></i></a>
             <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>

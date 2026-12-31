@@ -30,9 +30,8 @@ import { formationSets, refuseAnswer, refuseCard } from "./rules.mjs";
 import { standsAs } from "./deployment.mjs";
 import { getFormation, getFormations } from "./formation-model.mjs";
 import { DROWNING, ESCAPES, SQUEEZING, STUCK, SWIMMING, notLater, sameTurn, swimTick } from "./crossing-logic.mjs";
-import {
-  SQUEEZE_KIND, SWIM_KIND, askCrossing, balanceFor, crossingMembers, crossingReadsReady, markBalanceDue, readCrossing, rowFor, squeezeTargetTip, swimTargetTip, throwFor, writeMemberPatches,
-} from "./crossing.mjs";
+import { askCrossing, balanceFor, markBalanceDue, squeezeTargetTip, swimTargetTip, throwFor } from "./crossing.mjs";
+import { SQUEEZE_KIND, SWIM_KIND, crossingMembers, crossingReadsReady, readCrossing, rowFor, writeMemberPatches } from "./crossing-record.mjs";
 import { BALANCE_STEP, PROMPT_ACTION, postPrompt } from "./crossing-prompt.mjs";
 import { asksBoard } from "../lib/throw-dialog.mjs";
 import { requestCrossingThrow } from "./player-requests.mjs";

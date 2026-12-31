@@ -23,11 +23,13 @@
  */
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE } from "./constants.mjs";
 import { actorTokens, makeLoc, isPrimaryGM } from "../lib/util.mjs";
-import { GROUND_FLAG, isGroundPile, isScattered } from "../lib/place.mjs";
+import { isScattered } from "../lib/place.mjs";
+import { GROUND_FLAG, isGroundPile } from "../lib/place-kind.mjs";
 import { isContainer, containedIn, stackCountOf, isEquippable, isWorn, setEquipped, wearAt, wornSlotOf } from "../lib/item-model.mjs";
 import { coinOrderOf } from "../lib/money-logic.mjs";
 import { setCoinOrder } from "../lib/money.mjs";
-import { isProvider, resolveActorSync, stash, STORAGE_KEY } from "../lib/storage.mjs";
+import { stash, STORAGE_KEY } from "../lib/storage.mjs";
+import { isProvider, resolveActorSync } from "../lib/storage-read.mjs";
 import { executeAsGM, judgeDeclares, registerHandler } from "../lib/sockets.mjs";
 import { tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { standingSpots } from "./reach.mjs";

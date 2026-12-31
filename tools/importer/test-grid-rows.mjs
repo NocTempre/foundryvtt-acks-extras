@@ -12,7 +12,7 @@ import { plainGrid } from "../../scripts/importer/plain-grids.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { parseMiles } from "../../scripts/markets/rules/routes.mjs";
 import { assembleBuilderTables } from "../../scripts/importer/builder-binding.mjs";
-import { catalogRowOf } from "../../scripts/importer/derived-catalog.mjs";
+import { catalogRowOf } from "./derived-catalog.mjs";
 import { codecFor, decodeTable, toDocsOf } from "../../scripts/lib/table-codecs.mjs";
 import "../../scripts/importer/raw-tables.mjs";
 import { holds as check, passed as pass } from "../suite.mjs";

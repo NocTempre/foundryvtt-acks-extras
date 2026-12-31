@@ -43,7 +43,6 @@
  */
 import { facilityMinimum, facilityBonus, researchRateAt, footnoteNames, assistantCapacity, assistantMinimum, substitutionPenalty, isAutoFail } from "./research-tables.mjs";
 import { bucketView, settlementPlan, counts, coverage, COVERAGE, ENTRY_KIND, OUTCOME, SETTLE } from "../lib/bucket.mjs";
-import { xpPartValue } from "../lib/bucket-value.mjs";
 import { POWER_KIND, POWER_ROW_PREFIX } from "./power-ledger.mjs";
 import { foldName } from "../lib/spell-sources.mjs";
 import { gpText } from "../lib/figure-text.mjs";
@@ -650,12 +649,12 @@ function joinGates(...gates) {
  * The policy of a project's components bucket (lib's bucket policy): the kinds a drop may be, the fit a
  * row opens on (a row whose own names, or the names its effects answer to, match the subject's name is
  * matched; any other document is a substitute until the seat changes it, and a power row is matched, `powerRowFit`), the amount due and what an outcome does
- * to the rows. `loc` words the fit labels; `cite` is the page of the amount due; `partXp(doc)` answers null for a document that
- * is no monster part and `{xp, effects}` for one (`xp` null where the monster's award is not read), which a ritual values by.
+ * to the rows. `loc` words the fit labels; `cite` is the page of the amount due; `effectsOf(doc)` answers the effects a
+ * monster's part may be used for. An item is known by its own name and by the effects its design gives it. A part is worth
+ * its own price in every kind: that is its share of its monster's XP (MM 372), which the page asks for (RR 392, 397).
  */
-export function componentPolicy(project, { loc = (key) => key, cite = "", partXp = null } = {}) {
-  const names = project.subject.name ? [project.subject.name] : [];
-  const ritual = project.kind === PROJECT_KIND.ritual;
+export function componentPolicy(project, { loc = (key) => key, cite = "", effectsOf = null } = {}) {
+  const names = [project.subject.name, .../** @type {{name: string}[]} */ (project.itemDesign?.effects ?? []).map((effect) => effect.name)].filter(Boolean);
   return {
     accepts: { kinds: COMPONENT_KINDS },
     fit: {
@@ -668,8 +667,7 @@ export function componentPolicy(project, { loc = (key) => key, cite = "", partXp
     },
     due: { gp: project.costs.component, cite },
     settle: COMPONENT_SETTLE,
-    // A ritual, and a necromancy, value a monster part by the XP of the monster it came from (a part of another document stays at its own cost).
-    ...((ritual || project.kind === PROJECT_KIND.necromancy) && partXp ? { value: (doc) => { const part = partXp(doc); return part ? xpPartValue({ xp: part.xp, effects: part.effects, cite }) : null; } } : {}),
+    ...(effectsOf ? { effects: effectsOf } : {}),
   };
 }
 

@@ -19,7 +19,7 @@ import { withHunt } from "./hunt.mjs";
 import { formationSets } from "./rules.mjs";
 import { drawnOver, findCityIncidentTable, incidentTableAt, throwForStreet } from "./settlement-turn.mjs";
 import { pickIncidentSource, resolveCityCadence, streetCadence } from "./settlement.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { partyPoint, streetUnder } from "./zones.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION";

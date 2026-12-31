@@ -8,7 +8,7 @@
  */
 import assert from "node:assert";
 import { CALENDAR, DAY, MONTH_DAYS } from "./time-unit-fixture.mjs";
-import { echoWords, marketFoundry, statedTables } from "./foundry-mock.mjs";
+import { echoWords, hiringHere, marketFoundry, statedTables } from "./foundry-mock.mjs";
 import { holding, testAsync } from "./suite.mjs";
 
 /** @typedef {import("../scripts/henchmen/engine/boards.mjs").Answer} Answer */
@@ -18,7 +18,7 @@ import { holding, testAsync } from "./suite.mjs";
 /** @typedef {import("../scripts/henchmen/rules/offers.mjs").Offer} Offer */
 /** @typedef {{id?: string, name?: string, segment: string, status: string, level?: number, quantity: number, wageGp?: number, foundBy?: string, privateToUuid: string, networkFor?: string, refusals?: object[], availableFromTime?: number}} Head */
 /** @typedef {{marketRolls: {segment: string, total: number}[], directedRolls: {time: number, total: number}[], candidates: Head[], postings: Posting[], offers: Offer[], blockedClasses: string[], hiddenClasses: string[], rarityOverrides: {classKey: string, rarity: string}[]}} Lists */
-/** @typedef {Omit<Place, "system"> & {system: Lists}} Town */
+/** @typedef {Omit<Place, "system"> & {system: Lists, update: (changes: Record<string, unknown>) => Promise<unknown>}} Town */
 /** @typedef {{id: string, isGM: boolean, name: string, character?: Person | undefined}} Seat */
 
 const WEEK = 7 * DAY;
@@ -43,6 +43,9 @@ const users = Object.assign(collection([JUDGE, ANN, BEA, CAL]), { activeGM: JUDG
 let ids = 0;
 /** @type {{whisper: string[], content: string}[]} */
 const cards = [];
+/** @type {string[]} */
+const said = [];
+let throws = 0;
 /** @type {[string, number][]} */
 let paid = [];
 /** @type {Set<string>} */
@@ -73,6 +76,7 @@ class PlainRoll {
   }
 
   evaluate() {
+    throws++;
     return Promise.resolve(this);
   }
 
@@ -106,14 +110,14 @@ Object.assign(globalThis, {
   foundry: mock, game: table, Roll: PlainRoll,
   CONST: { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } },
   Hooks: { once: nothing, on: nothing, off: nothing, callAll: nothing },
-  ui: { notifications: { warn: nothing, info: nothing, error: nothing } },
+  ui: { notifications: { warn: (/** @type {string} */ text) => said.push(text), info: nothing, error: nothing } },
   ChatMessage: { create: (/** @type {typeof cards[number]} */ card) => Promise.resolve(cards.push(card)), getSpeaker: () => ({}) },
   fromUuid: (/** @type {string} */ uuid) => Promise.resolve(byUuid(uuid)), fromUuidSync: byUuid,
   acksExtras: { lib: { tables: statedTables(TABLES), money: { transferCoin } } },
 });
 
 const { followMarketClass, processLocation, marketView } = await import("../scripts/henchmen/engine/recruitment.mjs");
-const { runRelayed } = await import("../scripts/lib/sockets.mjs");
+const { performHere } = await import("../scripts/lib/market-acts.mjs");
 const boards = await import("../scripts/henchmen/engine/boards.mjs");
 const { countHere, searchKey } = await import("../scripts/henchmen/rules/searches.mjs");
 const { refusalOf } = await import("../scripts/henchmen/rules/board-reach.mjs");
@@ -135,18 +139,19 @@ function place(market = {}) {
 const fighter = { kind: "henchmanByClass", classKey: "Alpha", level: 2 };
 /** @type {Spec} */
 const pikes = { kind: "mercenary", troopType: "plain" };
+const bare = (/** @type {object} */ answer) => /** @type {Answer} */ (Object.fromEntries(Object.entries(answer).filter(([key]) => key !== "ok")));
 /** The town as the module reads it. */
 const here = () => /** @type {Place} */ (/** @type {unknown} */ (town));
 /**
- * Act as a player's seat does: relayed, with the sender the server names.
+ * Act as a player's press does on the Judge's seat, with the sender the server names; the answer without its `ok`.
  * @param {string} id
  * @param {string} act
  * @param {object} [args]
  * @param {string} [board]
  */
-const as = async (id, act, args = {}, board = `user.${id}`) => /** @type {Answer} */ (await runRelayed((/** @type {{placeUuid: string, requestUserId: string}} */ sent) => boards.pressFrom({ ...sent, act, boardId: board, args }), id, [{ placeUuid: "Actor.place" }]));
-/** @type {(act: "press" | "keep" | "set" | "open" | "close", board: string, args?: object) => Promise<Answer>} */
-const judged = (act, board, args) => boards.onBoard(here(), act, board, args);
+const as = async (id, act, args = {}, board = `user.${id}`) => bare(await hiringHere(`board.${act}`, town, { boardId: board, args, requestUserId: id }));
+/** @type {(act: "press" | "keep" | "set" | "open" | "close", board: string, args?: object, passes?: boolean) => Promise<Answer>} */
+const judged = async (act, board, args, passes) => bare(await boards.onBoard(here(), act, board, args, passes));
 const press = (/** @type {string} */ id, /** @type {Spec} */ spec, values = {}) => as(id, "press", { spec, values });
 const why = async (/** @type {string} */ id, /** @type {Spec} */ spec) => (await press(id, spec)).why?.why;
 const at = async (/** @type {number} */ time) => {
@@ -363,6 +368,17 @@ await testAsync("what the place offers", async () => {
   fresh({ offers: [offer({ key: "mercenary:plain", off: true })], blockedClasses: ["Alpha"] });
   assert.deepStrictEqual([await why("a", pikes), await why("a", fighter), await why("a", { ...pikes, troopType: "sandy" }), await why("a", { ...pikes, troopType: "absent" })], ["off", "off", "desert", "none"]);
   assert.strictEqual(paid.length, 0, "a search refused costs nothing");
+  for (const [passes, told] of /** @type {[boolean, string | undefined][]} */ ([[false, "off"], [true, undefined]])) {
+    const answer = await judged("press", "user.a", { spec: fighter }, passes);
+    assert.deepStrictEqual([answer.why?.why, answer.passable ?? false, paid.length], [told, !passes, passes ? 1 : 0], "the Judge's plain press is refused too, and only the right click passes it");
+  }
+  assert.strictEqual(bare(await hiringHere("board.press", town, { boardId: "user.b", args: { spec: fighter }, requestUserId: "b", passes: true })).why?.why, "off", "a player's press that says it passes does not");
+  const none = { spec: { ...pikes, troopType: "absent" } };
+  assert.deepStrictEqual([(await judged("press", "user.a", none, true)).error, paid.length], ["number-needed", 1], "past a table that finds nobody, a number is asked for before the fee");
+  assert.strictEqual((await judged("press", "user.a", { ...none, values: { number: "3" } }, true)).posting?.totalAvailable, 3, "and thrown");
+  assert.strictEqual(town.system.candidates.filter((c) => c.segment === "mercenary:absent").reduce((sum, c) => sum + c.quantity, 0), 3, "so that many are in town");
+  await at(DAY + 31 * DAY);
+  assert.strictEqual(town.system.marketRolls.find((roll) => roll.segment === "mercenary:absent")?.total, 3, "and next month too, while the search stands");
 
   fresh({ blockedClasses: ["Alpha"], hiddenClasses: ["Alpha"] });
   assert.deepStrictEqual(await press("a", fighter), { waiting: false, posting: { totalAvailable: 0 } }, "hidden, the same search costs its fee and finds nobody");
@@ -389,7 +405,7 @@ await testAsync("what the place offers", async () => {
 });
 
 await testAsync("the Judge sets what the place offers, and the players' boards say only what is open", async () => {
-  const { writePlaceList } = await import("../scripts/henchmen/engine/hire.mjs");
+  const { writePlaceList } = await import("../scripts/henchmen/engine/market-lists.mjs");
   const { BoardView } = await import("../scripts/henchmen/apps/board-view.mjs");
   fresh();
   const set = (/** @type {string} */ op, /** @type {object} */ args) => writePlaceList(/** @type {never} */ (town), op, args);
@@ -493,6 +509,36 @@ await testAsync("a new class rolls the month's people again, around whoever was 
     await at(2 * start);
     assert.deepStrictEqual(counted(), [0, 6, 6], "a new month owes nothing to the last");
   });
+});
+
+await testAsync("a press the purse refuses keeps its fee, one done again under its key does nothing, and one that stops after the fee is told", async () => {
+  fresh();
+  throws = 0;
+  broke.add("a1");
+  assert.deepStrictEqual([(await press("a", pikes)).error, town.system.postings.length], ["fee-refused", 0]);
+  broke.clear();
+  const again = { boardId: "user.a", args: { spec: pikes }, requestUserId: "a", resolutionId: "K1" };
+  const twice = [await performHere("hiring.board.press", town, again), await performHere("hiring.board.press", town, again)];
+  assert.deepStrictEqual([twice[1], paid, throws, mine("a").length], [{ error: "duplicate" }, [["a1", FEE]], 1, 1], "one throw, one fee, one search, still lit");
+  town.update = () => Promise.reject(new Error("the place could not be written"));
+  assert.deepStrictEqual([await press("b", pikes), cards.at(-1)?.whisper], [{ error: "halfDone" }, ["gm"]]);
+});
+
+await testAsync("a player's Catch up is settled on the Judge's seat, to the Judge's clock", async () => {
+  fresh({ monthAnchorTime: 0, marketRolls: [], candidates: [] });
+  const asked = (/** @type {boolean} */ isOwner) => performHere("hiring.month", Object.assign(town, { testUserPermission: () => isOwner }), { time: 99 * WEEK, requestUserId: "a" });
+  assert.deepStrictEqual(await asked(false), { error: "notYours" });
+  assert.strictEqual((await asked(true))["changed"], true);
+  assert.strictEqual(town.system.candidates.some((c) => c.status === "pending"), true, "the later weeks' people are not here yet");
+});
+
+await testAsync("a refused edit of the place's lists is told", async () => {
+  const { editPlaceList } = await import("../scripts/henchmen/apps/refused.mjs");
+  fresh();
+  said.length = 0;
+  town.update = () => Promise.reject(new Error("the place could not be written"));
+  assert.deepStrictEqual([await editPlaceList(town, "addRow", { list: "slander" }), said.length], [false, 1]);
+  assert.match(said[0] ?? "", /halfDone/u);
 });
 
 console.log("test-hiring-boards: OK");

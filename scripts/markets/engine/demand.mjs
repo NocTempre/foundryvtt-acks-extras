@@ -11,7 +11,7 @@
  * `reportResult` reads.
  */
 import { DEMAND_LAYER } from "../rules/demand.mjs";
-import { afterDemandWrite } from "./trade-routes.mjs";
+import { afterDemandWrite, routesTurn } from "./trade-routes.mjs";
 
 const plain = (row) => row.toObject?.() ?? JSON.parse(JSON.stringify(row));
 
@@ -34,11 +34,22 @@ export async function writeDemand(location, { layer, category, modifier }) {
   if (!game.user?.isGM) return err("gmOnly");
   if (!WRITABLE.includes(layer)) return err("badLayer");
   if (!category) return err("noCategory");
+  if (await routesTurn(writeRow, location, { layer, category, modifier })) await afterDemandWrite();
+  return { ok: true };
+}
+
+/**
+ * `writeDemand`'s own write, over the rows as they stand on its turn.
+ * @param {Actor} location
+ * @param {{layer: "base" | "override", category: string, modifier: number | null}} o
+ * @returns {Promise<boolean>} whether anything was there to write
+ */
+async function writeRow(location, { layer, category, modifier }) {
   const field = DEMAND_LAYER[layer];
   const rows = (location.system.market.goods[field] ?? []).map(plain);
   const index = rows.findIndex((row) => row.category === category);
   if (modifier == null) {
-    if (index === -1) return { ok: true };
+    if (index === -1) return false;
     rows.splice(index, 1);
   } else {
     const value = Math.trunc(Number(modifier) || 0);
@@ -50,8 +61,7 @@ export async function writeDemand(location, { layer, category, modifier }) {
   // a base it supplied then leaves this one alone. A pin never touches it.
   if (layer === "base") changes["system.market.goods.dmProfile.source"] = null;
   await location.update(changes);
-  await afterDemandWrite();
-  return { ok: true };
+  return true;
 }
 
 /**

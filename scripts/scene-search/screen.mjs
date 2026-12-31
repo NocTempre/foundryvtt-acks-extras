@@ -35,7 +35,8 @@ import { bodyActorOf } from "../treasure/search-logic.mjs";
 import { askBoard, askThrows, asksBoard, rollAction } from "../lib/throw-dialog.mjs";
 import { writeOnChange } from "../lib/press-safe-change.mjs";
 import { countKey, docOf, escape as esc, numOrNull } from "../lib/util.mjs";
-import { SETTING_FORMATIONS, getFormation, getMemberActor, getPartyActor, realMembers } from "../formation/formation-model.mjs";
+import { SETTING_FORMATIONS, getFormation, getPartyActor, realMembers } from "../formation/formation-model.mjs";
+import { getMemberActor } from "../lib/member-speed.mjs";
 import { resolvePlanTurn } from "../formation/turn-plan.mjs";
 import { THING_KINDS } from "../lib/place-things-logic.mjs";
 import { capabilityLabel } from "../abilities/ability-sheet.mjs";
@@ -154,6 +155,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
         sceneRound: rollAction(SceneSearchScreen.#onRound),
         assign: SceneSearchScreen.#onAssign,
         setState: SceneSearchScreen.#onSetState,
+        reveal: SceneSearchScreen.#onReveal,
         harvestByHand: SceneSearchScreen.#onHarvestByHand,
         moveBody: rollAction(SceneSearchScreen.#onMoveBody),
         workBody: rollAction(SceneSearchScreen.#onWorkBody),
@@ -168,7 +170,6 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
       openPot: SceneSearchScreen.#onOpenPot,
       look: SceneSearchScreen.#onLook,
       again: SceneSearchScreen.#onAgain,
-      reveal: SceneSearchScreen.#onReveal,
       unassign: SceneSearchScreen.#onUnassign,
       select: SceneSearchScreen.#onSelect,
       openSheet: SceneSearchScreen.#onOpenSheet,
@@ -296,7 +297,8 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     // Ending follows Foundry's permission on the party actor that holds the session, not the Judge's seat.
     context.canEnd = open && Boolean(getPartyActor(this.formation)?.canUserModify(game.user, "update"));
     const model = open ? await this.#model() : null;
-    return Object.assign(context, model, { tabs: this.#pagesShown(model) });
+    const tabs = this.#pagesShown(model);
+    return Object.assign(context, model, { tabs, paged: Object.keys(tabs).length > 0 });
   }
 
   /**
@@ -815,9 +817,12 @@ export function announceSceneShown(partyId) {
   executeForOthers(SHOWN_ACTION, { partyId });
 }
 
-/** A seat told the scene was shown: open the screen when this user plays one of the party. */
-function onSceneShown({ partyId } = {}) {
-  if (game.user.isGM) return;
+/**
+ * A seat told the scene was shown: open the screen when this user plays one of the party. Only the Judge shows it (`requestUserId` is a player's).
+ * @param {{partyId?: string, requestUserId?: string | null}} [told]
+ */
+function onSceneShown({ partyId, requestUserId = null } = {}) {
+  if (game.user.isGM || requestUserId) return;
   const formation = getFormation(partyId);
   if (!formation) return;
   const plays = realMembers(formation).some((member) => getMemberActor(member)?.isOwner);

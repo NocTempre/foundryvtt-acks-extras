@@ -7,7 +7,6 @@
  * "Save changes" keeps the terms for the board's next searches. A search that
  * stands already is changed in place.
  */
-import { notifyGuidance } from "../../lib/notify.mjs";
 import { fieldHtml } from "../../lib/roll-dialog.mjs";
 import { askBoard } from "../../lib/throw-dialog.mjs";
 import { escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
@@ -15,36 +14,22 @@ import { RARITY_TIERS } from "../config.mjs";
 import { onBoard, reachOf } from "../engine/boards.mjs";
 import { PRIVATE_KINDS } from "../engine/recruitment.mjs";
 import { rarityExpr, shownSearchFee } from "../rules/availability.mjs";
+import { parseAvailability } from "../rules/dice.mjs";
 import { numberHere, rarityOf } from "../rules/board-reach.mjs";
 import { awaitsThrow, countHere, searchKey } from "../rules/searches.mjs";
 import { specLabel } from "../spec-label.mjs";
 import { paidGp } from "./board-view.mjs";
+import { refused } from "./refused.mjs";
 
 /** @typedef {import("./board-view.mjs").BoardView} BoardView */
 /** @typedef {import("../rules/searches.mjs").Spec & {rarityOverride?: string}} Spec */
 /** @typedef {import("../engine/boards.mjs").Values} Values */
-/** @typedef {import("../engine/boards.mjs").Answer} Answer */
 
 const LANG_PREFIX = "ACKS-HENCHMEN.board";
 const SEARCH_PREFIX = `${LANG_PREFIX}.search`;
 const loc = makeLoc(SEARCH_PREFIX);
 const say = makeLoc(LANG_PREFIX);
 const line = (/** @type {string} */ text) => `<p class="hint">${esc(text)}</p>`;
-
-/** The refusals that only name a missing import: the page's own line says it. */
-const SILENT = new Set(["arrivals-missing", "tables-missing", "no-market-class"]);
-
-/**
- * Say why a press did nothing.
- * @param {Answer} answer
- * @returns {boolean} whether it was refused
- */
-export function refused({ error, why }) {
-  if (!error) return false;
-  if (why) notifyGuidance("warn", say(`why.${why.why}`, { cap: String(why.cap ?? "") }));
-  else if (!SILENT.has(error)) notifyGuidance("warn", say(`error.${error}`));
-  return true;
-}
 
 const rarityName = (/** @type {string | null} */ tier) => (tier ? game.i18n.localize(`ACKS-HENCHMEN.rarity.${tier}`) : "–");
 /** The first of two texts that says something. */
@@ -57,15 +42,22 @@ const either = (/** @type {string | undefined} */ own, /** @type {string} */ wor
 const judged = ({ spec, held, directed, tier, fee, number }) => [
   fieldHtml({ name: "fee", kind: "text", label: loc("fee"), value: either(held?.fee, fee), hint: loc("feeHint") }),
   ...(directed ? [fieldHtml({ name: "rarityOverride", kind: "select", label: loc("rarity"), value: /** @type {Spec | undefined} */ (held?.spec)?.rarityOverride ?? "", hint: loc("rarityHint"), options: [{ value: "", label: loc("asWorked", { rarity: rarityName(tier) }) }, ...RARITY_TIERS.map((id) => ({ value: id, label: rarityName(id) }))] })] : []),
-  ...(spec.general ? [] : [fieldHtml({ name: "number", kind: "text", label: loc("number"), value: either(held?.number, number), hint: loc("numberHint") })]),
+  ...(spec.general ? [] : [fieldHtml({ name: "number", kind: "text", label: loc("number"), value: either(held?.number, number), hint: loc(number === "" ? "numberNone" : "numberHint") })]),
 ];
+
+/** @type {(printed: string | null, past: boolean) => string} The number a search starts from; past a rule, blank where the tables have none. */
+const numberShown = (printed, past) => (printed === null || (past && !parseAvailability(printed)) ? "" : printed);
+
+/** What a search made past a rule goes past, as the board's first line. */
+const pastLine = (/** @type {ReturnType<BoardView["refusal"]>} */ rule) => (rule ? [line(loc("past", { why: say(`why.${rule.why}`, { cap: String(rule.cap ?? "") }) }))] : []);
 
 /**
  * Open one search's terms.
  * @param {BoardView} view
  * @param {Spec} spec
+ * @param {boolean} [passes] opened by the Judge's right click, so a search made from it goes past a rule against it
  */
-export async function askSearch(view, spec) {
+export async function askSearch(view, spec, passes = false) {
   const { place, board, judge, may } = view;
   if (!may) return;
   const held = view.mine.get(searchKey(spec));
@@ -75,9 +67,11 @@ export async function askSearch(view, spec) {
   const directed = PRIVATE_KINDS.includes(spec.kind);
   const tier = directed ? rarityOf(spec, { ...reach, judge }) : null;
   const fee = shownSearchFee(reach.marketClass);
-  const number = (directed ? rarityExpr(tier, reach.marketClass) : numberHere(spec, place.system.market, reach.marketClass, judge)) ?? "";
+  const rule = held || !passes ? null : view.refusal(spec);
+  const number = numberShown(directed ? rarityExpr(tier, reach.marketClass) : numberHere(spec, place.system.market, reach.marketClass, judge), rule !== null);
   const check = (/** @type {string} */ name, /** @type {boolean | undefined} */ value) => fieldHtml({ name, kind: "checkbox", label: loc(name), value: Boolean(value), hint: loc(`${name}Hint`) });
   const content = [
+    ...pastLine(rule),
     ...(judge ? judged({ spec, held, directed, tier, fee, number }) : [line(loc("figures", { fee, number: number === "" ? "–" : number, rarity: rarityName(tier) }))]),
     fieldHtml({ name: "presentedLevel", label: loc("presentedLevel"), value: terms.presentedLevel ?? "", hint: loc("presentedLevelHint") }),
     check("domainRuler", terms.domainRuler), check("network", terms.network), check("playersSeeDetails", terms.playersSeeDetails),
@@ -90,8 +84,8 @@ export async function askSearch(view, spec) {
   const read = (valueOf) => ({
     presentedLevel: numOrNull(valueOf("presentedLevel")), domainRuler: Boolean(valueOf("domainRuler")), network: Boolean(valueOf("network")), playersSeeDetails: Boolean(valueOf("playersSeeDetails")),
     ...(held ? {} : { commissioned: directed && Boolean(valueOf("commissioned")) }),
-    // A figure left as it was worked out is not kept, so it goes on following the tables.
-    ...(judge ? { fee: changed(valueOf("fee"), fee), ...(directed ? { rarityOverride: valueOf("rarityOverride") ?? "" } : {}), ...(spec.general ? {} : { number: changed(valueOf("number"), number) }) } : {}),
+    // A figure left as it was worked out is not kept, so it goes on following the tables; a kind the place has none of has none to follow.
+    ...(judge ? { fee: changed(valueOf("fee"), fee), ...(directed ? { rarityOverride: valueOf("rarityOverride") ?? "" } : {}), ...(spec.general ? {} : { number: changed(valueOf("number"), rule && !directed ? "" : number) }) } : {}),
     stands: Boolean(valueOf("stands")),
   });
   const title = specLabel(spec, place.system.market);
@@ -108,7 +102,7 @@ export async function askSearch(view, spec) {
   });
   if (!said) return;
   const { stands, ...values } = said;
-  refused(await onBoard(place, "press", board.id, { spec, values: { ...values, once: !stands } }));
+  refused(await onBoard(place, "press", board.id, { spec, values: { ...values, once: !stands } }, passes));
 }
 
 /** What a hand typed, "" where it is the worked-out figure. */

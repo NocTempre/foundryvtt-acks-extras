@@ -77,7 +77,6 @@ export function buildMacros() {
     menus("acksOpenSources0", "Shop Sources", "item-bag", "Choose what the shops draw their goods from.", "marketCatalogMenu"),
     calls("acksOpenSetup000", "Battlemap Setup", "ruins", "Set up the scene in view.", "battlemap.openAssistant"),
     calls("acksOpenMapModes", "Map Modes", "eye", "Choose what your map draws over its terrain.", "battlemap.mapModes.openMapModes"),
-    calls("acksOpenTerrain0", "Terrain Palette", "mountain", "Open the hex map's terrain brush.", "battlemap.terrain.openTerrainPalette"),
     macro("acksOpenScreen00", "Judge's Screen", "shield", "Raise the Judge's screen, or lower it.", `const screen = globalThis.acksExtras?.judgeScreen;
 if (!screen) return ${REFUSALS.build("Judge's Screen")};
 await (screen.isUp() ? screen.lower() : screen.raise());`),
@@ -97,7 +96,7 @@ export const FOLDERS = [
   { id: "acksFldGear00000", name: "Characters and Gear", holds: ["acksCsMacroSheet", "acksEqInspect000", "acksEqConfig0000", "acksEqAnnotate00", "acksEqContainer0", "acksEqRecover000", "acksEqItemLoss00", "acksl378b24ea28e"] },
   { id: "acksFldPeople000", name: "Influence and Hirelings", holds: ["acksInflMacro001", "acksHme55308b20c", "acksHmca2488a416", "acksHm8b1a497b63", "acksHm8d646e9561"] },
   { id: "acksFldTrade0000", name: "Trade and Treasure", holds: ["acksOpenRoutes00", "acksHm24d235ae70", "acksOpenParties0", "acksOpenSources0", "acksldbe29ed5b8f", "acksTreasDeal000", "acksMagItemRoll0"] },
-  { id: "acksFldMaps00000", name: "Maps", holds: ["acksOpenSetup000", "acksOpenMapModes", "acksOpenTerrain0"] },
+  { id: "acksFldMaps00000", name: "Maps", holds: ["acksOpenSetup000", "acksOpenMapModes"] },
   { id: "acksFldScreen000", name: "Judge's Screen and Rules Tables", holds: ["acksOpenScreen00", "acksOpenScreenPl", "acksOpenEdited00", "acksOpenMissing0"] },
   { id: "acksFldUpkeep000", name: "Settings and Upkeep", holds: ["acksOpenStyle000", "acksOpenStatuses", "acksOpenAutomate", "acksOpenHomeland", "acksLibRepair000", "acksLibRestore00", "acksEqUninstall0", "acksMagicStrip00"] },
 ];

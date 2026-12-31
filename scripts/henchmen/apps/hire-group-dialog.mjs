@@ -14,8 +14,10 @@
  * (`rollGroupHire`); the Judge's seat alone may tick No roll to skip it.
  */
 import { announceGroupHire, companyRows, hireAsGroup, hiredHumans, newCompanyName, officerChoices, reasonText } from "../engine/hire-group.mjs";
-import { kindOptions, lineLimit, serviceFigures, serviceOfKind, veteranCeiling, TROOP_KINDS } from "../rules/troops.mjs";
+import { kindOptions, lineLimit, peopleOf, serviceFigures, serviceOfKind, veteranCeiling, TROOP_KINDS } from "../rules/troops.mjs";
 import { wageTroopType } from "../rules/wages.mjs";
+import { troopTitle } from "../spec-label.mjs";
+import { HUMAN } from "../../lib/peoples.mjs";
 import { marketView } from "../engine/recruitment.mjs";
 import { pickEmployer, rollGroupHire } from "./recruit-dialog.mjs";
 import { underOptions } from "../../lib/org-tree-logic.mjs";
@@ -23,15 +25,19 @@ import { elementOf, escape as esc, locOr, makeLoc } from "../../lib/util.mjs";
 import { wordOf } from "../../lib/words.mjs";
 import { henchmenSets } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { holdForm, reasonShown } from "../../lib/greyed.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.group";
 const loc = makeLoc(LANG_PREFIX);
-const isTroop = (c) => c.kind === "mercenary" || Boolean(c.troopType);
+/** @typedef {{id: string, kind?: string, name?: string, masked?: boolean, troopType?: string, specialistType?: string, people?: string, quantity?: number}} Candidate */
+/** @typedef {{type: string, people: string}} TroopOf */
+
+const isTroop = (/** @type {Candidate} */ c) => c.kind === "mercenary" || Boolean(c.troopType);
 
 /** Localised troop-type name, falling back to the raw key; a row the seat is shown masked reads as the sheet shows it. */
-function troopLabel(c) {
+function troopLabel(/** @type {Candidate} */ c) {
   if (c.masked) return game.i18n.localize("ACKS-HENCHMEN.candidate.masked");
-  return locOr(`ACKS-HENCHMEN.troop.${c.troopType}`, c.troopType || c.name || wordOf("ACKS-HENCHMEN.group.trooper"));
+  return c.troopType ? troopTitle(c.troopType, peopleOf(c)) : c.name || wordOf("ACKS-HENCHMEN.group.trooper");
 }
 
 /**
@@ -39,7 +45,7 @@ function troopLabel(c) {
  *  of a type can be on the market — a bare type label repeats in a dropdown);
  *  a row the seat is shown masked reads as the sheet shows it.
  */
-function officerLabel(c) {
+function officerLabel(/** @type {Candidate} */ c) {
   if (c.masked) return game.i18n.localize("ACKS-HENCHMEN.candidate.masked");
   const base = locOr(`ACKS-HENCHMEN.specialist.${c.specialistType}`, c.specialistType || wordOf("ACKS-HENCHMEN.command.officer"));
   return c.name && c.name !== c.specialistType ? `${base} — ${c.name}` : base;
@@ -55,13 +61,15 @@ function officerLabel(c) {
  * root leaves the number inputs (which carry min/max) as the fallback.
  * @param {object} ctx
  * @param {Map<string, number>} ctx.caps each market row's heads on offer
- * @param {Map<string, string>} ctx.types each market row's wage type
+ * @param {Map<string, {type: string, people: string}>} ctx.types each market row's wage type and people
  * @param {boolean} ctx.judge whether this is the Judge's seat
  * @param {{humans: number, veterans: number}} ctx.hired the employer's hired human mercenaries
+ * @returns {() => string} why the lines as they stand are refused, "" where nothing refuses them
  */
 function wireLines(element, { caps, types, judge, hired }) {
   const root = elementOf(element);
-  if (!root) return;
+  let over = "";
+  if (!root) return () => over;
   // Set as a property, not an `inputmode` attribute — DialogV2's cleanHTML
   // strips it, and so it strips `disabled` on an option. See docs/henchmen/DECISIONS.md, "Attributes outside Foundry's
   // allowlist are set from the render callback".
@@ -74,13 +82,14 @@ function wireLines(element, { caps, types, judge, hired }) {
   const input = (line) => line.querySelector('input[type="number"]');
   const kind = (line) => line.querySelector("select")?.value || "regular";
   const heads = (line) => Math.max(0, Math.floor(Number(input(line)?.value) || 0));
+  const human = (/** @type {HTMLElement} */ line) => /** @type {Map<string | undefined, TroopOf>} */ (types).get(line.dataset["row"])?.people === HUMAN;
   const sum = (list) => list.reduce((n, line) => n + heads(line), 0);
   const limit = (line) => {
     const others = lines().filter((l) => l !== line);
     return lineLimit({
       cap: caps.get(line.dataset.row) ?? 0,
       rowOthers: sum(others.filter((l) => l.dataset.row === line.dataset.row)),
-      allOthers: sum(others),
+      allOthers: sum(others.filter(human)),
       otherVeterans: sum(others.filter((l) => kind(l) === "veteran")),
       kind: kind(line),
       judge,
@@ -107,18 +116,19 @@ function wireLines(element, { caps, types, judge, hired }) {
     }
     if (!note) return;
     const said = [];
+    over = "";
     let warn = false;
     const taken = lines().filter((l) => heads(l) > 0);
     const vets = sum(taken.filter((l) => kind(l) === "veteran"));
     if (vets) {
-      const ceiling = veteranCeiling(hired.humans + sum(taken));
+      const ceiling = veteranCeiling(hired.humans + sum(taken.filter(human)));
       warn = ceiling === null || hired.veterans + vets > ceiling;
       if (ceiling === null) said.push(loc("veteranUnread"));
-      else if (warn) said.push(loc("veteranOver", { n: hired.veterans + vets, max: ceiling }));
+      else if (warn) over = reasonShown(loc("veteranOver", { n: hired.veterans + vets, max: ceiling }));
       else said.push(loc("veteranCount", { n: hired.veterans + vets, max: ceiling }));
     }
     for (const k of ["veteran", "elite", "eliteMarine"]) {
-      const unread = taken.filter((l) => kind(l) === k && serviceFigures({ type: types.get(l.dataset.row), ...serviceOfKind(k) })?.each == null);
+      const unread = taken.filter((l) => kind(l) === k && serviceFigures({ ...types.get(l.dataset.row), ...serviceOfKind(k) })?.each == null);
       if (unread.length) {
         said.push(loc(`kindUnread.${k}`));
         warn = true;
@@ -187,6 +197,7 @@ function wireLines(element, { caps, types, judge, hired }) {
     if (event.target.matches?.("select.hg-kind")) sync(event.target.closest(".hg-line"));
   });
   sync();
+  return () => over;
 }
 
 /**
@@ -267,15 +278,15 @@ export async function openHireGroupDialog(location) {
   // Each market row is a line with a Kind and a stepper capped at what the market has (0 = not taken);
   // [+] adds another line of the same row, which shares the row's heads.
   const judge = Boolean(game.user.isGM);
-  const cap = (c) => Math.max(0, Number(c.quantity ?? 1));
-  const typeOf = (c) => (c.troopType ? wageTroopType(c.troopType, location.system?.market?.compositeVariant) : "");
+  const cap = (/** @type {Candidate} */ c) => Math.max(0, c.quantity ?? 1);
+  const typeOf = (/** @type {Candidate} */ c) => /** @type {string} */ (c.troopType ? wageTroopType(c.troopType, location.system?.market?.compositeVariant, peopleOf(c)) : "");
   const kindText = (k) => loc(`kind.${k}`);
   // A kind whose figure is not stored says so in its own words, and a Player's is held off.
   const kindOption = (o) =>
     `<option value="${o.kind}"${o.disabled ? ' data-held="1"' : ""}>${esc(o.unread || o.disabled ? loc("kindNotImported", { kind: kindText(o.kind) }) : kindText(o.kind))}</option>`;
-  const troopLine = (c) => {
+  const troopLine = (/** @type {Candidate} */ c) => {
     const name = esc(troopLabel(c));
-    const options = kindOptions(typeOf(c), { judge }).map(kindOption).join("");
+    const options = kindOptions(typeOf(c), { judge, people: peopleOf(c) }).map(kindOption).join("");
     return `<div class="hg-line" data-row="${esc(c.id)}" data-line="0">
         <span class="hg-name" data-tooltip-text="${name}">${name}</span>
         <select class="hg-kind" name="k_${esc(c.id)}_0" aria-label="${esc(loc("colKind"))}: ${name}" data-tooltip-text="${esc(loc(judge ? "kindTipJudge" : "kindTip"))}">${options}</select>
@@ -317,15 +328,18 @@ export async function openHireGroupDialog(location) {
       ${rollBlock}
     </div>`;
 
+  let passed = () => false;
   const picks = await foundry.applications.api.DialogV2.prompt({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-win--form"],
     // One line per troop type on offer, so the list is as tall as the market is
     // deep: the window has to be draggable and the content has to scroll.
     window: { title: game.i18n.localize("ACKS-HENCHMEN.group.hireTitle"), resizable: true },
     content,
-    render: (_event, dialog) => {
-      wireLines(dialog?.element, { caps: new Map(troops.map((c) => [c.id, cap(c)])), types: new Map(troops.map((c) => [c.id, typeOf(c)])), judge, hired: hiredHumans(employer) });
-      wireCompany(dialog?.element, officerNames);
+    render: (_event, /** @type {{element?: HTMLElement}} */ dialog) => {
+      const root = elementOf(dialog.element);
+      const why = wireLines(root, { caps: new Map(troops.map((c) => [c.id, cap(c)])), types: new Map(troops.map((c) => [c.id, { type: typeOf(c), people: peopleOf(c) }])), judge, hired: hiredHumans(employer) });
+      wireCompany(root, officerNames);
+      if (root) passed = holdForm(root, why);
     },
     ok: {
       label: game.i18n.localize("ACKS-HENCHMEN.group.hireButton"),
@@ -359,6 +373,7 @@ export async function openHireGroupDialog(location) {
     },
   });
   if (!picks || (!picks.troops.length && !picks.officer)) return;
+  if (passed()) picks.passes = true;
 
   // Every head answers the Reaction to Hiring Offer (RR 162) before it is hired, unless the Judge's seat asks for none; the
   // answer of a rolled press is shown where its roll resolves.

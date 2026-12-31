@@ -1,0 +1,20 @@
+{{!-- The table's question, and the hours that run once everybody agrees (scripts/lib/apps/table-count-app.mjs). A line under
+      the struck-out eye is the Judge's alone and is not in a player's window. --}}
+<div class="acks-extras-table-count__body">
+  {{> "modules/acks-extras/templates/lib/window-head.hbs"}}
+  {{#if asking}}
+  {{#if words.line}}<p>{{words.line}}</p>{{/if}}
+  <div class="acks-extras-table-count__line"><label class="acks-extras-table-count__line">{{localize "ACKS-LIB.tableCount.hours"}} <input type="number" class="acks-input" name="hours" min="1" max="24" step="any" value="{{length}}"{{#unless isJudge}} disabled{{/unless}}></label>{{#unless isJudge}}<span>{{localize "ACKS-LIB.tableCount.startLocked"}}</span>{{/unless}}</div>
+  {{> "modules/acks-extras/templates/lib/portrait-board.hbs" board}}
+  {{#if isJudge}}{{#each away}}<p class="acks-extras-table-count__line"><i class="fa-solid fa-hourglass-half" inert></i> <span>{{this}}</span></p>{{/each}}{{/if}}
+  {{else}}
+  <p class="acks-extras-table-count__figure" role="status">{{#if running}}{{left}}{{else}}{{words.tally}}{{/if}}</p>
+  <ol class="acks-extras-table-count__hours">
+    {{#each hours}}<li data-hour="{{#if passed}}passed{{else}}left{{/if}}"{{#unless passed}} class="is-left"{{/unless}}>{{label}}</li>{{/each}}
+  </ol>
+  {{#if (and running words.runs)}}<p>{{words.runs}}</p>{{/if}}
+  {{#if stopped}}<p>{{#if halted}}{{halted}} {{/if}}{{words.after}}{{#unless isJudge}} {{endLocked}}{{/unless}}</p>{{/if}}
+  {{#if meets}}<p class="acks-extras-table-count__line"><i class="fa-solid fa-eye-slash" inert></i> <span>{{localize "ACKS-LIB.tableCount.meets"}} <a data-action="card">{{localize "ACKS-LIB.tableCount.card"}}</a></span></p>{{/if}}
+  {{#if stop}}<label class="acks-extras-table-count__line"><i class="fa-solid fa-eye-slash" inert></i> <span>{{localize "ACKS-LIB.tableCount.stopsAt"}}</span> <input type="number" class="acks-input" name="stop" min="0" max="{{stopTop}}" step="any" value="{{stop}}"></label>{{/if}}
+  {{/if}}
+</div>

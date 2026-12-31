@@ -6,17 +6,17 @@
  * A roll that names no priced item of this world is kept by name for the Judge.
  */
 import { MAGIC_ITEM_ROLL_CONTRACT } from "../../magic-items/constants.mjs";
+import { atStrength } from "../../magic-items/rolled-item.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { automationOn } from "../../lib/automations.mjs";
+import { defineActs, perform } from "../../lib/market-acts.mjs";
 import * as services from "../../lib/services.mjs";
-import { executeAsGM, registerHandler, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
 import { quantityOf } from "../../lib/storage-logic.mjs";
 import { optTable } from "../../lib/tables.mjs";
-import { actorAt } from "../../lib/util.mjs";
-import { marketSets, refuseAnswer } from "../rules.mjs";
+import { marketSets } from "../rules.mjs";
 import { magicBasisOf } from "../rules/goods.mjs";
 import { MAGIC_STOCK_LISTS, monthlyCount, soldOf, tally } from "../rules/magic-stock.mjs";
-import { serializeMarketWrite } from "./market-writes.mjs";
+import { err } from "./market-writes.mjs";
 import { printedError } from "./printed.mjs";
 import { marketMonthStart, TRADE_TYPES } from "./trade.mjs";
 
@@ -29,16 +29,9 @@ import { marketMonthStart, TRADE_TYPES } from "./trade.mjs";
  * @typedef {{type: string, name: string, system: {quantity?: number}, [key: string]: unknown}} ItemData
  * @typedef {{id: string, toObject: () => ItemData}} HeldItem
  * @typedef {{uuid: string, name: string, isOwner: boolean, items: {get: (id: string) => HeldItem | undefined}, system: {marketClass: number | null, market: {goods: {magicStock: StockState}}}, update: (changes: object) => Promise<unknown>, createEmbeddedDocuments: (kind: string, data: object[]) => Promise<HeldItem[]>, deleteEmbeddedDocuments: (kind: string, ids: string[]) => Promise<unknown>}} Market
- * @typedef {{force?: boolean, requestUserId?: string | null}} StockPayload
  * @typedef {{error: string, [detail: string]: unknown} | {ok: true, rolled: number}} StockAnswer
  * @typedef {{type: string, name: string, data: ItemData | null, uuid: string}} Find
  */
-
-/**
- * @param {string} error
- * @returns {StockAnswer}
- */
-const err = (error) => ({ error });
 
 /**
  * The imported grid of monthly counts by type, or null.
@@ -94,7 +87,7 @@ async function rollOne(type) {
   if (!name) return null;
   const uuid = rolled?.item?.uuid ?? "";
   const doc = uuid ? /** @type {HeldItem | null} */ (/** @type {unknown} */ (await fromUuid(uuid))) : null;
-  const data = doc?.toObject() ?? null;
+  const data = doc ? atStrength(doc.toObject(), name) : null;
   const sells = data && TRADE_TYPES.includes(/** @type {"item"} */ (data.type)) && data.type !== "bundle" && magicBasisOf(data).baseGp > 0;
   return { type, name, uuid, data: sells ? data : null };
 }
@@ -138,7 +131,7 @@ function shelve(finds) {
       continue;
     }
     const count = /** @type {{path: string, value: number} | null} */ (quantityOf(data));
-    const alike = count && items.find((row) => row.type === type && row.uuid === uuid);
+    const alike = count && items.find((row) => row.type === type && row.uuid === uuid && row.data.name === data.name);
     if (alike) {
       foundry.utils.setProperty(alike.data, count.path, Number(foundry.utils.getProperty(alike.data, count.path)) + 1);
       continue;
@@ -182,15 +175,15 @@ function thisMonths(state, month, standing, keeps) {
 }
 
 /**
- * `stockMagic` run inside the market's write chain, where a second request of
- * the same month finds it done. A forced roll takes the unsold rolled items away
+ * Roll the market's magic items where the month's are due, so a second request of
+ * the same month finds it done, or again (`force`), which takes the unsold rolled items away
  * first. A roll at a new class counts what the month has sold against the new count.
- * @param {Market} location
- * @param {StockPayload} payload
+ * @param {import("../../lib/market-acts.mjs").Turn} turn
+ * @param {boolean} force
  * @returns {Promise<StockAnswer>}
  */
-async function writeStock(location, { force = false, requestUserId = null }) {
-  if (force && !senderOwns(requestUserId, /** @type {never} */ (/** @type {unknown} */ (location)))) return err("notYours");
+async function stockMagic({ location: place, step, save }, force) {
+  const location = /** @type {Market} */ (/** @type {unknown} */ (place));
   await ensureMarketClass(/** @type {Actor} */ (/** @type {unknown} */ (location)));
   const rows = stockRows();
   if (!rows) return printedError("availabilityByType");
@@ -203,38 +196,34 @@ async function writeStock(location, { force = false, requestUserId = null }) {
   const { sold, named } = thisMonths(state, month, before.standing, keeps);
   const finds = await rollMonth(rows, state, { marketClass, already: tally(force ? [] : [...sold], keeps ? [...before.standing] : [], named.map(({ type, qty }) => [type, qty])) });
   const { items, unlisted } = shelve(finds);
-  if (!keeps && before.listed.length) await location.deleteEmbeddedDocuments("Item", before.listed.map((row) => row.itemId));
-  const made = items.length ? await location.createEmbeddedDocuments("Item", items.map((row) => row.data)) : [];
+  const made = await step("shelf", async () => {
+    if (!keeps && before.listed.length) await location.deleteEmbeddedDocuments("Item", before.listed.map((row) => row.itemId));
+    return items.length ? location.createEmbeddedDocuments("Item", items.map((row) => row.data)) : [];
+  });
   const fresh = made.map((item, i) => ({ type: items[i]?.type ?? "", itemId: item.id }));
   const stood = tally(keeps ? [...before.standing] : [], items.map(({ type, data }) => [type, quantityOf(data)?.value ?? 1]));
   const counts = rows.map(({ type }) => ({ type, stood: stood.get(type) ?? 0, sold: sold.get(type) ?? 0 }));
-  await location.update({
+  await save({
     "system.market.goods.magicStock": { mode: state.mode, divisor: state.divisor, month, marketClass, listed: [...(keeps ? before.listed : []), ...fresh], counts, unlisted: [...named, ...unlisted] },
   });
   return { ok: true, rolled: finds.length };
 }
 
-/** Roll the market's magic items where the month's are due, or again (`force`) for a seat that owns the place. */
-const stockMagic = /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["trade"]).command(
-  /** @type {(location: Market, payload?: StockPayload) => Promise<StockAnswer>} */
-  ((location, payload = {}) => /** @type {Promise<StockAnswer>} */ (serializeMarketWrite(location, () => writeStock(location, payload)))),
-  { refuse: refuseAnswer },
-);
+/** @type {(force: boolean) => import("../../lib/market-acts.mjs").Act} */
+const stocking = (force) => /** @type {import("../../lib/market-acts.mjs").Act} */ ({
+  rules: marketSets["trade"], writes: () => Promise.resolve([]), steps: ["shelf"], run: (/** @type {import("../../lib/market-acts.mjs").Turn} */ turn) => stockMagic(turn, force),
+});
 
-registerHandler("marketsStockMagic", async (/** @type {StockPayload & {locationUuid: string}} */ { locationUuid, ...payload }) => {
-  const location = /** @type {Market | null} */ (await actorAt(locationUuid));
-  return location ? stockMagic(location, payload) : err("noMarket");
+defineActs({
+  "marketsMagic.due": { ...stocking(false), unasked: true },
+  "marketsMagic.again": { ...stocking(true), yours: (location) => Promise.resolve([location]) },
 });
 
 /**
  * Roll on the market's one writer. A month that comes due with no Judge
- * connected waits for one unless this seat owns the place.
+ * connected waits for one, with nothing said, unless this seat owns the place.
  * @param {Market} location
- * @param {StockPayload} [payload]
+ * @param {{force?: boolean}} [payload] `force` rolls a month again that is not due, for a seat that owns the place
  * @returns {Promise<StockAnswer | undefined>}
  */
-export async function performStockMagic(location, payload = {}) {
-  if (!writerElsewhere() && location.isOwner) return /** @type {Promise<StockAnswer>} */ (stockMagic(location, payload));
-  if (!game.users.activeGM) return undefined;
-  return /** @type {Promise<StockAnswer | undefined>} */ (executeAsGM("marketsStockMagic", { locationUuid: location.uuid, ...payload }));
-}
+export const performStockMagic = async (location, { force = false } = {}) => /** @type {StockAnswer | undefined} */ (await perform(force ? "marketsMagic.again" : "marketsMagic.due", location));

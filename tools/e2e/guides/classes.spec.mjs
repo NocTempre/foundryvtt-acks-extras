@@ -102,7 +102,6 @@ async function warden(ledger, casting = {}) {
 
 test("Look a class over, then level a character in it", { annotation: { type: "replaces", description: "guide:classes#getting-class-documents, #casting-on-the-sheet, #levels-and-experience, #class-modifiers--what-the-class-trained-them-in" } }, async ({ judge, ledger }) => {
   const cls = await warden(ledger);
-  // A player's: the experience of a character nobody plays or hired is not tracked, and it is offered no level.
   const { uuid } = await ledger.create("Actor", { name: "Oswin", type: "character", ownership: { default: 3 }, system: { scores: { con: { value: 10 } } } });
   const classSheet = await openSheet(judge, cls.uuid);
   await walkGuide(judge, "classes", "getting-class-documents");

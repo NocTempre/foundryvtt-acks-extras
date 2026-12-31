@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { localPath } from "../local-paths.mjs";
 import { notRun } from "./book-checks.mjs";
+import { REGISTRY } from "../../scripts/lib/books.mjs";
 
 export const LIB = localPath("reference", "ACKSII");
 export const LIB_AX = localPath("reference", "AX");
@@ -79,14 +80,34 @@ export const COMMUNITY_FILES = {
 export const referenceComplete = () => Object.values(FILES).every((f) => fs.existsSync(f));
 
 /**
+ * Whether a book is switched off (`off`, `scripts/lib/books.mjs`).
+ * @type {(id: string) => boolean}
+ */
+const isOff = (id) => /** @type {Record<string, {off?: boolean}|undefined>} */ (REGISTRY)[id]?.off === true;
+
+/**
+ * The books a check goes over: those of `books` that are not switched off. It
+ * says which it leaves out, on a line that is no gap in the gate's record.
+ *
+ * @param {string} check the check's name
+ * @param {string[]} books
+ * @returns {string[]}
+ */
+export function booksOn(check, books) {
+  const off = books.filter((id) => isOff(id));
+  if (off.length > 0) console.log(`${check}: switched off, not checked: ${off.join(", ")}`);
+  return books.filter((id) => !isOff(id));
+}
+
+/**
  * Whether a check has to stand aside because a book it reads is not here,
  * which this then says (`book-checks.mjs`).
  *
  * @param {string} check the check's name, or the part of it that reads the books
- * @param {string[]} [books] the ids it reads; the whole ACKS library by default
+ * @param {string[]} [books] the ids it reads; by default the ACKS library without the books switched off
  * @returns {boolean}
  */
-export function booksMissing(check, books = Object.keys(FILES)) {
+export function booksMissing(check, books = Object.keys(FILES).filter((id) => !isOff(id))) {
   const files = new Map(Object.entries({ ...FILES, ...COMMUNITY_FILES }));
   const missing = books.filter((id) => !fs.existsSync(files.get(id) ?? ""));
   if (!missing.length) return false;

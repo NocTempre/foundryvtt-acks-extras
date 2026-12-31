@@ -7,15 +7,13 @@
  * `dataUrl` is the post's raw JSON as the blog serves it, which a Judge copies
  * or saves from the browser.
  */
+export { ARB_SOURCE } from "../../lib/books.mjs";
 
 /** The blog's origin: where the posts live. */
 export const ARB_ORIGIN = "https://arbrethil.substack.com";
 
 /** Where a reader subscribes to the blog. */
 export const ARB_SUBSCRIBE = `${ARB_ORIGIN}/subscribe`;
-
-/** The source id a post's staging records are keyed by. */
-export const ARB_SOURCE = "arb";
 
 /** Who the posts are credited to, on every document made from them. */
 export const ARB_CREDIT = "Arbrethil";

@@ -82,7 +82,7 @@ export function jamFires(effects, mode, natural) {
 }
 
 /** The proficiency whose own outcome rows stand in place of the skill's (RR p. 113). */
-const LOCK_EXPERTISE = Object.freeze({ token: "kw:lockpickingexpertise", pattern: /lock\s*picking\s*expertise/iu, defId: "def.prof.lockpickingExpertise" });
+const LOCK_EXPERTISE = Object.freeze({ token: "kw:lockpickingexpertise", pattern: /lock\s*picking\s*expertise/iu, defId: "def.prof.lockpickingExpertise", cite: "RR p.113" });
 
 /**
  * The outcome rows a pick's jam is read from: the held Lockpicking Expertise's

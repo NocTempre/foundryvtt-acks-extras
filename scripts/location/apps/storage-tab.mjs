@@ -21,7 +21,7 @@ import { depositReach, listsWhenEmpty, pinnedPlaces, reachScan, setPinnedPlace }
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { COIN_ORDER_TEMPLATE, bindCoinOrder, coinOrderView } from "../../lib/coin-order.mjs";
 import { readPicks, restorePicks, spendPicks } from "../../lib/picks.mjs";
-import { isGroundPile } from "../../lib/place.mjs";
+import { isGroundPile } from "../../lib/place-kind.mjs";
 import { countView } from "../../lib/stack-count.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { dressTabs } from "../../lib/compact-tabs.mjs";

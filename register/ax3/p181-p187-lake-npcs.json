@@ -70,6 +70,7 @@
   },
   {
     "id": "ax3.npc46",
+    "equipmentKeys": [10],
     "equipment": [[378, 398], [400, 448], [450, 462], [464, 489], [491, 539], [541, 571], [573, 591], [593, 605], [607, 617], [623, 644, "pouch"], [646, 656, "pouch"], [662, 718, "pouch"]],
     "weapons": [["atk", 0, 5]],
     "kind": "kind.npc",
@@ -133,6 +134,6 @@
     },
     "equipment": [[218, 228], [234, 237], [242, 246]]
   },
-  {"id": "ax3.npc102", "kind": "kind.npc", "book": "ax3", "name": "NPC 102", "anchor": {"hash": "1044mf8", "as": "label"}, "pages": [187], "meta": {"group": "Lake District — Special Locations", "actor": "character"}, "assists": {"anchorAtStatline": true}, "weapons": [["atk", 0, 6]], "equipment": [[326, 344], [346, 394], [396, 418], [420, 442], [444, 458], [460, 478], [480, 492], [494, 520], [522, 525], [530, 534]], "facts": {"class": [0, 7], "level": [8, 9], "save": [108, 110], "list": [202, 247], "profs": [{"name": [202, 217]}, {"name": [219, 228], "selection": [230, 236]}, {"name": [239, 247]}], "perDay": [{"count": [257, 258], "level": [259, 260]}], "repertoire": [{"level": [276, 277], "names": [[282, 294], [296, 313]]}]}},
-  {"id": "ax3.npc103", "kind": "kind.npc", "book": "ax3", "name": "NPC 103", "anchor": {"hash": "1ks4t2r", "as": "label"}, "pages": [187], "meta": {"group": "Lake District — Special Locations", "actor": "character"}, "assists": {"anchorAtStatline": true}, "weapons": [["atk", 0, 15]], "equipment": [[218, 245], [247, 260], [262, 287], [289, 337], [339, 369], [371, 389], [391, 529]], "facts": {"class": [0, 8], "level": [9, 10], "save": [98, 100], "list": [159, 205], "profs": [{"name": [159, 173], "selection": [175, 194]}, {"name": [197, 205]}]}}
+  {"id": "ax3.npc102", "equipmentKeys": [8], "kind": "kind.npc", "book": "ax3", "name": "NPC 102", "anchor": {"hash": "1044mf8", "as": "label"}, "pages": [187], "meta": {"group": "Lake District — Special Locations", "actor": "character"}, "assists": {"anchorAtStatline": true}, "weapons": [["atk", 0, 6]], "equipment": [[326, 344], [346, 394], [396, 418], [420, 442], [444, 458], [460, 478], [480, 492], [494, 504], [510, 520, "pouch"], [522, 525], [530, 534]], "facts": {"class": [0, 7], "level": [8, 9], "save": [108, 110], "list": [202, 247], "profs": [{"name": [202, 217]}, {"name": [219, 228], "selection": [230, 236]}, {"name": [239, 247]}], "perDay": [{"count": [257, 258], "level": [259, 260]}], "repertoire": [{"level": [276, 277], "names": [[282, 294], [296, 313]]}]}},
+  {"id": "ax3.npc103", "equipmentKeys": [8], "kind": "kind.npc", "book": "ax3", "name": "NPC 103", "anchor": {"hash": "1ks4t2r", "as": "label"}, "pages": [187], "meta": {"group": "Lake District — Special Locations", "actor": "character"}, "assists": {"anchorAtStatline": true}, "weapons": [["atk", 0, 15]], "equipment": [[218, 245], [247, 260], [262, 287], [289, 337], [339, 369], [371, 389], [391, 403], [409, 419], [425, 435, "pouch"], [440, 529, "pouch"]], "facts": {"class": [0, 8], "level": [9, 10], "save": [98, 100], "list": [159, 205], "profs": [{"name": [159, 173], "selection": [175, 194]}, {"name": [197, 205]}]}}
 ]

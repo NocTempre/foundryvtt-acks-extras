@@ -246,7 +246,8 @@ export const HAND_STATE = Object.freeze({ UNCHECKED: "unchecked", NOTHING: "noth
 
 /**
  * A check set by the Judge's hand, in `applyCheck`'s shape: no throw is made and
- * no refusal stands. "Found" answers what a passed check would, "nothing" marks
+ * no refusal stands. "Found" answers what a passed check would, so that the room
+ * shows only what lies in the searcher's reach, "nothing" marks
  * it looked at, and "unchecked" clears it, its locks included.
  * @param {object} args
  * @param {SceneEntry[]} args.entries
@@ -254,9 +255,10 @@ export const HAND_STATE = Object.freeze({ UNCHECKED: "unchecked", NOTHING: "noth
  * @param {string} args.layer
  * @param {string} args.to a `HAND_STATE`
  * @param {string|null} [args.actorId] who is credited
+ * @param {import("./scene-logic.mjs").ReachCtx} [args.reach] what the reach is measured by
  * @returns {Applied}
  */
-export function applyHand({ entries, key, layer, to, actorId = null }) {
+export function applyHand({ entries, key, layer, to, actorId = null, reach = {} }) {
   const none = { outcome: { refusal: SESSION_REFUSAL.UNKNOWN_ENTRY, layer }, patch: null, shown: [], lots: [], walls: [] };
   const entry = entries.find((e) => e.key === key);
   if (!entry || !LAYER_NAMES.includes(layer) || !Object.values(HAND_STATE).includes(to)) return none;
@@ -265,9 +267,9 @@ export function applyHand({ entries, key, layer, to, actorId = null }) {
   if (to === HAND_STATE.UNCHECKED) return { ...none, outcome: { code: null, layer }, patch: set({}) };
   const made = { done: true, by: actorId ? [actorId] : [], failed: kept[layer]?.failed ?? {}, progress: 0 };
   if (to === HAND_STATE.NOTHING) return { ...none, outcome: { code: CODE.FOUND_NOTHING, layer, more: remainingKinds(entry, entries) }, patch: set({ ...made, found: false }) };
-  // The entry as nobody has searched it, with its throw and its lock taken away: the answer is the one a pass gives.
-  const open = { ...entry, state: {}, params: { ...entry.params, lock: null }, layers: { ...entry.layers, [layer]: { ...entry.layers[layer], check: CHECK.INSPECT, tools: [] } } };
-  const applied = applyCheck({ entries: entries.map((e) => (e.key === key ? open : e)), key, layer, member: { id: actorId, level: 0, capabilities: [], tools: [] } });
+  // The entry as nobody has searched it, with its throw, its lock and its place taken away: the answer is the one a pass gives.
+  const open = { ...entry, state: {}, point: null, params: { ...entry.params, lock: null }, layers: { ...entry.layers, [layer]: { ...entry.layers[layer], check: CHECK.INSPECT, tools: [] } } };
+  const applied = applyCheck({ entries: entries.map((e) => (e.key === key ? open : e)), key, layer, member: { id: actorId, level: 0, capabilities: [], tools: [] }, ctx: reach });
   return { ...applied, patch: { ...applied.patch, ...set({ ...made, found: true }) } };
 }
 

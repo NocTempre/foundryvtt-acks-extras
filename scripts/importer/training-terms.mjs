@@ -27,7 +27,7 @@
  */
 import { ARMOR_LADDER } from "../equipment/config.mjs";
 import { librarySource } from "../equipment/weapon-source.mjs";
-import { classifyGrantToken, normalizeGrantToken } from "../equipment/proficiency.mjs";
+import { classifyGrantToken, normalizeGrantToken } from "../equipment/grant-tokens.mjs";
 import { canonicalGrant, coveredUnits, grantTokens, weaponUnits } from "../equipment/training-view.mjs";
 import { hasWeaponRows, keyForName } from "../lib/weapons.mjs";
 import { TRAINING_GROUPS } from "../classes/training-logic.mjs";

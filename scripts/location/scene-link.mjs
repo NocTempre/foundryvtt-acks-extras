@@ -11,20 +11,15 @@
  */
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE, SCENE_LINK_FLAG, SCENE_PART_FLAG } from "./constants.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
-import { elementOf, isUnset, docOf } from "../lib/util.mjs";
+import { elementOf, isUnset } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { locationOfRegion, locationOfScene, regionOfLocation, sceneOfLocation } from "../lib/scene-place.mjs";
+
+export { locationOfRegion, locationOfScene, regionOfLocation, regionOnScene, sceneOfLocation } from "../lib/scene-place.mjs";
 
 /* -------------------------------------------- */
 /*  Reading the link                             */
 /* -------------------------------------------- */
-
-/** The place a scene is, or null. */
-export function locationOfScene(scene) {
-  const uuid = scene?.getFlag?.(MODULE_ID, SCENE_LINK_FLAG);
-  if (!uuid) return null;
-  const actor = game.actors?.get(String(uuid).split(".", 2)[1]) ?? null;
-  return actor?.type === LOCATION_TYPE ? actor : null;
-}
 
 /**
  * Whether a scene is one of several of its place (`SCENE_PART_FLAG`): it names
@@ -32,42 +27,9 @@ export function locationOfScene(scene) {
  */
 export const isScenePart = (scene) => Boolean(scene?.getFlag?.(MODULE_ID, SCENE_PART_FLAG));
 
-/** The scene a place is, or null. Reads the mirror, verifies against the flag. */
-export function sceneOfLocation(location) {
-  const uuid = location?.system?.sceneUuid;
-  if (!uuid) return null;
-  const scene = docOf(uuid);
-  if (scene?.documentName !== "Scene") return null;
-  // A mirror that the scene no longer agrees with is stale — trust the flag.
-  return scene.getFlag(MODULE_ID, SCENE_LINK_FLAG) === location.uuid ? scene : null;
-}
-
 /* -------------------------------------------- */
 /*  A region's place                             */
 /* -------------------------------------------- */
-
-/**
- * The place a scene Region is, or null.
- *
- * The same flag the scene carries, at the Region's grain: the place mirrors it
- * in `system.regionUuid`. The Region's flag is authoritative; the mirror is
- * repaired from it whenever the two disagree.
- */
-export function locationOfRegion(region) {
-  const uuid = region?.getFlag?.(MODULE_ID, SCENE_LINK_FLAG);
-  if (!uuid) return null;
-  const actor = game.actors?.get(String(uuid).split(".", 2)[1]) ?? null;
-  return actor?.type === LOCATION_TYPE ? actor : null;
-}
-
-/** The Region a place is, or null. Reads the mirror, verifies against the flag. */
-export function regionOfLocation(location) {
-  const uuid = location?.system?.regionUuid;
-  if (!uuid) return null;
-  const region = docOf(uuid);
-  if (region?.documentName !== "Region") return null;
-  return region.getFlag(MODULE_ID, SCENE_LINK_FLAG) === location.uuid ? region : null;
-}
 
 /* -------------------------------------------- */
 /*  Making and breaking it                       */
@@ -249,8 +211,8 @@ export async function createLocationForRegion(region, { render = true } = {}) {
  * A scene created with its link flags is never seen by the update hooks
  * below, and the mirrors cannot ride in the same create. One batched update,
  * only for a place whose mirror does not already say so. A part scene
- * (`isScenePart`) writes none for itself; its regions' mirrors are written as
- * any scene's.
+ * (`isScenePart`) writes none for itself, and leaves a place that already
+ * stands on a map that is no part to that map.
  * @returns {Promise<number>} how many places were written
  */
 export async function mirrorCreatedLinks(scene) {
@@ -262,7 +224,11 @@ export async function mirrorCreatedLinks(scene) {
     updates.set(actor.id, { ...(updates.get(actor.id) ?? { _id: actor.id }), [`system.${key}`]: value });
   };
   if (!isScenePart(scene)) want(scene.getFlag(MODULE_ID, SCENE_LINK_FLAG), "sceneUuid", scene.uuid);
-  for (const region of scene.regions ?? []) want(region.getFlag(MODULE_ID, SCENE_LINK_FLAG), "regionUuid", region.uuid);
+  for (const region of scene.regions ?? []) {
+    const place = locationOfRegion(region);
+    const drawn = /** @type {{parent: Scene.Implementation} | null} */ (/** @type {unknown} */ (isScenePart(scene) ? regionOfLocation(place) : null));
+    if (!drawn || isScenePart(drawn.parent)) want(place?.uuid, "regionUuid", region.uuid);
+  }
   if (updates.size) await Actor.updateDocuments([...updates.values()]);
   return updates.size;
 }

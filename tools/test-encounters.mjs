@@ -648,6 +648,15 @@ assert.deepEqual(encounterWhen({ activity: "entry", clock, mileHex: 6 }), []);
   assert.equal(named("Marsh Strider, Giant"), null, "a miss stays a miss");
   assert.equal(resolveCreature("Hollow Imp (3)").uuid, "Compendium.lib2", "a library row carries the uuid the card links");
   assert.equal(shelf.calls.getDocuments.length, 0, "a creature resolves from the index rows, with no document loaded");
+  const leaders = { name: "Marsh Strider (leaders)", type: "acks-extras.template", flags: { "acks-extras": { cookbook: { leadersOf: "zz.strider" } } } };
+  worldActors.push(leaders);
+  assert.equal(named("Marsh Strider"), null, "the template of a creature's leaders is not the creature");
+  worldActors.push({ name: "Marsh Strider", type: "monster" });
+  assert.equal(resolveCreature("Marsh Strider"), worldActors.at(-1), "the creature is, wherever the template stands");
+  const line = (name) => ({ name, type: "monster", flags: { "acks-extras": { cookbook: { id: "zz.room7-o1", kind: "kind.npc" } } } });
+  worldActors.unshift(line("Imp, Hollow"), line("Bog Lurker"));
+  assert.equal(named("Hollow Imp"), "Hollow Imp", "a creature of an adventure's own line does not answer for the library's");
+  assert.equal(named("Lurker, Bog"), "Bog Lurker", "it answers where nothing else bears the name");
   delete game.packs;
 }
 

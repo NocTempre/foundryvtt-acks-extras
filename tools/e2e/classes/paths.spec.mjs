@@ -35,7 +35,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {() => string} tagOf
  * @property {(why: string) => never} blocked
  */
-const { expect } = fixtures;
+const { expect, stage } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, label, indexRows, wholeOf, openSheet, opens, tab, shut, dialog, actorRows, shownPage, editing, pickFrom, drawnOut, stored, tagOf, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -234,7 +234,7 @@ async function closedByPackages(/** @type {Seats} */ { judge, ledger }, /** @typ
 
 test("a barbarian and a venturer are asked their picks at 1st, and a package that hands one of the abilities over closes it @corpus",
   { annotation: { type: "replaces", description: "hand check: Barbarian Natural Proficiency picks, Venturer Expert Traveling; each closed by a template that hands one over" } }, async ({ judge, ledger }) => {
-    for (const id of ["def.class.barbarian", "def.class.venturer"]) await test.step(id, () => closedByPackages({ judge, ledger }, id));
+    for (const id of ["def.class.barbarian", "def.class.venturer"]) await stage(id, () => closedByPackages({ judge, ledger }, id));
   });
 
 test("a dwarven trader is asked its pick at 1st, and a package that hands the ability over closes it @corpus",
@@ -259,7 +259,7 @@ for (const id of ["def.class.warlock", "def.class.witch"]) {
       const names = await named(judge, [...paths, ...gated.map((award) => String(award.ref))]);
       const tag = tagOf();
       for (const path of paths) {
-        await test.step(path, async () => {
+        await stage(path, async () => {
           const own = gated.filter((award) => award.needs === path);
           expect(own.length, `powers of ${path}`).toBeGreaterThan(0);
           const mine = new Set(own.map((award) => award.ref));

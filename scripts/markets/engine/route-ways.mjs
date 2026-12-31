@@ -10,7 +10,7 @@ import { tokenCentre } from "../../lib/token-centre.mjs";
 import { roadGraph } from "../../battlemap/roads.mjs";
 import { waterGraph } from "../../battlemap/water.mjs";
 import { lineLength, pieceOf, placesOn } from "../rules/route-line.mjs";
-import { markets } from "./trade-routes.mjs";
+import { markets, openMarkets } from "./trade-routes.mjs";
 
 /**
  * @typedef {import("./trade-routes.mjs").Place} Place
@@ -30,20 +30,28 @@ const tokensOf = (scene) => /** @type {Token[]} */ (/** @type {unknown} */ ([...
 const centreOf = (token, scene) => tokenCentre(/** @type {never} */ (token), scene);
 
 /**
- * Every market with a token on a map, each at its first.
+ * Where a place stands on a map, at its first token there.
+ * @param {Scene} scene
+ * @param {Place} place
+ * @returns {Marker | null}
+ */
+export function markerOf(scene, place) {
+  const token = tokensOf(scene).find(({ actorId }) => actorId === /** @type {{id?: string | null}} */ (place).id);
+  return token ? { place, point: centreOf(token, scene) } : null;
+}
+
+/**
+ * Every market with a token on a map. A place that holds none, a lair or a ruin, parts no route.
  * @param {Scene} scene
  * @returns {Marker[]}
  */
-export function markersOn(scene) {
-  const tokens = new Map(tokensOf(scene).toReversed().map((token) => [token.actorId, token]));
-  return markets().flatMap((place) => {
-    const token = tokens.get(/** @type {{id?: string}} */ (place).id ?? "");
-    return token ? [{ place, point: centreOf(token, scene) }] : [];
-  });
-}
+export const markersOn = (scene) => openMarkets().flatMap((place) => markerOf(scene, place) ?? []);
 
 /** @type {(scene: Scene) => number} how far off a line a market still stands at its end: a cell, as a party does */
 const reachOn = (scene) => /** @type {{size: number}} */ (/** @type {unknown} */ (scene.grid)).size;
+
+/** How many cells off the water a port may stand: its shore can be drawn in the next cell. */
+const PORT = 1.5;
 
 /** @typedef {ReturnType<typeof pathLengthAlong>} Walk */
 
@@ -63,29 +71,44 @@ function walkOn(graph, from, to, reach) {
   return held.get(key) ?? null;
 }
 
+/** @type {(graph: ReturnType<typeof waterGraph>, from: Marker, to: Marker, reach: number) => {walk: NonNullable<Walk>, points: Point[]} | null} the line between two places on a network, each close enough to it */
+function lineOn(graph, from, to, reach) {
+  const walk = walkOn(graph, from.point, to.point, reach);
+  return walk && Math.max(walk.offRoadFrom, walk.offRoadTo) <= reach ? { walk, points: [from.point, ...walk.points, to.point] } : null;
+}
+
+/** How much shorter, in pixels, the way to a market passed is than the whole: more than rounding makes of one line read from both ends. */
+const SHORTER = 0.5;
+
 /**
  * One way between two markets on a map, or null where none is drawn.
+ * Two markets side by side can each stand on the line to the other's, so one is passed only where the ways to it from both
+ * ends are shorter than the whole: a way's legs, their legs and so on always come to an end.
  * @param {Scene} scene
  * @param {[Marker, Marker]} ends
  * @param {{water: boolean, markers?: Marker[]}} o
  * @returns {Way | null}
  */
 export function drawnWay(scene, [from, to], { water, markers = markersOn(scene) }) {
-  const reach = reachOn(scene);
+  const reach = reachOn(scene) * (water ? PORT : 1);
   const graph = water ? waterGraph(scene) : roadGraph(scene);
-  const walk = walkOn(graph, from.point, to.point, reach);
+  const line = lineOn(graph, from, to, reach);
   const milesPerPixel = /** @type {number} */ (sceneFeetPerPixel(scene)) / DISTANCE_UNITS.mi.feet;
-  if (!walk || !milesPerPixel || Math.max(walk.offRoadFrom, walk.offRoadTo) > reach) return null;
-  const points = [from.point, ...walk.points, to.point];
+  if (!line || !milesPerPixel) return null;
+  const { walk, points } = line;
+  const whole = lineLength(points);
+  const shorter = (/** @type {Marker} */ passed) => [from, to].every((end) => lineLength(lineOn(graph, end, passed, reach)?.points ?? points) < whole - SHORTER);
   const others = markers.filter(({ place }) => place.uuid !== from.place.uuid && place.uuid !== to.place.uuid);
-  const stops = [{ place: from, at: 0 }, ...placesOn(points, others, reach / 2), { place: to, at: lineLength(points) }];
+  const stops = [{ place: from, at: 0, off: 0 }, ...placesOn(points, others, { off: reach, end: reachOn(scene) / 2 }).filter(({ place }) => shorter(place)), { place: to, at: whole, off: 0 }];
   return {
-    water, drawn: true, points, miles: Math.round(lineLength(points) * milesPerPixel),
+    water, drawn: true, points, miles: Math.round(whole * milesPerPixel),
     surfaces: [...new Set(walk.edges.map((edge) => /** @type {{road?: {surface?: string}} | undefined} */ (graph.edges[edge]?.meta)?.road?.surface ?? "").filter(Boolean))],
     lines: water ? /** @type {WaterLine[]} */ (/** @type {unknown} */ (walk.edges.flatMap((edge) => [graph.edges[edge]?.meta ?? []].flat()))) : [],
     legs: stops.slice(1).map((stop, i) => {
       const before = stops[i] ?? stop;
-      return { from: before.place.place, to: stop.place.place, points: pieceOf(points, before.at, stop.at), miles: Math.round(stop.at * milesPerPixel) - Math.round(before.at * milesPerPixel) };
+      // A market beside the line is reached from it, as on the way that ends there.
+      const beside = Math.round((before.off + stop.off) * milesPerPixel);
+      return { from: before.place.place, to: stop.place.place, points: pieceOf(points, before.at, stop.at), miles: Math.round(stop.at * milesPerPixel) - Math.round(before.at * milesPerPixel) + beside };
     }),
   };
 }
@@ -116,11 +139,9 @@ export const worldScenes = () => /** @type {Scene[]} */ (/** @type {unknown} */ 
 export function mapsOf(from, to, { legs = true } = {}) {
   const places = markets().filter(({ uuid }) => uuid === from.uuid || uuid === to.uuid);
   return worldScenes().flatMap((scene) => {
-    const tokens = tokensOf(scene);
     const [one, two] = [from, to].map(({ uuid }) => {
-      const place = /** @type {(Place & {id?: string | null}) | undefined} */ (places.find((held) => held.uuid === uuid));
-      const token = tokens.find(({ actorId }) => actorId === place?.id);
-      return place && token ? { place, point: centreOf(token, scene) } : null;
+      const place = places.find((held) => held.uuid === uuid);
+      return place ? markerOf(scene, place) : null;
     });
     if (!one || !two) return [];
     const ends = /** @type {[Marker, Marker]} */ ([one, two]);

@@ -9,6 +9,8 @@
  * is core's (`core-run.mjs`): named `core/<file>`, its tests written to `runs.jsonl`
  * alone, since no blob of it is kept here and no attempt file takes it. A run that covers less than
  * the files hold, sets `E2E_DRAFT` or routes files (`E2E_FAULT`) is not recorded.
+ * A walk of many steps (`carry-on.mjs`) has each failed step printed as it fails, and its counts at its end with how to
+ * play the rest again. One that was asked for a few steps alone is `partly` at best, is not recorded, and ends the run red.
  * A file's tree id is taken when its `beforeAll` ends (`live()`), and again when
  * its last test ends; two that differ make the run stale.
  */
@@ -16,6 +18,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { recordAttempt, reduce, runtimeTree, walkBlob } from "../walk-results.mjs";
+import { asked, FAILED, readTold, recordOf } from "./carry-on.mjs";
 import { commonGitDir, E2E, hostDir, ROOT } from "./env.mjs";
 
 /** The command-line forms that run fewer tests than the files hold. */
@@ -43,23 +46,30 @@ function guideId(spec) {
   return slugs.size ? hash.digest("hex") : null;
 }
 
-/** What a test came to, as the line a walk would have printed for it. */
+/** @type {(test: import("@playwright/test/reporter").TestCase) => (import("./carry-on.mjs").Told & { file: string }) | null} What became of each step of a walk of many; null for any other test. */
+function stepsOf(test) {
+  const file = recordOf(test.id);
+  return fs.existsSync(file) ? { ...readTold(file), file } : null;
+}
+
+/** @type {(test: import("@playwright/test/reporter").TestCase) => string} What a test came to, as the line a walk would have printed for it. */
 function lineOf(test) {
   const r = test.results.at(-1);
   if (test.outcome() === "skipped") return `SKIP ${test.title}`;
   if (test.outcome() === "expected") return `${test.expectedStatus === "failed" ? "GAP" : "PASS"} ${test.title}`;
-  if (r?.error?.message?.includes("BLOCKED: ")) return `WALK BLOCKED: ${test.title}`;
-  return `${/^(timedOut|interrupted)$/u.test(r?.status) ? "WALK ERROR" : "FAIL"} ${test.title}`;
+  const states = stepsOf(test)?.rows.map(({ state }) => state);
+  if (states?.includes("failed") !== true && r?.error?.message?.includes("BLOCKED: ")) return `WALK BLOCKED: ${test.title}`;
+  return `${["timedOut", "interrupted"].includes(r?.status ?? "") ? "WALK ERROR" : "FAIL"} ${test.title}`;
 }
 
-/** @typedef {{ name: string, core: boolean, total: number, done: number, lines: string[], treeStart: string | null, treeEnd: string | null }} SpecFile The record of one spec file's run. */
+/** @typedef {{ name: string, core: boolean, total: number, done: number, lines: string[], treeStart: string | null, treeEnd: string | null, partly?: boolean }} SpecFile The record of one spec file's run. */
 
 export default class E2eReporter {
   /** @type {Map<string, SpecFile>} */
   files = new Map();
 
   onBegin(config, suite) {
-    this.record = !config.shard && !process.env.E2E_FAULT && !process.env.E2E_DRAFT && process.argv.every((a) => !NARROWED.test(a));
+    this.record = !config.shard && !process.env.E2E_FAULT && !process.env.E2E_DRAFT && !asked() && process.argv.every((a) => !NARROWED.test(a));
     this.at = new Date().toISOString();
     fs.mkdirSync(path.dirname(LOG), { recursive: true });
     fs.writeFileSync(LOG, "");
@@ -75,20 +85,37 @@ export default class E2eReporter {
     return this.files.get(name);
   }
 
+  /**
+   * @param {import("@playwright/test/reporter").TestCase} test
+   * @param {import("@playwright/test/reporter").TestResult} _result
+   * @param {import("@playwright/test/reporter").TestStep} step
+   */
   onStepEnd(test, _result, step) {
     const f = this.file(test);
-    if (this.record && !f.treeStart && step.category === "hook" && /beforeAll/u.test(step.title)) f.treeStart = runtimeTree(ROOT).tree;
+    if (step.title.startsWith(FAILED)) console.log(`  ${step.title}`);
+    if (this.record && !f.treeStart && step.category === "hook" && step.title.includes("beforeAll")) f.treeStart = runtimeTree(ROOT).tree;
   }
 
+  /**
+   * @param {import("@playwright/test/reporter").TestCase} test
+   * @param {import("@playwright/test/reporter").TestResult} result
+   */
   onTestEnd(test, result) {
     const f = this.file(test);
     const line = lineOf(test);
     f.lines.push(line);
     const state = line.startsWith("GAP") ? "gap" : reduce([line, "WALK END"], { exit: 0 }).state;
-    console.log(`${state.padEnd(8)} ${f.name} > ${test.title}`);
+    const steps = stepsOf(test);
+    if (steps?.asked) f.partly = true;
+    console.log(`${(f.partly && state === "passed" ? "partly" : state).padEnd(8)} ${f.name} > ${test.title}`);
+    if (steps) {
+      const counts = Object.entries(Object.groupBy(steps.rows, (row) => (row.state === "waiting" ? "not reached" : row.state))).map(([what, rows]) => `${rows.length} ${what}`);
+      console.log(`  steps: ${counts.join(", ")}`);
+      if (steps.rows.some((row) => !["passed", "jumped over"].includes(row.state))) console.log(`  these alone again: E2E_AGAIN=${steps.file}`);
+    }
     for (const e of result.errors) fs.appendFileSync(LOG, `${f.name} > ${test.title}\n${e.stack ?? e.message}\n\n`);
-    // The seats' consoles the fixture attached (`fixtures.mjs`), beside the failure they belong to.
-    for (const a of result.attachments) if (a.name.startsWith("console-") && a.body) fs.appendFileSync(LOG, `${f.name} > ${test.title}\n${a.name}\n${a.body.toString("utf8")}\n\n`);
+    // The seats' consoles and hints the fixture attached (`fixtures.mjs`), beside the failure they belong to.
+    for (const a of result.attachments) if (/^(?:console|hint)-/u.test(a.name) && a.body) fs.appendFileSync(LOG, `${f.name} > ${test.title}\n${a.name}\n${a.body.toString("utf8")}\n\n`);
     if (!this.record) return;
     f.treeStart ??= runtimeTree(ROOT).tree;
     fs.mkdirSync(path.dirname(runsLog()), { recursive: true });
@@ -109,12 +136,14 @@ export default class E2eReporter {
       if (this.fatal && !lines.length) lines.push(this.fatal.includes("BLOCKED: ") ? "WALK BLOCKED: setup" : "WALK ERROR setup");
       const signal = result.status === "interrupted" ? "interrupted" : null;
       const { state, tally } = reduce(signal ? lines : [...lines, "WALK END"], { exit: 0, signal });
-      console.log(`${state.padEnd(8)} ${f.name}${this.record ? "" : " (not recorded)"}`);
+      console.log(`${(f.partly && state === "passed" ? "partly" : state).padEnd(8)} ${f.name}${this.record ? "" : " (not recorded)"}`);
       if (!this.record || f.core) continue;
       const tree = f.treeStart ?? f.treeEnd ?? runtimeTree(ROOT).tree;
       const host = new URL(process.env.CAPTURE_ORIGIN || "http://none").host;
       recordAttempt(ROOT, f.name, { state, tally, exit: state === "passed" ? 0 : 1, signal, treeStart: f.treeStart ?? tree, treeEnd: f.treeEnd ?? tree, walkBlob: walkBlob(ROOT, f.name), partial: false, startedAt: this.at, endedAt: new Date().toISOString(), host, session: process.env.CLAUDE_CODE_SESSION_ID || null });
     }
     if (fs.statSync(LOG).size) console.log(`details: ${LOG}`);
+    // A few steps of a walk are never a pass of it.
+    return [...this.files.values()].some(({ partly }) => partly) && result.status === "passed" ? { status: "failed" } : undefined;
   }
 }

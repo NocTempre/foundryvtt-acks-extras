@@ -20,8 +20,11 @@
  * dependency one-way.
  */
 import { MODULE_ID, LANG_PREFIX, VEHICLE_TYPE } from "./constants.mjs";
-import { isProvider, setProvider } from "../lib/storage.mjs";
-import { PLACE_KEY, hasStoredGoods, isLocation, parentUuidOf, setParent } from "../lib/place.mjs";
+import { setProvider } from "../lib/storage.mjs";
+import { isProvider } from "../lib/storage-read.mjs";
+import { PLACE_KEY, hasStoredGoods, parentUuidOf, setParent } from "../lib/place.mjs";
+import { isLocation } from "../lib/place-kind.mjs";
+import { floorInView } from "../lib/body-placement.mjs";
 import { executeAsGM, registerHandler, requesterOf } from "../lib/sockets.mjs";
 import { unset } from "../lib/util.mjs";
 
@@ -93,11 +96,23 @@ export function markerSpot(scene, partyToken, prototype) {
 }
 
 /**
- * Create the vehicle's marker: a LINKED token, so the map shows the world
- * actor whose hold the goods are in.
+ * The floor a new marker stands on: the party's, else the one in view.
+ * @param {unknown} scene
+ * @param {unknown} partyToken
+ * @returns {{level?: string | undefined, elevation?: number | undefined}}
  */
-async function createMarker(vehicle, scene, { x, y }) {
-  const data = (await vehicle.getTokenDocument({ x, y, hidden: false, actorLink: true })).toObject();
+function markerFloor(scene, partyToken) {
+  const at = /** @type {{_source: {level?: string, elevation?: number}} | null} */ (partyToken)?._source;
+  if (at) return { level: at.level, elevation: at.elevation };
+  return canvas.scene === scene ? floorInView() : {};
+}
+
+/**
+ * Create the vehicle's marker: a LINKED token, so the map shows the world
+ * actor whose hold the goods are in. `at` is its corner and, where the map has several, its floor.
+ */
+async function createMarker(vehicle, scene, /** @type {{x: number, y: number, level?: string, elevation?: number}} */ { x, y, level, elevation }) {
+  const data = (await vehicle.getTokenDocument({ x, y, level, elevation, hidden: false, actorLink: true })).toObject();
   delete data._id;
   const [token] = await scene.createEmbeddedDocuments("Token", [data]);
   return token ?? null;
@@ -108,14 +123,14 @@ async function createMarker(vehicle, scene, { x, y }) {
  * vehicle (the transport stamps `requestUserId`), and removes only the marker
  * the vehicle's own deploy record names.
  */
-async function markerRelay({ op, vehicleUuid, sceneId, x, y, tokenUuid, requestUserId } = {}) {
+async function markerRelay({ op, vehicleUuid, sceneId, tokenUuid, requestUserId, ...at } = {}) {
   const vehicle = fromUuidSync(vehicleUuid);
   if (vehicle?.type !== VEHICLE_TYPE) return null;
   const user = requesterOf(requestUserId);
   if (!user || !vehicle.testUserPermission(user, "OWNER")) return null;
   if (op === "stand") {
     const scene = game.scenes.get(sceneId);
-    return scene ? ((await createMarker(vehicle, scene, { x, y }))?.uuid ?? null) : null;
+    return scene ? ((await createMarker(vehicle, scene, at))?.uuid ?? null) : null;
   }
   if (op === "strike") {
     if (!tokenUuid || deploymentOf(vehicle)?.tokenUuid !== tokenUuid) return false;
@@ -138,7 +153,7 @@ registerHandler(MARKER_HANDLER, markerRelay);
 export async function standMarker(vehicle, scene, partyToken) {
   const existing = scene.tokens.find((t) => t.actorId === vehicle.id && !t.hidden) ?? null;
   if (existing) return { token: existing, created: false };
-  const spot = markerSpot(scene, partyToken, vehicle.prototypeToken);
+  const spot = { ...markerSpot(scene, partyToken, vehicle.prototypeToken), ...markerFloor(scene, partyToken) };
   if (game.user.can("TOKEN_CREATE")) {
     const token = await createMarker(vehicle, scene, spot);
     return { token, created: Boolean(token) };

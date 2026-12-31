@@ -2,49 +2,55 @@
  * Importing runtime: equipment, vehicles, and the weapon and armour tables.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
+import { finished, pausePoint } from "../import-run.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { bookText, entryText } from "../prose.mjs";
 import { REPAIR, repairWrite, refreshImported, countRepair, unrepaired } from "../refresh.mjs";
-import { BOOKS, citeFor, keptBook } from "../books.mjs";
+import { REGISTRY as BOOKS, citeFor, keptBook } from "../books.mjs";
 import { slugLabel } from "../table-extract.mjs";
 import { WEAPON_TABLE, bindWeaponRow, bindAmmoRow, unitCost, unitWeight6 } from "../weapon-tables.mjs";
 import { pressGrid } from "../grid-press.mjs";
 import { ARMOR_TABLE, bindArmorRow } from "../armor-tables.mjs";
 import { BOOK_CODE } from "../books/index.mjs";
 import { poisonRows } from "../transforms/poison-records.mjs";
-import { priceRowsOf, priceMapOf, priceFor, priceKey, fullKey, rowExtends, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
-import { progressBar, counted } from "../progress.mjs";
+import { priceMapOf, priceKey, fullKey, rowExtends, capacityFor, daysFor, labelDays } from "../gear-prices.mjs";
+import { counted } from "../progress.mjs";
+import { progressBar } from "../../lib/progress.mjs";
 import { nameKeys, slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
+import { ENGINE_KIND } from "../../vehicles/engine.mjs";
 import { printedDrafts } from "../../markets/engine/way-figures.mjs";
 import { equipmentClass } from "../../equipment/profiles.mjs";
 import { gearProfileFor } from "../../equipment/config.mjs";
 import { annotateItem } from "../../equipment/api.mjs";
 import { declaresSlots } from "../../lib/item-model.mjs";
-import { ANIMAL_TYPE, FLAG_GEAR } from "../../lib/constants.mjs";
+import { ANIMAL_TYPE, FLAG_GEAR, FLAG_TEMPLATE_PART } from "../../lib/constants.mjs";
 import { SURVIVAL_DOC } from "../../lib/survival.mjs";
 import { ensure, optTable, peeking } from "../../lib/tables.mjs";
 import { numOrNull } from "../../lib/util.mjs";
 import {
-  lineOfClaim, stampForEntry, ctx, cookbookEntry, bookOf, vehicleEntries, SIXTHS_PER_STONE, canImportAnimals,
-  isAnimalEntry, cookbookEquipmentIds,
+  lineOfClaim, stampForEntry, ctx, claimedId, cookbookEntry, bookOf, vehicleEntries, SIXTHS_PER_STONE,
+  isActorEntry, isEngineEntry, cookbookEquipmentIds,
 } from "./state.mjs";
 import { passedOver } from "./read.mjs";
 import {
-  createDoc, rememberImported, claimImport, claimActorImport, importedDocs, importedItem, importedActor, actorFolderFor,
+  createDoc, itemBatch, rememberImported, claimImport, claimActorImport, importedDocs, importedItem, importedActor, importedActorsOfType, actorFolderFor,
   ensureItemFolder, prepareItemShelves, libraryNameIndex, printedName, reidentifyImported,
 } from "./target.mjs";
 import { abilityIcon } from "./abilities.mjs";
 import { weaponBaseDamage } from "../../lib/damage-type.mjs";
-import { sourceStamp } from "../../lib/source-stamp.mjs";
+import { answersFor, sourceStamp } from "../../lib/source-stamp.mjs";
 import { listed, pressedNode, repairFromPress, wanted } from "./entry-import.mjs";
 import * as vehicleRecords from "../transforms/vehicle-records.mjs";
 import * as equipmentRecords from "../transforms/equipment-records.mjs";
 import * as weaponRecords from "../transforms/weapon-grid-records.mjs";
 import * as armorRecords from "../transforms/armor-grid-records.mjs";
 import * as priceRecords from "../transforms/price-grid-records.mjs";
+import * as warGear from "../transforms/war-gear.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import { importNotice, notice, runNotice, said } from "../notice.mjs";
+
+/** @typedef {import("../transforms/war-gear.mjs").PriceRow} PriceRow */
 
 /**
  * Does the document the library holds already say everything this import
@@ -271,7 +277,7 @@ export async function importVehicles({ only = null, repair = null } = {}) {
   await ensure("seaTables");
   const made = [];
   let skipped = 0;
-  for (const [id, entry] of counted("vehicles", wanted(VEHICLE_SPEC, vehicleEntries(), only))) {
+  for await (const [id, entry] of counted("vehicles", wanted(VEHICLE_SPEC, vehicleEntries(), only))) {
     const { node, reason } = await pressedNode(id, VEHICLE_SPEC);
     // Nothing to read: the book is not connected or its file cannot be opened, or its page no longer matches.
     if (!node) {
@@ -468,7 +474,8 @@ export function bindAnimal(entry, node, id) {
   const f = node?.fields ?? {};
   // The description states what it carries and how fast it goes; a field supplied directly wins.
   const prose = entryText(node, id, cite);
-  const loads = loadsFromText(prose);
+  const told = warGear.isFigured(String(id)) ? "" : prose;
+  const loads = loadsFromText(told);
   const six = (v) => (Number.isFinite(v) ? v / 6 : null);
   const normalSt = Number.isFinite(f.unencumbered6) ? six(f.unencumbered6) : six(loads.unencumbered6);
   const capacitySt = Number.isFinite(f.capacity6) ? six(f.capacity6) : six(loads.capacity6);
@@ -478,7 +485,7 @@ export function bindAnimal(entry, node, id) {
         ...(normalSt != null ? { normal: normalSt } : {}),
         ...(capacitySt != null ? { capacity: capacitySt } : {}),
       };
-  const movement = Number.isFinite(f.movement) ? f.movement : speedFromText(prose);
+  const movement = Number.isFinite(f.movement) ? f.movement : speedFromText(told);
   return {
     name: entry.name,
     type: ANIMAL_TYPE,
@@ -510,6 +517,64 @@ export function bindAnimal(entry, node, id) {
   };
 }
 
+/** @typedef {{name: string, cite?: string, meta?: {group?: string, engine?: string}}} EquipmentEntry an equipment entry of the cookbook */
+/** @typedef {{fields?: Record<string, unknown>}} ExecutedEntry an entry as its page filled it */
+
+/**
+ * Bind a piece of artillery's entry to a vehicle of the kind `engine`
+ * (`vehicles/engine.mjs`). Its figures stay blank, so each shows the imported
+ * figure of the type it is built as; a price its own book states is its own.
+ * @param {EquipmentEntry} entry
+ * @param {ExecutedEntry} node
+ * @param {string} id
+ */
+function bindEngine(entry, node, id) {
+  const cite = entry.cite ?? "";
+  const { cost } = equipmentRecords.ownFigures(entry, node, id);
+  return {
+    name: entry.name,
+    type: VEHICLE_ACTOR_TYPE,
+    img: String(abilityIcon(entry)),
+    system: {
+      kind: ENGINE_KIND,
+      engine: { type: entry.meta?.engine, ...(cost === undefined ? {} : { costGp: cost }) },
+      description: entryText(node, id, cite),
+    },
+    flags: { [MODULE_ID]: { cookbook: /** @type {object} */ (stampForEntry(entry, { id, cite })), minted: true } },
+  };
+}
+
+/**
+ * The actor an equipment entry makes (`isActorEntry`): artillery's vehicle, or an animal at the price its own book states.
+ * @param {unknown} found the cookbook's entry
+ * @param {unknown} executed
+ * @param {unknown} claim its id
+ */
+function bindEquipmentActor(found, executed, claim) {
+  const [entry, node, id] = [/** @type {EquipmentEntry} */ (found), /** @type {ExecutedEntry} */ (executed), String(claim)];
+  if (isEngineEntry(entry)) return bindEngine(entry, node, id);
+  const { cost } = equipmentRecords.ownFigures(entry, node, id);
+  return bindAnimal(entry, cost === undefined ? node : { ...node, fields: { ...node.fields, cost } }, id);
+}
+
+/**
+ * The piece of artillery another entry made of the type this one names, or
+ * null: two books print one engine under two names.
+ * @param {unknown} entry the cookbook's entry
+ * @param {unknown} id
+ * @returns {Promise<Actor.Implementation | null>}
+ */
+async function sameEngine(entry, id) {
+  if (!isEngineEntry(entry)) return null;
+  const type = /** @type {EquipmentEntry} */ (entry).meta?.engine;
+  const held = /** @type {Actor.Implementation[]} */ (await importedActorsOfType(VEHICLE_ACTOR_TYPE));
+  const built = (/** @type {string | null} */ claim) => /** @type {{entry?: {meta?: {engine?: string}}} | null} */ (cookbookEntry(claim))?.entry?.meta?.engine;
+  return held.find((doc) => {
+    const claim = /** @type {string | null} */ (claimedId(doc));
+    return claim !== id && built(claim) === type;
+  }) ?? null;
+}
+
 /** The equipment entries' spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
 const EQUIPMENT_SPEC = Object.freeze({
   label: "equipment",
@@ -521,8 +586,8 @@ const EQUIPMENT_SPEC = Object.freeze({
 /**
  * Import one equipment entry, deduped by cookbook id.
  *
- * Most entries become world ITEMS. An animal becomes an ACTOR when the world
- * can hold actors (`canImportAnimals`), else an item.
+ * Most entries become world ITEMS. An animal and a piece of artillery become
+ * ACTORS when the world can hold them (`isActorEntry`), else items.
  *
  * An entry whose book is not open on this seat, or whose page no longer
  * matches, is passed over (`pressedNode`) and counted into `passed`, a
@@ -537,7 +602,7 @@ export async function importEquipment(id, folderId, { repair = null, passed = nu
   if (!found) return null;
   if (!listed(EQUIPMENT_SPEC, id)) return null;
 
-  const asActor = isAnimalEntry(found.entry) && canImportAnimals();
+  const asActor = isActorEntry(found.entry);
   // Ask the compendium imports land in, never `game.items`/`game.actors`; an animal is asked of the actor side.
   const existing = asActor ? await importedActor(id, { copies: false }) : await importedItem(id);
   if (existing) {
@@ -554,9 +619,14 @@ export async function importEquipment(id, folderId, { repair = null, passed = nu
   if (asActor) {
     const node = await build();
     if (!node) return null;
+    const twin = await sameEngine(found.entry, id);
+    if (twin) {
+      const merged = /** @type {string[] | undefined} */ (/** @type {{merged?: string[]} | undefined} */ (twin.getFlag(MODULE_ID, "cookbook"))?.merged);
+      return twin.update({ [`flags.${MODULE_ID}.cookbook.merged`]: [...(merged ?? []), id] });
+    }
     // The one actor destination rule (`actorFolderFor`).
     const folder = (await actorFolderFor(id, found))?.id ?? null;
-    return createDoc(Actor, { ...bindAnimal(found.entry, node, id), folder });
+    return createDoc(Actor, { ...bindEquipmentActor(found.entry, node, id), folder });
   }
 
   return claimImport(id, async () => {
@@ -575,7 +645,7 @@ async function repairEquipment(doc, id, asActor, tally = null) {
   const own = doc.getFlag(MODULE_ID, "cookbook")?.id ?? id;
   const found = cookbookEntry(own);
   if (!found) return "no-match";
-  if (asActor) return repairFromPress(doc, own, (node) => bindAnimal(found.entry, node, own), REPAIR.animal, tally, equipmentRecords.nodeOf);
+  if (asActor) return repairFromPress(doc, own, (node) => bindEquipmentActor(found.entry, node, own), isEngineEntry(found.entry) ? REPAIR.vehicle : REPAIR.animal, tally, equipmentRecords.nodeOf);
   const result = await repairFromPress(doc, own, (node) => buildEquipmentItem(found, own, node), REPAIR.equipment, tally, equipmentRecords.nodeOf);
   // The entry's book is closed here; the price grid, in a book that is open, still states the item's figures.
   return result === "book-closed" ? repairPriced(doc, found, tally) : result;
@@ -604,13 +674,13 @@ async function repairPriced(doc, found, tally) {
 
 /**
  * The item a price row made that this entry's price resolves to and no entry has
- * claimed yet, or null: the row `priceFor` gives the entry's name where the grid
+ * claimed yet, or null: the row `gridRowFor` gives the entry's name where the grid
  * is open, else the one price-row item whose printed name is the entry's.
  */
 async function heldPriceRow(entry) {
   if (!["gear", "clothing"].includes(entry.meta?.group)) return null;
   const isRow = (doc) => String(doc?.getFlag(MODULE_ID, "cookbook")?.id ?? "").startsWith("def.priced.");
-  const priced = priceFor(await gearPriceMap(), entry.name);
+  const priced = await gridRowFor(entry);
   if (priced) {
     const held = await importedItem(pricedId(priced.name));
     return held && held.getFlag(MODULE_ID, "cookbook")?.id === pricedId(priced.name) ? held : null;
@@ -653,7 +723,7 @@ async function importEquipmentItem(found, id, folderId, node) {
   }
   const folder = folderId ?? (await ensureItemFolder(id))?.id ?? null;
   // Two books printing one thing is one document (`reconcileByName`).
-  const verdict = await reconcileByName(doc, id, bookOf(found));
+  const verdict = warGear.isFigured(String(id)) ? { skip: false } : await reconcileByName(doc, id, bookOf(found));
   if (verdict.skip) {
     // The kept document took this entry's name and figures: the rest, its page reference included, is written as a repair writes it.
     const kept = /** @type {{getFlag: (scope: string, key: string) => {id?: string}|undefined}} */ (verdict.doc);
@@ -669,7 +739,7 @@ async function importEquipmentItem(found, id, folderId, node) {
           flags: foundry.utils.mergeObject(doc.flags ?? {}, { [MODULE_ID]: { cookbook: { printed: verdict.printed } } }, { inplace: false }),
         }
       : {}),
-  });
+  }, { unfinished: true });
   // The equipment feature owns the annotation layer (container capacities and
   // the like); its profiles key off the printed name.
   try {
@@ -677,6 +747,7 @@ async function importEquipmentItem(found, id, folderId, node) {
   } catch (err) {
     console.warn(`${MODULE_ID} | equipment annotation skipped for ${item?.name}`, err);
   }
+  await finished(item);
   return item;
 }
 
@@ -689,7 +760,7 @@ async function importEquipmentItem(found, id, folderId, node) {
  */
 async function withGridFigures(doc, entry) {
   if (!["gear", "clothing"].includes(entry.meta?.group)) return false;
-  const priced = priceFor(await gearPriceMap(), entry.name);
+  const priced = await gridRowFor(entry);
   const count = priced?.count ?? 1;
   if (priced?.cost != null) doc.system.cost = unitCost(priced.cost, count);
   if (priced?.weight6 != null) doc.system.weight6 = unitWeight6(priced.weight6, count);
@@ -731,26 +802,37 @@ export async function importAllEquipment({ only = null, repair = null } = {}) {
   if (!game.user.isGM) return notifyGuidance("warn", notice("gmItems"));
   const ids = cookbookEquipmentIds().filter((id) => !only || only.has(id));
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressEquipment`), ids.length);
-  let created = 0;
-  let animals = 0;
+  /** @type {string[]} */
+  const created = [];
+  /** @type {string[]} */
+  const animals = [];
   const passed = passedOver();
   try {
     await prepareItemShelves();
     const folder = null; // per-id shelf
+    const batch = itemBatch();
     for (const id of ids) {
+      await pausePoint(batch.drain);
       const entry = cookbookEntry(id)?.entry;
+      // A name is a key too: two books' printings of one thing are told by it (`reconcileByName`).
+      const keys = [id, ...nameKeys(/** @type {{name?: string} | undefined} */ (entry)?.name)];
+      await batch.clear(keys);
       // "Already here?" is asked of the collection the document goes to: actors
-      // for an animal, and the compendium imports land in, not the world.
-      const asActor = isAnimalEntry(entry) && canImportAnimals();
+      // for an animal or an engine, and the compendium imports land in, not the world.
+      const asActor = isActorEntry(entry);
       const before = asActor ? await importedActor(id, { copies: false }) : await importedItem(id);
 
-      const doc = await importEquipment(id, folder, { repair, passed });
-      if (doc && !before) {
-        created++;
-        if (asActor) animals++;
-      }
+      await batch.step(keys, async () => {
+        const doc = await importEquipment(id, folder, { repair, passed });
+        // An engine another entry's actor answers for made nothing.
+        if (doc && !before && (!asActor || claimedId(doc) === id)) {
+          created.push(id);
+          if (asActor && !isEngineEntry(entry)) animals.push(id);
+        }
+      });
       bar.step(entry?.name ?? id);
     }
+    await batch.drain();
   } finally {
     bar.finish();
   }
@@ -765,7 +847,7 @@ export async function importAllEquipment({ only = null, repair = null } = {}) {
   const priced = tables.has("priced") ? await importPricedGear(undefined, { repair }) : null;
   const poisons = tables.has("priced") ? await importPoisons(undefined, { repair }) : null;
   reportOverlaps();
-  return { total: ids.length, created, animals, passed: over, weapons, armor, priced, poisons };
+  return { total: ids.length, created: created.length, animals: animals.length, passed: over, weapons, armor, priced, poisons };
 }
 
 
@@ -806,11 +888,15 @@ export async function importWeapons(folderId, { repair = null } = {}) {
   const seamed = rows.filter((r) => r.block != null && seamLabels.has(r.block)).map((r) => r.name);
   if (seamed.length) notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.weaponSeam`, { names: seamed.join(", ") })}`);
   const folder = folderId ?? (await ensureItemFolder("def.weapon."))?.id ?? null;
-  let created = 0;
+  /** @type {string[]} */
+  const created = [];
   // Which kind each row is cannot be asked here: the weapon rows are published
   // from the documents this loop makes.
+  const batch = itemBatch();
   for (const row of rows) {
+    await pausePoint(batch.drain);
     const id = weaponId(row.name);
+    await batch.clear([id]);
     // Each row cites the page it was read from.
     const cite = citeFor(WEAPON_TABLE.book, row.page);
     // Whether an ammunition row names a carrying device is the equipment root's
@@ -825,18 +911,23 @@ export async function importWeapons(folderId, { repair = null } = {}) {
       continue;
     }
     const doc = build();
-    const item = rememberImported(id, await createDoc(Item, { ...doc, folder }));
-    // The annotation layer belongs to the equipment feature.
-    if (row.ammunition) {
-      try {
-        await annotateItem(item);
-      } catch (err) {
-        console.warn(`${MODULE_ID} | equipment annotation skipped for ${item?.name}`, err);
+    await batch.step([id], async () => {
+      const item = rememberImported(id, await createDoc(Item, { ...doc, folder }, { unfinished: row.ammunition }));
+      if (!item) return;
+      // The annotation layer belongs to the equipment feature.
+      if (row.ammunition) {
+        try {
+          await annotateItem(item);
+        } catch (err) {
+          console.warn(`${MODULE_ID} | equipment annotation skipped for ${item.name}`, err);
+        }
+        await finished(item);
       }
-    }
-    created++;
+      created.push(id);
+    });
   }
-  return { table: rows.length, created };
+  await batch.drain();
+  return { table: rows.length, created: created.length };
 }
 
 /** camelCase cookbook id for a table-materialized armour item. */
@@ -984,7 +1075,7 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
   // A repair writes the rows this world already made items of; the loop below
   // then passes those over as claimed.
   // Each row cites the recipe page of its own grid (`row.table`), never another grid's.
-  const citeOf = (row) => citeFor(WEAPON_TABLE.book, PRICE_TABLES[row.table].page);
+  const citeOf = (row) => citeFor(WEAPON_TABLE.book, warGear.GRIDS[row.table].page);
   if (repair) {
     for (const row of rows) {
       const id = pricedId(row.name);
@@ -997,7 +1088,7 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
     }
   }
 
-  // What `priceFor` resolves, asked once for the whole grid: a row is claimed by
+  // What `rowFor` resolves, asked once for the whole grid: a row is claimed by
   // an entry with its key, or by an entry whose key it alone extends. A key
   // several rows extend claims none of them, nor does a key several rows
   // share by folding their qualifiers. An entry whose book is not open on this
@@ -1006,6 +1097,7 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
   // the price page, and a later import of the entry takes that item over
   // (`claimPriceRow`).
   const rowKeys = rows.map((r) => priceKey(r.name));
+  const gpOf = (/** @type {PriceRow} */ row) => Number(unitCost(row.cost, row.count ?? 1));
   /** @type {Map<string, Item.Implementation | null>} Each claimed row key with the item that claims it, null where its entry has made none yet. */
   const claimed = new Map();
   for (const id of cookbookEquipmentIds()) {
@@ -1015,6 +1107,8 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
     const key = priceKey(found.entry?.name);
     if (!key) continue;
     const exact = new Set(rows.filter((r, i) => rowKeys[i] === key).map((r) => fullKey(r.name))).size;
+    // Another book's thing of the same name at another price is not this row's.
+    if (exact === 1 && made && pricedApart(found, /** @type {{cost?: number}} */ (made.system).cost, gpOf(rows[rowKeys.indexOf(key)]))) continue;
     if (exact === 1) claimed.set(key, made ?? claimed.get(key) ?? null);
     else if (exact > 1) continue;
     else {
@@ -1028,9 +1122,18 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
   // See docs/importer/DECISIONS.md, "One name has many printed forms, and the rule lives in lib".
   /** @type {Map<string, Item.Implementation[]>} */
   const library = new Map();
-  for (const doc of /** @type {Item.Implementation[]} */ (await importedDocs("Item"))) for (const k of nameKeys(doc.name)) library.set(k, [...(library.get(k) ?? []), doc]);
-  const otherThing = (doc, row) =>
-    pricedApart(cookbookEntry(doc.getFlag(MODULE_ID, "cookbook")?.id), doc.system?.cost, unitCost(row.cost, row.count ?? 1));
+  for (const doc of /** @type {Item.Implementation[]} */ (await importedDocs("Item"))) {
+    if (doc.flags[MODULE_ID]?.[FLAG_TEMPLATE_PART]) continue; // a place's own find or a class's copy, which answers for no row
+    for (const k of nameKeys(doc.name)) library.set(k, [...(library.get(k) ?? []), doc]);
+  }
+  // A row printed at another price than the row a document already answers for is
+  // another thing, however alike the names: a flask of oil and a barrel of it.
+  const answers = (/** @type {Item.Implementation} */ doc, /** @type {PriceRow} */ row) => /** @type {boolean} */ (answersFor(doc.getFlag(MODULE_ID, "cookbook"), pricedId(row.name)));
+  const otherThing = (/** @type {Item.Implementation} */ doc, /** @type {PriceRow} */ row) => {
+    const other = answers(doc, row) ? null : /** @type {PriceRow[]} */ (rows).find((r, i) => r !== row && (claimed.get(String(rowKeys[i])) === doc || answers(doc, r)));
+    if (other && gpOf(other) !== gpOf(row)) return true;
+    return pricedApart(cookbookEntry(claimedId(doc)), /** @type {{cost?: number}} */ (doc.system).cost, gpOf(row));
+  };
   rows.forEach((row, i) => {
     const held = [...nameKeys(row.name)].flatMap((k) => library.get(k) ?? []).find((doc) => !otherThing(doc, row));
     if (held) claimed.set(rowKeys[i], claimed.get(rowKeys[i]) ?? held);
@@ -1040,25 +1143,34 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
   // described entry, and these rows have no entry.
   const folder =
     folderId ?? (await ensureItemFolder("def.priced."))?.id ?? null;
-  let created = 0;
+  /** @type {string[]} */
+  const created = [];
   const seen = new Set();
+  const batch = itemBatch();
   for (const row of rows) {
+    await pausePoint(batch.drain);
     const key = priceKey(row.name);
     const id = pricedId(row.name);
     // Claiming asks the lookup key, which drops the parenthetical; deduping asks
     // the id, which keeps it.
     if (!key || seen.has(id)) continue;
+    await batch.clear([id]);
     if (claimed.has(key)) {
       await answerForRow(claimed.get(key), id);
       continue;
     }
     seen.add(id);
     if (await importedItem(id)) continue;
-    const item = rememberImported(id, await createDoc(Item, { ...pricedDoc(row, id, citeOf(row)), folder }));
-    await annotatePriced(item);
-    created++;
+    await batch.step([id], async () => {
+      const item = rememberImported(id, await createDoc(Item, { ...pricedDoc(row, id, citeOf(row)), folder }, { unfinished: true }));
+      if (!item) return;
+      await annotatePriced(item);
+      await finished(item);
+      created.push(id);
+    });
   }
-  return { rows: rows.length, created };
+  await batch.drain();
+  return { rows: rows.length, created: created.length };
 }
 
 /**
@@ -1080,7 +1192,21 @@ export function poisonDoc(row, id, cite) {
 }
 
 /**
- * Materialize the poisons lists (RR p. 131), one dose a row, on the price list's
+ * The Journal's venoms the Rulebook's list doesn't name, in whole or as one of
+ * the names a row joins with a comma. None where either book is closed.
+ * @param {import("../transforms/poison-records.mjs").PoisonRow[]} known the Rulebook's rows
+ */
+async function otherVenoms(known) {
+  const grid = { ...BOOK_CODE.jj.venomGrid, read: BOOK_CODE.rr.poisonGrid.read };
+  const press = await pressGrid(grid);
+  const named = new Set(known.flatMap(({ name }) => [name, ...name.split(",")]).map((name) => slug(name)));
+  // The list under it goes by Hit Dice, its rows opening with a figure: no creature's venom.
+  const isCreature = (/** @type {string} */ name) => Number.isNaN(Number.parseInt(name, 10));
+  return poisonRows(press).filter(({ name }) => isCreature(name) && !named.has(slug(name))).map((row) => ({ row, cite: citeFor(grid.book, grid.page) }));
+}
+
+/**
+ * Materialize the poisons lists (RR p. 131, and what JJ p. 93 adds), one dose a row, on the price list's
  * shelf. `repair` writes the rows this world already holds over in place.
  * @param {string} [folderId]
  * @param {{repair?: object|null}} [opts]
@@ -1091,26 +1217,33 @@ export async function importPoisons(folderId, { repair = null } = {}) {
   try {
     const press = await pressGrid(BOOK_CODE.rr.poisonGrid);
     if (press.reason === "book-closed") return { table: 0, created: 0, reason: "book not connected" };
-    rows = poisonRows(press);
+    const own = poisonRows(press);
+    rows = own.map((row) => ({ row, cite: citeFor(BOOK_CODE.rr.poisonGrid.book, BOOK_CODE.rr.poisonGrid.page) }));
+    if (own.length > 0) rows.push(...(await otherVenoms(own)));
   } catch (error) {
     console.error(`${MODULE_ID} | poison-list extraction failed`, error);
     return { table: 0, created: 0, reason: "extraction error" };
   }
   if (!rows.length) return { table: 0, created: 0, reason: "table not found in book" };
   const folder = folderId ?? (await ensureItemFolder("def.priced."))?.id ?? null;
-  const cite = citeFor(BOOK_CODE.rr.poisonGrid.book, BOOK_CODE.rr.poisonGrid.page);
-  let created = 0;
-  for (const row of rows) {
+  /** @type {string[]} */
+  const created = [];
+  const batch = itemBatch();
+  for (const { row, cite } of rows) {
+    await pausePoint(batch.drain);
     const id = pricedId(`poison ${row.name}`);
+    await batch.clear([id]);
     const held = await importedItem(id);
     if (held) {
       await rewriteRow(held, () => poisonDoc(row, id, cite), REPAIR.poison, repair);
       continue;
     }
-    rememberImported(id, await createDoc(Item, { ...poisonDoc(row, id, cite), folder }));
-    created++;
+    await batch.step([id], async () => {
+      if (rememberImported(id, await createDoc(Item, { ...poisonDoc(row, id, cite), folder }))) created.push(id);
+    });
   }
-  return { table: rows.length, created };
+  await batch.drain();
+  return { table: rows.length, created: created.length };
 }
 
 /**
@@ -1151,24 +1284,30 @@ async function annotatePriced(item) {
 async function pricedRows() {
   const rows = [];
   const seams = new Set();
-  for (const table of Object.values(PRICE_TABLES)) {
+  for (const table of Object.values(warGear.GRIDS)) {
     const press = await pressGrid({ ...table, book: WEAPON_TABLE.book });
     if (press.reason === "book-closed") return null;
     const raw = priceRecords.rowsOf(press);
     for (const cell of raw) if (cell.seam) seams.add(cell.name);
-    rows.push(...priceRowsOf(raw, table.grid));
+    rows.push(...warGear.rowsOfGrid(/** @type {import("../transforms/war-gear.mjs").SideCell[]} */ (raw), table.grid));
   }
   return { rows, seams };
 }
 
+/** The price row that is an entry's (`warGear.rowFor`), or null. */
+const gridRowFor = async (/** @type {unknown} */ entry) =>
+  warGear.rowFor(/** @type {Map<string, PriceRow>} */ (await gearPriceMap()), /** @type {EquipmentEntry} */ (entry).name);
+
 /** The RR gear/clothing price map, built once per session from the reader's book. */
+/** @type {Map<string, PriceRow>|null} */
 let _priceMap = null;
+/** @returns {Promise<Map<string, PriceRow>>} */
 async function gearPriceMap() {
   if (_priceMap && _priceMap.size) return _priceMap;
   try {
     const priced = await pricedRows();
     if (!priced) return new Map(); // bookless: gear stays unpriced
-    _priceMap = priceMapOf(priced.rows);
+    _priceMap = /** @type {Map<string, PriceRow>} */ (priceMapOf(priced.rows));
   } catch (err) {
     console.error(`${MODULE_ID} | gear price extraction failed`, err);
     _priceMap = new Map();
@@ -1198,9 +1337,13 @@ export async function importArmor(folderId, { repair = null } = {}) {
   }
   if (!rows.length) return { table: 0, created: 0, reason: "table not found in book" };
   const folder = folderId ?? (await ensureItemFolder("def.armor."))?.id ?? null;
-  let created = 0;
+  /** @type {string[]} */
+  const created = [];
+  const batch = itemBatch();
   for (const row of rows) {
+    await pausePoint(batch.drain);
     const id = armorId(row.name);
+    await batch.clear([id]);
     // Each row cites the page it was read from.
     const cite = citeFor(ARMOR_TABLE.book, row.page);
     const held = await importedItem(id);
@@ -1208,8 +1351,10 @@ export async function importArmor(folderId, { repair = null } = {}) {
       await rewriteRow(held, () => bindArmorRow(row, id, cite), REPAIR.armor, repair);
       continue;
     }
-    rememberImported(id, await createDoc(Item, { ...bindArmorRow(row, id, cite), folder }));
-    created++;
+    await batch.step([id], async () => {
+      if (rememberImported(id, await createDoc(Item, { ...bindArmorRow(row, id, cite), folder }))) created.push(id);
+    });
   }
-  return { table: rows.length, created };
+  await batch.drain();
+  return { table: rows.length, created: created.length };
 }

@@ -20,8 +20,8 @@ import { StoredFigure, ABSENT } from "../lib/rules/stored-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
 import { peeking } from "../lib/tables.mjs";
 import { GROUP_ACTOR_TYPE, groupAncestors } from "../lib/group-logic.mjs";
-import { mercenaryWage } from "./rules/wages.mjs";
-import { kindOf, serviceFigures, troopRow } from "./rules/troops.mjs";
+import { peopleWage } from "./rules/wages.mjs";
+import { kindOf, peopleOf, serviceFigures, troopRow } from "./rules/troops.mjs";
 import { troopWage } from "../monsters/troop-wage.mjs";
 import { importedKits } from "../monsters/kits.mjs";
 import { importedOrganisation } from "../monsters/organisation.mjs";
@@ -83,10 +83,11 @@ function workedWage(stack, read) {
   const found = troopWage(stack, tables);
   const line = found ? { troop: { each: found.each, base: found.base, extra: found.extra, cite: tables.cite ?? null, eliteCite: tables.eliteCite ?? null } } : {};
   if (type && kindOf(stack.service) !== "regular") return { each: serviceFigures(stack.service)?.each ?? null, ...line };
-  const grid = (key) => (key ? mercenaryWage(key) : null);
+  const people = peopleOf(stack.service);
+  const grid = (key) => (key ? peopleWage(key, people) : null);
   const gridWage = grid(type);
   if (gridWage != null) return { each: gridWage, ...line };
-  const rowWage = type ? troopRow({ type })?.wage ?? null : null;
+  const rowWage = type ? troopRow({ type, people })?.wage ?? null : null;
   if (rowWage != null) return { each: rowWage, ...line };
   return found ? { each: found.each, ...line } : { each: grid(stack.template?.label) ?? null };
 }
@@ -120,7 +121,7 @@ const hiredCard = (card) =>
   Boolean(card.system?.unit?.employerUuid) || groupAncestors(card).some((uuid) => Boolean(fromUuidSync(uuid)?.system?.unit?.employerUuid));
 
 /** The version the stored figure is at: the figure keeper recomputes a card stored at an older one. */
-const WAGE_FIGURE_VERSION = 4;
+const WAGE_FIGURE_VERSION = 5;
 
 /** The stacks' wage figure; see the file header. */
 class UnitWageFigure extends StoredFigure {
@@ -130,7 +131,7 @@ class UnitWageFigure extends StoredFigure {
   version = WAGE_FIGURE_VERSION;
 
   /** The mercenary grid, the human troop rows and their elite figures, and the beastman troops and elite addition. */
-  tables = { wages: ["mercenaryWages", "veteranShare", "eliteTroops", "eliteMarines", "commonGear"], monsters: ["beastmanTroops", "beastmanOrganisation"] };
+  tables = { wages: ["mercenaryWages", "demiHumanTroops", "veteranShare", "eliteTroops", "eliteMarines", "commonGear"], monsters: ["beastmanTroops", "beastmanOrganisation"], armyTables: ["mercenaryWages"] };
 
   absent = ABSENT.KEEP;
 

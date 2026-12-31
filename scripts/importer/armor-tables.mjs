@@ -6,7 +6,8 @@
  * and cost materialize per-seat from the reader's own book.
  */
 import { encToWeight6 } from "./weapon-tables.mjs";
-import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
+import { MODULE_ID } from "./constants.mjs";
+import { DEFAULT_IMG } from "../lib/constants.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
 import { bookText } from "./prose.mjs";
 

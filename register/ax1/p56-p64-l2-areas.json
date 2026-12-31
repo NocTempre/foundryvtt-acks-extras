@@ -278,6 +278,7 @@
   },
   {
     "id": "ax1.l2-16",
+    "things": [{"kind": "fixture", "name": [481, 494], "use": [812, 1770]}],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 16",
@@ -351,6 +352,7 @@
   },
   {
     "id": "ax1.l2-20",
+    "things": [{"kind": "fixture", "name": [119, 132], "like": {"of": "ax1.l2-16", "thing": 0}}],
     "lines": {"1": {"attacks": [{"dmg": [34, 37]}]}},
     "kind": "kind.location",
     "book": "ax1",
@@ -391,9 +393,9 @@
   {
     "id": "ax1.l2-22",
     "things": [
-      {"kind": "fixture", "name": [911, 916], "holds": [{"good": [953, 957], "cost": {"gp": [936, 941]}, "layer": "methodical"}]}
+      {"kind": "fixture", "name": [911, 916], "use": [657, 1004], "once": true, "holds": [{"good": [953, 957], "cost": {"gp": [936, 941]}, "layer": "methodical"}]}
     ],
-    "lines": {"1": {"attacks": [{"dmg": [54, 57]}]}},
+    "lines": {"1": {"attacks": [{"dmg": [54, 57]}]}, "0": {"list": [191, 213], "profs": [{"name": [191, 203]}, {"name": [205, 213]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 22",
@@ -445,6 +447,7 @@
   },
   {
     "id": "ax1.l2-25",
+    "things": [{"kind": "fixture", "name": [99, 119], "like": {"of": "ax1.l2-16", "thing": 0}}],
     "lines": {"1": {"attacks": [{"dmg": [34, 37]}]}},
     "kind": "kind.location",
     "book": "ax1",

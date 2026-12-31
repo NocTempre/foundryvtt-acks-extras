@@ -8,7 +8,7 @@
  * "The same day — telling Polyglot what the world imported".
  */
 import { MODULE_ID } from "./constants.mjs";
-import { worldLanguages } from "../classes/languages.mjs";
+import { worldLanguages } from "./world-languages.mjs";
 
 /** Polyglot fires this once its provider has finished its own setup. */
 const PROVIDER_READY = "polyglot.languageProvider.ready";

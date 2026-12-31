@@ -112,6 +112,29 @@ assert.equal(shareFor(dismissed({ xpShare: 0.4 }, { enabled: false, managerid: "
 assert.deepEqual(shareFor(pc("Innkeeper", 100, { hasPlayerOwner: false })), { share: 0, reason: SHARE_REASON.npc },
   "a character no player owns and nobody hired takes no share");
 assert.equal(shareFor(pc("Owned", 100, { hasPlayerOwner: true })).share, 1);
+/* the Judge's right click: a character no player owns shares as a player's would, and nobody else changes */
+{
+  const lone = [pc("Innkeeper", 100, { hasPlayerOwner: false }), pc("Halved", 50, { hasPlayerOwner: false }), hireling("Guard", { wageBasis: "mercenary" }), beast("Mule", "acks-extras.animal")];
+  assert.deepEqual(divideXp(lone, 900).rows, [], "as ruled, nobody shares");
+  const passed = divideXp(lone, 900, { unowned: true });
+  assert.deepEqual(passed.rows.map((r) => [r.name, r.xp]), [["Innkeeper", 600], ["Halved", 300]], "passed, each takes the share on its sheet");
+  assert.deepEqual(passed.excluded.map((r) => [r.name, r.reason]), [["Guard", SHARE_REASON.mercenary], ["Mule", SHARE_REASON.notAPerson]], "and the hired and the animals still take none");
+  // A right click counts them beside a henchman too, and never beside a player's character.
+  const { xpSection } = await import("../scripts/formation/xp-app.mjs");
+  const squire = hireling("Squire", { wageBasis: "level" }, 40);
+  Object.assign(globalThis, { game: { i18n: { localize: String, format: String } } });
+  const passes = (/** @type {unknown[]} */ ...people) => xpSection(/** @type {never[]} */ (people), 900, new Map()).unowned;
+  assert.deepEqual([passes(lone[0]), passes(lone[0], squire), passes(lone[0], pc("Owned")), passes(squire)], [true, true, false, false]);
+  // The Judge reads what the right click deals before pressing it; a player reads the rule alone.
+  const { shownSection } = await import("../scripts/formation/xp-app.mjs");
+  const seen = (/** @type {unknown[]} */ ...people) => shownSection(/** @type {never[]} */ (people), 900, new Map(), {});
+  const said = (/** @type {ReturnType<typeof shownSection>} */ { rows, shared, passed: line }) => [rows.map((r) => r.xp), shared, line];
+  Object.assign(globalThis, { game: { user: { isGM: true }, i18n: { localize: String, format: (/** @type {string} */ _key, /** @type {{gains: string}} */ { gains }) => gains } } });
+  assert.deepEqual(said(seen(lone[0], lone[1])), [[600, 300], false, ""], "nobody shares: the rows are the right click's");
+  assert.deepEqual(said(seen(lone[0], squire)), [[900], true, "Innkeeper 643, Squire 257"], "a henchman shares: a line says the other division");
+  Object.assign(globalThis, { game: { user: { isGM: false }, i18n: { localize: String, format: String } } });
+  assert.deepEqual(said(seen(lone[0], lone[1])), [[], false, ""]);
+}
 
 /* --- things that are not people ----------------------------------------- */
 assert.equal(shareFor(beast("Wagon", "acks-extras.vehicle")).reason, SHARE_REASON.notAPerson);

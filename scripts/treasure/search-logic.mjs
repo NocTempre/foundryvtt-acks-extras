@@ -103,7 +103,7 @@ export function recordOf({ combatId, sceneId = null, entries }) {
 }
 
 /** The lots a card remembers of its first opening, `{key, thing, layer}` each; a row with no key or no thing is dropped. */
-const lotsOf = (list) =>
+const lotsOf = (/** @type {unknown} */ list) =>
   (Array.isArray(list) ? list : [])
     .filter((l) => l && typeof l === "object" && text(l.key) && text(l.thing))
     .map((l) => ({ key: text(l.key), thing: text(l.thing), layer: text(l.layer) || null }));
@@ -122,25 +122,32 @@ export function dealChoicesOf(raw) {
   return { style: text(raw.style), special: raw.special === true, metInLair: raw.metInLair === true, armsSetting: text(raw.armsSetting) };
 }
 
+/** @typedef {{combatantId?: string, name?: string, actorUuid?: string|null, letter?: string|null, hoards?: string[], parts?: number, tableUuid?: string|null, goods?: Array<{itemId: string, truths: object[]}>}} Fallen  One fallen creature's entry, as `entryOf` writes it. */
+/** @typedef {{combatId: string, sceneId: string|null, fallen: Fallen[], opened: boolean, drawnText: string[], potUuid: string|null, placeUuid: string|null, lots: Array<{key: string, thing: string, layer: string|null}>, foughtAt: string[], deal: ReturnType<typeof dealChoicesOf>}} SearchRecord  A card's record, every key present. */
+
 /**
  * A record read back from a flag, every key present. `opened` is set once a
  * scene search has been opened from the card, so one card deals once; with it
  * the card keeps what that first opening made (`potUuid`, `placeUuid`, `lots`),
  * which a Judge's later press reattaches without dealing again. `deal` is the
  * choices the opening will deal on (`dealChoicesOf`), null for a card that
- * records none.
+ * records none. `foughtAt` is the uuids of the places the fight was at, empty
+ * for a card posted before they were kept.
+ * @param {unknown} flag
+ * @returns {SearchRecord}
  */
 export function normalizeRecord(flag) {
-  const f = flag && typeof flag === "object" ? flag : {};
+  const f = /** @type {Record<string, unknown>} */ (flag && typeof flag === "object" ? flag : {});
   return {
     combatId: typeof f.combatId === "string" ? f.combatId : "",
     sceneId: typeof f.sceneId === "string" ? f.sceneId : null,
-    fallen: Array.isArray(f.fallen) ? f.fallen.filter((e) => e && typeof e === "object") : [],
+    fallen: Array.isArray(f.fallen) ? /** @type {Fallen[]} */ (f.fallen.filter((e) => e && typeof e === "object")) : [],
     opened: f.opened === true,
     drawnText: Array.isArray(f.drawnText) ? f.drawnText.map(String) : [],
     potUuid: text(f.potUuid) || null,
     placeUuid: text(f.placeUuid) || null,
     lots: lotsOf(f.lots),
+    foughtAt: (Array.isArray(f.foughtAt) ? f.foughtAt : []).map(text).filter(Boolean),
     deal: dealChoicesOf(f.deal),
   };
 }
@@ -156,7 +163,7 @@ export function cardRows(record) {
   const r = normalizeRecord(record);
   return r.fallen.map((e) => ({
     combatantId: text(e.combatantId),
-    name: String(e.name ?? ""),
+    name: e.name ?? "",
     items: Array.isArray(e.goods) ? e.goods.length : 0,
     parts: Number(e.parts) || 0,
     letter: letterOf(e.letter),

@@ -5,17 +5,13 @@
  * document it was imported as. Two names on the page, or none, answer null: a
  * reference is never given a target by guess.
  */
-import { libraryRows, pickCarrier } from "../../lib/library.mjs";
-import { stampOf } from "../../lib/source-stamp.mjs";
 import { creatureKeys, nameKeys, qualifierKeys } from "../../lib/vocab.mjs";
-import { claimIds } from "../place-pair.mjs";
+import { importedAs } from "../../lib/imported-items.mjs";
 import { cookbookFamilyOf, data } from "./state.mjs";
 
 /** @typedef {{name?: string, book?: string, pages?: number[]}} PageEntry */
 /** @typedef {{entry: string, uuid: string, type: string}} RefTarget `uuid` and `type` are "" while the entry is not imported */
 
-/** The document types an entry can be imported as, asked in this order. */
-const TYPES = ["Actor", "Item", "RollTable"];
 /** The longest name looked for, in words. */
 const LONGEST = 6;
 
@@ -50,26 +46,6 @@ function byPage() {
 }
 
 /**
- * The documents entries were imported as, by entry id: its own, or the family's that holds it as a variant. A world's copy answers for none.
- * @param {string[]} ids
- * @returns {Map<string, {uuid: string, name: string, type: string}>}
- */
-export function importedAs(ids) {
-  const claims = new Map(ids.map((id) => [id, [id, cookbookFamilyOf(id)?.family ?? ""].filter(Boolean)]));
-  const asked = new Set([...claims.values()].flat());
-  /** @type {Map<string, {uuid: string, name: string, type: string}>} */
-  const found = new Map();
-  for (const type of TYPES) {
-    const rows = libraryRows(type, (row) => claimIds(stampOf(row)).some((/** @type {string} */ id) => asked.has(id)));
-    for (const [id, names] of claims) {
-      const row = found.has(id) ? null : names.map((claim) => pickCarrier(rows, claim, { original: true })).find(Boolean);
-      if (row?.uuid) found.set(id, { uuid: row.uuid, name: row.name ?? "", type });
-    }
-  }
-  return found;
-}
-
-/**
  * Every key a run of words answers to as a name, by how many words it takes.
  * @param {string} text
  * @returns {Map<string, number>}
@@ -97,7 +73,7 @@ export function refTarget({ book, page, last }, words) {
   for (let at = page; at <= last; at++) for (const id of pages.get(`${book} ${at}`) ?? []) ids.add(id);
   if (ids.size === 0) return null;
   const said = namesIn(words);
-  const docs = importedAs([...ids]);
+  const docs = importedAs([...ids], cookbookFamilyOf);
   // "Genie, Jann" is also "a jann"; a qualifier several names bear ("Common") names none of them.
   const keysOf = (/** @type {string | undefined} */ name) => [...nameKeys(name ?? ""), ...[...qualifierKeys(name)].filter((key) => kinds.get(key) === 1)];
   let longest = 0;

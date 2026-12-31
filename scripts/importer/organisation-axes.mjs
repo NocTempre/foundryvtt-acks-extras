@@ -13,7 +13,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { SOURCE, SOURCE_AXIS, roleAxis } from "./leader-roles.mjs";
-import { roleNamed } from "./placed-values.mjs";
+import { roleNamed } from "../lib/placed-values.mjs";
 import { KIT_AXIS } from "../monsters/kits.mjs";
 import { GEAR_AXIS, GRADE_SOURCE, NO_TRAIT, NO_TROOP, ORGANISATION_AXES, ORGANISATION_DOC, ORGANISATION_TABLES, TRAIT_AXIS, TROOP_AXIS } from "../monsters/organisation.mjs";
 

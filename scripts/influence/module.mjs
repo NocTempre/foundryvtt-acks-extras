@@ -42,7 +42,7 @@ import { influenceSets } from "./rules.mjs";
 import { elementOf } from "../lib/util.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { signed } from "../lib/frame-model.mjs";
-import { SHEET_CLASS } from "../character-sheet/constants.mjs";
+import { SHEET_CLASS } from "../lib/sheet-names.mjs";
 
 /**
  * Open the influence roller for a given actor (or standalone if none).

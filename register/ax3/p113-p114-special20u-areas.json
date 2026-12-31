@@ -1,6 +1,7 @@
 [
   {
     "id": "ax3.special20u",
+    "keys": [{"at": [1082, 1086], "held": ["ax3.npc12"]}],
     "kind": "kind.location",
     "book": "ax3",
     "name": "Special Location 20u",
@@ -53,6 +54,7 @@
   },
   {
     "id": "ax3.special20u-3",
+    "keys": [{"at": [176, 179], "held": ["ax3.special20u-o0"]}],
     "kind": "kind.location",
     "book": "ax3",
     "name": "Special Location 20u 3",
@@ -93,7 +95,7 @@
     },
     "occupantsInText": [{"of": "ax3.special20u", "index": 0, "note": [0, 113]}]
   },
-  {"id": "ax3.special20u-9", "kind": "kind.location", "book": "ax3", "name": "Special Location 20u 9", "anchor": {"hash": "g2nqz1", "as": "runin"}, "pages": [114], "meta": {"space": "ax3.special20u", "parent": "ax3.special20u"}, "things": [{"kind": "floor", "holds": [{"good": [250, 271], "cost": {"gp": [273, 274]}, "weight": {"at": [278, 279], "unit": [280, 282]}}, {"good": [294, 310], "at": [288, 293], "cost": {"gp": [312, 314]}, "weight": {"at": [318, 319], "unit": [320, 322]}}]}, {"kind": "fixture", "name": [35, 47], "holds": [{"good": [89, 96], "at": [84, 88], "gear": true}, {"good": [103, 110], "at": [98, 102], "gear": true}, {"good": [117, 129], "at": [112, 116], "gear": true}, {"good": [135, 141], "at": [131, 134], "gear": true}, {"good": [147, 153], "at": [143, 146], "gear": true}, {"good": [163, 166], "at": [159, 162], "gear": true}]}],
+  {"id": "ax3.special20u-9", "keys": [{"at": [805, 825], "held": ["ax3.special20u-9-o0"]}], "kind": "kind.location", "book": "ax3", "name": "Special Location 20u 9", "anchor": {"hash": "g2nqz1", "as": "runin"}, "pages": [114], "meta": {"space": "ax3.special20u", "parent": "ax3.special20u"}, "things": [{"kind": "floor", "holds": [{"good": [250, 271], "cost": {"gp": [273, 274]}, "weight": {"at": [278, 279], "unit": [280, 282]}}, {"good": [294, 310], "at": [288, 293], "cost": {"gp": [312, 314]}, "weight": {"at": [318, 319], "unit": [320, 322]}}]}, {"kind": "fixture", "name": [35, 47], "holds": [{"good": [89, 96], "at": [84, 88], "gear": true}, {"good": [103, 110], "at": [98, 102], "gear": true}, {"good": [117, 129], "at": [112, 116], "gear": true}, {"good": [135, 141], "at": [131, 134], "gear": true}, {"good": [147, 153], "at": [143, 146], "gear": true}, {"good": [163, 166], "at": [159, 162], "gear": true}]}],
     "occupantNotes": {"0": [407, 477]}, "occupantRefs": {"0": null}, "occupantCounts": {"0": [0, 1]}},
   {
     "id": "ax3.special20u-10",

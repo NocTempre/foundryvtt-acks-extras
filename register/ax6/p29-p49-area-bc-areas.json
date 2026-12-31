@@ -1,6 +1,7 @@
 [
   {
     "id": "ax6.areaB1",
+    "lines": {"1": {"attacks": [{"name": [55, 59], "dmg": [76, 79]}, {"name": [60, 64], "dmg": [80, 83]}, {"name": [65, 69], "dmg": [84, 87]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B1",
@@ -50,6 +51,7 @@
   },
   {
     "id": "ax6.areaB5",
+    "lines": {"1": {"attacks": [{"name": [55, 60], "throw": [61, 62], "dmg": [70, 73]}, {"name": [55, 60], "throw": [61, 62], "dmg": [74, 77]}, {"name": [55, 60], "throw": [61, 62], "dmg": [78, 81]}, {"name": [55, 60], "throw": [61, 62], "dmg": [82, 85]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B5",
@@ -71,6 +73,7 @@
   },
   {
     "id": "ax6.areaB7",
+    "lines": {"1": {"attacks": [{"name": [40, 45], "throw": [46, 47], "dmg": [55, 58]}, {"name": [40, 45], "throw": [46, 47], "dmg": [59, 62]}, {"name": [40, 45], "throw": [46, 47], "dmg": [63, 66]}, {"name": [40, 45], "throw": [46, 47], "dmg": [67, 70]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B7",
@@ -82,6 +85,7 @@
   },
   {
     "id": "ax6.areaB8",
+    "lines": {"1": {"attacks": [{"name": [41, 46], "throw": [47, 48], "dmg": [75, 79]}, {"name": [53, 65], "throw": [66, 67], "dmg": [83, 88]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B8",
@@ -93,6 +97,7 @@
   },
   {
     "id": "ax6.areaB9",
+    "lines": {"1": {"attacks": [{"name": [41, 46], "throw": [47, 48], "dmg": [76, 80]}, {"name": [53, 66], "throw": [67, 68], "dmg": [84, 89]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B9",
@@ -125,6 +130,7 @@
   },
   {
     "id": "ax6.areaB12",
+    "lines": {"0": {"attacks": [{"name": [39, 44], "throw": [50, 51], "dmg": [59, 62]}, {"name": [39, 44], "throw": [50, 51], "dmg": [63, 66]}, {"name": [45, 49], "throw": [50, 51], "dmg": [67, 70]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B12",
@@ -148,6 +154,7 @@
   },
   {
     "id": "ax6.areaB14",
+    "lines": {"0": {"attacks": [{"name": [39, 44], "throw": [50, 51], "dmg": [59, 62]}, {"name": [39, 44], "throw": [50, 51], "dmg": [63, 66]}, {"name": [45, 49], "throw": [50, 51], "dmg": [67, 70]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B14",
@@ -265,6 +272,7 @@
   },
   {
     "id": "ax6.areaC8",
+    "lines": {"1": {"attacks": [{"name": [29, 37], "throw": [38, 39], "dmg": [59, 64]}, {"name": [44, 49], "throw": [50, 51], "dmg": [65, 68]}, {"name": [44, 49], "throw": [50, 51], "dmg": [69, 72]}, {"name": [44, 49], "throw": [50, 51], "dmg": [73, 76]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C8",
@@ -288,6 +296,7 @@
   },
   {
     "id": "ax6.areaC10",
+    "lines": {"1": {"attacks": [{"name": [31, 36], "throw": [42, 43], "dmg": [51, 54]}, {"name": [31, 36], "throw": [42, 43], "dmg": [55, 58]}, {"name": [37, 41], "throw": [42, 43], "dmg": [59, 62]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C10",
@@ -311,6 +320,7 @@
   },
   {
     "id": "ax6.areaC12",
+    "lines": {"1": {"attacks": [{"name": [28, 33], "throw": [34, 35], "dmg": [43, 46]}, {"name": [28, 33], "throw": [34, 35], "dmg": [47, 50]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C12",
@@ -347,6 +357,7 @@
   },
   {
     "id": "ax6.areaC15",
+    "lines": {"1": {"attacks": [{"name": [37, 42], "throw": [48, 49], "dmg": [57, 60]}, {"name": [37, 42], "throw": [48, 49], "dmg": [61, 64]}, {"name": [43, 47], "throw": [48, 49], "dmg": [65, 68]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C15",
@@ -358,6 +369,7 @@
   },
   {
     "id": "ax6.areaC16",
+    "lines": {"1": {"attacks": [{"name": [30, 35], "throw": [36, 37], "dmg": [45, 48]}, {"name": [30, 35], "throw": [36, 37], "dmg": [49, 52]}, {"name": [30, 35], "throw": [36, 37], "dmg": [53, 56]}, {"name": [30, 35], "throw": [36, 37], "dmg": [57, 60]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C16",
@@ -387,7 +399,7 @@
     "meta": {"space": "ax6.area", "parent": "ax6.area"},
     "occupantRefs": {"0": "mm.nathagholGlintersnatch", "1": "mm.flayFiend", "2": "mm.venousSentinel"},
     "occupantNotes": {"0": [1500, 1683], "1": [1684, 1817], "2": [1684, 1817]},
-    "things": [{"kind": "trap", "name": [828, 841], "hidden": true, "trap": {"text": [843, 1047], "save": "death", "rider": [1031, 1046], "trigger": [874, 956]}}, {"kind": "trap", "name": [3759, 3765], "trap": {"text": [3746, 3895], "save": "blast", "damage": [3819, 3822], "trigger": [3749, 3780], "half": true}}, {"kind": "trap", "name": [1507, 1520], "hidden": true, "trap": {"text": [1500, 1555], "trigger": [1503, 1531]}}, {"kind": "floor", "hidden": true, "holds": [{"good": [2733, 2743]}]}, {"kind": "floor", "holds": [{"good": [2882, 2900], "cost": {"gp": [2943, 2947]}, "weight": {"at": [2961, 2964], "unit": [2965, 2967]}}]}, {"kind": "fixture", "name": [2973, 2978], "holds": [{"good": [2993, 3014], "cost": {"gp": [3016, 3020]}, "weight": {"at": [3024, 3025], "unit": [3026, 3028]}}, {"good": [3051, 3080], "at": [3049, 3050], "cost": {"gp": [3082, 3085]}, "weight": {"at": [3089, 3090], "unit": [3091, 3093]}}]}, {"kind": "fixture", "name": [3127, 3134], "holds": [{"good": [3142, 3154], "at": [3139, 3141]}, {"good": [3184, 3209], "magic": true, "item": "jj.item18"}, {"good": [3306, 3330], "magic": true}, {"good": [3413, 3436], "magic": true}, {"good": [3539, 3558], "magic": true}]}]
+    "things": [{"kind": "trap", "name": [828, 841], "hidden": true, "trap": {"text": [843, 1047], "save": "death", "rider": [1031, 1046], "trigger": [874, 956]}}, {"kind": "trap", "name": [3759, 3765], "trap": {"text": [3746, 3895], "save": "blast", "damage": [3819, 3822], "trigger": [3749, 3780], "half": true}}, {"kind": "trap", "name": [1507, 1520], "hidden": true, "trap": {"text": [1500, 1555], "trigger": [1503, 1531]}}, {"kind": "floor", "hidden": true, "holds": [{"good": [2733, 2743]}]}, {"kind": "floor", "holds": [{"good": [2882, 2900], "cost": {"gp": [2943, 2947]}, "weight": {"at": [2961, 2964], "unit": [2965, 2967]}}]}, {"kind": "fixture", "name": [2973, 2978], "holds": [{"good": [2993, 3014], "cost": {"gp": [3016, 3020]}, "weight": {"at": [3024, 3025], "unit": [3026, 3028]}}, {"good": [3051, 3080], "at": [3049, 3050], "cost": {"gp": [3082, 3085]}, "weight": {"at": [3089, 3090], "unit": [3091, 3093]}}]}, {"kind": "fixture", "name": [3127, 3134], "holds": [{"good": [3142, 3154], "at": [3139, 3141]}, {"good": [3184, 3209], "magic": true}, {"good": [3306, 3330], "magic": true}, {"good": [3413, 3436], "magic": true}, {"good": [3539, 3558], "magic": true}]}]
   },
   {
     "id": "ax6.areaC19",

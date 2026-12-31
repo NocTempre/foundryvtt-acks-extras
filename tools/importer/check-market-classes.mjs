@@ -12,7 +12,8 @@
  * Reads every `kind.marketRecord` against the class column of every
  * `kind.marketGrid` in its book, and fails on:
  *   - a record or grid the executor cannot read;
- *   - a record whose `meta.market` names no grid row;
+ *   - a record whose `meta.market` names no grid row, and no market a grid's `meta.errata`
+ *     says its page prints no figures for (a record a sentence states is of no grid);
  *   - a record whose class differs from its row's and declares no
  *     `meta.gridClassErratum`;
  *   - a record that declares one while its class equals its row's, or while
@@ -33,7 +34,7 @@ import { openBook } from "../../scripts/importer/extract.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { parseFamilies, parseMarketClass } from "../../scripts/importer/market-profile-binding.mjs";
 import { notRun } from "./book-checks.mjs";
-import { FILES, booksMissing } from "./reference-lib.mjs";
+import { FILES, booksMissing, booksOn } from "./reference-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const COOKBOOK = path.join(HERE, "..", "..", "cookbook");
@@ -54,15 +55,18 @@ for (const f of fs.readdirSync(COOKBOOK).filter((n) => n.endsWith(".json") && n 
   const cb = JSON.parse(fs.readFileSync(path.join(COOKBOOK, f), "utf8"));
   const book = cb.book?.id;
   const entries = Object.values(cb.entries ?? {});
-  const records = entries.filter((e) => e.kind === "kind.marketRecord");
-  if (!book || !records.length || !FILES[book]) continue;
+  const records = entries.filter((/** @type {{kind: string, figureSpans?: object}} */ e) => e.kind === "kind.marketRecord" && !e.figureSpans);
+  if (!book || !records.length || !FILES[book] || booksOn("market classes", [String(book)]).length === 0) continue;
   const { doc } = await openBook(fs.readFileSync(FILES[book]), { book });
   const pageCache = new Map();
   const read = (id) => executeEntry(doc, cb, registers, id, { pageCache, skipOps: ["art"] });
 
   // A transposed grid prints no class, so its rows answer no record.
   const rowClass = new Map();
+  const unprinted = new Set();
   for (const grid of entries.filter((e) => e.kind === "kind.marketGrid")) {
+    const { meta = {} } = /** @type {{meta?: {errata?: Record<string, string>}}} */ (grid);
+    for (const market of Object.keys(meta.errata ?? {})) unprinted.add(market);
     const node = await read(grid.id);
     const rows = node?.ok ? node.fields?.grids?.markets?.rows : null;
     if (!rows) {
@@ -75,7 +79,7 @@ for (const f of fs.readdirSync(COOKBOOK).filter((n) => n.endsWith(".json") && n 
   for (const rec of records) {
     const market = rec.meta?.market;
     const erratum = rec.meta?.gridClassErratum ?? null;
-    if (!rowClass.has(market)) {
+    if (!rowClass.has(market) && !unprinted.has(market)) {
       faults.push(`${rec.id}: meta.market names no grid row of ${book}`);
       continue;
     }
@@ -90,7 +94,7 @@ for (const f of fs.readdirSync(COOKBOOK).filter((n) => n.endsWith(".json") && n 
       faults.push(`${rec.id}: declares familiesErratum ${rec.meta.familiesErratum}, but its family count does not read`);
     }
     const recordClass = parseMarketClass(node.fields?.marketClass);
-    const gridClass = rowClass.get(market);
+    const gridClass = rowClass.get(market) ?? null;
     if (recordClass === null || gridClass === null) {
       if (erratum) faults.push(`${rec.id}: declares gridClassErratum ${erratum}, but its class or its row's does not read`);
       continue;

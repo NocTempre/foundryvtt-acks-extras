@@ -10,6 +10,7 @@ import { MODULE_ID, LANG, ITEM_FLAG } from "../constants.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
+import { defineActs, performAside } from "../../lib/market-acts.mjs";
 import { judgeDeclares, senderOwns } from "../../lib/sockets.mjs";
 import { actorAt, makeLoc } from "../../lib/util.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -19,8 +20,7 @@ import { holdOf } from "../../vehicles/hold.mjs";
 import { networkOptions, parseStones, pickNetworkOption } from "../rules/arbitrage.mjs";
 import { CONTRACT_RESULTS, fareCp, offerStateOf, planParts, scepticStanding, tripStanding } from "../rules/carriage.mjs";
 import { typedCp } from "./by-hand.mjs";
-import { asMarket, err, logged, marketWriter, personHere } from "./caster-market.mjs";
-import { serializeMarketWrite } from "./market-writes.mjs";
+import { asMarket, err, personHere, pressOf, TRADE, unlessPassed } from "./caster-market.mjs";
 import { boardingLine, noteCargo, visitHere } from "./handled-goods.mjs";
 import { networkSteps } from "./network.mjs";
 import { partyOf } from "./parties.mjs";
@@ -28,6 +28,12 @@ import { impactLimits, printedError } from "./printed.mjs";
 import { carriageImpact, carriageTerms, characteristicsFor, charterBackTimes, charterCheck, passengerRations } from "./printed-trade.mjs";
 import { postCard } from "./receipt.mjs";
 import { routeItems } from "./steady-routes.mjs";
+import { traderIn } from "./trade.mjs";
+
+/**
+ * @template R
+ * @typedef {import("./market-writes.mjs").MarketTurn<R>} MarketTurn
+ */
 
 /**
  * @typedef {import("./caster-market.mjs").Market} Market
@@ -68,8 +74,8 @@ export const tripsOf = (location) => {
   return foundry.utils.deepClone([...trips]);
 };
 
-/** @type {(location: Market, trips: Trip[], rows?: LogRow[], more?: object) => Promise<unknown>} */
-const save = (location, trips, rows = [], more = {}) => location.update({ "system.market.goods.trips": trips, ...logged(location, rows), ...more });
+/** @type {(trips: Trip[]) => Record<string, unknown>} */
+const tripsNow = (trips) => ({ "system.market.goods.trips": trips });
 
 /**
  * What a trip's plan does to impact, part by part.
@@ -194,10 +200,10 @@ export async function resolveTripDay(place, trader, { kind, trips, tripId, ventu
  * imported, or shippers and travellers here still telling of a jeering refusal.
  * @param {unknown} place
  * @param {{uuid: string}} actor
- * @param {{kind: string, tripId: string, judge: boolean}} day
+ * @param {{kind: string, tripId: string}} day
  * @returns {Answer | null}
  */
-export function tripDayRefusal(place, actor, { kind, tripId, judge }) {
+export function tripDayRefusal(place, actor, { kind, tripId }) {
   const missing = unread();
   if (missing) return printedError(missing);
   const trips = tripsOf(place);
@@ -205,16 +211,15 @@ export function tripDayRefusal(place, actor, { kind, tripId, judge }) {
   const month = /** @type {number} */ (averageMonthDays());
   const since = now() - month * (carriageTerms()?.barMonths ?? 0) * secondsPerDay();
   const barred = trips.some(({ offers }) => offers.some((offer) => offer.kind === kind && offer.state === "refused" && offer.actorUuid === actor.uuid && offer.time > since));
-  return barred && !judge ? err("carrierJeered") : null;
+  return barred ? err("carrierJeered") : null;
 }
 
 /**
  * Announce a trip, or change one nothing has been taken on for yet.
- * @param {Market} location
- * @param {Request & {actorUuid: string, trip: Partial<Trip> & {destination: string, daysAway: number}}} request
+ * @param {MarketTurn<Request & {actorUuid: string, trip: Partial<Trip> & {destination: string, daysAway: number}}>} turn
  * @returns {Promise<Answer>}
  */
-async function writePlan(location, { actorUuid, trip: plan, requestUserId = null, resolutionId = "" }) {
+async function writePlan({ location, request: { actorUuid, trip: plan, requestUserId = null, resolutionId = "" }, save }) {
   const { person, refusal } = await personHere(location, actorUuid, requestUserId);
   if (!person) return refusal;
   const { id = "", daysAway, ...fields } = plan;
@@ -232,7 +237,7 @@ async function writePlan(location, { actorUuid, trip: plan, requestUserId = null
     const offers = charterSt > 0 ? [charterOffer(actorUuid, t, charterSt)] : [];
     trips.push(newTrip({ ...fields, id: resolutionId || foundry.utils.randomID(), partyId: String(partyOf(/** @type {never} */ (person)).id), actorUuid, departTime, offers }));
   }
-  await save(location, trips, [{ time: t, type: "carriagePlanned", note: `${person.name}: trip to ${fields.destination}`, actorUuid, gp: 0 }]);
+  await save(tripsNow(trips), [{ type: "carriagePlanned", note: `${person.name}: trip to ${fields.destination}`, actorUuid, gp: 0 }]);
   return { ok: true };
 }
 
@@ -272,11 +277,10 @@ async function offerNamed(location, { tripId, offerId, requestUserId = null }) {
 
 /**
  * Keep what the contract's roll came to, and take the bribe it was made with.
- * @param {Market} location
- * @param {Request & {tripId: string, offerId: string, result: string, total: number, bribeGp?: number}} request
+ * @param {MarketTurn<Request & {tripId: string, offerId: string, result: string, total: number, bribeGp?: number}>} turn
  * @returns {Promise<Answer>}
  */
-async function writeContract(location, { result, total, bribeGp = 0, ...request }) {
+async function writeContract({ location, request: { result, total, bribeGp = 0, ...request }, save }) {
   const named = await offerNamed(location, request);
   if (named.refusal) return named.refusal;
   const { trips, trip, offer, actor } = named;
@@ -286,7 +290,7 @@ async function writeContract(location, { result, total, bribeGp = 0, ...request 
   if (!paid) return err("insufficientGold");
   sceptical(offer, result === "sceptical");
   Object.assign(offer, { state: offerStateOf(result), agent: offer.kind === "shippers" && result !== "enthusiastic" });
-  await save(location, trips, [{ time: now(), type: "carriageAnswer", note: `${actor.name}: ${offer.kind} for ${trip.destination} answered ${result} (${total})`, actorUuid: actor.uuid, gp: -bribeGp }]);
+  await save(tripsNow(trips), [{ type: "carriageAnswer", note: `${actor.name}: ${offer.kind} for ${trip.destination} answered ${result} (${total})`, actorUuid: actor.uuid, gp: -bribeGp }]);
   return { ok: true };
 }
 
@@ -301,23 +305,23 @@ function sceptical(offer, on) {
 
 /**
  * Answer what the shippers or travellers ask: the proof or the assurances given (`yes`), or not.
- * @param {Market} location
- * @param {Request & {tripId: string, offerId: string, yes: boolean}} request
+ * @param {MarketTurn<Request & {tripId: string, offerId: string, yes: boolean}>} turn
  * @returns {Promise<Answer>}
  */
-async function writeAnswer(location, { yes, ...request }) {
+async function writeAnswer({ location, request: { yes, ...request }, save }) {
   const named = await offerNamed(location, request);
   if (named.refusal) return named.refusal;
   const { trips, trip, offer, actor } = named;
   if (offer.state === "agreed") offer.state = yes ? "agreed" : "declined";
   else if (offer.state === "proof") {
-    if (yes && !proofOf(location, trip, actor) && !judgeDeclares(request.requestUserId ?? null)) return err("proofJudge");
+    // Whether proof the carrier's record doesn't give is good is the Judge's own answer (RR p. 379), so no rule is passed.
+    if (yes && !judgeDeclares(request.requestUserId ?? null) && !proofOf(location, trip, actor)) return err("proofJudge");
     offer.state = yes ? "agreed" : "asked";
   } else if (offer.state === "asked") {
     offer.state = "agreed";
     sceptical(offer, !yes);
   } else return err("notPending");
-  await save(location, trips);
+  await save(tripsNow(trips));
   return { ok: true };
 }
 
@@ -348,18 +352,17 @@ export function loadStones({ kind, agent }, amount) {
 
 /**
  * Where a load may go: the carrier's own packs, or a vehicle the asking seat owns with room for it.
- * @param {{uuid: string, actor: Person, stones: number, requestUserId: string | null}} o
+ * @param {{location: Market, uuid: string, actor: Person, stones: number, requestUserId: string | null}} o
  * @returns {Promise<{hold: Hold, refusal: null} | {hold: null, refusal: Answer}>}
  */
-async function holdNamed({ uuid, actor, stones, requestUserId }) {
-  const judge = judgeDeclares(requestUserId);
+async function holdNamed({ location, uuid, actor, stones, requestUserId }) {
   const hold = /** @type {Hold | null} */ (await actorAt(uuid || actor.uuid));
   if (hold?.uuid === actor.uuid) return { hold, refusal: null };
   if (hold?.type !== VEHICLE_TYPE) return { hold: null, refusal: err("noVehicle") };
   if (!senderOwns(requestUserId, /** @type {never} */ (hold))) return { hold: null, refusal: err("notYourHold", { hold: hold.name }) };
   const { free } = /** @type {{free: number | null}} */ (holdOf(/** @type {never} */ (hold)));
-  const short = free !== null && Math.floor(free) < stones && !judge;
-  return short ? { hold: null, refusal: err("noRoom", { remaining: Math.max(0, Math.floor(free)), hold: hold.name }) } : { hold, refusal: null };
+  const refusal = unlessPassed(location, free !== null && Math.floor(free) < stones ? err("noRoom", { remaining: Math.max(0, Math.floor(free)), hold: hold.name }) : null);
+  return refusal ? { hold: null, refusal } : { hold, refusal: null };
 }
 
 /**
@@ -378,21 +381,22 @@ export const upFrontCp = (feeCp) => Math.round(feeCp * (carriageTerms()?.upFront
 
 /**
  * Take on an offer: its load goes into the hold and the printed share of its fee is paid (RR p. 380).
- * @param {Market} location
- * @param {Request & {tripId: string, offerId: string, amount: number, feeGp?: number | null, holdUuid?: string, foodDays?: number}} request `feeGp` a fee typed over the figured one, `foodDays` the days of travel to buy the travellers' food for
+ * @param {MarketTurn<Request & {tripId: string, offerId: string, amount: number, feeGp?: number | null, holdUuid?: string, foodDays?: number}>} turn `feeGp` a fee typed over the figured one, `foodDays` the days of travel to buy the travellers' food for
  * @returns {Promise<Answer>}
  */
-async function writeTake(location, { amount, feeGp = null, holdUuid = "", foodDays = 0, ...request }) {
+async function writeTake({ location, request: { amount, feeGp = null, holdUuid = "", foodDays = 0, ...request }, save }) {
   const { requestUserId = null } = request;
   const named = await offerNamed(location, request);
   if (named.refusal) return named.refusal;
   const { trips, trip, offer, actor } = named;
   if (offer.state !== "agreed") return err("notPending");
   const count = Math.floor(amount);
-  if (count < 1 || (count > offer.amount && !judgeDeclares(requestUserId))) return err("tooMuchOffered", { remaining: offer.amount });
+  const tooMuch = err("tooMuchOffered", { remaining: offer.amount });
+  const over = count < 1 ? tooMuch : unlessPassed(location, count > offer.amount ? tooMuch : null);
+  if (over) return over;
   const stones = loadStones(offer, count);
   const food = foodFor(offer.kind, count, foodDays);
-  const { hold, refusal } = await holdNamed({ uuid: holdUuid, actor, stones: stones + food.stones, requestUserId });
+  const { hold, refusal } = await holdNamed({ location, uuid: holdUuid, actor, stones: stones + food.stones, requestUserId });
   if (!hold) return refusal;
   const priced = pricedOffer(trip, offer, { count, feeGp, requestUserId });
   if (!priced) return printedError("carriageCharterProse");
@@ -403,7 +407,7 @@ async function writeTake(location, { amount, feeGp = null, holdUuid = "", foodDa
   if (loads.length) await inGoodsTurn(() => hold.createEmbeddedDocuments("Item", loads));
   const { changes, line: handled } = noteCargo(location, actor, cargoLot(trip, offer, count));
   Object.assign(offer, { state: "taken", taken: count, feeCp, paidCp, holdUuid: hold.uuid });
-  await save(location, trips, [{ time: now(), type: "carriageTaken", note: `${actor.name}: took ${count} ${offer.kind} for ${trip.destination}, fee ${feeCp / 100}gp, ${paidCp / 100}gp paid${takenNote(food.cp)}`, actorUuid: actor.uuid, gp: (paidCp - food.cp) / 100 }], changes);
+  await save({ ...tripsNow(trips), ...changes }, [{ type: "carriageTaken", note: `${actor.name}: took ${count} ${offer.kind} for ${trip.destination}, fee ${feeCp / 100}gp, ${paidCp / 100}gp paid${takenNote(food.cp)}`, actorUuid: actor.uuid, gp: (paidCp - food.cp) / 100 }]);
   const lines = [loc("feeLine", { fee: feeCp / 100, paid: paidCp / 100, rest: (feeCp - paidCp) / 100 }), offer.agent ? loc("agentLine") : "", ...(offer.kind === "travellers" ? aboardLines(count, foodDays, food) : []), handled];
   await postCard(location, actor, `<strong>${loc(`taken.${offer.kind}`, { name: esc(actor.name), n: count, destination: esc(trip.destination) })}</strong>${lines.filter(Boolean).map((line) => `<br>${line}`).join("")}`);
   return { ok: true };
@@ -500,30 +504,38 @@ async function unload(trip) {
   }
 }
 
+const UNLOADED = "marketsCarriage.unloaded";
+
 /**
- * Write the unloading on the destination's visit. It queues behind that market's own writes and is never waited on
+ * Note a load just taken off on the visit its carrier is on. Both come from the delivery itself: a relayed press, which cannot bring them, is refused.
+ * @param {MarketTurn<Request> & {given: {carrier?: Person, lot?: import("./warehouses.mjs").Lot & {stones: number}}}} turn
+ * @returns {Promise<Answer>}
+ */
+async function unloaded({ location, given: { carrier, lot }, save }) {
+  if (!carrier || !lot) return err("notYours");
+  const { changes } = noteCargo(location, carrier, lot);
+  if (Object.keys(changes).length) await save(changes);
+  return { ok: true };
+}
+
+/**
+ * Write the unloading on the destination's visit. It is an act of that market's own and is never waited on
  * here: two deliveries crossing between the same markets would wait on each other.
  * @param {Market} place
  * @param {Person} actor
  * @param {import("./warehouses.mjs").Lot & {stones: number}} lot
  */
 function noteUnloading(place, actor, lot) {
-  serializeMarketWrite(place, async () => {
-    const { changes } = noteCargo(place, actor, lot);
-    if (Object.keys(changes).length) await place.update(changes);
-  }).catch((/** @type {unknown} */ error) => {
-    console.error(`${MODULE_ID} | the unloading could not be noted`, error);
-  });
+  performAside(UNLOADED, place, { carrier: actor, lot }, loc("unloadingLeft", { name: actor.name, label: lot.label }));
 }
 
 /**
  * Deliver what a trip carries, for the rest of its fees. A player delivers in
  * the destination's market, once entered (RR p. 382); the Judge anywhere, and for a destination that is no place in the world.
- * @param {Market} location the market the trip was announced at
- * @param {Request & {tripId: string, restGp?: number | null}} request `restGp` a sum typed over the one owed
+ * @param {MarketTurn<Request & {tripId: string, restGp?: number | null}>} turn `restGp` a sum typed over the one owed
  * @returns {Promise<Answer>}
  */
-async function writeDeliver(location, { tripId, restGp = null, requestUserId = null }) {
+async function writeDeliver({ location, request: { tripId, restGp = null, requestUserId = null }, save }) {
   const trips = tripsOf(location);
   const trip = trips.find(({ id, status }) => id === tripId && status === "open");
   const taken = trip?.offers.filter(({ state }) => state === "taken") ?? [];
@@ -531,16 +543,17 @@ async function writeDeliver(location, { tripId, restGp = null, requestUserId = n
   const found = trip.destinationUuid ? await actorAt(trip.destinationUuid) : null;
   if (!found && !judgeDeclares(requestUserId)) return err("deliverJudge");
   const place = found ? asMarket(found) : location;
-  const { person: actor, refusal } = await personHere(place, trip.actorUuid, requestUserId);
+  const { person: actor, refusal } = await personHere(place, trip.actorUuid, requestUserId, location);
   if (!actor) return refusal;
-  if (found && !visitHere(place, actor).visit && !judgeDeclares(requestUserId)) return err("notEntered");
+  const outside = unlessPassed(location, found && !visitHere(place, actor).visit ? err("notEntered") : null);
+  if (outside) return outside;
   const owedCp = taken.reduce((sum, { feeCp, paidCp }) => sum + feeCp - paidCp, 0);
   const cp = typedCp(restGp, owedCp, requestUserId);
   if (!(await payCarrier(place, actor, cp, requestUserId))) return err("payoutRefused");
   const gp = cp / 100;
   await unload(trip);
   Object.assign(trip, { status: "delivered", deliveredTime: now() });
-  await save(location, trips, [{ time: now(), type: "carriageDelivered", note: `${actor.name}: delivered at ${trip.destination}, ${gp}gp`, actorUuid: actor.uuid, gp }]);
+  await save(tripsNow(trips), [{ type: "carriageDelivered", note: `${actor.name}: delivered at ${trip.destination}, ${gp}gp`, actorUuid: actor.uuid, gp }]);
   const sum = (/** @type {boolean} */ heads) => taken.filter(({ kind }) => (kind === "travellers") === heads).reduce((all, offer) => all + offer.taken, 0);
   const lot = cargoLot(trip, { kind: "shippers", actorUuid: actor.uuid }, sum(false));
   const lines = [boardingLine(sum(true)), found ? noteCargo(place, actor, lot).line : ""];
@@ -551,23 +564,57 @@ async function writeDeliver(location, { tripId, restGp = null, requestUserId = n
 
 /**
  * Call a trip off. One with a load aboard is the Judge's to end, since part of its fees is paid.
- * @param {Market} location
- * @param {Request & {tripId: string}} request
+ * @param {MarketTurn<Request & {tripId: string}>} turn
  * @returns {Promise<Answer>}
  */
-async function writeDrop(location, { tripId, requestUserId = null }) {
+async function writeDrop({ location, request: { tripId, requestUserId = null }, save }) {
   const trips = tripsOf(location);
   const trip = trips.find(({ id }) => id === tripId);
   if (!trip) return err("noTrip");
   const { person, refusal } = await personHere(location, trip.actorUuid, requestUserId);
   if (!person) return refusal;
   if (trip.status === "open" && trip.offers.some(({ state }) => state === "taken")) {
-    if (!judgeDeclares(requestUserId)) return err("tripTaken");
+    const loaded = unlessPassed(location, err("tripTaken"));
+    if (loaded) return loaded;
     await unload(trip);
   }
-  await save(location, trips.filter((row) => row !== trip), [{ time: now(), type: "carriagePlanned", note: `${person.name}: trip to ${trip.destination} taken off the list`, actorUuid: person.uuid, gp: 0 }]);
+  await save(tripsNow(trips.filter((row) => row !== trip)), [{ type: "carriagePlanned", note: `${person.name}: trip to ${trip.destination} taken off the list`, actorUuid: person.uuid, gp: 0 }]);
   return { ok: true };
 }
 
-/** Run a carriage write (`plan`, `contract`, `answer`, `take`, `deliver`, `drop`) on the market's one writer. */
-export const performCarriage = marketWriter("marketsCarriage", { plan: writePlan, contract: writeContract, answer: writeAnswer, take: writeTake, deliver: writeDeliver, drop: writeDrop });
+/** @typedef {{tripId?: string, offerId?: string, holdUuid?: string}} Named the trip, the offer and the hold a request names */
+
+/** @type {(location: unknown, named: Named) => Trip | undefined} */
+const tripNamed = (location, { tripId }) => tripsOf(location).find(({ id }) => id === tripId);
+
+/** @type {(location: unknown, named: Named) => Promise<(Person | null)[]>} whose trip it is, or whose offer where one is named */
+async function carrierOf(location, named) {
+  const trip = tripNamed(location, named);
+  const { actorUuid = trip?.actorUuid } = trip?.offers.find(({ id }) => id === named.offerId) ?? {};
+  return [/** @type {Person | null} */ (await actorAt(actorUuid ?? ""))];
+}
+
+/** @type {(location: unknown, named: Named) => Promise<(Person | null)[]>} the carrier, and the hold a load goes into */
+const loadsInto = async (location, named) => [...await carrierOf(location, named), /** @type {Person | null} */ (await actorAt(named.holdUuid ?? ""))];
+
+/** @type {(location: unknown, named: Named) => Promise<(Person | null)[]>} the carrier, and the holds a trip's loads come out of */
+const unloadsFrom = async (location, named) => [
+  ...await carrierOf(location, named),
+  .../** @type {(Person | null)[]} */ (await Promise.all([...new Set(tripNamed(location, named)?.offers.map(({ holdUuid }) => holdUuid))].map((uuid) => actorAt(uuid)))),
+];
+
+/** @type {(location: unknown, named: Named) => Promise<(Person | null)[]>} what `unloadsFrom` names, and the market that pays the rest and notes the unloading */
+const unloadsAt = async (location, named) => [...await unloadsFrom(location, named), /** @type {Person | null} */ (await actorAt(tripNamed(location, named)?.destinationUuid ?? ""))];
+
+defineActs({
+  "marketsCarriage.plan": { rules: TRADE, writes: traderIn("actorUuid"), run: writePlan },
+  "marketsCarriage.contract": { rules: TRADE, thrown: ["result", "total"], writes: carrierOf, run: writeContract },
+  "marketsCarriage.answer": { rules: TRADE, writes: carrierOf, run: writeAnswer },
+  "marketsCarriage.take": { rules: TRADE, yours: carrierOf, writes: loadsInto, run: writeTake },
+  "marketsCarriage.deliver": { rules: TRADE, yours: carrierOf, writes: unloadsAt, run: writeDeliver },
+  "marketsCarriage.drop": { rules: TRADE, yours: carrierOf, writes: unloadsFrom, run: writeDrop },
+  [UNLOADED]: { rules: TRADE, run: unloaded },
+});
+
+/** Ask for a carriage act (`plan`, `contract`, `answer`, `take`, `deliver`, `drop`) from any seat. */
+export const performCarriage = pressOf("marketsCarriage");

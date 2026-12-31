@@ -41,9 +41,10 @@ import { expect, test } from "@playwright/test";
  * @property {(page: Page) => Promise<void>} advanceDay
  * @property {(page: Page, uniform: number) => Promise<void>} rig
  * @property {(page: Page) => Promise<unknown>} quiet
+ * @property {(page: Page, scope: string, key: string, value: unknown) => Promise<unknown>} putSetting
  * @property {(page: Page, type: string, fields?: string[]) => Promise<{ uuid: string, pack: string | null, at: Record<string, unknown> }[]>} actorRows
  */
-const { label, openSheet, tab, opens, shut, viewScene, pickFrom, fillSocket, travelMode, advanceDay, rig, quiet, actorRows } = /** @type {Helpers} */ (/** @type {unknown} */ (helpers));
+const { label, openSheet, tab, opens, shut, viewScene, pickFrom, fillSocket, travelMode, advanceDay, rig, quiet, actorRows, putSetting } = /** @type {Helpers} */ (/** @type {unknown} */ (helpers));
 
 /** How many the party is, and with how many of its own it sets out. */
 const [COMPANY, FOUNDERS] = [6, 3];
@@ -217,7 +218,7 @@ class Journey {
     await this.#try(walk, "supplies", () => this.stock(walk));
     await this.write(walk);
     const { part, of } = walk.stretch.part ?? { part: 0, of: 0 };
-    if (part !== of) return;
+    if (part !== of || walk.steps.partly) return;
     walk.wrong.push(...steps.filter(({ at }) => !this.played(at)).map(({ at }) => `${at}: never reached`));
     walk.wrong.push(...people.filter((cid) => PERSON.test(cid) && !walk.spoken.has(cid)).map((cid) => `${cid}: never talked to`));
   }
@@ -264,7 +265,7 @@ class Journey {
       await sheet.locator('[data-action="catchUp"]').click();
       await quiet(page);
       await tab(sheet, "henchmen");
-      const offers = sheet.locator('.tab[data-tab="henchmen"] [data-action="recruit"]');
+      const offers = sheet.locator('.tab[data-tab="henchmen"] [data-action="recruit"]:not([aria-disabled])');
       for (let left = await offers.count(); left > 0 && this.told.members.length < COMPANY; left--) await this.recruit(walk, sheet, employer);
       if (this.told.members.length < COMPANY) for (let day = 0; day < 7; day++) await advanceDay(page);
     }
@@ -277,7 +278,7 @@ class Journey {
     const people = () => page.evaluate(() => /** @type {Table} */ (/** @type {unknown} */ (globalThis)).game.actors.contents.filter(({ type }) => type === "character").map(({ id, uuid, name }) => ({ id, uuid, name })));
     const before = new Set((await people()).map(({ uuid }) => uuid));
     await tab(sheet, "henchmen");
-    await sheet.locator('.tab[data-tab="henchmen"] [data-action="recruit"]').first().click();
+    await sheet.locator('.tab[data-tab="henchmen"] [data-action="recruit"]:not([aria-disabled])').first().click();
     const who = page.locator("dialog").filter({ has: page.locator('select[name="employerId"]') });
     await expect(who).toBeVisible();
     await pickFrom(who.locator('select[name="employerId"]'), { label: employer.name });
@@ -343,7 +344,7 @@ class Journey {
           this.#sales.push({ name, gp: price * many });
           made += (await purse()) - before;
         } catch (error) {
-          walk.wrong.push(`${name}, sold by ${member.name} for ${String(price)} each: ${said(error)}`);
+          await walk.steps.noted(`${name}, sold by ${member.name} for ${String(price)} each: ${said(error)}`);
         }
         await expect(win).toHaveCount(0);
       }
@@ -386,7 +387,7 @@ class Journey {
       await tab(win, "treasure");
       const pots = win.locator('select[data-field="pot"]');
       const id = pot.split(".").at(-1) ?? "";
-      if ((await pots.inputValue()) !== id) await drawnAnew(pots, () => pots.selectOption(id));
+      if ((await pots.inputValue()) !== id) await drawnAnew(pots, () => pickFrom(pots, id));
       await this.price(win);
       await tab(win, "shares");
       const rows = await win.locator('tr:has(input[data-field="share"])').evaluateAll((all) => all.map((row) => ({
@@ -408,7 +409,7 @@ class Journey {
         continue;
       }
       if (!(await press.isEnabled())) {
-        walk.wrong.push(`${pot}: cannot be divided: ${(await win.locator('.tab[data-tab="shares"] .acks-extras-rewards-why').textContent())?.trim() ?? ""}`);
+        await walk.steps.noted(`${pot}: cannot be divided: ${(await win.locator('.tab[data-tab="shares"] .acks-extras-rewards-why').textContent())?.trim() ?? ""}`);
         continue;
       }
       await press.click();
@@ -453,14 +454,20 @@ class Journey {
     const { page } = this;
     const before = await this.packs();
     const { days } = await roadOf(page, walk.party.uuid);
-    await press();
-    await expect.poll(async () => (await roadOf(page, walk.party.uuid)).days, { message: "the day is closed", timeout: 30_000 }).toBeGreaterThan(days);
+    // The Judge has the table asked nothing on the road, where the days are many.
+    const asks = await putSetting(page, "acks-extras", "automateTableTime", false);
+    try {
+      await press();
+      await expect.poll(async () => (await roadOf(page, walk.party.uuid)).days, { message: "the day is closed", timeout: 30_000 }).toBeGreaterThan(days);
+    } finally {
+      await putSetting(page, "acks-extras", "automateTableTime", asks);
+    }
     await quiet(page);
     const after = await this.packs();
     const sum = (/** @type {Pack[]} */ all, /** @type {"food" | "water"} */ kind) => all.reduce((n, pack) => n + pack[kind], 0);
     for (const kind of /** @type {const} */ (["food", "water"])) {
       const had = sum(before, kind);
-      if (had === 0) walk.wrong.push(`day ${String(days + 1)}: the party had no ${kind} left`);
+      if (had === 0) await walk.steps.noted(`day ${String(days + 1)}: the party had no ${kind} left`);
       else expect(sum(after, kind), `days of ${kind} left`).toBeLessThan(had);
     }
     walk.tally("days");
@@ -539,7 +546,7 @@ class Journey {
     }, kind);
     const [ware] = wares.toSorted((a, b) => a.gp / a.holds - b.gp / b.holds);
     if (!ware) {
-      walk.wrong.push(`${member.name} found no ${kind} for sale`);
+      await walk.steps.noted(`${member.name} found no ${kind} for sale`);
       return;
     }
     await sheet.locator("[data-shop-search]").fill(ware.name);
@@ -579,7 +586,7 @@ class Journey {
       else await walk.step(at);
       await expect.poll(async () => (await roadOf(page, walk.party.uuid)).miles, { message: `miles walked by hex ${String(n)} of ${String(steps)}`, timeout: 30_000 }).toBeGreaterThan(was.miles);
       await quiet(page);
-      if ((await other.count()) > 0) walk.wrong.push(`the road, hex ${String(n)}: a question stands open that is not the day's end: ${(await other.first().textContent())?.trim().slice(0, 120) ?? ""}`);
+      if ((await other.count()) > 0) await walk.steps.noted(`the road, hex ${String(n)}: a question stands open that is not the day's end: ${(await other.first().textContent())?.trim().slice(0, 120) ?? ""}`);
       if (!(await roadOf(page, walk.party.uuid)).asked) continue;
       await expect(asks, "the question whether the day is done").toBeVisible();
       await this.endDay(walk, () => asks.locator('button[data-action="end"]').click());
@@ -646,25 +653,19 @@ export async function walkRoad({ judge, ledger }, { map, from, to }) {
   const pin = (/** @type {string[]} */ ids) => pins.find(({ cids }) => cids.some((cid) => ids.includes(cid)));
   const [start, end] = [pin(from), pin(to)];
   try {
-    await walk.part("the road", async () => {
-      if (trip.played("the road")) return;
+    const road = { at: "the road on the region's map", act: async () => {
       if (!start || !end) throw new Error(`the map has no pin for ${String((start ? to : from)[0])}`);
       const before = await messages(judge);
       const days = await trip.road(walk, scene, start, end);
       expect(days, "days on the road").toBeGreaterThan(0);
       expect(await messages(judge), "cards the days posted").toBeGreaterThan(before);
-      await trip.mark(walk, "the road");
-    });
-    for (const { cids, words, x, y } of pins) {
-      const [cid = ""] = cids;
-      if (trip.played(`${cid} on the region's map`)) continue;
-      await walk.part(`${cid} on the region's map`, async () => {
-        await walk.setDown({ scene, x, y, level: null, elevation: 0, first: true });
-        expect(words.trim(), "the place's words").not.toBe("");
-        walk.tally("sites");
-      });
-      await trip.mark(walk, `${cid} on the region's map`);
-    }
+    } };
+    const sites = pins.map(({ cids: [cid = ""], words, x, y }) => ({ at: `${cid} on the region's map`, act: async () => {
+      await walk.setDown({ scene, x, y, level: null, elevation: 0, first: true });
+      expect(words.trim(), "the place's words").not.toBe("");
+      walk.tally("sites");
+    } }));
+    await walk.steps.play([road, ...sites].filter(({ at }) => walk.steps.partly || !trip.played(at)), { after: ({ at }) => trip.mark(walk, at) });
     // The party ends in the town it came for.
     if (end) await walk.setDown({ scene, x: end.x, y: end.y, level: null, elevation: 0, first: true });
   } finally {

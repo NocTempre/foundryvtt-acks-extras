@@ -7,7 +7,7 @@
  * magic does not shorten it. `bedRestHeal` is the most hit points a body in bed
  * can be healed to (RR p. 301). It reads no source.
  */
-import { readFigure } from "./wound-cells.mjs";
+import { readFigure } from "../../lib/wound-cells.mjs";
 
 /** The document the table joins. */
 export const BED_REST_DOC_ID = "wounds";

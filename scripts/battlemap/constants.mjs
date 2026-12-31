@@ -10,8 +10,7 @@ export { TRAVEL_MODES } from "../lib/vocab.mjs";
 /** The root of this feature's lang keys. */
 export const LANG_PREFIX = "ACKS-BATTLEMAP";
 
-/** The fixed ids of the brush's palette and the Map modes window, which open clear of each other. */
-export const PALETTE_ID = "acks-extras-terrain-palette";
+/** The fixed id of the Map modes window. */
 export const MAP_MODES_ID = "acks-extras-map-modes";
 
 /**

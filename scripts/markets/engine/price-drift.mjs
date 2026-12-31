@@ -8,7 +8,7 @@ import { LANG } from "../constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { secondsPerWeek } from "../../lib/world-time.mjs";
 import { growingChance } from "../rules/handling.mjs";
-import { asMarket, logged } from "./caster-market.mjs";
+import { asMarket, writeInTurn } from "./caster-market.mjs";
 import { priceDrift } from "./printed-trade.mjs";
 import { postCard } from "./receipt.mjs";
 import { marketMonthStart } from "./trade.mjs";
@@ -60,7 +60,7 @@ export async function settlePrices(location, t, rollPrice) {
   if (!goods.resetPrices || !printed || week <= 0) return 0;
   const place = asMarket(location);
   if (since === null || since > t) {
-    await place.update({ "system.market.goods.priceWatch": { since: t, tries: 0 } });
+    await writeInTurn(place, { "system.market.goods.priceWatch": { since: t, tries: 0 } });
     return 0;
   }
   const weeks = Math.floor((t - since) / week);
@@ -76,12 +76,12 @@ export async function settlePrices(location, t, rollPrice) {
   const monthStart = marketMonthStart(t);
   const standing = goods.merchPrices.filter((row) => row.monthStartTime === monthStart);
   if (!reset || !standing.length) {
-    await place.update(changes);
+    await writeInTurn(place, changes);
     return weeks;
   }
   const prices = goods.merchPrices.filter((row) => row.monthStartTime !== monthStart).map((row) => foundry.utils.deepClone(row));
   for (const row of standing) if (!(await rollPrice(goods, prices, row.category, place.system.marketClass, monthStart))) prices.push(foundry.utils.deepClone(row));
-  await place.update({ ...changes, "system.market.goods.merchPrices": prices, ...logged(place, [{ time: t, type: "pricesReset", note: `${standing.length} prices rolled again` }]) });
+  await writeInTurn(place, { ...changes, "system.market.goods.merchPrices": prices }, [{ time: t, type: "pricesReset", note: `${standing.length} prices rolled again` }]);
   await postCard(location, location, `<strong>${loc("reset")}</strong>`);
   return weeks;
 }

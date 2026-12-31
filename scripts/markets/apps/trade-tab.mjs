@@ -28,12 +28,14 @@ import { acksExtras } from "../../namespace.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { marketSets } from "../rules.mjs";
+import { isShut, passAction, passOf } from "../../lib/greyed.mjs";
+import { refusalOf } from "../../lib/market-acts.mjs";
 import { asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
 import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { askOne } from "../../lib/ask.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { coinStores } from "../../lib/money.mjs";
-import { stackCountOf } from "../../lib/item-model.mjs";
+import { magicKnowledge, stackCountOf } from "../../lib/item-model.mjs";
 import { costSeenBy } from "../../equipment/properties.mjs";
 import { coinCount, coinRate } from "../../lib/money-logic.mjs";
 import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "../engine/merchandise.mjs";
@@ -44,14 +46,17 @@ import { getSetting } from "../settings.mjs";
 import {
   buildCatalog,
   availabilityFor,
+  bandGridFor,
   performSearchDay,
   salePlan,
   demandStepsFor,
   categoryOf,
   marketMonthStart,
 } from "../engine/trade.mjs";
+import { bargainAt } from "../engine/bargain.mjs";
 import { performItemSearch, performSearchCancel } from "../engine/imports.mjs";
 import { performVentureAction, performVentureCancel, performVentureLeave, performVentureTrade, ventureFor, ventureVehicles } from "../engine/ventures.mjs";
+import { CARGO } from "../engine/carried-cargo.mjs";
 import { entryQuote, gateTollOf, gateTollSwitchOpenTo } from "../engine/gate.mjs";
 import { askHaggling, performHaggle } from "../engine/haggling.mjs";
 import { onlyHeldMagic } from "../engine/magic-stock.mjs";
@@ -61,7 +66,7 @@ import { hasEffectFlag } from "../../henchmen/effects.mjs";
 import { dateLabel, daysUntil as calendarDaysUntil } from "../../lib/world-time.mjs";
 import { assessmentBands, printedError } from "../engine/printed.mjs";
 import { cityGateTolls } from "../engine/gate-toll-figure.mjs";
-import { refusalText, availabilityText } from "../engine/refusal.mjs";
+import { refusalText, availabilityText, whyShut } from "../engine/refusal.mjs";
 import { assessmentBribeBasisHd } from "../engine/assessment.mjs";
 import { assessmentPageBands } from "../rules/arbitrage.mjs";
 import { newestFirst } from "../../lib/ledger-logic.mjs";
@@ -78,7 +83,11 @@ import { hireJob, hiresJobs } from "./job-desk.mjs";
 import { askDay, askStay, askTrade } from "./figures-form.mjs";
 import { bindSpellDesk, spellDesk } from "./spell-desk.mjs";
 import { openPurchaseDialog } from "./purchase-dialog.mjs";
+import { awayRule, sellRule } from "../engine/why-not.mjs";
 import { openSellDialog } from "./sell-dialog.mjs";
+import { workLeft } from "../engine/dedicated-day.mjs";
+import { MAGIC_SALES_ACTIONS, salesDesk } from "./magic-sales-desk.mjs";
+import { MONTH_PRICE_ACTIONS } from "./month-price-board.mjs";
 import { TREASURE_ACTIONS } from "./treasure-terms-form.mjs";
 import { taxTerms } from "../engine/treasure-terms.mjs";
 import { openCommissionDialog } from "./commission-dialog.mjs";
@@ -161,6 +170,9 @@ export function actingTrader(_sheet) {
   );
 }
 
+/** @type {(sheet: { actor: { system: { hasMarket?: boolean } } }) => string} Why the acting trader is not at this sheet's market, "" for a place without one: what a moved token changes on the page. */
+export const traderAway = (sheet) => (sheet.actor.system.hasMarket ? JSON.stringify(awayRule(sheet.actor, /** @type {{ uuid?: string } | null} */ (actingTrader(/** @type {never} */ (sheet)))?.uuid)) : "");
+
 /** Warn that no acting trader exists; returns the trader when there is one. */
 function requireTrader(sheet) {
   const trader = actingTrader(sheet);
@@ -239,6 +251,13 @@ export async function prepareTradeTab(sheet, context) {
     };
   }
 
+  // Each grid is read once for the whole list, and only when a row asks for it.
+  /** @type {Map<boolean, ReturnType<typeof bandGridFor>>} */
+  const grids = new Map();
+  const gridOf = (/** @type {boolean} */ magic) => {
+    if (!grids.has(magic)) grids.set(magic, bandGridFor(magic));
+    return grids.get(magic);
+  };
   context.tradeRows = sheet._tradeCatalog.map((row) => {
     // A held row is one physical item on this market's shelf: it is bought
     // off the shelf, never banded, searched for or commissioned.
@@ -248,11 +267,11 @@ export async function prepareTradeTab(sheet, context) {
         rowKey: catalogRowKey(row),
         availabilityLabel: game.i18n.format(`${LANG}.availability.held`, { remaining: row.heldQty }),
         canBuy: true,
-        canOrder: true,
+        whyBuy: "",
       };
     }
     const avail = availabilityFor(location, {
-      itemName: row.name, costGp: row.costGp, trader, magic: row.magic, magicBaseGp: row.magicBaseGp,
+      itemName: row.name, costGp: row.costGp, trader, magic: row.magic, magicBaseGp: row.magicBaseGp, grid: gridOf(Boolean(row.magic)),
     });
     return {
       ...row,
@@ -261,10 +280,13 @@ export async function prepareTradeTab(sheet, context) {
       availabilityLabel: availabilityText(avail),
       canBuy: avail.status === "available" || avail.status === "pending",
       // What this market has none of may still come from a hub, which the purchase window offers (RR 124).
-      canOrder: avail.status !== "untradeable",
+      whyBuy: avail.status === "untradeable" ? whyShut({ error: avail.status }) : "",
     };
   });
   prepareShop(sheet, context);
+  const [searchDay, search] = ["marketsTrade.searchDay", "marketsImports.search"].map((act) => (trader ? whyShut(refusalOf(act, location, { actorUuid: trader.uuid, buyerUuid: trader.uuid })) : ""));
+  context.whyShop = { searchDay, search };
+  sheet._whySearch = search;
   context.spellDesk = spellDesk(sheet, trader, isGM);
   context.hiresJobs = hiresJobs();
   context.picksMagic = goods.magicStock.mode !== "";
@@ -288,6 +310,7 @@ export async function prepareTradeTab(sheet, context) {
 
   // The acting trader's sellable goods: priced mundane gear, or magic items
   // whose flags give them a market value.
+  const sellsAt = { goods: bargainAt({ actor: trader, kind: "goods" }).winner, magic: bargainAt({ actor: trader, kind: "magic" }).winner };
   context.sellRows = !trader
     ? []
     : trader.items
@@ -295,7 +318,7 @@ export async function prepareTradeTab(sheet, context) {
         .filter((i) => ["weapon", "armor", "item"].includes(i.type) && !i.getFlag(MODULE_ID, "markets")?.merchandise)
         .map((i) => {
           const data = i.toObject();
-          const plan = salePlan(data, { demandSteps: demandStepsFor(goods, categoryOf(data)), costGp: costSeenBy(i, { gm: isGM }) });
+          const plan = salePlan(data, { demandSteps: demandStepsFor(goods, categoryOf(data)), costGp: costSeenBy(i, { gm: isGM }), bargain: sellsAt[i.getFlag(MODULE_ID, "markets")?.magic ? "magic" : "goods"] });
           return plan.unitCp > 0 && plan.bandValueGp > 0
             ? {
                 id: i.id,
@@ -303,6 +326,7 @@ export async function prepareTradeTab(sheet, context) {
                 img: i.img,
                 qty: stackCountOf(data) || 1,
                 estimateGp: Math.round(plan.unitCp) / 100,
+                why: whyShut(sellRule(location, trader, { name: i.name, plan, found: magicKnowledge(i).known })({})),
               }
             : null;
         })
@@ -310,6 +334,7 @@ export async function prepareTradeTab(sheet, context) {
 
   const t = now();
   const partyId = trader ? partyOf(trader).id : null;
+  context.magicSales = salesDesk(sheet, trader, partyLabel(partyId));
   // A player sees their own party's orders; the GM sees every party's, labeled.
   const visible = (row) => isGM || (partyId != null && rowPartyId(row) === partyId);
   const attribution = (row) => ({
@@ -400,7 +425,7 @@ export async function prepareTradeTab(sheet, context) {
         categoryKey: String(a.category ?? ""),
         tripId: a.tripId,
         entrantKey: `${a.partyId}|${a.entrantUuid ?? ""}`,
-        etaDays: daysUntil(a.resolveTime, t),
+        left: workLeft(Number(a.resolveTime), t),
         traderName: trader?.name ?? "",
         // A queued day can be withdrawn by the Judge, or by whoever owns the trader who posted it.
         canCancel: isGM || Boolean(trader?.isOwner),
@@ -608,7 +633,7 @@ export function gateQuoteHtml(location, trader, declaration) {
   const gp = (cp) => Math.round(Number(cp) || 0) / 100;
   const line = (l, figure) => {
     const key = l.kind === "item" ? "item" : "load";
-    const text = loc(l.exempt ? `ventures.quote.${key}Exempt` : figure ? `ventures.quote.${key}` : `ventures.quote.${key}Thrown`, {
+    const text = loc(l.exempt && l.kind === CARGO ? "ventures.quote.carried" : l.exempt ? `ventures.quote.${key}Exempt` : figure ? `ventures.quote.${key}` : `ventures.quote.${key}Thrown`, {
       label: esc(l.label),
       stones: Math.round(l.stones * 100) / 100,
       pct: l.pct,
@@ -715,25 +740,25 @@ export const TRADE_TAB_ACTIONS = {
   openShopItem,
 
   /** Open the purchase dialog for a catalog row. */
-  async openPurchase(_event, target) {
-    const row = catalogRow(this, target?.dataset?.key);
+  openPurchase: passAction(async function onPurchase(_event, target) {
+    const row = catalogRow(this, target.dataset.key);
     if (row) void openPurchaseDialog(this.actor, row, actingTrader(this));
-  },
+  }),
 
   /** Open the sell dialog for one of the acting trader's carried items. */
-  async openSell(_event, target) {
+  openSell: passAction(async function onSell(_event, target) {
     const trader = requireTrader(this);
-    const item = trader?.items.get(target?.dataset?.itemId);
+    const item = trader?.items.get(target.dataset.itemId);
     if (trader && item) void openSellDialog(this.actor, trader, item);
-  },
+  }),
 
   /** Spend a further dedicated day searching this market. */
-  async marketsSearchDay() {
+  marketsSearchDay: passAction(async function onSearchDay(event) {
     const trader = requireTrader(this);
     if (!trader) return;
-    const result = await performSearchDay(this.actor, { actorUuid: trader.uuid, resolutionId: foundry.utils.randomID() });
+    const result = await performSearchDay(this.actor, { actorUuid: trader.uuid, resolutionId: foundry.utils.randomID(), ...passOf(event) });
     reportResult(this, result, loc("ventures.posted"));
-  },
+  }),
 
   /** Change coin at the market's till — the changer's service, face value. */
   async marketsExchange() {
@@ -780,8 +805,8 @@ export const TRADE_TAB_ACTIONS = {
   },
 
   /** Post a directed search for a catalog item the market cannot supply now. */
-  async postSearch(_event, target) {
-    const row = catalogRow(this, target?.dataset?.key);
+  postSearch: passAction(async function onPostSearch(event, target) {
+    const row = catalogRow(this, target.dataset.key);
     const trader = requireTrader(this);
     if (!row || !trader) return;
     const asked = await promptNumber({ title: loc("searches.qtyTitle", { name: row.name }), label: loc("purchase.qty"), value: 1, min: 1 });
@@ -792,9 +817,10 @@ export const TRADE_TAB_ACTIONS = {
       sourceUuid: row.sourceUuid ?? "",
       qty: Math.max(1, Math.floor(asked) || 1),
       resolutionId: foundry.utils.randomID(),
+      ...passOf(event),
     });
     reportResult(this, result, loc("searches.posted", { name: row.name }));
-  },
+  }),
 
   /** Withdraw a directed search. */
   async cancelSearch(_event, target) {
@@ -803,16 +829,16 @@ export const TRADE_TAB_ACTIONS = {
   },
 
   /** Enter the market as the form declares (`venture-entry.mjs`): a dedicated day, what the gate charges paid now. */
-  async ventureEnter() {
+  ventureEnter: passAction(async function onEnter(event) {
     const trader = requireTrader(this);
     if (!trader) return;
-    if (await postVenture(this, "enter", entryPayload(this, trader))) this._ventureDrafts?.delete(trader.uuid);
-  },
+    if (await postVenture(this, "enter", { ...entryPayload(this, trader), ...passOf(event) })) this._ventureDrafts?.delete(trader.uuid);
+  }),
 
   /** Post a day of gathering rumors (engine/rumors.mjs). */
-  async ventureRumors() {
-    await postVenture(this, "rumors");
-  },
+  ventureRumors: passAction(async function onRumors(event) {
+    await postVenture(this, "rumors", passOf(event));
+  }),
 
   /**
    * Assess supply and demand: a dedicated day, its roll made now on the
@@ -822,7 +848,8 @@ export const TRADE_TAB_ACTIONS = {
    * is posted bare and the sweep rolls Charisma alone. A click rolls the page as
    * it is filled in, a right click opens it.
    */
-  ventureAssess: rollAction(async function onAssess(event) {
+  ventureAssess: rollAction(async function onAssess(event, target) {
+    if (isShut(event, target)) return;
     const trader = requireTrader(this);
     if (!trader) return;
     const location = this.actor;
@@ -835,7 +862,7 @@ export const TRADE_TAB_ACTIONS = {
     const api = globalThis.acksExtras?.influence;
     if ((api?.apiVersion ?? 0) < 12) {
       notifyGuidance("warn", loc("ventures.assessNoInfluence"));
-      await postVenture(this, "assess");
+      await postVenture(this, "assess", passOf(event));
       return;
     }
     const page = {
@@ -847,7 +874,7 @@ export const TRADE_TAB_ACTIONS = {
         targetImg: location.img,
         bribeBasisHd: assessmentBribeBasisHd(location),
       },
-      context: { module: MODULE_ID, kind: "marketAssessment", locationUuid: location.uuid, actorUuid: trader.uuid },
+      context: { module: MODULE_ID, kind: "marketAssessment", locationUuid: location.uuid, actorUuid: trader.uuid, ...passOf(event) },
     };
     await (asksBoard(event) ? api.open(trader, page) : api.roll(trader, page));
   }),
@@ -859,45 +886,49 @@ export const TRADE_TAB_ACTIONS = {
   },
 
   /** Leave the market as the acting trader's party, once the panel has asked. The toll stays spent; waiting days are withdrawn. A right click opens what the stay costs. */
-  ventureLeave: rollAction(/** @this {import("./ventures-desk.mjs").DeskSheet} */ async function onLeave(event) {
+  ventureLeave: rollAction(/** @this {import("./ventures-desk.mjs").DeskSheet} */ async function onLeave(event, target) {
+    if (isShut(event, target)) return;
     const trader = requireTrader(this);
     if (!trader) return;
     const asked = asksBoard(event) ? await askStay(this.actor, trader) : {};
     if (!asked) return;
-    const result = await performVentureLeave(this.actor, { actorUuid: trader.uuid, ...asked });
+    const result = await performVentureLeave(this.actor, { actorUuid: trader.uuid, ...asked, ...passOf(event) });
     reportResult(this, result, result?.stay ? loc("ventures.leftStay", { gp: result.stay.gp, days: result.stay.days }) : loc("ventures.left"));
   }),
 
   /** Solicit buyers and sellers of a good: a dedicated day. A right click opens the class and impact it is asked at. */
   ventureSolicit: rollAction(/** @this {import("./ventures-desk.mjs").DeskSheet} */ async function onSolicit(event, target) {
+    if (isShut(event, target)) return;
     const { category } = target.dataset;
     const trader = requireTrader(this);
     if (!category || !trader) return;
     const use = asksBoard(event) ? await askDay(this.actor, trader, { category }) : {};
-    if (use) await postVenture(this, "solicit", { category, ...use });
+    if (use) await postVenture(this, "solicit", { category, ...use, ...passOf(event) });
   }),
 
   /** Trade what the picked good's panel states out of what a solicitation opened. A right click opens the price a stone. */
   ventureTrade: rollAction(/** @this {import("./ventures-desk.mjs").DeskSheet} */ async function onTrade(event, target) {
+    if (isShut(event, target)) return;
     const trader = requireTrader(this);
     if (!trader) return;
     const { category, stones, direction, hold, worked } = offerOf(target);
     const edited = asksBoard(event) ? await askTrade(Number(worked[direction === "sell" ? "sellCp" : "buyCp"])) : {};
     if (!edited) return;
     const result = await performVentureTrade(this.actor, {
-      actorUuid: trader.uuid, category, direction, stones, holdUuid: hold, resolutionId: foundry.utils.randomID(), ...edited,
+      actorUuid: trader.uuid, category, direction, stones, holdUuid: hold, resolutionId: foundry.utils.randomID(), ...edited, ...passOf(event),
     });
     reportResult(this, result, result?.ok ? loc("ventures.traded", { stones: result.stones, total: result.totalGp }) : "");
   }),
 
   /** Haggle over the row's good, answer the merchant's concession, or (the Judge) clear what stands. */
   ventureHaggle: rollAction(/** @this {import("./ventures-desk.mjs").DeskSheet} */ async function onHaggle(event, target) {
+    if (isShut(event, target)) return;
     const trader = requireTrader(this);
     if (!trader) return;
     const { category, direction } = offerOf(target);
     const answer = target.dataset.answer ?? "";
     const asked = await askHaggling(this.actor, trader, { category, modifier: 0 }, event);
-    if (asked) reportResult(this, await performHaggle(this.actor, { actorUuid: trader.uuid, category, direction, answer, ...asked }));
+    if (asked) reportResult(this, await performHaggle(this.actor, { actorUuid: trader.uuid, category, direction, answer, ...asked, ...passOf(event) }));
   }, (target) => !target.dataset.answer),
 
   /** GM: move a good's demand modifier by one price step. */
@@ -950,6 +981,8 @@ export const TRADE_TAB_ACTIONS = {
   },
 
   ...TREASURE_ACTIONS,
+  ...MONTH_PRICE_ACTIONS,
+  ...MAGIC_SALES_ACTIONS,
 
   /** Whether the market's gate charges its city's own toll and duty or its class's (`gateTollOf`); written as the name of the one now in force. Refused to a seat `gateTollSwitchOpenTo` does not open it to. */
   async toggleGateToll() {

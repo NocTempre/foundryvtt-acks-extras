@@ -9,7 +9,8 @@
       "note": "Geometry in page points, top-left origin: the headings are set sideways but the plan stands upright, so no turn; the crop is the plan above the catacombs half; the grid block is one drawn square near the middle, fitted from the drawn lines, worth ten feet by the scale bar. Keys 3, 4 and 17 are drawn on several circles and stand on one.",
       "crop": { "x": 66, "y": 33, "w": 466, "h": 337 },
       "place": "ax3.special36",
-      "travel": "delve",
+      "travel": "together",
+      "travelWas": "delve",
       "grid": {
         "family": "square",
         "box": { "w": 24.45, "h": 24.5 },

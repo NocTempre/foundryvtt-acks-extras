@@ -59,6 +59,9 @@ declare module "fvtt-types/configuration" {
       /** This module's own, `influence/influence-app.mjs`: an influence page gathers its rows, and its throw is made. */
       "acksExtras.influenceModifiers": (context: { modifiers: unknown[] }) => void;
       "acksExtras.influenceRollComplete": (payload: unknown) => void;
+      /** This module's own, `henchmen/engine`: an offer of service was answered, and the slander spoken at a market changed. */
+      "acksExtras.hiringOutcome": (answered: { employer: Actor; result: object; [detail: string]: unknown }) => void;
+      "acksExtras.slanderChanged": (changed: { location: unknown; subject: object }) => void;
       "aa.getRequiredData": (data: Record<string, unknown> | null | undefined) => void;
       /** Core's header controls of a compendium window, which a handler adds to; fvtt-types declares no per-class hook of them. */
       getHeaderControlsCompendium: (app: { collection?: object | null | undefined }, controls: { icon: string; label: string; onClick: () => void }[]) => void;

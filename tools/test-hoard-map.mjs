@@ -115,6 +115,8 @@ eq(figureOf(null), null, "null");
   eq(told(goods({})), ["#7 × crates", 350, 42], "the number, the worth of all and the weight of all");
   eq(told(goods({ coin: "cp" })), ["#7 × crates", 3.5, 42], "a worth in another coin is told in gold by the world's coins");
   eq([told(goods({ per: 5 }))[2], told(goods({ perGp: 100 }))[2], told(goods({ limp: true }))[2]], [9, 21, 0], "a weight for so many pieces, for so much worth, and none for what walks");
+  eq(goods({ perGp: 100 }).truths[0].goods, { name: "crates", count: 7, each6: 3, category: "" }, "the lot is handed over as its pieces, each with its part of the weight");
+  eq(goods({ limp: true }).truths[0].goods, undefined, "what walks is no goods to hand over");
   const none = goods({ coin: "sp" });
   eq([none.truths[0].valueGp, none.errors], [null, [{ code: "coin-missing", key: "sp" }]], "a coin the world has not leaves the worth unstated");
 }

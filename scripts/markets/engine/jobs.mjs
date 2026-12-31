@@ -8,13 +8,20 @@
  */
 import { LANG } from "../constants.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
-import { now } from "../../henchmen/time.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
+import { defineActs } from "../../lib/market-acts.mjs";
 import { judgeDeclares } from "../../lib/sockets.mjs";
 import { optTable } from "../../lib/tables.mjs";
-import { err, logged, marketWriter, personHere } from "./caster-market.mjs";
+import { serviceGp } from "./bargain.mjs";
+import { err, personHere, pressOf, TRADE } from "./caster-market.mjs";
 import { printedError } from "./printed.mjs";
 import { postCard } from "./receipt.mjs";
+import { traderIn } from "./trade.mjs";
+
+/**
+ * @template R
+ * @typedef {import("./market-writes.mjs").MarketTurn<R>} MarketTurn
+ */
 
 /** @typedef {import("./caster-market.mjs").Market} Market */
 /** @typedef {import("./caster-market.mjs").Answer} Answer */
@@ -50,11 +57,10 @@ const whole = (/** @type {unknown} */ typed) => Math.max(1, Math.floor(Number(ty
 
 /**
  * Hire a job: take the fee, and post what it buys.
- * @param {Market} location
- * @param {JobRequest} request
+ * @param {MarketTurn<JobRequest>} turn
  * @returns {Promise<Answer>}
  */
-async function writeHire(location, { buyerUuid, job, count: asked, days: long, feeGp = null, about = "", requestUserId = null, resolutionId = "" }) {
+async function writeHire({ location, request: { buyerUuid, job, count: asked, days: long, feeGp = null, about = "", requestUserId = null, resolutionId = "" }, save }) {
   const { person: buyer, refusal } = await personHere(location, buyerUuid, requestUserId);
   if (!buyer) return refusal;
   if (resolutionId && location.system.market?.marketLog.some(({ ref }) => ref === resolutionId)) return err("duplicate");
@@ -62,13 +68,13 @@ async function writeHire(location, { buyerUuid, job, count: asked, days: long, f
   if (!row) return printedError("careProse");
   const judge = judgeDeclares(requestUserId);
   const [count, days] = [whole(asked), row.care ? whole(long) : 1];
-  const fee = judge && feeGp !== null && feeGp >= 0 ? feeGp : row.feeGp;
+  const fee = judge && feeGp !== null && feeGp >= 0 ? feeGp : serviceGp(buyer, row.feeGp);
   const totalGp = Math.round(fee * count * days * 100) / 100;
   const name = say(`job.${job}`);
   const paid = await adapter.spendGold(/** @type {never} */ (buyer), totalGp, name, /** @type {never} */ ({ to: location, at: location, within: location, judge }));
   if (!paid) return err("insufficientGold");
   const work = say(row.care ? "careWork" : "pageWork", { n: String(count), days: String(days), fee: gpText(fee) });
-  await location.update(logged(location, [{ time: now(), type: "job", note: `${buyer.name}: ${name}, ${work} = ${gpText(totalGp)}gp`, ref: resolutionId, actorUuid: buyer.uuid, gp: -totalGp }]));
+  await save({}, [{ type: "job", note: `${buyer.name}: ${name}, ${work} = ${gpText(totalGp)}gp`, actorUuid: buyer.uuid, gp: -totalGp }]);
   const esc = foundry.utils.escapeHTML;
   const lines = [`<strong>${say("line", { buyer: esc(buyer.name), name, total: gpText(totalGp) })}</strong>`, `${work}${about ? `: ${esc(about)}` : ""}`];
   const { careDie } = printed("careProse") ?? {};
@@ -80,5 +86,9 @@ async function writeHire(location, { buyerUuid, job, count: asked, days: long, f
   return { ok: true, totalGp };
 }
 
-/** Run a job's write on the market's one writer. */
-export const performJobs = marketWriter("marketsJobs", { hire: writeHire });
+defineActs({
+  "marketsJobs.hire": { rules: TRADE, writes: traderIn("buyerUuid"), run: writeHire },
+});
+
+/** Ask for a job's act (`hire`) from any seat. */
+export const performJobs = pressOf("marketsJobs");

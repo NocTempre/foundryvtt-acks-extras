@@ -95,6 +95,7 @@
       "CONTROLS.CommonEdit",
       "DOCUMENT.FIELDS.img.label",
       "DOCUMENT.Imported",
+      "DOCUMENT.Region",
       "EFFECT.CHANGES.TYPES.",
       "EFFECT.StatusDead",
       "EFFECT.StatusInvisible",

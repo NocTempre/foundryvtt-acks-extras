@@ -11,7 +11,8 @@
 import { MODULE_ID } from "./constants.mjs";
 import { isLairRow, lairOf } from "./lair-logic.mjs";
 import { GROUP_FLAG, STACK_FLAG, groupTree, isGroupActor } from "./group-logic.mjs";
-import { isLocation, standsAgain } from "./place.mjs";
+import { standsAgain } from "./place.mjs";
+import { isLocation } from "./place-kind.mjs";
 import { inService, isMonsterChassis } from "./actor-read.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
 import { docOf, elementOf } from "./util.mjs";

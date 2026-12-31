@@ -16,7 +16,7 @@
  * read}`), which the compiler proves and `importing/edition-updates-run.mjs`
  * presses, and `powerIndex`, the same shape for a book's index of the powers each
  * class is given (the Judges Journal's Custom Power Index), and `poisonGrid`, the poisons
- * lists' grid recipe, and `printedBuilds`, the spell types a book prints worked builds for. A book is added by a static import below and a line
+ * lists' grid recipe, `warGearGrids` and `venomGrid`, the price grids of one book each, and `printedBuilds`, the spell types a book prints worked builds for. A book is added by a static import below and a line
  * in `BOOK_CODE`; `tools/importer/test-book-registry.mjs` requires the lines and
  * the folders to agree and each id to be in the registry. A book's files never import another book's, nor `table-extractions.mjs`
  * (it imports this file). `BOOK_CODE`'s order is the merge order.

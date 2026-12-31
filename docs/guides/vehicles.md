@@ -138,7 +138,8 @@ across as many sacks as it needs, and goods someone else keeps are never sold.
 
 ### Bring a cart to the gate
 
-On the sheet of a place with a market, with Marcus and Old cart your own:
+On the sheet of a place with a market, with Marcus and Old cart your own and
+Marcus's token at that place on a map:
 
 1. Open the **Trade → Ventures** tab. Pick **Marcus** under **Acting as**. Tick **Old cart**.
 

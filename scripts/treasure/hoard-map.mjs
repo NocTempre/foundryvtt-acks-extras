@@ -33,6 +33,7 @@
  * and become the names of that column's kinds, so no noun is written here.
  */
 
+import { goodsTruth } from "./goods-logic.mjs";
 import { bandDie } from "../lib/tables.mjs";
 import { withEdits } from "./deal-terms.mjs";
 import { fold, readTerms } from "./hoard-logic.mjs";
@@ -50,6 +51,17 @@ export const GEM_LISTS = Object.freeze(["ornamental", "gem", "brilliant"]);
 
 /** The special lists of the jewelry legend's rows, in the order a row with no `list` takes them. */
 export const JEWELRY_LISTS = Object.freeze(["trinket", "jewelry", "regalia"]);
+
+/**
+ * The lang key of a column's word, under the treasure's root: a special list goes by the pool it is of.
+ * @param {string} column a column of a type row, or the key of a special list
+ */
+export function columnKey(column) {
+  if (COIN_KEYS.includes(column)) return `hoard.coin.${column}`;
+  if (column === "gems" || GEM_LISTS.includes(column)) return "pool.gems";
+  if (JEWELRY_LISTS.includes(column)) return "pool.jewelry";
+  return column === "magic" ? "pool.magic" : "pool.special";
+}
 
 /**
  * The columns of a type row each deal toggle leaves out.
@@ -313,13 +325,14 @@ function specialLists(tables, kinds, cite) {
 }
 
 /**
- * A lot of special goods as one truth: how many, what the lot is worth in gold
- * and what it weighs, to the next sixth of a stone. A worth in a coin the world
- * has not is a `coin-missing` error and stays unstated. Goods that weigh only
- * while they are carried insensible (`limp`) weigh nothing.
+ * A lot of special goods as one truth: how many, what the lot is worth in gold,
+ * what it weighs, to the next sixth of a stone, and the goods it is handed over
+ * as. A worth in a coin the world has not is a `coin-missing` error and stays
+ * unstated. Goods that weigh only while they are carried insensible (`limp`)
+ * weigh nothing and are no goods to hand over.
  * @param {import("./hoard-logic.mjs").SpecialCard} card
  * @param {{coinOf: CoinOf, format: (n: number) => string, errors: Problem[]}} deps
- * @returns {{label: string, valueGp: number | null, weight6: number}}
+ * @returns {{label: string, valueGp: number | null, weight6: number, goods?: import("./goods-logic.mjs").Goods}}
  */
 function goodsOf(card, { coinOf, format, errors }) {
   const { count = 1, worth, coin = "gp", weight6 = 0, per = 1, perGp, limp } = card;
@@ -330,8 +343,9 @@ function goodsOf(card, { coinOf, format, errors }) {
     if (Number.isFinite(rate)) valueGp = Math.round(count * worth * rate * 100) / 100;
     else errors.push(err("coin-missing", { key: coin }));
   }
+  if (limp) return { label: `${format(count)} × ${card.label}`, valueGp, weight6: 0 };
   const lots = perGp ? (valueGp ?? 0) / perGp : count / per;
-  return { label: `${format(count)} × ${card.label}`, valueGp, weight6: limp ? 0 : Math.ceil(Math.round(lots * weight6 * 1000) / 1000) };
+  return goodsTruth({ name: card.label, count, each6: count > 0 ? (lots * weight6) / count : 0, category: "", valueGp }, format);
 }
 
 /**
@@ -365,7 +379,8 @@ export function truthsFromCards(cards, { coinOf, format = String }) {
         weight6: coin.weight6 ? coin.weight6(count) : 0,
       }));
     } else if (card.pool === "gems" || card.pool === "jewelry") {
-      truths.push(normalizeTruth({ pool: card.pool === "gems" ? POOL.gems : POOL.jewelry, label: card.label, valueGp: card.valueGp }));
+      const { either } = card;
+      truths.push(normalizeTruth({ pool: card.pool === "gems" ? POOL.gems : POOL.jewelry, label: card.label, valueGp: card.valueGp, ...(either ? { either: { label: `${format(either.count)} × ${either.label}`, valueGp: either.valueGp } } : {}) }));
     } else if (card.pool === "special") {
       truths.push(normalizeTruth({ pool: POOL.special, ...(card.count === undefined ? { label: card.label } : goodsOf(card, { coinOf, format, errors })) }));
     } else if (card.pool === "magic") {

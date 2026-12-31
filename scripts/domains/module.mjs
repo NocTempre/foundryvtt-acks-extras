@@ -4,7 +4,7 @@
  * lines, its morale, and its place in a realm of lieges and vassals.
  *
  * Owns the `acks-extras.domain` sub-type (`data/domain-data.mjs`), the
- * `acks-extras.structure` items its stronghold is made of, and their sheets, and registers the country brush's domain layer and the Domains map
+ * `acks-extras.structure` items its stronghold is made of, and their sheets, and registers the map's domain layer and the Domains map
  * mode into battlemap's registries (`domain-map.mjs`, at import). The api is
  * published at `init`, not `ready`, because the location feature's
  * empty-location prune runs at `ready` and asks `holdsPlace` before it
@@ -27,7 +27,7 @@ import {
   urbanFamiliesOf,
 } from "./domain-logic.mjs";
 import * as services from "../lib/services.mjs";
-import { domainIncome, domainMonth, monthSet, moraleEffectsOf, runMonth, workedLedger } from "./month.mjs";
+import { domainIncome, domainMonth, monthSet, moraleEffectsOf, prevailingAt, runMonth, workedLedger } from "./month.mjs";
 import { charterTerms } from "./charters.mjs";
 import { installVassalLoyalty } from "./apps/fealty-board.mjs";
 import { installCourt } from "./court.mjs";
@@ -59,6 +59,7 @@ Hooks.once("init", () => {
   services.register("campaign-income.domains", { of: domainIncome });
   services.register("trade-charters", { of: charterTerms });
   services.register("domain-morale", { of: moraleEffectsOf });
+  services.register("domain-people", { at: prevailingAt });
   registerDomainSheetRefresh();
   installDomainMap();
   installCourt();

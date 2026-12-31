@@ -16,7 +16,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { aimedAtSelf, awaitsFail, resolvesAtCast, rowNeedsThrow, ROLLED_KINDS } from "./cast-rows.mjs";
 import { isModRow } from "./cast-mods.mjs";
-import { ITEM_FLAGS } from "../equipment/constants.mjs";
+import { ITEM_FLAGS } from "../lib/item-flags.mjs";
 import { isManagedEffect } from "../lib/managed-effects.mjs";
 import { HELD_CONDITION_FLAG } from "../lib/held-condition.mjs";
 import { ownStatuses } from "../lib/conditions.mjs";

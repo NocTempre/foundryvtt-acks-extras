@@ -18,7 +18,7 @@ import * as fixtures from "../fixtures.mjs";
 
 const { test } = /** @type {{ test: import("@playwright/test").TestType<{ judge: Page, ledger: Ledger }, object> }} */ (/** @type {unknown} */ (fixtures));
 const { dialog, card, openSheet, label, wholeOf, shownPage, pagesHiding } = /** @type {Windows} */ (/** @type {unknown} */ (fixtures));
-const { expect, fillSocket, live, blocked, tab, stored, advanceMonths, actorRows, coin, rig } = fixtures;
+const { expect, fillSocket, live, blocked, tab, stored, advanceMonths, actorRows, coin, rig, stage } = fixtures;
 
 live(import.meta.url);
 
@@ -63,12 +63,12 @@ test("one character takes a hex, builds on it and rules it for six months @corpu
   };
   const sheet = await openSheet(judge, uuid);
   try {
-    await test.step("an empty domain says what it lacks, and hides nothing", async () => {
+    await stage("an empty domain says what it lacks, and hides nothing", async () => {
       await expect(need(sheet, "land")).toContainText(D("needs.land.none"));
       expect(await pagesHiding(sheet)).toEqual([]);
     });
 
-    await test.step("the ruler is picked and coin goes into the treasury", async () => {
+    await stage("the ruler is picked and coin goes into the treasury", async () => {
       await tab(sheet, "overview");
       await fillSocket(sheet.locator('[data-bucket="ruler"]'), marcus.uuid);
       await stored(judge, uuid, "system.rulerUuid").toBe(marcus.uuid);
@@ -81,7 +81,7 @@ test("one character takes a hex, builds on it and rules it for six months @corpu
       expect(purse - (await coin(judge, marcus.uuid))).toBe((PURSE / 2) * 100);
     });
 
-    await test.step("the land is bought, and its worth is the Judge's", async () => {
+    await stage("the land is bought, and its worth is the Judge's", async () => {
       await tab(sheet, "hexes");
       await press(sheet, "landTake").click();
       const board = dialog(judge, D("claim.board.how"));
@@ -104,7 +104,7 @@ test("one character takes a hex, builds on it and rules it for six months @corpu
       await expect(await card(judge, D("claim.card.taken"))).toContainText(D("claim.card.secret"));
     });
 
-    await test.step("a survey that succeeds tells the ruler the truth", async () => {
+    await stage("a survey that succeeds tells the ruler the truth", async () => {
       await rig(judge, 0);
       await press(sheet, "landSurvey").click();
       const { territory: [hex] } = await kept(judge, uuid);
@@ -112,7 +112,7 @@ test("one character takes a hex, builds on it and rules it for six months @corpu
       await rig(judge, 0.5);
     });
 
-    await test.step("a stronghold is raised, paid for and taken into use", async () => {
+    await stage("a stronghold is raised, paid for and taken into use", async () => {
       await tab(sheet, "month");
       await expect(need(sheet, "stronghold")).toBeVisible();
       await need(sheet, "stronghold").locator('[data-action="goTab"]').click();
@@ -137,13 +137,13 @@ test("one character takes a hex, builds on it and rules it for six months @corpu
       expect(structures[0]?.costGp).toBeGreaterThan(0);
     });
 
-    await test.step("followers bring families", async () => {
+    await stage("followers bring families", async () => {
       await tab(sheet, "people");
       await press(sheet, "landFollowers").click();
       await stored(judge, uuid, "system.territory.0.families").toBeGreaterThan(0);
     });
 
-    await test.step("six months are run from one page", async () => {
+    await stage("six months are run from one page", async () => {
       for (let month = 1; month <= MONTHS; month++) {
         await advanceMonths(judge, 1);
         await tab(sheet, "month");
@@ -157,7 +157,7 @@ test("one character takes a hex, builds on it and rules it for six months @corpu
       expect(hex?.revealed).toBe(true);
     });
 
-    await test.step("a low morale makes bandits, and beating them sends the rest home", async () => {
+    await stage("a low morale makes bandits, and beating them sends the rest home", async () => {
       await tab(sheet, "morale");
       const at = sheet.locator('[name="system.morale.current"]');
       await at.fill(LOW);
@@ -177,7 +177,7 @@ test("one character takes a hex, builds on it and rules it for six months @corpu
       await stored(judge, uuid, "system.morale.current").toBeGreaterThan(Number(LOW));
     });
 
-    await test.step("a domain that has lived hides nothing either", async () => {
+    await stage("a domain that has lived hides nothing either", async () => {
       expect(await pagesHiding(sheet)).toEqual([]);
     });
   } finally {

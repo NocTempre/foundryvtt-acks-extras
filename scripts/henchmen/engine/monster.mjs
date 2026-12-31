@@ -21,7 +21,7 @@ import { creatureKinds } from "../../lib/actor-read.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { openThrowDialog } from "../apps/throw-dialog.mjs";
 import { ownActorOf } from "./monster-own-actor.mjs";
-import { checkHenchmanLimit, limitReachedMessage } from "./hire.mjs";
+import { checkHenchmanLimit, limitReachedMessage } from "./hire-limits.mjs";
 import { now } from "../time.mjs";
 import { henchmenSets, refuseAnswer, refuseSay } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
@@ -95,7 +95,7 @@ export const recruitMonster = henchmenSets.pay.command(async (monster, employer,
       hd: adapter.getWageLevel(monster),
       wage: henchmanWage(adapter.getWageLevel(monster)),
     }),
-    onResolve: async (result) => {
+    onResolve: async (/** @type {{outcome?: string}} */ result) => {
       const outcome = result.outcome;
       Hooks.callAll(HOOKS.HIRING_OUTCOME, { monster, employer, result });
       if (outcome === "accept" || outcome === "acceptElan") {
@@ -139,13 +139,13 @@ export const hireMonster = henchmenSets.pay.command(async (creature, employer, o
   });
 
   // Visibility: the hiring player(s) become owners of the monster hireling.
-  const { employerOwnership } = await import("./hire.mjs");
+  const { employerOwnership } = await import("./hire-limits.mjs");
   await monster.update({ ownership: { ...monster.ownership, ...employerOwnership(employer) } });
 
   // The employer it served before, told of the move once the hire is made.
   const formerEmployer = adapter.getManager(monster);
   // Core's field is emptied here and written with the effective score once
-  // the record holds the start (see `hireExistingActor`).
+  // the record holds the start (see `hireSpecialInTurn`).
   await adapter.setRetainer(monster, {
     enabled: true,
     loyalty: null,

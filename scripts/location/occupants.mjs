@@ -23,11 +23,13 @@ import { createEncounterGroup } from "../lib/group-encounter.mjs";
 import { addStack, canDeploy, deploy, deployedBodies, ensureBaseActor, isGroupActor, materializeMembers, recall } from "../lib/group.mjs";
 import { bodyDown } from "../lib/hp-logic.mjs";
 import { isShelved } from "../lib/lair-logic.mjs";
-import { SQUARE_BOUND, freeSquaresFrom, layOut, sceneGrid } from "../lib/body-placement.mjs";
-import { isLocation, occupantRow, visibleOccupants } from "../lib/place.mjs";
+import { SQUARE_BOUND, floorInView, freeSquaresFrom, layOut, sceneGrid } from "../lib/body-placement.mjs";
+import { occupantRow, visibleOccupants } from "../lib/place.mjs";
+import { isLocation } from "../lib/place-kind.mjs";
 import { regionRings } from "../lib/regions.mjs";
+import { importPerson, worldPersonOf } from "../lib/world-person.mjs";
 import { docOf, elementOf, makeLoc } from "../lib/util.mjs";
-import { regionOfLocation, sceneOfLocation } from "./scene-link.mjs";
+import { regionOnScene, sceneOfLocation } from "./scene-link.mjs";
 import {
   ANCHOR,
   OCCUPANTS_FLAG,
@@ -87,8 +89,8 @@ export function anchorsOf(place, scene) {
   const out = [...(scene.tokens ?? [])]
     .filter((t) => t.actorId === place.id)
     .map((t) => ({ key: anchorKey(ANCHOR.pin, t.id), kind: ANCHOR.pin, tokenId: t.id }));
-  const region = regionOfLocation(place);
-  if (region?.parent?.id === scene.id) out.push({ key: anchorKey(ANCHOR.region), kind: ANCHOR.region, regionId: region.id });
+  const region = regionOnScene(place, scene);
+  if (region) out.push({ key: anchorKey(ANCHOR.region), kind: ANCHOR.region, regionId: region.id });
   if (sceneOfLocation(place)?.id === scene.id) out.push({ key: anchorKey(ANCHOR.map), kind: ANCHOR.map });
   out.push({ key: anchorKey(ANCHOR.view), kind: ANCHOR.view });
   return out;
@@ -130,8 +132,18 @@ function insideRegion(region, gs, elevation) {
 }
 
 /**
+ * The level a Region stands on and the height of its floor.
+ * @param {import("../lib/scene-place.mjs").PlaceRegion} region
+ */
+function floorOf({ levels, parent }) {
+  const [level = null] = levels;
+  const { levels: floors } = /** @type {{levels?: Map<string, {elevation?: {bottom?: number | null}}>}} */ (/** @type {unknown} */ (parent ?? {}));
+  return { level, elevation: floors?.get(level ?? "")?.elevation?.bottom ?? 0 };
+}
+
+/**
  * What an anchor reads on a scene: the grid, the cell the fill starts from, the Region that holds
- * it, the level and elevation bodies are put at, and the pin's own cell. Null where the anchor
+ * it or whose squares go first (`home`), the level and elevation bodies are put at, and the pin's own cell. Null where the anchor
  * names nothing on this scene.
  */
 function readAnchor(place, scene, key) {
@@ -141,14 +153,22 @@ function readAnchor(place, scene, key) {
   if (kind === ANCHOR.pin) {
     const token = scene.tokens.get(id);
     if (!token || token.actorId !== place.id) return null;
-    const start = grid.cellAt(token.getCenterPoint());
-    return { ...view, start, level: token.level ?? null, elevation: token.elevation ?? 0, last: grid.key(start) };
+    const pin = grid.cellAt(token.getCenterPoint());
+    const at = { ...view, level: token.level ?? null, elevation: token.elevation ?? 0, last: grid.key(pin) };
+    // A map prints a small room's number beside it, so its pin can stand outside: the bodies still start in the room.
+    const home = regionOnScene(place, scene);
+    const floor = home && floorOf(home);
+    const inside = floor && (floor.level === null || floor.level === at.level) ? insideRegion(home, grid.gs, at.elevation) : null;
+    if (!inside) return { ...at, start: pin };
+    const start = home.testPoint({ ...grid.centre(pin), elevation: Number(at.elevation) }) ? pin : grid.cellAt(inside);
+    return { ...at, start, home };
   }
   if (kind === ANCHOR.region) {
-    const region = regionOfLocation(place);
-    if (!region || region.parent?.id !== scene.id) return null;
-    const point = insideRegion(region, grid.gs, 0);
-    return point ? { ...view, start: grid.cellAt(point), region } : null;
+    const region = regionOnScene(place, scene);
+    if (!region) return null;
+    const floor = floorOf(region);
+    const point = insideRegion(region, grid.gs, floor.elevation);
+    return point ? { ...view, start: grid.cellAt(point), region, ...floor } : null;
   }
   if (kind === ANCHOR.map) {
     const rect = scene.dimensions?.sceneRect;
@@ -158,7 +178,7 @@ function readAnchor(place, scene, key) {
   const pivot = canvas?.scene?.id === scene.id ? canvas.stage?.pivot : null;
   const rect = scene.dimensions?.sceneRect;
   const at = pivot ?? { x: (rect?.x ?? 0) + (rect?.width ?? scene.width ?? 0) / 2, y: (rect?.y ?? 0) + (rect?.height ?? scene.height ?? 0) / 2 };
-  return { ...view, start: grid.cellAt({ x: at.x, y: at.y }) };
+  return { ...view, ...(pivot ? floorInView() : {}), start: grid.cellAt({ x: at.x, y: at.y }) };
 }
 
 /**
@@ -192,9 +212,6 @@ function sceneOfPerson(world, viewed) {
   const scene = viewed && holds(viewed) ? viewed : [...(game.scenes ?? [])].find(holds);
   return scene?.name ?? "";
 }
-
-/** The world actor a person row stands on: the actor itself, or the copy imported from its library document. */
-const worldPersonOf = (actor) => (actor?.pack ? ([...(game.actors ?? [])].find((a) => a._stats?.compendiumSource === actor.uuid) ?? null) : actor);
 
 /**
  * What the occupants window reads of a place: its roster rows as the seat sees them (a row hidden
@@ -274,16 +291,6 @@ function refuse(reason) {
 
 /** A token's size in squares, from an actor's prototype token. */
 const sizeOf = (actor) => ({ w: actor?.prototypeToken?.width ?? 1, h: actor?.prototypeToken?.height ?? 1 });
-
-/** The world actor of a person row, imported from its library document through core's own import where it has none. */
-export async function importPerson(place, actor) {
-  if (!actor.pack) return actor;
-  const held = worldPersonOf(actor);
-  if (held) return held;
-  const data = await game.actors.fromCompendium(actor);
-  data.folder = place.folder?.id ?? null;
-  return (await Actor.implementation.create(data)) ?? null;
-}
 
 /**
  * Put ticked occupants of a place on a scene. Picks name roster rows by their stored index and the

@@ -6,6 +6,7 @@
  * named and figured by the row. One the world holds is passed over, so a
  * Judge's changes stand.
  */
+import { pausePoint } from "../import-run.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { figureOf } from "../domain-record-binding.mjs";
 import { structureData } from "../../domains/structures.mjs";
@@ -62,6 +63,7 @@ export async function importStructures({ quiet = false } = {}) {
     const rows = Object.values(/** @type {Record<string, GridRow> | null} */ (optTable(DOC, grid)) ?? {});
     const cite = citeOf(DOC, grid) ?? "";
     for (const [i, row] of rows.entries()) {
+      await pausePoint();
       const structure = structureOfRow(row);
       if (!structure.name) continue;
       const id = `structure.${grid}.${i + 1}`;

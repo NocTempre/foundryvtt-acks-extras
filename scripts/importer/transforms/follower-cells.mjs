@@ -27,7 +27,7 @@
  */
 import { byPrintKey } from "../text-spans.mjs";
 import { printKey } from "../printed-name.mjs";
-import { parseDice } from "../../treasure/hoard-logic.mjs";
+import { parseDice } from "../../lib/dice-parts.mjs";
 import { hoardTokenRuns } from "./hoard-cells.mjs";
 
 /** The books whose followers pages this transform reads: the ones the extraction map states by span (`table-extractions-followers-cells.mjs`). */

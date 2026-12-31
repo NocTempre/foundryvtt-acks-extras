@@ -18,7 +18,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { stampedHtml } from "./prose.mjs";
-import { DOMAIN_TYPE } from "../domains/constants.mjs";
+import { DOMAIN_TYPE } from "../lib/realm.mjs";
 import { normalizeDomain, promoteVassalRow } from "../domains/domain-logic.mjs";
 import { coversFigure } from "./held-edits.mjs";
 import { alignmentKey } from "../lib/vocab.mjs";

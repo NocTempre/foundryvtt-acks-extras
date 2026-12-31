@@ -6,11 +6,10 @@
   {{#unless row.held}}
   <button type="button" data-action="shopAct" data-key="{{rowKey}}" data-act="openCommission"><i class="fas fa-hammer" aria-hidden="true"></i> {{localize "ACKS-MARKETS.shop.commission"}}</button>
   {{/unless}}
-  {{#if row.canOrder}}
-  <button type="button" data-action="shopAct" data-key="{{rowKey}}" data-act="openPurchase"><i class="fas fa-coins" aria-hidden="true"></i> {{localize "ACKS-MARKETS.trade.buy"}}</button>
-  {{/if}}
+  <button type="button" data-action="shopAct" data-key="{{rowKey}}" data-act="openPurchase"{{#if row.whyBuy}} aria-disabled="true" data-tooltip-text="{{row.whyBuy}}"{{/if}}><i class="fas fa-coins" aria-hidden="true"></i> {{localize "ACKS-MARKETS.trade.buy"}}</button>
   {{#unless row.canBuy}}
-  <button type="button" data-action="shopAct" data-key="{{rowKey}}" data-act="postSearch" data-tooltip="ACKS-MARKETS.searches.post"><i class="fas fa-eye acks-extras-gi--hunter-eyes" aria-hidden="true"></i> {{localize "ACKS-MARKETS.shop.postSearch"}}</button>
+  <button type="button" data-action="shopAct" data-key="{{rowKey}}" data-act="postSearch"{{#if whySearch}} aria-disabled="true" data-tooltip-text="{{whySearch}}"{{else}} data-tooltip="ACKS-MARKETS.searches.post"{{/if}}><i class="fas fa-eye acks-extras-gi--hunter-eyes" aria-hidden="true"></i> {{localize "ACKS-MARKETS.shop.postSearch"}}</button>
   {{/unless}}
+  {{#if why}}<span class="acks-extras-frame__hint" role="status">{{why}}</span>{{/if}}
   {{/if}}
 </footer>

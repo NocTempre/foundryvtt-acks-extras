@@ -23,6 +23,7 @@ The `lib` feature additionally splits by topic (API, GROUPS, ORGANISATION, PLACE
 because it is the shared surface every other feature reads. The `importer`
 feature additionally splits by topic (COOKBOOK, PIPELINE, BINDING-FOUNDRY, EXTRACTION)
 because it is the extraction pipeline with multiple independently-versioned surfaces.
+`scripts/importer-stub/` is the part of it every join loads.
 
 ## `site/`
 

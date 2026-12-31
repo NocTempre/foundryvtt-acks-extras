@@ -137,6 +137,72 @@ export function dottedDoc(own) {
 /** @type {<D>(marketClass: number, demand?: D[]) => {marketClass: number, market: {goods: {demand: D[], demandOverrides: D[], demandShifts: never[], tradeRoutes: never[], actions: object[], ventures: object[]}, marketLog: object[]}}} the system data of a market with this demand of its own, and nothing else in its books */
 export const marketSystem = (marketClass, demand = []) => ({ marketClass, market: { goods: { demand, demandOverrides: [], demandShifts: [], tradeRoutes: [], actions: [], ventures: [] }, marketLog: [] } });
 
+/** How long a stood market's write takes to land. */
+const LAG_MS = 5;
+
+/** @type {(ms: number) => Promise<void>} */
+export const pause = (ms) => new Promise((resolve) => {
+  setTimeout(resolve, ms);
+});
+
+/**
+ * @typedef {{type: string, note: string, ref?: string}} LedgerRow
+ * @typedef {{marketLog: LedgerRow[], goods: {searches: {id: string, status: string}[], commissions: {id: string}[], totals?: object[]}}} MarketBooks
+ * @typedef {{uuid: string, name: string, updates: object[], items: never[], isOwner: boolean, testUserPermission: (who?: {id: string}) => boolean, update: (patch: object) => Promise<void>, system: {hasMarket: boolean, marketClass: number, market: MarketBooks}}} StoodMarket
+ */
+
+/**
+ * A market place. Its `system` is read through a getter that notes each read in `trace`, and its
+ * `update` lands after a lag, as a socket round trip does: the data changes only when the update resolves.
+ * @param {{goods?: object, trace?: string[]}} [own]
+ * @returns {StoodMarket}
+ */
+export function stoodMarket({ goods = {}, trace = [] } = {}) {
+  const lists = { imports: [], commissions: [], actions: [], ventures: [], merchPrices: [], solicitations: [], searches: [], ledger: [] };
+  const own = { system: { hasMarket: true, marketClass: 3, market: { marketLog: [], goods: { ...lists, ...goods } } } };
+  /** @type {object[]} */
+  const updates = [];
+  const update = async (/** @type {Record<string, unknown>} */ patch) => {
+    await pause(LAG_MS);
+    for (const [path, value] of Object.entries(patch)) setProperty(own, path, structuredClone(value));
+    updates.push(patch);
+  };
+  const loc = { uuid: "Actor.place", name: "Place", documentName: "Actor", type: "acks-extras.location", updates, items: [], isOwner: true, testUserPermission: () => true, update };
+  const get = () => {
+    trace.push("read");
+    return own.system;
+  };
+  return Object.defineProperty(/** @type {StoodMarket} */ (/** @type {unknown} */ (loc)), "system", { get });
+}
+
+const LONG_MONTH = 31;
+const SHORT_MONTH = 30;
+/** A calendar with nothing that bounds a month: a commission's wage divides by its average month, and the market month stays one span. */
+export const marketCalendar = { days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60, daysPerYear: 366 }, months: { values: Array.from({ length: 12 }, (_, i) => ({ days: i % 2 ? SHORT_MONTH : LONG_MONTH })) } };
+
+/** Ten coins of `owner`'s, a player's id or another's. */
+export const purse = (owner = "player") => ({
+  name: "Purse", isOwner: owner === "player", coin: 10, testUserPermission: (/** @type {{id: string}} */ who) => who.id === owner,
+  async pay(much = 1) {
+    this.coin -= much;
+    await Promise.resolve();
+    return true;
+  },
+});
+
+/** A buyer who carries rope, and `ware`, which makes an item of the world with a name and a cost. */
+export const marketGoods = () => {
+  const rope = { id: "rope", toObject: () => ({ name: "Rope", type: "item", system: { cost: 1, quantity: 3 } }) };
+  const carried = Object.assign([], { get: (/** @type {string} */ id) => (id === "rope" ? rope : null) });
+  return {
+    buyer: { uuid: "Actor.buyer", id: "buyer", name: "Buyer", items: carried, isOwner: true, testUserPermission: () => true },
+    ware: (/** @type {string} */ name, /** @type {number} */ cost) => ({ uuid: `Item.${name.toLowerCase()}`, documentName: "Item", parent: null, pack: null, toObject: () => ({ name, type: "item", system: { cost } }) }),
+  };
+};
+
+/** @type {<G extends {id: string}, U extends {id: string}>(judge: G, player: U) => {get: (id: string) => G | U | null, filter: () => G[], activeGM: G}} the users of a world where a player sits beside the GM the writes go to */
+export const besideJudge = (judge, player) => ({ get: (id) => [player, judge].find((one) => one.id === id) ?? null, filter: () => [judge], activeGM: judge });
+
 /** The `foundry` a market's engine loads on. */
 export const marketFoundry = () => ({
   abstract: { TypeDataModel: Blank, DataModel: Blank },
@@ -144,7 +210,8 @@ export const marketFoundry = () => ({
   utils: {
     Semaphore,
     deepClone: (/** @type {unknown} */ value) => structuredClone(value),
-    randomID: () => "rid",
+    // Unique, as Foundry's are: a press at a market is known by its id.
+    randomID: () => crypto.randomUUID(),
     escapeHTML: String,
     mergeObject: (/** @type {Bag} */ into, /** @type {Bag} */ from) => Object.assign(into, from),
     getProperty: () => undefined,
@@ -888,6 +955,18 @@ export function hookBus() {
   return { fire, Hooks: { on, once: () => 0, off: () => null, call: fire, callAll: fire } };
 }
 
+/** Hooks that hear only `once`: `Hooks`, and `fire`, which calls what stands under a name and forgets it. */
+export function onceBus() {
+  /** @type {Map<string, (() => unknown)[]>} */
+  const held = new Map();
+  const once = (/** @type {string} */ name, /** @type {() => unknown} */ listener) => held.set(name, [...held.get(name) ?? [], listener]);
+  const fire = (/** @type {string} */ name) => {
+    for (const listener of held.get(name) ?? []) listener();
+    held.delete(name);
+  };
+  return { fire, Hooks: { once, on: () => 0 } };
+}
+
 /** Sets a chat, and dice whose total is the number their formula is: the messages the chat keeps. */
 export function flatDice() {
   /** @type {object[]} */
@@ -921,4 +1000,57 @@ export function readableFields() {
     return ReadableField;
   };
   return { ...Object.fromEntries(["StringField", "NumberField", "BooleanField", "HTMLField", "ObjectField"].map((name) => [name, kind()])), SchemaField: kind("fields"), ArrayField: kind("element") };
+}
+
+/** @typedef {{id: string, face: number | null, value: number, truth: {claimedBy?: unknown}}} FakeCard */
+
+/**
+ * What a treasure relay reads and splits of one fake pot, `pot1`. The levels are read at each act, so a test changes a
+ * seat's between two requests.
+ * @param {{pot: {order: string[]}, cards: FakeCard[]}} store
+ * @param {{splits: unknown[]}} log
+ * @param {Record<string, number>} levels each seat's ownership level on the pile
+ * @param {{split: (truth: FakeCard["truth"], count: number) => {taken: FakeCard["truth"], rest: FakeCard["truth"]} | null, idOf: (cardId: string, nth: number) => string}} how
+ */
+export const potStandIn = (store, log, levels, { split, idOf }) => ({
+  readPot: (/** @type {string} */ id) => (id === "pot1" ? { id, pot: store.pot, cards: store.cards } : null),
+  seated: (/** @type {string} */ _id, /** @type {{id: string, isGM: boolean}} */ user) => user.isGM || (levels[user.id] ?? 0) >= 1,
+  splitCard: (/** @type {string} */ _id, /** @type {string} */ cardId, /** @type {number} */ count) => {
+    const card = store.cards.find((one) => one.id === cardId);
+    const parts = card ? split(card.truth, count) : null;
+    if (!card || !parts) return Promise.resolve(null);
+    const id = idOf(cardId, log.splits.length + 1);
+    log.splits.push([cardId, count, id]);
+    store.cards.splice(store.cards.indexOf(card) + 1, 0, { id, face: 0, value: card.value, truth: parts.taken });
+    card.truth = parts.rest;
+    store.pot.order.splice(store.pot.order.indexOf(cardId) + 1, 0, id);
+    return Promise.resolve(id);
+  },
+});
+
+/**
+ * One of hiring's acts on the Judge's seat, for the player the request names or the Judge's own, answered in hiring's words.
+ * @param {string} act its name after `hiring.`
+ * @param {unknown} place
+ * @param {Record<string, unknown>} request
+ * @returns {Promise<import("../scripts/henchmen/engine/hiring-press.mjs").HiringAnswer>}
+ */
+export async function hiringHere(act, place, request) {
+  const [{ performHere }, { inHiringWords }] = await Promise.all([import("../scripts/lib/market-acts.mjs"), import("../scripts/henchmen/engine/hiring-press.mjs")]);
+  return inHiringWords(await performHere(`hiring.${act}`, place, request));
+}
+
+/**
+ * A paid search posted on the Judge's seat, its employer the one document a uuid finds.
+ * @param {unknown} place
+ * @param {unknown} spec
+ * @param {unknown} employer
+ * @param {{requestUserId?: unknown}} [sender]
+ * @returns {ReturnType<typeof hiringHere>}
+ */
+export async function postHere(place, spec, employer, { requestUserId = null } = {}) {
+  const employerUuid = /** @type {{uuid: string} | null} */ (employer)?.uuid ?? "";
+  Object.assign(globalThis, { fromUuid: (/** @type {string} */ uuid) => Promise.resolve(employerUuid === uuid ? employer : null) });
+  await import("../scripts/henchmen/engine/recruitment.mjs");
+  return hiringHere("post", place, { spec, employerUuid, requestUserId });
 }

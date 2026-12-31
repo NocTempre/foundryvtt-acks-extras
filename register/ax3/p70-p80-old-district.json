@@ -331,6 +331,15 @@
   },
   {
     "id": "ax3.oldDistrictSpecialEncounters",
+    "brings": {
+      "r2": {"who": [{"ref": "ax3.special7-10-o0", "count": [2, 6]}]},
+      "r6": {"who": [{"ref": "ax3.npc115", "count": [17, 23]}]},
+      "r7": {"who": [{"ref": "ax3.npc52"}, {"ref": "ax3.npc53"}, {"ref": "ax3.npc54"}, {"ref": "ax3.npc55"}, {"ref": "ax3.npc56"}, {"ref": "ax3.npc57"}]},
+      "r8": {"who": [{"ref": "ax3.npc64"}]},
+      "r9": {"who": [{"ref": "ax3.npc116", "count": [0, 3]}]},
+      "r10": {"die": [131, 135], "outcomes": [{"on": [157, 158], "who": [{"ref": "ax3.npc1"}, {"ref": "ax3.special11u-o0", "count": [191, 194]}]}, {"on": [211, 214], "who": [{"ref": "ax3.npc2"}]}, {"on": [300, 303], "who": [{"ref": "ax3.npc3"}, {"ref": "ax3.special11u-7-o4", "count": [329, 332]}]}, {"on": [383, 386], "who": [{"ref": "ax3.npc4"}, {"ref": "ax3.special11-1-o1", "count": [424, 427]}]}, {"on": [447, 448], "who": [{"ref": "ax3.npc5"}, {"ref": "ax3.npc111", "count": [486, 489]}]}, {"on": [534, 535], "who": [{"ref": "ax3.npc6"}, {"ref": "ax3.special7-10-o0", "count": [593, 596]}]}, {"on": [617, 619], "who": [{"ref": "ax3.npc7"}, {"ref": "ax3.npc116", "count": [664, 667]}]}]},
+      "r12": {"who": [{"ref": "ax3.npc52"}, {"ref": "ax3.npc53"}, {"ref": "ax3.npc54"}, {"ref": "ax3.npc55"}, {"ref": "ax3.npc56"}, {"ref": "ax3.npc57"}]}
+    },
     "kind": "kind.rolltable",
     "book": "ax3",
     "name": "Old District — Special Encounters",

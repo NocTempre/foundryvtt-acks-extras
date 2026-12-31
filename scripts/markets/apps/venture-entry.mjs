@@ -6,9 +6,11 @@
  * left, and nothing is written until the trader enters.
  */
 import { LANG, MODULE_ID } from "../constants.mjs";
+import { automationOn } from "../../lib/automations.mjs";
 import { hasEffectFlag } from "../../henchmen/effects.mjs";
 import { carrierChain } from "../../lib/attachment.mjs";
 import { gpLabel } from "../../lib/figure-text.mjs";
+import { refusalOf } from "../../lib/market-acts.mjs";
 import { mayEditThrows } from "../../lib/throw-dialog.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { dayOfWorldTime } from "../../lib/world-time.mjs";
@@ -16,11 +18,15 @@ import { isEngine } from "../../vehicles/engine.mjs";
 import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
 import { holdOf } from "../../vehicles/hold.mjs";
 import { characteristicsFor, enteringMembers, entryQuote, goodKey, saleCandidates, stabledAsOf } from "../engine/gate.mjs";
+import { merchandiseBrought } from "../engine/manifest.mjs";
+import { travellingWith } from "../engine/caravan-company.mjs";
+import { arrivedWith } from "../engine/caravan-trips.mjs";
+import { cargoAboard } from "../engine/carried-cargo.mjs";
 import { marketKnownTo } from "../engine/known-market.mjs";
-import { manifestOf } from "../engine/manifest.mjs";
 import { networkSteps } from "../engine/network.mjs";
 import { partyMembers, partyOf } from "../engine/parties.mjs";
 import { impactLimits } from "../engine/printed.mjs";
+import { whyShut } from "../engine/refusal.mjs";
 import { marketMonthStart } from "../engine/trade.mjs";
 import { entryConflict, marketImpact, parseStones, vehiclesEntered, ventureKey, VENTURE_MODES } from "../rules/arbitrage.mjs";
 import { typedOver } from "./figures-form.mjs";
@@ -31,8 +37,8 @@ const loc = makeLoc(LANG);
 /** `marketImpact`, with the figures its tables give. */
 const impactFor = /** @type {(o: {impactCap: number, familyScaledClass: number, familiesPerImpact: number, cargoSt: number, marketClass: number, baselineCargoSt: number, urbanFamilies: number, baselineOfClass: (cls: number) => number, entrants: number}) => {impact: number, effectiveClass: number}} */ (/** @type {unknown} */ (marketImpact));
 
-/** `manifestOf`, for goods stamped to several owners. */
-const loadsOf = /** @type {(holders: Holder[], o: {traderUuid: string[]}) => {rows: unknown}} */ (/** @type {unknown} */ (manifestOf));
+/** `merchandiseBrought`, over this form's own shapes. */
+const broughtIn = /** @type {(o: {members: Holder[], owners: Holder[], vehicles: Holder[]}) => unknown} */ (/** @type {unknown} */ (merchandiseBrought));
 
 /** `vehiclesEntered`, over a market's own rows. */
 const enteredOf = /** @type {(state: {ventures: object[], actions: object[]}, monthStart: number) => Set<string>} */ (/** @type {unknown} */ (vehiclesEntered));
@@ -40,10 +46,10 @@ const enteredOf = /** @type {(state: {ventures: object[], actions: object[]}, mo
 const TEMPLATE = `modules/${MODULE_ID}/templates/markets/venture-entry.hbs`;
 
 /**
- * @typedef {{uuid: string, name: string, type: string, isOwner: boolean, system: {kind?: string}}} Holder
+ * @typedef {{uuid: string, name: string, img?: string, type: string, isOwner: boolean, system: {kind?: string}}} Holder
  * @typedef {{uuid: string, system: {marketClass: number | null, market: {urbanFamilies: number, goods: {ventures: object[], actions: object[]}}}}} Place
- * @typedef {{mode: string, vehicles: Set<string>, otherSt: number, forSale: Set<string>, smuggled: Set<string>, sneak: boolean, networkMode: string, stayAt: "berth" | "anchor", stabled: Record<string, string>, animals: Record<string, number>, tollGp: number | null, tariffGp: number | null}} Draft
- * @typedef {{vehicles: Holder[], otherSt: number, forSale: string[], smuggled: string[], sneak: boolean, separately: boolean, stayAt: "berth" | "anchor", stabled: Record<string, string>, animals: Record<string, number>}} Declaration
+ * @typedef {{mode: string, vehicles: Set<string>, leftOut: Set<string>, otherSt: number, forSale: Set<string>, smuggled: Set<string>, sneak: boolean, networkMode: string, stayAt: "berth" | "anchor", stabled: Record<string, string>, animals: Record<string, number>, tollGp: number | null, tariffGp: number | null}} Draft
+ * @typedef {{vehicles: Holder[], leftOut: string[], otherSt: number, forSale: string[], smuggled: string[], sneak: boolean, separately: boolean, stayAt: "berth" | "anchor", stabled: Record<string, string>, animals: Record<string, number>}} Declaration
  * @typedef {{kind?: string, label: string, stones: number, holderUuid?: string, key?: string}} Load
  * @typedef {{error?: string, capacitySt: number, sneaked: boolean, tollCp: number | null, toll: {range: Span} | null, duty: {range: Span | null} | null, range: Span | null, tariff: {totalCp: number} | null, stay: {cpPerDay: number, privilege: object | null}, extra: Array<{cp: number}>}} Quote
  * @typedef {{minCp: number, maxCp: number}} Span
@@ -51,7 +57,7 @@ const TEMPLATE = `modules/${MODULE_ID}/templates/markets/venture-entry.hbs`;
  * @typedef {{label: string, value: string, tip: string}} Tile
  * @typedef {(location: Place, trader: Holder, declaration: Declaration) => string} QuoteHtml
  * @typedef {{element: HTMLElement, actor: Place, _ventureDrafts?: Map<string, Draft>}} EntrySheet
- * @typedef {{members: Holder[], locked: boolean, shareOf: number, through: Set<string>, owned: Holder[]}} Party
+ * @typedef {{members: Holder[], locked: boolean, shareOf: number, through: Set<string>, owned: Holder[], caravan: string, riders: Holder[]}} Party
  */
 
 /**
@@ -63,7 +69,8 @@ const asActor = (doc) => /** @type {Actor} */ (/** @type {unknown} */ (doc));
 
 /**
  * The trader's party at this market: who enters with them, whether they are
- * bound to enter separately this month, and which vehicles they may bring.
+ * bound to enter separately this month, which vehicles they may bring, and the
+ * caravan they came in with whoever of it (`riders`) goes through with them.
  * @param {Place} location
  * @param {Holder} trader
  * @returns {Party}
@@ -79,13 +86,28 @@ function partyAt(location, trader) {
   const who = { partyId, actorUuid: trader.uuid, monthStart };
   /** @type {unknown} */
   const actors = game.actors.contents;
+  const being = /** @type {import("../engine/caravan-party.mjs").Being} */ (/** @type {unknown} */ (trader));
+  const caravan = arrivedWith(being, location);
+  /** @type {unknown} */
+  const company = caravan ? travellingWith(being, game.user) : [];
   return {
+    caravan: caravan?.name ?? "",
+    riders: /** @type {Holder[]} */ (company).filter(({ uuid, type }) => uuid !== trader.uuid && type !== VEHICLE_TYPE),
     members,
     locked: Boolean(ventureKey({ ventures, actions }, who).entrantUuid),
     shareOf: Number(entryConflict({ ventures, actions }, { ...who, mode: "separately", characters: members.length }).entrants) || members.length,
     through: enteredOf({ ventures, actions }, monthStart),
     owned: /** @type {Holder[]} */ (actors).filter((a) => a.type === VEHICLE_TYPE && !isEngine(a) && a.isOwner).sort((a, b) => a.name.localeCompare(b.name)),
   };
+}
+
+/** Whether a caravan that came here fills the form in. */
+const fills = (/** @type {Party} */ { caravan }) => caravan !== "" && automationOn("marketsFillGate");
+
+/** @type {(party: Party, trader: Holder, separately: boolean) => Holder[]} whose vehicles a declaration starts with: the caravan's people where it fills the form in, else the covenant's */
+function startingRiders(party, trader, separately) {
+  if (separately) return [trader];
+  return fills(party) ? [trader, ...party.riders] : party.members;
 }
 
 /**
@@ -117,7 +139,8 @@ function draftOf(sheet, trader, party) {
   /** @type {Draft} */
   const draft = {
     mode: party.locked ? "separately" : "party",
-    vehicles: startingVehicles(party, party.locked ? [trader] : party.members),
+    vehicles: startingVehicles(party, startingRiders(party, trader, party.locked)),
+    leftOut: new Set(fills(party) ? [] : party.riders.filter(({ uuid }) => party.members.every((member) => member.uuid !== uuid)).map(({ uuid }) => uuid)),
     otherSt: 0,
     forSale: new Set(),
     smuggled: new Set(),
@@ -150,6 +173,7 @@ const broughtBy = (draft, party) => party.owned.filter((v) => draft.vehicles.has
 function declarationOf(draft, party) {
   return {
     vehicles: broughtBy(draft, party),
+    leftOut: party.riders.map(({ uuid }) => uuid).filter((uuid) => draft.leftOut.has(uuid)),
     otherSt: draft.otherSt,
     forSale: [...draft.forSale],
     smuggled: [...draft.smuggled],
@@ -257,10 +281,10 @@ function payLabel(quote, charges) {
 function bringing(location, trader, draft, vehicles) {
   /** @type {unknown} */
   const entering = enteringMembers(location, trader);
-  const all = /** @type {Holder[]} */ (entering);
-  const members = draft.mode === "separately" ? all.filter((m) => m.uuid === trader.uuid) : all;
+  const all = /** @type {Holder[]} */ (entering).filter(({ uuid }) => uuid === trader.uuid || !draft.leftOut.has(uuid));
+  const members = draft.mode === "separately" ? [trader] : all;
   /** @type {unknown} */
-  const manifest = loadsOf([...members, ...vehicles], { traderUuid: members.map((m) => m.uuid) }).rows;
+  const manifest = broughtIn({ members, owners: all, vehicles });
   const rows = /** @type {Array<{label: string, stones: number, valueGp: number, unitGp: number, holderUuid: string, holderName: string, itemId: string}>} */ (manifest);
   const goods = rows.map((row) => {
     const key = goodKey(row.holderUuid, row.itemId);
@@ -274,6 +298,11 @@ function bringing(location, trader, draft, vehicles) {
       smuggled: draft.smuggled.has(key),
       smuggleAria: loc("ventures.goods.smuggleLabel", { label: row.label }),
     };
+  });
+  const beings = /** @type {(holders: Holder[]) => import("../engine/caravan-party.mjs").Being[]} */ ((holders) => /** @type {never} */ (holders));
+  const carried = cargoAboard(beings(members), beings(vehicles)).map(({ holderUuid, holderName, itemId, label, stones }) => {
+    const key = goodKey(holderUuid, itemId);
+    return { key, label, holder: holderName, carried: true, stones: loc("ventures.desk.stone", { n: Math.round(stones * 100) / 100 }), value: "—", valueTip: loc("ventures.entry.carriedTip"), smuggled: draft.smuggled.has(key), smuggleAria: loc("ventures.goods.smuggleLabel", { label }) };
   });
   const gear = members.flatMap((member) => {
     /** @type {unknown} */
@@ -291,7 +320,7 @@ function bringing(location, trader, draft, vehicles) {
       };
     });
   });
-  return { goods, gear };
+  return { goods: [...goods, ...carried], gear };
 }
 
 /**
@@ -331,6 +360,14 @@ function stayFields(draft, vehicles) {
   };
 }
 
+/** @type {(party: Party, draft: Draft) => object[]} the caravan's people, each with what carries them and whether they go in */
+const riderTiles = ({ riders }, draft) => riders.map((rider) => {
+  /** @type {unknown} */
+  const chain = carrierChain(/** @type {never} */ (rider));
+  const [mover] = /** @type {Array<Holder | null>} */ (chain);
+  return { uuid: rider.uuid, name: rider.name, img: rider.img, note: mover ? loc("ventures.entry.rides", { mover: mover.name }) : loc("ventures.entry.walks"), checked: draft.mode !== "separately" && !draft.leftOut.has(rider.uuid) };
+});
+
 /**
  * Everything the entry form draws.
  * @param {EntrySheet} sheet
@@ -353,6 +390,9 @@ export function entryContext(sheet, trader, quoteHtml) {
   return {
     modes: party.locked || party.members.length > 1 ? VENTURE_MODES.map((value) => ({ value, label: loc(`ventures.mode.${value}`), selected: value === draft.mode })) : null,
     locked: party.locked,
+    caravan: fills(party) ? loc("ventures.entry.caravan", { name: party.caravan }) : "",
+    apart: separately,
+    riders: riderTiles(party, draft),
     modeHint: loc(party.locked ? "ventures.mode.locked" : "ventures.mode.hint"),
     vehicles: party.owned.map((v) => {
       const through = party.through.has(v.uuid);
@@ -368,6 +408,7 @@ export function entryContext(sheet, trader, quoteHtml) {
     charges: mayEditThrows(game.user) ? charges.map(({ key, label, cp, span }) => ({ key, label, value: cp === null || span ? "" : cp / 100, rolled: chargeLabel(cp, span) })) : [],
     quoteHtml: quoteHtml(location, trader, declaration),
     refused: !quote,
+    why: whyShut(refusalOf("marketsVenture.day", location, { actorUuid: trader.uuid })),
     payLabel: payLabel(quote, charges),
   };
 }
@@ -381,8 +422,8 @@ export function entryContext(sheet, trader, quoteHtml) {
 export function entryPayload(sheet, trader) {
   const party = partyAt(sheet.actor, trader);
   const draft = draftOf(sheet, trader, party);
-  const { vehicles, otherSt, forSale, smuggled, sneak, stayAt, stabled, animals } = declarationOf(draft, party);
-  return { vehicleUuids: vehicles.map((v) => v.uuid), cargoSt: otherSt, forSale, smuggled, sneak, mode: draft.mode, networkMode: draft.networkMode, stayAt, stabled, animals, tollGp: draft.tollGp, tariffGp: draft.tariffGp };
+  const { vehicles, leftOut, otherSt, forSale, smuggled, sneak, stayAt, stabled, animals } = declarationOf(draft, party);
+  return { vehicleUuids: vehicles.map((v) => v.uuid), leftOut, cargoSt: otherSt, forSale, smuggled, sneak, mode: draft.mode, networkMode: draft.networkMode, stayAt, stabled, animals, tollGp: draft.tollGp, tariffGp: draft.tariffGp };
 }
 
 /**
@@ -407,6 +448,7 @@ function take(draft, control, vehiclesFor) {
   const takers = {
     mode: () => Object.assign(draft, { mode: value }, { vehicles: vehiclesFor() }),
     vehicle: () => (draft.vehicles = marked(draft.vehicles, control)),
+    rider: () => (draft.leftOut = marked(draft.leftOut, { value, checked: !checked })),
     otherSt: () => (draft.otherSt = whole),
     forSale: () => (draft.forSale = marked(draft.forSale, control)),
     smuggle: () => (draft.smuggled = marked(draft.smuggled, control)),
@@ -433,6 +475,14 @@ function take(draft, control, vehiclesFor) {
 export function bindEntry(sheet, trader, quoteHtml) {
   const host = /** @type {HTMLElement | null} */ (sheet.element.querySelector("[data-venture-entry]"));
   if (!host || !trader) return;
+  /** The form drawn again, what was unfolded still open. */
+  const redraw = async () => {
+    const opened = new Set([...host.querySelectorAll("details[open]")].map((el) => el.getAttribute("data-entry-fold")));
+    const html = await foundry.applications.handlebars.renderTemplate(TEMPLATE, { entry: entryContext(sheet, trader, quoteHtml) });
+    const drawn = new DOMParser().parseFromString(html, "text/html").body;
+    for (const fold of drawn.querySelectorAll("details")) fold.open = opened.has(fold.getAttribute("data-entry-fold"));
+    return drawn;
+  };
   /** @type {(event: Event) => Promise<void>} */
   const follow = async (event) => {
     event.stopPropagation();
@@ -441,10 +491,8 @@ export function bindEntry(sheet, trader, quoteHtml) {
     if (!control.dataset["entry"] || typed !== (event.type === "input")) return;
     const party = partyAt(sheet.actor, trader);
     const draft = draftOf(sheet, trader, party);
-    take(draft, control, () => startingVehicles(party, control.value === "separately" ? [trader] : party.members));
-    const opened = new Set([...host.querySelectorAll("details[open]")].map((el) => el.getAttribute("data-entry-fold")));
-    const html = await foundry.applications.handlebars.renderTemplate(TEMPLATE, { entry: entryContext(sheet, trader, quoteHtml) });
-    const drawn = new DOMParser().parseFromString(html, "text/html").body;
+    take(draft, control, () => startingVehicles(party, startingRiders(party, trader, control.value === "separately")));
+    const drawn = await redraw();
     if (typed) {
       for (const live of host.querySelectorAll("[data-entry-live]")) {
         const next = drawn.querySelector(`[data-entry-live="${live.getAttribute("data-entry-live")}"]`);
@@ -452,21 +500,32 @@ export function bindEntry(sheet, trader, quoteHtml) {
       }
       return;
     }
-    for (const fold of drawn.querySelectorAll("details")) fold.open = opened.has(fold.getAttribute("data-entry-fold"));
     host.replaceChildren(...drawn.childNodes);
     const { entry, entryKey = "" } = control.dataset;
     const same = /** @type {HTMLInputElement[]} */ ([...host.querySelectorAll(`[data-entry="${entry}"]`)]);
     const back = same.find((el) => (el.dataset["entryKey"] ?? "") === entryKey && (el.type !== "checkbox" || el.value === control.value));
     back?.focus();
   };
-  /** @type {(event: Event) => void} */
-  const onEvent = (event) => {
-    follow(event).catch((/** @type {unknown} */ error) => {
+  /** @type {(drawing: Promise<void>) => void} */
+  const watch = (drawing) => {
+    drawing.catch((/** @type {unknown} */ error) => {
       console.error(`${MODULE_ID} | the entry form could not be redrawn`, error);
     });
   };
+  const onEvent = (/** @type {Event} */ event) => {
+    watch(follow(event));
+  };
   host.addEventListener("change", onEvent);
   host.addEventListener("input", onEvent);
+  host.addEventListener("click", (event) => {
+    const { target } = /** @type {{target: Element}} */ (/** @type {unknown} */ (event));
+    if (!target.closest("[data-entry-refill]")) return;
+    sheet._ventureDrafts?.delete(trader.uuid);
+    watch(redraw().then((drawn) => {
+      host.replaceChildren(...drawn.childNodes);
+      /** @type {HTMLElement | null} */ (host.querySelector("[data-entry-refill]"))?.focus();
+    }));
+  });
   host.addEventListener("keydown", (event) => {
     // Enter in a form's field submits the form.
     if (event.key === "Enter" && /** @type {Element} */ (event.target).matches("input")) event.preventDefault();

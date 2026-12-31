@@ -47,7 +47,6 @@ import { makeLoc, numOrNull, viewedTokenOf } from "./util.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { signed } from "./frame-model.mjs";
 // reach-glyph.mjs imports this file back; the binding is read only inside hook callbacks, after both modules have loaded.
-import { sceneHasReach } from "./reach-glyph.mjs";
 import { referredName } from "./item-model.mjs";
 
 /** @typedef {import("./library.mjs").LibraryDoc} LibraryDoc */
@@ -659,4 +658,18 @@ export function installItemRunStrip() {
   Hooks.on("createRegion", onRegionChanged);
   Hooks.on("deleteRegion", onRegionChanged);
   Hooks.on("updateRegion", onRegionChanged);
+}
+
+/** @typedef {import("./reach-glyph.mjs").ReachScene} ReachScene */
+
+/**
+ * Whether a scene holds any Region carrying the aura behavior.
+ * @param {ReachScene | null | undefined} scene
+ * @returns {boolean}
+ */
+export function sceneHasReach(scene) {
+  for (const region of scene?.regions ?? []) {
+    for (const behavior of region.behaviors ?? []) if (behavior.type === AURA_BEHAVIOR_TYPE) return true;
+  }
+  return false;
 }

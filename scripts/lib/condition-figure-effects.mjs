@@ -161,6 +161,23 @@ async function writeByParent(entries) {
 const writeUpdates = (effects) => writeByParent(effects.map(/** @returns {[EffectDoc, object | null]} */ (effect) => [effect, updateFor(effect)]));
 
 /**
+ * A copy of an actor in memory carrying exactly these effects, each with the figures it would be stored with. Nothing is written.
+ * @param {Actor.Implementation} actor
+ * @param {object[]} effects  effect data
+ * @returns {Promise<Actor.Implementation>}
+ */
+export async function figuredCopy(actor, effects) {
+  await ensureConditionTables();
+  const copy = actor.clone(/** @type {never} */ ({ effects }), { keepId: true });
+  for (const effect of copy.effects) {
+    const update = updateFor(/** @type {never} */ (effect));
+    if (update) effect.updateSource(update);
+  }
+  copy.reset();
+  return copy;
+}
+
+/**
  * `preCreateActiveEffect` (W2): the figures go into the effect's own data where the table is already in hand.
  * @param {EffectDoc} effect
  */

@@ -1,7 +1,7 @@
 /**
  * The Revised Rulebook's table extractions for the `wages` document: the mercenary
  * officers' own grid (RR p. 171, its Officer Characteristics table) and what a
- * hired or trained body of troops is: the Human Troops grids (RR p. 439-440),
+ * hired or trained body of troops is: the Human Troops grids (RR p. 439-440), the Demi-Human Troops grid (RR p. 439),
  * the veteran, elite and marine figures (RR p. 430, 434 and 316), the common
  * gear (RR p. 169), the optional living expenses rule (RR p. 173), the Manual of Arms ranks and inspection (RR p. 114) and the
  * conscripts' qualifying numbers and training (RR p. 431).
@@ -137,6 +137,45 @@ const REGULAR_WRAPPED = ["regularMediumCavalry", "regularHeavyCavalry", "regular
 /** The rows of the veteran grid whose label the print wraps onto a second line. */
 const VETERAN_WRAPPED = ["veteranLightInfantryB", "veteranLightInfantryF", "veteranLightCavalry", "veteranMediumCavalry", "veteranHeavyCavalry", "veteranCataphractCavalry", "veteranWarElephant"];
 
+/** The columns of the two grids of page 439, whose attacks and damage meet at `split`. */
+const troopCells = (split = 436) => [
+  riderMount("ac", "acMount", 297, 315, "num"),
+  win("move", 315, 343, "int"),
+  riderMount("hd", "hdMount", 343, 382, "raw"),
+  riderMount("hp", "hpMount", 382, 406, "num"),
+  win("attacks", 406, split),
+  win("damage", split, 468),
+  cut("save", 468, 487, SAVE_AT, [["saveClass", "raw"], ["saveLevel", "int"]]),
+  win("morale", 487, 512, "intDash"),
+  win("battleRating", 512, 538, "num"),
+  win("wage", 538, 576, "int"),
+];
+
+/** The demi-human rows in page order (RR 439): the people, the troop type, the label's opening, its loadout letters, whether it is mounted and how many lines its label takes. */
+const DEMI_HUMAN_TROOPS = /** @type {[string, string, string, string[] | null, boolean, number][]} */ ([
+  ["dwarf", "militia", "trained\\s*militia", null, false, 1],
+  ["dwarf", "heavyInfantry", "heavy\\s*infantry", ["A", "B", "C", "D"], false, 1],
+  ["dwarf", "crossbowman", "crossbowmen", null, false, 1],
+  ["dwarf", "mountedCrossbowman", "mounted\\s*crossbowmen", null, true, 1],
+  ["elf", "militia", "trained\\s*militia", null, false, 1],
+  ["elf", "lightInfantry", "light\\s*infantry", null, false, 1],
+  ["elf", "heavyInfantry", "heavy\\s*infantry", ["A", "B"], false, 1],
+  ["elf", "bowman", "bowmen", null, false, 1],
+  ["elf", "longbowman", "longbowmen", null, false, 1],
+  ["elf", "lightCavalry", "light\\s*cavalry", null, true, 1],
+  ["elf", "horseArcher", "horse\\s*archers", null, true, 1],
+  ["elf", "cataphractCavalry", "cataphract", null, true, 2],
+]);
+
+/** One row spec per printed demi-human row, each set with its people, type and loadout letter. */
+const demiHumanRows = () => DEMI_HUMAN_TROOPS.flatMap(([people, type, label, letters, mounted, labelLines]) => (letters ?? [null]).map((letter) => ({
+  key: `${people}${type.charAt(0).toUpperCase()}${type.slice(1)}${letter ?? ""}`,
+  labelRe: `^${label}${letter ? `\\s*${letter.toLowerCase()}(?![a-z])` : ""}`,
+  labelLines,
+  labelPattern: "parenthetical",
+  set: { people, type, loadout: letter, veteran: false, mounted },
+})));
+
 /** The row specs of a grid keyed by troop type alone: the types of `TROOP_TYPES`, each claimed by its label and keyed by its type. */
 const typeRows = (extra = []) => [...TROOP_TYPES.map(([type, label]) => ({ key: type, labelRe: `^${label}` })), ...extra];
 
@@ -246,6 +285,18 @@ export const henchmenExtractions = {
         ],
         emit: { container: "rows", keyField: "title" },
       },
+      // The dwarven and elven troops, over the human rows on the same page; the cells are the human grid's.
+      demiHumanTroops: {
+        shape: "gridRows",
+        printedPage: 439,
+        locate: "Demi-Human Troops",
+        column: { xMin: 40, xMax: 580, yMin: 95, yMax: 325 },
+        labelMaxX: 295,
+        wrapRows: { tol: 12 },
+        cellColumns: troopCells(432),
+        rows: demiHumanRows(),
+        emit: { container: "rows", keyField: "key" },
+      },
       humanTroops: {
         shape: "gridRows",
         printedPage: 439,
@@ -254,18 +305,7 @@ export const henchmenExtractions = {
         column: { xMin: 40, xMax: 580 },
         labelMaxX: 295,
         wrapRows: { tol: 12 },
-        cellColumns: [
-          riderMount("ac", "acMount", 297, 315, "num"),
-          win("move", 315, 343, "int"),
-          riderMount("hd", "hdMount", 343, 382, "raw"),
-          riderMount("hp", "hpMount", 382, 406, "num"),
-          win("attacks", 406, 436),
-          win("damage", 436, 468),
-          cut("save", 468, 487, SAVE_AT, [["saveClass", "raw"], ["saveLevel", "int"]]),
-          win("morale", 487, 512, "intDash"),
-          win("battleRating", 512, 538, "num"),
-          win("wage", 538, 576, "int"),
-        ],
+        cellColumns: troopCells(),
         rows: troopRows(false, "", REGULAR_WRAPPED),
         emit: { container: "rows", keyField: "key" },
       },

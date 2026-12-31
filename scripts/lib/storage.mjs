@@ -39,7 +39,7 @@ import {
   stackSignature,
   storageFlagOf,
 } from "./storage-logic.mjs";
-import { isContainer, isGoods, isShutAway } from "./item-model.mjs";
+import { isGoods } from "./item-model.mjs";
 import { postToJudges } from "./roll-audience.mjs";
 import { isPrimaryGM } from "./util.mjs";
 import { isLeadClient } from "./automation-client.mjs";
@@ -47,6 +47,9 @@ import { inGoodsTurn, landInTurn } from "./goods-turn.mjs";
 import { ITEM_TYPE } from "./vocab.mjs";
 import { coinCount, coinOrderOf, readStoreKey } from "./money-logic.mjs";
 import { notifyGuidance } from "./notify.mjs";
+import { coinMayEnter, isProvider, providers, resolveActorSync, storedItems, vaultOwnerUuid } from "./storage-read.mjs";
+
+export { coinMayEnter, consolidateMoney, isProvider, providers, resolveActorSync, storedItems, vaultOwnerUuid } from "./storage-read.mjs";
 
 /**
  * `creditCoin` (money.mjs), reached when coin lands. money.mjs registers a
@@ -105,15 +108,6 @@ export const DELETE_POLICY_SETTING = "storageDeletePolicy";
 /*  Providers                                    */
 /* -------------------------------------------- */
 
-/** Does this actor hold goods for other people? A flag read, never a type check. */
-export const isProvider = (actor) => Boolean(actor?.getFlag?.(MODULE_ID, STORAGE_KEY)?.provider);
-
-/** The character a personal vault belongs to, or null for a shared place. */
-export const vaultOwnerUuid = (actor) => actor?.getFlag?.(MODULE_ID, STORAGE_KEY)?.vaultOf ?? null;
-
-/** Every provider in the world. */
-export const providers = () => game.actors?.filter(isProvider) ?? [];
-
 /** The personal vault of a character, if one has been made. */
 export const findVaultOf = (ownerUuid) => providers().find((a) => vaultOwnerUuid(a) === ownerUuid) ?? null;
 
@@ -149,25 +143,6 @@ export function ownerOf(item) {
   const flag = storageFlagOf(item);
   if (!flag) return null;
   return { uuid: flag.ownerUuid ?? null, name: flag.ownerName ?? "" };
-}
-
-/**
- * Resolve an owner uuid without awaiting, for render paths. A uuid that no
- * longer resolves (the character was deleted) returns null and callers fall back
- * to the stored `ownerName`.
- */
-export function resolveActorSync(uuid) {
-  if (typeof uuid !== "string") return null;
-  const parts = uuid.split(".");
-  if (parts[0] === "Actor") return game.actors?.get(parts[1]) ?? null;
-  if (parts[0] === "Scene") return game.scenes?.get(parts[1])?.tokens?.get(parts[3])?.actor ?? null;
-  return null;
-}
-
-/** The goods held at a provider — all of them, or one owner's. */
-export function storedItems(provider, { ownerUuid = null } = {}) {
-  const all = provider?.items?.filter((i) => Boolean(storageFlagOf(i))) ?? [];
-  return ownerUuid == null ? [...all] : all.filter((i) => storageFlagOf(i)?.ownerUuid === ownerUuid);
 }
 
 /** The goods at a provider, bucketed by whose they are. */
@@ -218,21 +193,6 @@ export const storedCoinGC = (owner) => providersFor(owner).reduce((sum, entry) =
  * @returns {Promise<{created: Item[], updated: Item[]}>}
  */
 export const landGoods = (actor, arrivals, opts = {}) => inGoodsTurn(() => landInTurn(actor, arrivals, opts));
-
-/**
- * May coin be put inside `box`, a container `holder` carries? Not while a lock
- * shuts it or anything it sits inside, and not where it names the kinds it
- * takes and coin is not one. The kinds are the equipment feature's to answer;
- * it is asked through the namespace, and a world without it takes coin.
- */
-export function coinMayEnter(holder, box) {
-  if (!box || !isContainer(box) || isShutAway(box, holder?.items)) return false;
-  try {
-    return globalThis.acksExtras?.equipment?.canStore?.(holder, { type: ITEM_TYPE.money, name: "" }, box)?.ok !== false;
-  } catch {
-    return true;
-  }
-}
 
 /**
  * The carried container a holder's arriving coin is put inside, or null for
@@ -446,7 +406,7 @@ const takeableBy = (row, claimant) =>
  * `isGroundPile`), read lazily since that file imports this one.
  */
 async function standsAtPile(claimant, pile) {
-  const { isGroundPile } = await import("./place.mjs");
+  const { isGroundPile } = await import("./place-kind.mjs");
   if (!isGroundPile(pile)) return false;
   return globalThis.acksExtras?.location?.reach?.depositReach?.(claimant, pile)?.can === true;
 }
@@ -548,21 +508,6 @@ export async function depositCoin(provider, { ownerUuid, ownerName = "", copperv
   const done = await creditCoin(provider, [credit], { ownerUuid, ownerName });
   return done.updates + done.creates > 0;
 }
-
-/**
- * Fold one owner's duplicate coin rows on a holder together (`planCoinFold`):
- * rows of one kind kept in one place become one row. `ownerUuid` names whose
- * rows are folded; the holder's own when none is given.
- * @returns {Promise<{merged: number}>} how many rows were folded away
- */
-export const consolidateMoney = (holder, ownerUuid = null) =>
-  inGoodsTurn(async () => {
-    const owner = ownerUuid ?? HOUSE_OWNER;
-    const plan = planCoinFold(holder.items.map((i) => i.toObject()), (row) => rowOwnerOf(row) === owner);
-    if (plan.updates.length) await holder.updateEmbeddedDocuments("Item", plan.updates);
-    if (plan.deletes.length) await holder.deleteEmbeddedDocuments("Item", plan.deletes);
-    return { merged: plan.merged };
-  });
 
 /* -------------------------------------------- */
 /*  When a place is destroyed                    */

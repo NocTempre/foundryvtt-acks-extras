@@ -1,5 +1,5 @@
 {
   "id": "kind.tradeRoute",
   "role": "tradeRoute",
-  "note": "A printed passage that says trade runs between markets: the box of its lines, their hash, the span of the word that gives its way (tradeWord), the key of a market's name, and joins, the pairs of the book's own markets (mkt<n>). Positions and hashes only; the page prints no miles, so the map gives them. Id <book>.tradeRoute<n>, no text anchor."
+  "note": "A printed passage that says trade runs between markets: the box of its lines, their hash, the span of the word that gives its way (tradeWord), the key of a market's name, and joins, the pairs of the book's own markets (mkt<n>). Positions and hashes only; the map gives the miles. A row read off the book's region map has a way (road or water) and joins alone. Id <book>.tradeRoute<n>, no text anchor."
 }

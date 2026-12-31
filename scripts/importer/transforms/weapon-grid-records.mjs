@@ -14,7 +14,7 @@
  * and `weapon-tables.mjs` binds each.
  */
 import { printKey, keyedWords, printedRowName } from "../printed-name.mjs";
-import { glyphTypes } from "../stats-map.mjs";
+import { glyphTypes } from "../../lib/damage-glyphs.mjs";
 import { noteBlank } from "../blank-reads.mjs";
 
 /** The books whose weapons grid this transform stands for, by book id. */
@@ -191,7 +191,7 @@ export function weaponRows(raw, recipe) {
     const label = keyedWords(r.tidy, ROW_WORDS);
     const all = [...label, ...keyedWords(r.type, ROW_WORDS)].filter((w) => !("figure" in w));
     const uses = new Set(all.map((w) => USE[w.key]).filter(Boolean));
-    const hasDie = /\dd\d/i.test(cells.damage ?? "");
+    const hasDie = /\dd\d/i.test(String(cells.damage ?? ""));
     const hasPrice = /\d/.test(cells.cost ?? "");
     if (!hasDie && !hasPrice && !uses.size) {
       block = printKey(r.label) === recipe.titleKey ? null : r.label;

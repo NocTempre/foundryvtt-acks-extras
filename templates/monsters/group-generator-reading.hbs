@@ -20,7 +20,7 @@
         </thead>
         <tbody>
           {{#each make.rows}}
-          <tr data-tooltip-text="{{tip}}"><td>{{label}}</td><td>{{formula}}</td><td>{{chance}}</td><td data-cited="{{cite}}">{{cite}}</td></tr>
+          <tr data-tooltip-text="{{tip}}"><td>{{label}}{{#if table}} <span class="acks-extras-frame__chip is-gold">{{table}}</span>{{/if}}</td><td>{{formula}}</td><td>{{chance}}</td><td data-cited="{{cite}}">{{cite}}</td></tr>
           {{/each}}
         </tbody>
       </table>

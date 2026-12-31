@@ -91,12 +91,10 @@ import HazardData from "./data/hazard-data.mjs";
 import HazardSheet from "./hazard-sheet.mjs";
 import {
   SETTING_FORMATIONS,
-  addMember,
   adoptPartyActor,
   adoptPartyToken,
   tokenStands,
   createFormation,
-  dissolveFormation,
   formationForToken,
   getFormation,
   getFormationForActor,
@@ -108,10 +106,10 @@ import {
   readFormations,
   getPartyToken,
   patchFormation,
-  pruneFormations,
-  publicApi as formationModelApi,
   syncPartyActorSpeed,
 } from "./formation-model.mjs";
+import { addMember, dissolveFormation, pruneFormations } from "./party-changes.mjs";
+import { publicApi as formationModelApi } from "./formation-api.mjs";
 import { endSummonMembership, findDeployedMember, followMemberToken } from "./deployment.mjs";
 import {
   SETTING_TEMPLATES,
@@ -131,7 +129,8 @@ import { installTrapHold } from "./trap-hold.mjs";
 import { installCoreXpSuppression } from "./xp-app.mjs";
 import { henchmenSets } from "../henchmen/rules.mjs";
 import { registerRequestSocket, requestBringIn, requestPartyAction } from "./player-requests.mjs";
-import { canJoin, gatherSummons, partyHolding, partyOnScene, refusalText, userOwnsMember } from "./membership.mjs";
+import { canJoin, partyHolding, partyOnScene, refusalText, userOwnsMember } from "./membership.mjs";
+import { gatherSummons } from "./summon-members.mjs";
 import { registerSkillFlagEditor } from "./skill-audit.mjs";
 import { markLeaving, unmarkLeaving } from "../lib/leaving.mjs";
 import { RESIZE_OPTION, stepFinished, syncEnvironments, syncPartyTokenSize } from "./scene-sync.mjs";
@@ -158,10 +157,8 @@ import { settleAllOnDayChange } from "./travel.mjs";
 import { SETTING_SEASON_MAP } from "./weather.mjs";
 import { SETTING_STRAGGLING } from "./settlement.mjs";
 import { creditHoledUpDays } from "./settlement-turn.mjs";
-import {
-  SETTING_TRANSIENT_TURNS, TRAVEL_OPTION, dropIncidentNote, expireTransientNotes, installHiddenPlaceReveal, installIncidentCardActions,
-  pickAndTravel, poiTargets, promoteIncident, transientNotesOn, travelToPlace,
-} from "./poi.mjs";
+import { TRAVEL_OPTION, expireTransientNotes, installHiddenPlaceReveal, installIncidentCardActions, pickAndTravel, poiTargets, promoteIncident, transientNotesOn, travelToPlace } from "./poi.mjs";
+import { SETTING_TRANSIENT_TURNS, dropIncidentNote } from "./place-token.mjs";
 import { closeDay, offerDayEnd } from "./day-close.mjs";
 import { sweepStrayCampSleep } from "./camp.mjs";
 import { onWorldTimeAdvanced, calendarDay, clockReading, dawnWithin } from "../lib/world-time.mjs";
@@ -181,6 +178,8 @@ import { endFallenSummon, registerPartyRoster } from "./party-roster.mjs";
 import { registerFormationActivities } from "./turn-plan.mjs";
 import { registerThrowActivities, registerThrowSocket } from "./turn-throw.mjs";
 import { installRestPrompt } from "./rest-prompt.mjs";
+import { registerRestCount } from "./rest-count.mjs";
+import { paceOfWalk, registerTravelCount } from "./travel-count.mjs";
 import { installCompanyReminders } from "./company-reminders.mjs";
 import { installDonkeyFear } from "./burden-beasts.mjs";
 
@@ -939,6 +938,8 @@ Hooks.once("ready", () => {
   registerTrapZoneSocket();
   registerThrowSocket();
   installRestPrompt();
+  registerRestCount();
+  registerTravelCount();
   installCompanyReminders();
   // A sheet reads its tables when it draws, so an import or an override made
   // while one is open repaints the open party sheets, once for a burst.
@@ -1087,6 +1088,7 @@ Hooks.on("updateToken", (tokenDoc, changes, options, userId) => {
 
   onPartyTokenMoved(tokenDoc, formationId, to, {
     walked: walkedFeet(tokenDoc, options),
+    pace: paceOfWalk(options),
     afterMove: async ({ from }) => {
       const formation = getFormation(formationId);
       if (!formation) return null;
@@ -1691,9 +1693,17 @@ async function adoptStandingToken(formationId, actorId) {
   if (stands && (await adoptPartyToken(formationId, stands))) await partyArrived(formationId, /** @type {TokenDocument} */ (/** @type {unknown} */ (stands)));
 }
 
+/** The entry step of a party that came to stand in places without a move. */
+async function enterPlaces(/** @type {unknown} */ formation) {
+  if (!formation) return;
+  await runEntryStep(formation, null).catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | the entry step failed`, error);
+  });
+}
+
 /**
  * A party's token has come to stand on a scene: the party takes the scene's
- * travel system, then enters the lair and the zones the token stands in. A
+ * travel system, then enters the lair, the places and the zones the token stands in. A
  * token deleted with its scene meanwhile has arrived nowhere.
  * @param {string} formationId
  * @param {TokenDocument} tokenDoc
@@ -1704,6 +1714,7 @@ async function partyArrived(formationId, tokenDoc) {
   if (!tokenStands(tokenDoc)) return;
   requestCountryRefresh(tokenDoc.parent?.id);
   enterLair(tokenDoc.parent);
+  await enterPlaces(getFormation(formationId));
   enterWhereStanding(formationId, tokenDoc).catch((error) => console.error(`${MODULE_ID} | the zone entry step failed`, error));
 }
 

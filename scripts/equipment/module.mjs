@@ -24,6 +24,7 @@ import { declareBundleOnCreate } from "./ammo.mjs";
 import { releaseContents } from "./containers.mjs";
 import { registerEncumbranceWrap, registerRollWrap } from "./roll-wrap.mjs";
 import { registerDamagePrompt } from "./damage-prompt.mjs";
+import { registerListedDamage } from "./listed-damage.mjs";
 import { installOnHit } from "./on-hit.mjs";
 import { installBrawl } from "./brawl.mjs";
 import { installLongWeapon } from "./long-weapon.mjs";
@@ -392,6 +393,8 @@ Hooks.on("preCreateItem", (item) => {
     console.error(`${MODULE_ID} | declaring a bundle at creation failed`, error);
   }
 });
+/* A damage typed or dropped as a book lists it becomes the die of each hand, or an attack each. */
+registerListedDamage();
 Hooks.on("createItem", holdLoadoutFor);
 Hooks.on("deleteItem", holdLoadoutFor);
 Hooks.on("createItem", onLoadoutItemChange);

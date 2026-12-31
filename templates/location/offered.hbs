@@ -8,8 +8,11 @@
   <div class="acks-extras-frame__rule acks-extras-hire__rule">
     <h3 class="acks-extras-frame__rule-title">{{offered.title}}</h3>
     <span class="acks-extras-hire__cite">{{offered.cite}}</span>
+    {{#if offered.people}}<label class="acks-extras-hire__end" data-tooltip="ACKS-LOCATION.offered.peopleTip"><span>{{localize "ACKS-LOCATION.offered.people"}}</span> <select name="system.market.people" {{#unless offered.editable}}disabled{{/unless}}>{{#each offered.people.options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
     {{#if offered.desert}}<label class="acks-extras-hire__end"><input type="checkbox" name="system.market.desertRealm" {{#if offered.desert.on}}checked{{/if}}> <span>{{localize "ACKS-LOCATION.offered.desert"}}</span></label>{{/if}}
   </div>
+  {{#if offered.people.warning}}<div class="acks-callout acks-callout--warning" role="note"><i class="fa-solid fa-triangle-exclamation" inert></i> {{offered.people.warning}}</div>{{/if}}
+  {{#if offered.people.lock}}<p class="hint">{{offered.people.lock}}</p>{{/if}}
   <div class="acks-extras-hire__columns{{#if offered.one}} is-one{{/if}}">
     {{#each offered.columns}}<div>{{#each this}}{{> "modules/acks-extras/templates/location/offered-row.hbs" this}}{{/each}}</div>{{/each}}
   </div>

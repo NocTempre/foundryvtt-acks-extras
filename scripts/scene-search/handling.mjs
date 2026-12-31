@@ -22,7 +22,7 @@ import { revealSecretDoor } from "../formation/doors.mjs";
 import { getPartyToken, memberActorById } from "../formation/formation-model.mjs";
 import { springTrapItem } from "../formation/trap-zone.mjs";
 import { placesAround } from "../location/places-around.mjs";
-import { regionOfLocation, sceneOfLocation } from "../location/scene-link.mjs";
+import { regionOfLocation, sceneOfLocation } from "../lib/scene-place.mjs";
 import { USE_SET, lockOf, lockedShut, timesUsed, useOf, useSpent } from "./handling-logic.mjs";
 import { plateNames } from "./plate-logic.mjs";
 import { beyondReach, isVisible, sceneEntries, seatView } from "./scene-logic.mjs";
@@ -197,7 +197,9 @@ export async function useThing({ formation, place, id, actorId, said = null }) {
   if (works) await updateThingOn(place, id, { state: { used: { times: timesUsed(entry) + 1, by: actorId } } });
 
   const card = { title: say("title", { name }), subtitle: formation.name, bare: true };
-  const told = { content: renderRollCard({ ...card, flavor: say("by", { who: actor.name }), note: text }), speaker: { alias: formation.name } };
+  // Numbered among what the players see, so the table's card tells of no hidden thing.
+  const seen = plateNamesOf(seatView(entries)).get(entry.key) ?? name;
+  const told = { content: renderRollCard({ ...card, title: say("title", { name: seen }), flavor: say("by", { who: actor.name }), note: text }), speaker: { alias: formation.name } };
   await (isVisible(entry) ? postInChatMode(told) : postToJudges(told));
 
   const lines = works ? await setOff({ formation, actorId, sets }) : [say(use.on ? "did.spent" : "did.unset")];

@@ -37,8 +37,8 @@
  * Regions and draws nothing.
  */
 
-import { AURA_BEHAVIOR_TYPE, MODULE_ID } from "./constants.mjs";
-import { reachLineOf, reachRowsOn } from "./item-run-strip.mjs";
+import { MODULE_ID } from "./constants.mjs";
+import { reachLineOf, reachRowsOn, sceneHasReach } from "./item-run-strip.mjs";
 import { drawGlyph, glyphNamed, glyphTexture, removeGlyph } from "./token-glyph.mjs";
 import { hideReadout, readoutTextOn } from "./token-readout.mjs";
 import { GLYPH_ICON, REACH_GLYPH_NAME, changesMembership, glyphKey, glyphSlot, shownReaches } from "./reach-glyph-logic.mjs";
@@ -104,18 +104,6 @@ function seat() {
   const user = seatUser();
   const observer = CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER;
   return { isGM: user?.isGM ?? false, observes: (region) => region?.testUserPermission?.(user, observer) === true };
-}
-
-/**
- * Whether a scene holds any Region carrying the aura behavior.
- * @param {ReachScene | null | undefined} scene
- * @returns {boolean}
- */
-export function sceneHasReach(scene) {
-  for (const region of scene?.regions ?? []) {
-    for (const behavior of region.behaviors ?? []) if (behavior.type === AURA_BEHAVIOR_TYPE) return true;
-  }
-  return false;
 }
 
 /**

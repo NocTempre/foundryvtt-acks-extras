@@ -15,9 +15,8 @@ import { positiveFigure } from "../lib/util.mjs";
 import { ABSENT } from "../lib/rules/stored-figure.mjs";
 import { instanceFigure } from "../lib/rules/instance-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
-import { FORMATION_DOC_ID } from "../importer/formation-binding.mjs";
 import { EXPEDITION_TABLE, TRAVEL_DOC, expeditionFigures } from "../lib/movement-scales.mjs";
-import { PARTY_TYPE } from "./constants.mjs";
+import { FORMATION_DOC, PARTY_TYPE } from "./constants.mjs";
 import { AT_REST_FLAG, FORMATION_AT_REST_KEYS } from "./at-rest.mjs";
 
 /** The party figure, registered with the keeper; version 2 so a world whose party actors carry none computes it once, at the first lowest-GM `ready`. */
@@ -28,10 +27,10 @@ export const partyAtRest = figureKeeper.register(
     documentName: "Actor",
     flagKey: AT_REST_FLAG,
     applies: (actor) => actor.type === PARTY_TYPE,
-    tables: { [FORMATION_DOC_ID]: [...FORMATION_AT_REST_KEYS], [TRAVEL_DOC]: [EXPEDITION_TABLE] },
+    tables: { [FORMATION_DOC]: [...FORMATION_AT_REST_KEYS], [TRAVEL_DOC]: [EXPEDITION_TABLE] },
     absent: ABSENT.BLANK,
     compute: () => ({
-      ...Object.fromEntries(FORMATION_AT_REST_KEYS.map((key) => [key, positiveFigure(optTable(FORMATION_DOC_ID, key))])),
+      ...Object.fromEntries(FORMATION_AT_REST_KEYS.map((key) => [key, positiveFigure(optTable(FORMATION_DOC, key))])),
       ancillaryHours: expeditionFigures().ancillaryHours,
     }),
   }),

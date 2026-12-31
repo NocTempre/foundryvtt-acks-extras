@@ -4,7 +4,7 @@
  * it crosses piece by piece, and what the Judge wrote over that on the route.
  */
 import { countryAt } from "../../battlemap/country.mjs";
-import { COUNTRY_DEFAULTS } from "../../formation/travel.mjs";
+import { COUNTRY_DEFAULTS } from "../../formation/travel-state.mjs";
 import { pointSegmentDistance } from "../../lib/wall-geometry.mjs";
 import { stretchesOf, tenth, WATER } from "../rules/caravan-trip.mjs";
 import { lineLength, pointAt } from "../rules/route-line.mjs";
@@ -94,14 +94,17 @@ const FIGURES = /** @type {(keyof typeof BLANK)[]} */ (Object.keys(BLANK));
  * @param {StretchEdit} said
  * @returns {ReturnType<typeof changeTradeRoute>}
  */
-export function setStretch(route, said) {
+export const setStretch = (route, said) => changeTradeRoute(route.id, (held) => stretched(held, said));
+
+/** @type {(route: Route, said: StretchEdit) => import("./trade-routes.mjs").RouteChange} what a typed figure changes on a route */
+function stretched(route, said) {
   const { way, rows } = groundsOf(route);
   const held = route.stretches.find(({ key }) => key === said.key);
   const row = { ...BLANK, ...held, ...said };
   const stretches = [...route.stretches.filter(({ key }) => key !== said.key), ...(FIGURES.some((figure) => row[figure] !== null) ? [row] : [])];
-  if (said.miles === undefined) return changeTradeRoute(route.id, { stretches });
+  if (said.miles === undefined) return { stretches };
   const miles = tenth(milesOnce(rows, { key: said.key, miles: said.miles, whole: route.miles, mapped: way.miles ?? route.miles }));
   // The map's own miles are nobody's once no kind of ground is typed.
   const typed = !way.drawn || miles !== way.miles || stretches.some((one) => one.miles !== null);
-  return changeTradeRoute(route.id, { stretches, miles, typed });
+  return { stretches, miles, typed };
 }

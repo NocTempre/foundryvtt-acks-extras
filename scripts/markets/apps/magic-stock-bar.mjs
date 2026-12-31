@@ -42,7 +42,7 @@ export function stockBar(sheet) {
 }
 
 /**
- * Roll the market's items and redraw the shop with them.
+ * Roll the market's items and redraw the shop with them. A roll nobody pressed says why it could not be made to the Judge alone.
  * @param {StockSheet} sheet
  * @param {Request} [request]
  */
@@ -51,7 +51,7 @@ async function roll(sheet, request) {
   sheet._magicBusy = true;
   try {
     const answer = await performStockMagic(sheet.actor, request);
-    const text = answer && "error" in answer ? refusalText(answer.error, answer) : "";
+    const text = (request?.force || game.user.isGM) && answer && "error" in answer ? refusalText(answer.error, answer) : "";
     if (text) notifyGuidance("warn", text);
   } finally {
     sheet._magicBusy = false;

@@ -177,9 +177,9 @@ class VagariesWindow extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2
     if (field === "since") {
       // The latest day of that date up to today: a campaign began in the year gone by.
       const at = dateOf(value, game.time.worldTime - (spanSeconds(1, "year") ?? 0) + secondsPerDay());
-      return at === undefined ? this.#badDate(value) : writeRecord(actor, () => ({ since: at }));
+      return at === undefined ? this.#badDate(value) : writeRecord(actor, () => ({ since: at, thrownTo: null }));
     }
-    if (field === "where") return writeRecord(actor, ({ since }) => ({ where: /** @type {import("../vagary-logic.mjs").Where} */ (value), since: value === "garrison" ? null : since ?? game.time.worldTime }));
+    if (field === "where") return writeRecord(actor, ({ since, thrownTo }) => ({ where: /** @type {import("../vagary-logic.mjs").Where} */ (value), ...(value === "garrison" ? { since: null, thrownTo: null } : { since: since ?? game.time.worldTime, thrownTo }) }));
     if (field === "modifier") return writeRecord(actor, () => ({ modifier: numOrNull(value) }));
     if (field === "foe") return writeRecord(actor, () => ({ foe: value }));
     if (field === "engine" && value) return writeRecord(actor, ({ engines }) => ({ engines: [...engines, { uuid: value, manned: true }] }));

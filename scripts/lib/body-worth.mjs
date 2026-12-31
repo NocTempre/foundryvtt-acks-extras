@@ -48,8 +48,23 @@ const wordsOf = (/** @type {string} */ name) => name.toLowerCase().split(/[^a-z0
 const WORD_WEIGHT = 4;
 
 /**
+ * Whether a row of the form "Family, kind" and a creature are of one family: the words before the comma are
+ * the creature's own, which stand before its comma or, in a name with none, last.
+ * @param {string} printed
+ * @param {string} name
+ */
+function sameFamily(printed, name) {
+  const [family = "", kind] = printed.split(",", 2);
+  if (kind === undefined) return true;
+  const [own = "", rest] = name.replaceAll(/\([^)]*\)/gu, "").split(",", 2);
+  const said = wordsOf(own).filter((word) => !/^\d+$/u.test(word));
+  const asked = wordsOf(family);
+  return (rest === undefined ? said.slice(-asked.length) : said).join(" ") === asked.join(" ");
+}
+
+/**
  * How well a printed row names a creature: 0 for not at all, more for each word
- * they share. A row's shortened word matches the whole one; a word that counts
+ * they share. A word the row shortens with a period matches the whole one; a word that counts
  * Hit Dice must be the creature's; one in brackets is its age, which decides
  * between rows alike.
  * @param {string} printed
@@ -58,12 +73,14 @@ const WORD_WEIGHT = 4;
 function likeness(printed, { name, age, hitDice }) {
   const [plain = "", inside = ""] = printed.split(/[()]/u, 2);
   if (foldName(plain) === foldName(name)) return Number.MAX_SAFE_INTEGER;
+  if (!sameFamily(plain, name)) return 0;
   const said = wordsOf(name);
   const asked = wordsOf(plain);
+  const short = new Set([...plain.toLowerCase().matchAll(/[a-z0-9]+(?=\.)/gu)].map(([word]) => word));
   const has = (/** @type {string} */ word) => {
     const dice = /^(?<n>\d+)hd$/u.exec(word)?.groups?.["n"];
     if (dice) return Math.floor(hitDice ?? 0) === Number(dice);
-    return said.some((one) => one === word || (word.length > 2 && one.startsWith(word)));
+    return said.some((one) => one === word || (short.has(word) && one.startsWith(word)));
   };
   const own = wordsOf(plain.split(",").at(-1) ?? "");
   const whole = said.every((one) => asked.includes(one)) && own.every(has);

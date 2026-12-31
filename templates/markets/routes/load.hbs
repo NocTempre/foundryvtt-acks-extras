@@ -23,6 +23,6 @@
     <div class="acks-extras-routes__drop">{{> "modules/acks-extras/templates/lib/bucket.hbs" drop}}</div>
     {{#if food}}<div class="acks-extras-routes__line"><i class="fa-solid fa-wheat-awn" inert></i> {{#if short}}<span class="acks-extras-frame__chip is-warn">{{food}}</span>{{else}}<span>{{food}}</span>{{/if}}</div>{{/if}}
   </div>
-  <footer class="form-footer"><button type="button" class="acks-btn acks-btn--secondary" data-action="findCargo"{{#unless canFind}} disabled{{/unless}}><i class="fa-solid fa-boxes-stacked" inert></i> {{find}}</button><button type="button" class="acks-btn" data-action="ok"{{#unless canSetOut}} aria-disabled="true"{{/unless}}><i class="fa-solid fa-play" inert></i> {{localize "ACKS-MARKETS.trip.setOut"}}</button></footer>
+  <footer class="form-footer"><button type="button" class="acks-btn acks-btn--secondary" data-action="findCargo"{{#unless canFind}} disabled{{/unless}}><i class="fa-solid fa-boxes-stacked" inert></i> {{find}}</button><button type="button" class="acks-btn" data-action="ok"{{#if leavingTip}} data-tooltip-text="{{leavingTip}}"{{/if}}{{#unless canSetOut}} aria-disabled="true"{{/unless}}><i class="fa-solid fa-play" inert></i> {{localize "ACKS-MARKETS.trip.setOut"}}</button></footer>
   {{/if}}
 </section>

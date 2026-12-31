@@ -37,16 +37,16 @@
    * around them grew, which is the one way a proportional scale can still
    * come apart. Only the steps this sheet uses are re-declared. */
   --acks-sp-1: calc(2px * var(--acks-extras-k));
-  --acks-sp-2: calc(4px * var(--acks-extras-k));
-  --acks-sp-3: calc(6px * var(--acks-extras-k));
-  --acks-sp-4: calc(8px * var(--acks-extras-k));
-  --acks-sp-5: calc(12px * var(--acks-extras-k));
-  --acks-extras-cell: calc(32px * var(--acks-extras-k));
+  --acks-sp-2: min(calc(4px * var(--acks-extras-k)), 0.6vh);
+  --acks-sp-3: min(calc(6px * var(--acks-extras-k)), 1vh);
+  --acks-sp-4: min(calc(8px * var(--acks-extras-k)), 1.3vh);
+  --acks-sp-5: min(calc(12px * var(--acks-extras-k)), 1.9vh);
+  --acks-extras-cell: min(calc(32px * var(--acks-extras-k)), 6vh);
   --acks-extras-rail-left: calc(38px * var(--acks-extras-k));
   --acks-extras-rail-right: calc(40px * var(--acks-extras-k));
 
   /* Three cells high; where the letters are large for the screen, as many rows as a share of it holds, side by side. */
-  --acks-extras-art: min(calc(100px * var(--acks-extras-k)), 17vh);
+  --acks-extras-art: min(calc(100px * var(--acks-extras-k)), 13.1vh);
   --acks-extras-fill: 0%;
 }
 
@@ -239,7 +239,7 @@
 }
 
 .acks-extras-frame__editor {
-  --min-height: 6rem;
+  --min-height: min(6rem, 14vh);
 }
 
 .acks-extras-frame__prose .acks-tag {
@@ -834,7 +834,7 @@
 /* A page of short groups: they run down up to three columns, so none leaves a gap. */
 .acks-extras-frame__cols.is-flow {
   display: block;
-  columns: 3 14em;
+  columns: 4 clamp(10em, (100vh - 32rem) * 99, max(14em, 26cqw));
   column-gap: var(--acks-sp-6);
 }
 
@@ -1105,6 +1105,12 @@ a.acks-extras-frame__gear-name:hover {
   cursor: pointer;
 }
 
+.acks-extras-frame__mini.is-locked {
+  border-color: var(--acks-extras-off-line);
+  background: var(--acks-extras-off-fill);
+  color: var(--acks-extras-off-ink);
+}
+
 /* A row that posts a card rather than rolling: outlined, not filled. */
 .acks-extras-frame__mini.is-post {
   background: transparent;
@@ -1140,7 +1146,7 @@ a.acks-extras-frame__gear-name:hover {
   margin-inline-end: 0;
 }
 
-.acks-extras-frame__chip:hover {
+.acks-extras-frame__chip:where(:not(:disabled, .is-locked, [aria-disabled="true"])):hover {
   background: var(--acks-extras-button-hover);
 }
 
@@ -1202,7 +1208,7 @@ a.acks-extras-frame__gear-name:hover {
   gap: var(--acks-sp-4);
 }
 
-.acks-extras-disguise__who {
+.acks-extras .acks-extras-disguise__who {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

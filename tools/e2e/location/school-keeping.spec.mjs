@@ -34,7 +34,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {typeof import("../by-hand-school.mjs")} ring
  * @property {typeof import("../school-kit.mjs")} yard
  */
-const { expect } = fixtures;
+const { expect, stage } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, label, openSheet, opens, shownPage, stored, tab, advanceMonths, removeDoc, refusedWrite, cardsHolding, ring, yard } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -56,7 +56,7 @@ test("a training ends as its throw says, a poor candidate's by their own figure,
   const { house, keeper, fighters } = await schoolOf(ledger, throws.map(([, , unfit]) => ({ state: "training", unfit })), { terms: { gradFail: 2, gradFailUnfit: 7 } });
   const win = await pageOf(judge, house);
   for (const [i, [what, face, , state]] of throws.entries()) {
-    await test.step(what, async () => {
+    await stage(what, async () => {
       await tab(win, "terms");
       await setTerm(judge, win, house, "gradRoll", `1d1 + ${face - 1}`);
       await tab(win, "yard");
@@ -112,14 +112,14 @@ test("the staff a yard needs steps up one past each full load, those in training
     ["four and a trainee, with one slain and one who failed", [...crowd(4), { name: "Rush", state: "training" }, { name: "Sedge", state: "dead" }, { name: "Fern", state: "out" }], 2, 1, 1, 1],
   ];
   for (const [what, rows, trainer, guard, healer, master] of yards) {
-    await test.step(what, async () => {
+    await stage(what, async () => {
       const { house } = await schoolOf(ledger, /** @type {{ name: string }[]} */ (rows), { terms });
       const win = await pageOf(player, house, "staff");
       for (const [role, need] of Object.entries({ trainer, guard, healer, master })) await expect(win.locator(`[data-role="${role}"]`)).toContainText(L("have", { have: 0, need }));
       await win.locator('[data-action="close"]').first().click();
     });
   }
-  await test.step("one healer where two are needed", async () => {
+  await stage("one healer where two are needed", async () => {
     const { house } = await schoolOf(ledger, crowd(31), { terms: { ...terms, healEach: 3 }, school: { staff: [staffRow("healer", 1, 40), staffRow("trainer", 8), staffRow("guard", 4), staffRow("master", 1)] } });
     const win = await pageOf(player, house, "staff");
     await expect(win.locator("[data-role]").getByText(L("short"))).toHaveCount(1);
@@ -192,26 +192,26 @@ test("absurd terms are refused as they are typed or do no harm, and never break 
   };
   // Half of forty-five is 22.5, and a fifth of that 4.5.
   for (const [what, key, value, rent, prize] of /** @type {const} */ ([["no rounding", "roundTo", 0, "22.5", "4.5"], ["rounding left blank", "roundTo", null, "22.5", "4.5"], ["a prize above the rent", "prize", 150, "22.5", "33.75"]])) {
-    await test.step(what, async () => {
+    await stage(what, async () => {
       await setTerm(judge, win, house, key, value);
       await reads(rent, prize);
     });
   }
-  await test.step("nobody to a trainer", async () => {
+  await stage("nobody to a trainer", async () => {
     await setTerm(judge, win, house, "perTrainer", 0);
     await tab(win, "staff");
     await expect(win.locator('[data-role="trainer"]')).not.toContainText("Infinity");
     await expect(win.locator('[data-role="trainer"]')).not.toContainText(L("short"));
     await tab(win, "terms");
   });
-  await test.step("a rent below nothing", async () => {
+  await stage("a rent below nothing", async () => {
     expect(await win.locator('input[name="system.school.terms.rent"]').getAttribute("min")).toBe("0");
     // Written past the field, it is raised to nothing: Foundry holds a number to its least value.
     expect(await refusedWrite(judge, house.uuid, { "system.school.terms.rent": -60 })).toBe("");
     await stored(judge, house.uuid, "system.school.terms.rent").toBe(0);
     await setTerm(judge, win, house, "rent", 50);
   });
-  await test.step("beaten below slain", async () => {
+  await stage("beaten below slain", async () => {
     for (const [key, value] of /** @type {const} */ ([["prize", 20], ["roundTo", 5], ["slain", 5], ["lost", 2], ["fateRoll", "1d1 + 5"]])) await setTerm(judge, win, house, key, value);
     await tab(win, "yard");
     await rentOut(win, wren.uuid);

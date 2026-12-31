@@ -84,7 +84,7 @@ export const influenceExtractions = {
       // Attribute Adjustments by Age (RR 19), beside the shared `characterAging`
       // grid: a row per age category, each the progressive column's cell stored
       // raw as `{progressive: "<cell as printed>"}`. The Stage 2 transform
-      // `transforms/age-adjustments.mjs` reads it into score deltas. The
+      // `lib/age-deltas.mjs` reads it into score deltas. The
       // cumulative column is the running sum of these rows and is derived in
       // `lib/aging.mjs`, never read.
       ageAdjustments: {

@@ -6,11 +6,12 @@
  * `fixtures.mjs` and runs no page code itself.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { expect } from "@playwright/test";
 import { rejoin, tagOf } from "./clients.mjs";
 import { blocked, ROOT } from "./env.mjs";
-import { coreLabel, openSheet, opens, shut, sidebarTab, tab } from "./helpers.mjs";
+import { coreLabel, label, openSheet, opens, pressMenu, shut, sidebarTab, tab } from "./helpers.mjs";
 import { shot } from "./shot.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -33,6 +34,17 @@ export const rulesTable = (page, key) => page.evaluate(async (id) => {
   const doc = await fromUuid(uuid).catch(() => null);
   return doc ? { uuid, name: doc.name, data: game.tables.fromCompendium(doc) } : null;
 }, key);
+
+/** @type {(page: Page) => Promise<{ held: number, unread: string[], asleep: boolean }>} The world's stored tables, those no reader claims, and whether the importer is still not loaded. */
+export const storedTables = (page) => page.evaluate(async () => {
+  const { rulesPack, shelfIndex } = /** @type {typeof import("../../scripts/lib/library.mjs")} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/lib/library.mjs")));
+  const { parseTableId, stampedTableId } = /** @type {typeof import("../../scripts/lib/table-codecs.mjs")} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/lib/table-codecs.mjs")));
+  const { importerHere } = /** @type {typeof import("../../scripts/importer-stub/loader.mjs")} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/importer-stub/loader.mjs")));
+  const pack = rulesPack();
+  if (pack) await shelfIndex(pack);
+  const ids = [...(pack?.index?.values?.() ?? [])].flatMap((row) => stampedTableId(row) ?? []);
+  return { held: ids.length, unread: ids.filter((id) => !parseTableId(id)), asleep: importerHere() === null };
+});
 
 /** A table's rows in the order of its die, and what the module reads off one. */
 const inOrder = (/** @type {TableData} */ data) => data.results.toSorted((a, b) => (a.range[0] ?? 0) - (b.range[0] ?? 0));
@@ -190,7 +202,8 @@ export const numbersMet = (/** @type {string} */ wandering, /** @type {string} *
 export const lairOfMonster = (/** @type {string} */ of, group = "") => ({ "acks-extras": { lair: { of, group, noted: "" } } });
 
 /**
- * One variant of an imported template whose in-lair line gives a number of bodies. Stops the test as blocked where none was imported.
+ * One variant of an imported template whose in-lair line gives a number of bodies, and which no import made a creature of
+ * its own: the library's creature is used before the template. Stops the test as blocked where there is none.
  * @param {Page} page
  */
 export async function importedVariant(page) {
@@ -198,10 +211,14 @@ export async function importedVariant(page) {
     /** @typedef {{ name: string, stamp?: string }} Creature */
     const { loadVariantCreatures } = /** @type {{ loadVariantCreatures: () => Promise<Creature[]> }} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/lib/template-variants.mjs")));
     const { planLair } = /** @type {{ planLair: (doc: object, context: string) => { ok: boolean } }} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/lib/lair-logic.mjs")));
-    const one = (await loadVariantCreatures()).find((each) => each.stamp && planLair(each, "wilderness").ok);
-    return one ? { id: one.stamp ?? "", name: one.name } : null;
+    const { byCookbookIdAsync } = /** @type {{ byCookbookIdAsync: (type: string, id: string, options: object) => Promise<object | null> }} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/lib/library.mjs")));
+    for (const each of await loadVariantCreatures()) {
+      const { stamp = "", name } = each;
+      if (stamp && planLair(each, "wilderness").ok && !(await byCookbookIdAsync("Actor", stamp, { original: true }))) return { id: stamp, name };
+    }
+    return null;
   });
-  return found ?? blocked("needs import: the creatures of the Monstrous Manual that are variants of a template");
+  return found ?? blocked("needs import: the creatures of the Monstrous Manual that are variants of a template, and one of them that no book's places name");
 }
 
 /** The flags of a scene that is a place's own map. */
@@ -212,6 +229,16 @@ export const actorsNamed = (/** @type {Page} */ page, /** @type {string} */ name
   const { game } = /** @type {{ game: { actors: { contents: { uuid: string, name: string }[] } } }} */ (/** @type {unknown} */ (globalThis));
   return game.actors.contents.filter((one) => one.name === wanted).map(({ uuid }) => uuid);
 }, name);
+
+/** @typedef {{ id: string, uuid: string, actorId: string }} Piece */
+/** @type {(page: Page, scene: string, actor: string) => Promise<{ fight: string, body: string }>} The fight an actor is in, by uuid, and its token on a map, by id. */
+export const fighterOn = (page, scene, actor) => page.evaluate(([map, who]) => {
+  const { game } = /** @type {{ game: { scenes: { get: (id: string) => { tokens: { contents: Piece[] } } }, combats: { contents: { uuid: string, combatants: { contents: Piece[] } }[] } } }} */ (/** @type {unknown} */ (globalThis));
+  return {
+    fight: game.combats.contents.find(({ combatants }) => combatants.contents.some(({ actorId }) => actorId === who))?.uuid ?? "",
+    body: game.scenes.get(map).tokens.contents.find(({ actorId }) => actorId === who)?.id ?? "",
+  };
+}, /** @type {[string, string]} */ ([scene, actor]));
 
 /** The tokens of a scene as anyone may read them: whose, where, and whether players see them. */
 export const tokensOn = (/** @type {Page} */ page, /** @type {string} */ uuid) => page.evaluate(async (ref) => {
@@ -294,6 +321,18 @@ export const copyScene = (/** @type {Page} */ page, /** @type {string} */ uuid) 
   return (await scene.clone({ name: `${scene.name} copy` }, { save: true })).uuid;
 }, uuid);
 
+/**
+ * The world's maps of a book that stand under the ids the import gives them; a map made by an older version has another.
+ * @param {Page} page
+ * @param {string} book
+ */
+export const ownMapsOf = (page, book) => page.evaluate(async (prefix) => {
+  /** @typedef {{ id: string, uuid: string, name: string, flags: Record<string, { cookbook?: { id?: string } } | undefined> }} Scene */
+  const { isOwnMap } = /** @type {{ isOwnMap: (scene: Scene) => boolean }} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/importer/adventure-binding.mjs")));
+  const { game } = /** @type {{ game: { scenes: { contents: Scene[] } } }} */ (/** @type {unknown} */ (globalThis));
+  return game.scenes.contents.filter((scene) => isOwnMap(scene) && scene.flags["acks-extras"]?.cookbook?.id?.startsWith(prefix)).map(({ uuid, name }) => ({ uuid, name }));
+}, `${book}.`);
+
 /** The ids of the levels a scene has now. */
 export const levelsOf = (/** @type {Page} */ page, /** @type {string} */ uuid) => page.evaluate(async (ref) => {
   const { fromUuid } = /** @type {{ fromUuid: (at: string) => Promise<{ levels: { contents: { id: string }[] } }> }} */ (/** @type {unknown} */ (globalThis));
@@ -302,31 +341,75 @@ export const levelsOf = (/** @type {Page} */ page, /** @type {string} */ uuid) =
 
 /** Open the blood sacrifice window of a caster, as the Magic tab's control does. */
 export const openSacrificeOf = (/** @type {Page} */ page, /** @type {string} */ uuid) => page.evaluate(async (ref) => {
-  const { openSacrifice } = /** @type {{ openSacrifice: (actor: object) => Promise<unknown> }} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/magic/sacrifice-record-live.mjs")));
+  const { openSacrifice } = /** @type {{ openSacrifice: (actor: object) => Promise<unknown> }} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/magic/sacrifice-open.mjs")));
   const { fromUuid } = /** @type {{ fromUuid: (at: string) => Promise<object> }} */ (/** @type {unknown} */ (globalThis));
   await openSacrifice(await fromUuid(ref));
 }, uuid);
 
 /**
- * The two smallest books this world keeps on its server, each as the file a hand would pick, named by its title. Stops the test as blocked where it keeps fewer.
+ * The books this world keeps on its server with their files, the smallest first.
+ * @param {Page} page
+ * @returns {Promise<{ id: string, src: string, size: number }[]>}
+ */
+const serverBooks = (page) => page.evaluate(() => {
+  /** @typedef {{ type: string, src: string | null }} Sheet */
+  /** @typedef {{ pages: Iterable<Sheet>, flags: Record<string, { shelf?: { book: string, size?: number } } | undefined> }} Journal */
+  const { game } = /** @type {{ game: { journal: { contents: Journal[] } } }} */ (/** @type {unknown} */ (globalThis));
+  return game.journal.contents.flatMap((entry) => {
+    const [held, src] = [entry.flags["acks-extras"]?.shelf, [...entry.pages].find((sheet) => sheet.type === "pdf")?.src];
+    return held && src ? [{ id: held.book, src, size: held.size ?? 0 }] : [];
+  }).toSorted((a, b) => a.size - b.size);
+});
+
+/**
+ * The two smallest books this world keeps on its server, each as a file on this machine a hand would pick (a book is past what Playwright takes as bytes), named by its title. Stops the test as blocked where it keeps fewer.
  * @param {Page} page
  */
 export async function shelfBooks(page) {
-  const found = await page.evaluate(() => {
-    /** @typedef {{ type: string, src: string | null }} Sheet */
-    /** @typedef {{ pages: Iterable<Sheet>, flags: Record<string, { shelf?: { book: string, size?: number } } | undefined> }} Journal */
-    const { game } = /** @type {{ game: { journal: { contents: Journal[] } } }} */ (/** @type {unknown} */ (globalThis));
-    return game.journal.contents.flatMap((entry) => {
-      const [held, src] = [entry.flags["acks-extras"]?.shelf, [...entry.pages].find((sheet) => sheet.type === "pdf")?.src];
-      return held && src ? [{ id: held.book, src, size: held.size ?? 0 }] : [];
-    }).toSorted((a, b) => a.size - b.size).slice(0, 2);
-  });
-  const [own, other] = found;
+  const [own, other] = await serverBooks(page);
   if (!own || !other) return blocked("needs two books added to the server on the Books tab");
-  const file = async (/** @type {{ id: string, src: string }} */ { id, src }) => ({
-    id, file: { name: decodeURIComponent(src.split("/").pop() ?? `${id}.pdf`), mimeType: "application/pdf", buffer: await (await page.request.get(new URL(src, page.url()).href)).body() },
-  });
+  const file = async (/** @type {{ id: string, src: string }} */ { id, src }) => {
+    const name = decodeURIComponent(src.split("/").pop() ?? `${id}.pdf`);
+    const at = path.join(os.tmpdir(), "acks-extras-e2e-books", id, name);
+    fs.mkdirSync(path.dirname(at), { recursive: true });
+    fs.writeFileSync(at, await (await page.request.get(new URL(src, page.url()).href)).body());
+    return { id, file: at };
+  };
   return { own: await file(own), other: await file(other) };
+}
+
+/** @type {Set<string>} The books `offServer` took off, until `backOnServer`. */
+const takenOff = new Set();
+
+/**
+ * Remove a book from the server on the Books tab, where the world keeps it there. Its journal and saved text go for every seat, so only
+ * a copy of a world is touched: the one whose id E2E_WORLD_COPY gives.
+ * @param {Page} page
+ * @param {string} id
+ */
+export async function offServer(page, id) {
+  if ((await serverBooks(page)).every((book) => book.id !== id)) return;
+  const world = await page.evaluate(() => /** @type {{ game: { world: { id: string } } }} */ (/** @type {unknown} */ (globalThis)).game.world.id);
+  if (process.env["E2E_WORLD_COPY"] !== world) blocked("takes a book off the server: needs a copy of a world, its id in E2E_WORLD_COPY");
+  await openBooks(page);
+  const row = page.locator(`[data-shelf-row="${id}"]`);
+  const fold = page.locator("[data-books-panel] details:not([open])").filter({ has: row }).locator("> summary");
+  if (await fold.count()) await fold.click();
+  takenOff.add(id);
+  await row.locator("button[data-unshelve]").click();
+  await expect(row).toHaveCount(0, { timeout: 60_000 });
+}
+
+/** @type {(page: Page) => Promise<void>} Scan the folder on the Books tab, which puts back every book `offServer` took off. */
+export async function backOnServer(page) {
+  if (takenOff.size === 0) return;
+  await openBooks(page);
+  await page.locator("[data-books-panel] [data-shelf-scan]").click();
+  await expect.poll(async () => {
+    const kept = new Set((await serverBooks(page)).map(({ id }) => id));
+    return [...takenOff].filter((id) => !kept.has(id));
+  }, { message: "every book taken off is on the server again", timeout: 300_000 }).toEqual([]);
+  takenOff.clear();
 }
 
 /**
@@ -341,11 +424,15 @@ export const characterPages = (page, uuid) => page.evaluate((ref) => {
   return entry?.visible ? { uuid: entry.uuid, pages: entry.pages.contents.map(({ name, text }) => ({ name, html: text.content })) } : null;
 }, uuid);
 
-/** Open the importer's window on its Books tab, as the module does for a seat with books waiting. */
-export const openBooks = (/** @type {Page} */ page) => page.evaluate(async () => {
-  const { acksExtras } = /** @type {{ acksExtras: { importer: { gettingStarted: () => Promise<unknown> } } }} */ (/** @type {unknown} */ (globalThis));
-  await acksExtras.importer.gettingStarted();
-});
+/** @type {(page: Page) => Promise<void>} Open the importer's window on its Books tab, as the module does for a seat with books waiting. A window already open draws the tab anew, and answers once it has. */
+export async function openBooks(page) {
+  await page.evaluate(async () => {
+    const { acksExtras } = /** @type {{ acksExtras: { importer: { gettingStarted: () => Promise<unknown> } } }} */ (/** @type {unknown} */ (globalThis));
+    document.querySelector("[data-books-panel]")?.setAttribute("data-e2e-old", "");
+    await acksExtras.importer.gettingStarted();
+  });
+  await expect(page.locator("[data-books-panel]:not([data-e2e-old])")).toBeVisible({ timeout: 30_000 });
+}
 
 /** The values a menu offers. */
 export const offers = (/** @type {Locator} */ select) => select.locator("option").evaluateAll((options) => options.map((one) => one.getAttribute("value") ?? ""));
@@ -371,19 +458,18 @@ export const standsOn = (page, party) => page.evaluate((id) => {
 /**
  * A compendium of the world's own that holds these actors, one after the other, on a page that has loaded none of them: it reads their names alone, as after a world's start.
  * @param {Page} page
- * @param {string} label
+ * @param {string} title
  * @param {((made: string[]) => object)[]} actors each one's data, from the uuids of those before it
  * @returns {Promise<{ pack: string, uuids: string[] }>}
  */
-export async function shelfOf(page, label, actors) {
+export async function shelfOf(page, title, actors) {
   const pack = await page.evaluate(async (name) => {
     const { foundry: api } = /** @type {{ foundry: { documents: { collections: { CompendiumCollection: { createCompendium: (data: object) => Promise<{ collection: string }> } } } } }} */ (/** @type {unknown} */ (globalThis));
     return (await api.documents.collections.CompendiumCollection.createCompendium({ type: "Actor", label: name, name: name.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-") })).collection;
-  }, label);
+  }, title);
   /** @type {string[]} */
   const uuids = [];
   for (const data of actors) uuids.push(await page.evaluate(async ([to, made]) => (await /** @type {{ Actor: { create: (data: object, options: object) => Promise<{ uuid: string }> } }} */ (/** @type {unknown} */ (globalThis)).Actor.create(made, { pack: to })).uuid, /** @type {[string, object]} */ ([pack, data(uuids)])));
-  await page.reload();
   await rejoin(page);
   return { pack, uuids };
 }
@@ -397,20 +483,54 @@ export const onlyListed = (page, uuid) => page.evaluate((ref) => {
   return entry !== null && !("documentName" in entry);
 }, uuid);
 
+/** @type {(directory: Locator, selector: string) => Promise<Locator>} The entry `selector` names in a directory, with every closed folder that holds it opened, outermost first. */
+export async function unfolded(directory, selector) {
+  const entry = directory.locator(selector);
+  await entry.waitFor({ state: "attached" });
+  for (const folder of await directory.locator("[data-folder-id]").filter({ has: directory.page().locator(selector) }).all()) {
+    if (!(await entry.isVisible())) await folder.locator('> [data-action="toggleFolder"]').click();
+  }
+  return entry;
+}
+
 /**
  * Bring an entry of a compendium into the world as a Judge does: the Compendium Packs tab, the compendium, and Import Entry on the entry's right-click menu.
  * @param {Page} page
  * @param {string} pack
  * @param {string} name
+ * @param {string} [id] the entry's own, where the compendium holds two of the name
  * @returns {Promise<string>} the new actor's uuid
  */
-export async function importEntry(page, pack, name) {
-  const directory = await sidebarTab(page, "compendium");
-  const win = await opens(directory.locator(`[data-pack="${pack}"] [data-action="activateEntry"]`));
-  await win.locator("[data-entry-id]").filter({ has: page.getByText(name, { exact: true }) }).click({ button: "right" });
-  await page.locator("#context-menu").getByText(await coreLabel(page, "COMPENDIUM.ImportEntry"), { exact: true }).click();
-  const found = () => page.evaluate((want) => /** @type {{ game: { actors: { contents: { name: string, uuid: string }[] } } }} */ (/** @type {unknown} */ (globalThis)).game.actors.contents.find((one) => one.name === want)?.uuid ?? "", name);
-  await expect.poll(found).not.toBe("");
+export async function importEntry(page, pack, name, id = "") {
+  const had = new Set(await actorsNamed(page, name));
+  const made = async () => (await actorsNamed(page, name)).find((uuid) => !had.has(uuid)) ?? "";
+  const shelf = await unfolded(await sidebarTab(page, "compendium"), `[data-pack="${pack}"]`);
+  const win = await opens(shelf.locator('[data-action="activateEntry"]'));
+  await win.getByRole("searchbox").fill(name);
+  const entry = id ? win.locator(`[data-entry-id="${id}"]`) : win.locator("[data-entry-id]").filter({ has: page.getByText(name, { exact: true }) });
+  await pressMenu(page, entry, await coreLabel(page, "COMPENDIUM.ImportEntry"));
+  await expect.poll(made).not.toBe("");
   await shut(win);
-  return found();
+  return made();
 }
+
+/** @type {(page: Page) => Promise<void>} Answer Repair on the question that comes before anything is deleted. */
+export async function agreeRepair(page) {
+  const asked = page.locator("dialog[open]").filter({ hasText: label("ACKS-IMPORTER.ui.repairTitle") });
+  await expect(asked).toContainText(label("ACKS-IMPORTER.ui.repairKeeps"));
+  await asked.locator('[data-action="yes"]').click();
+}
+
+/** The territory the viewed scene's Regions give the hex under a point of the screen. */
+export const landAt = (/** @type {Page} */ page, /** @type {{ x: number, y: number }} */ at) => page.evaluate((point) => {
+  /** @typedef {{ canvas: { scene: object, canvasCoordinatesFromClient: (at: object) => object }, acksExtras: { battlemap: { terrain: { layerValueAt: (scene: object, at: object, layer: string) => string | null } } } }} World */
+  const { canvas, acksExtras } = /** @type {World} */ (/** @type {unknown} */ (globalThis));
+  return acksExtras.battlemap.terrain.layerValueAt(canvas.scene, canvas.canvasCoordinatesFromClient(point), "territory");
+}, at);
+
+/** @type {(page: Page) => Promise<{ seen: boolean, holds: string[] }[]>} The areas drawn for open cards on the scene a seat looks at: whether that seat is shown each, and whose tokens Foundry counts in it. */
+export const cardAreas = (page) => page.evaluate(() => {
+  /** @typedef {{ flags: Record<string, { cardArea?: string } | undefined>, object?: { isVisible: boolean }, tokens: Iterable<{ name: string }> }} Region */
+  const { canvas } = /** @type {{ canvas: { scene: { regions: { contents: Region[] } } } }} */ (/** @type {unknown} */ (globalThis));
+  return canvas.scene.regions.contents.filter(({ flags }) => flags["acks-extras"]?.cardArea).map(({ object, tokens }) => ({ seen: object?.isVisible === true, holds: [...tokens].map(({ name }) => name).sort((one, two) => one.localeCompare(two)) }));
+});

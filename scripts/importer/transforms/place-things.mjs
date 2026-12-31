@@ -4,10 +4,14 @@
  * executed text. Each thing names its `kind`, the span of its `name`, `hidden` where a search must find it, `copies` (a
  * span over a count), `trap` (`save` a save's key, `half` where a save halves the harm, `underfoot` where a step springs it, `like` the trap of
  * another entry, `of` its id and `thing` the place in that list, whose harm this one's page points at; the rest spans), `use` the span of what
- * working a fixture does, `lock` a container that stands locked (`key` the cookbook id of the item that opens it), and what it
+ * working a fixture does (`like` where the page says it works as another entry's fixture does, `once` where it works one time, `table` the roll table's id
+ * it rolls, `shows` the places in this list of the hidden things it brings to light), `lock` a container that stands locked (`key` the cookbook id of the item that opens it, or a list of them), and what it
  * `holds`: a coin and the span `at` its count (`unit` the span of the coin's words where the page spells it out), or a good with its count, price (`{gp|sp: span}`) and weight (`per` the
  * count it is stated for), `lot` where those are the whole count's (or the one of them it names, `cost` or `weight`),
- * `item` the library's id for it, `gear` for common gear, `magic`, and `layer` where a hasty search does not find it.
+ * `item` the library's id for it, `gear` for common gear, with `magic` a copy under the printed name, `magic`, and `layer` where a hasty search does not find it.
+ *
+ * `keys` are the keys the place's text puts in somebody's hands: `at` the span of the words that name one, `held` the
+ * cookbook ids of who carries it.
  *
  * The compiler proves every span; at import a part that does not prove is left out and noted.
  */
@@ -20,11 +24,12 @@ import { WEIGHT_UNITS, amountOf, byPrintKey, diceExpression, unitAmount } from "
 /** @typedef {[number, number]} Span */
 /** @typedef {{coin?: string, at?: Span, unit?: Span, good?: Span, cost?: Record<string, Span>, weight?: {at: Span, unit: Span, per?: Span}, lot?: boolean|"cost"|"weight", item?: string, gear?: boolean, magic?: boolean, layer?: string}} HoldRow */
 /** @typedef {{text: Span, save?: string, damage?: Span, rider?: Span, trigger?: Span, half?: boolean, underfoot?: boolean, next?: Span, like?: {of: string, thing: number}}} TrapRow `next` is the next round's harm, of a trap that holds whom it catches */
-/** @typedef {{kind: string, name?: Span, hidden?: boolean, copies?: Span, trap?: TrapRow, use?: Span, lock?: {key?: string}, holds?: HoldRow[]}} ThingRow */
+/** @typedef {{at: Span, held: string[]}} KeyRow */
+/** @typedef {{kind: string, name?: Span, hidden?: boolean, copies?: Span, trap?: TrapRow, use?: Span, like?: {of: string, thing: number}, once?: boolean, table?: string, shows?: number[], lock?: {key?: string|string[]}, holds?: HoldRow[]}} ThingRow */
 /** @typedef {{name: string, cost: number, weight6: number, item: string|null, gear: boolean, magic: boolean}} Good */
 /** @typedef {{layer: string, count: number, coin: string|null, good: Good|null}} HoldRead */
 /** @typedef {{text: string, save: string, damage: string, rider: string, trigger: string, half: boolean, underfoot: boolean, holds: boolean, growth: string, like: {of: string, thing: number}|null}} TrapRead */
-/** @typedef {{kind: string, name: string, hidden: boolean, trap: TrapRead|null, use: string, lock: {key?: string}|null, holds: HoldRead[]}} ThingRead  One thing of a place, ready to write. */
+/** @typedef {{kind: string, name: string, hidden: boolean, trap: TrapRead|null, use: string, like: {of: string, thing: number}|null, once: boolean, table: string, shows: number[], lock: {key?: string|string[]}|null, holds: HoldRead[]}} ThingRead  One thing of a place, ready to write. */
 
 /** The coins a row may name, and the copper each is worth where a price is stated in it. */
 const COINS = Object.freeze({ cp: 1, sp: 10, ep: null, gp: 100, pp: null });
@@ -187,6 +192,19 @@ function trapAt(row, text) {
 export const trapLike = (own, other) => (other ? { ...other, text: own.text, trigger: own.trigger || other.trigger, underfoot: own.underfoot, like: null } : own);
 
 /**
+ * What a row states of its fixture's use, blank where it states none; null where its words do not hold, or where it is no fixture or none that is used.
+ * @param {ThingRow} row
+ * @param {string} text
+ * @returns {Pick<ThingRead, "use"|"like"|"once"|"table"|"shows">|null}
+ */
+function useAt({ kind, use: span, like, once = false, table = "", shows = [] }, text) {
+  const use = span === undefined ? "" : wordsAt(text, span);
+  const isUsed = Boolean(use) || like !== undefined;
+  const states = isUsed || once || table !== "" || shows.length > 0;
+  return use === null || (states && !(isUsed && kind === THING_KINDS.FIXTURE)) ? null : { use, like: like ?? null, once, table, shows };
+}
+
+/**
  * One row read over the text: the things it stands for (none where the thing itself does not prove) and what does not prove.
  * @param {ThingRow} row
  * @param {string} text
@@ -198,14 +216,14 @@ function thingAt(row, text) {
   const trap = row.trap === undefined ? null : trapAt(row.trap, text);
   if (!KINDS.has(row.kind) || (row.kind === THING_KINDS.TRAP) !== (trap !== null)) return { things: [], problems: ["kind is no thing's, or a trap states no trap"] };
   if (name === null || copies === null) return { things: [], problems: ["name or copies does not hold"] };
-  const use = row.use === undefined ? "" : wordsAt(text, row.use);
-  if (use === null || (use && row.kind !== THING_KINDS.FIXTURE)) return { things: [], problems: ["use does not hold, or stands on no fixture"] };
+  const used = useAt(row, text);
+  if (used === null) return { things: [], problems: ["use does not hold, or stands on no fixture"] };
   if (typeof trap === "string") return { things: [], problems: [`trap ${trap}`] };
   if (row.lock && row.kind !== THING_KINDS.CONTAINER) return { things: [], problems: ["lock stands on no container"] };
   const read = (row.holds ?? []).map((hold) => holdAt(hold, text));
   const problems = read.flatMap((hold, i) => (typeof hold === "string" ? [`hold ${i} ${hold}`] : []));
   const holds = read.filter((hold) => typeof hold !== "string");
-  const thing = { kind: row.kind, name: titled(name), hidden: row.hidden === true, trap, use, lock: row.lock ?? null, holds };
+  const thing = { kind: row.kind, name: titled(name), hidden: row.hidden === true, trap, ...used, lock: row.lock ?? null, holds };
   return { things: Array.from({ length: copies }, () => thing), problems };
 }
 
@@ -235,9 +253,37 @@ export function statedThings(entry, text, id) {
   });
 }
 
+/** @type {(row: KeyRow, text: string) => {name: string, held: string[]}|null} */
+const keyAt = ({ at, held }, text) => {
+  const name = wordsAt(text, at);
+  return name && Array.isArray(held) && held.length && held.every((id) => typeof id === "string" && id) ? { name: titled(name), held } : null;
+};
+
+/**
+ * What is wrong with an entry's `keys` against its text, naming the row and never a word; empty for a sound list.
+ * @param {KeyRow[]} keys
+ * @param {string} text `descriptionText` of the executed description
+ * @returns {string[]}
+ */
+export const keysProblems = (keys, text) =>
+  (Array.isArray(keys) && keys.length ? keys.flatMap((row, i) => (keyAt(row, text) ? [] : [`key ${i}: at does not hold, or held names nobody`])) : ["keys is no list"]);
+
+/**
+ * The keys a keyed place's row puts in somebody's hands, read over its text; one that does not prove is left out and noted.
+ * @param {{keys?: KeyRow[]}|undefined} entry the cookbook entry
+ * @param {string} text `descriptionText` of the executed description
+ * @param {string} id the entry's cookbook id, for its blank note
+ * @returns {{name: string, held: string[]}[]}
+ */
+export const statedKeys = (entry, text, id) => (entry?.keys ?? []).flatMap((row, i) => {
+  const key = keyAt(row, text);
+  if (!key) noteBlank(id, `key ${i} does not hold at its stated position, left out`);
+  return key ?? [];
+});
+
 /**
  * What a thing states of itself: its name and what using it does, or for a trap, which its item names, whether it waits
  * for a hand (`handled`) or goes off under a step. A locked container's keys are the caller's to find.
- * @type {(thing: Pick<ThingRead, "name"|"trap"|"use"> & Partial<Pick<ThingRead, "lock">>, keys?: object[]) => {name?: string, use?: {on: boolean, text: string}, lock?: {locked: boolean, keys: object[]}, handled?: boolean}}
+ * @type {(thing: Pick<ThingRead, "name"|"trap"|"use"> & Partial<Pick<ThingRead, "lock"|"once">>, keys?: object[]) => {name?: string, use?: {on: boolean, text: string, once?: boolean}, lock?: {locked: boolean, keys: object[]}, handled?: boolean}}
  */
-export const thingParams = ({ name, trap, use, lock }, keys = []) => (trap ? { handled: !trap.underfoot } : { ...(name && { name }), ...(use && { use: { on: true, text: use } }), ...(lock && { lock: { locked: true, keys } }) });
+export const thingParams = ({ name, trap, use, once, lock }, keys = []) => (trap ? { handled: !trap.underfoot } : { ...(name && { name }), ...(use && { use: { on: true, text: use, ...(once && { once }) } }), ...(lock && { lock: { locked: true, keys } }) });

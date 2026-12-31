@@ -26,13 +26,14 @@ import { hexLabelFromOffset, isHexScene } from "../battlemap/terrain-paint.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { getFormation, getMemberActor, getPartyScene, getPartyToken, realMembers } from "./formation-model.mjs";
 import { holdsAbility } from "./ability-bridge.mjs";
-import { TERRITORY_KEYS, travelOf, trueTravelOf } from "./travel.mjs";
+import { TERRITORY_KEYS } from "./travel.mjs";
+import { travelOf, trueTravelOf } from "./travel-state.mjs";
 import { lostOf } from "./lost.mjs";
 import { episodeScene } from "./lost-episode.mjs";
 import { truePositionToken } from "./shadow.mjs";
 import { ENCOUNTERS_DOC, ENCOUNTER_TERRAINS } from "./encounters.mjs";
 import { formationSets, refuseAnswer, sayUnloaded } from "./rules.mjs";
-import { encounterTerrainOf } from "./encounter-terrains.mjs";
+import { encounterTerrainOf } from "../lib/encounter-terrains.mjs";
 import { surveyOutcome, surveySpec } from "./searching.mjs";
 import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { signed } from "../lib/frame-model.mjs";
@@ -43,8 +44,8 @@ import { tableTip } from "./figure-tip.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { announce } from "./announce.mjs";
-import { addSighting, closeSurveySighting, surveySightingFor } from "./sightings.mjs";
-import { placeTokenAt } from "./poi.mjs";
+import { addSighting, closeSurveySighting, surveySightingFor } from "./sighting-store.mjs";
+import { placeTokenAt } from "./place-token.mjs";
 import {
   creditSearch, falseCount, hexStockKey, markFound, recordAssessment, stockHex, stockSummary, unfoundPoints,
 } from "./hex-stock.mjs";

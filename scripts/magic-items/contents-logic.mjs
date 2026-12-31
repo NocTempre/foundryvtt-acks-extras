@@ -5,10 +5,10 @@
  * the roller and the spells are passed in. A list that is not imported leaves
  * its part out, and a level no spell answers leaves the spell for the Judge.
  */
-import { parseDice } from "../treasure/hoard-logic.mjs";
+import { parseDice } from "../lib/dice-parts.mjs";
 import { walkChain } from "./chain-logic.mjs";
 
-/** @typedef {import("../importer/transforms/item-contents.mjs").Holds} Holds */
+/** @typedef {import("./chain-logic.mjs").Holds} Holds */
 /** @typedef {(expr: string) => {total: number, sides: number} | Promise<{total: number, sides: number}>} Roller */
 /** @typedef {{die: string, total: number}} Thrown */
 /** @typedef {{fields: Record<string, unknown>, thrown: Thrown}} Drawn a row of an imported list, with the throw that found it */

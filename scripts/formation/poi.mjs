@@ -1,4 +1,4 @@
-/* global game, ui, foundry, Hooks, Actor, ChatMessage */
+/* global game, ui, foundry, Hooks, ChatMessage */
 /**
  * Points of interest — the half that needs a scene.
  *
@@ -17,31 +17,25 @@
 import { MODULE_ID } from "./constants.mjs";
 import { askOne, pickOne } from "../lib/ask.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
-import { turnSeconds } from "../lib/time-unit.mjs";
 import { docOf, elementOf, escape as esc, makeLoc, gmIds, isPrimaryGM } from "../lib/util.mjs";
 import { optTable } from "../lib/tables.mjs";
-import { storedPosition, tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
+import { setTokenDown, tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { getFormation, patchFormation } from "./formation-model.mjs";
 import { partyPoint } from "./zones.mjs";
 import { regionRings } from "../lib/regions.mjs";
 import { districtAt, findDistrict } from "./district-find.mjs";
 import { SETTLEMENT_DOC, SETTLEMENT_PACES, settlementOf } from "./settlement.mjs";
-import { travelOf } from "./travel.mjs";
-import { addSighting } from "./sightings.mjs";
-import { outcomeLabel } from "./encounter-keys.mjs";
+import { travelOf } from "./travel-state.mjs";
+import { addSighting } from "./sighting-store.mjs";
+import { outcomeLabel } from "../lib/encounter-keys.mjs";
 import { joinTolerance } from "../battlemap/wall-graph.mjs";
-import { LOCATION_TYPE } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
 import { isDeployed } from "../lib/place.mjs";
-import {
-  HIDDEN_PLACE_FLAG, OPENED_PLACE_OWNERSHIP, districtRelation, expiredNoteIds, noteLabel, poiTravelTurns, promotedPlaceData,
-  revealOutcome, ringsTouch, terrainMarkData, transientNoteData, transientOf,
-} from "./poi-logic.mjs";
+import { HIDDEN_PLACE_FLAG, OPENED_PLACE_OWNERSHIP, districtRelation, expiredNoteIds, noteLabel, poiTravelTurns, revealOutcome, ringsTouch, terrainMarkData, transientOf } from "./poi-logic.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { placeTokenAt } from "./place-token.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
-
-/** World setting: how many city turns an incident marker outlives its turn. 0 drops none. */
-export const SETTING_TRANSIENT_TURNS = "transientIncidentTurns";
 
 /**
  * The token-update option marking a move THIS feature made; the movement hook
@@ -49,9 +43,6 @@ export const SETTING_TRANSIENT_TURNS = "transientIncidentTurns";
  */
 export const TRAVEL_OPTION = `${MODULE_ID}.poiTravel`;
 
-/** Core's own glyphs: the hazard for a marker, the house for a place made from one. */
-const INCIDENT_ICON = "icons/svg/hazard.svg";
-const PLACE_ICON = "icons/svg/house.svg";
 /** The glyph a terrain encounter's persistent marker wears. */
 const WILDS_ICON = "icons/svg/mountain.svg";
 
@@ -63,25 +54,6 @@ const locationApi = () => globalThis.acksExtras?.location ?? null;
 /* -------------------------------------------- */
 /*  Transient markers                           */
 /* -------------------------------------------- */
-
-/**
- * Drop a Judge-only marker where the party stands, for an incident the street
- * just produced. Silent when the setting is off, when the incident has no
- * text, or when the party has no token to stand anywhere.
- * @returns {Promise<NoteDocument|null>}
- */
-export async function dropIncidentNote(formation, { text, source = "city", table = "" } = {}, { regionUuid = null } = {}) {
-  const turns = Math.floor(Number(game.settings.get(MODULE_ID, SETTING_TRANSIENT_TURNS)) || 0);
-  if (turns <= 0 || !text) return null;
-  const at = partyPoint(formation);
-  if (!at) return null;
-  const data = transientNoteData({
-    x: at.point.x, y: at.point.y, text, now: worldNow(), turns, turnSeconds: turnSeconds(), icon: INCIDENT_ICON,
-    source, table, formationId: formation.id, regionUuid,
-  });
-  const [note] = await at.scene.createEmbeddedDocuments("Note", [data]);
-  return note ?? null;
-}
 
 /**
  * Every transient marker in the world whose time is up, removed. Registered on
@@ -157,27 +129,6 @@ export async function promoteIncident(note, { name = "" } = {}) {
   });
   if (!actor) return null;
   await note.delete();
-  return actor;
-}
-
-/**
- * Make a place at a point: a location actor named and noted from the given
- * words under `parentUuid`, and its token on `scene` centred on (`x`, `y`),
- * hidden from players when `hidden`. A place behind a hidden token is made
- * closed to players (`promotedPlaceData`) and opens when its token is shown
- * (`installHiddenPlaceReveal`). A token's own x/y is its top-left corner, so
- * the corner comes from the centre through `tokenCorner`, which reads the
- * token's own footprint on the scene's grid (a hex cell or a large token
- * included).
- * @returns {Promise<Actor|null>} the actor, or null when it could not be made
- */
-export async function placeTokenAt({ scene, x, y, name = "", text = "", parentUuid = "", hidden = false } = {}) {
-  const actor = await Actor.create(promotedPlaceData({ name, text, parentUuid, img: PLACE_ICON, hidden: Boolean(hidden) }));
-  if (!actor) return null;
-  const tokenDoc = await actor.getTokenDocument({ hidden: Boolean(hidden) }, { parent: scene });
-  const data = tokenDoc.toObject();
-  Object.assign(data, tokenCorner({ x, y }, tokenDoc, scene));
-  await scene.createEmbeddedDocuments("Token", [data]);
   return actor;
 }
 
@@ -301,10 +252,7 @@ export async function travelToPlace(formationId, tokenId, { spend = true } = {})
   if (!party) return { moved: false, reason: "noTarget", relation };
   // Whole pixels: the baseline must be the integer position the token holds.
   const topLeft = tokenCorner(to, party, at.scene);
-  await party.update({ x: Math.round(topLeft.x), y: Math.round(topLeft.y) }, { animate: false, [TRAVEL_OPTION]: true });
-  // The stored corner: core drops a write that changes nothing, so a party
-  // already standing on the place keeps drawing the move that brought it.
-  const corner = storedPosition(party);
+  const corner = await setTokenDown(party, { x: Math.round(topLeft.x), y: Math.round(topLeft.y) }, { [TRAVEL_OPTION]: true });
   await patchFormation(formationId, (rec) => {
     rec.clock = { ...rec.clock, lastPosition: corner };
   });

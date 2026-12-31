@@ -16,7 +16,8 @@
         "h": 208
       },
       "place": "ax3.special50f1",
-      "travel": "delve",
+      "travel": "together",
+      "travelWas": "delve",
       "grid": {
         "family": "square",
         "box": {
@@ -31,6 +32,7 @@
         "units": "ft",
         "pixels": 70
       },
+      "doors": [{"line": [144.3, 570.9, 156.6, 570.9], "locked": true, "key": ["ax3.special50f1-1-t0", "ax3.special50f1-7-t0", "ax3.npc26-t0", "ax3.npc27-t0", "ax3.npc28-t0"]}],
       "places": [
         {
           "id": "ax3.special50f1-1",
@@ -101,7 +103,8 @@
         "h": 199
       },
       "place": "ax3.special50f2",
-      "travel": "delve",
+      "travel": "together",
+      "travelWas": "delve",
       "grid": {
         "family": "square",
         "box": {
@@ -165,7 +168,8 @@
         "h": 205
       },
       "place": "ax3.special50f3",
-      "travel": "delve",
+      "travel": "together",
+      "travelWas": "delve",
       "grid": {
         "family": "square",
         "box": {
@@ -207,7 +211,8 @@
         "h": 216
       },
       "place": "ax3.special50f4",
-      "travel": "delve",
+      "travel": "together",
+      "travelWas": "delve",
       "grid": {
         "family": "square",
         "box": {
@@ -278,7 +283,8 @@
         "h": 216
       },
       "place": "ax3.special50f5",
-      "travel": "delve",
+      "travel": "together",
+      "travelWas": "delve",
       "grid": {
         "family": "square",
         "box": {

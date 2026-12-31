@@ -316,7 +316,7 @@ function roomReveals(room, entries, ctx = {}) {
 
 /**
  * The party token's distance to the entry past the reach, or null when it is within reach or cannot be measured.
- * @param {SceneEntry} entry
+ * @param {Pick<SceneEntry, "point">} entry
  * @param {ReachCtx} ctx
  * @returns {{distanceFeet: number, reachFeet: number}|null}
  */

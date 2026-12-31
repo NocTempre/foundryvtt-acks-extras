@@ -29,7 +29,8 @@ import {
   UNARMOURED,
 } from "../scripts/monsters/kits.mjs";
 import { kitPresets, unionKitAxis } from "../scripts/importer/kit-presets.mjs";
-import { statedLeaderRoles, entryLeaderTemplate, STANDARD_ROLE } from "../scripts/importer/leader-roles.mjs";
+import { statedLeaderRoles, entryLeaderTemplate } from "../scripts/importer/leader-roles.mjs";
+import { STANDARD_ROLE } from "../scripts/monsters/roles.mjs";
 import { chooseAxes, optionAvailable, resolveActor } from "../scripts/lib/template-logic.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 import { applyCellPattern } from "../scripts/importer/table-extract.mjs";

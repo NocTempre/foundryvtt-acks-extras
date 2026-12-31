@@ -23,11 +23,11 @@ import { findItemSheetHost, scrollerOf } from "../lib/item-sheet-host.mjs";
 import { bundleRows } from "../lib/bundles-logic.mjs";
 import { cookbookId, libraryHeld } from "../lib/library.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
-import { ROLE_LABELS, ROLE_ORDER, STANDARD_ROLE } from "../importer/leader-roles.mjs";
+import { ROLE_LABELS, ROLE_ORDER, STANDARD_ROLE } from "./roles.mjs";
+import { TROOP_LABELS } from "./kits.mjs";
 import { KIT_FLAG, KIT_RANKS, isKitRow, kitOf, suitBoxes, variantDrop } from "./kit-logic.mjs";
 import { mountLabel } from "./kit-give.mjs";
 import { NO_TROOP, importedOrganisation } from "./organisation.mjs";
-import { TROOP_LABELS } from "../importer/kit-presets.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { monsterSets } from "./rules.mjs";
 

@@ -7,6 +7,7 @@
 import { LANG, MODULE_ID } from "../constants.mjs";
 import { DASH, gpLabel, gpText } from "../../lib/figure-text.mjs";
 import { signed } from "../../lib/frame-model.mjs";
+import { refusalOf } from "../../lib/market-acts.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { dayOfWorldTime } from "../../lib/world-time.mjs";
 import { holdOf } from "../../vehicles/hold.mjs";
@@ -22,13 +23,17 @@ import { ventureKey } from "../rules/arbitrage.mjs";
 import { stayOwed, stayStart } from "../rules/stay.mjs";
 import { bindCarriage, carriageContext, report } from "./carriage-desk.mjs";
 import { bindGoods, demandTip, goodsContext } from "./goods-desk.mjs";
-import { mayRumor } from "../engine/rumors.mjs";
+import { whyShut } from "../engine/refusal.mjs";
+import { mayRumor, rumorDayRefusal } from "../engine/rumors.mjs";
 import { bindHoldings, holdingsContext } from "./holdings-desk.mjs";
 import { bindRoutes, routesContext } from "./routes-desk.mjs";
 import { bindEntry, entryContext } from "./venture-entry.mjs";
 import { waitingAt } from "./waiting.mjs";
 
 const loc = makeLoc(LANG);
+
+/** The act a dedicated day is posted by. */
+const DAY = "marketsVenture.day";
 
 /**
  * @typedef {import("../rules/haggle.mjs").Haggle} Haggle
@@ -37,15 +42,15 @@ const loc = makeLoc(LANG);
  * @typedef {{entered: boolean, entrantUuid: string, partyId: string, impact: number, cargoSt: number, effectiveClass: number | null, tollCp: number, tariffCp: number, stayCpPerDay: number, stayAt: string, staySettled: boolean, enteredTime: number}} Venture
  * @typedef {{partyId: string, entrantUuid: string}} Key
  * @typedef {Key & {category: string, stones: number, monthStartTime: number}} Solicitation
- * @typedef {{category: string, priceCp: number, monthStartTime: number}} MonthPrice
+ * @typedef {{category: string, priceCp: number, monthStartTime: number, detail?: string}} MonthPrice
  * @typedef {{solicitations: Solicitation[], merchPrices: MonthPrice[], haggles: Haggle[], ventures: object[], actions: object[]}} Goods
  * @typedef {{category: string, label: string, modifier: string, tip?: string, pinned?: boolean, baseNote?: string}} DemandRow
  * @typedef {{trueLabel: string, effectiveLabel: string, shifted: boolean, network: boolean, known: boolean}} TradeClass
- * @typedef {{categoryKey: string, entrantKey: string, kind: string, tripId: string, etaDays: number}} QueuedDay
+ * @typedef {{categoryKey: string, entrantKey: string, kind: string, tripId: string, left: {days: number, hours: number | null}}} QueuedDay
  * @typedef {{isGM: boolean, venture: Venture | null, ventureActions: QueuedDay[], demandRows: DemandRow[], merchOptions: Array<{key: string, label: string}>, tradeClass?: TradeClass, desk?: object}} DeskContext
  * @typedef {import("./venture-entry.mjs").EntrySheet & {_ventureView?: string, _ventureHolds?: Hold[], _venturePick?: string, _ventureWay?: string, _goodsScope?: string, render: () => unknown}} DeskSheet
- * @typedef {{uuid: string, label: string, selected: boolean}} Hold
- * @typedef {{marketUuid: string, goods: Goods, key: Key, monthStart: number, trader: Holder | null, entered: boolean, isGM: boolean, holders: Holder[], holds: Hold[], demandRows: DemandRow[], queued: QueuedDay[], outside: boolean}} Market
+ * @typedef {{uuid: string, label: string, selected: boolean, free: number | null}} Hold `free` the whole stones it has room for, null where nobody can say
+ * @typedef {{marketUuid: string, place: unknown, goods: Goods, key: Key, monthStart: number, trader: Holder | null, entered: boolean, isGM: boolean, demandShown: boolean, holders: Holder[], holds: Hold[], demandRows: DemandRow[], queued: QueuedDay[], outside: boolean}} Market
  */
 
 /** The tab's views, in the order drawn. */
@@ -141,12 +146,12 @@ function chipsOf(sheet, trader, tradeClass) {
 function holdsOf(trader, vehicles, place) {
   const { stones, free } = warehouseRoom(place, trader.uuid);
   return [
-    { uuid: trader.uuid, label: loc("ventures.holdPacks", { name: trader.name }), selected: !vehicles.length },
+    { uuid: trader.uuid, label: loc("ventures.holdPacks", { name: trader.name }), selected: !vehicles.length, free: null },
     ...vehicles.map((v, i) => {
       const room = /** @type {{free: number | null}} */ (holdOf(v)).free;
-      return { uuid: v.uuid, label: room === null ? v.name : loc("ventures.holdVehicle", { name: v.name, free: Math.max(0, Math.floor(room)) }), selected: i === 0 };
+      return { uuid: v.uuid, label: room === null ? v.name : loc("ventures.holdVehicle", { name: v.name, free: Math.max(0, Math.floor(room)) }), selected: i === 0, free: room === null ? null : Math.max(0, Math.floor(room)) };
     }),
-    ...(stones ? [{ uuid: place.uuid, label: loc("ventures.holdVehicle", { name: loc("warehouse.name"), free }), selected: false }] : []),
+    ...(stones ? [{ uuid: place.uuid, label: loc("ventures.holdVehicle", { name: loc("warehouse.name"), free }), selected: false, free }] : []),
   ];
 }
 
@@ -219,13 +224,27 @@ function marketOf(sheet, trader, { venture, isGM, ventureActions, demandRows }) 
   const docs = entered ? ventureVehicles(venture) : [];
   const vehicles = /** @type {Holder[]} */ (docs);
   return {
-    marketUuid: sheet.actor.uuid, goods, key, monthStart, trader, entered, isGM, demandRows,
+    marketUuid: sheet.actor.uuid, place: sheet.actor, goods, key, monthStart, trader, entered, isGM, demandRows, demandShown: Reflect.get(goods, "playersSeeDemand") === true,
     queued: ventureActions.filter((a) => a.entrantKey === `${key.partyId}|${key.entrantUuid}`),
     holders: trader ? [trader, ...vehicles] : [],
     holds: trader ? holdsOf(trader, vehicles, sheet.actor) : [],
     outside: venture?.stayAt === "anchor",
   };
 }
+
+/**
+ * Why the trader may not spend a day here, or leave, as things stand; each "" where they may.
+ * @param {unknown} place
+ * @param {Holder | null} trader
+ * @returns {{day: string, leave: string}}
+ */
+function whyNot(place, trader) {
+  const [day, leave] = [DAY, "marketsVenture.leave"].map((act) => (trader ? whyShut(refusalOf(act, place, { actorUuid: trader.uuid })) : ""));
+  return { day: day ?? "", leave: leave ?? "" };
+}
+
+/** @type {(place: {system: {market: {goods: {ventures: {loadedDay?: number | null}[]}} | null}}) => string} the days each visit's goods are still handled, by which the sheet tells that the clock lets one leave */
+export const handlingClock = ({ system: { market } }) => (market?.goods.ventures ?? []).map(({ loadedDay }) => Math.max(0, (loadedDay ?? 0) - (dayOfWorldTime(SECONDS_NOW()) ?? 0))).join(",");
 
 /**
  * Add the venture panel, the entry form and the views (`desk`) to the tab's render context.
@@ -252,12 +271,13 @@ export function prepareVentures(sheet, trader, context, quoteHtml) {
     chips: chipsOf(sheet, trader, tradeClass),
     entry: trader && status === "notEntered" ? entryContext(sheet, trader, quoteHtml) : null,
     facts: visit ? factsOf(visit, tradeClass, vehicles) : classFacts(tradeClass),
+    why: whyNot(sheet.actor, trader),
     leaveStay: visit ? stayLine(visit, trader) : "",
     leaveTip: visit && stayLine(visit, trader) && isGM ? loc("ventures.leaveTip") : "",
     now: waitingAt(place, { trader, isGM, everyone: isGM }),
     goods: goodsContext(sheet, listed, market),
     carriage: carriageContext(place, { trader, venture: /** @type {never} */ (visit), queued: market.queued, isGM, hold: holdRoom(vehicles) }),
-    holdings: { ...holdingsContext(place, { trader, isGM }), rumors: trader !== null && (isGM || mayRumor(trader)), rumorsQueued: market.queued.some(({ kind }) => kind === "rumors") },
+    holdings: { ...holdingsContext(place, { trader, isGM }), rumors: trader !== null && (isGM || mayRumor(trader)), rumorsQueued: market.queued.some(({ kind }) => kind === "rumors"), rumorsWhy: trader ? whyShut(refusalOf(DAY, sheet.actor, { actorUuid: trader.uuid }) ?? rumorDayRefusal(sheet.actor, /** @type {never} */ (trader))) : "" },
     routes: isGM ? routesContext(place) : null,
     demand: listed.map((good) => demandRow(good, context)),
     views: VIEWS.map((view) => ({ view, label: loc(`ventures.desk.view.${view}`) })),
@@ -281,6 +301,47 @@ function classFacts(tradeClass) {
 function showView(desk, view) {
   for (const button of desk.querySelectorAll("[data-venture-view]")) button.setAttribute("aria-pressed", String(button.getAttribute("data-venture-view") === view));
   for (const panel of desk.querySelectorAll("[data-venture-panel]")) panel.toggleAttribute("hidden", panel.getAttribute("data-venture-panel") !== view);
+}
+
+/** @type {WeakMap<HTMLElement, Set<string>>} the questions open in a window, by its frame: a redraw keeps the frame, and a window opened again has a new one */
+const questions = new WeakMap();
+
+/**
+ * Wire the questions asked in place. One open stays open through a redraw, until it is answered or put away.
+ * @param {HTMLElement} frame
+ * @param {HTMLElement} desk
+ * @param {Holder | null} trader  who is asked: another's question is not theirs
+ */
+function bindQuestions(frame, desk, trader) {
+  const open = questions.get(frame) ?? new Set();
+  questions.set(frame, open);
+  for (const ask of /** @type {NodeListOf<HTMLElement>} */ (desk.querySelectorAll("[data-ask]"))) {
+    const question = /** @type {HTMLElement | null} */ (ask.nextElementSibling);
+    if (!question) continue;
+    const key = `${trader?.uuid ?? ""} ${ask.dataset["ask"] ?? ""}`;
+    const show = (/** @type {boolean} */ on) => {
+      ask.hidden = on;
+      question.hidden = !on;
+    };
+    show(open.has(key));
+    ask.addEventListener("click", () => {
+      open.add(key);
+      show(true);
+      question.querySelector("button")?.focus();
+    });
+    question.querySelector("[data-ask-no]")?.addEventListener("click", () => {
+      open.delete(key);
+      show(false);
+      ask.focus();
+    });
+    // Grey, the answer takes no plain click and the question stands; a right click is the Judge's way past.
+    const yes = question.querySelector("button:not([data-ask-no])");
+    for (const press of ["click", "contextmenu"]) {
+      yes?.addEventListener(press, () => {
+        if (press === "contextmenu" || yes.getAttribute("aria-disabled") !== "true") open.delete(key);
+      });
+    }
+  }
 }
 
 /**
@@ -307,20 +368,7 @@ export function bindVentures(sheet, trader, quoteHtml) {
       showView(desk, view);
     });
   }
-  for (const ask of /** @type {NodeListOf<HTMLElement>} */ (desk.querySelectorAll("[data-ask]"))) {
-    const question = /** @type {HTMLElement | null} */ (ask.nextElementSibling);
-    const asking = (/** @type {boolean} */ on) => {
-      ask.hidden = on;
-      if (question) question.hidden = !on;
-      (on ? question?.querySelector("button") : ask)?.focus();
-    };
-    ask.addEventListener("click", () => {
-      asking(true);
-    });
-    question?.querySelector("[data-ask-no]")?.addEventListener("click", () => {
-      asking(false);
-    });
-  }
+  bindQuestions(sheet.element, desk, trader);
 }
 
 /**

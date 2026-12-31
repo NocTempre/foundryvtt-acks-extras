@@ -23,7 +23,7 @@ const uuidOf = (id) => rulesTableUuid("rarity", "classRarityTables", id);
 /** The imported class rarity tables, as the socket's list offers them. */
 function choices() {
   const { variants = {} } = /** @type {{variants?: Record<string, {label?: string}>}} */ (optTable("rarity", "classRarityTables") ?? {});
-  return Object.entries(variants).map(([id, { label }]) => ({ id, uuid: uuidOf(id), name: label ?? id, img: "icons/svg/d20-grey.svg" }));
+  return Object.entries(variants).map(([id, { label }]) => ({ id, uuid: uuidOf(id), name: label ? game.i18n.localize(label) : id, img: "icons/svg/d20-grey.svg" }));
 }
 
 /**

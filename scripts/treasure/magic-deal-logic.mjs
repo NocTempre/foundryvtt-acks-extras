@@ -26,12 +26,13 @@
  * read at the deal. A find with no base or no cost stores nothing and ranks as it
  * did.
  */
-import { ARMS_RAW_KEYS } from "../importer/transforms/arms-grids.mjs";
+import { ARMS_GRIDS } from "../lib/rules/table-ids.mjs";
 import { creatureKeys, leadingNameHit, nameKeys } from "../lib/vocab.mjs";
 import { keyForName } from "../lib/weapons.mjs";
 import { FLAG_MAGIC } from "../magic/constants.mjs";
 import { STORED_KEY, cleanStored } from "../magic/research-project.mjs";
 import { MODULE_ID, POOL } from "./constants.mjs";
+import { asRolled, kindNamed } from "./find-logic.mjs";
 import { parseDice } from "./hoard-logic.mjs";
 import { normalizeTruth } from "./pot-logic.mjs";
 
@@ -44,7 +45,8 @@ import { normalizeTruth } from "./pot-logic.mjs";
  * @typedef {{html: string, spells: Array<{uuid: string, name: string}>}} Written
  * @typedef {import("../magic-items/contents-logic.mjs").Contents} Contents
  * @typedef {import("./hoard-logic.mjs").AuditRow} AuditRow
- * @typedef {{ok: boolean, reason?: string, item?: {text?: string, uuid?: string | null, flag?: unknown} | null, contents?: Contents}} Rolled
+ * @typedef {{text?: string, uuid?: string | null, flag?: unknown, armsType?: string, foe?: {name: string, kind: string}, count?: number}} RolledRow `count` where the row prints how many there are
+ * @typedef {{ok: boolean, reason?: string, item?: RolledRow | null, contents?: Contents}} Rolled
  * @typedef {{name?: string, system?: {description?: string}, flags?: Record<string, Record<string, Record<string, unknown[]> | undefined> | undefined>}} ItemData
  */
 
@@ -360,7 +362,7 @@ export function derivedApparentOf(item, { bases, masterwork, held = null }) {
  * @returns {Array<{key: string, label: string}>}
  */
 export function armsColumns(tables) {
-  const grids = Object.keys(ARMS_RAW_KEYS).map((name) => tables?.[name]).filter((g) => g && typeof g === "object");
+  const grids = ARMS_GRIDS.map((name) => tables?.[name]).filter((g) => g && typeof g === "object");
   const names = tables?.armsSettings && typeof tables.armsSettings === "object" ? tables.armsSettings : {};
   return Object.keys(names)
     .filter((key) => /^s\d+$/.test(key) && typeof names[key] === "string" && names[key].trim() && grids.some((g) => Array.isArray(g[key]) && g[key].length))
@@ -435,7 +437,8 @@ function auditRows(result, where, item) {
  * item resolved through `resolve(uuid)` to the truths of its document. Where
  * the item names a document the card is that document, a dealt find whose
  * magic part alone is made unknown (`isMagicPart`); where it does not, the
- * card is a placeholder named for the item. Either wears what it passes for
+ * card is a placeholder named for the item. Either is named for the kind of arm
+ * and of creature rolled with it (`asRolled`) and wears what it passes for
  * (`passesFor`), never its true name. A roll the
  * service refused or could not finish, an item no row of the list reached
  * (`item.flag`, no name), a noun that names no list or two, and a missing
@@ -449,7 +452,7 @@ function auditRows(result, where, item) {
  * @param {Lists} args.lists
  * @param {((args: {from: string, style: string, armsSetting?: string}) => Promise<Rolled>)|null} args.roll the roll service's `roll`, with its roller bound
  * @param {Die | null} [args.die] the die that picks among a card's `lists`
- * @param {((uuid: string) => Promise<Truth[]|null>)|null} args.resolve the truths of the document a uuid names, or null
+ * @param {((uuid: string, row: RolledRow) => Promise<Truth[]|null>)|null} args.resolve the truths of the document a uuid names, as the find the row says it is, or null
  * @param {string} [args.armsSetting] the pot's arms column (a setting key); blank rolls no type, so only a row that names its base stores `apparent`
  * @param {object[]} [args.bases] `armsBases`', read once for the deal
  * @param {(tier: string) => number|null|undefined} [args.masterwork] a masterwork tier's added cost in gp
@@ -494,7 +497,7 @@ export async function rollMagicTruths({ truths, style, where, lists, roll, die =
     } catch {
       result = null;
     }
-    audit.push(...auditRows(result, where, result?.ok ? result.item : null));
+    audit.push(...auditRows(result, where, result?.ok && result.item ? { text: kindNamed(result.item.text ?? "", result.item.armsType) } : null));
     const last = audit.at(-1);
     if (result?.contents && last) last.contents = result.contents;
     if (!result?.ok) { keep(result?.reason ?? MAGIC_REASON.failed); continue; }
@@ -504,7 +507,7 @@ export async function rollMagicTruths({ truths, style, where, lists, roll, die =
     let found = null;
     if (typeof item.uuid === "string" && item.uuid) {
       try {
-        found = await resolve?.(item.uuid);
+        found = await resolve?.(item.uuid, item);
       } catch {
         found = null;
       }
@@ -520,10 +523,13 @@ export async function rollMagicTruths({ truths, style, where, lists, roll, die =
       if (Array.isArray(found) && found.length) out.push(...found.map((t, i) => (isMagicPart(t, i) ? worn(unknownTruth(i === 0 && own ? inscribed(t, own) : t, truth)) : t)));
       else out.push(worn(normalizeTruth({ pool: POOL.magic, label: item.text.trim(), magical: true, detected: false, mask: passesFor({}, truth) })));
     };
+    const first = out.length;
     const { contents } = result;
     if (contents) {
       for (const at of contents.parts.keys()) deal(write?.(contents, at));
     } else deal(undefined);
+    const lead = out[first];
+    if (lead) out[first] = asRolled(lead, item);
   }
   return { truths: out, errors, audit };
 }

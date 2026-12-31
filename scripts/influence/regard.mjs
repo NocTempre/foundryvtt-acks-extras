@@ -20,8 +20,8 @@ import { clampScore, loyaltyBounds, moraleBounds } from "../lib/score-bounds.mjs
 import { docOf, locOr, makeLoc } from "../lib/util.mjs";
 import { ACTOR_TYPE, CAPABILITY_PREFIX, slug } from "../lib/vocab.mjs";
 import { dateLabel } from "../lib/world-time.mjs";
-import { isConcealedMember, isWanted, rowsFor, sumStanding } from "../factions/standing-logic.mjs";
-import { allFactions, isJudge } from "../factions/standing.mjs";
+import { isConcealedMember, isWanted, rowsFor, sumStanding } from "../lib/standing-rows.mjs";
+import { allFactions, isJudge } from "../lib/faction-kind.mjs";
 import { loyaltyLogOf } from "../henchmen/engine/unit-loyalty.mjs";
 import { hiredUnitsOf } from "../henchmen/engine/service-tree.mjs";
 import { reasonKey } from "../henchmen/rules/loyalty.mjs";

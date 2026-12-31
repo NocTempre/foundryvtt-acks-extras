@@ -67,10 +67,10 @@ export const SHARE_KIND = Object.freeze({ xp: "xp", treasure: "treasure" });
  * number) where neither exists. Who is left out is the same for both kinds.
  *
  * @param {Actor} actor
- * @param {{kind?: "xp"|"treasure"}} [opts]
+ * @param {{kind?: "xp"|"treasure", unowned?: boolean}} [opts] `unowned` gives a character no player owns a player character's share
  * @returns {{share: number|null, reason: string, from?: "record"|"imported"|"sheet"}}
  */
-export function shareFor(actor, { kind: shareKind = SHARE_KIND.xp } = {}) {
+export function shareFor(actor, { kind: shareKind = SHARE_KIND.xp, unowned = false } = {}) {
   const treasure = shareKind === SHARE_KIND.treasure;
   if (!actor) return { share: 0, reason: SHARE_REASON.notAPerson };
 
@@ -99,7 +99,7 @@ export function shareFor(actor, { kind: shareKind = SHARE_KIND.xp } = {}) {
   if (actor.type !== "character") return { share: 0, reason: SHARE_REASON.notAPerson };
 
   // Experience is tracked for player characters and henchmen only.
-  if (!earnsExperience(actor)) return { share: 0, reason: SHARE_REASON.npc };
+  if (!unowned && !earnsExperience(actor)) return { share: 0, reason: SHARE_REASON.npc };
 
   if (treasure) return { share: 1, reason: SHARE_REASON.full };
 
@@ -121,12 +121,12 @@ export function shareFor(actor, { kind: shareKind = SHARE_KIND.xp } = {}) {
  *
  * @param {Actor[]} actors
  * @param {number} total
- * @param {{bonusOf?: (actor: Actor) => {bonus: number, source: string|null}, limitOf?: (actor: Actor) => number|null, typedOf?: (actor: Actor) => number|null}} [opts]
+ * @param {{bonusOf?: (actor: Actor) => {bonus: number, source: string|null}, limitOf?: (actor: Actor) => number|null, typedOf?: (actor: Actor) => number|null, unowned?: boolean}} [opts] `unowned` as `shareFor`
  * @returns {{rows: GainRow[], shares: number, perShare: number, awarded: number, excluded: object[]}}
  */
-export function divideXp(actors = [], total = 0, { bonusOf = () => NO_BONUS, limitOf = () => null, typedOf = () => null } = {}) {
+export function divideXp(actors = [], total = 0, { bonusOf = () => NO_BONUS, limitOf = () => null, typedOf = () => null, unowned = false } = {}) {
   const amount = Math.max(0, Number(total) || 0);
-  const scored = actors.filter(Boolean).map((actor) => ({ actor, name: actor.name, ...shareFor(actor) }));
+  const scored = actors.filter(Boolean).map((actor) => ({ actor, name: actor.name, ...shareFor(actor, { unowned }) }));
   const taking = scored.filter((r) => r.share > 0);
   const excluded = scored.filter((r) => r.share <= 0);
   const shares = taking.reduce((sum, r) => sum + r.share, 0);

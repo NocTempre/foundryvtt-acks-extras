@@ -32,11 +32,11 @@ import {
 } from "../lib/survival.mjs";
 import { SURVIVAL_FLAG, changeSurvival, writeSurvival } from "./survival-marks.mjs";
 import { shelterOf } from "./shelter.mjs";
-import { travelOf, underRoof } from "./travel.mjs";
+import { travelOf, underRoof } from "./travel-state.mjs";
 import { standingWaterOf } from "./foraging.mjs";
 import { automationOn } from "../lib/automations.mjs";
 import { headOf } from "./camp-head.mjs";
-import { addSighting } from "./sightings.mjs";
+import { addSighting } from "./sighting-store.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
 import { holdsAbility } from "../lib/capabilities.mjs";
@@ -333,6 +333,8 @@ export async function refillVessels(formation, { only = null } = {}) {
  *
  * Walks the clock an HOUR at a time: the rung is reached mid-stretch and every
  * hour after it costs, each hour rolling its own die.
+ * @param {import("../lib/survival.mjs").SurvivalState} state
+ * @param {{hours: number, band: string, protectedFrom: boolean, atHeatSource: boolean, wet: boolean, die: string|null}} day
  */
 async function walkExposure(state, { hours, band, protectedFrom, atHeatSource, wet, die }) {
   let s = state;
@@ -340,7 +342,7 @@ async function walkExposure(state, { hours, band, protectedFrom, atHeatSource, w
   let unrolled = false;
   let worsened = false;
   for (let h = 0; h < hours; h++) {
-    const coldRoll = die ? (await new Roll(String(die)).evaluate()).total : null;
+    const coldRoll = die ? (await new Roll(die).evaluate()).total : null;
     const step = advanceExposureHour(s, { band, protectedFrom, atHeatSource, wet, coldRoll });
     s = step.state;
     drain += step.drain;
@@ -351,47 +353,11 @@ async function walkExposure(state, { hours, band, protectedFrom, atHeatSource, w
 }
 
 /**
- * Feed the order for one day, spend what was dealt and walk every ladder one
- * step.
- *
- * `rations` cuts what each mouth may have of either (`{food, water}`, a ration
- * level each). Aboard a vessel everyone else she carries eats too, as one row
- * (`mealsOf`), and `stores` says what is left.
- *
- * The pool is every member's sized food and water, a dead member's, a wagon's
- * and a mule's included. Mouths are `mouthsOf`: a stack is one row that eats by
- * the living bodies it holds, a dead member, a vehicle and an empty stack are
- * rows of none and take no meal, ladder or toll. The pool is dealt under the
- * sharing policy, a row at its bodies, then taken out of the packs through
- * `spendShares`: each row's share from its own pack first (a stack has none),
- * then from the rest of the order's, in member order, so the food and water
- * spent are what was dealt. What the Supplies press gave a row for the day being
- * ended is read through `fedPartOf`, which counts a mark only for this
- * formation and this End-day counter. A row given a whole day is counted fed in
- * full and neither dealt nor spent for. A row given part of a day is dealt as
- * any mouth, but is spent for no more than the rest of the day, and the level
- * its ladder walks is the one the press's part and what End day spent together
- * reach, so the day's food is the press's part plus the spend, never more than
- * one day. A row dealt less than full of a kind while carrying an item of that
- * kind with no size has that ladder held: left as it was, and named on the card.
- * A stack carries no goods, so its test reads the unsized items across the
- * whole order.
- *
- * Returns a per-row report: what it got, what was drawn for it, where it left
- * it, and what it cost. Nothing is written when there is nobody to feed.
- *
- * @param {unknown} party  the formation record
- * @param {import("../lib/throw-dialog.mjs").ThrowEdits} [edits]  what a hand changed on End day's board (`askNight`)
- * @param {{rations?: {food?: string, water?: string}}} [cut]
- * @returns {Promise<object|null>} `{report, weatherRuns, short, food, water,
- *   pooled, spent: {food, water}, exposure: {band}}`; `spent` is the days drawn, and
- *   each report row's `spent` is `{food: {days, from}, water: {days, from}}`,
- *   `from` listing `{name, owner, days}`. A row's `held` is `{food?, water?}`,
- *   the unsized items named, where a ladder was held.
+ * What a day's stores deal each row that eats, with nothing spent yet: null where there is nobody to feed.
+ * @param {{id?: string, name?: string}|null|undefined} formation
+ * @param {{food?: string, water?: string}} rations  as `runProvisionDay` takes them
  */
-export async function runProvisionDay(party, edits = {}, { rations = {} } = {}) {
-  const formation = /** @type {{id?: string, name?: string}|null|undefined} */ (party);
-  if (!game.user?.isGM) return null;
+function dealMeals(formation, rations) {
   const rows = mealsOf(formation ?? {}).rows.filter((r) => r.actor);
   const actors = rows.map((r) => r.actor);
   const bodies = rows.map((r) => r.bodies);
@@ -437,6 +403,113 @@ export async function runProvisionDay(party, edits = {}, { rations = {} } = {}) 
     return { food: level, water: day.water.levels[i] ?? "none" };
   });
 
+  return { rows, actors, bodies, travel, atSea, atWater, fedToday, food, water, burden, day, foodShares, meals };
+}
+
+/**
+ * One body's ladders past its meal, the thirst die thrown by the caller. A
+ * ladder short of its day, with food or water on the body that has no size, is
+ * held: the day it would count is not known. A stack carries no goods, so what
+ * it eats from is the whole order's.
+ * @param {object} actor
+ * @param {{food: string, water: string}} meal
+ * @param {{actors: object[], heat: number, thirstRoll?: number|null}} day  `heat` the band's multiplier on thirst
+ */
+function eatDay(actor, meal, { actors, heat, thirstRoll = null }) {
+  const carriers = isGroupActor(actor) ? actors : [actor];
+  /** @type {(level: string, kinds: string | readonly string[]) => string[]} */
+  const unsized = (level, kinds) => (level === "full" ? [] : carriers.flatMap((c) => unsizedNames(c, kinds)));
+  const [foodUnsized, waterUnsized] = [unsized(meal.food, FOOD_AND_GAME), unsized(meal.water, "water")];
+  /** @type {{food?: string[], water?: string[]}} */
+  const held = { ...(foodUnsized.length > 0 ? { food: foodUnsized } : {}), ...(waterUnsized.length > 0 ? { water: waterUnsized } : {}) };
+  const step = advanceSurvival(survivalStateOf(actor), {
+    food: held.food ? HELD : meal.food,
+    water: held.water ? HELD : meal.water,
+    thirstRoll,
+    heat,
+  });
+  return { held, step };
+}
+
+/**
+ * What `walkExposure` reads of a body's day in the open, `die` the cold's, or null to throw none.
+ * @param {ReturnType<typeof headOf>} head
+ * @param {{band: string, warm: boolean, die: string|null}} sky
+ */
+const inTheOpen = (head, { band, warm, die }) => ({ hours: head.hours, band, protectedFrom: warm, atHeatSource: head.fire, wet: head.wet, die });
+
+/**
+ * Where the day about to close leaves each body's ladders once it has eaten and
+ * stood its hours out, by member id, with nothing spent, thrown or written. No
+ * die moves a rung, so the Constitution lost is the only figure left out.
+ * @param {unknown} party  the formation record
+ * @returns {Promise<Map<string, import("../lib/survival.mjs").SurvivalState>>}
+ */
+export async function statesAtDayEnd(party) {
+  const formation = /** @type {{id?: string, name?: string}|null|undefined} */ (party);
+  /** @type {Awaited<ReturnType<typeof statesAtDayEnd>>} */
+  const ends = new Map();
+  const dealt = dealMeals(formation, {});
+  if (!dealt) return ends;
+  const { rows, actors, bodies, burden, meals } = dealt;
+  const { camp, weather } = /** @type {{camp: {heads: Record<string, object|undefined>}, weather?: {temperature?: string}}} */ (dealt.travel);
+  for (const [i, actor] of actors.entries()) {
+    if (!bodies[i]) continue;
+    const { actorId } = rows[i].member;
+    const { step } = eatDay(actor, meals[i], { actors, heat: burden.dehydrationDrain });
+    const open = inTheOpen(headOf(camp.heads[actorId]), { band: weather?.temperature ?? "", warm: sheltered(actor, formation), die: null });
+    const { state } = await walkExposure(step.state, open);
+    ends.set(actorId, state);
+  }
+  return ends;
+}
+
+/**
+ * Feed the order for one day, spend what was dealt and walk every ladder one
+ * step.
+ *
+ * `rations` cuts what each mouth may have of either (`{food, water}`, a ration
+ * level each). Aboard a vessel everyone else she carries eats too, as one row
+ * (`mealsOf`), and `stores` says what is left.
+ *
+ * The pool is every member's sized food and water, a dead member's, a wagon's
+ * and a mule's included. Mouths are `mouthsOf`: a stack is one row that eats by
+ * the living bodies it holds, a dead member, a vehicle and an empty stack are
+ * rows of none and take no meal, ladder or toll. The pool is dealt under the
+ * sharing policy, a row at its bodies, then taken out of the packs through
+ * `spendShares`: each row's share from its own pack first (a stack has none),
+ * then from the rest of the order's, in member order, so the food and water
+ * spent are what was dealt. What the Supplies press gave a row for the day being
+ * ended is read through `fedPartOf`, which counts a mark only for this
+ * formation and this End-day counter. A row given a whole day is counted fed in
+ * full and neither dealt nor spent for. A row given part of a day is dealt as
+ * any mouth, but is spent for no more than the rest of the day, and the level
+ * its ladder walks is the one the press's part and what End day spent together
+ * reach, so the day's food is the press's part plus the spend, never more than
+ * one day. A row dealt less than full of a kind while carrying an item of that
+ * kind with no size has that ladder held: left as it was, and named on the card.
+ * A stack carries no goods, so its test reads the unsized items across the
+ * whole order.
+ *
+ * Returns a per-row report: what it got, what was drawn for it, where it left
+ * it, and what it cost. Nothing is written when there is nobody to feed.
+ *
+ * @param {unknown} party  the formation record
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdits} [edits]  what a hand changed on End day's board (`askNight`)
+ * @param {{rations?: {food?: string, water?: string}}} [cut]
+ * @returns {Promise<object|null>} `{report, weatherRuns, short, food, water,
+ *   pooled, spent: {food, water}, exposure: {band}}`; `spent` is the days drawn, and
+ *   each report row's `spent` is `{food: {days, from}, water: {days, from}}`,
+ *   `from` listing `{name, owner, days}`. A row's `held` is `{food?, water?}`,
+ *   the unsized items named, where a ladder was held.
+ */
+export async function runProvisionDay(party, edits = {}, { rations = {} } = {}) {
+  const formation = /** @type {{id?: string, name?: string}|null|undefined} */ (party);
+  if (!game.user?.isGM) return null;
+  const dealt = dealMeals(formation, rations);
+  if (!dealt) return null;
+  const { rows, actors, bodies, travel, atSea, atWater, fedToday, food, water, burden, day, foodShares, meals } = dealt;
+
   // What the levels cost, drawn from the packs and vessels.
   const foodDrawn = await spendShares(
     actors,
@@ -475,41 +548,19 @@ export async function runProvisionDay(party, edits = {}, { rations = {} } = {}) 
     const meal = meals[i];
     const before = survivalStateOf(actor);
     const thirstRoll = die ? (await new Roll(die).evaluate()).total : null;
-    // A ladder short of its day, with food or water on the body that has no
-    // size, is held: the day it would count is not known. A stack carries no
-    // goods, so what it eats from is the whole order's.
-    const held = {};
-    const carriers = isGroupActor(actor) ? actors : [actor];
-    const unsized = (kinds) => carriers.flatMap((c) => unsizedNames(c, kinds));
-    const foodUnsized = meal.food === "full" ? [] : unsized(FOOD_AND_GAME);
-    const waterUnsized = meal.water === "full" ? [] : unsized("water");
-    if (foodUnsized.length) held.food = foodUnsized;
-    if (waterUnsized.length) held.water = waterUnsized;
-    const step = advanceSurvival(before, {
-      food: held.food ? HELD : meal.food,
-      water: held.water ? HELD : meal.water,
-      thirstRoll,
-      heat: burden.dehydrationDrain,
-    });
+    const { held, step } = eatDay(actor, meal, { actors, heat: burden.dehydrationDrain, thirstRoll });
 
     // The cold runs on its own clock, walked after the day's meal.
     const warm = sheltered(actor, formation);
     let state = step.state;
     let chill = { drain: 0, unrolled: false, worsened: false };
     if (hours > 0) {
-      chill = await walkExposure(state, {
-        hours,
-        band,
-        protectedFrom: warm,
-        atHeatSource: head.fire,
-        wet: head.wet,
-        die: cold,
-      });
+      chill = await walkExposure(state, inTheOpen(head, { band, warm, die: cold }));
       state = chill.state;
     }
 
     const aboard = await settleAboard(rows[i], {
-      before, state, atSea, full: meal.food === "full", known: foodUnsized.length === 0 && !fedToday[i], from: foodDrawn[i].from,
+      before, state, atSea, full: meal.food === "full", known: !held.food && !fedToday[i], from: foodDrawn[i].from,
     });
     ({ state } = aboard);
     await writeSurvival(actor, state, step.low);

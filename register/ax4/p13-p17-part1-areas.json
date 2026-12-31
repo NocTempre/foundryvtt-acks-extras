@@ -20,6 +20,7 @@
   },
   {
     "id": "ax4.part1-3",
+    "lines": {"0": {"attacks": [{"name": [71, 75], "dmg": [101, 104]}, {"name": [76, 80], "dmg": [105, 108]}, {"name": [81, 85], "dmg": [109, 112]}, {"name": [89, 94], "dmg": [116, 121]}]}, "1": {"attacks": [{"name": [64, 68], "dmg": [88, 91]}, {"name": [75, 81], "weapon": true, "mod": [105, 107]}]}},
     "kind": "kind.location",
     "book": "ax4",
     "name": "Part 1 3",
@@ -52,6 +53,7 @@
   },
   {
     "id": "ax4.part1-6",
+    "lines": {"0": {"attacks": [{"name": [75, 79], "dmg": [105, 108]}, {"name": [80, 84], "dmg": [109, 112]}, {"name": [85, 89], "dmg": [113, 116]}, {"name": [93, 98], "dmg": [120, 125]}]}},
     "kind": "kind.location",
     "book": "ax4",
     "name": "Part 1 6",
@@ -151,6 +153,7 @@
   },
   {
     "id": "ax4.part1-16",
+    "lines": {"0": {"list": [174, 231], "profs": [{"name": [174, 189]}, {"name": [191, 199], "selection": [201, 209]}, {"name": [212, 219]}, {"name": [221, 231]}]}},
     "kind": "kind.location",
     "book": "ax4",
     "name": "Part 1 16",

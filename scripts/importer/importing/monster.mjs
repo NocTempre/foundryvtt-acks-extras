@@ -2,28 +2,31 @@
  * Importing runtime: the full monster sheet and template binding, monster prose channels, legacy monsters and NPCs.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
-import { noteLost } from "../blank-reads.mjs";
-import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
+import { noteBlank, noteLost } from "../blank-reads.mjs";
+import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { namesakeAbility } from "../../lib/namesake-ability.mjs";
+import { damageTotal, saveValues, splitWeaponModifier } from "../../monsters/leader-cell.mjs";
+import { importedThrowLadder } from "../../monsters/attack-ladder.mjs";
+import { ratingText } from "../../monsters/hit-dice.mjs";
+import { placedValue, saysNone, valueOf } from "../../lib/placed-values.mjs";
 import { bookText, entryText, escapeText, linkedText, nodeParagraphs } from "../prose.mjs";
 import { inHeldOrder, keepHeldOptions, saysNoRole } from "../held-variants.mjs";
 import { REPAIR, REFILL_STAT_PATHS, actorPolicy, repairWrite, asMinted, stampPlay, writeAsImport } from "../refresh.mjs";
 import { printedNameOf } from "../printed-name.mjs";
 import { BOOKS, registryBookOf } from "../books.mjs";
-import { readAttacks, readFormAttacks } from "../transforms/attack-records.mjs";
+import { readAttacks, readFormAttacks, statedModes } from "../transforms/attack-records.mjs";
 import { convertName, frequencyOf, frequencyTextOf, stemNw, isPixelMiss } from "../executor.mjs";
 import { NOTE_COLUMNS, casterShareOf, castingLevel, dropVaries, optionExtras, treasureLetters } from "../template-options.mjs";
 import { addSpeech } from "../template-speech.mjs";
-import { addGives } from "../template-abilities.mjs";
+import { addGives } from "../../monsters/template-abilities.mjs";
+import { componentItem } from "../../monsters/component-item.mjs";
+import { addParts } from "../template-parts.mjs";
 import { FORM_AXIS, addWings } from "../template-wings.mjs";
 import { slugLabel } from "../table-extract.mjs";
-import { namesakeAbility } from "../stats-map.mjs";
-import { bindImpacts, bindStrikes } from "../monster-strikes.mjs";
-import { magicResistance, reactionFigures } from "../monster-figures.mjs";
+import { bindImpacts, bindStrikes } from "../../monsters/monster-strikes.mjs";
+import { magicResistance, reactionFigures } from "../../monsters/monster-figures.mjs";
 import { statedYoungRoles } from "../young-roles.mjs";
-import {
-  damageTotal, derivedLeaderRoles, entryLeaderTemplate, importedThrowLadder, ladderAttack, leaderTemplateId, monsterThrowForHd,
-  keepHeldRoleDefault, overviewIsLore, saveValues, procedureBuildsFor, hasLeaderRole, statedLeaderRoles, ratingText, SOURCE_AXIS, splitWeaponModifier,
-} from "../leader-roles.mjs";
+import { derivedLeaderRoles, entryLeaderTemplate, ladderAttack, leaderTemplateId, monsterThrowForHd, keepHeldRoleDefault, overviewIsLore, procedureBuildsFor, hasLeaderRole, statedLeaderRoles, SOURCE_AXIS } from "../leader-roles.mjs";
 import { blockSaves, savesOf } from "../transforms/stat-block-saves.mjs";
 import { blockFigures } from "../transforms/stat-block-figures.mjs";
 import { diceOfLine, ratingOfLine, statScalars, statExtras, statBlockScalars, templateBaseScalars, templateBaseExtras } from "../transforms/stat-block.mjs";
@@ -33,7 +36,6 @@ import { pressEntry, pressEntryPicture } from "../entry-press.mjs";
 import { TRAVEL_DOC, combatOfRun } from "../../lib/movement-scales.mjs";
 import { deriveLeader, importedLeaderProcedure } from "../../monsters/leader-derive.mjs";
 import { kitPresets, unionKitAxis } from "../kit-presets.mjs";
-import { placedValue, saysNone, valueOf } from "../placed-values.mjs";
 import { leadersOf } from "../transforms/leader-figures.mjs";
 import { hitDiceSpells } from "../transforms/hit-dice-casters.mjs";
 import { attachRecipe, encounterRecipe, groupPartsOf, recipeReadStamp, memberVariant } from "../ecology-recipe.mjs";
@@ -44,6 +46,7 @@ import { sizeSquares } from "../../monsters/sizes.mjs";
 import { ensure } from "../../lib/tables.mjs";
 import { ALIGN_WORD } from "../character-binding.mjs";
 import { weaponPayload } from "../weapon-payload.mjs";
+import { routineWeapons, soleWeapon } from "./routine-weapons.mjs";
 import { entryOf } from "../creature-forms.mjs";
 import { firstFormOf, secondForm } from "../transforms/second-forms.mjs";
 import { scanMonsterSpells, castsAsClass, castSourceOf } from "../../magic/spell-names.mjs";
@@ -54,8 +57,8 @@ import { warmSpellPacks } from "../../classes/grants.mjs";
 import { classDocuments } from "../../classes/registry.mjs";
 import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { data, ctx, cookbookEntry, bookOf, diceOf, capitalize, intFrom, stampForEntry } from "./state.mjs";
-import { sourceStamp } from "../../lib/source-stamp.mjs";
-import { isRewriting, rewriteScope, createDoc, importedActorsOfType, primaryTypeOf, sysObject } from "./target.mjs";
+import { claimIds, sourceStamp } from "../../lib/source-stamp.mjs";
+import { isRewriting, rewriteScope, createDoc, importedActorsOfType, importedIndex, primaryTypeOf, sysObject } from "./target.mjs";
 import { owePictures, oweEntry, pictureOwed } from "./read.mjs";
 import { mintKitBundles } from "./kit-bundles.mjs";
 import { listed, pressedNode } from "./entry-import.mjs";
@@ -199,15 +202,8 @@ export function bindMonster(node) {
   // The items each part of the block became, which a second form's sheet is cut by.
   const parts = { attacks: [...items], proficiencies: proficiencyItems(f, node.book), effects: [] };
   items.push(...parts.proficiencies);
-  for (const sp of f.spoils ?? []) {
-    items.push({
-      name: capitalize(sp.name),
-      type: "item",
-      img: DEFAULT_IMG.ITEM,
-      system: { description: "", subtype: "item", quantity: 1, cost: sp.cost, weight: 0, weight6: sp.weight6 },
-      flags: { [MODULE_ID]: { spoil: true, component: true, researchEffects: sp.effects.map((e) => e.text) } },
-    });
-  }
+  const spoils = /** @type {{name: string, cost: number, weight6: number, effects: {text: string}[]}[]} */ (f.spoils ?? []);
+  items.push(...spoils.map((part) => componentItem({ ...part, effects: part.effects.map(({ text }) => text) })));
 
   // The modifiers the entry's register extraction read off the page ride on one
   // embedded ability, named from a lang key and carrying the entry's page
@@ -304,11 +300,11 @@ function recipeOf(node, id, cite, encounter, variant = null) {
 }
 
 /**
- * Resolves once the spells of every open Item compendium, the class documents and the tables of monsters, growth and
+ * Resolves once the library's items (`loadedAbilityIndex`), the spells of every open Item compendium, the class documents and the tables of monsters, growth and
  * running are loaded: what a stat block names, its class, its token's size and its young's and winged forms' speeds
  * are read against them synchronously. Each call loads only what a shelf has let go, as after an eviction.
  */
-export const warmCasterReads = () => Promise.all([warmSpellPacks(), classDocuments(), ...["monsters", "creatures", TRAVEL_DOC].map((doc) => ensure(doc))]).catch(() => null);
+export const warmCasterReads = () => Promise.all([importedIndex(), warmSpellPacks(), classDocuments(), ...["monsters", "creatures", TRAVEL_DOC].map((doc) => ensure(doc))]).catch(() => null);
 
 /* -------------------------------------------- */
 /*  Template binding (kind.monsterTemplate)     */
@@ -385,7 +381,7 @@ export function attackItems(modes, creatureThrow = null) {
 
 /** The token tint of a row whose axis states where its cell names a colour; "" where it states none. */
 const tintStated = (/** @type {unknown} */ place, /** @type {unknown} */ text) =>
-  /** @type {string|undefined} */ (place && placedValue(/** @type {import("../placed-values.mjs").Place} */ (place), String(text))) ?? "";
+  /** @type {string|undefined} */ (place && placedValue(/** @type {import("../../lib/placed-values.mjs").Place} */ (place), String(text))) ?? "";
 
 const fmtCell = (v) =>
   Array.isArray(v) ? v.map((x) => x?.key ?? x?.text ?? String(x)).join(", ") : String(v);
@@ -618,7 +614,7 @@ export async function mintLeaderTemplate({ id, found, node, bound, extras, recip
       ...(img ? { img } : {}),
       system,
       flags: { [MODULE_ID]: { cookbook: sourceStamp({ id: templateId, cite: found.entry.cite, leadersOf: id }, { run: false, require: ["id", "cite"] }) } },
-    });
+    }, { unfinished: true });
     await stampPlay(made);
     return made;
   } catch (err) {
@@ -712,7 +708,7 @@ export async function entryPicture(id, entry, node, bookId, { field = "art", fil
       name: artInstr.name ?? node.fields[field]?.name ?? null,
       box: artInstr.box ?? null,
     }).catch((err) => {
-      if (isPixelMiss(err)) owePictures(bookId);
+      if (isPixelMiss(err)) owePictures(bookId, 1, { id, field });
       else notifyFault("warn", notice("pictureFailed", { name: entry.name, field, error: err?.message ?? err }));
       return null;
     }),
@@ -843,7 +839,7 @@ export async function importFamily(bookId, famId, folderId) {
     // through their own translator and carry biography only, as in the direct importers.
     const legacy = entry.kind === "kind.monsterLegacy";
     await warmCasterReads();
-    const { system, items, flags, prototypeToken } = legacy ? bindLegacyMonster(node) : bindMonster(node);
+    const { system, items, flags, prototypeToken } = legacy ? bindLegacyMonster(node, /** @type {import("../transforms/attack-records.mjs").Stated} */ (entry).attackCells) : bindMonster(node);
       memberText.set(slugLabel(member.variant), (node.fields.description ?? []).map((p) => p.text).join(" "));
     memberRoles.set(slugLabel(member.variant), leadersOf(node));
     if (!legacy) memberXp.set(slugLabel(member.variant), await wholeXpCell(bindId, entry));
@@ -963,12 +959,13 @@ export async function importFamily(bookId, famId, folderId) {
       // The kit and organisation axes follow the role their cells are keyed by, in the canonical order.
       if (addedCells.some((c) => (c.by ?? []).includes("kit"))) unionKitAxis(exAxes, axes);
       unionOrganisationAxes(exAxes, axes, { keys: [SOURCE_AXIS, ...ORGANISATION_AXES].filter((k) => axes.some((a) => a.key === k)), widen: true });
-      // The core printing owns the name: an adventure-created template a core family merges into takes its name and id.
+      // The core printing owns the name: an adventure-created template a core family merges into takes its name and id,
+      // and answers for the id it was made under still (`isOwnImport`).
       const CORE_BOOKS = new Set(["mm", "rr", "jj"]);
       const exFam = String(existing.getFlag(MODULE_ID, "cookbook")?.id ?? "");
       const rename =
         CORE_BOOKS.has(bookId) && !CORE_BOOKS.has(exFam.split(".")[0] ?? "")
-          ? { name: fam.name, [`flags.${MODULE_ID}.cookbook`]: sourceStamp({ id: famId, cite: fam.cite }, { require: ["id", "cite"] }) }
+          ? { name: fam.name, [`flags.${MODULE_ID}.cookbook`]: sourceStamp({ id: famId, cite: fam.cite, merged: claimIds(existing.getFlag(MODULE_ID, "cookbook")) }, { require: ["id", "cite"] }) }
           : {};
       if (added.length || Object.keys(rename).length) {
         vAxis.options.push(...added);
@@ -1013,7 +1010,7 @@ export async function importFamily(bookId, famId, folderId) {
       ...(lore ? { details: { biography: lore } } : {}),
     },
     flags: { [MODULE_ID]: { cookbook: sourceStamp({ id: famId, cite: fam.cite }, { run: false, require: ["id", "cite"] }), ...(familyPlate ? { plate: familyPlate } : {}) } },
-  });
+  }, { unfinished: true });
   if (!actor) {
     notifyFault("warn", notice("familyRejected", { name: fam.name }));
     return null;
@@ -1041,7 +1038,7 @@ export async function importFamily(bookId, famId, folderId) {
  * @returns {{die: string, twice?: true, outcomes: {min: number, max: number, text: string}[]}|null}
  */
 function rollStated(stated, text = "") {
-  const read = stated ? /** @type {{die: string, times?: number, outcomes: {min: number, max: number, text: string[]}[]}|undefined} */ (valueOf(/** @type {import("../placed-values.mjs").Tree} */ (stated), text, String)) : null;
+  const read = stated ? /** @type {{die: string, times?: number, outcomes: {min: number, max: number, text: string[]}[]}|undefined} */ (valueOf(/** @type {import("../../lib/placed-values.mjs").Tree} */ (stated), text, String)) : null;
   if (!read) return null;
   return {
     die: read.die,
@@ -1050,7 +1047,7 @@ function rollStated(stated, text = "") {
   };
 }
 
-/** @typedef {import("../placed-values.mjs").Place} Place */
+/** @typedef {import("../../lib/placed-values.mjs").Place} Place */
 
 /**
  * The menu rows a template states by place, each read from its own section: a place that does not read leaves its figure blank.
@@ -1148,7 +1145,7 @@ export async function importTemplate(bookId, id, folderId) {
       if (!option || !ctx.uploadPageArt) continue;
       const pic = await Promise.race([
         pressEntryPicture(id, { field: `art.${optKey}`, file: `${id}-${optKey}`, page: spec2.page, name: spec2.name ?? null, box: spec2.box ?? null }).catch((err) => {
-          if (isPixelMiss(err)) owePictures(bookId);
+          if (isPixelMiss(err)) owePictures(bookId, 1, { id, field: `art.${optKey}` });
           return null;
         }),
         new Promise((r) => setTimeout(() => r(null), 30000)),
@@ -1210,6 +1207,8 @@ export async function importTemplate(bookId, id, folderId) {
     rows: menuRowsStated({ menu: spec.menu, sectionText, cite, book: String(bookId) }),
   };
   addGives({ axes, rows: /** @type {object[]} */ (menu.rows), cells: rowCells, located: /** @type {object} */ (node.fields) }, statedAxes);
+  const { grids } = /** @type {{grids?: import("../template-parts.mjs").Grids}} */ (node.fields);
+  addParts(/** @type {import("../template-parts.mjs").Stated} */ (spec), { axes, cells, rows: menu.rows, sectionText, grids });
 
   const actor = await createDoc(Actor, {
     name: found.entry.name,
@@ -1230,7 +1229,7 @@ export async function importTemplate(bookId, id, folderId) {
       details: { biography: entryText(node, id, cite) },
     },
     flags: { [MODULE_ID]: { cookbook: sourceStamp({ id, cite }, { run: false, require: ["id", "cite"] }) } },
-  });
+  }, { unfinished: true });
   if (!actor) {
     notifyFault("warn", notice("templateRejected", { name: found.entry.name }));
     return null;
@@ -1247,12 +1246,12 @@ export async function importTemplate(bookId, id, folderId) {
 
 /** @type {(id: string, opts: object) => Promise<MonsterBuild>} */
 async function readMonster(id, opts) {
-  const { kind, cite } = entryOf(cookbookEntry(id));
+  const { kind, cite, attackCells } = entryOf(cookbookEntry(id));
   const { node, reason, refusal } = await pressedNode(id, MONSTER_SPEC, { opts });
   if (!node) return { node, reason, refusal, source: id };
   await warmCasterReads();
   // A legacy block binds as importing it binds (`bindLegacyMonster`).
-  const bound = kind === "kind.monsterLegacy" ? bindLegacyMonster(node) : bindMonster(node);
+  const bound = kind === "kind.monsterLegacy" ? bindLegacyMonster(node, attackCells) : bindMonster(node);
   return { node, reason, refusal, bound, ...monsterProseChannels(node, id, cite), source: id };
 }
 
@@ -1394,8 +1393,12 @@ export function deferTarget(id) {
   return ctx.sessionDocs.has(revBook) && cookbookEntry(rev) ? rev : null;
 }
 
-/** Legacy (ACKS I label-column) stats, translated onto the bindMonster surface. */
-export function bindLegacyMonster(node) {
+/**
+ * Legacy (ACKS I label-column) stats, translated onto the bindMonster surface.
+ * @param {object} node the executed entry
+ * @param {import("../transforms/attack-records.mjs").Mode[]} [stated] its attacks by position, where the block prints several
+ */
+export function bindLegacyMonster(node, stated) {
   const s = node.fields.stats ?? {};
   const morale =
     typeof s.morale === "string" && /^[+-]?\d+$/.test(s.morale.trim()) ? parseInt(s.morale, 10) : s.morale;
@@ -1405,6 +1408,12 @@ export function bindLegacyMonster(node) {
   });
   const atkText = [s.attacks, s.damage].filter(Boolean).join(" — ");
   if (atkText) bound.system.attacks = atkText;
+  const modes = statedModes(stated, node);
+  if (modes) {
+    const { items, mod } = attackItems(modes);
+    return { ...bound, system: { ...bound.system, ...(mod ? { damage: damageTotal(mod) } : {}) }, items: [...bound.items, ...items] };
+  }
+  if (String(s.damage ?? "").includes("/")) noteBlank(String(node.name), "the block lists several attacks and states none by position, only the first is made");
   // One weapon item when the attack and dice damage parse; a "by weapon ±N"
   // damage is the creature's modifier (`damage.mod`, as in `bindMonster`).
   const m = /^\s*\d*\s*\(?\s*([A-Za-z][A-Za-z' -]*)\)?/.exec(String(s.attacks ?? ""));
@@ -1475,19 +1484,11 @@ export function bindNpc(node) {
     delete system.attacks;
   }
   // A line read routine by routine mints one weapon a routine, typed by its own damage word.
-  // A routine whose throw differs from the first's carries the difference as its attack
-  // bonus, which core adds to the roll against the creature's one throw.
   if (sl.atks?.length) {
-    for (const r of sl.atks) {
-      const weapon = weaponPayload(capitalize(r.text || "Attack"), r.dmg ?? "", { naturalWeapon: stemNw(r.text), damageType: r.dmgType ?? null });
-      if (!gone("atk") && Number.isInteger(sl.atk?.throw) && Number.isInteger(r.throw)) weapon.system.bonus.attack = sl.atk.throw - r.throw;
-      items.push(weapon);
-    }
+    items.push(...routineWeapons(sl, gone("atk"), lift));
     // A creature modifier lifted from the line's own damage clause is core's addition to each routine's die.
     takeBackWeaponModifier(items, lift?.mod);
-  } else if (sl.atk?.text) {
-    items.push(weaponPayload(capitalize(sl.atk.text), lift?.formula ?? (diceOf(sl.dmg) || ""), { naturalWeapon: stemNw(sl.atk.text) }));
-  }
+  } else items.push(...soleWeapon(sl, lift));
   // Targets the import holds nothing for (an abbreviation no class owns, a class not imported) are left unwritten and listed unread.
   const statline = system.saves || gone("save") ? sl : { ...sl, unread: [...unread, "save"] };
   // The items are the import's own, stamped so a repair replaces them and keeps any a Judge added.

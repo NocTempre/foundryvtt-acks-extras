@@ -20,7 +20,8 @@
  * equipment import supplies, and a word carrying none (a clause the Judge
  * settles, words kept as printed), which no import supplies.
  */
-import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
+import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { DEFAULT_IMG } from "../../lib/constants.mjs";
 import { PHYSICAL_ITEM_TYPES, creatureKeys } from "../../lib/vocab.mjs";
 import { treasureArt } from "../../lib/book-art.mjs";
 import { bundleRow } from "../../lib/bundles-logic.mjs";

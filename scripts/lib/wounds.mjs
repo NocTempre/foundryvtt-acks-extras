@@ -19,13 +19,12 @@
  * A recorded wound's own cell (RR pp. 518-528) is read from the same document's
  * eleven wound tables: `woundJoin` finds the book's band and face a core result
  * names, `woundCell` reads the mechanics that cell states by position
- * (`importer/transforms/wound-cells.mjs`), and `woundMechanics` turns them into
+ * (`wound-cells.mjs`), and `woundMechanics` turns them into
  * what a recorded wound's effect carries. The ruling is `docs/lib/DECISIONS.md`,
  * "Wound cells are imported whole".
  */
-import { woundBand, woundCellProblems, woundParts } from "../importer/transforms/wound-cells.mjs";
-import { byPrintKey } from "../importer/text-spans.mjs";
-import { printKey } from "../importer/printed-name.mjs";
+import { woundBand, woundCellProblems, woundParts } from "./wound-cells.mjs";
+import { byPrintKey, printKey } from "./printed-words.mjs";
 import { ATTACK_KINDS, circumstanceOf } from "./conditions.mjs";
 import { LOAD6_KEY } from "./constants.mjs";
 import { roundHalfEven } from "./hp-logic.mjs";
@@ -223,7 +222,7 @@ function storedCell(tableId, band, d6) {
 
 /**
  * The mechanics of the book's cell a join names, read from the stored cell and
- * its stated spans (`transforms/wound-cells.mjs`): `parts` in the closed
+ * its stated spans (`wound-cells.mjs`): `parts` in the closed
  * vocabulary of `woundParts`, each reference replaced by the parts of the cell
  * it names (its target's scar only where the reference takes it), and `scar`
  * the highest scar tier the cell carries and its count, taken out of `parts`.

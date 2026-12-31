@@ -11,7 +11,7 @@ import * as fixtures from "../fixtures.mjs";
 /** @typedef {import("../wilds.mjs").Stood} Stood */
 /** @typedef {import("../play.mjs").Seats} Seats */
 
-const { expect, play, skirmishes, wilds } = fixtures;
+const { expect, play, skirmishes, wilds, stage } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live } = /** @type {{ live: (url: string) => void }} */ (/** @type {unknown} */ (fixtures));
 const { word } = wilds;
@@ -35,11 +35,11 @@ test("horse count by their size at their mounts' speed, a giant met alone counts
   const { fight } = await drawn({ judge, ledger }, { ours: [{}, horse], foes: [{ count: raiders }, { count: 1, size: "gigantic", body: { hp: { value: 90, max: 90, hd: "20d8" } } }] });
   const { units, foes } = await wilds.held(judge, fight.uuid);
   const step = (/** @type {string} */ name) => wilds.pageOf(fight.sheet, "forces").locator(`[data-action="fightScale"][data-step="${name}"]`);
-  await test.step("case 13: riders are large and go at their mounts' speed", () => {
+  await stage("case 13: riders are large and go at their mounts' speed", () => {
     expect(units.map(({ size }) => size)).toEqual(["man", "large"]);
     expect(units[1]?.speed).toBe(2 * WALK);
   });
-  await test.step("case 3: one below the scale, and on it", async () => {
+  await stage("case 3: one below the scale, and on it", async () => {
     await play.tab(fight.sheet, "forces");
     await expect(step("combat")).toHaveAttribute("aria-pressed", "true");
     await wilds.types(judge, fight, raiders + 1, { on: "figures", field: "count", row: `foes.${foes[0]?.id}` });
@@ -78,7 +78,7 @@ test("a commander's points, reach and strategy come of the sheet, held to the pa
   };
   const first = await read(plain);
   const second = await read(bold);
-  await test.step("case 5: a sharper commander has more points and is heard farther", async () => {
+  await stage("case 5: a sharper commander has more points and is heard farther", async () => {
     expect(await modOf(bold, "cha")).toBeGreaterThan(0);
     expect(second.points - first.points).toBe(await modOf(bold, "cha") - await modOf(plain, "cha"));
     expect(second.reach).toBe(second.points * reachPer);
@@ -86,7 +86,7 @@ test("a commander's points, reach and strategy come of the sheet, held to the pa
     await wilds.types(judge, fight, second.points - 1, { on: "forces", field: "skirmish.ours.points" });
     await expect.poll(() => shows(fight.sheet, "forces", "skirmish.ours.reach"), "an adjutant's are typed").toBe((second.points - 1) * reachPer);
   });
-  await test.step("case 6: nobody passes the page's most, and a creature leads by its Hit Dice", async () => {
+  await stage("case 6: nobody passes the page's most, and a creature leads by its Hit Dice", async () => {
     const other = await wilds.blankFight(judge, ledger, `The far reeds ${tag}`);
     await wilds.choose(judge, other, "forces", "fight-commander-ours", great.uuid);
     expect(await shows(other.sheet, "forces", "skirmish.ours.points")).toBe(leadershipMost);
@@ -99,7 +99,7 @@ test("a commander's points, reach and strategy come of the sheet, held to the pa
       expect([points, reach, strategic], `${hd} Hit Dice`).toEqual([own, own * reachPer, Math.min(strategicMost, Math.floor(hd / strategicPer))]);
     }
   });
-  await test.step("a commander chosen as a free hero goes free, and commands no more", async () => {
+  await stage("a commander chosen as a free hero goes free, and commands no more", async () => {
     await wilds.choose(judge, fight, "heroes", "fight-heroes", bold.uuid);
     expect((await wilds.held(judge, fight.uuid)).skirmish.ours.commander).toBe("");
     await expect(wilds.pageOf(fight.sheet, "heroes")).toContainText(bold.name);
@@ -195,12 +195,12 @@ test("one attack alone disorders, enough losses in all shake a platoon and each 
     await owes(await attack(first, raiders, disorder), 2 * short + disorder >= partOf(30, moraleShare), "case 17");
     expect(await disordered(raiders), "case 17: enough in one attack").toBe(true);
 
-    await test.step("case 19: at its share it is thrown for, again after each loss, and never after none", async () => {
+    await stage("case 19: at its share it is thrown for, again after each loss, and never after none", async () => {
       await owes(await attack(first, raiders, partOf(30, moraleShare) - 2 * short - disorder), true, "at its share");
       await owes(await attack(second, raiders, 0), false, "none fell");
       await owes(await attack(second, raiders, 1), true, "one more fell");
     });
-    await test.step("case 20: one that fights to the death is never thrown for again", async () => {
+    await stage("case 20: one that fights to the death is never thrown for again", async () => {
       const win = await skirmishes.moraleWindow(judge, skirmishes.attackCard(judge));
       await win.locator('[name="finalTotal"]').fill("40");
       await win.locator('[data-action="roll"]').click();
@@ -475,7 +475,7 @@ test("only the best platoons, one to a seasoned leader, count in the one roll, a
   expect(await shows(sheet, "roll", "hand.strength"), "case 34").toBe(Math.floor((leaderLevel + 3 + others.reduce((sum, level) => sum + level, 0)) / expeditionBy));
   expect(await shows(sheet, "roll", "hand.army"), "case 34: the two best").toBe(9);
 
-  await test.step("case 12: the die is multiplied before it is rounded", async () => {
+  await stage("case 12: the die is multiplied before it is rounded", async () => {
     const poor = outcomes.find(({ id }) => id === "unsatisfactory");
     const open = await play.board(wilds.foot(sheet, "fightRoll"));
     await open.locator('select[name="outcome"]').selectOption(poor?.id ?? "");
@@ -492,7 +492,7 @@ test("only the best platoons, one to a seasoned leader, count in the one roll, a
   });
   await play.shut(sheet);
 
-  await test.step("case 34: a platoon under strength is worth its part, rounded up", async () => {
+  await stage("case 34: a platoon under strength is worth its part, rounded up", async () => {
     const { fight: other } = await drawn({ judge, ledger }, { ours: [{}], met: 1, leader: { details: { level: leaderLevel } } });
     const { units: [unit] } = await wilds.held(judge, other.uuid);
     await wilds.types(judge, other, 24, { on: "forces", field: "men", row: `units.${unit?.id}` });

@@ -18,7 +18,7 @@
  * calendar month starts passed since it (`monthsBetween`); a calendar with no
  * month list owes nothing.
  */
-import { MODULE_ID, HOOKS, FLAG_RECORD, FLAG_WAGE_REMINDED, LOYALTY_WRITE_OPTION } from "../constants.mjs";
+import { MODULE_ID, HOOKS, FLAG_RECORD, FLAG_WAGE_REMINDED, LOYALTY_WRITE_OPTION, FLAG_GROUP_PAY } from "../constants.mjs";
 import { isPrimaryGM, locOr } from "../../lib/util.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import {
@@ -33,7 +33,6 @@ import { levelMoraleBumps } from "../rules/wages.mjs";
 import { settleHirelingWage, wageTermsOf } from "../wage-figure.mjs";
 import { BEGRUDGED_ACTION, begrudgeTask, postBegrudged } from "./begrudged-task.mjs";
 import { dismissHireling } from "./dismiss.mjs";
-import { FLAG_GROUP_PAY } from "./hire-group.mjs";
 import { changeUnitLoyalty } from "./unit-loyalty.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE } from "../../lib/group-logic.mjs";
@@ -43,7 +42,7 @@ import * as adapter from "../acks-adapter.mjs";
 import { transferCoin } from "../../lib/money.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 import { registerHandler, executeAsGM, senderOwns } from "../../lib/sockets.mjs";
-import { resolveActorSync } from "../../lib/storage.mjs";
+import { resolveActorSync } from "../../lib/storage-read.mjs";
 import { postEventCard, registerCardAction } from "../chat/cards.mjs";
 import { getSetting } from "../settings.mjs";
 import { levelsAbove, queueLivingDue, registerLivingCards } from "./living-expenses.mjs";

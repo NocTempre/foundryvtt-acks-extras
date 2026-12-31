@@ -52,6 +52,7 @@ ok("each declared system has its glyph and tooltip key, none has a face of its o
     delve: sceneSystemFace(makeScene("f1", { mapSystem: "delve" })),
     journey: sceneSystemFace(makeScene("f2", { mapSystem: "journey" })),
     settlement: sceneSystemFace(makeScene("f3", { mapSystem: "settlement" })),
+    together: sceneSystemFace(makeScene("f6", { mapSystem: "together" })),
     none: sceneSystemFace(makeScene("f4")),
   };
   for (const [key, face] of Object.entries(faces)) {
@@ -62,7 +63,7 @@ ok("each declared system has its glyph and tooltip key, none has a face of its o
   assert.equal(faces.delve.system, "delve");
   assert.equal(faces.none.system, null);
   assert.equal(sceneSystemFace(makeScene("f5", { mapSystem: "orbit" })).key, "none");
-  assert.equal(new Set(Object.values(SYSTEM_GLYPHS)).size, 4, "four faces, each its own glyph");
+  assert.equal(new Set(Object.values(SYSTEM_GLYPHS)).size, 5, "five faces, each its own glyph");
 });
 
 await okAsync("the writer refuses what the scene already says, and writes a value outside the vocabulary as null", async () => {

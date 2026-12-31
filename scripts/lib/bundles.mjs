@@ -17,7 +17,7 @@ import { isGoods, isNaturalAttack } from "./item-model.mjs";
 import { byCookbookIdAsync, cookbookId, libraryDocsWhere, libraryRows } from "./library.mjs";
 import { wordingParts } from "./name-match.mjs";
 import { stripForCopy } from "./doc-copy.mjs";
-import { variationDataOf, withVariations } from "../equipment/variation-items.mjs";
+import { variationDataOf, withVariations } from "./variation-copy.mjs";
 import { UNPACK_JOURNAL, bundleRows, goodsForDrop, goodsForRow, journaledCreates, planEmbeddedUnpack, unpackStage } from "./bundles-logic.mjs";
 import { notifyGuidance } from "./notify.mjs";
 import { isRecord } from "./sheet-rows.mjs";

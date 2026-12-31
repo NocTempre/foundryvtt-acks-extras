@@ -12,9 +12,9 @@
  * relay. Closing deletes the pile by its own id, with no chat notification; a
  * seat that owns the pile closes it through the relay.
  */
-import { ITEM_FLAGS } from "../equipment/constants.mjs";
+import { ITEM_FLAGS } from "../lib/item-flags.mjs";
 import { disguiseData } from "../equipment/disguise-logic.mjs";
-import { variationDataOf, withVariations } from "../equipment/variation-items.mjs";
+import { variationDataOf, withVariations } from "../lib/variation-copy.mjs";
 import { noticeCard } from "../lib/roll-card.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
 import { executeAsGM } from "../lib/sockets.mjs";
@@ -22,11 +22,12 @@ import { postToJudges } from "../lib/roll-audience.mjs";
 import { listsGoods, deliverItems, describedGoods, describedPart, droppedGoods } from "../lib/bundles.mjs";
 import { goodsForRow } from "../lib/bundles-logic.mjs";
 import { HOUSE_OWNER, coinTemplate, creditCoin, mintCoin, mintedWeights6 } from "../lib/money.mjs";
-import { isProvider, stockProvider } from "../lib/storage.mjs";
+import { stockProvider } from "../lib/storage.mjs";
+import { isProvider } from "../lib/storage-read.mjs";
 import { magicKnowledge, physicalItems } from "../lib/item-model.mjs";
 import { capacity6, load6 } from "../lib/capacity.mjs";
 import * as services from "../lib/services.mjs";
-import { ARMS_LAST_FLAG, CARD_FLAG, LANG, MODULE_ID, PHASE, POOL, POT_FLAG, POT_HANDLER, POT_SHEET_KEY, REFUSAL } from "./constants.mjs";
+import { ARMS_LAST_FLAG, CARD_FLAG, LANG, MODULE_ID, PHASE, POOL, POOL_BACK_ICON, POT_FLAG, POT_HANDLER, POT_SHEET_KEY, REFUSAL } from "./constants.mjs";
 import {
   buildCard, claimCoinCredits, claimItemData, flipUpdate, goodsWeights6, haulOf, normalizePot, normalizeTruth, planClose, planFound, planOpen, seatCards, seatedOwnership, addHand, addMonster, removeRow, setDealChoice, setMetInLair, setMonsters, stepRow, setToggle,
   stage, turnedOf, unstage, cardView, lateBand, planUnfound,
@@ -34,6 +35,8 @@ import {
 import { findLots, holderIdOf } from "./divide-logic.mjs";
 import { mayStartGrab, ownsAnyMember, resolveParty, splitCoin } from "./grab-pot.mjs";
 import { createRelay } from "./pot-relay.mjs";
+import { givesGoods, goodsItems } from "./goods-logic.mjs";
+import { tradeGoods } from "./trade-goods.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -189,6 +192,21 @@ export async function removeStaged(pile, cardId) {
   if (!game.user.isGM || !pot) return;
   await pile.update({ [potPath]: pot });
   if (pile.cards.get(cardId)) await pile.deleteEmbeddedDocuments("Card", [cardId]);
+}
+
+/**
+ * Change what a card holds, its turned face with it. Judge-only, and not once the card is taken.
+ * @param {Cards.Stored} pile
+ * @param {string} cardId
+ * @param {(truth: import("./pot-logic.mjs").Truth) => import("./pot-logic.mjs").Truth | null} change null for a card it does not change
+ */
+export async function changeTruth(pile, cardId, change) {
+  const card = pile.cards.get(cardId);
+  if (!game.user.isGM || !card) return;
+  const truth = normalizeTruth(card.getFlag(MODULE_ID, CARD_FLAG));
+  const next = truth.claimedBy ? null : change(truth);
+  if (!next) return;
+  await card.update({ ...(card.face === null ? {} : flipUpdate(cardId, next)), [cardPath]: next });
 }
 
 /**
@@ -401,23 +419,35 @@ const recordRow = (v) => {
   return `<li>${esc(poolLabel(v.poolKey))}: ${esc(v.name)} ${esc(where)}</li>`;
 };
 
-/** File one leftover card at a place, and mark it so a retry does not file it twice. */
+/** @type {(truth: unknown) => Promise<object[]>} The items a card of special treasure is handed over as. */
+const itemsOfGoods = (truth) => goodsItems(/** @type {import("./goods-logic.mjs").GoodsTruth} */ (truth), { img: POOL_BACK_ICON.special, load: tradeGoods()?.load ?? null });
+
+/** @type {(place: unknown, truth: unknown) => Promise<unknown>} Put a card's goods away at a place. */
+const stockGoods = async (place, truth) => stockProvider(/** @type {Actor.Stored} */ (place), await itemsOfGoods(truth), { ownerUuid: HOUSE_OWNER });
+
+/**
+ * File one leftover card at a place, and mark it so a retry does not file it twice.
+ * @returns {Promise<boolean>} false where nothing could be put away, and the card is left unmarked
+ */
 async function fileAt(pile, place, card) {
   const { truth } = card;
   if (truth.coin) {
     const template = truth.source?.data?.type === "money" ? null : await coinTemplate({ name: truth.coin.name });
     const credits = claimCoinCredits(truth, template);
-    if (credits) await creditCoin(place, credits, { ownerUuid: HOUSE_OWNER });
+    if (!credits) return false;
+    await creditCoin(place, credits, { ownerUuid: HOUSE_OWNER });
+  } else if (givesGoods(truth)) {
+    await stockGoods(place, truth);
   } else if (truth.valueGp != null) {
     await mintCoin(place, truth.valueGp, { ownerUuid: HOUSE_OWNER });
   } else {
     const data = claimItemData(truth, disguiseData);
-    if (data) {
-      const variations = truth.source?.variations ?? [];
-      await stockProvider(place, withVariations([data], variations), { ownerUuid: HOUSE_OWNER, keepId: variations.length > 0 });
-    }
+    if (!data) return false;
+    const variations = truth.source?.variations ?? [];
+    await stockProvider(place, withVariations([data], variations), { ownerUuid: HOUSE_OWNER, keepId: variations.length > 0 });
   }
   await pile.cards.get(card.id)?.update({ [`${cardPath}.claimedBy`]: { placeUuid: place.uuid, placeName: place.name } });
+  return true;
 }
 
 /** Ask the Judge's client, through the pot relay, to close a pot for this seat. */
@@ -426,7 +456,8 @@ const requestClose = (pile, placeUuid) => executeAsGM(POT_HANDLER, { potId: pile
 /**
  * Close a pot: what is unclaimed goes to `placeUuid` (a storage provider) when
  * one is named, the doorway card is rewritten as the record of the haul, and
- * the pile is deleted by its own id with no chat notification. The writes run
+ * the pile is deleted by its own id with no chat notification. A pot holding a
+ * find that could not be put away at the place stays open. The writes run
  * on a Judge's client; any other seat's call is forwarded to the relay, which
  * admits the pile's owner and, for a named place, that place's owner. The
  * forward answers nothing when no Judge is connected.
@@ -441,9 +472,9 @@ export async function closePot(pile, { placeUuid = null } = {}) {
     const place = await fromUuid(placeUuid);
     if (!place || !isProvider(place)) return { ok: false, reason: REFUSAL.noTarget };
     for (const card of plan.left) {
-      await fileAt(pile, place, card);
-      filed++;
+      if (await fileAt(pile, place, card)) filed++;
     }
+    if (filed < plan.left.length) return { ok: false, reason: REFUSAL.notFiled, filed };
   }
   const fresh = viewOf(pile);
   const views = seatCards(fresh).map((c) => cardView(c, { isGM: false }));
@@ -467,8 +498,8 @@ export async function closePot(pile, { placeUuid = null } = {}) {
 
 /**
  * Put a card's goods on an actor: an item built from the snapshot wearing its
- * mask (delivered through `deliverItems`), coin through `creditCoin`, a value
- * card as coin of that worth. Refuses an actor whose sheet lists no goods and
+ * mask (delivered through `deliverItems`), coin through `creditCoin`, special
+ * treasure as its goods, any other value card as coin of its worth. Refuses an actor whose sheet lists no goods and
  * a coin nothing names.
  * @returns {Promise<{ok: boolean, name?: string, reason?: string}>}
  */
@@ -481,6 +512,8 @@ export async function deliverTruth(truth, actorUuid) {
     const credits = claimCoinCredits(truth, template);
     if (!credits) return { ok: false, reason: REFUSAL.noCoin };
     await creditCoin(actor, credits);
+  } else if (givesGoods(truth)) {
+    await deliverItems(actor, await itemsOfGoods(truth));
   } else if (truth.valueGp != null) {
     await mintCoin(actor, truth.valueGp);
   } else {

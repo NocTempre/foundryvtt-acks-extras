@@ -12,7 +12,7 @@
  * rows; a class is bound by the picker's Apply, and every document is swept at
  * the test's end.
  */
-import { test, expect, live, label, opens, tab, shut, sidebarTab, stored, playerIds, tagOf, rig, rejoin, card, OWNER, tipWords, pickFrom, editing } from "../fixtures.mjs";
+import { test, expect, live, label, opens, openSheet, systemSheet, tab, shut, sidebarTab, stored, playerIds, tagOf, rig, rejoin, card, OWNER, tipWords, pickFrom, editing, blocked, rulesTable, play } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -53,7 +53,8 @@ async function classTab(page, actor) {
 }
 
 /**
- * Bind `actor` to `cls` at `level` through the class picker, then type the experience that earns the next level.
+ * Bind `actor` to `cls` at `level` through the class picker, then type the experience that earns the next level,
+ * whose notice comes at once and is read before the sheet is shut: it lies over the title bar and is soon gone.
  * @param {import("@playwright/test").Page} judge
  * @param {Doc} actor
  * @param {Doc} cls
@@ -73,6 +74,7 @@ async function standAt(judge, actor, cls, level) {
   await stored(judge, actor.uuid, "system.details.level").toBe(level);
   await field(sheet, "system.details.xp.value").fill(String(level * 1000));
   await field(sheet, "system.details.xp.value").press("Tab");
+  await expect(play.told(judge, WIZARD("ready", { name: actor.name, level: level + 1 }))).toBeVisible();
   await stored(judge, actor.uuid, "system.details.xp.value").toBe(level * 1000);
   await shut(sheet);
 }
@@ -122,7 +124,6 @@ test("the level-up wizard's roll is made once, survives a closed wizard, a page 
   await shut(sheet);
 
   // A real page reload of the Player's seat: the page's memory is gone, the roll is on the character.
-  await player.reload();
   await rejoin(player);
   await rig(player, 0.975);
   sheet = await classTab(player, actor);
@@ -163,6 +164,60 @@ test("the level-up wizard's roll is made once, survives a closed wizard, a page 
   expect(tip).toContain(tipWords(AUDIT("head", { max: applied })));
   expect(tip).toContain(lead(AUDIT("stepRoll", { level: 4, formula: "4d6", faces: "6, 6, 6, 6", parts: "\u{1}", total: "\u{1}", max: "\u{1}" })));
   await expect(sheet.getByText(AUDIT("short", { level: 4, faces: "6, 6, 6, 6", max: applied }))).toBeVisible();
+});
+
+test("the Level up of a character no player owns levels it up on a click", replaces, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const cls = await ledger.create("Item", classOf(tag, ["1d6", "2d6", "3d6"], {}));
+  const actor = await ledger.create("Actor", { name: `Hp record ${tag}`, type: "character", system: { details: { level: 1 } }, ownership: { default: 0 } });
+  await standAt(judge, actor, cls, 1);
+  const sheet = await classTab(judge, actor);
+  const button = sheet.locator('[data-action="levelUp"]');
+  const wizard = await opens(button);
+  await wizard.getByRole("button", { name: WIZARD("apply"), exact: true }).click();
+  await expect(wizard).toHaveCount(0);
+  await stored(judge, actor.uuid, "system.details.level").toBe(2);
+  const posted = await card(judge, lead(WIZARD("chat", { name: actor.name, class: cls.name, level: 2, hp: "\u{1}" })));
+  await ledger.track(`ChatMessage.${await posted.getAttribute("data-message-id")}`, "ChatMessage");
+  // A level is typed in edit mode, and says what it leaves undone.
+  await editing(sheet);
+  await field(sheet, "system.details.level").fill("3");
+  await field(sheet, "system.details.level").press("Tab");
+  await expect(judge.getByText(WIZARD("typed", { name: actor.name, level: 3 }), { exact: true })).toBeVisible();
+  await stored(judge, actor.uuid, "system.details.level").toBe(3);
+});
+
+test("the level-up arrow on the system's own sheet opens the level-up of a character no player owns on a click", replaces, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const cls = await ledger.create("Item", classOf(tag, ["1d6", "2d6"], {}));
+  const actor = await ledger.create("Actor", { name: `Hp record ${tag}`, type: "character", system: { details: { level: 1 } }, ownership: { default: 0 } });
+  await standAt(judge, actor, cls, 1);
+  await systemSheet(judge, actor.uuid);
+  const arrow = (await openSheet(judge, actor.uuid)).getByRole("button", { name: WIZARD("tooltip"), exact: true });
+  const wizard = await opens(arrow);
+  await expect(wizard).toContainText(WIZARD("hp"));
+  await shut(wizard);
+  await stored(judge, actor.uuid, "system.details.level").toBe(1);
+});
+
+test("Choose class of a 0th-level character no player owns opens the picker on a click @corpus", replaces, async ({ judge, ledger }) => {
+  if (!(await rulesTable(judge, "experience.zeroLevelXp"))) blocked("needs import: the experience to leave 0th level (RR ch. 6)");
+  const tag = tagOf();
+  const cls = await ledger.create("Item", classOf(tag, ["1d6"], {}));
+  const actor = await ledger.create("Actor", { name: `Hp record ${tag}`, type: "character", system: { details: { level: 0 } }, ownership: { default: 0 } });
+  const sheet = await classTab(judge, actor);
+  await field(sheet, "system.details.xp.value").fill("99999");
+  await field(sheet, "system.details.xp.value").press("Tab");
+  await expect(play.told(judge, label("ACKS-CLASSES.zero.ready", { name: actor.name }))).toBeVisible();
+  const button = sheet.locator('[data-action="levelUp"]');
+  await expect(button).toHaveText(label("ACKS-CHARACTER.class.chooseClass"));
+  const picker = await opens(button);
+  await picker.getByLabel(label("ACKS-CLASSES.pick.showAll")).check();
+  await pickFrom(picker.locator('select[name="acks-class"]'), cls.uuid);
+  await picker.getByRole("button", { name: label("ACKS-CLASSES.pick.apply"), exact: true }).click();
+  await stored(judge, actor.uuid, "system.details.level").toBe(1);
+  const posted = await card(judge, label("ACKS-CLASSES.apply.grantedChat", { name: actor.name, class: cls.name, level: 1 }));
+  await ledger.track(`ChatMessage.${await posted.getAttribute("data-message-id")}`, "ChatMessage");
 });
 
 test("a class printing no hit dice rolls no dice in the wizard, says so, and keeps no roll", replaces, async ({ judge, player, ledger }) => {

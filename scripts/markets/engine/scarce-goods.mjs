@@ -5,27 +5,20 @@
  * as a purchase of it would roll it, and the answers stand for the month.
  */
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
-import { judgeDeclares, registerHandler, senderOwns } from "../../lib/sockets.mjs";
+import { defineActs, perform } from "../../lib/market-acts.mjs";
 import { actorAt } from "../../lib/util.mjs";
-import { marketSets, refuseAnswer } from "../rules.mjs";
-import { serializeMarketWrite } from "./market-writes.mjs";
-import { availabilityFor, awayFromMarket, buildCatalog, goodsOf, resolveMonthlyAvailability } from "./trade.mjs";
-import { dispatchVenture } from "./ventures.mjs";
+import { marketSets } from "../rules.mjs";
+import { err } from "./market-writes.mjs";
+import { availabilityFor, buildCatalog, goodsOf, keepRolls, reachRule, resolveMonthlyAvailability, traderIn } from "./trade.mjs";
 
 /**
  * @typedef {import("./haggling.mjs").Market} Market
- * @typedef {{actorUuid: string, requestUserId?: string | null}} AskPayload
+ * @typedef {{actorUuid: string, requestUserId?: string | null, passes?: boolean}} AskPayload
  * @typedef {{error: string, [detail: string]: unknown} | {ok: true, found: number, asked: number}} AskAnswer
  * @typedef {{name: string, costGp: number, magic: boolean, held?: boolean}} ListedGood
  * @typedef {{bought: number, sold: number}} LedgerRow
  * @typedef {{error: string} | {error?: undefined, existRow: {exists: boolean} | null}} MonthState
  */
-
-/**
- * @param {string} error
- * @returns {AskAnswer}
- */
-const err = (error) => ({ error });
 
 /**
  * The listed goods a buyer has yet to ask this market for.
@@ -43,25 +36,21 @@ const unaskedGoods = (location, trader, rows) =>
   });
 
 /**
- * `askScarce` run inside the market's write chain. The goods are the ones the
- * asking user's own shop lists, at the cost that shop shows.
- * @param {Market} location
- * @param {AskPayload} payload
+ * Roll this month's finds of every scarce good for a buyer's party. The goods are the ones the
+ * asking user's own shop lists, at the cost that shop shows. What was rolled before a refusal stays rolled.
+ * @param {import("../../lib/market-acts.mjs").Turn} turn
  * @returns {Promise<AskAnswer>}
  */
-async function writeAsk(location, { actorUuid, requestUserId = null }) {
+async function askScarce(turn) {
+  const { location, request, judge, save } = turn;
+  const { actorUuid } = /** @type {AskPayload} */ (/** @type {unknown} */ (request));
   const place = /** @type {Actor} */ (/** @type {unknown} */ (location));
   await ensureMarketClass(place);
   /** @type {unknown} */
   const buyer = await actorAt(actorUuid);
   if (!buyer) return err("noBuyer");
   const trader = /** @type {never} */ (buyer);
-  if (!senderOwns(requestUserId, trader)) return err("notYours");
-  /** @type {unknown} */
-  const refusal = awayFromMarket(trader, location, requestUserId);
-  const away = /** @type {AskAnswer | null} */ (refusal);
-  if (away) return away;
-  const listed = /** @type {ListedGood[]} */ (await buildCatalog(place, { gm: judgeDeclares(requestUserId) }));
+  const listed = /** @type {ListedGood[]} */ (await buildCatalog(place, { gm: judge }));
   const asked = unaskedGoods(location, trader, listed);
   if (!asked.length) return { ok: true, found: 0, asked: 0 };
   /** @type {unknown} */
@@ -73,9 +62,10 @@ async function writeAsk(location, { actorUuid, requestUserId = null }) {
     const answer = await resolveMonthlyAvailability(location, goods, { itemData: { name: row.name }, bandValueGp: row.costGp, trader, direction: "bought" });
     const state = /** @type {MonthState} */ (answer);
     if (state.error !== undefined) return err(state.error);
+    keepRolls(turn, goods, state);
     if (state.existRow?.exists) found += 1;
   }
-  await location.update({
+  await save({
     "system.market.goods.ledger": goods.ledger.filter((row) => row.bought || row.sold),
     "system.market.goods.existenceRolls": goods.existenceRolls,
     "system.market.goods.totals": goods.totals,
@@ -84,26 +74,14 @@ async function writeAsk(location, { actorUuid, requestUserId = null }) {
   return { ok: true, found, asked: asked.length };
 }
 
-/** Roll this month's finds of every scarce good for a buyer's party. */
-const askScarce = /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["trade"]).command(
-  /** @type {(location: Market, payload: AskPayload) => Promise<AskAnswer>} */
-  ((location, payload) => /** @type {Promise<AskAnswer>} */ (serializeMarketWrite(location, () => writeAsk(location, payload)))),
-  { refuse: refuseAnswer },
-);
-
-registerHandler("marketsAskScarce", async (/** @type {AskPayload & {locationUuid: string}} */ { locationUuid, ...payload }) => {
-  const location = /** @type {Market | null} */ (await actorAt(locationUuid));
-  return location ? askScarce(location, payload) : err("noMarket");
+defineActs({
+  "marketsTrade.askScarce": /** @type {import("../../lib/market-acts.mjs").Act} */ ({ rules: marketSets["trade"], writes: () => Promise.resolve([]), yours: traderIn("actorUuid"), refuses: reachRule("actorUuid"), run: askScarce }),
 });
 
 /**
- * Ask on the market's one writer.
+ * Ask from any seat.
  * @param {Market} location
  * @param {AskPayload} payload
  * @returns {Promise<AskAnswer | undefined>}
  */
-export async function performAskScarce(location, payload) {
-  /** @type {unknown} */
-  const answer = await dispatchVenture("marketsAskScarce", askScarce, location, payload);
-  return /** @type {AskAnswer | undefined} */ (answer);
-}
+export const performAskScarce = async (location, payload) => /** @type {AskAnswer | undefined} */ (await perform("marketsTrade.askScarce", location, payload));

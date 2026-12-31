@@ -18,6 +18,7 @@ import { fightOf } from "../lib/actor-read.mjs";
 import { speedsOf } from "../lib/capacity.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { STATUS_RUNNING } from "../lib/constants.mjs";
+import { throwsAsDamage } from "../lib/dice-parts.mjs";
 import { SQUARE_FEET, feetPerUnit } from "../lib/distance-units.mjs";
 import { nameSeen } from "../lib/engagement.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
@@ -385,7 +386,7 @@ function saidOver(card, { speed, damage, edits }) {
   for (const [key, edit] of Object.entries(readEdits(edits, (name) => card.rows.some((_row, i) => rowKey(i) === name)))) merged[key] = { ...merged[key], ...edit };
   const typed = damage.trim();
   const ownDamage = next === "safe" ? "" : card.figures[next || "combat"];
-  return { ...card, speed: next, edits: merged, damage: typed === "" || typed === ownDamage || !Roll.validate(typed) ? null : typed };
+  return { ...card, speed: next, edits: merged, damage: typed === "" || typed === ownDamage || !throwsAsDamage(typed) ? null : typed };
 }
 
 /**

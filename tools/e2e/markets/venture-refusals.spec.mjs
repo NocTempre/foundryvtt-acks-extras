@@ -24,6 +24,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(key: string, data?: Record<string, unknown>) => string} label
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(win: Locator, id: string) => Promise<void>} tab
+ * @property {(win: Locator) => Promise<void>} shut
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
  * @property {(page: Page, uuid: string) => Promise<number>} coin
  * @property {(page: Page) => Promise<void>} advanceDay
@@ -34,10 +35,11 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
  * @property {(page: Page, type: string) => Promise<Row[]>} indexRows
  * @property {(why: string) => never} blocked
+ * @property {(control: Locator, button?: "left" | "right") => Promise<void>} pressIt
  */
 const { expect, pickFrom, shownPage, trading } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, opens, coin, advanceDay, advanceMonths, stored, playerIds, person, wholeOf, indexRows, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, shut, opens, coin, advanceDay, advanceMonths, stored, playerIds, person, wholeOf, indexRows, blocked, pressIt } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -76,14 +78,39 @@ async function ventures(page, { town, trader, tag }, view = "") {
   return win;
 }
 
-/** @type {(page: Page, words: string) => Promise<void>} */
-const told = (page, words) => expect(page.locator("#notifications").getByText(words).last()).toBeVisible();
+/** @typedef {"left" | "right"} Button */
+/** @type {(win: Locator, act: string, fields: Record<string, string | number>, button?: Button) => Promise<{ form: Locator, ok: Locator }>} Open the form that begins a holding and fill it in. */
+async function filled(win, act, fields, button = "left") {
+  const form = await opens(win.locator(`[data-holdings-desk] [data-holding="${act}"]`), button);
+  for (const [name, value] of Object.entries(fields)) await form.locator(`[name="${name}"]`).fill(String(value));
+  return { form, ok: form.locator('[data-action="ok"], button[type="submit"]').last() };
+}
 
 /** @type {(win: Locator, act: string, fields: Record<string, string | number>) => Promise<void>} Fill in and send the form that begins a holding. */
 async function begin(win, act, fields) {
-  const form = await opens(win.locator(`[data-holdings-desk] [data-holding="${act}"]`));
-  for (const [name, value] of Object.entries(fields)) await form.locator(`[name="${name}"]`).fill(String(value));
-  await form.locator('[data-action="ok"], button[type="submit"]').last().click();
+  const { form, ok } = await filled(win, act, fields);
+  await ok.click();
+  await expect(form).toHaveCount(0);
+}
+
+/** @type {(win: Locator, act: string, fields: Record<string, string | number>, why: string) => Promise<void>} A player's form over a limit: its button is grey, says why beside it, and neither press sends it. */
+async function refused(win, act, fields, why) {
+  const { form, ok } = await filled(win, act, fields);
+  await expect(ok).toHaveAttribute("aria-disabled", "true");
+  await expect(form.getByRole("status")).toContainText(why);
+  await pressIt(ok);
+  await pressIt(ok, "right");
+  await expect(form, "nothing is sent").toBeVisible();
+  await shut(form);
+}
+
+/** @type {(win: Locator, act: string, fields: Record<string, string | number>, button?: Button) => Promise<void>} The Judge's form over a limit: grey to a click, sent by a right click. `button` opens it, the right one where its own press is grey as well. */
+async function passed(win, act, fields, button = "left") {
+  const { form, ok } = await filled(win, act, fields, button);
+  await expect(ok).toHaveAttribute("aria-disabled", "true");
+  await pressIt(ok);
+  await expect(form).toBeVisible();
+  await pressIt(ok, "right");
   await expect(form).toHaveCount(0);
 }
 
@@ -142,25 +169,36 @@ test("goods offered only at an extreme of demand are refused a trader at an ordi
   await win.locator('[data-venture-view="goods"]').click();
   await win.locator('[data-goods-scope="all"]').click();
 
-  /** Trade the good one way on a seat. */
-  const trade = async (/** @type {Locator} */ on, /** @type {string} */ way) => {
+  /** Set a purchase of one stone on a seat, and answer its button, grey at this demand. */
+  const purchase = async (/** @type {Locator} */ on) => {
     const [picked, pick] = [on.locator(`[data-good="${good}"]`).first(), on.locator(`[data-good-pick="${good}"]`)];
     if (await pick.count()) await pick.click();
-    await picked.locator(`[data-offer-way][value="${way}"]`).click();
+    await picked.locator('[data-offer-way][value="buy"]').click();
     await picked.locator('[data-offer="stones"]').fill("1");
-    await picked.locator('[data-action="ventureTrade"]').click();
+    const button = picked.locator('[data-action="ventureTrade"]');
+    await expect(button).toHaveAttribute("aria-disabled", "true");
+    return button;
   };
   const purse = await coin(judge, at.trader.uuid);
-  await trade(win, "buy");
-  /** The refusal, but for the good's own name. */
+  const press = await purchase(win);
+  await press.hover();
+  /** The refusal the grey button shows under the pointer, but for the good's own name. */
   const [before = "", after = ""] = label(`${ERROR_PREFIX}.scarceBuy`, { good: "|" }).split("|", 2);
-  await told(seats.player, before.trim());
-  await told(seats.player, after.trim());
+  for (const words of [before.trim(), after.trim()]) await expect(player.locator("#tooltip")).toContainText(words);
+  await pressIt(press);
+  await pressIt(press, "right");
   expect(await coin(judge, at.trader.uuid)).toBe(purse);
 
   await desk.locator('[data-venture-view="goods"]').click();
-  await trade(desk, "buy");
+  const terms = await opens(await purchase(desk), "right");
+  await terms.locator('[data-action="ok"], button[type="submit"]').last().click();
   await expect.poll(() => coin(judge, at.trader.uuid), "the Judge trades it").toBeLessThan(purse);
+  // The row is written once the coin has moved, and goes from the place to its ledger's journal.
+  await expect.poll(async () => (await trading.traded(judge, uuid)).length, "the trade is in the ledger").toBeGreaterThan(0);
+  await stored(judge, uuid, "system.market.marketLog.length").toBe(0);
+  const trades = await trading.traded(judge, uuid);
+  expect(trades, "the Judge's trade alone, none by the player's presses").toHaveLength(1);
+  expect(await coin(judge, at.trader.uuid), "paid for once").toBe(purse + Math.round((trades[0] ?? 0) * 100));
 });
 
 test("a good opened by less than a stone a day gathers past the month's end until a stone can be bought @corpus", NEW, async ({ judge, player, ledger }) => {
@@ -247,8 +285,7 @@ test("a market lets a trader no more space than it has, and lends to nobody with
   const MUCH = 900_000;
   const win = await ventures(player, at, "holdings");
   if (await win.locator('[data-holding="rent"]').count() === 0) blocked("needs import: the warehouses of the Revised Rulebook");
-  await begin(win, "rent", { stones: MUCH });
-  await told(player, label(`${ERROR_PREFIX}.noWarehouseSpace`, { remaining: "|" }).split("|", 2)[0]?.trim() ?? "");
+  await refused(win, "rent", { stones: MUCH }, label(`${ERROR_PREFIX}.noWarehouseSpace`, { remaining: "|" }).split("|", 2)[0]?.trim() ?? "");
   await stored(judge, uuid, `${GOODS}.warehouses.length`).toBe(0);
   await begin(win, "rent", { stones: 1 });
   await stored(judge, uuid, `${GOODS}.warehouses.length`).toBe(1);
@@ -256,10 +293,13 @@ test("a market lets a trader no more space than it has, and lends to nobody with
   // Nobody without the power is offered a loan at all.
   await expect(win.locator('[data-holding="borrow"]')).toHaveCount(0);
   const desk = await ventures(judge, at, "holdings");
-  await begin(desk, "rent", { stones: MUCH, rent: 1 });
+  await passed(desk, "rent", { stones: MUCH, rent: 1 });
   await stored(judge, uuid, `${GOODS}.warehouses.1.stones`).toBe(MUCH);
   const purse = await coin(judge, at.trader.uuid);
-  await begin(desk, "borrow", { loan: MUCH, loanRate: 2 });
+  const lends = desk.locator('[data-holding="borrow"]');
+  await expect(lends).toHaveAttribute("aria-disabled", "true");
+  await expect(lends).toHaveAttribute("data-tooltip-text", new RegExp(label(`${ERROR_PREFIX}.noCapitalPower`, { name: "|" }).split("|", 2)[1]?.trim().replaceAll(".", "\\.") ?? "", "u"));
+  await passed(desk, "borrow", { loan: MUCH, loanRate: 2 }, "right");
   await stored(judge, uuid, `${GOODS}.loans.0.monthlyCp`).toBe(MUCH * 2);
   await expect.poll(() => coin(judge, at.trader.uuid)).toBe(purse + MUCH * 100);
 });
@@ -274,8 +314,7 @@ test("a character with the power to raise capital borrows what the market has le
   await ledger.create("Item", /** @type {object} */ (held), { parent: at.trader.uuid });
   const win = await ventures(player, at, "holdings");
   if (await win.locator('[data-holding="borrow"]').count() === 0) blocked("needs import: the capital rules of the Revised Rulebook");
-  await begin(win, "borrow", { loan: 9_000_000 });
-  await told(player, label(`${ERROR_PREFIX}.noCapital`, { remaining: "|" }).split("|", 2)[0]?.trim() ?? "");
+  await refused(win, "borrow", { loan: 9_000_000 }, label(`${ERROR_PREFIX}.noCapital`, { remaining: "|" }).split("|", 2)[0]?.trim() ?? "");
   await stored(judge, at.town.uuid, `${GOODS}.loans.length`).toBe(0);
   await begin(win, "borrow", { loan: 10, pledge: "Reed kiln" });
   await stored(judge, at.town.uuid, `${GOODS}.loans.0.pledge`).toBe("Reed kiln");
@@ -298,7 +337,8 @@ test("shippers who want assurances or proof agree in full to one, and for less w
   const desk = await ventures(judge, { ...draft, town }, "carriage");
   if (await desk.locator("[data-trip-row]").count() === 0) blocked("needs import: the carriage rules of the Revised Rulebook");
   await expect(desk.getByText(label("ACKS-MARKETS.carriage.wantsAssurances", { amount: "" }).trim()).first()).toBeVisible();
-  const answer = (/** @type {string} */ id, /** @type {number} */ yes) => desk.locator(`[data-carriage="answer"][data-offer="${id}"][data-yes="${yes}"]`).click();
+  const press = (/** @type {string} */ id, /** @type {number} */ yes) => desk.locator(`[data-carriage="answer"][data-offer="${id}"][data-yes="${yes}"]`);
+  const answer = (/** @type {string} */ id, /** @type {number} */ yes) => press(id, yes).click();
   const at = (/** @type {number} */ n) => `${GOODS}.trips.0.offers.${n}`;
 
   await answer("reedoffer0000001", 1);
@@ -307,7 +347,16 @@ test("shippers who want assurances or proof agree in full to one, and for less w
   await answer("reedoffer0000002", 0);
   await stored(judge, town.uuid, `${at(1)}.state`).toBe("agreed");
   await stored(judge, town.uuid, `${at(1)}.amount`).toBe(LESS);
-  await answer("reedoffer0000003", 1);
+  // Whether proof nobody's own record gives is good is the Judge's to say: grey for the player, a plain press for the Judge.
+  const theirs = await ventures(player, { ...draft, town }, "carriage");
+  const shown = theirs.locator('[data-carriage="answer"][data-offer="reedoffer0000003"][data-yes="1"]');
+  await expect(shown).toHaveAttribute("aria-disabled", "true");
+  await pressIt(shown);
+  await pressIt(shown, "right");
+  await stored(judge, town.uuid, `${at(2)}.state`).toBe("proof");
+  const proven = press("reedoffer0000003", 1);
+  await expect(proven).not.toHaveAttribute("aria-disabled", "true");
+  await proven.click();
   await stored(judge, town.uuid, `${at(2)}.state`).toBe("agreed");
   // With no proof to give they ask for assurances instead.
   await answer("reedoffer0000004", 0);

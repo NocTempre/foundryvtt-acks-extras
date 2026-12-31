@@ -5,6 +5,22 @@ export const MODULE_ID = "acks-extras";
 /** The picture the importer gives an item it mints with no picture of its own; a surface that draws an item reads it as "no picture". */
 export const MINTED_ITEM_IMG = "icons/containers/bags/sack-leather-tan.webp";
 
+/**
+ * The picture a GENERATED document gets by its kind — a monster's attack, a
+ * spoil, a grid row, an ability with no register entry behind it. Never
+ * `icons/svg/*`: those flat greys are Foundry's default, the state the icon
+ * ledger (register/_icons.json) exists to clear. ATTACK is a slash, not a
+ * sword, because one payload carries a wielded weapon and a claw.
+ */
+export const DEFAULT_IMG = Object.freeze({
+  ATTACK: "icons/skills/melee/strike-slashes-orange.webp",
+  WEAPON: "icons/weapons/swords/sword-guard-bronze.webp",
+  ARMOR: "icons/equipment/chest/breastplate-layered-steel.webp",
+  SHIELD: "icons/equipment/shield/heater-steel-worn.webp",
+  ABILITY: "icons/sundries/books/book-worn-brown.webp",
+  ITEM: MINTED_ITEM_IMG,
+});
+
 /** The picture an abstract actor is made with when its maker names none, by type: core's own. A window reads it as "no picture". */
 export const MADE_WITH_IMG = Object.freeze({ [`${MODULE_ID}.faction`]: "icons/svg/hanging-sign.svg", [`${MODULE_ID}.location`]: "icons/svg/house.svg" });
 
@@ -257,6 +273,9 @@ export const FLAG_ITEM_RUN_CARD = "itemRunCard";
  * writes the one entry the raised card holds.
  */
 export const FLAG_ITEM_RUN_WHISPER = "itemRunWhisper";
+
+/** Flag key under `flags["acks-extras"]` on the Region drawn for a card's area (`card-areas.mjs`): the card's message id. */
+export const FLAG_CARD_AREA = "cardArea";
 
 /**
  * Flag key under `flags["acks-extras"]` on a condition record written outside a

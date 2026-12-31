@@ -94,7 +94,7 @@ import { setActorPath } from "../classes/paths.mjs";
 import { electDamageBonus } from "../classes/apply.mjs";
 import { classForActor, classForActorAsync } from "../classes/registry.mjs";
 import { FLAG_CLASSES } from "../classes/constants.mjs";
-import { bedRest, castingStripElement, ceremonyElement } from "../classes/casting.mjs";
+import { castingStripElement, ceremonyElement, pressBed } from "../classes/casting.mjs";
 import { BOARD_ACTIONS, boardContext, socketItem } from "./board-actions.mjs";
 import { boardPins } from "./board.mjs";
 import { toggleTraining, toggleTrainingShortcut, resetTraining } from "../classes/training.mjs";
@@ -113,7 +113,7 @@ import { henchmenSets } from "../henchmen/rules.mjs";
 import { serviceNodes, serviceReads } from "../henchmen/engine/service-tree.mjs";
 import { ORG_ACTIONS, serviceChartContext, serviceLocationsContext } from "../lib/org-chart-ui.mjs";
 import { getManager } from "../henchmen/acks-adapter.mjs";
-import { earnsExperience, hirelingRoster, inService } from "../lib/actor-read.mjs";
+import { hirelingRoster, inService } from "../lib/actor-read.mjs";
 import { spellSourcesReady } from "../lib/spell-sources.mjs";
 import { mountOf, ride } from "../lib/mount.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
@@ -285,7 +285,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(EditModeMixi
       senseSignatures: rollAction(AcksCharacterSheet.#onSenseSignatures),
       abilityUse: rollAction(AcksCharacterSheet.#onAbilityUse),
       spellReset: AcksCharacterSheet.#onSpellReset,
-      rest: AcksCharacterSheet.#onRest,
+      rest: rollAction(AcksCharacterSheet.#onRest),
       ...BOARD_ACTIONS,
       roster: AcksCharacterSheet.#onRoster,
       serviceEmployer: AcksCharacterSheet.#onServiceEmployer,
@@ -777,9 +777,8 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(EditModeMixi
   #xpContext() {
     const { xp: held } = detailsOf(this.actor);
     const xp = xpBar({ value: num(held?.value), next: num(held?.next) });
-    const full = xp.full && earnsExperience(this.actor);
     const label = xp.next ? loc("band.xp", { xp: xp.value, next: xp.next }) : loc("band.xpOnly", { xp: xp.value });
-    return { pct: xp.pct, full, title: loc(inService(this.actor) ? "band.xpTitleHenchman" : "band.xpTitle"), label: full ? loc("band.levelUp", { xp: xp.value }) : label };
+    return { pct: xp.pct, full: xp.full, title: loc(inService(this.actor) ? "band.xpTitleHenchman" : "band.xpTitle"), label: xp.full ? loc("band.levelUp", { xp: xp.value }) : label };
   }
 
   /** The Rolls tab's three columns, as the design lays them out. */
@@ -1787,8 +1786,12 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(EditModeMixi
     if (updates.length) await this.actor.updateEmbeddedDocuments("Item", updates);
   }
 
-  static async #onRest() {
-    await bedRest(this.actor);
+  /**
+   * Rest: the table is asked for the hours; a Judge's right click restores at once.
+   * @param {Event} event
+   */
+  static async #onRest(event) {
+    await pressBed(this.actor, event);
   }
 
   /* -------------------------------------------- */

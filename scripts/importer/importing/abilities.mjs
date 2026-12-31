@@ -2,10 +2,11 @@
  * Importing runtime: the ability icon, the ability name index, same-name reconciliation.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
-import { MODULE_ID, DEFAULT_IMG } from "../constants.mjs";
+import { MODULE_ID } from "../constants.mjs";
+import { DEFAULT_IMG } from "../../lib/constants.mjs";
 import { printKey } from "../printed-name.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
-import { data, warnedAmbiguous, abilityEntries } from "./state.mjs";
+import { data, abilityEntries } from "./state.mjs";
 import { importedCache, importedDocs } from "./target.mjs";
 
 /** The optional icon pack whose niche art beats core for several abilities. */
@@ -24,11 +25,17 @@ export function abilityIcon(entry) {
 }
 
 /**
+ * The conversion record an ability holds, or an empty one.
+ * @param {unknown} doc
+ * @returns {{active?: unknown, [field: string]: unknown}}
+ */
+export const extrasOf = (doc) => /** @type {Record<string, unknown>|undefined} */ (/** @type {{getFlag: (scope: string, key: string) => unknown}} */ (doc).getFlag(MODULE_ID, "extras")) ?? {};
+
+/**
  * Every ability item the library holds — loose in the pack and on actors alike.
  * Async because the pack has to be loaded; actors stay a world read.
  */
 export async function allAbilities() {
-  const extrasOf = (doc) => doc.getFlag(MODULE_ID, "extras") ?? {};
   const out = [];
   for (const item of await importedDocs("Item")) {
     if (item.type === ITEM_TYPE.ability) out.push({ doc: item, extras: extrasOf(item), on: null });
@@ -91,24 +98,6 @@ export const refForPrintedName = (name) => {
 };
 
 /**
- * Resolve an item name to a definition id. Tries the name as printed, then
- * again with a trailing throw value ("<name> N+") stripped, which is how a
- * stat block writes a proficiency. Each is tried as spelled, then by its
- * `printKey`, which finds a definition that withholds its printed name.
- */
-export function idForName(index, name, present) {
-  const held = /** @type {Map<string, string[]>} */ (index);
-  const named = (/** @type {string} */ printed) => held.get(slug(printed)) ?? held.get(`#${printKey(printed)}`);
-  let ids = named(name);
-  if (!ids) {
-    const bare = String(name ?? "").replace(/\s*\d+\s*\+?\s*$/, "");
-    ids = bare && bare !== name ? named(bare) : undefined;
-  }
-  if (!ids?.length) return null;
-  return preferredId(ids, present);
-}
-
-/**
  * The key of the printed name a definition withholds (its name a `heading` read by `hash`), or "" where it states its name.
  * @param {unknown} entry
  * @returns {string}
@@ -159,43 +148,4 @@ export function loadedAbilityIndex() {
     if (id && !byId.has(id)) byId.set(id, item);
   }
   return byId;
-}
-
-/** Category prefixes in preference order for same-name candidates: a proficiency beats a same-named class power. */
-const CATEGORY_RANK = ["def.prof.", "def.skill.", "def.power.", "def.drawback."];
-const categoryRank = (id) => {
-  const i = CATEGORY_RANK.findIndex((p) => id.startsWith(p));
-  return i === -1 ? CATEGORY_RANK.length : i;
-};
-/** The id whose category ranks first. */
-export const byCategory = (ids) => [...ids].sort((a, b) => categoryRank(a) - categoryRank(b))[0];
-
-/**
- * Picks one id among same-named definitions. A candidate present in the world
- * wins outright; only when that leaves the choice open does the category
- * ranking apply. `ranked` reports a pick the ranking settled; `ambiguous`
- * reports a tie inside the best-ranked category.
- */
-export function preferredId(ids, present) {
-  if (ids.length === 1) return { id: ids[0], ambiguous: false, ranked: false };
-  const here = ids.filter((id) => present.has(id));
-  if (here.length === 1) return { id: here[0], ambiguous: false, ranked: false };
-  const pool = here.length ? here : ids;
-  const best = Math.min(...pool.map(categoryRank));
-  const top = pool.filter((id) => categoryRank(id) === best);
-  return { id: top[0], ambiguous: top.length > 1, ranked: top.length === 1 };
-}
-
-/**
- * Report how a printed name was resolved when resolving it was a choice, once
- * per name and pick in a session: a guess warns, a pick the category ranking
- * settled logs at debug.
- */
-export function reportGuess(text, guess) {
-  if (!guess?.ambiguous && !guess?.ranked) return;
-  const key = `${text}>${guess.id}`;
-  if (warnedAmbiguous.has(key)) return;
-  warnedAmbiguous.add(key);
-  if (guess.ambiguous) console.warn(`${MODULE_ID} | "${text}" matches several definitions; adopted ${guess.id}.`);
-  else console.debug(`${MODULE_ID} | "${text}" names definitions in several categories; ranked to ${guess.id}.`);
 }

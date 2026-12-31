@@ -21,13 +21,14 @@ import { makeLoc, elementOf, escape as esc } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { getFormation, getPartyActor } from "./formation-model.mjs";
-import { NAVIGATION_THROW, landNavigationSpec, navigationModifier, recordNavigationThrow, rollLandNavigation, travelOf } from "./travel.mjs";
+import { landNavigationSpec, navigationModifier, recordNavigationThrow, rollLandNavigation } from "./travel.mjs";
+import { NAVIGATION_THROW, travelOf } from "./travel-state.mjs";
 import { askThrow } from "../lib/throw-dialog.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { isParty } from "./party-record.mjs";
 import { beginEpisode } from "./lost-episode.mjs";
 import { confirmDiscovery } from "./lost-dialog.mjs";
-import { addSighting } from "./sightings.mjs";
+import { addSighting } from "./sighting-store.mjs";
 import { naturalDecidedLine } from "../lib/throws.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 

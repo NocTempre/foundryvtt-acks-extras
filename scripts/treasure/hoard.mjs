@@ -13,10 +13,11 @@
 import { citeOf, getDoc, hasDoc } from "../lib/tables.mjs";
 import { coinTemplate } from "../lib/money.mjs";
 import { weight6Of } from "../lib/item-model.mjs";
-import { TREASURE_DOC_ID } from "../importer/treasure-binding.mjs";
+import { TREASURE_DOC_ID } from "../lib/rules/table-ids.mjs";
 import { rollerFrom, dealHoard as dealEngine } from "./hoard-logic.mjs";
 import { STYLE_TABLE, mapHoardArgs, truthsFromCards, typeKeysOf } from "./hoard-map.mjs";
 import { COIN_NAME_KEY } from "./constants.mjs";
+import { withTradeGoods } from "./trade-goods.mjs";
 import { TABLES_UNLOADED, refuseNull, treasureSets } from "./rules.mjs";
 
 /**
@@ -113,5 +114,5 @@ const dealLoaded = treasureSets.hoard.command(async (/** @type {Asked} */ { lett
   }));
   const coins = await worldCoins(keys);
   const made = truthsFromCards(dealt.cards, { coinOf: (key) => coins[key] ?? null, format: (n) => n.toLocaleString(game.i18n.lang) });
-  return { truths: made.truths, errors: [...mapped.errors, ...dealt.errors, ...made.errors].map((e) => ({ style, ...e })), cite: mapped.cite, toggles, audit: dealt.audit, changes: mapped.changes };
+  return { truths: await withTradeGoods(made.truths), errors: [...mapped.errors, ...dealt.errors, ...made.errors].map((e) => ({ style, ...e })), cite: mapped.cite, toggles, audit: dealt.audit, changes: mapped.changes };
 }, { refuse: refuseNull });

@@ -22,7 +22,6 @@ import { TREASURE_EXTRACTIONS } from "./table-extractions-treasure.mjs";
 import { MAGIC_ITEM_EXTRACTIONS } from "./table-extractions-magic-items.mjs";
 import { BOOK_CODE } from "./books/index.mjs";
 import { mergeBookTableExtractions } from "./books/merge.mjs";
-import { registerDerivedCodecs } from "./derived-catalog.mjs";
 
 // Henchman/mercenary availability rows share the RR market-class grid: a label
 // column, six market-class cells (dice strings kept raw), and — for henchmen —
@@ -5593,12 +5592,3 @@ const booksRead = (extraction) => extraction.over ? [extraction.over.book] : (ex
  */
 export const EXTRACTION_BOOKS = Object.freeze(Object.fromEntries(Object.entries(TABLE_EXTRACTIONS).map(([docId, { tables }]) =>
   [docId, Object.fromEntries(Object.entries(tables).map(([id, extraction]) => [id, { books: booksRead(extraction), gathered: Boolean(extraction.blocks) }]))])));
-
-/**
- * Registers the codec of every extracted table that is stored and has none.
- * @param {ReadonlySet<string>} raw `<docId>.<tableId>` of each table that is never stored
- * @returns {void}
- */
-export function registerExtractionCodecs(raw) {
-  registerDerivedCodecs(TABLE_EXTRACTIONS, raw);
-}

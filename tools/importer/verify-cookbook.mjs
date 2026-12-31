@@ -29,11 +29,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook, pageArtPlacements, pageItems } from "../../scripts/importer/extract.mjs";
 import { placementMatches, extractionContext, extractionProblems, isRegionOutput, outputProblems } from "../../scripts/importer/scene-binding.mjs";
-import { unlined } from "../../scripts/importer/transforms/line-figures.mjs";
+import { unlined, unstatedProfs } from "../../scripts/importer/transforms/line-figures.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { cutText, cutsIn } from "../../scripts/importer/faction-binding.mjs";
-import { statCellProblems, statedFiguresProblems, figureTexts, probeOf, FIGURE_FIELDS, descriptionText } from "../../scripts/importer/text-spans.mjs";
+import { figureSpanProblems, statCellProblems, statedFiguresProblems, figureTexts, probeOf, FIGURE_FIELDS, descriptionText } from "../../scripts/importer/text-spans.mjs";
 import { closePictureReads, pictureReadFor } from "../../scripts/importer/picture-text.mjs";
 import { RASTERS, fingerprintWarning } from "../../scripts/importer/books.mjs";
 import { FILES, COMMUNITY_FILES, isRoomRow } from "./reference-lib.mjs";
@@ -199,7 +199,13 @@ for (const file of bookFiles) {
       }
     }
 
-    const { kind, organisation } = cb.entries[id];
+    const row = /** @type {{kind: string, organisation?: object}} */ (cb.entries[id]);
+    const { kind, organisation } = row;
+    /** @type {Parameters<typeof unstatedProfs>} */
+    const asked = [id, row, f];
+    const unstated = unstatedProfs(...asked);
+    for (const key of unstated) console.log(`FAIL ${id}: lines ${key} prints proficiencies no row states`);
+    failures += unstated.length;
     const words = wordsOf(f.description);
     const statCount = Object.values(f.stats ?? {}).filter(
       (v) => v === 0 || (Boolean(v) && (typeof v !== "object" || Object.keys(v).length) && v !== ""),
@@ -332,10 +338,18 @@ for (const file of bookFiles) {
       console.log(`OK   ${id}: ${g.rows.length} market row(s), ${Object.keys(g.header ?? {}).length} header(s)`);
       continue;
     }
+    const { figureSpans, meta: { listed = false } = {} } = /** @type {{figureSpans?: Record<string, import("../../scripts/importer/text-spans.mjs").FigureSpan>, meta?: {listed?: boolean}}} */ (row);
+    if (figureSpans) {
+      const lines = /** @type {Record<string, {text: string}[]|undefined>} */ (f);
+      const problems = Object.entries(figureSpans).flatMap(([figure, span]) => figureSpanProblems(lines[figure]?.[0]?.text ?? "", span, figure));
+      if (problems.length) fail(problems.join("; "));
+      else console.log(`OK   ${id}: the sentence's figures read`);
+      continue;
+    }
     if (kind === "kind.marketRecord") {
       const families = f.families;
       const marketClass = f.marketClass;
-      if (!nameOk || families == null || families === "" || marketClass == null || marketClass === "") {
+      if (!nameOk || families == null || families === "" || (!listed && (marketClass == null || marketClass === ""))) {
         fail(`families=${families ?? "none"} marketClass=${marketClass ?? "none"}`);
         continue;
       }

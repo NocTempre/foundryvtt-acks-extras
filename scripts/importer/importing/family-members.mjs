@@ -13,12 +13,12 @@ import { makeVariant, variantKeyOf } from "../../lib/template-variants.mjs";
 import { cookbookEntry, data, stampForEntry } from "./state.mjs";
 import { actorFolderFor, claimActorImport, createDoc, creatureHeld, familyMemberIds, importedActor, importedActorsOfType, primaryTypeOf } from "./target.mjs";
 
-/** @typedef {{occupantRefs?: Record<string, string|null>, occupantsInText?: {ref?: string}[], meta?: {roster?: string[]}}} PlaceRow */
+/** @typedef {{occupantRefs?: Record<string, string|null>, occupantsInText?: {ref?: string}[], brings?: Record<string, import("../transforms/encounter-people.mjs").RowPeople>, meta?: {roster?: string[]}}} PlaceRow */
 /** @typedef {{ref: string, books?: string[]}} Replacement */
 /** @typedef {{flags: Record<string, {generated?: unknown, cookbook?: {id: string, cite: string}, extras?: {types?: string[]}}>}} MemberData what a template makes */
 
 /**
- * The creatures a book's places name by id: by a stat line, in the prose, in a roster, or through a label registered to one.
+ * The creatures a book's places name by id: by a stat line, in the prose, in a roster, or through a label registered to one; and those the rows of its encounter tables bring.
  * @param {string} bookId
  * @param {Record<string, PlaceRow>} entries the book's own
  * @param {Record<string, Replacement>} replacements the register's `creatureReplacement`
@@ -26,8 +26,9 @@ import { actorFolderFor, claimActorImport, createDoc, creatureHeld, familyMember
  */
 export function creaturesNamed(bookId, entries, replacements) {
   const stated = Object.values(entries).flatMap(({ occupantRefs = {}, occupantsInText = [], meta }) => [...Object.values(occupantRefs), ...occupantsInText.map(({ ref }) => ref), ...(meta?.roster ?? [])]);
+  const brought = Object.values(entries).flatMap(({ brings = {} }) => Object.values(brings)).flatMap(({ who = [], outcomes = [] }) => [who, ...outcomes.map((one) => one.who)].flat().map(({ ref }) => ref));
   const registered = Object.values(replacements).filter(({ books }) => books?.includes(bookId)).map(({ ref }) => ref);
-  return new Set([...stated, ...registered].flatMap((id) => (id ? [id] : [])));
+  return new Set([...stated, ...brought, ...registered].flatMap((id) => (id ? [id] : [])));
 }
 
 /**
@@ -46,7 +47,7 @@ async function writeMember(id, made) {
   const folder = /** @type {{id: string} | null} */ (await actorFolderFor(id, found, { type }));
   const stamp = /** @type {object} */ (stampForEntry(found ?? {}, { ...marks.cookbook, ...(type ? { type } : {}) }));
   /** @type {unknown} */
-  const written = await createDoc(Actor, { ...rest, folder: folder?.id ?? null, flags: { ...flags, [MODULE_ID]: { ...own, cookbook: stamp } } });
+  const written = await createDoc(Actor, { ...rest, folder: folder?.id ?? null, flags: { ...flags, [MODULE_ID]: { ...own, cookbook: stamp } } }, { unfinished: true });
   await stampPlay(/** @type {Parameters<typeof stampPlay>[0]} */ (written));
   return /** @type {Actor.Stored | null} */ (written);
 }
@@ -72,6 +73,13 @@ async function memberOf(id) {
 }
 
 /**
+ * The library's creature a row names by id: its own, the later printing imported in its stead, else the one its family's template makes.
+ * @param {string} id
+ * @returns {Promise<object | null>}
+ */
+export const creatureOf = async (id) => (await creatureHeld(id)) ?? memberOf(id);
+
+/**
  * Make each family member a book's places name that the library lacks, from the family's template. One whose template the
  * library does not hold is left out.
  * @param {string} bookId
@@ -82,6 +90,17 @@ export async function makeNamedMembers(bookId) {
   const members = /** @type {Set<string>} */ (familyMemberIds());
   const wanted = [...creaturesNamed(bookId, books.get(bookId)?.entries ?? {}, registers?.tables?.[CREATURE_REPLACEMENTS] ?? {})].filter((id) => members.has(id));
   await Promise.all(wanted.map((id) => memberOf(id)));
+}
+
+/**
+ * Make again, from its family's template, each of these creatures that is a family member the library lacks. Only the
+ * places that name a member make it, and a place that stands is not imported again.
+ * @param {string[]} ids
+ * @returns {Promise<void>}
+ */
+export async function remakeMembers(ids) {
+  const members = /** @type {Set<string>} */ (familyMemberIds());
+  for (const id of ids) if (members.has(id)) await memberOf(id);
 }
 
 /** The register's `creatureReplacement` table. */
@@ -97,7 +116,7 @@ const replacements = () => /** @type {{registers?: {tables?: Record<string, Reco
  */
 export async function memberLabelled(bookId, { name, stats, ref }) {
   if (!stats || ref !== undefined || replacementOf(name.text, replacements(), bookId)) return null;
-  const answered = name.ref ? (await creatureHeld(name.ref)) ?? (await memberOf(name.ref)) : null;
+  const answered = name.ref ? await creatureOf(name.ref) : null;
   if (answered) return answered;
   const keys = creatureKeys(name.text);
   const entryAt = (/** @type {string} */ id) => /** @type {{entry?: {name: string, meta?: {revisedBy?: string}}}|null} */ (cookbookEntry(id))?.entry;

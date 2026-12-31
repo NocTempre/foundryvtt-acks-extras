@@ -30,7 +30,7 @@
  * Cells are TOP-LEFT corners in scene pixels, the position a 1×1 token stores;
  * a centre is `cellCentre`. Points are centres.
  */
-import { cellBodies, formationBodies, getFrontage, getMemberActor, HEADING_QUADRANTS, HEADINGS, sceneBounds, snapHeading } from "./formation-model.mjs";
+import { cellBodies, formationBodies, getFrontage, getMemberActor, HEADING_QUADRANTS, HEADINGS, sceneBounds, snapHeading, getPartyToken, marchingOrder } from "./formation-model.mjs";
 import { FLAG_TRAIL, MODULE_ID } from "./constants.mjs";
 import { atRestFormation, atRestKnown } from "./at-rest.mjs";
 import { isExpeditionScale, sceneFeetPerCell } from "../lib/distance-units.mjs";
@@ -689,4 +689,38 @@ export function memberCells(formation, cells) {
     body += n;
   }
   return out;
+}
+
+/**
+ * The marching order as the column lays it on the party token's scene: the
+ * rows `marchingOrder` gives, with each member's rank and file taken from the
+ * seat of the member's first body (`columnFor`), so a blank square and every
+ * body of a stack take their ground and a file a wall squeezes out stands a
+ * rank back. Internal: the trap sequence reads it, and `marchingOrder`, the
+ * published contract, stays as it is.
+ *
+ * Where no column is laid (no party token on its scene, or a scene that lays
+ * none) the answer is `marchingOrder`. `rankFeet` is the imported rank
+ * interval where the scene is spaced, else the scene's own cell in feet (an
+ * unspaced column lays one body per cell), else null where the scene says
+ * neither.
+ * @param {object} formation
+ * @returns {Promise<{order: object[], rankFeet: number|null}>}
+ */
+export async function laidOrder(formation) {
+  const token = getPartyToken(formation);
+  const cellFeet = sceneFeetPerCell(token?.parent) || null;
+  // column.mjs imports this file; loaded here, after both have evaluated.
+  const laid = token ? columnFor(formation, token) : null;
+  if (!laid?.column) return { order: marchingOrder(formation), rankFeet: cellFeet };
+  const order = [];
+  let body = 0;
+  for (const member of formation.members ?? []) {
+    if (member && !member.blank && member.actorId) {
+      const seat = laid.seats[body] ?? { rank: 0, file: 0 };
+      order.push({ actorId: member.actorId, name: getMemberActor(member)?.name ?? null, roles: [...(member.roles ?? [])], rank: seat.rank, file: seat.file });
+    }
+    body += cellBodies(member);
+  }
+  return { order, rankFeet: laid.rankFeet ?? cellFeet };
 }

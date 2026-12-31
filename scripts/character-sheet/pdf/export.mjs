@@ -15,11 +15,12 @@
  */
 import { MODULE_ID } from "../../lib/constants.mjs";
 import { vitalsOf } from "../../lib/vitals.mjs";
-import { SIZES } from "../../monsters/config.mjs";
+import { SIZES } from "../../lib/sizes.mjs";
 import { sizeLabel } from "../vitals-form.mjs";
 import { ITEM_TYPE, slug } from "../../lib/vocab.mjs";
-import { figure, normalizeDomain } from "../../domains/domain-logic.mjs";
-import { allDomains, domainsRuledBy, familiesOf, isDomain, ledgerFor, rulerNameOf, seenVassalsOf } from "../../domains/domains.mjs";
+import { normalizeDomain } from "../../domains/domain-logic.mjs";
+import { domainsRuledBy, familiesOf, ledgerFor, rulerNameOf } from "../../domains/domains.mjs";
+import { allDomains, isDomain, seenVassalsOf, figure } from "../../lib/realm.mjs";
 import { cookbookId } from "../../lib/library.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
 import { isAdventuring } from "../../classes/grants.mjs";

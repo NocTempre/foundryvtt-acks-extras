@@ -4,18 +4,18 @@
  * Pure: no Foundry globals, no file reads, no I/O; pairings are decided from
  * names, sizes and the book registry alone.
  */
-import { BOOKS, bookIsSinglePage } from "./books.mjs";
+import { REGISTRY, bookIsSinglePage } from "./books.mjs";
 
 /**
  * A filename with its separators read as spaces, for testing a book's title
  * against it: underscores, hyphens and dots become spaces and runs collapse.
- * The candidate is normalized so the titles in BOOKS stay the spaced, printed
+ * The candidate is normalized so the titles in the registry stay the spaced, printed
  * ones.
  */
 const spacedName = (/** @type {string} */ name) => name.replaceAll(/[_.-]+/g, " ").replaceAll(/\s+/g, " ").trim();
 
 /** Whether a book's own title stands in a name. */
-const titled = (/** @type {string} */ bookId, /** @type {string} */ name) => BOOKS[bookId]?.titleRe?.test(spacedName(name)) ?? false;
+const titled = (/** @type {string} */ bookId, /** @type {string} */ name) => REGISTRY[bookId]?.titleRe?.test(spacedName(name)) ?? false;
 
 /** The word a two-page-spread copy's name or title carries. */
 const SPREADS = /spreads?/giu;

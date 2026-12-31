@@ -21,8 +21,8 @@
  * time and nothing here needs a Foundry global beyond `game.i18n`.
  */
 import { LANG, MODULE_ID } from "./constants.mjs";
-import { SIZES } from "../monsters/config.mjs";
-import { sizeBandsCite, sizeHeightBand, sizeWeightBand, weightOutsideBand } from "../monsters/sizes.mjs";
+import { SIZES } from "../lib/sizes.mjs";
+import { sizeBandsCite, sizeHeightBand, sizeWeightBand, weightOutsideBand } from "../lib/size-bands.mjs";
 import { sizeKeyOf } from "../lib/actor-read.mjs";
 import { riderBody6, riderBodyTip } from "../lib/capacity.mjs";
 import { STONE } from "../lib/item-model.mjs";

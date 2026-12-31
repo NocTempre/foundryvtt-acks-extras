@@ -7,7 +7,8 @@
  * implementation.
  */
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
-import { makeLoc } from "../lib/util.mjs";
+import { htmlText } from "../lib/secrets.mjs";
+import { escape, makeLoc } from "../lib/util.mjs";
 import { fits, rangeOf, rowDigest, sameColumn } from "../lib/table-codecs.mjs";
 import { TABLE_COLUMN_PREFIX, humanize } from "../lib/table-shapes.mjs";
 
@@ -204,7 +205,18 @@ export function listShown(column, value) {
 }
 
 /**
- * A value as a view cell reads it.
+ * A view's description in words, where an import stored a language key for it.
+ * @param {unknown} context what the sheet's part is drawn from
+ * @returns {{descriptionHTML?: string}} empty where it says words already
+ */
+export function describedInWords(context) {
+  const { descriptionHTML = "" } = /** @type {{descriptionHTML?: string}} */ (context);
+  const said = htmlText(descriptionHTML);
+  return said && game.i18n.has(said) ? { descriptionHTML: `<p>${escape(game.i18n.localize(said))}</p>` } : {};
+}
+
+/**
+ * A value as a view cell reads it; a list of words in a structured column reads as the words.
  * @param {Column} column
  * @param {unknown} value
  * @returns {string}
@@ -212,6 +224,7 @@ export function listShown(column, value) {
 export function shownText(column, value) {
   if (isBlank(value)) return "—";
   if (typeof value === "boolean") return makeLoc(RULE_TABLE_PREFIX)(value ? "yes" : "no");
+  if (Array.isArray(value) && value.every((item) => typeof item === "string")) return value.join(", ");
   return column.type === "list" ? listShown(column, value) : cellText(column, value);
 }
 

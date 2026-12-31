@@ -15,6 +15,8 @@
  */
 import { apparentValueOf, curseKnowledge, magicKnowledge, weight6Of } from "../lib/item-model.mjs";
 import { BAND_COUNT, BUCKET, CARD_FLAG, MODE, MODULE_ID, PHASE, POOL, POOL_BACK_ICON, REFUSAL } from "./constants.mjs";
+import { normalizeGoods } from "./goods-logic.mjs";
+import { plainFind, settledParts } from "./find-logic.mjs";
 import { worthSeenFrom } from "../equipment/item-sheet/price-ledger.mjs";
 import { planReplace } from "./replace-logic.mjs";
 import { numOrNull, toNum as num } from "../lib/util.mjs";
@@ -199,7 +201,8 @@ function finderOf(raw) {
  * them `type`, the arm's type as the grid printed it, kept only where one was
  * rolled (a row linked by name rolled none). `divided` marks a card already
  * counted in a division of the pot's treasure by shares, so a second division
- * does not count it again.
+ * does not count it again. `goods` is what a lot of special treasure is handed
+ * over as (`goods-logic.mjs`); a card without it pays its worth in coin.
  * @returns {Truth}
  */
 export function normalizeTruth(flag) {
@@ -216,6 +219,7 @@ export function normalizeTruth(flag) {
     ? { name: String(f.coin.name ?? ""), cv: num(f.coin.cv, 1), count: Math.max(0, Math.floor(num(f.coin.count))) }
     : null;
   const mask = f.mask && typeof f.mask === "object" ? { ...f.mask } : null;
+  const goods = normalizeGoods(f.goods);
   // The variation documents the item held, as plain data: the snapshot is the item's own data, which carries none of them.
   const variations = Array.isArray(f.source?.variations) ? f.source.variations.filter((v) => v && typeof v === "object") : [];
   return {
@@ -236,12 +240,14 @@ export function normalizeTruth(flag) {
     lot: typeof f.lot === "string" && f.lot ? f.lot : null,
     apparent,
     divided: f.divided === true,
+    ...(goods ? { goods } : {}),
+    ...settledParts(f),
   };
 }
 
 /** @typedef {{actorId: string|null, name: string, key: string, at: string}} Finder */
 /** @typedef {{uuid: string|null, data: Record<string, unknown>|null, variations?: object[]}} TruthSource */
-/** @typedef {{source: TruthSource, pool: string, label: string, coin: {name: string, cv: number, count: number}|null, valueGp: number|null, weight6: number, mask: {name?: string, img?: string}|null, magical: boolean, detected: boolean, identified: string, bucket: string|null, claimedBy: {actorName?: string, placeName?: string, actorUuid?: string, itemId?: string}|null, found: boolean, finder: Finder|null, lot: string|null, apparent: {baseUuid: string|null, baseGp: number, masterworkGp: number, type?: string}|null, divided: boolean}} Truth */
+/** @typedef {{source: TruthSource, pool: string, label: string, coin: {name: string, cv: number, count: number}|null, valueGp: number|null, weight6: number, mask: {name?: string, img?: string}|null, magical: boolean, detected: boolean, identified: string, bucket: string|null, claimedBy: {actorName?: string, placeName?: string, actorUuid?: string, itemId?: string}|null, found: boolean, finder: Finder|null, lot: string|null, apparent: {baseUuid: string|null, baseGp: number, masterworkGp: number, type?: string}|null, divided: boolean, goods?: import("./goods-logic.mjs").Goods, versus?: import("./find-logic.mjs").Versus, either?: import("./find-logic.mjs").Either}} Truth */
 /** @typedef {{id: string, face: number|null, value: number, truth: Truth}} PotCard */
 /** @typedef {{id: string, pot: ReturnType<typeof normalizePot>, cards: PotCard[]}} PotView */
 
@@ -588,8 +594,11 @@ export function cardView(card, { isGM = false } = {}) {
     seed: isGM && Boolean(truth.bucket),
     leaks: isGM && truth.magical && !truth.detected && !(truth.mask?.name && truth.mask.img),
     leaksPicture: isGM && truth.magical && !truth.detected && Boolean(truth.mask?.name) && !truth.mask?.img,
-    rolledType: isGM && truth.magical && !truth.detected ? truth.apparent?.type ?? "" : "",
+    rolledType: isGM && truth.magical && !truth.detected && !truth.label.includes(truth.apparent?.type ?? "") ? truth.apparent?.type ?? "" : "",
     armsParts: isGM ? armsParts(truth) : null,
+    goods: isGM ? truth.goods ?? null : null,
+    versus: isGM ? truth.versus ?? null : null,
+    either: isGM ? truth.either ?? null : null,
     claimed: Boolean(truth.claimedBy),
     found: isFound(card),
     finder: isFound(card) ? truth.finder : null,
@@ -1068,6 +1077,18 @@ export function planClose(view) {
 /* -------------------------------------------- */
 
 /**
+ * Leave on a library find the link by which a lock knows its key (`carriesListedKey`). Magic not yet known gets none: it would say what the item is.
+ * @param {unknown} item plain item data
+ * @param {unknown} truth a normalized truth
+ */
+function keepLibraryLink(item, truth) {
+  const data = /** @type {{_stats?: Record<string, unknown>}} */ (item);
+  const { source, mask, detected } = /** @type {{source?: {uuid?: string|null}|null, mask?: unknown, detected?: boolean|null}} */ (truth);
+  const uuid = source?.uuid ?? "";
+  if (uuid.startsWith("Compendium.") && !mask && detected !== false) data._stats = { ...data._stats, compendiumSource: uuid };
+}
+
+/**
  * The item data a claim creates from a card's snapshot: the snapshot wearing
  * the card's mask (`disguise`, the equipment feature's `disguiseData`), and
  * marked undetected only where the card says it is. Never mutates the card.
@@ -1076,11 +1097,13 @@ export function planClose(view) {
  * @returns {object|null} plain item data, or null when the card holds no item
  */
 export function claimItemData(truth, disguise) {
-  const snapshot = truth.source?.data;
-  if (!snapshot || truth.coin || truth.valueGp != null) return null;
+  if (truth.coin || truth.valueGp != null) return null;
+  const snapshot = truth.source?.data ?? plainFind(truth);
+  if (!snapshot) return null;
   const data = structuredClone(snapshot);
   delete data._id;
   const out = truth.mask ? disguise(data, truth.mask) : data;
+  keepLibraryLink(out, truth);
   if (truth.detected === false) {
     out.flags = { ...out.flags };
     out.flags[MODULE_ID] = { ...out.flags[MODULE_ID] };

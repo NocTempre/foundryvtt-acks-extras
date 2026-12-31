@@ -9,7 +9,6 @@
  * pressed twice gives only what was earned since.
  */
 import { creditExperience } from "../lib/experience.mjs";
-import { beforeBonus } from "../formation/xp-limit.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { experienceTable } from "../lib/monster-xp.mjs";
@@ -22,10 +21,10 @@ import { askBoard, asksBoard, rollAction } from "../lib/throw-dialog.mjs";
 import { escape as esc, makeLoc, numOrNull } from "../lib/util.mjs";
 import { hirelingKind } from "../lib/actor-read.mjs";
 import { dateLabel, monthStart } from "../lib/world-time.mjs";
-import { henchmanWage } from "../henchmen/rules/wages.mjs";
+import { henchmanWage } from "../lib/henchman-wage.mjs";
 import { INCOME_KEYS, MONTH_KEYS, VENTURE_KEYS, WHOLE_KEYS, byMonth, cleanRecord, endedMonths, movedFigures, taughtBy, thresholdAt, withMonth } from "./campaign-xp-logic.mjs";
 import { classesSets, refuseUnloaded } from "./rules.mjs";
-import { withXpBonus, xpBonusForAsync } from "./xp-bonus.mjs";
+import { withXpBonus, xpBonusForAsync, beforeBonus } from "./xp-bonus.mjs";
 
 /** @typedef {import("./campaign-xp-logic.mjs").Figures} Figures */
 /** @typedef {import("./campaign-xp-logic.mjs").Income} Income */

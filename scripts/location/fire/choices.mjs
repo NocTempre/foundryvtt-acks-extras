@@ -10,7 +10,7 @@
 import { partyName, readFormations } from "../../formation/formation-model.mjs";
 import { userOwnsMember } from "../../formation/membership.mjs";
 import { addStanding, removeStanding, writeDeeds } from "../../factions/ledger.mjs";
-import { allFactions } from "../../factions/standing.mjs";
+import { allFactions } from "../../lib/faction-kind.mjs";
 import { automationOn } from "../../lib/automations.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { postToJudges, postToTable } from "../../lib/roll-audience.mjs";

@@ -2,9 +2,24 @@
  * Roster links a register row declares: `meta.roster`, the cookbook ids of
  * creatures a keyed place holds that no stat line in its own text gives.
  */
+import { noteOwed } from "../import-run.mjs";
 import { occupantRow } from "../../lib/place.mjs";
 import { variantByStamp } from "../../lib/template-variants.mjs";
+import { data } from "./state.mjs";
 import { creatureHeld } from "./target.mjs";
+
+/**
+ * The book and id a place's register row stands under.
+ * @param {object} entry
+ * @returns {{book: string, id: string}}
+ */
+function placeOf(entry) {
+  for (const [book, { entries = {} }] of /** @type {Map<string, {entries?: Record<string, object>}>} */ (data.books)) {
+    const id = Object.keys(entries).find((key) => entries[key] === entry);
+    if (id) return { book, id };
+  }
+  return { book: "", id: "" };
+}
 
 /**
  * A hidden roster row for each id in `entry.meta.roster` the library holds
@@ -27,6 +42,7 @@ export async function rosterLinkRows(entry, rows, tally) {
     const actor = (await creatureHeld(id)) ?? (await variantByStamp(id));
     if (!actor) {
       tally.rosterWaiting = (tally.rosterWaiting ?? 0) + 1;
+      if (entry) noteOwed({ what: "roster", ...placeOf(entry), creature: id });
       continue;
     }
     if (seen.has(actor.uuid)) continue;

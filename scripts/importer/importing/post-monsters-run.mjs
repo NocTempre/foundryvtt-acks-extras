@@ -10,6 +10,7 @@
  * Wikimedia Commons (`commons.mjs`) and kept in the art directory. The module
  * ships no picture.
  */
+import { pausePoint } from "../import-run.mjs";
 import { LANG_PREFIX, MODULE_ID } from "../constants.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
@@ -94,6 +95,7 @@ async function pictureCreatures(wanted) {
   let set = 0;
   const failed = [];
   for (const { actor, id, picture } of wanted) {
+    await pausePoint();
     const kept = await ctx
       .keepPicture(pictureStem(id, picture), async () => {
         versions ??= await pinnedVersions(wanted.map((w) => w.picture));
@@ -111,6 +113,19 @@ async function pictureCreatures(wanted) {
   }
   if (failed.length) console.warn(`${MODULE_ID} | community monsters: pictures not retrieved`, failed);
   return { set, failed: failed.length, noUpload: false };
+}
+
+/**
+ * The claims of every creature the held posts make.
+ * @returns {Promise<string[]>}
+ */
+export async function postMonsterClaims() {
+  /** @typedef {(given: object) => {id: string, name: string}} Build */
+  const { held } = /** @type {{held: {post: object, rows: object[], records: object[]}[]}} */ (await readHeldPosts(PD_SOURCE, PD_POSTS));
+  return held.flatMap(({ post, rows, records }) => {
+    const built = /** @type {(rows: object[]) => object[]} */ (creatureRows)(rows).map((row) => /** @type {Build} */ (communityMonster)({ row, records, post: { ...post, source: PD_SOURCE } }));
+    return built.filter(({ name }) => name).map(({ id }) => id);
+  });
 }
 
 /**
@@ -139,6 +154,7 @@ export async function importCommunityMonsters({ quiet = false } = {}) {
   for (const { post, rows, records } of read.held) {
     await warmCasterReads();
     for (const row of creatureRows(rows)) {
+      await pausePoint();
       const built = communityMonster({ row, records, post: { ...post, source: PD_SOURCE } });
       // A creature whose heading was not read has no record to build from.
       if (!built.name) continue;

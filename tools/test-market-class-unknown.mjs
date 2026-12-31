@@ -5,16 +5,11 @@
  * Run: node tools/test-market-class-unknown.mjs
  */
 import assert from "node:assert";
+import { marketFoundry, postHere as createPosting, statedTables } from "./foundry-mock.mjs";
 import { holding } from "./suite.mjs";
 
-class Field {
-  constructor(options = {}) {
-    this.options = options;
-  }
-}
-const fieldsProxy = new Proxy({}, { get: () => Field });
-globalThis.foundry = { abstract: { TypeDataModel: class {} }, data: { fields: fieldsProxy } };
-globalThis.game = { i18n: { localize: (k) => k, format: (k) => k }, time: { worldTime: 0 }, settings: { get: () => null } };
+globalThis.foundry = marketFoundry();
+globalThis.game = { i18n: { localize: (k) => k, format: (k) => k }, time: { worldTime: 0 }, settings: { get: () => null }, users: { get: () => ({}) } };
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 
 const availability = await import("../scripts/henchmen/rules/availability.mjs");
@@ -25,23 +20,8 @@ const { characteristicsFor } = await import("../scripts/markets/engine/gate.mjs"
 const { rangeOfTradeFor } = await import("../scripts/markets/engine/printed.mjs");
 
 /** The registry seam: tables by `doc.table`, bracket lookup by a row's own edges. */
-const withTables = (tables, fn) => {
-  return holding(globalThis, { acksExtras: {
-    lib: {
-      tables: {
-        hasDoc: (doc) => Object.keys(tables).some((k) => k.startsWith(`${doc}.`)),
-        getTable: (doc, id) => {
-          const t = tables[`${doc}.${id}`];
-          if (!t) throw new Error(`no table ${doc}.${id}`);
-          return t;
-        },
-        bracketRow: (rows, value) => rows.find((r) => value >= (r.min ?? -Infinity) && value <= (r.max ?? Infinity)) ?? null,
-      },
-    },
-  } }, () => {
-    return fn();
-  });
-};
+const bracketRow = (rows, value) => rows.find((r) => value >= (r.min ?? -Infinity) && value <= (r.max ?? Infinity)) ?? null;
+const withTables = (tables, /** @type {() => unknown} */ fn) => holding(globalThis, { acksExtras: { lib: { tables: { ...statedTables(tables), bracketRow } } } }, fn);
 
 // Invented figures: the bracket bottoms at 40 families, classes are 2 and 5.
 const TABLES = {
@@ -106,7 +86,7 @@ assert.strictEqual(hasMarket.call({ market: {} }), true, "a market with no class
 
 // ---- the henchmen engine: nothing is posted, rolled or charged at an unknown class ----
 {
-  const { createPosting, effectiveMarketClass, rollMonth } = await import("../scripts/henchmen/engine/recruitment.mjs");
+  const { effectiveMarketClass, rollMonth } = await import("../scripts/henchmen/engine/recruitment.mjs");
   const classless = { system: { hasMarket: true, marketClass: null, market: {} } };
   assert.strictEqual(effectiveMarketClass(classless, null), null, "no class is read for a recruiter either");
   assert.deepStrictEqual(await createPosting(classless, { kind: "henchman", level: 1 }, null), { error: "no-market-class" }, "a generic search is refused");

@@ -59,6 +59,7 @@ const CREW_STEPS = Object.freeze(["1", "2", "3"]);
  * @typedef {object} EngineFigures
  * @property {number | null} ac
  * @property {number | null} shp  the most it has
+ * @property {number | null} costGp
  * @property {number | null} weightStone
  * @property {number | null} ammoStone  one shot's weight
  * @property {number | null} rangeMinFt
@@ -117,6 +118,7 @@ export function printedEngine(type) {
   return {
     ac: figure("ac"),
     shp: figure("shp"),
+    costGp: figure("costGp"),
     weightStone: figure("weightStone"),
     ammoStone: shareOf(row["ammoStone"], row["ammoStoneIn"]),
     rangeMinFt: figure("rangeMinFt"),

@@ -5,9 +5,9 @@
  * drawn and pressed as on the place's own window.
  */
 import { readableLeaderUuid } from "../../factions/standing-logic.mjs";
-import { allFactions } from "../../factions/standing.mjs";
+import { allFactions } from "../../lib/faction-kind.mjs";
 import { docOf, wholeDoc } from "../../lib/util.mjs";
-import { isLocation } from "../../lib/place.mjs";
+import { isLocation } from "../../lib/place-kind.mjs";
 import { factionOf } from "../fire/choices.mjs";
 
 /** @typedef {import("../carousing.mjs").CarousePlace} CarousePlace */

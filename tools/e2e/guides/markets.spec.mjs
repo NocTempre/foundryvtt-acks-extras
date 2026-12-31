@@ -129,10 +129,11 @@ test("Read a partial report", { annotation: { type: "replaces", description: "gu
 test("Announce a trip", { annotation: { type: "replaces", description: "guide:markets#announce-a-trip" } }, async ({ judge, ledger }) => {
   const place = (/** @type {string} */ name) => ledger.create("Actor", { name, type: "acks-extras.location", system: { market: { marketClassOverride: 4 } } });
   const [ford, harbor] = [await place("Old ford"), await place("Old harbor")];
-  await trader(ledger);
+  const { marcus } = await trader(ledger);
   const scene = await ledger.create("Scene", { name: "Old road", width: 1200, height: 800, padding: 0, grid: { type: 1, size: 100, distance: 6, units: "mi" }, tokenVision: false });
   await ledger.create("Token", { name: "Old ford", actorId: ford.id, actorLink: true, x: 300, y: 300 }, { parent: scene.uuid });
   await ledger.create("Token", { name: "Old harbor", actorId: harbor.id, actorLink: true, x: 700, y: 300 }, { parent: scene.uuid });
+  await ledger.create("Token", { name: "Marcus", actorId: marcus.split(".").at(-1), actorLink: true, x: 300, y: 300 }, { parent: scene.uuid });
   const sheet = await openSheet(judge, ford.uuid);
   await tab(sheet, "ventures");
   await walkGuide(judge, "markets", "announce-a-trip");

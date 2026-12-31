@@ -23,8 +23,17 @@ export function partyOfRecord(parties, record) {
 }
 
 /**
- * What a press does. With a session already open it opens that session's
- * screen, whichever way in was pressed; a press while the first is still
+ * The closest of the places that hold a spot: the first, and those whose area is as close.
+ * @template {{area?: string}} T
+ * @param {T[]} held `placesAround`'s answer
+ * @returns {T[]}
+ */
+export const closestOf = (held) => held.filter((one, i) => !i || (one.area && one.area === held[0]?.area));
+
+/**
+ * What a press does. With a session already open the fallen the press brings
+ * join it (`join`), whichever way in was pressed, and while an earlier press is
+ * still at that only its screen opens; a press while the first is still
  * opening one does nothing; a card whose scene was already opened once and has
  * since ended reopens it where the caller says the press may (`reopen`: the bodies
  * and the pot its first opening dealt, and nothing dealt again) and is refused
@@ -35,11 +44,11 @@ export function partyOfRecord(parties, record) {
  * @param {boolean} args.busy whether a press for this party is still opening one
  * @param {{opened?: boolean}|null} [args.record] the fight's record, where the press came from a card
  * @param {boolean} [args.mayReopen] whether the caller has already tested the press's seat (a Judge, or a member-owner of the card's party); a spent card reopens for no other
- * @returns {{action: "screen"|"open"|"reopen"|"wait"}|{action: "refuse", reason: string}}
+ * @returns {{action: "screen"|"join"|"open"|"reopen"|"wait"}|{action: "refuse", reason: string}}
  */
 export function planPress({ partyId, hasSession, busy, record = null, mayReopen = false }) {
   if (!partyId) return { action: "refuse", reason: WAYS_REFUSAL.NO_PARTY_HERE };
-  if (hasSession) return { action: "screen" };
+  if (hasSession) return { action: busy ? "screen" : "join" };
   if (busy) return { action: "wait" };
   if (record?.opened) return mayReopen ? { action: "reopen" } : { action: "refuse", reason: WAYS_REFUSAL.CARD_SPENT };
   return { action: "open" };

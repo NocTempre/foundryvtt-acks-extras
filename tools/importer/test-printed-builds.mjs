@@ -256,6 +256,28 @@ await testAsync("a spell the world holds takes its build once, a hand's changes 
   assert.equal(writes.length, 1);
 });
 
+await testAsync("a spell whose build does not read keeps the effects its page gives, and one that lost them takes them again", async () => {
+  const { importSpellBuilds } = await import("../../scripts/importer/importing/spell-builds.mjs");
+  const { forgetLibrary } = await import("../../scripts/importer/importing/target.mjs");
+  const { initCookbook } = await import("../../scripts/importer/importing/state.mjs");
+  const words = { str: "Nothing invented harms you.", transform: [9, 0, 0, 9, 20, 700], width: 120, height: 9, fontName: "f", hasEOL: false };
+  const sheet = { view: [0, 0, 600, 800], rotate: 0, getViewport: () => ({ width: 600, height: 800, transform: [1, 0, 0, -1, 0, 800] }), getTextContent: () => Promise.resolve({ items: [words], styles: {} }) };
+  initCookbook({ sessionDocs: new Map([["rr", { doc: { numPages: 1, getPage: () => Promise.resolve(sheet) } }]]) });
+  Object.assign(entry.fields, { description: { op: "text", page: 1, paras: [{ box: { x0: 0, x1: 600, y0: 0, y1: 800 } }] }, effects: { op: "effects", specs: [{ key: "ward", type: "immunity", appliesTo: "recipient" }] } });
+  registerTable({ id: "customSpells", tables: { ...charts, ...printed({ total: 99 }) } });
+  const own = [{ key: "ward", origin: REGISTER_ORIGIN, type: "immunity" }];
+  for (const effects of [own, []]) {
+    const [doc] = shelf.contents;
+    assert.ok(doc);
+    const flags = { cookbook: { id: ID, book: "rr" }, spell: { effects: structuredClone(effects) } };
+    Object.assign(doc, { flags: { "acks-extras": flags } });
+    forgetLibrary();
+    assert.equal(await importSpellBuilds({ quiet: true }), 0);
+    assert.deepEqual(keys(flags.spell), ["ward:register"]);
+  }
+  registerTable({ id: "customSpells", tables: charts });
+});
+
 await testAsync("with the switch off no build is given, and the step does nothing", async () => {
   const { registerAutomations } = await import("../../scripts/lib/automations.mjs");
   const { importSpellBuilds } = await import("../../scripts/importer/importing/spell-builds.mjs");

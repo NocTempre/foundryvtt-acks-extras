@@ -557,28 +557,28 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   box-shadow: var(--acks-focus-ring);
 }
 
-:where(.acks-ui.acks-extras, .acks-chat) button:is(:disabled, .is-locked) {
+:where(.acks-ui.acks-extras, .acks-chat) button:is(:disabled, .is-locked, [aria-disabled="true"]) {
   border-color: var(--acks-extras-off-line);
   background: var(--acks-extras-off-fill);
   color: var(--acks-extras-off-ink);
   cursor: not-allowed;
 }
 
-:where(:is(.acks-ui, [data-acks-look="core"] *).acks-extras .form-footer) button:is([data-action="ok"], [data-action="yes"]):where(:not(:disabled, .is-locked)),
-:where(:is(.acks-ui, [data-acks-look="core"] *).acks-extras .form-footer:not(:has([data-action="ok"], [data-action="yes"]))) button[autofocus]:where(:not(:disabled, .is-locked)) {
+:where(:is(.acks-ui, [data-acks-look="core"] *).acks-extras .form-footer) button:is([data-action="ok"], [data-action="yes"]):where(:not(:disabled, .is-locked, [aria-disabled="true"], [aria-pressed])),
+:where(:is(.acks-ui, [data-acks-look="core"] *).acks-extras .form-footer:not(:has([data-action="ok"], [data-action="yes"]))) button[autofocus]:where(:not(:disabled, .is-locked, [aria-disabled="true"])) {
   border-color: var(--acks-extras-main-fill);
   background: var(--acks-extras-main-fill);
   color: var(--acks-extras-main-ink);
 }
 
-:where(.acks-ui.acks-extras, .acks-chat) button:not(:disabled, .is-locked):hover {
+:where(.acks-ui.acks-extras, .acks-chat) button:not(:disabled, .is-locked, [aria-disabled="true"]):hover {
   background: var(--acks-extras-button-hover);
   box-shadow: none;
   text-shadow: none;
 }
 
-:where(:is(.acks-ui, [data-acks-look="core"] *).acks-extras .form-footer) button:is([data-action="ok"], [data-action="yes"]):where(:not(:disabled, .is-locked)):hover,
-:where(:is(.acks-ui, [data-acks-look="core"] *).acks-extras .form-footer:not(:has([data-action="ok"], [data-action="yes"]))) button[autofocus]:where(:not(:disabled, .is-locked)):hover {
+:where(:is(.acks-ui, [data-acks-look="core"] *).acks-extras .form-footer) button:is([data-action="ok"], [data-action="yes"]):where(:not(:disabled, .is-locked, [aria-disabled="true"], [aria-pressed])):hover,
+:where(:is(.acks-ui, [data-acks-look="core"] *).acks-extras .form-footer:not(:has([data-action="ok"], [data-action="yes"]))) button[autofocus]:where(:not(:disabled, .is-locked, [aria-disabled="true"])):hover {
   background: var(--acks-extras-main-hover);
 }
 
@@ -589,18 +589,32 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   color: var(--acks-extras-off-ink);
 }
 
+/* A button that cannot be pressed stays as it is under the pointer. */
+:where(.acks-ui.acks-extras, .acks-chat) button:is(:disabled, .is-locked, [aria-disabled="true"]):hover:not(:focus-visible) {
+  box-shadow: none;
+  text-shadow: none;
+}
+
+/* The reason beside it takes the room the button's words leave, and goes above it where that is too little. */
+.acks-extras .form-footer:has(> .acks-extras-frame__hint) {
+  flex-wrap: wrap;
+
+  & > .acks-extras-frame__hint { flex: 1 1 50%; }
+  & > button { flex: 1 0 max-content; }
+}
+
 /* Core's button under the pointer is too light a red under its own light words. */
 [data-acks-look="core"] .acks-extras button:not(:disabled) {
   --button-hover-background-color: color-mix(in srgb, var(--color-warm-2, var(--acks-burgundy)) 84%, black);
 }
 
 /* A button whose words delete something for good. */
-.acks-extras-harm-btn:not(:disabled) {
+.acks-extras-harm-btn:not(:disabled, .is-locked, [aria-disabled="true"]) {
   border-color: var(--acks-extras-harm-ink);
   color: var(--acks-extras-harm-ink);
 }
 
-.acks-extras-harm-btn:not(:disabled):hover {
+.acks-extras-harm-btn:not(:disabled, .is-locked, [aria-disabled="true"]):hover {
   background: var(--acks-extras-harm-fill);
 }
 
@@ -610,7 +624,7 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   color: var(--acks-extras-on-ink);
 }
 
-:where(.acks-ui.acks-extras) button[aria-pressed="true"]:hover {
+:where(.acks-ui.acks-extras) button[aria-pressed="true"]:where(:not(:disabled, .is-locked, [aria-disabled="true"])):hover {
   background: var(--acks-extras-on-hover);
 }
 
@@ -1274,6 +1288,9 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   padding: 0;
 }
 
+/* The system's gap between its own parts would stand under every row of a creature's sheet. */
+.acks-extras-flush.monster-v2.application .window-content { gap: 0; }
+
 .acks-extras-flush.application .window-content .form-footer {
   inset-block-end: 0;
 }
@@ -1362,6 +1379,17 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
 .acks-extras .acks-extras-hints-under .form-group > .hint {
   flex: 1 0 100%;
   max-width: none;
+}
+
+/* A figure or a tick needs little room, so its label takes the rest of the row. The system's item sheets stack the two, so the row is stated. */
+.acks-extras .acks-extras-short-fields .form-group:not(.stacked) {
+  flex-flow: row wrap;
+  justify-content: normal;
+  align-items: center;
+}
+
+.acks-extras .acks-extras-short-fields .form-group > .form-fields:has(> input:is([type="number"], [type="checkbox"]):only-child) {
+  flex: 0 0 6em;
 }
 
 /* The frame of a table that scrolls stands close round it. */
@@ -1751,7 +1779,8 @@ body.acks-lib-sheet-theme :is(.acks, .acks-ui) .window-content .list-header :is(
 
 /* --- The picked row, card or tile ------------------------------------------ */
 
-.acks-extras-pick.is-on {
+.acks-extras-pick.is-on,
+button.acks-extras-pick.is-on:hover {
   --acks-warning-ink: var(--acks-extras-pick-careful);
 
   background: var(--acks-extras-pick-fill);
@@ -1877,7 +1906,7 @@ legend > .acks-extras-ctl {
   color: var(--acks-ink-faint);
 }
 
-.acks-extras-ctl:is(:disabled, .is-off, .is-locked) {
+.acks-extras-ctl:is(:disabled, .is-off, .is-locked, [aria-disabled="true"]) {
   background: transparent;
   color: var(--acks-extras-off-ink);
   cursor: not-allowed;

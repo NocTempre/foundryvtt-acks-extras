@@ -47,11 +47,19 @@ export const inPanel = (page, at, id) => drawer(page).locator("[data-open]").fil
 export const marked = (at) => at.locator(".is-on");
 /** @type {(page: Page, name: string) => Locator} The open windows named so. */
 export const windowsOf = (page, name) => page.locator(".application:has(> .window-header)").filter({ hasText: name });
+/** @type {(page: Page, name: string) => Locator} The open windows whose title is so: another may hold the name inside. */
+export const titled = (page, name) => windowsOf(page, name).filter({ has: page.locator(".window-header").filter({ hasText: name }) });
 /** @type {(page: Page) => Locator} The figure a price's board asks for. */
 export const priceOf = (page) => page.locator('.application input[type="number"]');
 
 /** @type {(page: Page) => Promise<number>} Where the sidebar begins, its open tab counted. */
 export const sidebarEdge = (page) => page.evaluate(() => Math.min(...[...document.querySelectorAll("#sidebar, #sidebar > *")].map((part) => part.getBoundingClientRect()).filter(({ width }) => width > 0).map(({ left }) => left)));
+
+/** @type {(page: Page) => Promise<void>} Wait until the sidebar's fold or opening has run its course. */
+export const sidebarStill = (page) => page.evaluate(async () => {
+  const moves = document.querySelector("#sidebar")?.getAnimations({ subtree: true }) ?? [];
+  await Promise.allSettled(moves.map((move) => move.finished));
+});
 
 /** The width each panel takes, what stands beside them, and the widest a seat is made, in pixels. */
 const ROOM = { panel: 720, beside: 400, widest: 2560 };
@@ -237,3 +245,26 @@ export const turnOf = (page, uuid) => page.evaluate((at) => /** @type {{ fromUui
 
 /** @type {(page: number) => number} How many tables of a page one press on its menu throws. */
 export const thrownBy = (page) => BLOCKS.filter((one) => pageOf(one) === page && one.mode === "band").length;
+
+/**
+ * Count how often the type on the raised pages is sized from now on.
+ * @param {Page} page
+ * @returns {Promise<() => Promise<number>>} the count so far, once the window has drawn what it was asked to
+ */
+export async function typeSizings(page) {
+  const sized = await drawer(page).evaluateHandle((el) => {
+    const count = { times: 0 };
+    new MutationObserver((list) => {
+      count.times += list.filter(({ target }) => /** @type {Element} */ (target).matches("[data-page], [data-block]")).length;
+    }).observe(el, { subtree: true, attributes: true, attributeFilter: ["style"] });
+    return count;
+  });
+  // The sidebar's width is heard of a frame after it changes.
+  return () => sized.evaluate(async (count) => {
+    for (let frame = 0; frame < 2; frame += 1) await new Promise(requestAnimationFrame);
+    return count.times;
+  });
+}
+
+/** @type {(at: Locator) => Promise<string[]>} The size of the type on each page, and of each note with a size of its own. */
+export const typeSizes = (at) => at.locator("[data-page], [data-block]").evaluateAll((all) => all.map((el) => /** @type {HTMLElement} */ (el).style.getPropertyValue("--squeeze")));

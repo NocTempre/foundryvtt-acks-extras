@@ -53,6 +53,7 @@ import { automationOn } from "../automations.mjs";
 import { ATTACK_KINDS } from "../conditions.mjs";
 import { DAMAGE_TYPES, ITEM_TYPE } from "../vocab.mjs";
 import { silverOf } from "../damage-type.mjs";
+import { dividesByDice } from "../dice-parts.mjs";
 import { gateVerdict } from "../typed-modifiers.mjs";
 import { notifyFault, notifyGuidance } from "../notify.mjs";
 import { isNotInHand } from "../tables.mjs";
@@ -1214,7 +1215,7 @@ function releaseExtraordinary(ctx) {
  * the system's attack-throw builder. It also writes the weapon's extraordinary
  * mark for the attack (`markExtraordinary`), a question that cannot wait: the
  * builder reads the mark two lines after this returns. A formula that does not
- * parse is answered as none, so the attack rolls no damage: the system parses
+ * parse, or that divides by dice, is answered as none, so the attack rolls no damage: the system parses
  * it only on a hit, and its throw there escapes every sheet's click handler, so
  * the hit would post no card at all. The Judge is told once per weapon and text.
  */
@@ -1226,7 +1227,7 @@ function onWeaponDamageFormula(wrapped, mode) {
   }
   const own = wrapped(mode) ?? "";
   const formula = isSpellCarrier(this.parent) ? own : ask("damageFormula", [this.parent, mode], own);
-  if (typeof formula !== "string" || !formula.trim() || globalThis.Roll?.validate?.(formula) !== false) return formula;
+  if (typeof formula !== "string" || !formula.trim() || (globalThis.Roll?.validate?.(formula) !== false && !dividesByDice(formula))) return formula;
   const item = this.parent;
   const key = `${item?.uuid}|${formula}`;
   if (!reportedDamage.has(key)) {

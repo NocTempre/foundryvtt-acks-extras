@@ -9,7 +9,7 @@ import * as fixtures from "../fixtures.mjs";
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
 /** @typedef {{ id: string, uuid: string, name: string }} Made */
-/** @typedef {{ create: (kind: string, data: object, options?: { parent: string }) => Promise<Made>, track: (uuid: string, kind: string) => unknown }} Ledger */
+/** @typedef {{ create: (kind: string, data: object, options?: object) => Promise<Made>, track: (uuid: string, kind: string) => unknown }} Ledger */
 /** @typedef {{ judge: Page, player: Page, ledger: Ledger }} Seats */
 /** @typedef {{ toBe: (want: unknown) => Promise<void>, toEqual: (want: unknown) => Promise<void>, toHaveLength: (want: number) => Promise<void>, toMatchObject: (want: object) => Promise<void>, toBeGreaterThan: (want: number) => Promise<void>, toBeLessThan: (want: number) => Promise<void> }} Asked */
 /**
@@ -64,6 +64,8 @@ test("an official thrown for over a found treasure is the Judge's alone to see",
   const market = await ledger.create("Actor", { name: `Reed market ${tag}`, type: "acks-extras.location", system: { market: { marketClassOverride: 1, marketLog: [] } }, ownership: { default: 2 } });
   const seller = await ledger.create("Actor", { name: `Wren ${tag}`, type: "character", ownership: { default: 0, [ids.player]: 3 } });
   const idol = await ledger.create("Item", { name: "Reed idol", type: "item", system: { cost: WORTH } }, { parent: seller.uuid });
+  // Who sells stands at the market.
+  await fixtures.trading.mapOf(ledger, [market, seller], 0);
   const sheet = await openSheet(judge, market.uuid);
   await tab(sheet, "gmSettings");
   await sheet.locator('[data-action="toggleTreasureTax"]').click();
@@ -95,6 +97,7 @@ test("a sale at a market whose class nobody set is refused in words @corpus", NE
   const market = await ledger.create("Actor", { name: `Reed stalls ${tag}`, type: "acks-extras.location", system: { market: { marketLog: [] } } });
   const seller = await ledger.create("Actor", { name: `Wren ${tag}`, type: "character" });
   const idol = await ledger.create("Item", { name: "Reed idol", type: "item", system: { cost: 80 } }, { parent: seller.uuid });
+  await fixtures.trading.mapOf(ledger, [market, seller], 0);
   const sheet = await openSheet(judge, market.uuid);
   await tab(sheet, "trade");
   const trader = sheet.locator("select").filter({ has: judge.locator(`option[value="${seller.uuid}"]`) });

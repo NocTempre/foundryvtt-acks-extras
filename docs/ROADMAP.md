@@ -53,7 +53,7 @@ No narrower fix for the languages alone is built: the owner ruled against it.
 - **Comment sweep, strict cut: the unswept remainder.** Under `scripts/`, three
   files are not cut to the strict reading of `.claude/rules/docs-doctrine.md`:
   `importer/executor.mjs` and `importer/books.mjs` (changed by the JJ scenarios
-  and JJ parties tracks) and `abilities/skill-ladders.mjs` (an unowned dirty
+  and JJ parties tracks) and `lib/skill-ladders.mjs` (an unowned dirty
   line). The files the lair-maps track added or changed after the cut, under
   `scripts/` (`lib/lair.mjs` among them), have not been measured against it.
   Outside `scripts/`, `tools/`, the templates and the stylesheets

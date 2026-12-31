@@ -8,22 +8,16 @@
 import { ancestorUuids, indexPlaces } from "../lib/place-logic.mjs";
 import { ALIGNMENTS } from "../lib/vocab.mjs";
 import { hashedColor, lighten } from "../lib/color.mjs";
-import { escape, numOrNull } from "../lib/util.mjs";
+import { escape } from "../lib/util.mjs";
 import { isIndex, isRecord, rowsOf } from "../lib/sheet-rows.mjs";
 import { ATTITUDES, STAYS } from "./incursion-logic.mjs";
 import { OUTCOMES } from "./recon-logic.mjs";
 import { ARRIVALS, BOND_PAYS, CLASSIFICATIONS, EXPENSE_LINES, HOLDING_ROLES, LEVIES, LINE_FIELDS, REVENUE_LINES } from "./constants.mjs";
+import { countOrNull, figure, hexCountOf, labelsOf } from "../lib/realm.mjs";
+
+export { figure, hexCountOf, labelsOf } from "../lib/realm.mjs";
 
 const ALIGNMENT_KEYS = Object.freeze(Object.keys(ALIGNMENTS));
-
-/** A finite number, or null for a blank, a non-number or nothing at all: lib's `numOrNull`. */
-export const figure = numOrNull;
-
-/** A whole count of at least zero, or null where `figure` gives none. */
-function countOrNull(v) {
-  const n = figure(v);
-  return n === null ? null : Math.max(0, Math.floor(n));
-}
 
 /** A whole count of at least zero; a blank is zero. */
 const count = (v) => countOrNull(v) ?? 0;
@@ -118,12 +112,6 @@ export function alignRowsById(sent, stored, { list = "", seesSecrets = true } = 
     for (const field of secret?.fields(stock) ?? []) out[at][field] = stock[field];
   });
   return out;
-}
-
-/** Hex labels as a list of non-blank strings, from a list or from text split on commas, semicolons and spaces. */
-export function labelsOf(value) {
-  const raw = Array.isArray(value) || isRecord(value) ? /** @type {(string | number | null)[]} */ (rowsOf(value)) : String(value ?? "").split(/[,;\s]+/);
-  return raw.map((s) => String(s ?? "").trim()).filter(Boolean);
 }
 
 const defaultId = () => Math.random().toString(36).slice(2, 12);
@@ -436,23 +424,6 @@ export function promoteVassalRow(raw, { liegeUuid = "", label = (k) => k, makeId
 /** Peasant families: the sum of the territory rows. */
 export function peasantFamiliesOf(territory) {
   return rowsOf(territory).reduce((sum, row) => sum + count(row?.families), 0);
-}
-
-/**
- * How many hexes the territory covers: a row's labels where it names them,
- * its count where it does not. `unknown` counts the rows that give neither.
- * @returns {{total: number, unknown: number}}
- */
-export function hexCountOf(territory) {
-  let total = 0;
-  let unknown = 0;
-  for (const row of rowsOf(territory)) {
-    const labels = labelsOf(row?.hexLabels);
-    const n = labels.length || countOrNull(row?.count);
-    if (n === null) unknown += 1;
-    else total += n;
-  }
-  return { total, unknown };
 }
 
 /**

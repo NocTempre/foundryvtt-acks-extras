@@ -2,13 +2,9 @@
  * Shared identifiers for the character sheet. Foundry-free, so the view-model
  * tests can import them.
  */
+
+export { LANG, SHEET_CLASS, WOUND_FLAG } from "../lib/sheet-names.mjs";
 export { MODULE_ID } from "../lib/constants.mjs";
-
-/** The feature's lang root — every `ACKS-CHARACTER.*` key hangs off it. */
-export const LANG = "ACKS-CHARACTER";
-
-/** The sheet's own class on the application root; injectors gate on it via `ownsSheet`. */
-export const SHEET_CLASS = "acks-extras-character-sheet";
 
 /** The frame's flags, saves, movement modes and AC readings are the lib's (`lib/frame-model.mjs`). */
 export { SHEET_FLAG, FOLD_FLAG, SAVE_KEYS, SAVE_ICONS, MOVE_MODES, AC_MODES } from "../lib/frame-model.mjs";
@@ -92,6 +88,3 @@ export const TOOL_CELLS = Object.freeze([
   { key: "ownership", action: "configureOwnership", icon: "fa-solid fa-user-lock" },
   { key: "source", icon: "fa-solid fa-book-open", view: true },
 ]);
-
-/** The flag under `flags["acks-extras"]` that marks a wound effect and holds its record. */
-export const WOUND_FLAG = "wound";

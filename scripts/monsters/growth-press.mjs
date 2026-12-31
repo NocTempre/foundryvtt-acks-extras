@@ -12,7 +12,7 @@ import { AGE_CATEGORIES, SIZES, choicesOf } from "./config.mjs";
 import { FIGURE_KEYS, entryOf, figuresOf, grownScores, growthRecord, handKept, kindOf, sameFigure, writeFigures } from "./growth-facts.mjs";
 import { monsterSets } from "./rules.mjs";
 import { classByKey, classDocuments } from "../classes/registry.mjs";
-import { importedThrowLadder, ladderThrowAt, throwStep } from "../importer/leader-roles.mjs";
+import { importedThrowLadder, ladderThrowAt, throwStep } from "./attack-ladder.mjs";
 import { attributeModifier } from "../lib/actor-read.mjs";
 import { asCombatant, diceLimits, grow, nextDieXp, proficienciesOf, tricksOf } from "../lib/creature-growth.mjs";
 import { growthCite, growthTables } from "../lib/creature-tables.mjs";

@@ -21,7 +21,8 @@
 import { SILVER } from "./config.mjs";
 import { weaponKey } from "./profiles.mjs";
 import { weaponRow } from "../lib/weapons.mjs";
-import { variationsFor, seenByUser, applyVariation, removeVariation } from "./variation-items.mjs";
+import { applyVariation, removeVariation } from "./variation-items.mjs";
+import { variationsFor, seenByUser } from "../lib/variation-read.mjs";
 import { libraryVariationOrWarn } from "./printed-layers.mjs";
 import { isAmmoItem } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";

@@ -6,14 +6,13 @@
  * Judge's word.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
-import { TERRITORY_KEYS } from "../formation/country-keys.mjs";
+import { TERRITORY_KEYS } from "../lib/country-keys.mjs";
+
+export { DOMAIN_TYPE } from "../lib/realm.mjs";
 export { MODULE_ID };
 
 /** Lang root for this feature's own keys. */
 export const LANG_PREFIX = "ACKS-DOMAINS";
-
-/** The domain actor sub-type this feature adds to the system. */
-export const DOMAIN_TYPE = `${MODULE_ID}.domain`;
 
 /** The item sub-type of a stronghold's structures, and the picture one is made with. */
 export const STRUCTURE_TYPE = `${MODULE_ID}.structure`;
@@ -45,9 +44,6 @@ export const TRADE_RANGES = Object.freeze(["near", "far"]);
 
 /** The kinds of domain that keep rules of their own; blank is an ordinary one. */
 export const DOMAIN_KINDS = Object.freeze(["clanhold", "transitional", "vault", "fastness"]);
-
-/** The peoples whose domains grow by rules of their own; blank is any other. */
-export const PEOPLES = Object.freeze(["dwarf", "elf"]);
 
 /** What a vassal sends its lord in parts. */
 export const ARRIVALS = Object.freeze(["coin", "troops"]);

@@ -11,7 +11,8 @@ import { MODULE_ID } from "./constants.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { enteredScore } from "../lib/actor-read.mjs";
 import { automationOn } from "../lib/automations.mjs";
-import { holdCondition, releaseCondition } from "../lib/held-condition.mjs";
+import { figuredCopy } from "../lib/condition-figure-effects.mjs";
+import { HELD_CONDITION_FLAG, heldEffectData, holdCondition, releaseCondition } from "../lib/held-condition.mjs";
 import { managedDelete } from "../lib/managed-effects.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
@@ -116,19 +117,45 @@ async function tellSpent(actor, whole, low) {
 }
 
 /**
+ * The rungs of a state a body is marked with: none while the automation is off.
+ * @param {SurvivalState} state
+ * @returns {Set<string>}
+ */
+const markedRungs = ({ nourishment, hydration, exposure }) => new Set(automationOn("automateGoingWithout") ? [nourishment, hydration, exposure] : []);
+
+/**
+ * A body as `writeSurvival` would leave its conditions, as a copy in memory:
+ * nothing is written. The body itself where none of them would change. The
+ * Constitution owed is not on the copy, since no saving throw reads it.
+ * @param {Actor.Implementation} actor
+ * @param {SurvivalState} state
+ * @returns {Promise<Actor.Implementation>}
+ */
+export async function markedCopy(actor, state) {
+  const rungs = markedRungs(state);
+  const holderOf = (/** @type {{getFlag: (scope: string, key: string) => unknown}} */ effect) => effect.getFlag(MODULE_ID, HELD_CONDITION_FLAG);
+  const held = new Set([...actor.effects].map((e) => holderOf(/** @type {never} */ (e))));
+  const gone = new Set(RUNGS.filter(({ statusId, holder }) => held.has(holder) && !rungs.has(statusId)).map(({ holder }) => holder));
+  const due = RUNGS.filter(({ statusId, holder }) => !held.has(holder) && rungs.has(statusId));
+  if (gone.size === 0 && due.length === 0) return actor;
+  const kept = [...actor.effects].filter((e) => !gone.has(String(holderOf(/** @type {never} */ (e))))).map((e) => e.toObject());
+  const made = await Promise.all(due.map((one) => heldEffectData(one, "")));
+  return figuredCopy(actor, [...kept, ...made]);
+}
+
+/**
  * Put on a body the marks its state calls for and take off the rest. A
  * condition or an effect a hand set is never read or touched.
  * @param {Actor.Implementation} actor
  * @param {SurvivalState} state
  */
 async function writeMarks(actor, state) {
-  const on = automationOn("automateGoingWithout");
-  const rungs = new Set(on ? [state.nourishment, state.hydration, state.exposure] : []);
+  const rungs = markedRungs(state);
   for (const held of RUNGS) {
-    if (rungs.has(/** @type {never} */ (held.statusId))) await holdCondition(actor, held, { description: loc("conditionHint") });
+    if (rungs.has(held.statusId)) await holdCondition(actor, held, { description: loc("conditionHint") });
     else await releaseCondition(actor, held);
   }
-  if (actor.type === ACTOR_TYPE.character) await writeConLost(actor, on ? state.conLost : 0);
+  if (actor.type === ACTOR_TYPE.character) await writeConLost(actor, automationOn("automateGoingWithout") ? state.conLost : 0);
 }
 
 /**

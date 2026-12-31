@@ -6,7 +6,7 @@
  * `apps/devotion-window.mjs`. A click runs a press as the window stands; a
  * right click opens its figures first. The arithmetic is `devotion-logic.mjs`.
  */
-import { allDomains } from "../domains/domains.mjs";
+import { allDomains } from "../lib/realm.mjs";
 import { workedLedger } from "../domains/month.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
 import { gpText } from "../lib/figure-text.mjs";

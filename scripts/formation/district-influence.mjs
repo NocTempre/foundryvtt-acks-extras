@@ -5,11 +5,12 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { getFormationForActor } from "./formation-model.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { districtReaction } from "./settlement.mjs";
 import { findDistrict } from "./district-zone.mjs";
 import { streetUnder } from "./zones.mjs";
-import { HOOKS, isReactionMode } from "../influence/constants.mjs";
+import { isReactionMode } from "../influence/constants.mjs";
+import { HOOKS } from "../lib/influence-hooks.mjs";
 
 /** Register the listener (called from the init hook). */
 export function installDistrictInfluence() {

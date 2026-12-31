@@ -38,7 +38,10 @@ A right click on a button opens that search's own terms first.
 - **Mercenaries** and **Specialists** look for one kind each.
 
 A grey button cannot be pressed, and pointing at it says why. One with a person
-on it can: see [When two boards want the same](#when-two-boards-want-the-same). **A new search**
+on it can: see [When two boards want the same](#when-two-boards-want-the-same).
+The Judge's right click on a button that a rule greys opens that search's terms,
+and **Pay and search** there goes past the rule, marked **By hand**. Where the
+tables find nobody, the Judge types the number in town first. **A new search**
 decides whether a search for a class or a proficiency finds people at once or
 after a month of fees (JJ 119).
 
@@ -91,7 +94,11 @@ after a month of fees.
   on the location sheet's **Henchmen**, **Mercenaries** and **Specialists**
   tabs. The throw window shows every modifier that applies, the situational ones
   as toggles. On success the candidate becomes an actor owned by whoever owns
-  the employer. Until then candidates are plain records.
+  the employer. Until then candidates are plain records. The handshake is grey,
+  with the reason on hover, where an offer would be refused. The Judge's right
+  click on it makes one all the same where a rule stands against it, as slander,
+  another's network find or the henchman limit where the world enforces it. That
+  hire is marked **By hand**.
 - The results of the throw, and what earlier refusals and slander take off it,
   come from the Revised Rulebook's imported tables (RR 162). Until then the
   hiring page and the window do not roll.
@@ -147,8 +154,8 @@ into one mercenary company, in the window **Hire a Unit as a Group**.
 - Each troop type is a line with its **Kind** (**Regular**, **Veteran**,
   **Elite** or **Elite marine**), a count, **/ n** for all the market holds, and
   **+** for another line sharing its heads. Only the Judge's seat takes elite
-  troops and marines. A player's veteran count is held to the employer's share
-  (RR 430), and a note says where it stands.
+  troops and marines. The veteran count is held to the employer's share (RR 430):
+  past it, **Hire the unit** is grey, and the Judge's right click hires them.
 - **Officer (optional)** offers the employer, the employer's hired characters
   who can lead, and the market's officers, never a marshal.
 - **Hire the unit** rolls the Reaction to Hiring Offer (RR 162) for every head.

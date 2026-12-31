@@ -10,11 +10,11 @@ import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { openPacks } from "../lib/library.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
-import { fixEach, registerRepairCheck } from "../lib/repair.mjs";
+import { fixEach } from "../lib/repair.mjs";
 import { columnsDigest, columnsOf, rowDigest } from "../lib/table-codecs.mjs";
 import { bookAdventureState } from "./adventure-binding.mjs";
 import { playStamp } from "./held-edits.mjs";
-import { progressBar } from "./progress.mjs";
+import { progressBar } from "../lib/progress.mjs";
 import { holdsMarks, plainMarks } from "./printed-marks.mjs";
 import { withBlockSums } from "./refresh.mjs";
 
@@ -22,8 +22,6 @@ import { withBlockSums } from "./refresh.mjs";
 /** @typedef {{uuid: string, name?: string | null, compendium?: {locked: boolean} | null, _stats?: {modifiedTime?: number | null}, toObject: () => Data, update: (changes: object) => Promise<unknown>, getEmbeddedCollection: (name: string) => Map<string, Doc>, constructor: {metadata?: {embedded?: Record<string, string>}}}} Doc */
 
 const loc = makeLoc(LANG_PREFIX);
-/** @type {(name: string) => string} */
-const key = (name) => `${LANG_PREFIX}.repair.check.marks.${name}`;
 
 const KINDS = ["Actor", "Item", "RollTable", "JournalEntry", "Adventure"];
 
@@ -145,30 +143,31 @@ function findingOf(doc) {
   return { key: doc.uuid, uuid: doc.uuid, name: doc.name ?? "", detail: loc("repair.check.marks.detail"), fixable: !locked, reason: locked ? loc("repair.check.marks.locked") : null };
 }
 
-/** Registers the importer's repair check. Called once, at `init`. */
-export function registerMarksRepairCheck() {
-  registerRepairCheck({
-    id: "importer.marks",
-    label: key("label"),
-    hint: key("hint"),
-    order: 10,
-    scan: async () => (await markedDocs()).map(findingOf),
-    // The scan reads every compendium of the world, so a fix reads again only what it mends.
-    recheck: async (keys) => {
-      const docs = /** @type {(Doc | null)[]} */ (/** @type {unknown} */ (await Promise.all(keys.map((uuid) => fromUuid(uuid)))));
-      return docs.filter((doc) => doc !== null && holdsMarks(doc.toObject())).map((doc) => findingOf(/** @type {Doc} */ (doc)));
-    },
-    fix: (findings) => {
-      const bar = progressBar(loc("repair.check.marks.fixing"), findings.length);
-      return fixEach(findings, async (f) => {
-        bar.step(f.name);
-        const doc = /** @type {Doc | null} */ (/** @type {unknown} */ (await fromUuid(String(f.uuid))));
-        if (!doc) throw new Error(loc("repair.check.marks.gone"));
-        await mendDoc(doc);
-        return loc("repair.check.marks.done");
-      }).finally(() => {
-        bar.finish();
-      });
-    },
+/** The check's scan (`importer-stub/module.mjs` registers it): every document that holds a mark. */
+export const scanMarks = async () => (await markedDocs()).map(findingOf);
+
+/**
+ * The findings still standing of those named. The scan reads every compendium of the world, so a fix reads again only what it mends.
+ * @param {string[]} keys
+ */
+export async function recheckMarks(keys) {
+  const docs = /** @type {(Doc | null)[]} */ (/** @type {unknown} */ (await Promise.all(keys.map((uuid) => fromUuid(uuid)))));
+  return docs.filter((doc) => doc !== null && holdsMarks(doc.toObject())).map((doc) => findingOf(/** @type {Doc} */ (doc)));
+}
+
+/**
+ * Mends each document found.
+ * @param {import("../lib/repair-logic.mjs").Finding[]} findings
+ */
+export function fixMarks(findings) {
+  const bar = progressBar(loc("repair.check.marks.fixing"), findings.length);
+  return fixEach(findings, async (f) => {
+    bar.step(f.name);
+    const doc = /** @type {Doc | null} */ (/** @type {unknown} */ (await fromUuid(String(f.uuid))));
+    if (!doc) throw new Error(loc("repair.check.marks.gone"));
+    await mendDoc(doc);
+    return loc("repair.check.marks.done");
+  }).finally(() => {
+    bar.finish();
   });
 }

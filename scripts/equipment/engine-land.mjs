@@ -24,6 +24,8 @@ import { ENGINE_DOC, ENGINE_TYPES } from "../vehicles/engine.mjs";
 /** @typedef {TokenDocument.Implementation} Token */
 /** @typedef {import("./engine-carrier.mjs").EngineShot} EngineShot */
 /** @typedef {{x: number, y: number}} Point */
+/** @typedef {import("../lib/card-area-logic.mjs").Area} Area */
+/** @typedef {{bodies: Token[], area?: Area}} Fall  who an area holds, and the area */
 /** @typedef {{result: {attack: {targetValue: number}}, resolution: {total: number, isHit: boolean, isAutomaticMiss: boolean}, damageTotal: number | null}} Outcome  the system's own */
 /** @typedef {{actor: Actor.Implementation, item: Item.Implementation | null, target: Token | null, targetName: string | null}} AttackCtx */
 /** @typedef {{rolled?: number, reduction?: number | null, types?: string[], splash?: boolean, savedRolled?: number, savedFormula?: string, formula?: string, cite?: string}} ShotCard */
@@ -42,19 +44,14 @@ const cite = () => /** @type {string | null} */ (citeOf(ENGINE_DOC, "artillerySc
 const canBeHit = (/** @type {Token} */ token) => hpEligibility(token.actor) === null && (game.user.isGM || !token.hidden);
 
 /**
- * Whether a token stands in a line of feet that begins at a point and runs one way.
- * @param {Token} token
+ * The corners of a line of feet that begins at a point and runs one way.
  * @param {{from: Point, toward: Point, longFt: number, wideFt: number, feetPerPixel: number}} line  `toward` a unit vector
- * @returns {boolean}
+ * @returns {number[]}
  */
-function inLine(token, { from, toward, longFt, wideFt, feetPerPixel }) {
-  const centre = centreOfToken(token);
-  if (!centre) return false;
-  const away = { x: (centre.x - from.x) * feetPerPixel, y: (centre.y - from.y) * feetPerPixel };
-  const half = (tokenSize(token).w * feetPerPixel) / 2;
-  const along = away.x * toward.x + away.y * toward.y;
-  const across = Math.abs(away.x * toward.y - away.y * toward.x);
-  return along + half > 0 && along - half < longFt && across < half + wideFt / 2;
+function outlineOf({ from, toward, longFt, wideFt, feetPerPixel }) {
+  const [long, half] = [longFt / feetPerPixel, wideFt / 2 / feetPerPixel];
+  const corner = (/** @type {number} */ along, /** @type {number} */ across) => [from.x + toward.x * along - toward.y * across, from.y + toward.y * along + toward.x * across].map(Math.round);
+  return [corner(0, -half), corner(long, -half), corner(long, half), corner(0, half)].flat();
 }
 
 /** The way from one point to another, as a unit vector; up the map where they are one. */
@@ -64,18 +61,20 @@ function wayTo(/** @type {Point} */ from, /** @type {Point} */ to) {
 }
 
 /**
- * The tokens within so many feet of a point.
+ * The tokens an area holds: a circle of so many feet about a point, or an outline.
  * @param {EngineShot} shot
- * @param {Point} point
- * @param {{feet: number, elevation: number}} reach
- * @returns {Promise<Token[]>}
+ * @param {{at: Point} | {points: number[]}} shape
+ * @param {{feet: number, on: Token | null}} reach  `feet` a circle's radius, and how far up and down either goes; `on` whose height and level it lies at, null for the ground of the engine's own level
+ * @returns {Promise<Fall>}
  */
-async function tokensNear({ token }, point, { feet, elevation }) {
-  if (!token.parent) return [];
+async function tokensIn({ token }, shape, { feet, on }) {
+  if (!token.parent) return { bodies: [] };
   const { reachSnapshot } = await import("../lib/aura-reach.mjs");
-  const level = /** @type {{level?: string | null}} */ (/** @type {unknown} */ (token)).level ?? null;
-  const snap = /** @type {{ok: boolean, tokens?: Token[]}} */ (reachSnapshot(token.parent, { point: { ...point, elevation, level } }, feet));
-  return snap.tokens ?? [];
+  const { level = null } = /** @type {{level?: string | null}} */ (/** @type {unknown} */ (on ?? token));
+  const elevation = on?.elevation ?? 0;
+  const centre = "at" in shape ? { point: { ...shape.at, elevation, level } } : { outline: { points: shape.points, elevation, level } };
+  const { tokens = [], area } = /** @type {{tokens?: Token[], area?: Area}} */ (reachSnapshot(token.parent, centre, feet));
+  return { bodies: tokens, ...(area ? { area } : {}) };
 }
 
 /**
@@ -83,30 +82,32 @@ async function tokensNear({ token }, point, { feet, elevation }) {
  * that begins half its width short of the point and runs on from the engine.
  * @param {EngineShot} shot
  * @param {Point} point
- * @param {number} [elevation]
- * @returns {Promise<Token[]>}
+ * @param {Token | null} target  what it was shot at, null for a point of the map
+ * @returns {Promise<Fall>}
  */
-async function bodiesIn(shot, point, elevation = 0) {
+async function bodiesIn(shot, point, target) {
   const { areaFt, areaWideFt, areaShape } = shot.figures;
   const feetPerPixel = sceneFeetPerPixel(shot.token.parent);
-  if (!areaFt || !feetPerPixel) return [];
-  const isLine = areaShape === "line" && shot.load !== "pitch";
-  const near = (await tokensNear(shot, point, { feet: isLine ? areaFt : areaFt / 2, elevation })).filter(canBeHit);
+  if (!areaFt || !feetPerPixel) return { bodies: [] };
   const from = centreOfToken(shot.token);
-  if (!isLine || !from) return near;
+  if (areaShape !== "line" || shot.load === "pitch" || !from) return seenIn(await tokensIn(shot, { at: point }, { feet: areaFt / 2, on: target }));
   const toward = wayTo(from, point);
   const wideFt = areaWideFt ?? SQUARE_FEET;
   const back = wideFt / 2 / feetPerPixel;
-  return near.filter((token) => inLine(token, { from: { x: point.x - toward.x * back, y: point.y - toward.y * back }, toward, longFt: areaFt, wideFt, feetPerPixel }));
+  const points = outlineOf({ from: { x: point.x - toward.x * back, y: point.y - toward.y * back }, toward, longFt: areaFt, wideFt, feetPerPixel });
+  return seenIn(await tokensIn(shot, { points }, { feet: areaFt, on: target }));
 }
+
+/** An area with the bodies this seat may ask alone. */
+const seenIn = (/** @type {Fall} */ fall) => ({ ...fall, bodies: fall.bodies.filter(canBeHit) });
 
 /**
  * Post the save card of the bodies in a shot's area.
  * @param {Actor.Implementation} shooter
  * @param {EngineShot} shot
- * @param {{bodies: Token[], rolled: number | null, splash: boolean, own?: object}} fall  `rolled` null to roll its damage here; `own` the facts a siphon states otherwise
+ * @param {Fall & {rolled: number | null, splash: boolean, own?: object}} fall  `rolled` null to roll its damage here; `own` the facts a siphon states otherwise
  */
-async function postArea(shooter, shot, { bodies, rolled, splash: splashed, own = {} }) {
+async function postArea(shooter, shot, { bodies, area, rolled, splash: splashed, own = {} }) {
   if (bodies.length === 0) return;
   const { formula, type } = shotDamage(shot);
   if (rolled === null && !formula) {
@@ -114,6 +115,7 @@ async function postArea(shooter, shot, { bodies, rolled, splash: splashed, own =
     return;
   }
   const { postOutcomeCard } = await import("../lib/item-run.mjs");
+  const { areaFor } = await import("../lib/card-area-logic.mjs");
   const total = rolled ?? (await new Roll(formula).evaluate()).total;
   await postOutcomeCard({
     kind: SHOT_KIND,
@@ -123,6 +125,7 @@ async function postArea(shooter, shot, { bodies, rolled, splash: splashed, own =
     saveName: SHOT_SAVE,
     // Burning pitch leaves its share to one that saves even where a stone would miss.
     facts: { rolled: total, formula, types: [type], reduction: shotFigures().number("savedShare"), splash: splashed && shot.load !== "pitch", saveMagical: false, cite: cite(), ...own },
+    area: areaFor(area, { bearer: shot.token, actors: [shooter, ...bodies.map((token) => token.actor)] }),
     speakerActorUuid: shooter.uuid ?? "",
   });
 }
@@ -166,7 +169,7 @@ async function scatter({ actor, target, targetName }, shot, { to, key }) {
   const formula = Array.from({ length: Math.max(1, Math.ceil(range / step)) }, () => die).join(" + ");
   const { spot, hour, feet, rolls } = await rollScatter(scene, { from, to, formula });
   await tellShot(shot.engine.name, loc("scatter", { feet, hour, target: escape(targetName ?? loc("spot")) }), rolls);
-  await postArea(actor, shot, { bodies: await bodiesIn(shot, spot, target?.elevation), rolled: null, splash: true });
+  await postArea(actor, shot, { ...await bodiesIn(shot, spot, target), rolled: null, splash: true });
   await tellFire(shot);
 }
 
@@ -220,9 +223,10 @@ export async function squirt(shooter, shot, to) {
     return;
   }
   const line = { from, toward: wayTo(from, to), longFt: areaFt + (tokenSize(shot.token).w * feetPerPixel) / 2, wideFt: areaWideFt ?? SQUARE_FEET, feetPerPixel };
-  const struck = (await tokensNear(shot, from, { feet: line.longFt, elevation: shot.token.elevation })).filter((token) => token !== shot.token && inLine(token, line));
+  const { bodies, area } = await tokensIn(shot, { points: outlineOf(line) }, { feet: line.longFt, on: shot.token });
+  const struck = bodies.filter((token) => token !== shot.token);
   for (const vessel of struck.filter(isVessel)) await burn(shot, vessel, "streams");
-  await postArea(shooter, shot, { bodies: struck.filter(canBeHit), rolled: (await new Roll(formula).evaluate()).total, splash: false, own: { formula, savedFormula, savedRolled: (await new Roll(savedFormula).evaluate()).total } });
+  await postArea(shooter, shot, { ...(area ? { area } : {}), bodies: struck.filter(canBeHit), rolled: (await new Roll(formula).evaluate()).total, splash: false, own: { formula, savedFormula, savedRolled: (await new Roll(savedFormula).evaluate()).total } });
   const rounds = number("siphonRounds");
   await tellShot(shot.engine.name, loc("siphonBurns", { rounds: rounds ?? "", dice: ["siphonBurn2", "siphonBurn3", "siphonBurn4", "siphonBurn5"].map(dice).filter(Boolean).join(", "), formula }));
 }
@@ -252,8 +256,8 @@ function armorOf(token) {
 async function strike({ actor, target }, shot, { to, rolled }) {
   if (!target) await tellWalls(shot, rolled);
   if (!isVessel(target) || shot.load === "pitch") {
-    const about = await bodiesIn(shot, to, target?.elevation);
-    await postArea(actor, shot, { bodies: about.filter((token) => token !== target), rolled, splash: false });
+    const about = await bodiesIn(shot, to, target);
+    await postArea(actor, shot, { ...about, bodies: about.bodies.filter((token) => token !== target), rolled, splash: false });
   }
   await tellFire(shot);
 }
@@ -266,7 +270,7 @@ async function strike({ actor, target }, shot, { to, rolled }) {
  */
 async function splash({ actor, target }, shot, to) {
   if (target && isVessel(target) && shot.load === "pitch") await burn(shot, target, "burns");
-  await postArea(actor, shot, { bodies: await bodiesIn(shot, to, target?.elevation), rolled: null, splash: true });
+  await postArea(actor, shot, { ...await bodiesIn(shot, to, target), rolled: null, splash: true });
   await tellFire(shot);
 }
 

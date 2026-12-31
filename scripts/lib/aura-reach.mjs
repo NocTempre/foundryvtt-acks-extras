@@ -642,13 +642,13 @@ async function settleBearer(actor) {
 /**
  * The unsaved Region of an area, or why there is none; `centre` as `reachSnapshot` takes it.
  * @param {Scene.Implementation | null} scene
- * @param {{token?: TokenDocument.Implementation, point?: object}} centre
+ * @param {{token?: TokenDocument.Implementation, point?: object, outline?: object}} centre
  * @param {number} rangeFeet
- * @returns {{ok: boolean, reason?: string, region?: RegionDocument.Implementation}}
+ * @returns {{ok: boolean, reason?: string, region?: RegionDocument.Implementation, area?: import("./card-area-logic.mjs").Area}}
  */
 function areaOf(scene, centre, rangeFeet) {
   const shape = snapshotRegionData(centre?.token ? { token: centre.token._source ?? centre.token } : centre, feetToUnits(rangeFeet, scene?.grid?.units), scene?.dimensions);
-  return shape.ok ? { ok: true, region: new CONFIG.Region.documentClass({ name: "reach", ...shape.data }, { parent: scene }) } : shape;
+  return shape.ok ? { ok: true, area: { sceneId: scene?.id ?? "", ...shape.data }, region: new CONFIG.Region.documentClass({ name: "reach", ...shape.data }, { parent: scene }) } : shape;
 }
 
 /**
@@ -659,15 +659,15 @@ function areaOf(scene, centre, rangeFeet) {
  * @param {TokenDocument.Implementation} token
  * @param {TokenDocument.MovementOperation["passed"]["waypoints"]} places the waypoints passed
  * @param {number} rangeFeet
- * @returns {boolean}
+ * @returns {import("./card-area-logic.mjs").Area | null} the area it comes into, or null
  */
 export function passesWithin(bearer, token, places, rangeFeet) {
   try {
-    const { region } = areaOf(bearer.parent, { token: bearer }, rangeFeet);
-    return region !== undefined && places.some((place) => token.testInsideRegion(region, place));
+    const { region, area = null } = areaOf(bearer.parent, { token: bearer }, rangeFeet);
+    return region !== undefined && places.some((place) => token.testInsideRegion(region, place)) ? area : null;
   } catch (error) {
     console.error(`${MODULE_ID} | a way past a reach could not be read`, error);
-    return false;
+    return null;
   }
 }
 
@@ -675,20 +675,21 @@ export function passesWithin(bearer, token, places, rangeFeet) {
  * Which tokens of a scene an area contains now, by core's own containment
  * against an unsaved Region (nothing is written). `centre` is `{token}` (the
  * bearer's token: its footprint grown by the range) or `{point: {x, y,
- * elevation, level}}` (a circle). The centre token and any marker token are left
- * out. Never throws.
+ * elevation, level}}` (a circle) or `{outline}` (`snapshotRegionData`). The
+ * centre token and any marker token are left out. `area` is what the Region was
+ * made of, for a card to draw it by (`card-areas.mjs`). Never throws.
  *
  * @param {Scene} scene
- * @param {{token?: TokenDocument, point?: object}} centre
+ * @param {{token?: TokenDocument, point?: object, outline?: object}} centre
  * @param {number} rangeFeet
- * @returns {{ok: true, tokens: TokenDocument[]}|{ok: false, reason: string}}
+ * @returns {{ok: true, tokens: TokenDocument[], area: import("./card-area-logic.mjs").Area}|{ok: false, reason: string}}
  */
 export function reachSnapshot(scene, centre, rangeFeet) {
   try {
-    const { ok, reason, region } = areaOf(scene, centre, rangeFeet);
+    const { ok, reason, region, area } = areaOf(scene, centre, rangeFeet);
     if (!ok) return { ok, reason };
     const tokens = [...(scene.tokens ?? [])].filter((token) => token !== centre?.token && !isMarkerActor(token.actor) && token.testInsideRegion(region));
-    return { ok: true, tokens };
+    return { ok: true, tokens, area };
   } catch (error) {
     console.error(`${MODULE_ID} | a reach snapshot could not be taken`, error);
     return { ok: false, reason: "snapshot" };

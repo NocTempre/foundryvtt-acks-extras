@@ -19,7 +19,10 @@ import { clean, tiles } from "../treasure-binding.mjs";
 /** The books whose arms grids this transform reads. */
 export const BOOKS = Object.freeze({ jj: true, tt: true });
 
-/** The setting-appropriate arms grids and the raw table each is read from. */
+/**
+ * The setting-appropriate arms grids and the raw table each is read from.
+ * @type {Readonly<Record<typeof import("../../lib/rules/table-ids.mjs").ARMS_GRIDS[number], string>>}
+ */
 export const ARMS_RAW_KEYS = Object.freeze({
   armsArmor: "armorTypeRaw",
   armsAmmo: "ammoTypeRaw",
@@ -36,9 +39,6 @@ export const SETTING_COLUMNS = 7;
 
 /** The setting columns' keys, `s1` to `s7`. */
 const SETTINGS = Array.from({ length: SETTING_COLUMNS }, (_, i) => `s${i + 1}`);
-
-/** The id of the Tome's weapon-kind list: the die that says which kind of weapon a generic weapon row stands for. */
-export const ARMS_KIND_ID = "weaponKinds.bands";
 
 /**
  * A band cell's text as the page prints it ("a-b" or "n"); null for a dash or nothing.

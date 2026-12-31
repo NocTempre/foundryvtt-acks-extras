@@ -114,8 +114,6 @@
     {{#if c.canLevelUp}}<button type="button" class="acks-extras-frame__gold-btn" data-action="levelUp"><i class="fa-solid fa-check" inert></i>{{#if c.zero}}{{localize "ACKS-CHARACTER.class.chooseClass"}}{{else}}{{localize "ACKS-CHARACTER.class.levelUp"}}{{/if}}</button>{{/if}}
     <span class="acks-extras-frame__rule-note">{{#if c.zero}}{{localize "ACKS-CHARACTER.class.levelUpZeroNote"}}{{else}}{{localize "ACKS-CHARACTER.class.levelUpNote"}}{{/if}}</span>
   </div>
-  {{else if c.untracked}}
-  <p class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.class.untracked"}}</p>
   {{/if}}
 </div>
 {{/with}}

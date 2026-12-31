@@ -36,7 +36,7 @@ import { membersOf } from "../table-source.mjs";
 import { keyboardTabs } from "../../lib/tab-keys.mjs";
 import { setColumns, setTableSwitches } from "../table-columns.mjs";
 import {
-  blankFields, cellFits, cellText, cellValue, choicesText, columnWords, columnsFromDrafts, itemColumns, itemFields, labelDraft, listValue, moveOrder, plainItems, rangeParts, rowEdited, sameCell, sameColumns, shownText,
+  blankFields, cellFits, cellText, cellValue, choicesText, columnWords, columnsFromDrafts, describedInWords, itemColumns, itemFields, labelDraft, listValue, moveOrder, plainItems, rangeParts, rowEdited, sameCell, sameColumns, shownText,
 } from "../rule-table-cells.mjs";
 
 /** @typedef {import("../../lib/table-codecs.mjs").Column} Column */
@@ -329,7 +329,7 @@ export class AcksRuleTableSheet extends RollTableSheet {
     Object.assign(context, {
       headed: this.isEditMode ? null : { name: this.document.name, img: this.document.img },
       switch: this.isEditable ? editSwitch(this.isEditMode, "changeMode") : null,
-    });
+    }, describedInWords(context));
     context.validate = s.validate;
     context.stampLine = s.stampLine;
     context.columns = s.columns.map((c) => ({ ...c, label: columnWords(c) }));

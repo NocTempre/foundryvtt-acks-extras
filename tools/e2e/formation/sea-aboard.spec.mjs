@@ -5,13 +5,13 @@
  * outlasts a reload; a calamity recorded with a hireling aboard posts
  * the hireling's own card, whose button opens the loyalty roll.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, advanceToHour, live, play } from "../fixtures.mjs";
 
 live(import.meta.url);
 
 const {
   OBSERVER, OWNER, PART, aboard, blocked, chat, editing, faces, label, offered, openSheet, opens, party, person, playerIds, posts, provision, put, rejoin, shut,
-  sidebarTab, tab, tagOf, travels, worked,
+  sidebarTab, tab, tagOf, travels, withSettings, worked, worldTime,
 } = play;
 const NEW = { annotation: { type: "replaces", description: "hand checks: sea travel by hand" } };
 
@@ -70,8 +70,7 @@ test("an item's Fresh food choice is still there after a reload", NEW, async ({ 
   const values = await offered(fresh);
   const other = values.find((value) => value && value !== was) ?? "";
   await fresh.selectOption(other);
-  await expect.poll(async () => String(await worked(judge, bread.uuid, FRESH))).not.toBe("undefined");
-  await judge.reload();
+  await expect.poll(() => worked(judge, bread.uuid, FRESH)).toBe(other === "yes");
   await rejoin(judge);
   const again = await details();
   await expect(again.fresh).toHaveValue(other);
@@ -87,7 +86,13 @@ test("recording a calamity at sea opens the loyalty roll of the hireling it befe
   await stale.fill("400");
   await stale.press("Tab");
   await tab(made.sheet, "mode");
-  const said = await posts(judge, S("day.title"), () => made.sheet.locator('[data-action="travelEndDay"]:visible').first().click());
+  /** @type {Locator | undefined} */
+  let said;
+  // The table's question has a test of its own below; here the day closes at the press.
+  await withSettings(judge, { automateTableTime: false }, async () => {
+    said = await posts(judge, S("day.title"), () => made.sheet.locator('[data-action="travelEndDay"]:visible').first().click());
+  });
+  if (!said) throw new Error("the day at sea posted no card");
   const record = said.locator('[data-action="acks-extras-sea-calamity"]');
   if (!(await record.count())) blocked("needs import: the Revised Rulebook's voyage tables (RR 317-321)");
   await sidebarTab(judge, "chat");
@@ -96,4 +101,26 @@ test("recording a calamity at sea opens the loyalty roll of the hireling it befe
   await expect(loyalty).toContainText(cook.name);
   await shut(loyalty);
   await expect(chat(judge, S("day.title")).last()).toBeVisible();
+});
+
+test("End day aboard asks the table in words for sailing, and the hours run to the next dawn before the day's card @corpus", NEW, async ({ judge, player, ledger }) => {
+  test.setTimeout(180_000);
+  const { made } = await voyage(judge, ledger, tagOf());
+  const [asked, mine] = [judge, player].map((page) => page.locator("#acks-extras-table-count"));
+  if (!asked || !mine) throw new Error("two seats");
+  await advanceToHour(judge, 22);
+  const began = await worldTime(judge);
+  // What the night meets would stop the hours, and is thrown elsewhere.
+  await withSettings(judge, { travelEncounters: false }, async () => {
+    await made.sheet.locator('[data-action="travelEndDay"]:visible').first().click();
+    await expect(mine).toContainText(label("ACKS-FORMATION.restCount.sea.ask.other", { hours: "8" }));
+    const said = await posts(judge, S("day.title"), async () => {
+      await asked.locator('[data-action="start"]').click();
+      await expect(mine).toContainText(label("ACKS-FORMATION.restCount.sea.running"));
+      await expect(asked).toHaveCount(0, { timeout: 90_000 });
+    });
+    await sidebarTab(judge, "chat");
+    await expect(said).toBeVisible();
+    await expect.poll(() => worldTime(judge)).toBe(began + 8 * 3600);
+  });
 });

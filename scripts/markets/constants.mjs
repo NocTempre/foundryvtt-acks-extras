@@ -3,6 +3,8 @@
  * Node tooling and tests.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
+
+export { HOOKS, ITEM_FLAG } from "../lib/market-item.mjs";
 export { MODULE_ID };
 
 /** i18n root for this feature's keys in lang/en.json. */
@@ -14,9 +16,6 @@ export const LANG = "ACKS-MARKETS";
  * only ids no other feature owns belong here.
  */
 export const RULEDATA = Object.freeze(["mercantile", "magicItems", "construction", "demand"]);
-
-/** Flag scope on Item documents holding this feature's per-item state. */
-export const ITEM_FLAG = "markets";
 
 /** The Item sub-type a merchandise definition is: one good in the trade catalogue. */
 export const MERCHANDISE_TYPE = `${MODULE_ID}.merchandise`;
@@ -44,16 +43,3 @@ export const TRADER_FLAG = "trader";
 
 /** The vehicle flag that remembers how its owner last stabled it at a gate (`flags["acks-extras"].markets.stabledAs`). */
 export const STABLED_FLAG = "stabledAs";
-
-/** camelCased module id — the namespace custom hooks fire under (TOOLCHAIN §5b). */
-const NAMESPACE = "acksExtras";
-
-/** Custom hooks fired by this feature. */
-export const HOOKS = Object.freeze({
-  PURCHASED: `${NAMESPACE}.marketPurchased`,
-  SOLD: `${NAMESPACE}.marketSold`,
-  IMPORT_ORDERED: `${NAMESPACE}.marketImportOrdered`,
-  IMPORT_RESOLVED: `${NAMESPACE}.marketImportResolved`,
-  IDENTIFIED: `${NAMESPACE}.itemIdentified`,
-  GATE_QUOTE: `${NAMESPACE}.marketGateQuote`,
-});

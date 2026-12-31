@@ -218,11 +218,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     system: { scores: cha ? { cha } : {} },
     getFlag: (scope, key) => (scope === "acks-extras" && key === "retainBonus" ? bonus : undefined),
   });
-  const withBase = (limit, fn) => {
-    holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === "wages" && limit !== undefined, getTable: (doc, id) => (id === "henchmanLimit" ? limit : null) } } } }, () => {
-      fn();
-    });
-  };
+  const withBase = (limit, /** @type {() => unknown} */ fn) => holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === "wages" && limit !== undefined, getTable: (doc, id) => (id === "henchmanLimit" ? limit : null) } } } }, fn);
   withBase({ base: 9 }, () => {
     assert.strictEqual(getRetainBase(employer({ mod: 1 })), 10, "the imported base plus the Charisma modifier");
     assert.strictEqual(getRetainBase(employer({ mod: -2 })), 7, "a negative modifier subtracts");
@@ -264,11 +260,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   const { maxHenchmanLevel } = await import("../scripts/henchmen/rules/wages.mjs");
   const { extractTable } = await import("../scripts/importer/table-extract.mjs");
   const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extractions.mjs");
-  const withCap = (table, fn) => {
-    holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === "wages" && table !== undefined, getTable: (doc, id) => (id === "employerLevelCap" ? table : null) } } } }, () => {
-      fn();
-    });
-  };
+  const withCap = (table, /** @type {() => unknown} */ fn) => holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === "wages" && table !== undefined, getTable: (doc, id) => (id === "employerLevelCap" ? table : null) } } } }, fn);
   const extraction = TABLE_EXTRACTIONS.wages.tables.employerLevelCap;
   const anchor = extraction.values[0].find;
   const page = (lines) => lines.map((str, i) => ({ x: 320, y: 100 + i * 12, str }));
@@ -322,11 +314,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   const { levelMoraleRungs, levelMoraleBumps } = await import("../scripts/henchmen/rules/wages.mjs");
   const { extractTable } = await import("../scripts/importer/table-extract.mjs");
   const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extractions.mjs");
-  const withTables = (docs, fn) => {
-    holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => docs[doc] !== undefined, getTable: (doc, id) => docs[doc]?.[id] ?? null } } } }, () => {
-      fn();
-    });
-  };
+  const withTables = (docs, /** @type {() => unknown} */ fn) => holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => docs[doc] !== undefined, getTable: (doc, id) => docs[doc]?.[id] ?? null } } } }, fn);
   const page = (lines) => lines.map((str, i) => ({ x: 320, y: 100 + i * 12, str }));
 
   // The first item names the level left, the second the level reached, and a
@@ -418,19 +406,13 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 
   const { insistPenaltyIsJudges } = await import("../scripts/henchmen/rules/loyalty.mjs");
   const judged = ({ edited = false, held = null, cite = null } = {}) => {
-    return holding(globalThis, { acksExtras: {
-      lib: {
-        tables: {
-          PRIORITY: { WORLD: 20 },
-          hasDoc: (doc) => doc === "morale" && held != null,
-          getTable: () => held,
-          getLayer: () => (edited ? { edited: { hirelingObedience: { columns: false, parts: ["insistPenalty"] } } } : null),
-          citeOf: () => cite,
-        },
-      },
-    } }, () => {
-      return insistPenaltyIsJudges();
-    });
+    return holding(globalThis, { acksExtras: { lib: { tables: {
+      PRIORITY: { WORLD: 20 },
+      hasDoc: (doc) => doc === "morale" && held != null,
+      getTable: () => held,
+      getLayer: () => (edited ? { edited: { hirelingObedience: { columns: false, parts: ["insistPenalty"] } } } : null),
+      citeOf: () => cite,
+    } } } }, insistPenaltyIsJudges);
   };
   assert.strictEqual(judged({ held: { insistPenalty: 2 }, cite: "p. 1" }), false, "an imported figure, with its page, is not the Judge's");
   assert.strictEqual(judged({ held: { bands: [] }, cite: "p. 1" }), false, "a table with no penalty is no Judge's figure");
@@ -579,13 +561,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 {
   const { postingSegments, networkSupplement, henchmanLevels } = await import("../scripts/henchmen/rules/availability.mjs");
   // The levels are the imported rows', and these rows are invented.
-  const withRows = (rows, fn) => {
-    holding(globalThis, { acksExtras: globalThis.acksExtras }, () => {
-      const table = rows === undefined ? null : { rows };
-      globalThis.acksExtras = { lib: { tables: { hasDoc: (doc) => doc === "availability" && Boolean(table), getTable: (doc, id) => (id === "henchmanAvailability" ? table : null) } } };
-      fn();
-    });
-  };
+  const withRows = (rows, /** @type {() => unknown} */ fn) => holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === "availability" && rows !== undefined, getTable: (doc, id) => (id === "henchmanAvailability" ? { rows } : null) } } } }, fn);
   withRows([{ level: 6 }, { level: 1 }, { level: 3, __missing: true }, { level: "2" }, { level: 1 }, { level: -1 }], () => {
     assert.deepStrictEqual(henchmanLevels(), [1, 6], "the imported rows' whole levels, lowest first, once each, an unread row left out");
     assert.deepStrictEqual(postingSegments("henchman:*"), ["henchman:1", "henchman:6"], "the general henchman post reaches every listed level");
@@ -625,19 +601,11 @@ const dice = (answers) => {
     },
     classRarityTables: { variants: { default: { tiers: { common: ["Alpha", "Delta"], rare: ["Beta"] } } } },
   };
-  const withRarity = async (tables, fn) => {
-    await holding(globalThis, { acksExtras: {
-      lib: {
-        tables: {
-          hasDoc: (doc) => doc === "rarity" && Boolean(tables),
-          getTable: (doc, id) => tables?.[id] ?? null,
-          bracketRow: (rows, value) => rows.find((r) => value >= r.min && value <= r.max) ?? null,
-        },
-      },
-    } }, async () => {
-      await fn();
-    });
-  };
+  const withRarity = (tables, /** @type {() => unknown} */ fn) => holding(globalThis, { acksExtras: { lib: { tables: {
+    hasDoc: (doc) => doc === "rarity" && Boolean(tables),
+    getTable: (doc, id) => tables?.[id] ?? null,
+    bracketRow: (rows, value) => rows.find((r) => value >= r.min && value <= r.max) ?? null,
+  } } } }, fn);
 
   assert.strictEqual(classBlocked([" alpha "], "Alpha"), true, "a blocked class matches as overrideRarity does, case and edge spaces aside");
   assert.strictEqual(classBlocked(["Alpha"], "Beta"), false, "another class is offered");
@@ -692,20 +660,12 @@ const dice = (answers) => {
     randomHenchmanLevel: { rows: [{ max: 5, level: 1 }, { min: 6, max: 9, level: 2 }] },
     ...(sqm ? { specificQualificationMods: sqm } : {}),
   });
-  const withTables = async (tables, fn) => {
-    await holding(globalThis, { acksExtras: {
-      lib: {
-        tables: {
-          hasDoc: (doc) => doc === "rarity",
-          getTable: (doc, id) => tables[id] ?? null,
-          bracketRow: (rows, value) => rows.find((r) => value >= (r.min ?? -Infinity) && value <= (r.max ?? Infinity)) ?? null,
-          bandDie,
-        },
-      },
-    } }, async () => {
-      await fn();
-    });
-  };
+  const withTables = (tables, /** @type {() => unknown} */ fn) => holding(globalThis, { acksExtras: { lib: { tables: {
+    hasDoc: (doc) => doc === "rarity",
+    getTable: (doc, id) => tables[id] ?? null,
+    bracketRow: (rows, value) => rows.find((r) => value >= (r.min ?? -Infinity) && value <= (r.max ?? Infinity)) ?? null,
+    bandDie,
+  } } } }, fn);
   const pool = (spec) => rollMonthlyPool(spec, 3, dice([1]).roll, () => 0);
   const without = (key) => Object.fromEntries(Object.entries(STEPS).filter(([k]) => k !== key));
 
@@ -768,13 +728,7 @@ const dice = (answers) => {
 // The formula is invented, so one left in source fails.
 {
   const { rollAttributes } = await import("../scripts/henchmen/rules/candidates.mjs");
-  const withPeople = async (table, fn) => {
-    await holding(globalThis, { acksExtras: {
-      lib: { tables: { hasDoc: (doc) => doc === "people" && table !== undefined, getTable: (doc, id) => (id === "hirelingAttributes" ? table : null) } },
-    } }, async () => {
-      await fn();
-    });
-  };
+  const withPeople = (table, /** @type {() => unknown} */ fn) => holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === "people" && table !== undefined, getTable: (doc, id) => (id === "hirelingAttributes" ? table : null) } } } }, fn);
   const counted = () => {
     const calls = [];
     return { calls, roll: async (formula) => (calls.push(formula), calls.length) };
@@ -817,11 +771,7 @@ const dice = (answers) => {
     assert.ok(split.every((n) => n >= 0), `${total}: no week is negative`);
   }
 
-  const withTable = (table, fn) => {
-    return holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === ARRIVALS_DOC && table !== undefined, getTable: (doc, id) => (doc === ARRIVALS_DOC && id === ARRIVALS_TABLE ? table : null) } } } }, () => {
-      return fn();
-    });
-  };
+  const withTable = (table, /** @type {() => unknown} */ fn) => holding(globalThis, { acksExtras: { lib: { tables: { hasDoc: (doc) => doc === ARRIVALS_DOC && table !== undefined, getTable: (doc, id) => (doc === ARRIVALS_DOC && id === ARRIVALS_TABLE ? table : null) } } } }, fn);
   assert.deepStrictEqual(withTable({ firstShare: 0.6, secondShare: 0.3, secondMin: 2 }, arrivalShares), SHARES, "the import's three figures are read as printed");
   assert.strictEqual(withTable(undefined, arrivalShares), null, "no availability document, no shares");
   assert.strictEqual(withTable({}, arrivalShares), null, "an empty placeholder table reads nothing");
@@ -1096,7 +1046,7 @@ const dice = (answers) => {
 // record owes it and the refusal runs the calamity path; Pay and Forgive then
 // clear the debt and leave the calamity. Figures are invented.
 {
-  const keys = ["foundry", "game", "ui", "ChatMessage", "Hooks", "CONST", "Roll", "Actor", "fromUuidSync"];
+  const keys = ["foundry", "game", "ui", "ChatMessage", "Hooks", "CONST", "Roll", "Actor", "fromUuid", "fromUuidSync"];
   const saved = Object.fromEntries(keys.map((k) => [k, globalThis[k]]));
   const { acksExtras: ns } = await import("../scripts/namespace.mjs");
   const savedLib = ns.lib;
@@ -1104,7 +1054,7 @@ const dice = (answers) => {
   globalThis.foundry = {
     data: { fields: new Proxy({}, { get: () => Field }), operators: { ForcedDeletion: class ForcedDeletion {} } },
     abstract: { DataModel: class { constructor(d = {}) { this._d = structuredClone(d); } toObject() { return structuredClone(this._d); } } },
-    utils: { Semaphore, randomID: () => Math.random().toString(36).slice(2), deepClone: (v) => structuredClone(v), mergeObject: (a, b) => Object.assign(a, b), getProperty: () => undefined, setProperty: () => {} },
+    utils: { Semaphore, escapeHTML: String, randomID: () => Math.random().toString(36).slice(2), deepClone: (v) => structuredClone(v), mergeObject: (a, b) => Object.assign(a, b), getProperty: () => undefined, setProperty: () => {} },
     applications: { api: { HandlebarsApplicationMixin: (c) => c, ApplicationV2: class {}, DialogV2: class {} }, handlebars: { renderTemplate: async (_t, d) => JSON.stringify(d) } },
   };
   const posted = [];
@@ -1195,7 +1145,8 @@ const dice = (answers) => {
     const employer = makeActor("emp", { name: "Employer", type: "character", system: { details: { level: 3 }, scores: { cha: { mod: 0 } }, retainer: {} } });
     employer.addHenchman = async () => {};
     const candidate = { id: "c1", status: "available", name: "Hireling", classKey: "", level: 2, wageGp: 9, attributes: { str: 10, int: 10, wil: 10, dex: 10, con: 10, cha: 10 } };
-    const location = { uuid: "Actor.loc", name: "Place", system: { candidates: [candidate], postings: [], marketLog: [] }, update: async () => {} };
+    const location = { uuid: "Actor.loc", name: "Place", system: { candidates: [candidate], postings: [], market: {} }, update: async () => {} };
+    globalThis.fromUuid = async (uuid) => [...actors.values()].find((a) => a.uuid === uuid) ?? null;
 
     // The data model was loaded by an earlier block under a bare stand-in, so
     // the hire's record enrichment logs its own failure here; it is held and
@@ -1336,9 +1287,8 @@ const dice = (answers) => {
     const savedGroups = ns.lib.groups;
     const savedFind = game.actors.find;
     const savedFilter = game.actors.filter;
-    const hadFromUuid = globalThis.fromUuid;
     game.actors.filter = () => [];
-    globalThis.fromUuid = async (uuid) => (uuid === group.uuid ? group : null);
+    actors.set(group.id, group);
     ns.lib.groups = { addStack: async () => "stack1", patchStack: async (_g, _k, fn) => fn(stack) };
     game.actors.find = () => group;
     wagesTables = { mercenaryWages: { rows: [{ type: "longbowman", morale: 7, wages: {} }, { type: "compositeBowman", morale: -6, wages: {} }, { type: "troopA", morale: 5, wages: {} }] } };
@@ -1350,6 +1300,17 @@ const dice = (answers) => {
         await hireAsGroup(location, employer, { troops: [{ candidateId: `g-${type}-${variant}` }] });
         assert.strictEqual(stack.baseMorale, expected, `${type} in a ${variant} settlement: the group stack takes the wage row's figure`);
       }
+
+      // Veterans past a share that is read, somebody who slandered and another's find are refused to the Judge too, until the right click.
+      const unshared = wagesTables;
+      wagesTables = { ...wagesTables, veteranShare: { share: 0 } };
+      location.system.candidates.push({ id: "g-old", status: "available", kind: "mercenary", troopType: "troopA", quantity: 1, attributes: {} }, { ...candidate, id: "c8", status: "slandered" }, { ...candidate, id: "c9", status: "available", networkFor: "Actor.other" });
+      const old = { troops: [{ candidateId: "g-old", kind: "veteran", quantity: 1 }] };
+      const refusedOld = await quiet(() => hireAsGroup(location, employer, old));
+      assert.deepStrictEqual([refusedOld.error, refusedOld.passable], ["veteran-ceiling", true]);
+      assert.strictEqual((await quiet(() => hireAsGroup(location, employer, { ...old, passes: true }))).error, undefined, "the right click hires them");
+      wagesTables = unshared;
+      for (const [id, why] of [["c8", "slandered"], ["c9", "network-find"]]) assert.strictEqual((await quiet(() => hire.hire(/** @type {never} */ (location), id, /** @type {never} */ (employer)))).error, why);
 
       // The officer's cached morale modifier keeps its sign and is held to the field's range;
       // an unread one is stored null. A marshal's own morale figure is no modifier to the troops.
@@ -1433,12 +1394,12 @@ const dice = (answers) => {
           handedToCore.push(callerData);
           const payload = callerData.items ? callerData : { ...callerData, system: { isNew: true, ...callerData.system } };
           sentOn.push(payload);
-          return {
+          return actors.set("g2", {
             id: "g2", uuid: "Actor.g2", name: payload.name, type: payload.type,
             system: { ...payload.system, commandStatus: () => null, troopCounts: {} },
             update: async (u) => { groupWrites.push(u); },
             setFlag: async (s, k, v) => { groupFlags.push([s, k, v]); },
-          };
+          }).get("g2");
         }
       };
       game.actors.find = () => null;
@@ -1461,8 +1422,6 @@ const dice = (answers) => {
       ns.lib.groups = savedGroups;
       game.actors.find = savedFind;
       game.actors.filter = savedFilter;
-      if (hadFromUuid) globalThis.fromUuid = hadFromUuid;
-      else delete globalThis.fromUuid;
     }
   } finally {
     for (const k of keys) globalThis[k] = saved[k];

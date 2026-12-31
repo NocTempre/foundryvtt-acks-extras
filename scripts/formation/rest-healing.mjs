@@ -82,6 +82,7 @@ export function restTarget(formationId, member, live, stash) {
  * @param {() => Map<string, object>} args.stash  the party's stashed hit-point targets, read once
  * @param {{name: string, die: string|null, cite: string}|null} [args.healer]  who tends the body (`healers.mjs`), whose die adds to its own
  * @param {{by: string, name: string, times: number, cite: string}|null} [args.comfort]  who consoles the body, whose power multiplies its own die
+ * @param {boolean} [args.broken]  the rest was interrupted for more than a turn (RR p. 301)
  * @param {boolean} [args.tending]  the body spends the day tending others, so it does not rest
  * @param {import("../lib/throw-dialog.mjs").ThrowEdit|null} [args.edit]  what a hand changed before the roll
  * @returns {Promise<{status: "healed"|"full"|"already"|"barred"|"failed"|"tending", why?: string, die?: string,
@@ -91,7 +92,7 @@ export function restTarget(formationId, member, live, stash) {
  *   null where no die applies or the body has no hit points to heal; `source` is
  *   where `healRate` read the die
  */
-export async function healRestDay({ formation, member, actor, seen, stash, healer = null, comfort = null, tending = false, edit = null }) {
+export async function healRestDay({ formation, member, actor, seen, stash, healer = null, comfort = null, tending = false, broken = false, edit = null }) {
   if (isGroupActor(actor)) return null;
   const own = memberOwnToken(member);
   const live = own ? (own.actor ?? null) : actor;
@@ -104,7 +105,7 @@ export async function healRestDay({ formation, member, actor, seen, stash, heale
   if (seen.has(key)) return null;
   seen.add(key);
 
-  const why = barredWhy(member, actor, target.hp);
+  const why = barredWhy(member, actor, target.hp) ?? (broken ? "broken" : null);
   if (why) return { status: "barred", why };
   if (target.hp.value >= target.hp.max) return { status: "full" };
   if (tending) return { status: "tending" };

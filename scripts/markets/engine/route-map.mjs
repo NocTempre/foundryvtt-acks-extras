@@ -9,7 +9,7 @@ import { classNumeral } from "../../lib/figure-text.mjs";
 import { lineLength, pointAt } from "../rules/route-line.mjs";
 import { routeItems } from "./steady-routes.mjs";
 import { markets } from "./trade-routes.mjs";
-import { drawnWay, mapsOf, markersOn, straightWay, worldScenes } from "./route-ways.mjs";
+import { drawnWay, mapsOf, markerOf, markersOn, straightWay, worldScenes } from "./route-ways.mjs";
 
 /**
  * @typedef {import("../rules/route-line.mjs").Point} Point
@@ -74,9 +74,9 @@ function middleOf(points) {
  */
 export function layRoutes(scene, { routes, steadies, picked = "", known = () => true }) {
   const markers = markersOn(scene).filter(({ place }) => known(place));
-  const at = new Map(markers.map((marker) => [marker.place.uuid, marker]));
-  const endsOn = (/** @type {[Place, Place]} */ [one, two]) => {
-    const [from, to] = [at.get(one.uuid), at.get(two.uuid)];
+  // A route keeps its line though one of its places holds no market any more.
+  const endsOn = (/** @type {[Place, Place]} */ ends) => {
+    const [from, to] = ends.map((place) => (known(place) ? markerOf(scene, place) : null));
     return from && to ? /** @type {[Marker, Marker]} */ ([from, to]) : null;
   };
   /** @type {Set<string>} */

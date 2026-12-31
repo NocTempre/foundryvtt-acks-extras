@@ -7,11 +7,12 @@
 import { actorSocket, BEING_TYPES, makeActorLabel } from "../lib/actor-socket.mjs";
 import { bindSockets, socketView } from "../lib/document-socket.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { PARTY_TYPE } from "../formation/constants.mjs";
-import { marketRows, writePlaceList } from "../henchmen/engine/hire.mjs";
+import { PARTY_TYPE } from "../lib/formation-kind.mjs";
+import { editPlaceList } from "../henchmen/apps/refused.mjs";
+import { marketRows } from "../henchmen/engine/market-lists.mjs";
 
 /** @typedef {{id: string, subject: {scope: string, uuid: string}, npcUuid: string, npcName: string}} Slander */
-/** @typedef {Parameters<typeof marketRows>[0]} Place */
+/** @typedef {Actor.Stored} Place */
 
 const LANG_PREFIX = "ACKS-HENCHMEN.location";
 const loc = makeLoc(LANG_PREFIX);
@@ -35,7 +36,7 @@ export const slanderView = ({ actor, isEditable }) => slanderOf(actor).map((row,
  * @param {{actor: Place, element: HTMLElement, isEditable: boolean, submit: () => Promise<unknown>}} sheet
  */
 export function bindSlander({ actor, element, isEditable }) {
-  const keep = (/** @type {object} */ row) => writePlaceList(actor, "patchRows", { list: "slander", rows: [row] });
+  const keep = (/** @type {object} */ row) => editPlaceList(actor, "patchRows", { list: "slander", rows: [row] });
   /** @type {[string, import("../lib/document-socket.mjs").Socket][]} */
   const sockets = slanderOf(actor).flatMap(({ id, npcName }) => [
     [`about-${id}`, actorSocket({

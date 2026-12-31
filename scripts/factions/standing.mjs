@@ -19,8 +19,11 @@ import {
 } from "./standing-logic.mjs";
 import { getFormationForActor, readFormations } from "../formation/formation-model.mjs";
 import { ancestorUuids, indexPlaces } from "../lib/place-logic.mjs";
-import { regionOfLocation } from "../location/scene-link.mjs";
+import { regionOfLocation } from "../lib/scene-place.mjs";
 import { allPlaces, placePackOf } from "../lib/place.mjs";
+import { allFactions, isJudge } from "../lib/faction-kind.mjs";
+
+export { allFactions, isJudge } from "../lib/faction-kind.mjs";
 
 /** Is this document a faction actor? */
 export const isFaction = (doc) => doc?.documentName === "Actor" && doc?.type === FACTION_TYPE;
@@ -28,16 +31,8 @@ export const isFaction = (doc) => doc?.documentName === "Actor" && doc?.type ===
 /** May this seat write the faction's records? Foundry's ownership: a Judge always, a player where the Judge granted OWNER. */
 export const mayCurate = (faction) => isFaction(faction) && Boolean(faction.isOwner);
 
-/** Is this seat a Judge's, who alone reads and writes a hidden row? */
-export const isJudge = () => Boolean(game.user?.isGM);
-
 /** A stored row this seat may not touch: hidden, and the seat is not a Judge's. */
 export const concealed = (row) => Boolean(row?.hidden) && !isJudge();
-
-/** Every faction in the world. Compendium factions are not consulted. */
-export function allFactions() {
-  return (game.actors ?? []).filter((a) => a.type === FACTION_TYPE);
-}
 
 /** The factions that control a scene Region. */
 export function factionsControlling(regionUuid) {

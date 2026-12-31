@@ -25,6 +25,14 @@ export function meanCostCp(loads, merch) {
 }
 
 /**
+ * What the stones sold had cost, in copper, from what a stone of the loads cost on average.
+ * @param {number} eachCp
+ * @param {number} stones
+ * @returns {number}
+ */
+export const soldCostCp = (eachCp, stones) => Math.round(eachCp * stones);
+
+/**
  * The new average once more stones are bought, for `keepCost`.
  * @param {unknown} loads the loads held before
  * @param {unknown} merch

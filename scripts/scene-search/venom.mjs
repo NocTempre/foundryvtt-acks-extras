@@ -27,6 +27,18 @@ const TRADE = Object.freeze({ name: "Animal Husbandry", key: "extractVenom" });
 const VENOMLESS = Object.freeze(["baby", "juvenile"]);
 
 /**
+ * Whether a poison is told by the creature's own word after its family's, with one more before it: a
+ * name of two words is the common one of its kind.
+ * @param {string} poison
+ * @param {string} creature
+ */
+function namesKind(poison, creature) {
+  const [, kind = ""] = creature.toLowerCase().split(/,\s*/u, 2);
+  const words = poison.toLowerCase().split(/\s+/u);
+  return words.length === 2 && words[1] === kind;
+}
+
+/**
  * The dose a creature yields.
  * @param {NonNullable<ReturnType<typeof venomOf>>} venom
  * @returns {unknown} an Item, the world's own or one made for this
@@ -35,9 +47,9 @@ function doseOf({ actor, poison: carried }) {
   const creature = creatureOf(/** @type {never} */ (actor));
   const doses = /** @type {DoseItem[]} */ (/** @type {unknown} */ (game.items.contents)).flatMap((item) => {
     const poison = item.flags?.[MODULE_ID]?.poison;
-    return poison && (poison.forage ?? null) === null ? [{ id: "", name: item.name.replace(/\s+\S+$/u, ""), item }] : [];
+    return poison && (poison.forage ?? null) === null ? item.name.replace(/\s+\S+$/u, "").split(",").map((name) => ({ id: "", name: name.trim(), item })) : [];
   });
-  const best = rowFor(doses, creature);
+  const best = rowFor(doses, creature) ?? doses.find(({ name }) => namesKind(name, creature.name)) ?? null;
   const held = doses.find((dose) => dose === best);
   if (held) return held.item;
   const poison = { ...carried, source: creature.name };

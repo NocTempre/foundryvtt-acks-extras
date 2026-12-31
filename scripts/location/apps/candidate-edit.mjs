@@ -3,11 +3,14 @@
 /**
  * The Judge's pen on one market candidate: a row the market's rolls filled in is
  * corrected here before anyone is hired from it. The write goes through the
- * market's chain (`writePlaceList`, op `patchCandidate`), which keeps only the
+ * market's chain (`editPlaceList`, op `patchCandidate`), which keeps only the
  * fields a hand may set.
  */
 import { escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
-import { writePlaceList } from "../../henchmen/engine/hire.mjs";
+import { editPlaceList } from "../../henchmen/apps/refused.mjs";
+import { peopleWage, wageTroopType } from "../../henchmen/rules/wages.mjs";
+import { peopleName, troopTitle } from "../../henchmen/spec-label.mjs";
+import { PEOPLES, peopleIn } from "../../lib/peoples.mjs";
 
 const CANDIDATE_PREFIX = "ACKS-HENCHMEN.candidate";
 const loc = makeLoc(CANDIDATE_PREFIX);
@@ -16,7 +19,7 @@ const loc = makeLoc(CANDIDATE_PREFIX);
 const WAGE_UNITS = Object.freeze(["month", "week", "day"]);
 
 /**
- * @typedef {{id: string, name: string, kind: string, quantity: number, age: number | null, level: number | null, classKey: string, occupation: string, wageGp: number | null, wageUnit: string}} Candidate
+ * @typedef {{id: string, name: string, kind: string, quantity: number, age: number | null, level: number | null, classKey: string, occupation: string, wageGp: number | null, wageUnit: string, wageTyped?: boolean, troopType?: string, people?: string}} Candidate
  */
 
 /**
@@ -64,8 +67,12 @@ function formHtml(candidate) {
   const henchman = isHenchman(candidate)
     ? [figure("level", loc("level"), candidate.level), text("classKey", loc("class"), candidate.classKey), text("occupation", loc("occupation"), candidate.occupation)]
     : [];
+  const troops = candidate.kind === "mercenary"
+    ? [group("people", loc("people"), `<select id="ce-people" name="people">${PEOPLES.map((people) => `<option value="${people}"${people === peopleIn(candidate.people) ? " selected" : ""}>${esc(peopleName(people))}</option>`).join("")}</select>`)]
+    : [];
   return [
     text("name", loc("name"), candidate.name),
+    ...troops,
     ...person,
     ...henchman,
     figure("quantity", loc("qty"), candidate.quantity, { min: 1 }),
@@ -84,6 +91,19 @@ const textOf = (value) => (typeof value === "string" ? value.trim() : "");
 const FIGURES = new Set(["age", "level", "quantity", "wageGp"]);
 
 /**
+ * What a new people brings with it where no hand set it: the troop's name and its wage.
+ * @param {Candidate} candidate
+ * @param {string} people
+ * @param {Record<string, unknown>} changes
+ * @returns {Record<string, unknown>}
+ */
+function ofPeople({ name, troopType = "", people: before, wageTyped }, people, changes) {
+  const type = (/** @type {string} */ of) => wageTroopType(troopType, "composite", of);
+  const auto = !("name" in changes) && name === troopTitle(type(peopleIn(before)), peopleIn(before));
+  return { ...(auto ? { name: troopTitle(type(people), people) } : {}), ...(wageTyped || !troopType ? {} : { tableWage: peopleWage(type(people), people) }) };
+}
+
+/**
  * What the form changed against the row it opened on.
  * @param {Candidate} candidate
  * @param {Record<string, unknown>} said
@@ -91,14 +111,14 @@ const FIGURES = new Set(["age", "level", "quantity", "wageGp"]);
  */
 function candidateChanges(candidate, said) {
   /** @type {Record<string, unknown>} */
-  const held = { ...candidate, wageUnit: candidate.wageUnit || "month" };
+  const held = { ...candidate, wageUnit: candidate.wageUnit || "month", people: peopleIn(candidate.people) };
   /** @type {Record<string, unknown>} */
   const changes = {};
   for (const [key, value] of Object.entries(said)) {
     const answer = FIGURES.has(key) ? numOrNull(value) : textOf(value);
     if (answer !== held[key] && !(key === "quantity" && answer === null)) changes[key] = answer;
   }
-  return changes;
+  return "people" in changes ? { ...changes, ...ofPeople(candidate, peopleIn(changes["people"]), changes) } : changes;
 }
 
 /**
@@ -132,5 +152,5 @@ export async function openCandidateEdit(location, candidate) {
   });
   if (answer === null || typeof answer !== "object") return;
   const changes = candidateChanges(candidate, { .../** @type {Record<string, unknown>} */ (answer) });
-  if (Object.keys(changes).length > 0) await writePlaceList(location, "patchCandidate", { id: candidate.id, changes });
+  if (Object.keys(changes).length > 0) await editPlaceList(location, "patchCandidate", { id: candidate.id, changes });
 }

@@ -29,7 +29,8 @@ import { isHelmet, isShield } from "./profiles.mjs";
 // here loses it.
 import { weight6Of, coreWeight6Of, sumWeight6, bundleSizeOf, isCurrency, perStoneOf, isStowable, isWorn, isClothing, isAmmoItem, gearOf, capacityOf, capacityStated, holdsGear, reliefOf, STONE, containedIn, contentsOf, contentsWeight6, isLocked, isContainer } from "../lib/item-model.mjs";
 import { kindsOf, acceptsKinds, cleanAccepts } from "./item-sheet/accept-kinds.mjs";
-import { isVariationItem, itemBaseType } from "./variation-items.mjs";
+import { itemBaseType } from "./variation-items.mjs";
+import { isVariationItem } from "../lib/variation-read.mjs";
 // Containment READS live in lib now (the capacity primitive needs them, and
 // what a lock shuts in is asked by the coin paths); re-exported here so this
 // feature's importers keep one door.

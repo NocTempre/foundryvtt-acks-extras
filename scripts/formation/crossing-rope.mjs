@@ -35,8 +35,26 @@ import { SETTLED, STALLED, fallFromClimb, fallFromRope } from "./crossing-logic.
 import { HOOK_KEYS, HOOK_KIND, HOOK_KINDS, RIG_KINDS, belayCascade, belayRead, belayRefusal, belayTarget, hookKey, hookOverride, hookPublic, hookRead, hookRow, hookStep, rigNext, rigRow, rigStep } from "./rope-logic.mjs";
 import { belayBand, belayMargin, grappleAcHint, grappleBands, grappleSlip, rappelSecureRounds, traverseSecureRounds, traverseTightenRounds } from "./rope-figures.mjs";
 import {
-  CROSSING_FLAG, billCrossing, citeFor, clockOpen, crawlLoadFor, crossingMembers, crossingReadsReady, fallWords, judgeModSetBy, paceOfRow, readCrossing, refusalText, rowFor, spelunkingRef, standingOf, stoneFor, syncHeld, targetTooltip, writeMemberPatches,
-} from "./crossing.mjs";
+  CROSSING_FLAG,
+  billCrossing,
+  citeFor,
+  clockOpen,
+  crawlLoadFor,
+  crossingMembers,
+  crossingReadsReady,
+  fallWords,
+  judgeModSetBy,
+  paceOfRow,
+  readCrossing,
+  refusalText,
+  rowFor,
+  spelunkingRef,
+  standingOf,
+  stoneFor,
+  syncHeld,
+  targetTooltip,
+  writeMemberPatches,
+} from "./crossing-record.mjs";
 import { traceLine } from "../lib/roll-dialog.mjs";
 import { keyOf, keyedThrow } from "./edit-keys.mjs";
 import { askThrow, editedThrow, savedChange } from "../lib/throw-dialog.mjs";

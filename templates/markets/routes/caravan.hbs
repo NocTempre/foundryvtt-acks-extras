@@ -22,6 +22,6 @@
     {{#if unread}}<div><span class="acks-extras-frame__chip is-warn">{{localize "ACKS-MARKETS.trip.needsPace"}}</span></div>{{/if}}
     {{/if}}
   </div>
-  <footer class="form-footer"><button type="button" class="acks-btn" data-action="ok"{{#unless canSetOut}} aria-disabled="true"{{/unless}}><i class="fa-solid fa-play" inert></i> {{localize "ACKS-MARKETS.trip.setOut"}}</button></footer>
+  <footer class="form-footer"><button type="button" class="acks-btn" data-action="ok"{{#if leavingTip}} data-tooltip-text="{{leavingTip}}"{{/if}}{{#unless canSetOut}} aria-disabled="true"{{/unless}}><i class="fa-solid fa-play" inert></i> {{localize "ACKS-MARKETS.trip.setOut"}}</button></footer>
   {{/if}}
 </section>

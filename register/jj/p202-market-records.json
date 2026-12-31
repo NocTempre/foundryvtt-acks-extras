@@ -1,0 +1,265 @@
+[
+  {
+    "id": "jj.mkt5",
+    "kind": "kind.marketRecord",
+    "book": "jj",
+    "name": "Market 5",
+    "anchor": {
+      "hash": "f6kdhe"
+    },
+    "pages": [
+      202
+    ],
+    "meta": {
+      "market": "mkt5",
+      "place": "jj.settlement10"
+    },
+    "assists": {
+      "figureSpans": {
+        "families": {
+          "box": {
+            "x0": 301,
+            "x1": 540.5,
+            "y0": 313.5,
+            "y1": 318.5
+          },
+          "hash": "isoeg1",
+          "at": [
+            44,
+            49
+          ]
+        },
+        "marketClass": {
+          "box": {
+            "x0": 301,
+            "x1": 540.5,
+            "y0": 323.5,
+            "y1": 328.5
+          },
+          "hash": "f6kdhe",
+          "at": [
+            13,
+            16
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "jj.mkt10",
+    "kind": "kind.marketRecord",
+    "book": "jj",
+    "name": "Market 10",
+    "anchor": {
+      "hash": "q0rpbg"
+    },
+    "pages": [
+      202
+    ],
+    "meta": {
+      "market": "mkt10",
+      "place": "jj.settlement4"
+    },
+    "assists": {
+      "figureSpans": {
+        "families": {
+          "box": {
+            "x0": 301,
+            "x1": 540.5,
+            "y0": 323.5,
+            "y1": 328.5
+          },
+          "hash": "f6kdhe",
+          "at": [
+            47,
+            50
+          ]
+        },
+        "marketClass": {
+          "box": {
+            "x0": 301,
+            "x1": 540.5,
+            "y0": 333.5,
+            "y1": 338.5
+          },
+          "hash": "q0rpbg",
+          "at": [
+            13,
+            15
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "jj.mkt6",
+    "kind": "kind.marketRecord",
+    "book": "jj",
+    "name": "Market 6",
+    "anchor": {
+      "hash": "2cpzuo"
+    },
+    "pages": [
+      202
+    ],
+    "meta": {
+      "market": "mkt6",
+      "place": "jj.settlement9"
+    },
+    "assists": {
+      "figureSpans": {
+        "families": {
+          "box": {
+            "x0": 301,
+            "x1": 540.5,
+            "y0": 333.5,
+            "y1": 338.5
+          },
+          "hash": "q0rpbg",
+          "at": [
+            44,
+            47
+          ]
+        },
+        "marketClass": {
+          "box": {
+            "x0": 301,
+            "x1": 540.5,
+            "y0": 343.5,
+            "y1": 348.5
+          },
+          "hash": "2cpzuo",
+          "at": [
+            13,
+            15
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "jj.mkt21",
+    "kind": "kind.marketRecord",
+    "book": "jj",
+    "name": "Market 21",
+    "anchor": {
+      "hash": "vfdwgu"
+    },
+    "pages": [
+      202
+    ],
+    "meta": {
+      "market": "mkt21",
+      "place": "jj.settlement34"
+    },
+    "assists": {
+      "figureSpans": {
+        "families": {
+          "box": {
+            "x0": 301,
+            "x1": 540.5,
+            "y0": 343.5,
+            "y1": 348.5
+          },
+          "hash": "2cpzuo",
+          "at": [
+            47,
+            50
+          ]
+        },
+        "marketClass": {
+          "box": {
+            "x0": 301,
+            "x1": 540.5,
+            "y0": 353.5,
+            "y1": 358.5
+          },
+          "hash": "vfdwgu",
+          "at": [
+            13,
+            15
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "jj.mkt2",
+    "kind": "kind.marketRecord",
+    "book": "jj",
+    "name": "Market 2",
+    "anchor": {
+      "hash": "1c876yi"
+    },
+    "pages": [
+      202
+    ],
+    "meta": {
+      "market": "mkt2",
+      "place": "jj.settlement15"
+    },
+    "assists": {
+      "figureSpans": {
+        "families": {
+          "box": {
+            "x0": 301,
+            "x1": 540.5,
+            "y0": 353.5,
+            "y1": 358.5
+          },
+          "hash": "vfdwgu",
+          "at": [
+            48,
+            51
+          ]
+        },
+        "marketClass": {
+          "box": {
+            "x0": 301,
+            "x1": 540.5,
+            "y0": 363.5,
+            "y1": 368.5
+          },
+          "hash": "1c876yi",
+          "at": [
+            13,
+            15
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "jj.mkt20",
+    "kind": "kind.marketRecord",
+    "book": "jj",
+    "name": "Market 20",
+    "anchor": {
+      "hash": "1xwxohq"
+    },
+    "pages": [
+      202
+    ],
+    "meta": {
+      "market": "mkt20",
+      "place": "jj.settlement28"
+    },
+    "assists": {
+      "figureSpans": {
+        "marketClass": {
+          "box": {
+            "x0": 301,
+            "x1": 540.5,
+            "y0": 383.5,
+            "y1": 388.5
+          },
+          "hash": "1xwxohq",
+          "at": [
+            0,
+            1
+          ]
+        }
+      }
+    }
+  }
+]

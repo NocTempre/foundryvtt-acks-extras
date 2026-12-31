@@ -16,7 +16,7 @@ physical observations (typography, art, staged paths) are LOCAL-ONLY:
 glyph runs, double-strike dedup, column detection), `table-extract.mjs` (row
 binding, run joining), specialized extractors (`armor-tables`,
 `weapon-tables`, `gear-prices`, `language-binding`, `builder-binding`,
-`stats`/`stats-map`), `book-match.mjs` (entry location by normalized
+`stats`), `book-match.mjs` (entry location by normalized
 heading), `executor.mjs` (runs compiled cookbook ops against the reader's
 own book at runtime), `importing/` (behind the `importing.mjs` facade) + `table-extractions.mjs`
 (the compiled program and its extraction layer).
@@ -86,7 +86,7 @@ DECISIONS.md. Rows are never deleted; a superseded row says so.
 | An NPC statline holds another block's words: a neighbour's spells among its proficiencies, a table's number inside a hyphenated word | Detection sets the statline page's next column past where that column's text begins, so the block's bound admits the neighbour's runs and the box around them reads both | `assists.statColumns` per entry (not `flowColumns`, which turns the prose flow onto that page) — DECISIONS.md 2026-09-23 |
 | An NPC statline stops at the column's foot and loses the clauses printed at the next column's top | The block is its label's column's contiguous lines | `assists.statRunsOn` per entry: the run-on at the next column's top is a second box, read after the first — DECISIONS.md 2026-10-18 |
 | A row whose statline label is matched by key finds no label | The printer set the label in several runs of its line | The keyed search tries every stretch of one line's runs up to a colon, and drops those runs by ordinal — `axLabelRun` in `compile-cookbook.mjs` |
-| A proficiency token's specialty has no opening bracket | The book's own text layer omits the character; no box can restore it | `rebracket` when `resolveAbilities` reads the token — DECISIONS.md 2026-09-23 |
+| A proficiency token's specialty has no opening bracket | The book's own text layer omits the character; no box can restore it | The row states the entry's spans with `bare` (`transforms/person-facts.mjs`, `transforms/line-figures.mjs`) — DECISIONS.md 2026-12-29 |
 | Every line of a book reads as a heading and no page has columns | The body is set above `HEADING_MIN_H` — a 12pt word-processor export against the 9.5pt family ladder | `BOOKS.<id>.typography.bodyPt`, applied in `pageItems` — DECISIONS.md 2026-10-18 |
 | Words carry stray capitals, or arrive in three runs | The text layer encodes ligatures as Latin Extended-B code points, each ligature a run of its own | `typography.glyphs` and `ligatureRuns` (`fuseRuns` in `extract.mjs`) |
 | No stat label ends in a colon, so no stat column is found and no run-in anchors | The colon is set in the value's run | `typography.labelColon` moves it onto the label |

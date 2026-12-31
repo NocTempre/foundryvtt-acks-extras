@@ -7,6 +7,7 @@
  * the library's powers, the stored siblings), writes the documents it makes into
  * its post's folder of the Classes shelf, and repairs them in place.
  */
+import { pausePoint } from "../import-run.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { ARB_POSTS, ARB_PUBLICATION, ARB_SOURCE, postOf } from "../arb/posts.mjs";
 import { printKey } from "../printed-name.mjs";
@@ -176,6 +177,15 @@ async function planAll() {
 }
 
 /**
+ * The claims of every class, power and spell the held posts make.
+ * @returns {Promise<string[]>}
+ */
+export async function postClassClaims() {
+  const { plans } = /** @type {{plans: {data?: object, report: {id: string}, powers: {ref: string}[], minted: {mint: {ref: string}}[]}[]}} */ (await planAll());
+  return plans.flatMap(({ data, report, powers, minted }) => (data ? [report.id, ...powers.map(({ ref }) => ref), ...minted.map(({ mint }) => mint.ref)] : []));
+}
+
+/**
  * The spell made for a name a list prints and no library holds, filed under the
  * publication's folder of the Spells shelf. One already in the world is stepped
  * over, or, with `repair`, written over through `REPAIR.spell`, which keeps a
@@ -222,6 +232,7 @@ export async function importCommunityClasses({ quiet = false } = {}) {
   const made = [];
   let present = 0;
   for (const plan of built) {
+    await pausePoint();
     for (const power of plan.powers) {
       if (await importedItem(power.ref)) continue;
       await claimImport(power.ref, async () => {

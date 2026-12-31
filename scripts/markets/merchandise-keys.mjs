@@ -124,5 +124,16 @@ export function merchandiseKeyOf(label) {
   return COMPILED.find((row) => row.re.test(text))?.key ?? null;
 }
 
+/**
+ * Every key a good's name or a word in it stands for, so a lot "of" something is known by what it is of.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function merchandiseKeysIn(text) {
+  const words = normalizeGoodLabel(text);
+  const tails = [...words.matchAll(/(?<![\p{L}'’-])\p{L}/gu)].map((start) => words.slice(start.index));
+  return [...new Set(COMPILED.filter((row) => tails.some((tail) => row.re.test(tail))).map((row) => row.key))];
+}
+
 /** The tier a key belongs to by the module's own list, or null for an unknown key. */
 export const merchandiseTierOf = (key) => [...MERCHANDISE_KEYS, ...CLASS_GOODS].find((row) => row.key === key)?.tier ?? null;

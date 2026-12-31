@@ -10,6 +10,7 @@
  */
 import assert from "node:assert/strict";
 import { passed, testAsync } from "../suite.mjs";
+import { stableDocId } from "../../scripts/lib/source-stamp.mjs";
 import { applyUpdate } from "./update-mock.mjs";
 import { gameOver, itemClass, itemShelf, MockFolder, noticesTo } from "./world-mock.mjs";
 
@@ -82,7 +83,7 @@ await testAsync("a person wears the book's picture and their token its head, whe
     type = "character";
     system = {};
     constructor(/** @type {number} */ n, img = "stock.svg", src = "stock.svg") {
-      Object.assign(this, { name: `NPC ${n}`, img, prototypeToken: { texture: { src } }, flags: { "acks-extras": { cookbook: { id: `zz.npc${n}` } } } });
+      Object.assign(this, { id: stableDocId(`zz.npc${n}`), name: `NPC ${n}`, img, prototypeToken: { texture: { src } }, flags: { "acks-extras": { cookbook: { id: `zz.npc${n}` } } } });
     }
 
     getFlag() {

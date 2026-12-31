@@ -361,9 +361,7 @@ await t("the Save press writes nothing for a maneuver that leaves no condition, 
   assert.deepEqual(await maneuverSaveOutcome(), none);
 });
 
-await t("installManeuverSave registers the writer without a world", async () => {
-  await installManeuverSave();
-});
+await t("installManeuverSave registers the writer without a world", installManeuverSave);
 
 /* The optional rules of a fight: a critical hit's save, a large attacker, a unit's cleaves and a Fate Point. */
 

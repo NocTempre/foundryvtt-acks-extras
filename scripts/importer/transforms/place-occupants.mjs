@@ -20,8 +20,8 @@ import { amountOf, countRoll, descriptionText, spanText } from "../text-spans.mj
 /** @typedef {[number, number]} Span */
 /** @typedef {{occupantRefs?: Record<string, string|null>, occupantCounts?: Record<string, Span|{text: Span}|{one: true}>, occupantNames?: Record<string, Span>, occupantNotes?: Record<string, Span>}} Stated */
 /** @typedef {{fields?: {occupants?: Record<string, unknown>, description?: {text?: string}[]}}} PlaceNode */
-/** @typedef {{ref?: string, of?: string, named?: Span, index?: number, count?: Span, note?: Span}} TextOccupantRow */
-/** @typedef {{ref: string, of: string, index: number, name: string, quantity: number|null, formula: string, note: string}} TextOccupant */
+/** @typedef {{ref?: string, of?: string, named?: Span, index?: number, line?: number, count?: Span, note?: Span}} TextOccupantRow `line`: the stat line of the place that prints this one's figures too */
+/** @typedef {{ref: string, of: string, index: number, name: string, line?: number, quantity: number|null, formula: string, note: string}} TextOccupant */
 
 /** @type {(id: string) => {place: string, index: string}|null} The place and printed index in the id a creature made from a room's own stat line is claimed under (`statLineCreature`). */
 export function lineCreatureOf(id) {
@@ -187,14 +187,14 @@ export function textOccupants(rows, text) {
   const occupants = [];
   /** @type {string[]} */
   const problems = [];
-  for (const [i, { ref = "", of = "", named, index = 0, count, note }] of (rows ?? []).entries()) {
+  for (const [i, { ref = "", of = "", named, index = 0, line, count, note }] of (rows ?? []).entries()) {
     const formula = (count ? countRoll(text, count[0], count[1]) : null) ?? "";
     const one = count ? /** @type {number|null} */ (amountOf(text, count)) : 1;
     const n = formula ? null : one;
     const [said = "", name = ""] = [note, named].map((span) => (span ? (spanText(text, span)?.trim() ?? "") : ""));
     if (note && !said) problems.push(`occupant ${i} holds no words in its note`);
     if (named && !name) problems.push(`occupant ${i} holds no words in its name`);
-    if (formula || Number.isInteger(n)) occupants.push({ ref, of, index, name, quantity: n, formula, note: said });
+    if (formula || Number.isInteger(n)) occupants.push({ ref, of, index, name, ...(line === undefined ? {} : { line }), quantity: n, formula, note: said });
     else problems.push(`occupant ${i} holds no count`);
   }
   return { occupants, problems };

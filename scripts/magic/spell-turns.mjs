@@ -10,7 +10,7 @@
 import { castableSpells } from "../lib/spell-sources.mjs";
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR, roundsPerTurn, turnSeconds } from "../lib/time-unit.mjs";
 import { castDuration } from "./cast-duration.mjs";
-import { durationShapeOf } from "./cast-spell.mjs";
+import { durationShapeOf } from "./cast-figures.mjs";
 import { twinLookups } from "./cast-reach.mjs";
 
 /** The seconds one unit of each time unit `castDuration` answers in (`rounds` is read apart, from the dungeon turn's rounds); months and years have no fixed length here. */

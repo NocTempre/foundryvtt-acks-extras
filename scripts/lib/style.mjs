@@ -270,6 +270,13 @@ export function previewStyle(look) {
 /** Draw a style for the whole world. */
 export const useStyle = (/** @type {string} */ key) => store().set(MODULE_ID, STYLE_SETTING, key);
 
+/** Have this client draw the world's style again, in place of a look of its own. Answers whether it had one. */
+export async function drawWorlds() {
+  if (ownLook() === "world") return false;
+  await store().set(MODULE_ID, "look", "world");
+  return true;
+}
+
 /** @type {(key: string, value: string, at: number) => object} A value as a row of its table. */
 const rowData = (key, value, at) => ({ type: CONST.TABLE_RESULT_TYPES.TEXT, name: key, description: value, weight: 1, range: [at, at] });
 

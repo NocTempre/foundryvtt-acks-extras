@@ -15,7 +15,8 @@ import { inWinter, seaFigure, voyageOf, voyageTravel } from "./sea.mjs";
 import { LEVEL_SHARE } from "./provisions.mjs";
 import { seaIn, seaSubmitted } from "./sea-record.mjs";
 import { compassOptions, headingOptions, paceLine, strengthOptions, windFromName, windName } from "./sea-words.mjs";
-import { journeyDayKey, storedTravelOf } from "./travel.mjs";
+import { journeyDayKey } from "./travel.mjs";
+import { storedTravelOf } from "./travel-state.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
@@ -391,7 +392,7 @@ async function askSailing(formation, { ship, sea, courseSky }, swap) {
       { name: "food", label: loc("field.food"), kind: "select", value: "", options: rationOptions() },
       { name: "water", label: loc("field.water"), kind: "select", value: "", options: rationOptions() },
     ],
-    rows: [strengthRow(formation), { ...courseRow(ship, courseSky), key: COURSE }, ...editableNightRows(formation)],
+    rows: [strengthRow(formation), { ...courseRow(ship, courseSky), key: COURSE }, ...(await editableNightRows(formation))],
     keep: (said) => patchFormation(formation.id, (/** @type {{travel: object}} */ record) => {
       const t = storedTravelOf(record);
       const { miles: _miles, food: _food, water: _water, ...kept } = readSeaSaid(said);

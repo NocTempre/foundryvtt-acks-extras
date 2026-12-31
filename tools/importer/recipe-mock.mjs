@@ -5,7 +5,8 @@
  * recipe and its editor. No word and no figure is a page's: only the printed
  * grammar is copied.
  */
-import { encounterRecipe, readParts } from "../../scripts/importer/ecology-recipe.mjs";
+import { encounterRecipe } from "../../scripts/importer/ecology-recipe.mjs";
+import { readParts } from "../../scripts/monsters/recipe-parts.mjs";
 import { REGISTER_ORIGIN } from "../../scripts/lib/magic-vocab.mjs";
 
 /** @typedef {import("../../scripts/importer/ecology-recipe.mjs").PartCells} PartCells */

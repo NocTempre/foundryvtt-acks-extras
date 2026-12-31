@@ -19,7 +19,7 @@ import { dealGroup } from "./printed-hoards.mjs";
 import { pickOne } from "../lib/ask.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
 import { actingActors } from "../lib/acting-actors.mjs";
-import { providers } from "../lib/storage.mjs";
+import { providers } from "../lib/storage-read.mjs";
 import { executeAsGM } from "../lib/sockets.mjs";
 import { writeOnChange } from "../lib/press-safe-change.mjs";
 import { BAND_COUNT, BUCKET, LANG, MODE, MODULE_ID, PHASE, POOL, POT_HANDLER, REFUSAL, TREASURE_TABLE_DOCS } from "./constants.mjs";
@@ -32,7 +32,7 @@ import { armsBandParts } from "./magic-deal-logic.mjs";
 import { askDeal } from "./deal-board.mjs";
 import { listXp } from "./deal-terms.mjs";
 import { STYLE_TABLE, typesNear } from "./hoard-map.mjs";
-import { TREASURE_DOC_ID } from "../importer/treasure-binding.mjs";
+import { TREASURE_DOC_ID } from "../lib/rules/table-ids.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { asksBoard, rollAction } from "../lib/throw-dialog.mjs";
@@ -42,12 +42,20 @@ import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { gpText, stoneLabel } from "../lib/figure-text.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import {
-  addDealHand, addDealMonster, addTruths, closePot, mayGrab, offerPot, openPot, partyFigures, potOf, potPartyId, removeDealRow, removeStaged, rosterParties, setDealMetInLair, setDealOption, setDealToggle, setMode, setPotParty, stepDealRow, truthsOfDrop, viewOf,
+  addDealHand, addDealMonster, addTruths, changeTruth, closePot, mayGrab, offerPot, openPot, partyFigures, potOf, potPartyId, removeDealRow, removeStaged, rosterParties, setDealMetInLair, setDealOption, setDealToggle, setMode, setPotParty, stepDealRow, truthsOfDrop, viewOf,
 } from "./pot.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
+import { givesGoods, loadStones } from "./goods-logic.mjs";
+import { askGoods } from "./goods-board.mjs";
+import { givenInstead, facedWith } from "./find-logic.mjs";
+import { askVersus } from "./versus-board.mjs";
+import { tradeGoods } from "./trade-goods.mjs";
 
 const { HandlebarsApplicationMixin, DocumentSheetV2, DialogV2 } = foundry.applications.api;
 const loc = makeLoc(LANG);
+
+/** @type {(said: {pool: string, label: string, gp: number}) => ReturnType<typeof normalizeTruth>} The card a value added by hand makes: one piece of goods where it is special treasure. */
+const valueTruth = ({ pool, label, gp }) => normalizeTruth({ pool, label, valueGp: gp, ...(pool === POOL.special ? { goods: { name: label, count: 1, each6: 0, category: "" } } : {}) });
 
 /** The classes every dialog this feature opens names: the module's own, and the scroll contract. */
 const DIALOG_CLASSES = ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-treasure-dialog"];
@@ -88,6 +96,35 @@ function reportGrab(result) {
 
 /** @typedef {{uuid: string, name: string, mayTake: boolean, load6: number|null, capacity6: number|null}} Taker  A member a Take may go to. */
 
+/** @typedef {import("./pot-logic.mjs").Truth} Truth */
+
+/**
+ * What each control of a Judge's card asks, and the change it then makes; null where the board was closed.
+ * @type {Record<string, (truth: Truth) => Promise<((held: Truth) => Truth | null) | null>>}
+ */
+const SETTLES = {
+  editGoods: async (truth) => {
+    const said = truth.goods ? await askGoods(/** @type {import("./goods-logic.mjs").GoodsTruth} */ (truth)) : null;
+    return said && ((held) => (held.goods ? { ...held, ...said } : null));
+  },
+  editVersus: async ({ versus }) => {
+    const creature = versus ? await askVersus(versus) : null;
+    return creature ? (held) => facedWith(held, creature) : null;
+  },
+  giveInstead: () => Promise.resolve(givenInstead),
+};
+
+/**
+ * The words by the parts of a Judge's card that can be settled another way.
+ * @param {{name: string, either: import("./find-logic.mjs").Either | null}} card
+ * @returns {{versusLabel: string, eitherText: string, eitherLabel: string}}
+ */
+const settledWords = ({ name, either }) => ({
+  versusLabel: loc("versus.edit", { name }),
+  eitherText: either ? loc("either.offers", { what: either.label, gp: gpText(either.valueGp) }) : "",
+  eitherLabel: either ? loc("either.give", { what: either.label, name }) : "",
+});
+
 /** The pot's window. Chosen per pot by `flags.core.sheetClass`; never the default sheet for a pile. */
 export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(DocumentSheetV2)) {
   static DEFAULT_OPTIONS = {
@@ -119,6 +156,9 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       closePot: PotSheet.#onClose,
       removeCard: PotSheet.#onRemove,
       addValue: PotSheet.#onAddValue,
+      editGoods: PotSheet.#onSettle,
+      editVersus: PotSheet.#onSettle,
+      giveInstead: PotSheet.#onSettle,
     },
   };
 
@@ -174,6 +214,9 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
    * @type {string|null}
    */
   #taker = null;
+
+  /** @type {Map<string, string>} The trade goods' names by key, read for the Judge's tiles. */
+  #tradeNames = new Map();
 
   /** The deal list's writes in the order they were pressed, so a second press reads the pot the first one wrote. */
   #writes = serialLane();
@@ -249,6 +292,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
     context.bands = Array.from({ length: BAND_COUNT }, (_, rank) => ({ rank, name: loc(`band.${rank}`) }));
     const takenBy = new Map();
     for (const p of deal?.replace ?? []) for (const id of p.struck) takenBy.set(id, bucketNameOf(view, p.seedId));
+    if (seat.some((v) => v.goods?.category)) this.#tradeNames = new Map(((await tradeGoods()?.goods()) ?? []).map(({ key, label }) => [key, label]));
     const party = open ? this.#partyContext(view) : null;
     const taker = party ? this.#takerOf(party) : null;
     context.cards = seat.map((v) => ({
@@ -525,6 +569,14 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
     return v.worthGp == null ? loc("card.worthUnknown") : loc("card.worth", { gp: gpText(v.worthGp) });
   }
 
+  /** @type {(goods: import("./goods-logic.mjs").Goods | null) => string} The trade good a card's goods are, as the Judge's tile says it. */
+  #goodsWords(goods) {
+    if (!goods || !givesGoods({ goods })) return "";
+    if (!goods.category) return loc("goods.noTrade");
+    const good = this.#tradeNames.get(goods.category) ?? goods.category;
+    return loc(loadStones(goods) > 0 ? "goods.load" : "goods.sells", { good });
+  }
+
   /**
    * One card as the template reads it: the view, worded.
    * @param {ReturnType<typeof cardView>} v
@@ -553,6 +605,9 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       weightText: v.weight6 ? stoneText(v.weight6) : loc("card.weightless"),
       stateText: loc(v.up ? "card.stateUp" : "card.stateDown"),
       foundText: foundWords(v.finder),
+      goodsText: this.#goodsWords(v.goods),
+      goodsLabel: loc("goods.edit", { name: v.name }),
+      ...settledWords(v),
       ...this.#takeWords(taker, v.weight6),
       canFlip: open && v.down && !v.claimed && v.found,
       canTake: open && v.up && !v.claimed,
@@ -1004,7 +1059,21 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       },
     });
     if (!got || !got.label || !(got.gp >= 0)) return;
-    await addTruths(this.document, [normalizeTruth({ pool: got.pool, label: got.label, valueGp: got.gp })]);
+    await addTruths(this.document, [valueTruth(got)]);
+  }
+
+  /**
+   * Settle a card another way: its goods, its creature, or what it is given as.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onSettle(_event, target) {
+    const { action = "", cardId = "" } = target.dataset;
+    /** @type {Cards.Stored} */
+    const pile = this.document;
+    const { truth } = viewOf(pile).cards.find((c) => c.id === cardId) ?? {};
+    const change = truth && (await SETTLES[action]?.(truth));
+    if (change) await changeTruth(pile, cardId, change);
   }
 
   /**

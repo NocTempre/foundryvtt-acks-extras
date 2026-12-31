@@ -37,7 +37,8 @@
  * ledger is magic's, read and written through `magic/power-ledger-live.mjs`.
  */
 import { chipModelFor, powerApi, announce } from "../magic/power-ledger-live.mjs";
-import { openerFor, openSacrifice } from "../magic/sacrifice-record-live.mjs";
+import { openerFor } from "../magic/sacrifice-record-live.mjs";
+import { openSacrifice } from "../magic/sacrifice-open.mjs";
 import { devotionButton, wireDevotion } from "../magic/devotion-button.mjs";
 import { escape as esc } from "../lib/util.mjs";
 

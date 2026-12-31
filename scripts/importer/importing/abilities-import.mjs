@@ -2,6 +2,7 @@
  * Importing runtime: bulk ability import, update and prune dialogs.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
+import { pausePoint } from "../import-run.mjs";
 import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -9,8 +10,8 @@ import { blockSums, editedInBlocks } from "../prose.mjs";
 import { countLeft, handWrittenProse } from "../refresh.mjs";
 import { decides, heldEdit } from "../held-edits.mjs";
 import { BOOKS } from "../books.mjs";
-import { progressBar } from "../progress.mjs";
-import { elementOf, escape as esc, unset } from "../../lib/util.mjs";
+import { progressBar } from "../../lib/progress.mjs";
+import { escape as esc, unset } from "../../lib/util.mjs";
 import { ctx, cookbookEntry, bookOf, abilityEntries, cookbookAbilityIds } from "./state.mjs";
 import { passedOver, runPageCache } from "./read.mjs";
 import { listed } from "./entry-import.mjs";
@@ -18,9 +19,10 @@ import { wireEntryPicker } from "./entry-picker.mjs";
 import { pressAbility } from "../ability-press.mjs";
 import { serves, abilityDocument, holdsWork, keepAddedRows, languageGrantPatch, libraryRows, statedOver, ABILITY_EXTRAS_OPTIONAL } from "../transforms/ability-effects.mjs";
 import {
-  packLabel, WRITE_CHUNK, createDocs, importedIndex, importedDocs, deleteImported, importedItem, prepareItemShelves,
+  packLabel, WRITE_CHUNK, createDocs, importedIndex, importedDocs, stillHeld, deleteImported, importedItem, prepareItemShelves,
 } from "./target.mjs";
-import { allAbilities, idForName, abilityNameIndex } from "./abilities.mjs";
+import { allAbilities, abilityNameIndex, extrasOf } from "./abilities.mjs";
+import { idForName } from "../../lib/ability-names.mjs";
 import { laddersForEntry } from "./classes.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { importAbility, abilityData, resolveCompanions } from "./actor-import.mjs";
@@ -144,6 +146,7 @@ export async function cookbookImportAbilities({ only = null } = {}) {
       batch = [];
     };
     for (const id of ids) {
+      await pausePoint(flush);
       bar.step(cookbookEntry(id)?.entry?.name ?? id);
       if (await importedItem(id)) {
         reused++;
@@ -185,7 +188,7 @@ function proseExcerpt(html, max = 160) {
  * The marker carries letters, since name folding drops case and punctuation.
  * See docs/importer/DECISIONS.md, "A name-adopted ability whose prose is a Judge's is asked about once".
  */
-function asideName(index, present, name) {
+export function asideName(index, present, name) {
   const marked = (n) => game.i18n.format(`${LANG_PREFIX}.ui.renamedName`, { name: n });
   let out = marked(name);
   for (let n = 2; n <= index.size + 2 && idForName(index, out, present); n++) out = marked(`${name} ${n}`);
@@ -200,7 +203,7 @@ function asideName(index, present, name) {
  * returns an empty map: every ambiguous item is left as it was.
  * See docs/importer/DECISIONS.md, "A name-adopted ability whose prose is a Judge's is asked about once".
  */
-async function askAboutAdoptedProse(rows) {
+export async function askAboutAdoptedProse(rows) {
   const label = {
     rename: game.i18n.localize(`${LANG_PREFIX}.ui.collideRename`),
     overwrite: game.i18n.localize(`${LANG_PREFIX}.ui.collideOverwrite`),
@@ -351,7 +354,11 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
   const known = libraryRows(all);
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressUpdate`), all.length);
   try {
-    for (const { doc, extras, on } of all) {
+    for (const { doc, on } of all) {
+      await pausePoint();
+      if (!stillHeld(doc)) continue;
+      // Read here, not from the list made first: a Judge may have edited it while the import waited.
+      const extras = extrasOf(doc);
       bar.step(doc.name);
       const flagged = doc.getFlag(MODULE_ID, "cookbook")?.id;
       const guess = flagged ? null : idForName(index, doc.name, present);
@@ -446,7 +453,9 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
     const bar2 = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressResolve`), choices.size);
     try {
       for (const [i, choice] of choices) {
+        await pausePoint();
         const row = collisions[i];
+        if (!stillHeld(row.doc)) continue;
         bar2.step(row.name);
         if (choice === "overwrite") {
           await writeGenerated(row.doc, row.built);
@@ -526,48 +535,4 @@ export async function cookbookPruneAbilities() {
   await deleteImported("Item", stale);
   ui.notifications.info(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.pruneDone`, { n: stale.length })}`);
   return stale.length;
-}
-
-/**
- * GM-only Import All / Update All buttons at the top of the Item directory.
- *
- * Both are idempotent: importing twice reuses the existing items, and updating
- * only rewrites the generated surface. Buttons disable while a run is in flight.
- */
-export function registerAbilityDirectoryButtons() {
-  Hooks.on("renderItemDirectory", (app, element) => {
-    if (!game.user.isGM) return;
-    const root = elementOf(element);
-    if (!root || root.querySelector(".acks-extras-importer-ability-tools")) return;
-
-    const bar = document.createElement("div");
-    bar.className = "acks-extras-importer-ability-tools";
-    const button = (labelKey, tipKey, icon, run) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.innerHTML = `<i class="${icon}"></i> ${game.i18n.localize(`${LANG_PREFIX}.ui.${labelKey}`)}`;
-      b.dataset.tooltip = game.i18n.localize(`${LANG_PREFIX}.ui.${tipKey}`);
-      b.addEventListener("click", async () => {
-        for (const x of bar.querySelectorAll("button")) x.disabled = true;
-        try {
-          await run();
-        } catch (error) {
-          console.error(`${MODULE_ID} | ability tools`, error);
-          notifyFault("error", `${MODULE_ID} | ${error.message}`);
-        } finally {
-          for (const x of bar.querySelectorAll("button")) x.disabled = false;
-        }
-      });
-      return b;
-    };
-    bar.append(
-      button("browseAbilities", "browseAbilitiesTip", "fa-solid fa-list-check", cookbookImportAbilitiesDialog),
-      button("importAllAbilities", "importAllAbilitiesTip", "fa-solid fa-download", cookbookImportAbilities),
-      button("updateAllAbilities", "updateAllAbilitiesTip", "fa-solid fa-rotate", cookbookUpdateAbilities),
-      button("pruneAbilities", "pruneAbilitiesTip", "fa-solid fa-broom", cookbookPruneAbilities),
-    );
-    (root.querySelector(".directory-header") ?? root).prepend(bar);
-  });
-  // The sidebar renders before `ready`, so the hook above misses that first pass.
-  if (ui.items?.rendered) ui.items.render();
 }

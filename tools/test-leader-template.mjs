@@ -10,7 +10,8 @@
  * come from what is passed in.
  */
 import assert from "node:assert/strict";
-import { entryLeaderTemplate, leaderTemplateId, procedureBuildsFor, SOURCE, SOURCE_AXIS, STANDARD_ROLE } from "../scripts/importer/leader-roles.mjs";
+import { entryLeaderTemplate, leaderTemplateId, procedureBuildsFor, SOURCE, SOURCE_AXIS } from "../scripts/importer/leader-roles.mjs";
+import { STANDARD_ROLE } from "../scripts/monsters/roles.mjs";
 import { deriveLeader } from "../scripts/monsters/leader-derive.mjs";
 import { axisOffersChoice, chooseAxes, resolveActor, seededRng } from "../scripts/lib/template-logic.mjs";
 import { passed, test as ok } from "./suite.mjs";

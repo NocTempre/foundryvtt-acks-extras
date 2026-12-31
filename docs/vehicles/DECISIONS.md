@@ -89,3 +89,9 @@ The owner chose "Make each engine its own creature" over a weapon item held by a
 **Built.** `system.kind` `engine` on the vehicle sub-type (`engine.mjs`), each figure its own box over the imported one. Its shot is the system's attack throw by the crew member of lowest level, with an unsaved weapon (`equipment/engine-carrier.mjs`). An attack on any vehicle reads its Armor Class, and its card's Apply writes structural hit points.
 
 **Chosen in the building, not by the owner.** A shot dice-scatters once for each started stretch of range; the thrower's own missile modifiers count on the throw and none on the damage. Not built: a vessel's arcs of fire, the harpoon's winch, petards, and burning after the first round, which the chat says and the Judge rolls.
+
+## 2026-12-30 — An engine has a price
+
+The price stands with the engine's other figures, its own box over the imported one, because the import now makes engines a Judge sells. Chosen in the building, not by the owner. No market sells a vehicle yet.
+
+The Figures tab stands in two columns, the engine and its shot, so it fits its window with the added box.

@@ -193,9 +193,32 @@ const stands = ({ hasFrame, element }) => hasFrame && element.isConnected && ele
 /** @type {(app: foundry.applications.api.ApplicationV2.Any) => number} The height of a window's title bar. */
 const barOf = ({ element }) => element.querySelector(".window-header")?.getBoundingClientRect().height ?? 0;
 
-/** @returns {number} the left edge of the sidebar's tabs, or the screen's right one where they are not drawn */
+/** @type {(app: foundry.applications.api.ApplicationV2.Any) => number} The width a title bar's buttons take at its end, where no hand can drag the window. */
+function buttonsOf({ element }) {
+  const lefts = [...element.querySelectorAll(":scope > .window-header > .header-control")].map((one) => one.getBoundingClientRect()).filter(({ width }) => width > 0).map(({ left }) => left);
+  return lefts.length ? element.getBoundingClientRect().right - Math.min(...lefts) : 0;
+}
+
+/**
+ * What `measure` answers once the moves under way in `root` have run their course: each is set to its end and put back, with nothing drawn between.
+ * @template T
+ * @param {Element | null} root
+ * @param {() => T} measure
+ * @returns {T}
+ */
+function atRest(root, measure) {
+  const moves = (root?.getAnimations({ subtree: true }) ?? []).map((move) => ({ move, at: move.currentTime, end: move.effect?.getComputedTiming().endTime })).filter(({ end }) => typeof end === "number" && Number.isFinite(end));
+  for (const { move, end = null } of moves) move.currentTime = end;
+  try {
+    return measure();
+  } finally {
+    for (const { move, at } of moves) move.currentTime = at;
+  }
+}
+
+/** @returns {number} the left edge of the sidebar's tabs as they stand once it has folded or unfolded, or the screen's right one where they are not drawn */
 function sidebarEdge() {
-  const tabs = document.querySelector("#sidebar-tabs")?.getBoundingClientRect();
+  const tabs = atRest(document.querySelector("#sidebar"), () => document.querySelector("#sidebar-tabs")?.getBoundingClientRect());
   return tabs?.width ? tabs.left : document.documentElement.clientWidth;
 }
 
@@ -241,11 +264,11 @@ function openClear(app, given) {
   if (!unplaced.has(app)) return;
   const others = [...foundry.applications.instances.values()].filter((one) => one !== app && stands(one) && (!isLoose(app) || isLoose(one))).toSorted((a, b) => a.position.zIndex - b.position.zIndex).map((one) => {
     const { left, top, width, height } = one.element.getBoundingClientRect();
-    return { left, top, width, height, bar: barOf(one) };
+    return { left, top, width, height, bar: barOf(one), buttons: buttonsOf(one) };
   });
   const { width, height } = openedSize(app, given);
   const { clientWidth, clientHeight } = document.documentElement;
-  stepAside(app, spotFor({ width, height, bar: barOf(app) }, { width: sidebarEdge(), height: clientHeight, across: clientWidth, tools: document.querySelector("#scene-controls")?.getBoundingClientRect().right }, others, homeOf(app)));
+  stepAside(app, spotFor({ width, height, bar: barOf(app), buttons: buttonsOf(app) }, { width: sidebarEdge(), height: clientHeight, across: clientWidth, tools: document.querySelector("#scene-controls")?.getBoundingClientRect().right }, others, homeOf(app)));
 }
 
 /** Move this module's windows left as the sidebar unfolds under them, so its tabs stay in reach. */
@@ -253,7 +276,6 @@ function followSidebar() {
   const sidebar = document.querySelector("#sidebar");
   if (!sidebar) return;
   let was = sidebarEdge();
-  // It unfolds by an animation, so each width on the way is followed.
   new ResizeObserver(() => {
     const edge = sidebarEdge();
     const unfolds = edge < was;
@@ -333,19 +355,23 @@ const PAGES = ".window-content, .window-content [data-application-part], .window
 
 /**
  * Measure a window again when its page is filled after the draw was measured, as one that shows outlines first is, and
- * no longer fits. Once a frame at most; measuring adds and removes nothing, so it calls for no other. A window about to
+ * no longer fits: at once, so no page is drawn cut, and as the frame ends. Once a frame at most; measuring adds and removes nothing, so it calls for no other. A window about to
  * be dragged is measured once more, since what filled it may have grown it and not made it scroll.
  * @param {foundry.applications.api.ApplicationV2.Any} app
  */
 function holdLatePage(app) {
   const root = app.element;
   let waiting = false;
+  const look = () => {
+    if (root.isConnected && [...root.querySelectorAll(PAGES)].some((page) => page.scrollHeight > page.clientHeight + 1)) holdPage(app);
+  };
   new MutationObserver(() => {
     if (waiting) return;
     waiting = true;
+    look();
     requestAnimationFrame(() => {
       waiting = false;
-      if (root.isConnected && [...root.querySelectorAll(PAGES)].some((page) => page.scrollHeight > page.clientHeight + 1)) holdPage(app);
+      look();
     });
   }).observe(root, { childList: true, subtree: true });
   root.addEventListener("pointerdown", ({ target }) => {

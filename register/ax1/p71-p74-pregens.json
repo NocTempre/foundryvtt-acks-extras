@@ -1,6 +1,7 @@
 [
   {
     "id": "ax1.pc1",
+    "lines": {"line": {"list": [381, 429], "profs": [{"name": [381, 392]}, {"name": [394, 405], "selection": [407, 412]}, {"name": [415, 429]}]}},
     "kind": "kind.pregen",
     "book": "ax1",
     "name": "PC 1",
@@ -19,6 +20,7 @@
   },
   {
     "id": "ax1.pc2",
+    "lines": {"line": {"list": [347, 410], "profs": [{"name": [347, 358]}, {"name": [360, 374], "selection": [376, 393]}, {"name": [396, 410]}]}},
     "kind": "kind.pregen",
     "book": "ax1",
     "name": "PC 2",
@@ -39,6 +41,7 @@
   },
   {
     "id": "ax1.pc3",
+    "lines": {"line": {"list": [341, 363], "profs": [{"name": [341, 352]}, {"name": [354, 361], "rank": [362, 363]}]}},
     "kind": "kind.pregen",
     "book": "ax1",
     "name": "PC 3",
@@ -58,6 +61,7 @@
   },
   {
     "id": "ax1.pc4",
+    "lines": {"line": {"list": [403, 454], "profs": [{"name": [403, 414]}, {"name": [416, 429]}, {"name": [431, 442], "selection": [444, 451], "rank": [453, 454]}]}},
     "kind": "kind.pregen",
     "book": "ax1",
     "name": "PC 4",
@@ -77,6 +81,7 @@
   },
   {
     "id": "ax1.pc5",
+    "lines": {"line": {"list": [571, 627], "profs": [{"name": [571, 582]}, {"name": [584, 593]}, {"name": [595, 606]}, {"name": [608, 617]}, {"name": [619, 627]}]}},
     "kind": "kind.pregen",
     "book": "ax1",
     "name": "PC 5",
@@ -97,6 +102,7 @@
   },
   {
     "id": "ax1.pc6",
+    "lines": {"line": {"list": [523, 611], "profs": [{"name": [523, 534]}, {"name": [536, 546]}, {"name": [548, 553], "selection": [555, 569], "rank": [571, 572]}, {"name": [574, 592]}, {"name": [594, 611]}]}},
     "kind": "kind.pregen",
     "book": "ax1",
     "name": "PC 6",
@@ -116,6 +122,7 @@
   },
   {
     "id": "ax1.pc7",
+    "lines": {"line": {"list": [729, 778], "profs": [{"name": [729, 740]}, {"name": [742, 758]}, {"name": [760, 769]}, {"name": [771, 778]}]}},
     "kind": "kind.pregen",
     "book": "ax1",
     "name": "PC 7",
@@ -135,6 +142,7 @@
   },
   {
     "id": "ax1.pc8",
+    "lines": {"line": {"list": [829, 877], "profs": [{"name": [829, 840]}, {"name": [842, 857], "selection": [859, 863]}, {"name": [866, 877]}]}},
     "kind": "kind.pregen",
     "book": "ax1",
     "name": "PC 8",

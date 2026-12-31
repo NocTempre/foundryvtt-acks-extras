@@ -26,8 +26,9 @@ export {
   packOptsFor, withRewrite, isRewriting, writeRowBlock, keepsJudgeFigure, keepsJudgeProse, writeJournalPage,
   wasRewritten, createDoc, itemIds, WRITE_CHUNK, createDocs, claimActorImport, forgetImportedIndex, importedItemFor,
   importedActorFor, importedDocs, holdingLibrary, importedItemsByName, ensureItemFolder,
+  LISTED_SHELF,
 } from "./importing/target.mjs";
-export { abilityIcon, refForPrintedName, preferredId } from "./importing/abilities.mjs";
+export { abilityIcon, refForPrintedName } from "./importing/abilities.mjs";
 export {
   proficiencyPools, bindMonster, templateOption,
   refillMonster, bindLegacyMonster, bindNpc,
@@ -50,24 +51,25 @@ export { cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportFactions
 export { regionSiteClaim, siteBindPatch, marketTakes, cookbookImportMarketProfiles } from "./importing/region-places.mjs";
 export {
   cookbookImportRollTables, rewriteTable, cookbookImportAdventureItems, adventureItemData, cookbookImportScenes,
-  gridScenePlan, mapCreateData, repairHeldMap, cookbookImportLinks, cookbookImportAdventures, bookCensus, adventureShelf, placeMap, takeOutMaps, restoreMissing,
+  gridScenePlan, mapCreateData, repairHeldMap, cookbookImportLinks, cookbookImportAdventures, bookCensus, adventureShelf, takeOutMaps, restoreMissing,
 } from "./importing/adventure-maps.mjs";
 export { cookbookImportDomains } from "./importing/domains.mjs";
 export { clearUnused } from "./importing/clear-unused.mjs";
 export { importBookDoors } from "./importing/door-types.mjs";
-export { cookbookImportMagicItems, magicItemData, magicItemEntries, keysByBook, cookbookItemsProvider } from "./importing/magic-items.mjs";
+export { cookbookImportMagicItems, magicItemData, magicItemEntries, keysByBook } from "./importing/magic-items.mjs";
+export { importMagicRows, rowKeys } from "./importing/magic-rows.mjs";
 export { cookbookImportBookArt, BOOK_ART_SOURCE } from "./importing/book-art.mjs";
 export { bindPatch as bindMagicItemPatch, magicItemPairs, pairStep, takeoverPatch as takeoverMagicItemPatch } from "./magic-item-pair.mjs";
-export { importAbility, cookbookFillCompanions, resolveAbilities, rebracket, specialtyIn } from "./importing/actor-import.mjs";
+export { importAbility, cookbookFillCompanions, resolveAbilities } from "./importing/actor-import.mjs";
 export {
   cookbookImportAbilitiesDialog, cookbookImportAbilities, cookbookUpdateAbilities, danglingAbilities,
-  cookbookPruneAbilities, registerAbilityDirectoryButtons,
+  cookbookPruneAbilities,
 } from "./importing/abilities-import.mjs";
 export {
-  REPAIR_RUNS, TABLE_BOOKS, retypeInPlace, keepUnderNewId, repairPregens, SHELF_REFILL, reimportableShelves,
+  TABLE_BOOKS, SHELF_REFILL, reimportableShelves,
   cookbookReimportShelf, rebuildOptions, runRebuildPick, cookbookReimportEverything, reimportableBooks,
-  cookbookReimportBook, adventureBooks, placeBlockRows, cookbookReimportAdventure, ENTRY_SOURCES, IMPORT_KINDS,
-  cookbookRunSet, cookbookReimportEntries, cookbookRemoveImports,
+  cookbookReimportBook, adventureBooks, cookbookReimportAdventure, ENTRY_SOURCES, IMPORT_KINDS,
+  cookbookReimportEntries, cookbookRemoveImports,
 } from "./importing/rebuild.mjs";
 export {
   lastAudit, cookbookAudit, cookbookDebug, cookbookImportIds, cookbookImport, cookbookImportMonsters,

@@ -14,9 +14,10 @@ import {
 import { keepsMoney, moneyRow } from "./money.mjs";
 import DEFINITIONS from "./rule-sets.mjs";
 import { skillThrow } from "../abilities/adventuring-throw.mjs";
-import { importedLadderTarget } from "../abilities/skill-ladders.mjs";
+import { importedLadderTarget } from "../lib/skill-ladders.mjs";
 import { getRetainMax } from "../henchmen/acks-adapter.mjs";
-import { henchmanLimitBase, henchmanWage } from "../henchmen/rules/wages.mjs";
+import { henchmanLimitBase } from "../henchmen/rules/wages.mjs";
+import { henchmanWage } from "../lib/henchman-wage.mjs";
 import { abilityMod, hitDiceOrLevel, inService } from "../lib/actor-read.mjs";
 import { automationOn } from "../lib/automations.mjs";
 import { heldAbility, itemHasCapability } from "../lib/capabilities.mjs";
@@ -348,6 +349,21 @@ export const kindName = (id) => tablesNow().kinds.find((row) => row.id === id)?.
 /** @typedef {{thrower: Thrower, natural: number | null, total: number, target: number | null, success: boolean, caught: boolean, changed: string}} Thrown */
 
 /**
+ * One throw of a hijink's skill, with the change its maker keeps and the one a hand made.
+ * @param {string} kindId
+ * @param {Thrower} thrower
+ * @param {ThrowEdit | null} edit
+ * @param {Dice} dice the die thrown is added here
+ */
+export async function throwSkill(kindId, thrower, edit, dice) {
+  const { asked, target, changed } = editedThrow({ modifier: totalOf(thrower.parts), target: thrower.target }, edit, savedChange(thrower.actor, `hijink-${kindId}`));
+  const { roll, natural, total } = await rollThrow({ parts: thrower.parts.map(({ key, value }) => ({ value, label: loc(`part.${key}`) })), asked });
+  dice.push(roll);
+  const success = autoVerdict(natural, { proficient: true }) ?? (target !== null && total >= target);
+  return { roll, natural, total, target, changed, success };
+}
+
+/**
  * One of the crew's throw, and for a hasty one that would be caught the second die that settles it.
  * @param {Syndicate} syndicate
  * @param {Hijink} hijink
@@ -358,13 +374,7 @@ export const kindName = (id) => tablesNow().kinds.find((row) => row.id === id)?.
  */
 async function throwOne(syndicate, hijink, thrower, edit, dice) {
   const { figures } = tablesNow();
-  const once = async () => {
-    const { asked, target, changed } = editedThrow({ modifier: totalOf(thrower.parts), target: thrower.target }, edit, savedChange(thrower.actor, `hijink-${hijink.kind}`));
-    const { roll, natural, total } = await rollThrow({ parts: thrower.parts.map(({ key, value }) => ({ value, label: loc(`part.${key}`) })), asked });
-    dice.push(roll);
-    const success = autoVerdict(natural, { proficient: true }) ?? (target !== null && total >= target);
-    return { natural, total, target, changed, success };
-  };
+  const once = () => throwSkill(hijink.kind, thrower, edit, dice);
   const first = await once();
   let caught = isCaught(first, isHot(syndicate, hijink, thrower.hand), figures);
   if (caught && hijink.hasty) caught = !(await once()).success;
@@ -398,6 +408,21 @@ async function rollTakings(kind, hijink, levels, dice) {
 }
 
 /**
+ * The crime one caught is charged with, by the charge die; null where the page gives none.
+ * @param {Kind} kind
+ * @param {Dice} dice
+ * @returns {Promise<Crime | null>}
+ */
+export async function rollCharge(kind, dice) {
+  const { crimes, figures } = tablesNow();
+  const formula = /** @type {unknown} */ (figures["chargeDie"]);
+  if (typeof formula !== "string" || !formula) return null;
+  const die = await new Roll(formula).evaluate();
+  dice.push(die);
+  return crimes.find((row) => sameCrime(row.name, chargeAt(kind, die.total, figures))) ?? null;
+}
+
+/**
  * The arrest of one caught, with the charge and the days to the trial rolled.
  * @param {Syndicate} syndicate
  * @param {Kind} kind
@@ -406,11 +431,7 @@ async function rollTakings(kind, hijink, levels, dice) {
  * @returns {Promise<Arrest>}
  */
 async function arrestOf({ system }, kind, { thrower: { hand, name } }, dice) {
-  const { crimes, figures } = tablesNow();
-  const formula = /** @type {unknown} */ (figures["chargeDie"]);
-  const die = typeof formula === "string" && formula ? await new Roll(formula).evaluate() : null;
-  if (die) dice.push(die);
-  const crime = die ? crimes.find((row) => sameCrime(row.name, chargeAt(kind, die.total, figures))) : null;
+  const crime = await rollCharge(kind, dice);
   const count = await daysOf(crime?.waitDice);
   const priors = system.arrests.filter((row) => (hand.uuid ? row.uuid === hand.uuid : hand.name !== "" && row.name === name)).length;
   return {

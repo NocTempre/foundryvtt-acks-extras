@@ -28,7 +28,8 @@ import { BOOKS } from "../../scripts/importer/books.mjs";
 import { applyUpdate } from "./update-mock.mjs";
 import { importUtils, openCookbook, serving } from "./cookbook-mock.mjs";
 import { bookDoc, bookPage, textRun } from "./page-mock.mjs";
-import { endWorld, getFlag, id16, itemWorld } from "./world-mock.mjs";
+import { endWorld, getFlag, itemWorld } from "./world-mock.mjs";
+import { stableDocId } from "../../scripts/lib/source-stamp.mjs";
 import { holds as ok, passed as pass } from "../suite.mjs";
 
 /* --- the world -------------------------------------------------------------------------- */
@@ -60,9 +61,10 @@ const itemEntry = (n) => ({ kind: "kind.adventureItem", name: `Item ${n}`, cite:
 const BOOK_FILE = { schema: SCHEMA, book: { id: BOOK, label: "ZZ" }, entries: { [ID1]: itemEntry(1), [ID2]: itemEntry(2) }, scenes: {} };
 globalThis.foundry = {
   utils: importUtils(serving({}, { [BOOK]: BOOK_FILE }), MockItem),
-  // The repair's choice dialog (`wait`) is closed unanswered, which keeps every edit.
-  applications: { api: { DialogV2: { confirm: async (opts) => Boolean(confirmed.push(opts)), wait: async () => null } } },
+  applications: { api: { DialogV2: { confirm: async (opts) => Boolean(confirmed.push(opts)) } } },
 };
+/** The module's api as the import chain calls it: the items step alone, every other run answering an empty one. */
+globalThis.acksExtras.importer = new Proxy({ cookbookImportAdventureItems }, { get: (runs, run) => runs[run] ?? (async () => []) });
 const sessions = await openCookbook("the invented book loads");
 
 /* --- the book was imported while its file was there --------------------------------------- */
@@ -84,18 +86,18 @@ class MockActor {
   }
 
   static async createDocuments(list) {
-    return list.map((d) => ({ ...d, id: id16("ac") }));
+    return list.map((d) => ({ ...d, id: d._id }));
   }
 }
 foundry.utils.getDocumentClass = (type) => (type === "Actor" ? MockActor : MockItem);
 const seedActor = () => {
-  const _id = id16("ac");
+  const _id = stableDocId(ID1);
   const actor = { id: _id, _id, name: "Held", type: "npc", documentName: "Actor", pack: null, flags: { [MODULE_ID]: { cookbook: { id: ID1, book: BOOK } } }, getFlag, toObject: () => ({ _id }) };
   game.actors.set(_id, actor);
   return actor;
 };
 foundry.applications.api.DialogV2.prompt = async (opts) =>
-  opts.ok.callback(null, { form: { querySelectorAll: () => [{ value: `Monsters|${ID1}` }] } });
+  opts.ok.callback(null, { form: { querySelectorAll: () => [{ value: `BookItems|${ID1}` }] } });
 /** Press Rebuild in the picker on the one entry. */
 const pickAndRebuild = () => cookbookReimportEntries().catch(() => null);
 
@@ -127,7 +129,7 @@ const held = seedActor();
 const warnedBefore = notices.length;
 await pickAndRebuild();
 ok("the picker's rebuild over a gone file calls no delete and keeps the held document", deletes.length === 0 && game.actors.has(held.id), JSON.stringify(deletes));
-ok("it says the entry was left", notices.slice(warnedBefore).some(([, m]) => m.includes("reimportLeft")), JSON.stringify(notices.slice(warnedBefore)));
+ok("it says nothing was repaired", notices.slice(warnedBefore).some(([, m]) => m.includes("repairNothing")), JSON.stringify(notices.slice(warnedBefore)));
 ok("and the handle is still unverified", handle.verified === false);
 
 forgetImportedIndex();
@@ -152,7 +154,7 @@ ok("and the handle is verified by that read", handle.verified === true);
 forgetImportedIndex();
 const leftBefore = notices.length;
 await pickAndRebuild();
-ok("control: with the file back the picker leaves no entry", notices.slice(leftBefore).every(([, m]) => !m.includes("reimportLeft")), JSON.stringify(notices.slice(leftBefore)));
+ok("control: with the file back the picker leaves no entry", notices.slice(leftBefore).every(([, m]) => !m.includes("repairNothing")), JSON.stringify(notices.slice(leftBefore)));
 forgetImportedIndex();
 const made = await cookbookImportAdventureItems({ books: [BOOK] });
 ok("and the item the world lacked is imported", made.made === 1 && Boolean(await importedItemFor(ID2)), JSON.stringify(made));
@@ -193,7 +195,8 @@ await handle.destroy();
   sessions.set(BOOK, { doc: counted });
   forgetImportedIndex();
   const asked = [];
-  const no = await cookbookReimportBook(BOOK, { ask: async (q) => (asked.push(q), false) });
+  foundry.applications.api.DialogV2.confirm = async (opts) => (asked.push(opts), false);
+  const no = await cookbookReimportBook(BOOK);
   ok("the book repair put its question", asked.length >= 1, JSON.stringify(asked));
   ok("answering No writes no pointer and uploads nothing", counts.pointerWrites === 0 && counts.uploads === 0 && shelf.pointer === null, JSON.stringify({ counts, no }));
   ok("the check still verified the file", counted.verified === true);

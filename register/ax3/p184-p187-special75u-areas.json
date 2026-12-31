@@ -190,7 +190,7 @@
     "occupantsInText": [{"of": "ax3.special75u-12", "index": 5, "note": [330, 391]}]
   },
   {"id": "ax3.special75u-10", "kind": "kind.location", "book": "ax3", "name": "Special Location 75u 10", "anchor": {"hash": "1ueaqh9", "as": "runin"}, "pages": [187], "meta": {"space": "ax3.special75u", "parent": "ax3.special75u"}, "things": [
-      {"kind": "container", "name": [300, 322], "holds": [{"coin": "gp", "at": [495, 500]}, {"coin": "sp", "at": [507, 512]}]},
+      {"kind": "container", "name": [300, 322], "lock": {"key": "ax3.special75u-12-t0"}, "holds": [{"coin": "gp", "at": [495, 500]}, {"coin": "sp", "at": [507, 512]}]},
       {"kind": "floor", "holds": [{"good": [328, 344], "at": [324, 327], "cost": {"gp": [346, 348]}, "weight": {"at": [352, 353], "unit": [354, 356]}}]}
     ], "occupantsInText": [{"ref": "ax3.npc47", "note": [516, 740]}, {"ref": "ax3.npc46", "note": [516, 740]}]},
   {"id": "ax3.special75u-11", "kind": "kind.location", "book": "ax3", "name": "Special Location 75u 11", "anchor": {"hash": "13baup8", "as": "runin"}, "pages": [187], "occupantsInText": [{"of": "ax3.special75u-12", "index": 3, "count": [213, 216], "note": [437, 550]}, {"of": "ax3.special75u-12", "index": 5, "count": [230, 233], "note": [437, 550]}], "meta": {"space": "ax3.special75u", "parent": "ax3.special75u"}, "things": [
@@ -198,6 +198,8 @@
     ]},
   {
     "id": "ax3.special75u-12",
+    "keys": [{"at": [1391, 1417], "held": ["ax3.npc47"]}, {"at": [2271, 2281], "held": ["ax3.special75u-12-o5"]}],
+    "lines": {"0": {"list": [249, 305], "profs": [{"name": [249, 264]}, {"name": [266, 275], "selection": [277, 283]}, {"name": [286, 295]}, {"name": [297, 305]}]}, "1": {"list": [105, 155], "profs": [{"name": [105, 111]}, {"name": [113, 122], "selection": [124, 131]}, {"name": [134, 145]}, {"name": [147, 155]}]}, "2": {"list": [286, 365], "profs": [{"name": [286, 301]}, {"name": [303, 315]}, {"name": [317, 328], "selection": [330, 354]}, {"name": [357, 365]}]}, "3": {"list": [202, 247], "profs": [{"name": [202, 217]}, {"name": [219, 228], "selection": [230, 236]}, {"name": [239, 247]}]}, "4": {"list": [110, 139], "profs": [{"name": [110, 116]}, {"name": [118, 129]}, {"name": [131, 139]}]}, "5": {"list": [159, 205], "profs": [{"name": [159, 173], "selection": [175, 194]}, {"name": [197, 205]}]}},
     "kind": "kind.location",
     "book": "ax3",
     "name": "Special Location 75u 12",
@@ -213,6 +215,6 @@
       "parent": "ax3.special75u"
     },
     "occupantNotes": {"0": [346, 432], "2": [346, 432]}, "occupantRefs": {"0": "ax3.npc47", "1": null, "2": "ax3.npc46", "3": "ax3.npc102", "4": null, "5": "ax3.npc103"},
-    "occupantsInText": [{"named": [191, 198], "index": 6, "note": [182, 273]}]
+    "occupantsInText": [{"of": "ax3.special75u-3", "index": 0, "note": [182, 273]}]
   }
 ]

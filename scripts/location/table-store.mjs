@@ -12,7 +12,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { isRawTable, noteUnwritten, worldLayer } from "../lib/table-codecs.mjs";
 import { PRIORITY } from "../lib/tables.mjs";
 import { decodedDoc, hydratedDocIds, onHydrated, presentDocIds, startTableSource } from "./table-source.mjs";
-import { mayWriteTables, removeCodecTables, removePageReads as removeRawDocuments, setTable, splitCodecTables, writeCodecTables } from "./table-import.mjs";
+import { mayWriteTables, removeCodecTables, removePageReads as removeRawDocuments, setTable, splitCodecTables, writeCodecTables, restoreAllTables } from "./table-import.mjs";
 import { askHeldTables } from "./apps/held-tables.mjs";
 
 /** @typedef {{id: string, tables?: Record<string, unknown>, cites?: Record<string, string>, subCites?: Record<string, Record<string, string>>, source?: {book?: string, pages?: string}}} RulesDoc */
@@ -160,6 +160,8 @@ export const ruledataImport = {
 
   /** Puts to the Judge the changes the imports since the last call left standing (`apps/held-tables.mjs`); resolves to the ids of the documents rewritten. */
   askHeld: askHeldTables,
+  /** Has the imports that follow write over the Judge's changes, unasked, until it is turned off. */
+  restoreAll: restoreAllTables,
 
   /** Whether this seat may write a table by `setTable`; a seat that may not keeps the Judge's offer instead. */
   mayWriteTables,

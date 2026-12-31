@@ -10,6 +10,8 @@
  * kept as an item, and a list the line's reader cut at a semicolon is read whole.
  * A row that states none gives null and the line's own reading stands; a list
  * that does not read gives null and a blank note naming the entry (`noteBlank`).
+ *
+ * `equipment.keys` are the places in `spans` of the pieces that are keys a lock of the book names.
  */
 import { noteBlank } from "../blank-reads.mjs";
 import { COUNT_WORDS, readEquipment } from "../text-spans.mjs";
@@ -41,3 +43,11 @@ export function equipmentOf({ entry, sl, id = "" }) {
   noteBlank(id, "the equipment is not read at the stated positions, read from the line's words");
   return null;
 }
+
+/**
+ * The keys among one person's equipment, as the sheet lists them; empty where the entry states none or the list does not read.
+ * @param {{equipment?: {spans: object[], keys?: number[]}}} entry the person's cookbook entry
+ * @param {{name: string}[]|null} pieces `equipmentOf`'s answer
+ * @returns {string[]}
+ */
+export const keysOf = ({ equipment }, pieces) => (pieces ? (equipment?.keys ?? []).flatMap((i) => pieces[i]?.name ?? []) : []);

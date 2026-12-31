@@ -16,7 +16,8 @@
         "h": 322
       },
       "place": "ax3.special25",
-      "travel": "delve",
+      "travel": "together",
+      "travelWas": "delve",
       "grid": {
         "family": "square",
         "box": {
@@ -59,7 +60,8 @@
       },
       "place": "ax3.special25",
       "part": 1,
-      "travel": "delve",
+      "travel": "together",
+      "travelWas": "delve",
       "grid": {
         "family": "square",
         "box": {

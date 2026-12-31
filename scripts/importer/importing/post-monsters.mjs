@@ -20,10 +20,10 @@
  * order; a stated count repeats a lone name and its damage that many times.
  */
 import { stemNw } from "../executor.mjs";
-import { saveLevelOf } from "../leader-roles.mjs";
+import { saveLevelOf } from "../../monsters/leader-cell.mjs";
 import { sizeKeyOf } from "../transforms/stat-block-figures.mjs";
 import { MONSTER_TYPES, SAVE_CLASSES } from "../../monsters/config.mjs";
-import { sizeOfWeight } from "../../monsters/sizes.mjs";
+import { sizeOfWeight } from "../../lib/size-bands.mjs";
 import { PD_RULE_FIELDS } from "../pd/extract.mjs";
 
 /** The id prefix of the actors a community post's creatures are imported as. */

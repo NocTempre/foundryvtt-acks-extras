@@ -179,6 +179,51 @@ test("closing the pot files what nobody took at the place once and leaves the ta
   await stored(judge, `${uuid}.Card.${restCard}`, "name").toBeNull();
 });
 
+/** @type {(box: import("@playwright/test").Locator, name: string, value: string | number) => Promise<void>} Set the field `name` of a dialog. */
+const fill = (box, name, value) => box.locator(`[name="${name}"]`).fill(String(value));
+
+test("special treasure arrives as its goods, on the taker and at the place a pot is put away at", { annotation: { type: "replaces", description: "treasure" } }, async ({ judge, player, ledger }) => {
+  const tag = tagOf();
+  const { taker, bystander } = await cast(judge, ledger, tag, `Pot coin ${tag}`);
+  const place = await ledger.create("Actor", { name: `Pot place ${tag}`, type: "acks-extras.location" });
+  const sheet = await openSheet(judge, place.uuid);
+  await tab(sheet, "storage");
+  await sheet.locator('[data-action="holdGoods"]').click();
+  await stored(judge, place.uuid, PROVIDER).toBe(true);
+  await shut(sheet);
+  const { win, uuid } = await newPot(judge, ledger);
+  const ids = [];
+  for (const name of [`Pot crates ${tag}`, `Pot rolls ${tag}`]) {
+    await win.locator('[data-action="addValue"]').click();
+    const add = dialog(judge, T("value.title"));
+    await add.locator('select[name="pool"]').selectOption("special");
+    await fill(add, "label", name);
+    await fill(add, "gp", 5);
+    await add.locator('[data-action="ok"]').click();
+    const made = win.locator("li[data-card-id]").filter({ hasText: name });
+    await made.locator('[data-action="editGoods"]').click();
+    const board = dialog(judge, T("goods.edit", { name }));
+    await fill(board, "count", 3);
+    await fill(board, "worth", 15);
+    await fill(board, "weight", 1.5);
+    await board.locator('[data-action="once"]').click();
+    await expect(made).toContainText(T("card.worth", { gp: "15" }));
+    ids.push(await made.getAttribute("data-card-id"));
+  }
+  await open(judge, ledger, win, uuid);
+  const pwin = await sit(player, uuid);
+  await turnAndTake(player, pwin, ids[0], { taker, bystander });
+  await expect.poll(async () => Number(await units(judge, taker.uuid, `Pot crates ${tag}`)), "pieces on the taker").toBe(3);
+  await expect.poll(() => cp(judge, taker.uuid), "no coin is paid beside the goods").toBe(HELD * PIECE);
+
+  await win.locator('[data-action="closePot"]').click();
+  const pick = dialog(judge, T("close.title"));
+  await pickFrom(pick.locator('select[name="place"]'), place.uuid);
+  await pick.locator('[data-action="ok"]').click();
+  await expect.poll(async () => Number(await units(judge, place.uuid, `Pot rolls ${tag}`)), "pieces put away at the place").toBe(3);
+  expect(await cp(judge, place.uuid), "and no coin").toBe(0);
+});
+
 test("a hoard dealt before the pot opens is not dealt again by the opening @corpus", { annotation: [{ type: "replaces", description: "close-treasure" }, { type: "replaces", description: "treasure-deal" }] }, async ({ judge, player, ledger }) => {
   const { win, uuid } = await newPot(judge, ledger);
   await tab(win, "deal");

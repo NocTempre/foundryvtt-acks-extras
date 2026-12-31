@@ -50,6 +50,8 @@ import { dashedLines } from "./wall-dashes.mjs";
 import { cropsOf, drawingsOf, drawingsOverlap, floorBy, inCrop, standingOn, storeyCrops, storeyProblems } from "./wall-storeys.mjs";
 import { clearMarks, cutPaper, openDoors, pixel, pointDoors } from "./wall-marks.mjs";
 import { BUILT, tidyWalls } from "./wall-tidy.mjs";
+import { isJoined, joinedProblems } from "./wall-join.mjs";
+import { isIndoors } from "../lib/vocab.mjs";
 
 export { storeyCrops } from "./wall-storeys.mjs";
 
@@ -405,7 +407,7 @@ const correctionPoints = (k) => (k.along ? [k.along.slice(0, 2), k.along.slice(2
  * because the corrections are read on its lattice. Corrections are checked
  * against that lattice and the cap, so a row whose corrections weigh more
  * than `CORRECTION_CEILING` of its cells is refused wherever `extractionProblems`
- * runs; each correction weighs one, a box `BOX_WEIGHT`, a point nothing. A row past the
+ * runs; `joined` walls trace no page and are held to `joinedProblems`; each correction weighs one, a box `BOX_WEIGHT`, a point nothing. A row past the
  * budget but within the cap holds here and is named by `wallsWarnings`.
  *
  * On a plan of storeys the cap counts every storey's cells, and a correction
@@ -415,6 +417,7 @@ const correctionPoints = (k) => (k.along ? [k.along.slice(0, 2), k.along.slice(2
  */
 export function wallsProblems(walls, extraction) {
   if (!walls || typeof walls !== "object" || Array.isArray(walls)) return ["walls must be an object"];
+  if (isJoined(walls)) return joinedProblems(walls, extraction);
   const out = [];
   for (const k of Object.keys(walls)) if (!["mode", "threshold", "opening", "partitions", "corrections", "note", "paper", "ink", "regions", "built", "floor"].includes(k)) out.push(`walls has an unknown key "${k}"`);
   if (!WALL_MODES.includes(walls.mode)) out.push(`walls.mode must be ${WALL_MODES.join(", ")}`);
@@ -2905,7 +2908,7 @@ function traceCrop(image, extraction, scale) {
   const L = renderLattice(wallLattice(extraction), extraction.crop, scale);
   const corr = readCorrections(corrections, extraction.crop, scale);
   corr.zone = readZones(extraction.walls, extraction.crop, scale, w, h, {});
-  corr.underground = extraction.travel === "delve" && !extraction.windows;
+  corr.underground = isIndoors(extraction.travel) && !extraction.windows;
   if (extraction.walls.floor === "places") corr.fills.push(...placesOn(extraction, scale));
   corr.built = readBuilt(extraction.walls, extraction.crop, scale);
   const run = { grid: traceGrid, contour: traceContour, hatch: traceHatch, stroke: traceStroke }[mode];

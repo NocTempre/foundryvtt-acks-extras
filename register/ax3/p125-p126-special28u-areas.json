@@ -45,7 +45,7 @@
     },
     "occupantNotes": {"0": [199, 333]}, "occupantRefs": {"0": "mm.lizardman"}
   },
-  {"id": "ax3.special28u-2", "kind": "kind.location", "book": "ax3", "name": "Special Location 28u 2", "anchor": {"hash": "gjsnjz", "as": "runin"}, "pages": [126], "meta": {"space": "ax3.special28u", "parent": "ax3.special28u"}, "things": [
+  {"id": "ax3.special28u-2", "lines": {"0": {"attacks": [{"name": [48, 53], "throw": [59, 60], "dmg": [84, 89]}, {"name": [48, 53], "throw": [59, 60], "dmg": [90, 95]}, {"name": [54, 58], "throw": [59, 60], "dmg": [96, 101]}, {"name": [69, 74], "throw": [75, 76], "dmg": [105, 110]}]}}, "kind": "kind.location", "book": "ax3", "name": "Special Location 28u 2", "anchor": {"hash": "gjsnjz", "as": "runin"}, "pages": [126], "meta": {"space": "ax3.special28u", "parent": "ax3.special28u"}, "things": [
       {"kind": "container", "name": [279, 282], "hidden": true, "holds": [{"coin": "cp", "at": [288, 290]}, {"good": [296, 302], "at": [294, 295], "cost": {"gp": [304, 306]}}, {"good": [322, 332], "cost": {"gp": [334, 336]}}]}
     ],
     "occupantNotes": {"0": [423, 500]}, "occupantRefs": {"0": null}},

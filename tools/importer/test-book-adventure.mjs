@@ -23,18 +23,19 @@ import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import { LOCATION_TYPE } from "../../scripts/location/constants.mjs";
 import { FACTION_TYPE } from "../../scripts/factions/constants.mjs";
 import {
-  ADVENTURE_KINDS, BOOK_ADVENTURE_KIND, adventureCookbookId, stableDocId,
+  adventureCookbookId, stableDocId,
   bookAdventureCookbookId, bookAdventureId, refsOf, adventureRefs, withWorldIds, linkFields,
   seatsLeft, isRoot, isShelvedKind, fillPlan, includedKeys, applyFill, adventureFolderSources, withoutStats,
   sourcesHashOf, WRITE_SLACK_MS, bookAdventureState, journalCookbookId, standInsByClaim, withAdventureLinks,
   adventureDropRows, currentActors,
 } from "../../scripts/importer/adventure-binding.mjs";
+import { ADVENTURE_KINDS, BOOK_ADVENTURE_KIND } from "../../scripts/lib/imported-items.mjs";
 import { linkRegionData, linkQuestion, LINK_ASK } from "../../scripts/importer/scene-binding.mjs";
 import { importingSource } from "./importing-source.mjs";
 import { failed, softHolds as ok, softSame as check } from "../suite.mjs";
 
 /** A 16-character invented id. */
-const id16 = (tag) => tag.padEnd(16, "0");
+const id16 = (/** @type {string} */ tag) => tag.padEnd(16, "0");
 const LIB = "Compendium.world.zz-lib.Actor";
 const LIBT = "Compendium.world.zz-tables.RollTable";
 const LIBJ = "Compendium.world.zz-journals.JournalEntry";
@@ -367,6 +368,10 @@ const sourceWorld = (drop = []) => ({
   check("the actors are not changed", JSON.stringify(bare), before);
   const part = { ...a.Scene[0], flags: { ...a.Scene[0].flags, [MODULE_ID]: { ...a.Scene[0].flags[MODULE_ID], scenePart: 1 } } };
   check("a part of the city's place gives the city no map of its own", linkFields(part, bare, "zz").find((x) => x._id === I.city).system.sceneUuid, "");
+  const drawn = `Scene.${I.s2}.Region.${I.rx}`;
+  /** @typedef {{_id: string, system: Record<string, unknown>}} Placed */
+  const whole = bare.map((/** @type {Placed} */ x) => (x._id === I.q1 ? { ...x, system: { ...x.system, regionUuid: drawn } } : x));
+  check("a room drawn on the whole map and on a part of it points at the whole map", /** @type {Placed[]} */ (linkFields(part, whole, "zz")).find((x) => x._id === I.q1)?.system["regionUuid"], drawn);
 
   // A book has several maps, linked one after another over the same actors.
   const onOther = `Scene.${I.s2}.Region.${I.rx}`;
@@ -648,7 +653,10 @@ const sourceWorld = (drop = []) => ({
   ok("the binding stays Foundry-free", !/\bgame\.|\bfoundry\.|\bHooks\./.test(binding));
 
   const boot = read("scripts/importer/module.mjs");
-  ok("the import hooks register at init", boot.indexOf("registerBookAdventureHooks();") > boot.indexOf('Hooks.once("init"'));
+  ok("the import hooks register as the importer starts", boot.indexOf("registerBookAdventureHooks();") > boot.indexOf("export async function startImporter()"));
+  const stub = read("scripts/importer-stub/module.mjs");
+  ok("core's import is guarded from init", stub.indexOf("guardAdventures();") > stub.indexOf('Hooks.once("init"') && stub.indexOf("guardAdventures();") < stub.indexOf('Hooks.once("ready"'));
+  ok("a book's Adventure is warmed before core prepares it", /if \(isCookbookAdventure\(this\)\) \{\s*const \{ module \} = await loadImporter\(\);\s*await module\.warmForImport\(this\);\s*\}\s*return wrapped\(/u.test(read("scripts/importer-stub/adventures.mjs")));
 
   const steps = read("scripts/importer/getting-started.mjs");
   const chain = steps.slice(steps.indexOf("const GM_STEPS = ["), steps.indexOf("\n];", steps.indexOf("const GM_STEPS = [")));
@@ -674,32 +682,98 @@ const sourceWorld = (drop = []) => ({
     types.map((type) => [type, shelfMock({ type, docs: [sourceDoc(`${type}0`, `${type} 0`, type === "Item" ? "equipment" : "base")] })]),
   );
   const prepared = [];
-  globalThis.Hooks = { on() {} };
+  /** @type {Record<string, (...args: unknown[]) => unknown>} */
+  const hooks = {};
+  globalThis.Hooks = { on: (/** @type {string} */ name, /** @type {() => unknown} */ fn) => Object.assign(hooks, { [name]: fn }) };
   const proto = { _getSheetClass: () => "old", async prepareImport() { prepared.push("core"); return "core"; } };
   globalThis.CONFIG = {
     Item: { compendiumIndexFields: [] },
     Adventure: { documentClass: { prototype: proto } },
   };
-  globalThis.game = { packs: Object.values(shelves), items: [], i18n: { format: (key) => key } };
-  globalThis.ui = { notifications: { info() {}, warn() {} } };
-  const { registerBookAdventureHooks } = await import("../../scripts/importer/book-adventure.mjs");
+  globalThis.game = { packs: Object.values(shelves), items: [], i18n: { format: (key) => key, localize: (key) => key } };
+  globalThis.ui = { notifications: { info() {}, warn() {}, error: () => undefined } };
+  // Core's press on a shelf's entry, as Foundry 14 has it: a document in hand opens; else a copy made from the index, with no flags, says which window to make.
+  /** @typedef {{ name: string, flags: object, getFlag: () => string }} Pressed */
+  /** @typedef {{ get: (id: string) => Pressed | undefined }} ShelfMock */
+  /** @type {string[]} */
+  const opened = [];
+  class Compendium {
+    /** @param {ShelfMock} collection */
+    constructor(collection) { this.collection = collection; }
+    /** @type {(event: { preventDefault: () => void }, target: { closest: () => { dataset: { entryId: string } } }) => Promise<void>} */
+    _onClickEntry(event, target) {
+      const { entryId } = target.closest().dataset;
+      const held = this.collection.get(entryId);
+      const from = held ?? { name: "from the index", flags: {}, getFlag: () => "" };
+      opened.push([from.name, proto._getSheetClass.call(from)].join(": "));
+      return Promise.resolve();
+    }
+  }
+  globalThis.foundry = { ...globalThis.foundry, applications: { sidebar: { apps: { Compendium } }, sheets: { AdventureImporterV2: "new" } } };
+  const { guardAdventures } = await import("../../scripts/importer-stub/adventures.mjs");
   const { libraryCold, LIBRARY_TYPES } = await import("../../scripts/lib/library.mjs");
-  registerBookAdventureHooks();
+  guardAdventures();
   const adventure = { name: "invented", flags: { [MODULE_ID]: { cookbook: { kind: ADVENTURE_KINDS[0] } } } };
   ok("the library is cold before the wait", libraryCold(LIBRARY_TYPES));
-  const result = await proto.prepareImport.call(adventure);
-  ok("core's own prepare still runs after the wait", result === "core" && prepared.length === 1);
+  const { warmForImport } = await import("../../scripts/importer/book-adventure.mjs");
+  await warmForImport(adventure);
   for (const type of types) {
     ok(`the wait loads the cold ${type} shelf`, shelves[type].size === 1, `held ${shelves[type].size}`);
   }
   ok("no shelf of any of the four types reads cold once the wait is over", !libraryCold(LIBRARY_TYPES));
   Object.values(shelves).forEach((pack) => pack.evict());
-  await proto.prepareImport.call({ name: "not a book", flags: {} });
+  const result = await proto.prepareImport.call({ name: "not a book", flags: {} });
   ok("an Adventure that is not a book's waits for nothing", libraryCold(LIBRARY_TYPES));
-  globalThis.foundry = { ...globalThis.foundry, applications: { sheets: { AdventureImporterV2: "new" } } };
+  ok("and core's own prepare runs", result === "core" && prepared.length === 1);
   const windowOf = (/** @type {unknown} */ flags, /** @type {string} */ picked = "") => proto._getSheetClass.call({ flags, getFlag: () => picked });
   ok("a book's Adventure opens in core's current window, another's and one picked by hand as core has it",
     [windowOf(adventure.flags), windowOf({}), windowOf(adventure.flags, "picked")].join(" ") === "new old old");
+
+  const shelfOf = (/** @type {string} */ label) => {
+    /** @type {Map<string, Pressed>} */
+    const held = new Map();
+    const whole = { ...adventure, name: "whole", getFlag: () => "" };
+    return { documentName: "Adventure", metadata: { packageType: "world", label }, get: (/** @type {string} */ id) => held.get(id), getDocument: (/** @type {string} */ id) => Promise.resolve(held.set(id, whole).get(id)) };
+  };
+  const { libraryPackLabel } = await import("../../scripts/lib/library.mjs");
+  const ours = shelfOf(`${libraryPackLabel("")} test`);
+  const theirs = shelfOf("Another's");
+  /** @type {{ game: { packs: object[] } }} */ (/** @type {unknown} */ (globalThis)).game.packs.push(ours, theirs);
+  const row = { closest: () => ({ dataset: { entryId: "a" } }) };
+  for (const shelf of [ours, ours, theirs]) await new Compendium(shelf)._onClickEntry({ preventDefault: () => undefined }, row);
+  check("a press on a book's Adventure opens the whole of it in the current window at once, and another's shelf is left to core", opened, ["whole: new", "whole: new", "from the index: old"]);
+
+  // The guard itself: what core is left to write, for each way an import can start.
+  const { registerBookAdventureHooks } = await import("../../scripts/importer/book-adventure.mjs");
+  const unsteered = hooks.preImportAdventure;
+  const { error } = console;
+  console.error = () => undefined;
+  check("with no importer loaded, a book's import is refused and another's is core's", [unsteered(adventure), unsteered({ flags: {} })], [false, true]);
+  registerBookAdventureHooks();
+  const steer = hooks.preImportAdventure;
+  const standing = { _id: id16("held"), name: "Held", type: "monster", flags: {} };
+  const missing = { _id: id16("gone"), name: "Missing", type: "monster", flags: {} };
+  const carried = { ...adventure, toObject: () => ({ flags: adventure.flags, actors: [standing, missing] }) };
+  /** @type {(typeof standing)[]} */
+  let holds = [standing];
+  const actors = { get: (/** @type {string} */ id) => holds.filter((one) => one._id === id).map((one) => ({ ...one, toObject: () => one }))[0], has: (/** @type {string} */ id) => holds.some((one) => one._id === id), [Symbol.iterator]: () => holds.map((one) => ({ ...one, id: one._id, toObject: () => one }))[Symbol.iterator]() };
+  Object.assign(game, { actors: Object.assign([], { contents: [] }), folders: [], collections: { get: (/** @type {string} */ type) => (type === "Actor" ? actors : undefined) } });
+  Object.assign(foundry, { utils: { ...foundry.utils, getDocumentClass: () => ({ contentFields: { actors: { documentName: "Actor" } } }) } });
+  const press = (/** @type {unknown} */ one = carried) => {
+    const lists = [{ Actor: holds.length > 1 ? [] : [missing] }, { Actor: holds }];
+    const said = steer(one, {}, ...lists);
+    return { refused: said === false, creates: Object.values(lists[0]).flat().map(({ name }) => name), overwrites: Object.values(lists[1]).flat().map(({ name }) => name) };
+  };
+  for (const pack of Object.values(shelves)) pack.evict();
+  check("a cold shelf: refused", press().refused, true);
+  await warmForImport(adventure);
+  check("a warm one: what is missing is made and nothing held is written over", press(), { refused: false, creates: ["Missing"], overwrites: [] });
+  holds = [standing, missing];
+  check("nothing missing: refused", press().refused, true);
+  holds = [standing];
+  check("a fill that throws: refused", press({ ...carried, toObject: () => JSON.parse("broken") }).refused, true);
+  console.error = error;
+  check("another's Adventure is core's own import", press({ ...carried, flags: {} }), { refused: false, creates: ["Missing"], overwrites: ["Held"] });
 }
 
 // Maps previewed in a row hold one picture at a time, and none of them through core's preview, which keeps every one.

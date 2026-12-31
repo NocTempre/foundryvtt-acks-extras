@@ -21,7 +21,7 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { askBoard, asksBoard, keepEntry, savedChange } from "../lib/throw-dialog.mjs";
 import { modifierValue } from "../lib/typed-modifiers.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
-import { abilityPowers } from "../magic/item-power.mjs";
+import { abilityPowers } from "../lib/ability-powers.mjs";
 import { automationOn } from "../lib/automations.mjs";
 import { currentCalendar, dayOfWorldTime, isSpanUnit, monthStart, passageSeconds, spanSeconds } from "../lib/world-time.mjs";
 import { FLAG_EXTRAS, LANG_PREFIX, MODULE_ID } from "./constants.mjs";

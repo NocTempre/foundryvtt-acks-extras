@@ -30,7 +30,7 @@
  *   party     {formation: {name, onScene, membersOnScene}|null, henchmen: [{onScene}],
  *              summons: [{}] on the scene, calamity: number}
  *   cast      {owner, spells: [{id, name, level, summon}], records: [{id, name, img, clock, remaining, total, created, ended}]}
- *   caster, spellLists (their names), listsWaiting (which start at a later level), trader (set by the sheet), pending, followers, timers, hasClass, unansweredPaths, tracked
+ *   caster, spellLists (their names), listsWaiting (which start at a later level), trader (set by the sheet), pending, followers, timers, hasClass, unansweredPaths
  *   pins      string[]
  */
 import { LIGHT_ICONS, LIST_TABS, TAB_ORDER } from "./constants.mjs";
@@ -39,17 +39,11 @@ import { countKey, toNum as num } from "../lib/util.mjs";
 import { clampPct, xpBar, hpCell, acCell, moveCell, partyCell, saveCells, resolveTab } from "../lib/frame-model.mjs";
 import { groupByCast, groupBySpell } from "../lib/summons-logic.mjs";
 
+export { storedSystem } from "../lib/stored-system.mjs";
+
 export {
   RAIL_ROWS, signed, xpBar, hpCell, nextAcMode, acCell, slowedTone, moveCell, partyCell, saveCells, resolveTab, effectivePins, togglePin,
 } from "../lib/frame-model.mjs";
-
-/**
- * The system data an EDITABLE field renders: the stored source, never the
- * prepared value. An active effect adds to the prepared value in memory, and
- * an input showing that value submits it back as the base on the next save —
- * once per save, compounding. A read-only figure shows the prepared value.
- */
-export const storedSystem = (actor) => actor?._source?.system ?? actor?.system ?? {};
 
 /**
  * Whether the character carries a morale score: a serving hireling, or one no
@@ -370,7 +364,7 @@ export function buildFrameModel(snap, viewer = {}) {
     pending: num(snap.pending),
     followers: num(snap.followers),
     timers: num(snap.timers),
-    full: xp.full && snap.tracked !== false,
+    full: xp.full,
     hasClass: Boolean(snap.hasClass),
     unansweredPaths: num(snap.unansweredPaths),
     owner: Boolean(viewer.owner),

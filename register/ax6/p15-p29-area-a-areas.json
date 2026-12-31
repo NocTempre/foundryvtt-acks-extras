@@ -21,6 +21,7 @@
   },
   {
     "id": "ax6.areaA3",
+    "lines": {"1": {"attacks": [{"name": [28, 33], "throw": [34, 35], "dmg": [43, 46]}, {"name": [28, 33], "throw": [34, 35], "dmg": [47, 50]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area A3",
@@ -33,6 +34,7 @@
   },
   {
     "id": "ax6.areaA4",
+    "lines": {"1": {"attacks": [{"name": [36, 47], "throw": [48, 49], "dmg": [69, 74]}, {"name": [54, 59], "throw": [60, 61], "dmg": [75, 80]}, {"name": [54, 59], "throw": [60, 61], "dmg": [81, 86]}, {"name": [54, 59], "throw": [60, 61], "dmg": [87, 92]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area A4",
@@ -44,6 +46,7 @@
   },
   {
     "id": "ax6.areaA5",
+    "lines": {"0": {"attacks": [{"name": [57, 67], "throw": [68, 69], "dmg": [77, 83]}, {"name": [57, 67], "throw": [68, 69], "dmg": [84, 90]}]}, "1": {"attacks": [{"name": [47, 52], "throw": [65, 66], "dmg": [74, 79]}, {"name": [56, 64], "throw": [65, 66], "dmg": [83, 88]}]}, "2": {"attacks": [{"name": [40, 45], "throw": [58, 59], "dmg": [67, 72]}, {"name": [49, 57], "throw": [58, 59], "dmg": [76, 81]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area A5",
@@ -56,6 +59,7 @@
   },
   {
     "id": "ax6.areaA6",
+    "lines": {"0": {"attacks": [{"name": [40, 45], "throw": [58, 59], "dmg": [67, 72]}, {"name": [49, 57], "throw": [58, 59], "dmg": [76, 81]}]}, "1": {"attacks": [{"name": [47, 52], "throw": [65, 66], "dmg": [74, 79]}, {"name": [56, 64], "throw": [65, 66], "dmg": [83, 88]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area A6",
@@ -77,6 +81,7 @@
   },
   {
     "id": "ax6.areaA8",
+    "lines": {"1": {"attacks": [{"name": [38, 43], "throw": [50, 51], "dmg": [59, 62]}, {"name": [38, 43], "throw": [50, 51], "dmg": [63, 66]}, {"name": [45, 49], "throw": [50, 51], "dmg": [67, 70]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area A8",
@@ -98,6 +103,7 @@
   },
   {
     "id": "ax6.areaA10",
+    "lines": {"0": {"attacks": [{"name": [42, 47], "throw": [62, 63], "dmg": [71, 76]}, {"name": [53, 61], "throw": [62, 63], "dmg": [80, 85]}]}, "1": {"attacks": [{"name": [49, 54], "throw": [69, 70], "dmg": [78, 83]}, {"name": [60, 68], "throw": [69, 70], "dmg": [87, 92]}]}, "3": {"attacks": [{"name": [59, 67], "throw": [68, 69], "dmg": [77, 82]}, {"name": [59, 67], "throw": [68, 69], "dmg": [83, 88]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area A10",
@@ -110,6 +116,7 @@
   },
   {
     "id": "ax6.areaA11",
+    "lines": {"0": {"attacks": [{"name": [42, 47], "throw": [62, 63], "dmg": [71, 76]}, {"name": [53, 61], "throw": [62, 63], "dmg": [80, 85]}]}, "1": {"attacks": [{"name": [49, 54], "throw": [69, 70], "dmg": [78, 83]}, {"name": [60, 68], "throw": [69, 70], "dmg": [87, 92]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area A11",
@@ -155,6 +162,7 @@
   },
   {
     "id": "ax6.areaA15",
+    "lines": {"1": {"attacks": [{"name": [28, 33], "throw": [34, 35], "dmg": [43, 46]}, {"name": [28, 33], "throw": [34, 35], "dmg": [47, 50]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area A15",
@@ -178,6 +186,7 @@
   },
   {
     "id": "ax6.areaA17",
+    "lines": {"1": {"attacks": [{"name": [38, 43], "throw": [50, 51], "dmg": [59, 62]}, {"name": [38, 43], "throw": [50, 51], "dmg": [63, 66]}, {"name": [45, 49], "throw": [50, 51], "dmg": [67, 70]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area A17",
@@ -190,6 +199,7 @@
   },
   {
     "id": "ax6.areaA18",
+    "lines": {"1": {"attacks": [{"name": [36, 41], "throw": [42, 43], "dmg": [51, 56]}, {"name": [36, 41], "throw": [42, 43], "dmg": [57, 62]}, {"name": [36, 41], "throw": [42, 43], "dmg": [63, 68]}, {"name": [36, 41], "throw": [42, 43], "dmg": [69, 74]}]}},
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area A18",
@@ -220,7 +230,7 @@
     "meta": {"space": "ax6.area", "parent": "ax6.area"},
     "occupantRefs": {"0": null, "1": "ax6.drownedZombie"},
     "occupantNotes": {"0": [2266, 2421], "1": [2902, 2995]},
-    "things": [{"kind": "trap", "name": [92, 107], "hidden": true, "trap": {"text": [404, 867], "save": "spell", "rider": [635, 659], "trigger": [444, 498]}}, {"kind": "exit", "name": [3409, 3422], "hidden": true}, {"kind": "container", "name": [3659, 3663], "holds": [{"coin": "ep", "at": [3672, 3677]}]}, {"kind": "floor", "hidden": true, "holds": [{"good": [3537, 3590]}]}, {"kind": "container", "name": [3734, 3743], "holds": [{"good": [3747, 3766], "cost": {"gp": [3863, 3867]}, "weight": {"at": [3871, 3872], "unit": [3873, 3875]}}]}, {"kind": "container", "name": [3941, 3950], "holds": [{"coin": "gp", "at": [3952, 3957]}]}, {"kind": "container", "name": [3963, 3972], "holds": [{"good": [4018, 4041], "magic": true, "item": "jj.item58"}, {"good": [4068, 4090], "magic": true, "item": "jj.item22"}, {"good": [4136, 4152], "magic": true}, {"good": [4241, 4274], "magic": true, "item": "jj.item34"}, {"good": [4395, 4403], "magic": true}, {"good": [4500, 4509], "magic": true}, {"good": [4594, 4622], "magic": true, "item": "jj.item106"}]}]
+    "things": [{"kind": "trap", "name": [92, 107], "hidden": true, "trap": {"text": [404, 867], "save": "spell", "rider": [635, 659], "trigger": [444, 498]}}, {"kind": "exit", "name": [3409, 3422], "hidden": true}, {"kind": "container", "name": [3659, 3663], "holds": [{"coin": "ep", "at": [3672, 3677]}]}, {"kind": "floor", "hidden": true, "holds": [{"good": [3537, 3590]}]}, {"kind": "container", "name": [3734, 3743], "holds": [{"good": [3747, 3766], "cost": {"gp": [3863, 3867]}, "weight": {"at": [3871, 3872], "unit": [3873, 3875]}}]}, {"kind": "container", "name": [3941, 3950], "holds": [{"coin": "gp", "at": [3952, 3957]}]}, {"kind": "container", "name": [3963, 3972], "holds": [{"good": [4018, 4041], "magic": true, "item": "jj.item58"}, {"good": [4068, 4090], "magic": true, "item": "def.magicrow.potion-invisibility"}, {"good": [4136, 4152], "magic": true}, {"good": [4241, 4274], "magic": true, "item": "jj.item34"}, {"good": [4395, 4403], "magic": true}, {"good": [4500, 4509], "magic": true}, {"good": [4594, 4622], "magic": true, "item": "jj.item106"}]}]
   },
   {
     "id": "ax6.areaA21",

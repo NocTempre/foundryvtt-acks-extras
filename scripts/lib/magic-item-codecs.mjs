@@ -29,7 +29,7 @@
  * row named no list) on every band of a hopping list, and `chain-logic.mjs`
  * reads the key's presence, so `fromDocs` restores it from the list's own
  * declaration: the list stamp's `book` picks the map that declared it
- * (`declarationsOf`), and a list that declaration does not name hops only where
+ * (`LIST_UNITS`), and a list that declaration does not name hops only where
  * a row holds a `hop`. A tail's outer band carries `hop: null` on a hopping
  * list; a band of a non-hopping list of `REF_TABLES` carries `ref`, null where
  * the row linked no entry, and a tail's outer band none. No null is stored.
@@ -38,8 +38,8 @@
  * is stored and why is `docs/lib/DECISIONS.md`, "Magic-item tables are RollTables
  * with derived hops".
  */
-import { MAGIC_ITEM_DOC_ID, REF_TABLES, SINGLE_LIST_TABLES, declarationsOf } from "../importer/magic-item-binding.mjs";
-import { ARMS_KIND_ID, ARMS_RAW_KEYS } from "../importer/transforms/arms-grids.mjs";
+import { LIST_UNITS, REF_TABLES, SINGLE_LIST_TABLES } from "./rules/magic-item-lists.mjs";
+import { ARMS_GRIDS, ARMS_KIND_ID, MAGIC_ITEM_DOC_ID } from "./rules/table-ids.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import { isRecord } from "./sheet-rows.mjs";
@@ -56,14 +56,6 @@ import { LISTED, bySub, col, gridCodec, indexTable, readIndex, readTailedBandLis
 /** @typedef {import("./table-shapes.mjs").DocLike} DocLike */
 
 /**
- * One declaration of a table's lists: `from` the book whose map declared it, null for a shared table.
- * @typedef {{from: string | null, table: string, hops: string | null, whole: boolean, columns: Record<string, unknown>}} ListUnit
- */
-
-/** @type {ListUnit[]} */
-const UNITS = declarationsOf().units;
-
-/**
  * A band field's words: a string or a number as text, anything else none.
  * @param {Band} band
  * @param {string} key
@@ -75,14 +67,15 @@ function wordsAt(band, key) {
 }
 
 /** Every list id a row may hop to: each list of every book's map, and the shared lists. */
-const HOP_IDS = Object.freeze([...new Set(UNITS.flatMap((u) => Object.keys(u.columns).map((column) => `${u.table}.${column}`)))]);
+const HOP_IDS = Object.freeze([...new Set(LIST_UNITS.flatMap((u) => u.lists.map((list) => `${u.table}.${list}`)))]);
 
-/** The arms grid ids, and the two links a row may carry besides a grid. */
-const ARMS_GRIDS = Object.freeze(Object.keys(ARMS_RAW_KEYS));
+/** The arms grids, and the two links a row may carry besides one. */
+/** @type {ReadonlySet<string>} */
+const ARMS_TYPES = new Set(ARMS_GRIDS);
 const ARMS_CODES = Object.freeze([...ARMS_GRIDS, "kind", "name"]);
 
 /** The tables a hopping list can stand in. */
-const HOP_TABLES = new Set(UNITS.filter((u) => u.hops).map((u) => u.table));
+const HOP_TABLES = new Set(LIST_UNITS.filter((u) => u.hops).map((u) => u.table));
 
 /** The tables whose rows can link an arms grid: the item lists and the weapon-kind list. */
 const ARMS_TABLES = new Set([...REF_TABLES, "weaponKinds"]);
@@ -117,7 +110,7 @@ const FIELDS = Object.freeze({ classic: ["cues"], subtables: ["cues"], treasureM
  * @returns {string}
  */
 function textKeyOf(table, list) {
-  if (ARMS_GRIDS.includes(table)) return "type";
+  if (ARMS_TYPES.has(table)) return "type";
   if (table === "scrollSpellLevels") return "level";
   if (table !== "treasureMaps") return "item";
   return (list === null ? undefined : MAP_TEXT[list]) ?? "item";
@@ -211,7 +204,7 @@ function bandSpec(table, list) {
  * @returns {boolean}
  */
 function hopsOf(table, list, book, bands) {
-  const units = UNITS.filter((u) => u.table === table && list !== null && list in u.columns);
+  const units = LIST_UNITS.filter((u) => u.table === table && list !== null && u.lists.includes(list));
   const unit = book ? (units.find((u) => u.from === book) ?? units.find((u) => u.from === null)) : null;
   const held = bands.some((b) => b["hop"] != null || (bandsOf(b["sub"]) ?? []).some((s) => s?.["hop"] != null));
   return Boolean(unit?.hops) || held;
@@ -320,7 +313,7 @@ function listsCodec(tableId) {
     },
     // A tail under a band grows by core's own row, which the band reader takes.
     grows(sub) {
-      if (sub === null) return single ? LISTED : { keyed: true, keys: [...new Set(UNITS.filter((u) => u.table === tableId).flatMap((u) => Object.keys(u.columns)))] };
+      if (sub === null) return single ? LISTED : { keyed: true, keys: [...new Set(LIST_UNITS.filter((u) => u.table === tableId).flatMap((u) => u.lists))] };
       return single || tailListOf(sub) !== null ? null : LISTED;
     },
     grow(table, key, sub) {

@@ -1,6 +1,6 @@
 /* global game, ui */
-import { MODULE_ID, ITEM_FLAGS, VARIATION_ITEM_TYPE } from "./constants.mjs";
-import { containedIn, contentsIn, siblingsOf } from "../lib/item-model.mjs";
+import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
+import { containedIn, siblingsOf } from "../lib/item-model.mjs";
 import { addRefusal, entryOf, definitionFrom, familyOf } from "./variations.mjs";
 import { BASE_TYPE_FLAG, baseTypeAllowed, baseTypeOf, baseTypeWrite } from "./base-types.mjs";
 import { unset } from "../lib/util.mjs";
@@ -10,6 +10,12 @@ import { SILVER } from "./config.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { silverOf } from "../lib/damage-type.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
+import { isVariationItem, variationItemsOf, variationsAmong } from "../lib/variation-read.mjs";
+import { createVariationsInside } from "../lib/variation-copy.mjs";
+
+export { copyVariations, createVariationsInside, variationDataOf, withVariations } from "../lib/variation-copy.mjs";
+
+export { isVariationItem, seenByUser, variationItemsOf, variationsAmong, variationsFor, visibleVariationsOf } from "../lib/variation-read.mjs";
 
 /**
  * Variations as CONTENTS: applying one puts a variation Item in the same
@@ -25,30 +31,6 @@ import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
  * modules are a cycle; a hoisted declaration is defined whichever one the
  * loader reaches first, where a `const` would depend on the order. */
 
-/** Is this document a variation? */
-export function isVariationItem(item) {
-  return item?.type === VARIATION_ITEM_TYPE;
-}
-
-/** The variations among some items, documents or plain data alike. */
-export function variationsAmong(items) {
-  return [...(items ?? [])].filter(isVariationItem);
-}
-
-/** The variations applied to an item, in the order they were put on. */
-export function variationItemsOf(item) {
-  return variationsAmong(contentsIn(item));
-}
-
-/**
- * The plain data of the variations an item holds, for a record that keeps what an item held without the documents.
- * @param {unknown} item
- * @returns {object[]}
- */
-export function variationDataOf(item) {
-  return variationItemsOf(item).map((v) => v.toObject());
-}
-
 /**
  * The variations of every item in a collection, grouped by the id of the item
  * they are applied to: one pass for a caller that asks about many items.
@@ -61,24 +43,6 @@ export function variationsByBase(collection) {
     if (base) byBase.set(base, [...(byBase.get(base) ?? []), v]);
   }
   return byBase;
-}
-
-/** May this seat see the variation? The Judge sees all, a player none that is concealed. */
-export function seenByUser(variation) {
-  return Boolean(game.user?.isGM) || !variation?.system?.hidden;
-}
-
-/**
- * The variations of an item that this seat may see. Every display of what an
- * item holds reads this, so a concealed one is named nowhere a player looks.
- */
-export function visibleVariationsOf(item) {
-  return variationItemsOf(item).filter(seenByUser);
-}
-
-/** The variations a reader asks for: all of them, or only the ones this seat may see (`seenOnly`). */
-export function variationsFor(item, { seenOnly = false } = {}) {
-  return seenOnly ? visibleVariationsOf(item) : variationItemsOf(item);
 }
 
 /** The item a variation is applied to, or null if it is loose. */
@@ -188,63 +152,6 @@ export async function applyVariation(base, source, { move = false } = {}) {
   return applied ?? null;
 }
 
-/**
- * Create copies of variations (plain data) inside `base`: beside it where it is
- * held by an actor, in the world where it is loose, each flagged `containedIn`
- * at it. A purchase's copy is made from the plain data kept of the variations.
- * @param {Item.Stored} base the item they go inside
- * @param {object[]} rows variation data
- * @returns {Promise<Item[]>} the documents made
- */
-export async function createVariationsInside(base, rows) {
-  const data = rows.map((row) => {
-    const copy = { ...row, flags: { ...row.flags } };
-    delete copy._id;
-    copy.flags[MODULE_ID] = { ...copy.flags[MODULE_ID], [ITEM_FLAGS.CONTAINED_IN]: base.id };
-    return copy;
-  });
-  if (!data.length || !base?.id) return [];
-  if (base.parent) return (await base.parent.createEmbeddedDocuments("Item", data)) ?? [];
-  return Promise.all(data.map((d) => getDocumentClass("Item").create(d)));
-}
-
-/**
- * Arrival data for goods that carry variations: each good gets an id and the
- * variation rows follow it, flagged `containedIn` at that id, so they land in
- * one batch (`deliverItems` with `keepId`) and the planned merge sees the
- * pointers. With no variations the goods come back as they are.
- * @param {object[]} goods plain item data, one entry per document delivered
- * @param {object[]} variations the plain data of the variations each good holds
- * @returns {object[]}
- */
-export function withVariations(goods, variations) {
-  if (!variations?.length) return goods;
-  return goods.flatMap((good) => {
-    const _id = foundry.utils.randomID();
-    const inside = variations.map((row) => {
-      const copy = structuredClone(row);
-      delete copy._id;
-      copy.flags = { ...copy.flags, [MODULE_ID]: { ...copy.flags?.[MODULE_ID], [ITEM_FLAGS.CONTAINED_IN]: _id } };
-      return copy;
-    });
-    return [{ ...good, _id }, ...inside];
-  });
-}
-
-/**
- * Give a copy of an item the variations the original holds. A variation is a
- * document beside its item, so the plain data of an item (`toObject()`) carries
- * none of them: whoever makes a copy from that data calls this with the
- * original and the copy it made, and the copy's own fields, already restated by
- * the variations, are left as they are.
- * @param {Item.Stored} original the item copied from
- * @param {Item.Stored} copy the item made from its data
- * @returns {Promise<Item[]>} the variation documents made
- */
-export function copyVariations(original, copy) {
-  return createVariationsInside(copy, variationDataOf(original));
-}
-
 /** Tell the Judge why a variation was refused, and answer null. */
 function warnRefusal(refusal, source) {
   notifyGuidance("warn",
@@ -312,6 +219,3 @@ export const revealVariation = (variation) => updateVariation(variation, { "syst
  * Hide a variation from the players (the reverse of `revealVariation`).
  */
 export const concealVariation = (variation) => updateVariation(variation, { "system.hidden": true });
-
-/** Foundry's Item class, resolved late so this module imports offline. */
-const getDocumentClass = (name) => globalThis.CONFIG?.[name]?.documentClass ?? globalThis.foundry?.documents?.[name];

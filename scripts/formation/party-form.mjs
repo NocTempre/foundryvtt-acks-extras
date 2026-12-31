@@ -1,7 +1,8 @@
 /* global foundry, game */
 import { getFrontage, getPartyActor, getPartyScene, maxFrontage, updateFormation } from "./formation-model.mjs";
 import { PARTY_TOKEN_SHAPES } from "./constants.mjs";
-import { applyTravelForm, setJourneyMode, travelOf, TRAVEL_MODES } from "./travel.mjs";
+import { applyTravelForm, setJourneyMode, TRAVEL_MODES } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { barredNames, forcedMarchBar } from "./march-bar.mjs";
 
 /**

@@ -15,7 +15,7 @@ import { classesSets } from "../classes/rules.mjs";
 import { addStanding, addTonight, tonightFor, turnStanding } from "../factions/ledger.mjs";
 import { movedOf } from "../factions/night-logic.mjs";
 import { isFaction, standingFor, subjectsOfActor } from "../factions/standing.mjs";
-import { spendGold } from "../henchmen/acks-adapter.mjs";
+import { spendGold } from "../lib/spend-gold.mjs";
 import { isRollTable } from "../lib/document-socket.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";

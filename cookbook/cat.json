@@ -2684,6 +2684,78 @@
             }
           ]
         }
+      },
+      "lines": {
+        "line": {
+          "classList": [
+            222,
+            281
+          ],
+          "classProfs": [
+            {
+              "name": [
+                222,
+                229
+              ]
+            },
+            {
+              "name": [
+                231,
+                242
+              ]
+            },
+            {
+              "name": [
+                244,
+                260
+              ],
+              "throw": [
+                262,
+                264
+              ]
+            },
+            {
+              "name": [
+                268,
+                281
+              ]
+            }
+          ],
+          "list": [
+            305,
+            354
+          ],
+          "profs": [
+            {
+              "name": [
+                305,
+                316
+              ],
+              "aside": [
+                318,
+                319
+              ]
+            },
+            {
+              "name": [
+                322,
+                331
+              ]
+            },
+            {
+              "name": [
+                333,
+                344
+              ]
+            },
+            {
+              "name": [
+                346,
+                354
+              ]
+            }
+          ]
+        }
       }
     },
     "cat.prose5": {
@@ -8464,7 +8536,8 @@
           "w": 540,
           "h": 540
         },
-        "travel": "delve",
+        "travel": "together",
+        "travelWas": "delve",
         "feetPerPoint": 0.306
       }
     },
@@ -8489,7 +8562,8 @@
           "w": 540,
           "h": 559.85
         },
-        "travel": "delve",
+        "travel": "together",
+        "travelWas": "delve",
         "feetPerPoint": 0.306
       }
     }

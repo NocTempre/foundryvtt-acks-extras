@@ -852,3 +852,17 @@ The owner, of the fire: "cause is gm secret level". Of the curse: "Probably need
 ## 2026-12-26 — A night of carousing turns the deeds over once
 
 **The session's reading of the book (OYS 25), not the owner's words.** The deeds turn over once the outcomes of a night are known, so everybody of the night rolls on one total. The first roll writes the turning row, and the rolls after it take the night's moves back out (`factions/night-logic.mjs`), so nobody has to say when a night is over. A dawn ends a night, and so does somebody rolling a second time. **Rejected:** turning over at dawn, which never comes in a world whose clock nobody moves.
+
+## 2026-12-30 — A room's occupants fill the room first
+
+- **What:** put out at a pin, occupants take the squares of the place's own Region on that level before any beside it, and start in the Region where the pin stands outside it. A map prints a small room's number beside the room, so its pin stands there too.
+- **Rejected:** making the Region the window's first choice: it never spills, so a room smaller than its group would hold bodies on top of each other.
+- **Cost:** a pin moved off its room by hand no longer moves where its occupants start; "Middle of my view" does.
+
+## 2026-12-30 — A pin inside another place's Region is the closer place
+
+**The owner**, asked whether the small room's own pin should win: "Yes fix".
+
+- **What:** within reach of a pin that has no Region of its own and stands inside the Regions holding the spot, `placesAround` names the pin's place first. So Search here opens it, and a drop, an encounter line and a handled thing at that spot go to it. Elsewhere in the room the room is first, as before (`docs/scene-search/DECISIONS.md`, 2026-11-18, "Which Region a drop makes a place of").
+- **Rejected:** a token before a Region everywhere. A footprint reaches a square past itself, so a pin beyond a wall would take the room beside it.
+- **The session's addition:** of two places' Regions over one spot the smaller is first, as encounter zones already go, so a small Region a Judge draws inside a room is found too.

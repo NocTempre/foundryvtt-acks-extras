@@ -2,6 +2,7 @@
  * Importing runtime: importing one actor or a batch, with the abilities and companions it resolves.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
+import { finished, pausePoint, sharedBy } from "../import-run.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { entryText, sumsUpdate } from "../prose.mjs";
 import { noteBlank, noteLost, noteUnfound } from "../blank-reads.mjs";
@@ -14,17 +15,17 @@ import { recipeReadStamp } from "../ecology-recipe.mjs";
 import { BOOKS } from "../books.mjs";
 import { convertName } from "../executor.mjs";
 import { storedForm } from "../../lib/stored-form.mjs";
-import { progressBar } from "../progress.mjs";
+import { progressBar } from "../../lib/progress.mjs";
 import { stableDocId } from "../adventure-binding.mjs";
 import { unreadRecord, unreadOfStatline } from "../unread-figures.mjs";
 import { monsterSaveRow } from "../../monsters/save-progressions.mjs";
 import { pressAbility } from "../ability-press.mjs";
 import { serves, abilityDocument } from "../transforms/ability-effects.mjs";
 import { weaponsOf } from "../transforms/ax3-weapons.mjs";
-import { LINE, statedLine } from "../transforms/line-figures.mjs";
+import { LINE, creatureLine, statedLine } from "../transforms/line-figures.mjs";
 import { equipmentOf } from "../transforms/person-equipment.mjs";
 import { personFactsOf } from "../transforms/person-facts.mjs";
-import { sheetValuesFromStatline, asPrintedBlock, abilityLabel, classBehindQualifier, classBeforeOf, alternativesHeld, ownedChoice } from "../character-binding.mjs";
+import { sheetValuesFromStatline, ownThrow, asPrintedBlock, abilityLabel, classBehindQualifier, classBeforeOf, alternativesHeld, ownedChoice } from "../character-binding.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries, stampForEntry, bookLabel } from "./state.mjs";
 import { coreSlotsPatch, spellPayload } from "../../magic/repertoire.mjs";
@@ -35,10 +36,11 @@ import { listed, pressedNode } from "./entry-import.mjs";
 import { linkForms, otherFormOf } from "../creature-forms.mjs";
 import { firstFormOf } from "../transforms/second-forms.mjs";
 import {
-  packOptsFor, isRewriting, keepsJudgeProse, createDoc, importedIndex, claimImport, claimActorImport, importedActor, importedIdSet,
+  packOptsFor, stillHeld, isRewriting, keepsJudgeProse, createDoc, importedIndex, claimImport, claimActorImport, importedActor, importedIdSet,
   primaryTypeOf, actorFolderFor, prepareFolders, IMPORT_CONCURRENCY, ensureItemFolder, isDeferral,
 } from "./target.mjs";
-import { allAbilities, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
+import { allAbilities, abilityNameIndex, loadedAbilityIndex } from "./abilities.mjs";
+import { idForName, resolveAbilityNames } from "../../lib/ability-names.mjs";
 import {
   mintLeaderTemplate, importFamily, importTemplate, deferTarget,
   bindLegacyMonster, bindNpc, artWanted, MONSTER_SPEC, entryPicture, buildPicture, monsterBuild,
@@ -47,6 +49,7 @@ import { laddersForEntry, liftBookSpells, abilitySurfaceIndex } from "./classes.
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { characterSheetSets, refuseThrow } from "../../character-sheet/rules.mjs";
 import { notice, unreadBook } from "../notice.mjs";
+import { claimMergedFamilies } from "./family-claims.mjs";
 
 /**
  * Run a list of entry ids through importOne with a progress bar, at most
@@ -63,10 +66,15 @@ export async function importMany(ids, label) {
     // Every id names its own book and destination folder; the tree is built up
     // front so the workers only read the cache.
     await prepareFolders("Actor", ids);
+    await claimMergedFamilies();
     const it = ids[Symbol.iterator]();
-    const worker = async () => {
-      for (let n = it.next(); !n.done; n = it.next()) {
-        const id = n.value;
+    const workers = Math.min(IMPORT_CONCURRENCY, /** @type {number} */ (total) || 1);
+    const leave = sharedBy(workers);
+    const run = async () => {
+      for (;;) {
+        await pausePoint();
+        const { value: id, done: none } = it.next();
+        if (none) break;
         const found = cookbookEntry(id);
         const bookId = bookOf(found);
         const folder = await actorFolderFor(id, found);
@@ -83,8 +91,9 @@ export async function importMany(ids, label) {
         bar.step(found?.entry?.name ?? id);
       }
     };
+    const worker = () => run().finally(leave);
     // What the batch could not read for want of the PDF is said once, when it ends.
-    await noticingOwed(() => Promise.all(Array.from({ length: Math.min(IMPORT_CONCURRENCY, total || 1) }, worker)));
+    await noticingOwed(() => Promise.all(Array.from({ length: workers }, worker)));
   } finally {
     bar.finish(label);
   }
@@ -121,6 +130,7 @@ export async function importOne(bookId, id, folderId) {
   if (!other) return found?.entry?.kind === "kind.monster" ? claimed(id) : build(id);
   const [actor, otherActor] = await Promise.all([claimed(id), claimed(other)]);
   if (actor && otherActor) await linkForms(actor, otherActor);
+  for (const form of [actor, otherActor]) await finished(form);
   return actor;
 }
 
@@ -184,7 +194,7 @@ async function importEntry(bookId, id, folderId, held) {
         extras,
       },
     },
-  });
+  }, { unfinished: true });
   // Foundry returns undefined on a schema-validation failure instead of throwing.
   if (!actor) {
     ui.notifications.warn(notice("statsRejected", { name: found.entry.name }));
@@ -196,7 +206,8 @@ async function importEntry(bookId, id, folderId, held) {
   const img = artWanted(actor, id) ? await buildPicture(built, bookId) : null;
   if (img) await actor.update({ img, "prototypeToken.texture.src": img });
   if (source === id) await mintLeaderTemplate({ id, found, node, bound, extras, recipe, folder, img: actor.img ?? "" });
-  await stampPlay(actor);
+  // A creature of two forms keeps its mark until each is listed on the other (`importOne`).
+  await stampPlay(actor, { last: !otherFormOf(found) });
   return actor;
 }
 
@@ -207,7 +218,7 @@ async function importAdventureActor(bookId, id, folderId) {
     // The deferred TARGET id gets its own already-present check — the caller
     // only filtered on the adventure id, and a world that imported the MM
     // entry directly must not get a twin.
-    if ((await importedIdSet()).has(target)) {
+    if ((await importedIdSet()).has(String(target))) {
       ui.notifications.info(notice("defersHeld", { id, target }));
       return null;
     }
@@ -233,10 +244,10 @@ async function importAdventureActor(bookId, id, folderId) {
   if (characterEntry(found.entry)) {
     const character = await importCharacter(bookId, id, folderId, node, found);
     await adventureActorArt(character, id, found, node);
-    return character;
+    return finished(character);
   }
-  const stated = kind === "kind.npc" ? statedLine(found.entry, LINE, /** @type {{statline?: import("../transforms/line-figures.mjs").Statline}} */ (node.fields).statline, id) : null;
-  const bound = stated ? bindNpc({ fields: { statline: stated } }) : bindLegacyMonster(node);
+  const stated = kind === "kind.npc" ? creatureLine(found.entry, LINE, /** @type {{statline?: import("../transforms/line-figures.mjs").Statline}} */ (node.fields).statline, id) : null;
+  const bound = stated ? bindNpc({ fields: { statline: stated } }) : bindLegacyMonster(node, /** @type {{entry: import("../transforms/attack-records.mjs").Stated}} */ (found).entry.attackCells);
   await giveSpells(bound, stated?.casts, { id, bookId });
   const sl = bound.statline;
   const classLine = sl?.class ? `<p><em>${sl.class.name} ${sl.class.level}${sl.class.note ? ` (${sl.class.note})` : ""}</em></p>` : "";
@@ -279,7 +290,7 @@ async function importAdventureActor(bookId, id, folderId) {
           : {}),
       },
     },
-  });
+  }, { unfinished: true });
   // The value an unread figure holds is core's own at creation, so it is read back from the created actor;
   // a repair keeps the values an earlier import listed, and clears a list the row no longer needs.
   const earlier = actor?.flags?.[MODULE_ID]?.extras?.derived?.unread ?? [];
@@ -465,9 +476,9 @@ export async function importSpellsNamed(names, held) {
  * person the page prints in full becomes a character, and the derivation wins".
  */
 async function importCharacter(bookId, id, folderId, node, found) {
-  const sl = node.fields.statline ?? {};
+  const sl = statedLine(found.entry, LINE, node.fields.statline, id);
   const kind = found.entry.kind;
-  const _id = stableDocId(id);
+  const _id = stableDocId(String(id));
   const shell = {
     _id,
     name: printedNameOf(node, found.entry.name),
@@ -490,7 +501,7 @@ async function importCharacter(bookId, id, folderId, node, found) {
     console.warn(`${MODULE_ID} | ${id}: ${standingDoc.type === "character" ? "a character already stands under its id — skipped." : `a ${standingDoc.type} stands under its id and only a repair makes it a character — skipped.`}`);
     return null;
   }
-  const actor = await createDoc(Actor, shell, { keepId: true });
+  const actor = await createDoc(Actor, shell, { keepId: true, unfinished: true });
   if (!actor) return null;
   // A character a rewrite holds carries the items an earlier import stamped
   // `minted`; they are removed so the sheet import below grants them afresh
@@ -511,15 +522,6 @@ async function importCharacter(bookId, id, folderId, node, found) {
       .filter((s) => !s.offer)
       .map((s) => s.name);
   const spellLevel = (n) => matchers.matchSpell(n)?.system?.lvl ?? null;
-  // A specialty that lost its opening bracket in the text layer is read as the token it stands for.
-  const nameIndex = abilityNameIndex();
-  const known = (/** @type {string} */ name) => nameIndex.has(slug(name));
-  const rebracketed = (tokens) => tokens?.map((token) => rebracket(String(token).trim(), known));
-  const printedLine = {
-    ...sl,
-    ...(sl.proficiencies ? { proficiencies: rebracketed(sl.proficiencies) } : {}),
-    ...(sl.classProficiencies ? { classProficiencies: rebracketed(sl.classProficiencies) } : {}),
-  };
   // A book that states its people's weapons by position answers here; null leaves the reading of the line's words.
   const weapons = weaponsOf({ entry: { ...found.entry, book: bookOf(found) }, sl, id });
   // A row that states its equipment by position answers here; null leaves the reading of the line's words.
@@ -546,7 +548,7 @@ async function importCharacter(bookId, id, folderId, node, found) {
   // A class the row states by a part of the printed name (the words before an "of", behind a qualifier), or by a ref, is a read of that name, as `rename` records one.
   const derive = () => {
     if (facts?.class && sl.class?.name && sl.class.name !== facts.class.name) read.push({ printed: sl.class.name, as: facts.class.name });
-    return sheetValuesFromStatline(printedLine, { rename, bookSpells, spellLevel, normalSaves: () => monsterSaveRow({ class: "fighter", level: 0 }) ?? {}, weapons, equipment, facts });
+    return sheetValuesFromStatline(sl, { rename, bookSpells, spellLevel, normalSaves: () => monsterSaveRow({ class: "fighter", level: 0 }) ?? {}, weapons, equipment, facts });
   };
   let derived = derive();
   // A spell the library lacks is imported from its book where one is open, and
@@ -557,13 +559,15 @@ async function importCharacter(bookId, id, folderId, node, found) {
     oneOf.clear();
     derived = derive();
   }
-  const { values, morale, unplaced } = derived;
+  const { morale, unplaced } = derived;
+  const values = { ...derived.values, ...ownThrow(sl.atk) };
   // The sheet import grants what the library holds, so a proficiency the
   // cookbook supplies is imported first; what nothing supplies is reported
   // below as unmatched.
   await resolveAbilities(facts ? facts.proficiencies.map(abilityLabel) : [...(sl.proficiencies ?? []), ...(sl.classProficiencies ?? [])]);
   await characterSheetSets.aging.load();
   if (!characterSheetSets.aging.inHand()) refuseThrow({ docIds: characterSheetSets.aging.missing() });
+  await (await import("./place-things.mjs")).handKeys(actor, [found, equipment, node], String(bookId), String(id));
   const report = await importSheet({ actor, values, writeDomain: false, unattended: true, record: false, fixedAwards: true });
   // What the sheet import granted is the import's own, stamped so a repair can
   // tell it from an item a Judge gave the character.
@@ -651,7 +655,6 @@ export async function abilityData(id, { folderId = null, pageCache = null } = {}
   return { data: storedForm({ ...doc, folder }), reason: null };
 }
 
-
 /* -------------------------------------------- */
 /*  Companions                                  */
 /* -------------------------------------------- */
@@ -703,8 +706,11 @@ export async function cookbookFillCompanions() {
   const all = await allAbilities();
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressCompanions`), all.length);
   try {
-    for (const { doc, extras } of all) {
+    for (const { doc } of all) {
+      await pausePoint();
+      if (!stillHeld(/** @type {object} */ (doc))) continue;
       bar.step(doc.name);
+      const extras = doc.getFlag(MODULE_ID, "extras") ?? {};
       const effects = await resolveCompanions(extras.effects);
       if (effects === extras.effects) continue;
       await doc.update({ [`flags.${MODULE_ID}.extras.effects`]: effects });
@@ -718,86 +724,14 @@ export async function cookbookFillCompanions() {
 }
 
 /**
- * `ability-provider` (the lib service contract, v1): resolve proficiency name
- * tokens into embeddable ability ItemData. Tier 1 reuses the world's own
- * imported items (the same name index the monster import uses, including its
- * proficiency-vs-class-power disambiguation); tier 2 imports the definition
- * from the cookbook, where its book is open on this seat; an unresolvable
- * token, a definition whose book is closed included, is reported, never fatal. A
- * "(specialty)" suffix survives onto the embedded copy's name only, and a
- * gloss bracketed after it is dropped (`specialtyIn`).
+ * Proficiency name tokens as embeddable ability ItemData (`resolveAbilityNames`):
+ * the world's own imported items first, then the cookbook's definition, where
+ * its book is open on this seat.
+ * @param {unknown} tokens an iterable of names
  */
 export async function resolveAbilities(tokens) {
-  const items = [];
-  const missing = [];
-  const nameIndex = abilityNameIndex();
-  const loadedById = await importedIndex();
-  const present = new Set(loadedById.keys());
-  for (const raw of tokens ?? []) {
-    const printed = String(raw).trim();
-    if (!printed) continue;
-    const token = rebracket(printed, (name) => nameIndex.has(slug(name)));
-    const { base, specialty } = specialtyIn(token, (name) => Boolean(idForName(nameIndex, name, present)));
-    // A printed short form reaches the index through an alias authored on the
-    // entry; nothing here knows which words a printing merged.
-    const guess = idForName(nameIndex, base, present);
-    reportGuess(base, guess);
-    const id = guess?.id ?? null;
-    let item = id ? loadedById.get(id) : null;
-    if (!item && id) item = await importAbility(id).catch(() => null);
-    if (!item) {
-      missing.push(printed);
-      continue;
-    }
-    const data = item.toObject();
-    delete data._id;
-    if (specialty) data.name = `${data.name} (${specialty})`;
-    items.push(data);
-  }
-  return { items, missing };
-}
-
-/** A name and the last bracket after it, with the times it was taken. */
-// ratchet-ok: the letters are group names; the shape is brackets and a figure
-const LAST_BRACKET = /^(?<base>.*?)\s*\((?<specialty>[^)]+)\)\s*\d*$/u;
-
-/**
- * A proficiency token's name and its bracketed specialty, null where it has none. A bracket that follows another is a
- * gloss on what the first says ("Name (spec) (what it does)"), unless `known` answers for the name with its bracket on.
- * @param {string} token
- * @param {(name: string) => boolean} known whether a name is a defined ability
- * @returns {{base: string, specialty: string | null}}
- */
-export function specialtyIn(token, known) {
-  let read = LAST_BRACKET.exec(token)?.groups;
-  if (!read) return { base: token.replace(/\s*\d+$/u, "").trim(), specialty: null };
-  while (!known(read["base"] ?? "")) {
-    /** @type {Record<string, string> | undefined} */
-    const inner = LAST_BRACKET.exec(read["base"] ?? "")?.groups;
-    if (!inner) break;
-    read = inner;
-  }
-  return { base: (read["base"] ?? "").trim(), specialty: read["specialty"] ?? null };
-}
-
-/**
- * A statline token whose specialty lost its opening bracket in the book's own
- * text layer ("Name spec) 2"), read as the token it stands for ("Name (spec)
- * 2"). The name is the longest run of leading words `known` accepts; a token
- * with both brackets or none, or whose words name nothing, comes back as it
- * was.
- * @param {string} token
- * @param {(name: string) => boolean} known  whether a name is a defined ability
- * @returns {string}
- */
-export function rebracket(token, known) {
-  if (!token.includes(")") || token.includes("(")) return token;
-  const m = /^(.*?)\s*\)\s*(\d*)\s*$/.exec(token);
-  if (!m) return token;
-  const words = m[1].split(/\s+/).filter(Boolean);
-  for (let k = words.length - 1; k >= 1; k--) {
-    const name = words.slice(0, k).join(" ");
-    if (known(name)) return `${name} (${words.slice(k).join(" ")})${m[2] ? ` ${m[2]}` : ""}`;
-  }
-  return token;
+  const held = await importedIndex();
+  /** @type {(id: string) => Promise<Item | null>} */
+  const itemOf = async (id) => held.get(id) ?? (await importAbility(id));
+  return resolveAbilityNames(/** @type {Iterable<unknown>} */ (tokens), { index: abilityNameIndex(), present: held, itemOf });
 }

@@ -16,18 +16,8 @@ import { RAW_TABLES } from "../../scripts/importer/raw-tables.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { TREASURE_EXTRACTIONS, TYPE_LETTERS, bandGrid, typeGrid } from "../../scripts/importer/table-extractions-treasure.mjs";
 import { captionKinds, draftCell, draftLots, keepCandidates, kindFormsOf, legendListOf, numberForms } from "./draft-hoard-spans.mjs";
-import {
-  LEGEND_LISTS,
-  PRODUCES,
-  SPECIAL_RAW_KEYS,
-  TREASURE_DOC_ID,
-  TYPE_RAW_KEYS,
-  VALUE_RAW_KEYS,
-  assembleBands,
-  assembleLegend,
-  assembleTreasureTables,
-  assembleTypes,
-} from "../../scripts/importer/treasure-binding.mjs";
+import { PRODUCES, SPECIAL_RAW_KEYS, TYPE_RAW_KEYS, VALUE_RAW_KEYS, assembleBands, assembleLegend, assembleTreasureTables, assembleTypes } from "../../scripts/importer/treasure-binding.mjs";
+import { LEGEND_LISTS, TREASURE_DOC_ID } from "../../scripts/lib/rules/table-ids.mjs";
 import { holds as check, passed as pass, same as eq } from "../suite.mjs";
 
 const run = (str, x, y, w = str.length * 5) => ({ str, x, y, w, h: 9 });

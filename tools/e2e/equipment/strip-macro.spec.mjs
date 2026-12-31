@@ -29,11 +29,13 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator, id: string) => Promise<void>} tab
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  * @property {(win: Locator) => Promise<void>} shut
+ * @property {(directory: Locator, selector: string) => Promise<Locator>} unfolded
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
+ * @property {(page: Page) => Promise<number>} readNotices
  */
 const { expect, editing, reach } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, opens, tab, sidebarTab, shut, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, opens, tab, sidebarTab, shut, stored, unfolded, readNotices } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -68,16 +70,6 @@ async function details(judge, item) {
   await sheet.locator('[data-action="edit"]').click();
   await tab(sheet, "price");
   return sheet;
-}
-
-/** @type {(directory: Locator, selector: string) => Promise<Locator>} The entry `selector` names in a directory, with every closed folder that holds it opened, outermost first. */
-async function unfolded(directory, selector) {
-  const entry = directory.locator(selector);
-  await entry.waitFor({ state: "attached" });
-  for (const folder of await directory.locator("[data-folder-id]").filter({ has: directory.page().locator(selector) }).all()) {
-    if (!(await entry.isVisible())) await folder.locator('> [data-action="toggleFolder"]').click();
-  }
-  return entry;
 }
 
 /** @type {(judge: Page) => Promise<{ prompt: Locator, windows: Locator[] }>} Run the strip macro from its compendium: its prompt, open. */
@@ -178,6 +170,9 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   // Confirmed: equipment's own is gone from the character and from the weapon.
   const second = await runStrip(judge);
   await second.prompt.locator('[data-action="ok"]').click();
+  // Core's notice lies over the title bars below it until it is clicked away.
+  await expect(judge.locator("#notifications")).toContainText("Equipment data stripped", { timeout: STRIP_MS });
+  await readNotices(judge);
   for (const win of second.windows) await shut(win);
   const after = await openSheet(judge, owner.uuid);
   await tab(after, "equipment");

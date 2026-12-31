@@ -11,7 +11,8 @@
 import * as services from "../lib/services.mjs";
 import { getDoc, hasDoc, citeOf, isOverridden } from "../lib/tables.mjs";
 import { COOKBOOK_ITEMS_CONTRACT, MAGIC_ITEM_DOC } from "./constants.mjs";
-import { armsTypeOf, listAt, walkChain } from "./chain-logic.mjs";
+import { armsTypeOf, listAt, walkFaced } from "./chain-logic.mjs";
+import { lotOf } from "./rolled-item.mjs";
 import { TRADITIONS, rollContents } from "./contents-logic.mjs";
 import { FLAG_SPELL } from "../magic/constants.mjs";
 import { levelUnder } from "../magic/spell-names.mjs";
@@ -149,6 +150,9 @@ async function librarySpells() {
  *   column, as the grid prints it: present only with `armsSetting`, a `{grid}` or
  *   `{kind}` link, and lists that roll. A `{name}` link rolls nothing, since the row's
  *   own noun names the arm. The type's dice are in `rolls` after the chain's, never in `steps`.
+ *   `item.foe` is `{name, kind}` where the row left the creature an arm counts against open: `text` then names
+ *   the one rolled, and its throws are the last of `steps`.
+ *   `item.count` is how many the row says there are, thrown where it prints dice, present only on such a row.
  *   `contents` is what a scroll or a map holds (`contents-logic.mjs`), present only for one.
  *   The roll loads the document at its entry (`rules.mjs`) and answers reason `tables-unloaded` where it did not load.
  */
@@ -160,7 +164,7 @@ export const rollMagicItem = magicItemSets.roll.command(async ({ from, style, ra
   const start = startOf({ from, style, rarity, category });
   if (!start.ok) return refuse(start.reason);
   const roll = roller ?? foundryRoller(rolls);
-  const walked = await walkChain({ tables: source, from: start.from, roll });
+  const walked = await walkFaced({ tables: source, from: start.from, roll });
   const steps = walked.steps.map((s) => ({ ...s, ...describeList(s.list, source) }));
   if (walked.error) {
     return { ok: false, reason: walked.error.code, start: start.from, steps, item: null, error: walked.error, rolls };
@@ -170,5 +174,6 @@ export const rollMagicItem = magicItemSets.roll.command(async ({ from, style, ra
   const armsType = await armsTypeOf({ tables: source, arms: item?.arms, setting: armsSetting, roll });
   const holds = item?.flag ? null : item?.holds;
   const contents = holds ? await rollContents(holds, { tables: source, roll, spells: holds.kind === "scroll" ? await spells() : [] }) : null;
-  return { ok: true, start: start.from, steps, item: armsType ? { ...item, armsType } : item, ...(contents ? { contents } : {}), rolls };
+  const found = item ? { ...item, ...(armsType ? { armsType } : {}), ...(await lotOf(holds ? "" : item.text, roll)) } : item;
+  return { ok: true, start: start.from, steps, item: found, ...(contents ? { contents } : {}), rolls };
 }, { refuse: refuseRoll });

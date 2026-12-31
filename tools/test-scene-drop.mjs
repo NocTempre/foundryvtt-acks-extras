@@ -82,6 +82,30 @@ eq(holds({ x: Number.NaN, y: 1 }), [], "a point that is not a point holds nothin
 eq(placesAround({ x: 1, y: 1 }, null), [], "no scene holds nothing");
 eq(placesAround({ id: "t", x: 0, y: 0, width: 1, height: 1, parent: scene }, scene).map((p) => p.place.id), ["rp", "mp"], "a token is asked by its centre");
 
+/* --- a pin inside another place's Region is a part of that room --- */
+{
+  const at = { x: tokenPin.x, y: tokenPin.y };
+  Object.assign(tokenPin, { x: 0, y: 0 });
+  eq(holds({ x: 50, y: 50 }), [["tp", "token"], ["rp", "region"], ["mp", "map"]], "within reach of a pin inside the Region the pin's place is the closest");
+  eq(holds({ x: 200, y: 200 }), [["tp", "token"], ["rp", "region"], ["mp", "map"]], "to one square past its footprint");
+  Object.assign(tokenPin, { x: 200, y: 0 });
+  eq(holds({ x: 150, y: 50 }), [["rp", "region"], ["tp", "token"], ["mp", "map"]], "a pin beside the Region, as beyond its wall, stays behind it");
+  Object.assign(tokenPin, at);
+}
+
+/* --- a Region drawn inside another place's Region --- */
+{
+  const alcove = location("np", { regionUuid: "Region.r2" });
+  const r2 = region("r2", { x0: 0, y0: 0, x1: 60, y1: 60 }, { getFlag: () => "Actor.np" });
+  scene.regions.set("r2", r2);
+  Object.assign(docs, { "Region.r2": r2 });
+  actors.push(alcove);
+  eq(holds({ x: 50, y: 50 }), [["np", "region"], ["rp", "region"], ["mp", "map"]], "of two Regions over a point the smaller is the closer, whatever the actors' order");
+  eq(holds({ x: 150, y: 150 }), [["rp", "region"], ["mp", "map"]], "and past its edge only the bigger one holds it");
+  actors.pop();
+  scene.regions.delete("r2");
+}
+
 /* --- a pin the players do not see --- */
 {
   /** @type {(pinHidden: boolean, isGM: boolean) => void} */

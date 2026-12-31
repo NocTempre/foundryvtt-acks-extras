@@ -13,6 +13,8 @@ import { isMissingRow, optTable } from "../../lib/tables.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { marketSets } from "../rules.mjs";
 import { askMarketForm } from "./market-form.mjs";
+import { awayRule } from "../engine/why-not.mjs";
+import { passedBy } from "../../lib/greyed.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** What the commission template renders: the item, the listed buyers and the workers with their plans. */
@@ -49,6 +51,7 @@ export async function openCommissionDialog(location, item, buyer = null) {
     label: game.i18n.localize(`${LANG}.commissions.submit`),
     icon: "fas fa-hammer",
     disabled: context.noRates,
+    why: ({ buyerUuid }) => awayRule(location, buyerUuid),
   });
   if (!data) return;
   const result = await performCommission(location, {
@@ -57,6 +60,7 @@ export async function openCommissionDialog(location, item, buyer = null) {
     sourceUuid: item.sourceUuid ?? "",
     qty: Number(data.qty) || 1,
     worker: data.worker,
+    ...passedBy(data),
     resolutionId: foundry.utils.randomID(),
   });
   if (result?.error) {

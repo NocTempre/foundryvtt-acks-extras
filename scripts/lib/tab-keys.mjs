@@ -72,15 +72,15 @@ export function keyboardButtons(root) {
   });
 }
 
-/** The lists of the shared frame, and a creature's texts: what may scroll by itself. */
-const SCROLLERS = ".acks-extras-frame__list, .acks-extras-monster__lore";
+/** The lists of the shared frame and of a page, and a creature's texts: what may scroll by itself. */
+const SCROLLERS = ".acks-extras-frame__list, .acks-extras-page__list, .acks-extras-monster__lore";
 
 /** What takes the focus by itself, and brings its own place in a list into view. */
 const FOCUSABLE = "a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])";
 
 /** @type {ResizeObserver | null} A list that has come to scroll, or to be read whole, takes the focus or leaves it as it stands. */
 const scrolled = "ResizeObserver" in globalThis ? new ResizeObserver((entries) => {
-  for (const { target } of entries) {
+  for (const target of new Set(entries.map((entry) => entry.target.closest(SCROLLERS) ?? entry.target))) {
     if (target.scrollHeight > target.clientHeight + 1 && [...target.querySelectorAll(FOCUSABLE)].every((el) => !el.checkVisibility({ visibilityProperty: true }))) target.setAttribute("tabindex", "0");
     else target.removeAttribute("tabindex");
   }
@@ -92,7 +92,8 @@ const scrolled = "ResizeObserver" in globalThis ? new ResizeObserver((entries) =
  * @param {ParentNode} root
  */
 function keyboardLists(root) {
-  for (const list of root.querySelectorAll(SCROLLERS)) scrolled?.observe(list);
+  // Its rows are watched too: they can outgrow a list whose own box stands still.
+  for (const list of root.querySelectorAll(SCROLLERS)) for (const el of [list, ...list.children]) scrolled?.observe(el);
 }
 
 /**

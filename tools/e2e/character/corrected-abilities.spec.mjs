@@ -48,7 +48,7 @@ const { live, label, coreLabel, indexRows, wholeOf, openSheet, opens, tab, shut,
 live(import.meta.url);
 
 const { PART } = fixtures.casts;
-const { printed, provision } = fixtures.play;
+const { printed, provision, withSettings } = fixtures.play;
 
 /** @typedef {{type: string, target?: string, value?: {flat?: number | null}}} Row an effect row */
 /** @typedef {{name: string, _id?: string, flags: {"acks-extras": {languageGrant?: number, cookbook?: {run?: string}, extras: {effects: Row[], provides?: string[]}}}}} Power an imported ability's data */
@@ -368,11 +368,17 @@ test("Consolation heals more for those of the consoler's alignment or none, and 
   await tab(road, "day");
   await road.locator('[data-action="dayKind"][data-kind="camp"]').click();
   await tab(road, "mode");
-  await shownPage(road).locator('[data-action="travelEndDay"]').click();
+  /** @type {Locator | undefined} */
+  let rest;
+  // The table's question before the hours pass is walked in rest-together.spec.mjs; here the day closes at the press.
+  await withSettings(judge, { automateTableTime: false }, async () => {
+    await shownPage(road).locator('[data-action="travelEndDay"]').click();
+    rest = await card(judge, same.name);
+  });
+  if (!rest) throw new Error("the night's rest posted no card");
 
   /** @type {(doc: Doc) => Promise<number>} */
   const gained = async (doc) => parseHeld(await wholeOf(judge, doc.uuid)).system.hp.value - 1;
-  const rest = await card(judge, same.name);
   // The card goes out once everyone is healed; the press answers before it.
   await expect(rest).toContainText(label("ACKS-FORMATION.rest.title"));
   const plain = await gained(other);

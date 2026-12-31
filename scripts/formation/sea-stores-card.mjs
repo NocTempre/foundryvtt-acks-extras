@@ -7,7 +7,7 @@
  */
 import { getFormation, patchFormation } from "./formation-model.mjs";
 import { seaIn, seaSubmitted } from "./sea-record.mjs";
-import { storedTravelOf } from "./travel.mjs";
+import { storedTravelOf } from "./travel-state.mjs";
 import { isInService } from "../henchmen/acks-adapter.mjs";
 import { recordCalamity } from "../henchmen/engine/events.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";

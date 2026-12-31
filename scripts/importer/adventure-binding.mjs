@@ -15,22 +15,14 @@
 import { FLAG_COVER } from "../battlemap/constants.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { hash36 } from "./printed-name.mjs";
-import { withoutRun, folderStamp } from "../lib/source-stamp.mjs";
-import { SCENE_LINK_FLAG, SCENE_PART_FLAG, LOCATION_TYPE } from "../location/constants.mjs";
-import { FACTION_TYPE } from "../factions/constants.mjs";
-import { DOMAIN_TYPE } from "../domains/constants.mjs";
+import { claimIds, withoutRun, folderStamp, stableDocId } from "../lib/source-stamp.mjs";
+import { LOCATION_TYPE, SCENE_LINK_FLAG, SCENE_PART_FLAG } from "../lib/place-kind.mjs";
+import { FACTION_TYPE } from "../lib/faction-kind.mjs";
+
+export { stableDocId };
+import { DOMAIN_TYPE } from "../lib/realm.mjs";
 import { controlledRegions } from "./faction-binding.mjs";
-import { claimIds } from "./place-pair.mjs";
 import { worldCopySource } from "./scene-binding.mjs";
-
-/** The document type the shelf holds. */
-export const ADVENTURE_TYPE = "Adventure";
-
-/** The cookbook kind a book's Adventure carries. */
-export const BOOK_ADVENTURE_KIND = "kind.bookAdventure";
-
-/** Every kind the import hooks steer; any other Adventure imports as core imports it. */
-export const ADVENTURE_KINDS = Object.freeze([BOOK_ADVENTURE_KIND]);
 
 /**
  * The seed a map's parts take their ids from where the world lacks them. The
@@ -39,13 +31,20 @@ export const ADVENTURE_KINDS = Object.freeze([BOOK_ADVENTURE_KIND]);
 export const adventureCookbookId = (extractionId) => `${extractionId}.adventure`;
 
 /**
- * A document id derived from a seed: the same seed gives the same id in every
- * world, so a book's Adventure keeps one id across rebuilds, and a region the
- * world scene lacks takes the same id each time it is built.
+ * The id the import gives a map no world or Adventure held before.
+ * @param {string} seed the map's `adventureCookbookId`
+ * @returns {string}
  */
-export function stableDocId(seed) {
-  const part = (salt) => hash36(`${salt}|${seed}`).padStart(7, "0");
-  return (part("a") + part("b") + part("c")).slice(0, 16);
+const mapDocId = (seed) => stableDocId(`${seed}|scene`);
+
+/**
+ * Whether a map in the world is the import's own: it stands under the id its extraction gives. A copy takes another.
+ * @param {{id: string|null, flags?: Record<string, {cookbook?: {id?: string}}|undefined>}} scene
+ * @returns {boolean}
+ */
+export function isOwnMap(scene) {
+  const claim = scene.flags?.[MODULE_ID]?.cookbook?.id;
+  return Boolean(claim) && mapDocId(adventureCookbookId(claim)) === scene.id;
 }
 
 /** A book's Adventure's cookbook id: the book is the unit, so no register row names it. */
@@ -302,7 +301,7 @@ function nameCovers(scene, held, seed) {
  */
 export function withWorldIds(scene, held, seed, prior = null) {
   const out = JSON.parse(JSON.stringify(scene ?? {}));
-  out._id = held?._id ?? prior?._id ?? stableDocId(`${seed}|scene`);
+  out._id = held?._id ?? prior?._id ?? mapDocId(seed);
   const from = [held, prior].filter(Boolean);
   const heldAll = (key) => from.flatMap((s) => (Array.isArray(s[key]) ? s[key] : []));
   const seen = new Map();
@@ -433,23 +432,6 @@ export function mapRows(stamp, { citeOf, nameOf = () => "", worldMap }) {
     };
   });
   return { rows, held: rows.filter((r) => r.inWorld).length };
-}
-
-/**
- * The listed map that is a place's own: the one row whose `place` is an id the
- * place answers for (`claimIds`) and which is no part of a place (the row's
- * `part`, else `partOf` of its extraction). Several own maps, or none, answer
- * null, so no map is guessed.
- * @param {{maps?: {recipe: string, place?: string, part?: number}[]}|null} stamp
- * @param {object} flag the place's cookbook flag
- * @param {(recipe: string) => boolean} [partOf]
- * @returns {object|null} the stamp's row
- */
-export function placeMapRow(stamp, flag, partOf = () => false) {
-  const ids = new Set(claimIds(flag));
-  if (!ids.size || !Array.isArray(stamp?.maps)) return null;
-  const own = stamp.maps.filter((m) => m?.recipe && m.scene && ids.has(m.place) && !m.part && !partOf(m.recipe));
-  return own.length === 1 ? own[0] : null;
 }
 
 /** The zone id a Region source was laid for, or "" for any other Region source. */
@@ -594,7 +576,7 @@ const actorIdOf = (uuid) => /^Actor\.([A-Za-z0-9]{16})$/.exec(String(uuid ?? "")
  * quarter with no region gives no control; a control on another map is kept,
  * so a book's maps are linked one after another. A scene that is a part of its
  * place (`SCENE_PART_FLAG`) gives the city no `sceneUuid`: the place's own map
- * does. `actors` are not changed.
+ * does, and it is the one a room drawn on both points at. `actors` are not changed.
  * @param {object} scene the Adventure's scene, with its ids
  * @param {object[]} actors the carried actor sources
  * @param {string} book the book id whose organisations are given quarters
@@ -604,13 +586,15 @@ export function linkFields(scene, actors, book) {
   const byId = new Map(out.map((a) => [a._id, a]));
   const sceneUuid = `Scene.${scene._id}`;
   const city = byId.get(actorIdOf(scene.flags?.[MODULE_ID]?.[SCENE_LINK_FLAG]));
-  if (city?.type === LOCATION_TYPE && !scene.flags?.[MODULE_ID]?.[SCENE_PART_FLAG]) city.system = { ...city.system, sceneUuid };
+  const isPart = Boolean(scene.flags?.[MODULE_ID]?.[SCENE_PART_FLAG]);
+  if (city?.type === LOCATION_TYPE && !isPart) city.system = { ...city.system, sceneUuid };
   const regionOf = new Map();
   for (const region of scene.regions ?? []) {
     const quarter = byId.get(actorIdOf(region.flags?.[MODULE_ID]?.[SCENE_LINK_FLAG]));
     if (quarter?.type !== LOCATION_TYPE) continue;
     const uuid = `${sceneUuid}.Region.${region._id}`;
-    quarter.system = { ...quarter.system, regionUuid: uuid };
+    const { system } = /** @type {{system: {regionUuid?: string|null}}} */ (quarter);
+    quarter.system = { ...system, regionUuid: isPart && system.regionUuid ? system.regionUuid : uuid };
     const id = quarter.flags?.[MODULE_ID]?.cookbook?.id;
     if (id) regionOf.set(id, uuid);
   }

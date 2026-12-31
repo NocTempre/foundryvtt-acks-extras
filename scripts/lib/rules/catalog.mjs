@@ -6,18 +6,19 @@
  * import. A data file names a table's shape and its columns; a list that comes
  * from code (the size categories, the condition slots) is named by `$name` in
  * its columns or `choices` and resolved from `VOCAB`. A table whose reading is
- * custom keeps its codec in its feature's `*-codecs.mjs`.
+ * custom keeps its codec in its feature's `*-codecs.mjs`. The tables whose form
+ * follows from their extraction are one generated file, `catalog/derived.mjs`.
  */
-import { adaptCodec } from "../../importer/derived-adapt.mjs";
-import { Collected } from "../../importer/derived-columns.mjs";
-import { booksWithArt } from "../../importer/book-art-binding.mjs";
-import { MONSTER_RAW_KEYS } from "../../importer/encounters-binding.mjs";
-import { PAGES } from "../../judge-screen/blocks.mjs";
-import { ENCOUNTER_COLUMNS, ENCOUNTER_OUTCOMES, RARITIES } from "../../formation/encounter-keys.mjs";
-import { SIZES } from "../../monsters/config.mjs";
+import { adaptCodec } from "./derived-adapt.mjs";
+import { Collected } from "./derived-columns.mjs";
+import { ART_BOOKS } from "../book-art.mjs";
+import { MONSTER_TERRAINS } from "./table-ids.mjs";
+import { PAGES } from "../judge-pages.mjs";
+import { ENCOUNTER_COLUMNS, ENCOUNTER_OUTCOMES, RARITIES } from "../encounter-keys.mjs";
+import { SIZES } from "../sizes.mjs";
 import { CONDITION_SLOTS } from "../conditions.mjs";
 import { WEB_BONUS_SIZES } from "../escape.mjs";
-import { registerCodec } from "../table-codecs.mjs";
+import { registerCodec, registerDerivedCodec } from "../table-codecs.mjs";
 import {
   bandListCodec,
   col,
@@ -53,6 +54,7 @@ import defenses from "./catalog/defenses.mjs";
 import delveEncounters from "./catalog/delveEncounters.mjs";
 import demand from "./catalog/demand.mjs";
 import devotion from "./catalog/devotion.mjs";
+import derived from "./catalog/derived.mjs";
 import disguise from "./catalog/disguise.mjs";
 import domain from "./catalog/domain.mjs";
 import encounters from "./catalog/encounters.mjs";
@@ -161,7 +163,7 @@ const byRarity = (/** @type {string} */ rarity) => `by${rarity.charAt(0).toUpper
 
 /** The indexes written beside a grid, by the name its row gives them. */
 const INDEXES = {
-  rarityByTerrain: () => Object.fromEntries(RARITIES.map((rarity) => [byRarity(rarity), Object.values(MONSTER_RAW_KEYS).map((key) => ({ key, leads: { tableId: `monsters.${key}`, sub: rarity } }))])),
+  rarityByTerrain: () => Object.fromEntries(RARITIES.map((rarity) => [byRarity(rarity), MONSTER_TERRAINS.map((key) => ({ key, leads: { tableId: `monsters.${key}`, sub: rarity } }))])),
 };
 
 /** The slots of a condition's row that are whole numbers, not shares or deltas. */
@@ -179,8 +181,8 @@ const VOCAB = {
   lists: {
     accessCosts: () => Object.keys(ACCESS_COSTS),
     openFamilies: () => Object.entries(SELECTION_VOCAB_BY_ABILITY).filter(([, vocab]) => isOpenVocab(vocab)).map(([family]) => family),
-    monsterTerrains: () => Object.values(MONSTER_RAW_KEYS),
-    bookArtBooks: () => booksWithArt(),
+    monsterTerrains: () => [...MONSTER_TERRAINS],
+    bookArtBooks: () => [...ART_BOOKS],
     judgeScreenPages: () => PAGES.map((page) => `p${page}`),
   },
 };
@@ -366,4 +368,24 @@ export const tableCatalog = new TableCatalog();
 
 for (const file of [acksClassBuilder, acksSelectionVocab, availability, battles, sieges, bookArt, buildings, capacity, realms, sites, towns, chargen, cityTravel, conditions, construction, creations, creatures, defenses, delveEncounters, demand, devotion, disguise, domain, encounters, equipment, experience, experiments, flight, followers, foraging, forays, fortunes, formation, gearAccess, harvest, campaigns, hijinks, incursions, hitPoints, influence, itemDesign, judgeScreen, light, magicItemTables, mercantile, monsters, morale, npcs, people, power, searching, senate, senses, settlement, skirmish, slavery, stocking, survival, throws, travel, treasure, vagaries, voyages, wages, weaponLists, wearSlots, weather, wounds]) {
   tableCatalog.add(file);
+}
+
+/** @typedef {Omit<import("./derived-adapt.mjs").Adapt, "nest"> & {nest: string[][]}} ListedAdapt an `Adapt` as a data file states it: each nested column a list of its record, itself and its path there */
+
+/**
+ * The columns a data file lists as nested, by record then column.
+ * @param {string[][]} listed
+ * @returns {import("./derived-adapt.mjs").Adapt["nest"]}
+ */
+function nestOf(listed) {
+  /** @type {import("./derived-adapt.mjs").Adapt["nest"]} */
+  const nest = {};
+  for (const [head = "", flat = "", ...path] of listed) nest[head] = { ...nest[head], [flat]: path };
+  return nest;
+}
+
+for (const [docId, tables] of Object.entries(derived)) {
+  for (const [tableId, { row, adapt: { nest, ...held } = { nest: [], pairs: [], keyField: null } }] of Object.entries(tables)) {
+    registerDerivedCodec(`${docId}.${tableId}`, adaptCodec(codecOfRow(tableId, row), { row, adapt: { ...held, nest: nestOf(nest) } }), docId);
+  }
 }

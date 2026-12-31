@@ -10,7 +10,8 @@
  * DOCUMENT on the actor, which is what the system's own sheet section and the
  * Polyglot provider both read.
  */
-import { slotsOf, fillSlot, clearSlot, freeSlots, worldLanguages, LANGUAGE_TYPE } from "../classes/languages.mjs";
+import { slotsOf, fillSlot, clearSlot, freeSlots } from "../classes/languages.mjs";
+import { worldLanguages, LANGUAGE_TYPE } from "../lib/world-languages.mjs";
 import { escape } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 

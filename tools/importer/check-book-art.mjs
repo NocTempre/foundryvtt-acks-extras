@@ -13,7 +13,8 @@
  *   - a face whose entry is not a `kind.magicItem` of the committed cookbook;
  *   - a crop that is not inside its page or reaches below the stamp line;
  *   - a lookup key (side, pool, band, kind) held twice, in one book or across
- *     two, since lib's read takes the first book's row and hides the other;
+ *     two, since lib's read takes the first book's row and hides the other; one
+ *     picture that several books print (`SHARED_PICTURES`) is held once by each;
  *   - anything else the binding's lint (`bookArtProblems`) refuses.
  *
  * Requires the LOCAL books, so it says NOT RUN (exit 0) where none that declares art
@@ -30,12 +31,37 @@ import { pageArtPlacements, pageObject } from "../../scripts/importer/extract.mj
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
 import { bookArtProblems, booksWithArt, cropProblems, isCropRow, lookupKey, pageLimits } from "../../scripts/importer/book-art-binding.mjs";
 import { POOL, BAND_COUNT } from "../../scripts/treasure/constants.mjs";
-import { FILES, booksMissing } from "./reference-lib.mjs";
+import { FILES, booksMissing, booksOn } from "./reference-lib.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /** How far a placement's edge may sit from the extraction's box, in points. */
 export const BOX_SLACK = 2;
+
+/** The vendored image decoders, as a folder path: Node reads them from disk, and a JPEG 2000 picture never arrives without them. */
+const DECODERS = path.join(REPO, "vendor", "pdfjs", "wasm") + path.sep;
+
+/** The one picture that several books print, by kind, with exactly the books that print it. */
+export const SHARED_PICTURES = /** @type {Readonly<Record<string, string[]>>} */ (Object.freeze({
+  "players-archer": ["ax3", "ax4"],
+  "players-faceless-creature": ["ax3", "ax5"],
+  "players-forest-fight": ["ax3", "ax4"],
+  "players-winged-sword": ["ax3", "ax4"],
+}));
+
+/** @typedef {{side: string, kind?: string, entry?: string}} Use */
+
+/**
+ * Whether `use` in `book` is a shared picture that `before`, another of its books, already holds.
+ * @param {Use} use
+ * @param {string} book
+ * @param {string} before
+ * @returns {boolean}
+ */
+const isShared = (use, book, before) => {
+  const books = use.side === "texture" ? SHARED_PICTURES[use.kind ?? ""] : undefined;
+  return book !== before && books !== undefined && books.includes(book) && books.includes(before);
+};
 
 /** The placements of `placements` within `slack` of `box` on every edge. Pure. */
 export const placementsAt = (placements, box, slack = BOX_SLACK) =>
@@ -66,6 +92,7 @@ const cookbookOf = (id) => {
 export async function checkBookArt(rowsByBook, docs) {
   const faults = [];
   const counts = { pictures: 0, crops: 0, faces: 0, read: 0 };
+  /** @type {Map<string, {book: string, at: string}>} */
   const keys = new Map();
   const pools = Object.values(POOL);
   for (const [book, rows] of Object.entries(rowsByBook)) {
@@ -74,10 +101,11 @@ export async function checkBookArt(rowsByBook, docs) {
     const doc = docs[book] ?? null;
     for (const row of rows) {
       const at = `${book} art${row.n} (PDF ${row.page})`;
-      for (const use of row.uses ?? []) {
+      for (const use of /** @type {Use[]} */ (row.uses ?? [])) {
         const key = lookupKey(use);
-        if (keys.has(key)) faults.push(`${at}: the same lookup key as ${keys.get(key)}`);
-        else keys.set(key, `${book} art${row.n}`);
+        const before = keys.get(key);
+        if (!before) keys.set(key, { book, at: `${book} art${row.n}` });
+        else if (!isShared(use, book, before.book)) faults.push(`${at}: the same lookup key as ${before.at}`);
         if (use.side === "face") {
           counts.faces++;
           if (use.entry != null && cookbook.entries?.[use.entry]?.kind !== "kind.magicItem") faults.push(`${at}: the face's entry is not a kind.magicItem of the committed cookbook`);
@@ -111,12 +139,12 @@ export async function checkBookArt(rowsByBook, docs) {
 }
 
 async function main() {
-  const books = booksWithArt(BOOK_CODE);
+  const books = booksOn("book art", booksWithArt(BOOK_CODE));
   const local = books.filter((id) => FILES[id] && fs.existsSync(FILES[id]));
   booksMissing("book art", books);
   if (!local.length) return 0;
   const docs = {};
-  for (const id of local) docs[id] = await openPinned(fs.readFileSync(FILES[id]));
+  for (const id of local) docs[id] = await openPinned(fs.readFileSync(FILES[id]), { wasmUrl: DECODERS });
   const rowsByBook = Object.fromEntries(books.map((id) => [id, BOOK_CODE[id].bookArt]));
   const { faults, counts } = await checkBookArt(rowsByBook, docs);
   for (const d of Object.values(docs)) await d.loadingTask.destroy();

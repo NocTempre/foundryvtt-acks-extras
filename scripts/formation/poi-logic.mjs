@@ -12,7 +12,7 @@
 import { MODULE_ID } from "../lib/constants.mjs";
 import { escape } from "../lib/util.mjs";
 import { pointSegmentDistance } from "../lib/wall-geometry.mjs";
-import { LOCATION_TYPE } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
 
 /** The flag a transient marker carries, under the module's scope on the Note. */
 export const TRANSIENT_FLAG = "transient";

@@ -84,7 +84,7 @@ async function playedWith(judge, ledger, classUuid, name, spells) {
   await expect(classes.cellOf(sheet, "slot-divine-1")).toContainText("0");
   const spent = await classes.casterFace(sheet);
   await tab(sheet, "casting");
-  await sheet.locator('[data-action="rest"]').click();
+  await sheet.locator('[data-action="rest"]').click({ button: "right" });
   await expect(classes.cellOf(sheet, "slot-divine-1")).toContainText("1");
   const rested = await classes.casterFace(sheet);
   await shut(sheet);

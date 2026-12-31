@@ -15,9 +15,8 @@ import { actorSocket, makeActorLabel } from "../../lib/actor-socket.mjs";
 import { GROUP_TYPE, TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { bindSockets, socketView } from "../../lib/document-socket.mjs";
 import { creatureOrGroupChoices, creatureOrVariantChoices, variantAt } from "../../lib/library-choices.mjs";
-import { isLocation } from "../../lib/place.mjs";
+import { isLocation, LOCATION_TYPE } from "../../lib/place-kind.mjs";
 import { makeLoc } from "../../lib/util.mjs";
-import { LOCATION_TYPE } from "../../location/constants.mjs";
 
 /** @typedef {import("../../lib/document-socket.mjs").Linked} Linked */
 /** @typedef {import("../../lib/document-socket.mjs").Socket} Socket */

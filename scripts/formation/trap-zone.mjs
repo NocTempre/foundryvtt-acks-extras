@@ -1,6 +1,7 @@
 /* global game, foundry, fromUuid, CONFIG, Roll, ui */
 import { MODULE_ID, TRAP_ITEM_TYPE, TRAP_ZONE_TYPE } from "./constants.mjs";
-import { getPartyToken, isDown, isHurried, laidOrder, memberActorById, updateFormation } from "./formation-model.mjs";
+import { getPartyToken, isDown, isHurried, memberActorById, updateFormation } from "./formation-model.mjs";
+import { laidOrder } from "./column.mjs";
 import { segmentDistance, setWallTrap, trapWallsCrossed, wallTrap } from "./trap-walls.mjs";
 import { PARTY_CHECKS, citedSource, partText, resolveCheck, savedIdOf } from "./party-rolls.mjs";
 import { warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
@@ -17,7 +18,7 @@ import { postToJudges } from "../lib/roll-audience.mjs";
 import { findZone } from "./zones.mjs";
 import { THING_KINDS, trapMarks } from "../lib/place-things-logic.mjs";
 import { thingsOf, updateThingOn } from "../lib/place-things.mjs";
-import { behaviorsUnder, regionDistance } from "../lib/regions.mjs";
+import { behaviorsUnder, onLevels, regionDistance } from "../lib/regions.mjs";
 import { sceneFeetPerPixel } from "../lib/distance-units.mjs";
 import {
   RESOLUTIONS,
@@ -39,7 +40,8 @@ import {
   walkTrapStack,
 } from "./trap-rules.mjs";
 import { holdButtons } from "./trap-hold.mjs";
-import { notifyGuidance } from "../lib/notify.mjs";
+import { throwsAsDamage } from "../lib/dice-parts.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { TRAP_ICON } from "../lib/icons.mjs";
 
 /**
@@ -287,7 +289,7 @@ export async function livePlacements(formation, { from = null, to = null } = {})
     // is its centre, so the path is shifted onto it before anything is
     // intersected, and `haltParty` shifts the crossing back.
     const path = [from, to].map((p) => tokenCentre(token, token.parent, p));
-    for (const hit of trapWallsCrossed(token.parent, path[0], path[1])) {
+    for (const hit of trapWallsCrossed(token.parent, path[0], path[1], String(token.level ?? ""))) {
       if (hit.trap.state !== STATES.armed) continue;
       walls.push({ placement: wallPlacement(hit.wall), haltAt: hit.at, approach: path[0], t: hit.at.t });
     }
@@ -318,7 +320,7 @@ export async function livePlacement(formation, opts = {}) {
  * The ground the party covered, in canvas pixels and centre coordinates; a
  * standing party is a zero-length segment at its own centre.
  *
- * @returns {{seg: number[], gs: number, feetPerPixel: number, halfToken: number}|null}
+ * @returns {{scene: Scene.Implementation, level: string | null, seg: [number, number, number, number], gs: number, feetPerPixel: number, halfToken: number}|null}
  *   null for a scene that says no cell size: no distance in feet can be read off it
  */
 function partyPath(formation, { from = null, to = null } = {}) {
@@ -334,6 +336,7 @@ function partyPath(formation, { from = null, to = null } = {}) {
   const b = centre(to ?? storedPosition(token));
   return {
     scene,
+    level: token.level,
     gs,
     seg: [a.x, a.y, b.x, b.y],
     // Distances are measured from the token's edge, not its centre: a party
@@ -366,20 +369,23 @@ export function trapbreakReach() {
  * Every trap placed on this scene, as placements: trapped walls, enabled Trap
  * Zone behaviors, and every trap thing of each place linked to a Region of the
  * scene (each place once, through the first Region linking it), read off the
- * scene and not the canvas.
+ * scene and not the canvas. A `level` leaves out what stands on another floor.
+ * @param {Scene.Implementation | null | undefined} scene
+ * @param {string | null} [level]
  */
-export function allPlacements(scene) {
+export function allPlacements(scene, level = "") {
   const out = [];
+  const regions = [...(scene?.regions ?? [])].filter((region) => onLevels(region, [level]));
   for (const wall of scene?.walls ?? []) {
-    if (wallTrap(wall)) out.push(wallPlacement(wall));
+    if (wallTrap(wall) && onLevels(wall, [level])) out.push(wallPlacement(wall));
   }
-  for (const region of scene?.regions ?? []) {
+  for (const region of regions) {
     for (const behavior of region.behaviors) {
       if (behavior.type === TRAP_ZONE_TYPE && !behavior.disabled && !region.hidden) out.push(zonePlacement({ region, behavior }));
     }
   }
   const seen = new Set();
-  for (const region of scene?.regions ?? []) {
+  for (const region of regions) {
     const place = placeOfRegion(region);
     if (!place || seen.has(place.uuid)) continue;
     seen.add(place.uuid);
@@ -403,7 +409,7 @@ export function allPlacements(scene) {
 export function placementsNear(formation, { feet = trapbreakReach(), from = null, to = null } = {}) {
   const path = partyPath(formation, { from, to });
   if (!path) return [];
-  return allPlacements(path.scene)
+  return allPlacements(path.scene, path.level)
     .map((placement) => ({ ...placement, distanceFeet: placementDistanceFeet(placement, path) }))
     .filter((p) => p.distanceFeet <= feet)
     .sort((a, b) => a.distanceFeet - b.distanceFeet);
@@ -496,7 +502,7 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
 
   // With no search reach imported only the crossed placement is swept.
   const reach = reachImported ? Math.max(...searchers.map((row) => reachOf(row) ?? 0)) : -1;
-  const candidates = allPlacements(path.scene)
+  const candidates = allPlacements(path.scene, path.level)
     .map((p) => ({ ...p, distanceFeet: placementDistanceFeet(p, path) }))
     .filter((p) => p.state === STATES.armed && !p.known && !p.handled && p.distanceFeet <= reach);
   for (const own of included) {
@@ -885,6 +891,19 @@ async function haltParty(formation, haltAt, from = null) {
 /* -------------------------------------------- */
 
 /**
+ * Whether a firing's damage can be thrown; a formula that cannot is told.
+ * @param {unknown} trap
+ * @param {{formula: string|null}} plan
+ */
+function dealable(trap, { formula }) {
+  if (!formula) return false;
+  const { name } = /** @type {{name: string}} */ (trap);
+  const fine = throwsAsDamage(formula);
+  if (!fine) notifyFault("warn", game.i18n.format("ACKS-LIB.attack.badDamage", { item: name, formula }));
+  return fine;
+}
+
+/**
  * The trap fires. Rolls each victim's save or the trap's attack throw, rolls
  * damage once per victim, and spends the trap.
  *
@@ -905,6 +924,8 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
     crude: trap.system.crude,
     onSuccess: tier.onSuccess,
   });
+
+  const deals = dealable(trap, plan);
 
   const rows = [];
   const held = [];
@@ -963,7 +984,7 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
     }
 
     if (beat !== true) held.push(actor.id);
-    if (plan.formula && plan.resolution !== RESOLUTIONS.none) {
+    if (deals && plan.resolution !== RESOLUTIONS.none) {
       const dmg = await new Roll(plan.formula).evaluate();
       rolls.push(dmg);
       const { taken, mitigated } = damageTaken(dmg.total, beat, plan.onSuccess);

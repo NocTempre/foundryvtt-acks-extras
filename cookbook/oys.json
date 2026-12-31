@@ -25894,6 +25894,10 @@
               "dmg": [
                 55,
                 60
+              ],
+              "both": [
+                61,
+                66
               ]
             }
           ]
@@ -25916,6 +25920,10 @@
               "dmg": [
                 54,
                 59
+              ],
+              "both": [
+                60,
+                65
               ]
             }
           ]
@@ -25957,7 +25965,8 @@
                 1023,
                 1024
               ],
-              "magic": true
+              "magic": true,
+              "item": "def.magicrow.potion-clairaudiency"
             }
           ]
         }
@@ -32056,21 +32065,24 @@
                 1540,
                 1564
               ],
-              "magic": true
+              "magic": true,
+              "item": "def.magicrow.potion-giantStrength"
             },
             {
               "good": [
                 1566,
                 1603
               ],
-              "magic": true
+              "magic": true,
+              "item": "def.magicrow.potion-energyProtection"
             },
             {
               "good": [
                 1605,
                 1623
               ],
-              "magic": true
+              "magic": true,
+              "item": "def.magicrow.potion-swimming"
             },
             {
               "good": [
@@ -32233,7 +32245,8 @@
                 1917
               ],
               "magic": true,
-              "item": "tt.item166"
+              "item": "tt.item166",
+              "gear": true
             },
             {
               "good": [
@@ -35577,7 +35590,8 @@
                 1330,
                 1331
               ],
-              "magic": true
+              "magic": true,
+              "item": "def.magicrow.potion-angelicAura"
             },
             {
               "good": [
@@ -38578,7 +38592,8 @@
                 2482,
                 2483
               ],
-              "magic": true
+              "magic": true,
+              "item": "def.magicrow.potion-trueSeeing"
             },
             {
               "good": [
@@ -45553,6 +45568,10 @@
               "dmg": [
                 64,
                 67
+              ],
+              "both": [
+                68,
+                71
               ]
             }
           ]
@@ -45575,6 +45594,10 @@
               "dmg": [
                 57,
                 60
+              ],
+              "both": [
+                61,
+                64
               ]
             }
           ]
@@ -45646,7 +45669,8 @@
                 1893,
                 1913
               ],
-              "magic": true
+              "magic": true,
+              "item": "def.magicrow.potion-levitation"
             },
             {
               "good": [
@@ -47242,6 +47266,10 @@
               "dmg": [
                 55,
                 58
+              ],
+              "both": [
+                59,
+                63
               ]
             }
           ]
@@ -47315,7 +47343,8 @@
                 1261,
                 1262
               ],
-              "magic": true
+              "magic": true,
+              "item": "def.magicrow.potion-speakWithBeasts"
             }
           ]
         }

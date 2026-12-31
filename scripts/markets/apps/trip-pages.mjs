@@ -9,7 +9,8 @@ import { DASH } from "../../lib/figure-text.mjs";
 import { socketView } from "../../lib/document-socket.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { roadSurfaceLabel } from "../../battlemap/roads.mjs";
-import { ROAD_KINDS, TERRAIN } from "../../vehicles/vehicle-speed.mjs";
+import { ROAD_KINDS } from "../../vehicles/vehicle-speed.mjs";
+import { TERRAIN } from "../../lib/vehicle-terrain.mjs";
 import { ITEM_FLAG, LANG, MODULE_ID } from "../constants.mjs";
 import { daysAhead, tenth, throwsShared, WATER, wayDays } from "../rules/caravan-trip.mjs";
 import { STILL } from "../rules/route-way.mjs";
@@ -18,10 +19,12 @@ import { tripsOf } from "../engine/carriage.mjs";
 import { formation } from "../engine/caravan-party.mjs";
 import { clockPassed, comingOf, groundText, marchLeft } from "../engine/caravan-day.mjs";
 import { scaleOf } from "../../lib/scale.mjs";
-import { barredOn, carriageOn, caravansOn, daysIn, endsOf, journeyOf, partiesSeen, peopleOf, STAGES, throwsEvery, todayOf, traderOf, wagonPace } from "../engine/caravan-trips.mjs";
+import { peopleOf, travellingWith } from "../engine/caravan-company.mjs";
+import { merchandiseBrought } from "../engine/manifest.mjs";
+import { barredOn, carriageOn, caravansOn, daysIn, endsOf, journeyOf, partiesSeen, STAGES, throwsEvery, todayOf, traderOf, wagonPace } from "../engine/caravan-trips.mjs";
 import { pointOn } from "../engine/route-grounds.mjs";
 import { entryQuote } from "../engine/gate.mjs";
-import { manifestOf } from "../engine/manifest.mjs";
+import { LEAVE_SWITCH } from "../engine/setting-out.mjs";
 import { routeHead, ROUTES_FOLDER } from "./routes-view.mjs";
 
 /**
@@ -161,11 +164,14 @@ const holdersOf = (/** @type {Trip} */ { caravan, journey }) => [...new Map([...
 /** @type {(item: Good) => string | undefined} the carriage an item is a load of */
 const carriedFor = (item) => item.flags[MODULE_ID]?.[ITEM_FLAG]?.tripId;
 
-/** What is aboard: the trader's own goods, then what others pay to have carried. */
+/** What is aboard: the goods the trader brings through a gate, then what others pay to have carried. */
 function aboard(/** @type {Trip} */ trip) {
   const holders = holdersOf(trip);
-  const owners = peopleOf(trip.caravan.party).map(({ uuid }) => uuid);
-  const goods = /** @type {{holderUuid: string, holderName: string, itemId: string, label: string, stones: number}[]} */ (manifestOf(/** @type {never[]} */ (holders), { traderUuid: /** @type {never} */ (owners) }).rows);
+  const { party, trip: record } = trip.caravan;
+  const trader = traderOf(party, record, trip.ends[0]);
+  const members = trader ? travellingWith(trader, game.user) : peopleOf(party);
+  const vehicles = trip.journey.movers.filter(({ vehicle }) => vehicle).map(({ actor }) => actor);
+  const goods = merchandiseBrought({ members, vehicles });
   const paid = new Set(tripsOf(trip.ends[0]).map(({ id }) => id));
   const order = holders.map(({ uuid }) => uuid);
   // Each wagon's goods stand together, in the order of the wagons.
@@ -306,7 +312,7 @@ function logPage(trip, rests) {
  * @param {{seat: Seat, route: Route, trip: Trip | null, rests: Record<string, number>}} o
  */
 export function tripPage(page, { seat, route, trip, rests }) {
-  const over = { ...strip(seat, route, trip), canSetOut: trip !== null && plans(trip) && trip.caravan.trip.stage === "planning" && trip.journey.pace !== null && !trip.journey.shut };
+  const over = { ...strip(seat, route, trip), canSetOut: trip !== null && plans(trip) && trip.caravan.trip.stage === "planning" && trip.journey.pace !== null && !trip.journey.shut, leavingTip: automationOn(LEAVE_SWITCH) ? [loc("setOutTip"), ...(seat.judge ? [loc("setOutBoardTip")] : [])].join(" ") : "" };
   if (page === TRIP_PAGE.caravan || !trip) return { ...over, ...caravanPage(seat, route, trip) };
   if (page === TRIP_PAGE.load) return { ...over, ...loadPage(trip) };
   return { ...over, ...(page === TRIP_PAGE.journey ? journeyPage(trip) : logPage(trip, rests)) };

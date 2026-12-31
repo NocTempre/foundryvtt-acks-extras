@@ -1,0 +1,41 @@
+{{!-- The demand generator page of the land-revenue picks, rolled or chosen by hand. --}}
+<section class="tab acks-extras-page acks-extras-markets-generator-page {{tabs.land.cssClass}}" data-group="primary" data-tab="land">
+  <p class="hint">{{localize "ACKS-MARKETS.demand.landHint"}}</p>
+  <div class="acks-extras-markets-generator-grid">
+    <label class="acks-extras-markets-generator-field">
+      <span>{{localize "ACKS-MARKETS.demand.landRevenue"}}</span>
+      <input type="number" name="landRevenueGp" min="0" step="1" value="{{landRevenueGp}}">
+    </label>
+  </div>
+  {{#if countsLine}}<p class="acks-extras-markets-generator-counts">{{countsLine}}</p>{{/if}}
+  <div class="acks-extras-markets-generator-actions">
+    <button type="button" class="acks-btn--roll" data-action="rollPicks" {{#unless canRollPicks}}disabled{{/unless}}><i class="fas fa-dice-d20"></i> {{localize "ACKS-MARKETS.demand.rollPicks"}}</button>
+    <button type="button" data-action="clearPicks" {{#unless picks.length}}disabled{{/unless}}><i class="fas fa-eraser"></i> {{localize "ACKS-MARKETS.demand.clearPicks"}}</button>
+  </div>
+  {{#if picks.length}}
+  <ul class="acks-extras-markets-generator-picks acks-extras-page__list">
+    {{#each picks}}
+    <li>
+      <span data-tooltip="ACKS-MARKETS.tip.pick">{{label}} {{delta}}</span>
+      <button type="button" class="acks-extras-ctl" data-action="removePick" data-index="{{index}}"
+              aria-label="{{localize 'ACKS-MARKETS.demand.removePick'}}" data-tooltip="{{localize 'ACKS-MARKETS.demand.removePick'}}"><i class="fas fa-xmark"></i></button>
+    </li>
+    {{/each}}
+  </ul>
+  {{/if}}
+  <div class="acks-extras-markets-generator-grid">
+    <label class="acks-extras-markets-generator-field">
+      <span>{{localize "ACKS-MARKETS.demand.pickGood"}}</span>
+      <select data-pick="pickCategory">
+        {{#each goodOptions}}<option value="{{value}}">{{label}}</option>{{/each}}
+      </select>
+    </label>
+    <label class="acks-extras-markets-generator-field">
+      <span>{{localize "ACKS-MARKETS.demand.pickDelta"}}</span>
+      <input type="number" name="pickDelta" step="1" value="{{pickDelta}}">
+    </label>
+    <div class="acks-extras-markets-generator-field">
+      <button type="button" data-action="addPick"><i class="fas fa-plus"></i> {{localize "ACKS-MARKETS.demand.addPick"}}</button>
+    </div>
+  </div>
+</section>

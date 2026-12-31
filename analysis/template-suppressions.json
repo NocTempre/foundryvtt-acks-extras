@@ -36,11 +36,6 @@
       "count": 1
     }
   },
-  "templates/battlemap/terrain-palette.hbs": {
-    "no-inline-style": {
-      "count": 1
-    }
-  },
   "templates/character-sheet/class.hbs": {
     "no-inline-style": {
       "count": 1
@@ -532,11 +527,6 @@
     },
     "acks/typed-object": {
       "count": 2
-    }
-  },
-  "templates/markets/demand-generator-catalog.hbs": {
-    "acks/stacked": {
-      "count": 1
     }
   },
   "templates/markets/party-config.hbs": {

@@ -12,7 +12,7 @@
  * the Judge's seat. The searcher's ability, its throw and every actor, scene,
  * combat and card are the test's own and are swept at its end.
  */
-import { test, expect, live, label, openSheet, opens, shut, tab, sidebarTab, viewScene, stored, storedSetting, actorRows, tokenPoint, playerIds, card, rig, tagOf, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, travelMode, openSheet, opens, shut, tab, sidebarTab, viewScene, stored, storedSetting, actorRows, tokenPoint, playerIds, card, rig, tagOf, OWNER } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -90,10 +90,15 @@ async function ground(judge, ledger, { onScene = false } = {}) {
     // Lit and locked: a scene that states no darkness reads the world clock's hour, and in the dark a party with no light walks at the blinded share, so one cell's drag could cost a whole turn.
     scene = await ledger.create("Scene", { name: `Plan scene ${tag}`, width: 2000, height: 1000, grid: { size: 100, distance: 50, units: "ft" }, environment: { darknessLevel: 0, darknessLock: true }, tokenVision: false, ownership: { default: OBSERVER } });
     token = await ledger.create("Token", { name: party.name, actorId: party.id, x: START, y: 300 }, { parent: scene.uuid });
-    await storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { tokenId: token.id, sceneId: scene.id } });
+    await storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { tokenId: token.id, sceneId: scene.id, travel: { mode: "together" } } });
   }
   await enrol(judge, party, [thief, fighter, cleric]);
   await storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { members: [thief, fighter, cleric].map((actor) => ({ actorId: actor.id })) } });
+  // A map that declares nothing only keeps the party together: the Judge picks Delve, where a walk spends the turn.
+  if (onScene) {
+    await travelMode(await openSheet(judge, party.uuid), "delve");
+    await storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { travel: { mode: "delve" } } });
+  }
   return { tag, ids, party, thief, fighter, cleric, fid, scene, token };
 }
 

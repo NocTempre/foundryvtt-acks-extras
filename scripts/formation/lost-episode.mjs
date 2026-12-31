@@ -7,13 +7,13 @@
  * the Judge is looking at.
  */
 import { makeLoc } from "../lib/util.mjs";
-import { storedPosition, tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
+import { setTokenDown, tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { getFormation, patchFormation } from "./formation-model.mjs";
-import { seatJourneyHex, storedTravelOf, travelOf } from "./travel.mjs";
+import { seatJourneyHex, storedTravelOf, travelOf } from "./travel-state.mjs";
 import { beginLost, walkBelieving, discoverLost, reanchorLost, endLost, lostOf, driftSummary } from "./lost.mjs";
 import { placeShadow, clearShadows, shadowFor, TRUTH_MOVE_OPTION } from "./shadow.mjs";
 import { snapshotFog, restoreFog, paintFakeReveal, announceDiscovery, canFake } from "./lost-fog.mjs";
-import { addSighting } from "./sightings.mjs";
+import { addSighting } from "./sighting-store.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
@@ -131,10 +131,7 @@ async function moveToShadow(formation, scene) {
   const party = formation.sceneId === scene?.id ? scene.tokens.get(formation.tokenId) : null;
   if (!shadow || !party) return false;
   const corner = tokenCorner(tokenCentre(shadow, scene), party, scene);
-  await party.update({ x: Math.round(corner.x), y: Math.round(corner.y) }, { animate: false, [TRUTH_MOVE_OPTION]: true });
-  // The stored corner: core drops a write that changes nothing, so a party
-  // already standing on its shadow keeps drawing the move that brought it.
-  const at = storedPosition(party);
+  const at = await setTokenDown(party, { x: Math.round(corner.x), y: Math.round(corner.y) }, { [TRUTH_MOVE_OPTION]: true });
   await patchFormation(formation.id, (rec) => {
     rec.clock = { ...rec.clock, lastPosition: at };
   });

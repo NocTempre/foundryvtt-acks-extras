@@ -6,7 +6,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 
 - 2026-09-01 — [Two repair macros retire into the code that made them unnecessary (2026-09-01)](DECISIONS-through-v11.14.5.md#two-repair-macros-retire-into-the-code-that-made-them-unnecessary-2026-09-01--superseded-in-part-2026-09-23) — superseded in part (marked in the archive); qualified in part 2026-12-01 (the `getTotalWages` guard is gone, below)
 - 2026-07-22 — [Recruiting needs no GM client online (2026-07-22)](DECISIONS-through-v11.14.5.md#recruiting-needs-no-gm-client-online-2026-07-22) — qualified in part 2026-11-25 (location's DECISIONS, the two entries of that date on a new place's table default: a place carrying the importer's stamp starts at core's own default, and the location feature's hook is the one writer of the default); and in part 2026-11-25 for "The sheet still hides GM-only tabs from players" (location's DECISIONS, "The Storage tab shows to a seat that observes the place": the Storage tab follows the seat's observer level, and Settings, Things and GM View stay the Judge's); and in part 2026-11-25 for Settings (location's DECISIONS, "A place's owner administers it": Settings follows ownership of the place, and Things and GM View stay the Judge's)
-- 2026-07-22 — [Exactly-once hiring under duplicate socket delivery (2026-07-22)](DECISIONS-through-v11.14.5.md#exactly-once-hiring-under-duplicate-socket-delivery-2026-07-22)
+- 2026-07-22 — [Exactly-once hiring under duplicate socket delivery (2026-07-22)](DECISIONS-through-v11.14.5.md#exactly-once-hiring-under-duplicate-socket-delivery-2026-07-22) (superseded in how: the claim on the row is replaced by the key in the market's ledger, `lib/market-acts.mjs`)
 - 2026-07-23 — [Commit the hire before enriching it (2026-07-23)](DECISIONS-through-v11.14.5.md#commit-the-hire-before-enriching-it-2026-07-23)
 - 2026-07-23 — [Late market rolls schedule from the roll, not the month start (2026-07-23)](DECISIONS-through-v11.14.5.md#late-market-rolls-schedule-from-the-roll-not-the-month-start-2026-07-23)
 - 2026-07-23 — [A directed search finds a person, and finds them now (2026-07-23)](DECISIONS-through-v11.14.5.md#a-directed-search-finds-a-person-and-finds-them-now-2026-07-23)
@@ -798,7 +798,7 @@ ruling of the owner's, and it is put to the owner with the board.
 - Not given: a crewed row, a mount's barding, and any clause the book leaves to the Judge (an either-or, a set whose count differs from the catalogue's); the bundle lists them unresolved.
 - *Counter (moderate):* hand-limited wielding means "weapons equipped" is one weapon, not all; the rest ride in the pack. *Answer:* the hand budget is the equipment feature's, and an equipped stack divides itself, which a kit's record cannot follow.
 
-## 2026-11-30 — Veterans, elite troops and elite marines are kinds of one hired stack
+## 2026-11-30 — Veterans, elite troops and elite marines are kinds of one hired stack — SUPERSEDED IN PART 2026-12-30
 
 **Ruled.** The owner: "Will mercenary companies work under this same framework (including hiring officers, special units, etc)?", then "C. All of it before this release". What follows is the orchestrator's pick, overrulable. Example: ten regular heavy infantry and two veterans of one market row become two stacks, the second with `service.veteran`, its own wage, morale and kit, both counted against the row's one cap.
 
@@ -808,7 +808,7 @@ ruling of the owner's, and it is put to the owner with the board.
 - **The Judge's Kind press** on the stack's row writes type and kind and rereads the base morale; it leaves the stack's gear to the Kits window.
 - Rejected: a veteran roll at hire (the veteran chances belong to building occupants and vagaries, not to a market hire). *Counter (weak):* a Judge who wants chance picks the count by hand.
 
-## 2026-11-30 — A group hire rolls each head's reaction — SUPERSEDED 2026-12-08 IN PART
+## 2026-11-30 — A group hire rolls each head's reaction — SUPERSEDED 2026-12-08 AND 2026-12-30 IN PART
 
 **Ruled.** The owner: "Will mercenary companies work under this same framework (including hiring officers, special units, etc)?", then "C. All of it before this release". The roll per head is the orchestrator's pick (RR 162 per potential hireling; the 2026-10-15 ruling on bulk offers), overrulable.
 
@@ -984,7 +984,7 @@ The owner: "the multi-hiring roll should use the group roll UI", and the drawn c
 - **A line of more than 12 heads** prints a row per answer, with every total in that row's tooltip.
 - **Differs from the drawing:** refusals take the shared card's failure ink, which the drawing showed as soft, because the shared card's vocabulary governs. Once any section folds, the card's column headings read "Heads" and "Totals" in every section, because the shared card names columns per card, not per section.
 
-## 2026-12-08 — A group hire with no GM connected queues, as a single hire does
+## 2026-12-08 — A group hire with no GM connected queues, as a single hire does — SUPERSEDED 2026-12-30 IN PART
 
 Supersedes in part "A group hire names its card and its officer" (2026-11-30: the Ownership bullet's refusal of a seat that may not create actors as `no-writer`) and "A group hire rolls each head's reaction" (2026-11-30: `no-writer` among the refusals settled before the dice). **New evidence:** the owner reported "the player couldn't hire a group with multiple types". The same seat's single Recruit already queued under "Recruiting needs no GM client online" (2026-07-22, In force), so the refusal left Hire as Group the one hire a player could not make on an owned place with no GM connected. The ownership-default cause of that report was fixed on 2026-12-06; this was the asymmetry left. The first two bullets are the orchestrator's pick, overrulable; the handling of a press refused at the connect, the Judges' whisper and the queued chat line are the building session's calls. The three messages (the queued notice, the chat line and the whisper) were put to the owner on a design board after they landed, and the owner ruled: "Keep all three".
 
@@ -1070,3 +1070,33 @@ A session's readings, judged by the advisor, not the owner's.
 
 - **Utter Domination (JJ 328) names a henchman's base morale.** It replaces a lower base, lowers none, and the permanents still count on top (RR 166). It and its rule on calamities reach henchmen alone, never a mercenary or a specialist. It was added to every hireling's.
 - **A leader's morale figure counts what stands while he leads** (RR 436, whose example adds Battlefield Prowess to Command). Supersedes in part "One read of what a character commands and trains" (2026-11-30), which counted no conditioned row. The register marks such a row with the `leading` gate, since the page's own words are never matched. A power for some followers only (RR 61) stays listed.
+
+## 2026-12-30 — A hire is one act of the market's writer
+
+A session's readings, under the owner's yes to one way to write to a market (the new evidence). Supersedes in part "A group hire rolls each head's reaction" (2026-11-30: the claim on the first row, and a purse too short that paid nothing) and "A group hire with no GM connected queues" (2026-12-08: its claim; a press also waits while the rules tables are not loaded). An offer's answer, a hire, a group hire and a queued hire each take the market's turn once, around everything they write.
+
+- **A group's bonus is asked for before anyone joins** and paid before the troops stand. An employer short of it hires nobody and the answers stand for the next press.
+- **A refused answer keeps its roll** on the seat that threw it, until the same offer is pressed again.
+- **A person's own bonus stays owed** where the purse is short, as before: that hire is not refused.
+- *Cost:* a macro may no longer run a hire inside another act, which would wait on itself.
+
+## 2026-12-30 — Troops have a people, one mechanic for domains and markets
+
+**Asked.** The owner: "Hiring of nonhumans for domains and markets probably should share a mechanic and get fixed together for this release", and "The "level" was troop quality". The rest is a session's reading of the pages.
+
+- **`lib/peoples.mjs` is the one list** of peoples, of what prevails in a domain and of what prevails in a market. A market with none picked follows the domain that holds its place (RR 427), read through the `domain-people` service.
+- **A people travels with the troops**: on a levy row, a market's candidate and a stack's `service.people`, absent for a human. Wages, morale, battle rating and body are read by type and people from the grids a hired body already used. A type a people has no cell for is not offered (RR 429).
+- **The Demi-Human Troops grid is read** (`demiHumanTroops`, RR 439). Supersedes in part "A hired body of troops is read from the Human Troops tables" (2026-11-30), which left it unread: a dwarf or an elf stood up as a human body, which the owner's report showed.
+- **Dwarves and elves read as veterans** and are never split into veterans and others (RR 430). A vault's or a fastness's militia is trained (RR 341). Beastmen have no veteran row, so none is made.
+- **A place that is not Chaotic warns about beastmen** (RR 427) and does not refuse them.
+- *Cost:* a human market no longer offers the types its column leaves blank once RR 429 is imported.
+- *Counter (weak):* a market's people could be written into it whenever its domain changes. *Answer:* a second copy that drifts; it is read when asked.
+- **A number set by hand offers a type its people or its realm lacks.** A Judge's right click on the greyed control sets it to the tables' number; the typed value wins, as everywhere.
+- **A vault's or a fastness's militia is counted by what the ordinary garrison would pay for** at the militia's own wage (RR 341, 354-355), any other domain's by its families.
+
+## 2026-12-30 — A refused hire is grey, and the Judge's right click passes it
+
+The owner's "Greyed, right click passes it" (`docs/lib/DECISIONS.md`, 2026-12-30), applied to hiring by the session. **New evidence:** that ruling. Supersedes in part "Veterans, elite troops and elite marines are kinds of one hired stack" (2026-11-30), where a Judge's seat went past the share on a plain click.
+
+- **Passed:** what a place or a board does not offer, slander, another's network find, the henchman limit and the veterans' share. A row that is gone or hired is a fact, and an unread share still holds no Judge.
+- **A search past a table that finds nobody asks the Judge for a number** before the fee, as a paid search for nobody helps no one. A search that stands keeps that number, since no press is there next month to pass the rule.

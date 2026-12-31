@@ -66,7 +66,7 @@ that carries each, and what refuses a breach.
 | Running text | | reviewer |
 | A press | The board's `win-press` token | walk's report |
 | Redraw | `render({ parts })` | reviewer |
-| Page references | `importer/page-links.mjs`, over every window and card: a string only names the page | the pass itself |
+| Page references | `lib/page-links.mjs`, over every window and card: a string only names the page | the pass itself |
 
 A guide walk measures each window it pictures (`windowMeasure`,
 `tools/e2e/shot.mjs`). A broken frame, a second row of tabs or a sideways

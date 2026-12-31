@@ -6,7 +6,7 @@
  * with a kind and no type; what a player may choose at a door; and the types the
  * imports file, once each, with a hand's edits kept.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, live, play, stage } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -76,7 +76,7 @@ test("as many may help as the door's type says, for one leaf and for two, and th
   for (const [name, system, double, most] of /** @type {[string, object, boolean, number][]} */ ([
     ["slab", { helpers: { single: 3, double: 3 }, helpersAdd: true }, false, 3], ["bronze", { helpers: { single: 1, double: 2 } }, false, 1], ["bronze leaves", { helpers: { single: 1, double: 2 } }, true, 2], ["cedar", { helpers: { single: 0, double: 0 } }, false, 0],
   ])) {
-    await test.step(name, async () => {
+    await stage(name, async () => {
       const type = await doorType(ledger, `Moss ${name} ${tag}`, system);
       await fillSocket(socketOf(win), type.uuid);
       await win.locator('input[name="double"]').setChecked(double);
@@ -167,7 +167,7 @@ test("a player chooses to bash, batter or pick at a typed door for the member it
   await posts(judge, chooser.name, () => theirs.locator('[data-tab="plan"] [data-action="advanceRound"]').click());
 });
 
-test("the imports file each door type once, and a second import and a repair keep a hand's edits and picture @corpus", NEW, async ({ judge }) => {
+test("the imports file each door type once, and a second import keeps a hand's edits and picture @corpus", NEW, async ({ judge }) => {
   const stamp = "flags.acks-extras.cookbook.id";
   // Imports file into the library's compendium, or into the Items directory where the world keeps them there.
   const rows = async () => (await indexRows(judge, DOOR, [stamp])).filter(({ at }) => at[stamp]).map(({ uuid, name, at }) => ({ uuid, name, id: String(at[stamp]) }));

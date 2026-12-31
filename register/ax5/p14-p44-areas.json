@@ -69,7 +69,7 @@
     "occupantCounts": {"0": {"text": [934, 936]}},
     "occupantNames": {"0": [3, 29]},
     "lines": {"0": {"mv": [3, 7], "ac": [12, 13], "hd": [18, 19], "hp": [24, 26], "save": [88, 90], "ml": [95, 97], "al": [102, 109], "xp": [114, 117], "attacks": [{"name": [37, 42], "throw": [50, 51], "dmg": [59, 63]}, {"name": [37, 42], "throw": [50, 51], "dmg": [64, 68]}, {"name": [44, 49], "throw": [50, 51], "dmg": [69, 72]}]}},
-    "things": [{"kind": "exit", "name": [2, 15]}, {"kind": "exit", "name": [316, 326], "hidden": true}, {"kind": "floor", "hidden": true, "holds": [{"good": [2134, 2156], "magic": true, "item": "jj.item22"}, {"good": [2161, 2174], "magic": true}, {"good": [2504, 2531], "at": [2501, 2503], "magic": true}]}]
+    "things": [{"kind": "exit", "name": [2, 15]}, {"kind": "exit", "name": [316, 326], "hidden": true}, {"kind": "floor", "hidden": true, "holds": [{"good": [2134, 2156], "magic": true, "item": "def.magicrow.potion-invisibility"}, {"good": [2161, 2174], "magic": true}, {"good": [2504, 2531], "at": [2501, 2503], "magic": true}]}]
   },
   {
     "id": "ax5.map1-A7",

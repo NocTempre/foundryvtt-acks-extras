@@ -64,11 +64,13 @@
       <span class="sub">{{#if strip.delve.winded}}{{localize "ACKS-FORMATION.app.windedBadge"}}{{else}}{{localize "ACKS-FORMATION.app.sinceRest"}}{{/if}}</span>
     </div>
     {{/if}}
+    {{#unless strip.isTogether}}
     <div class="stat" data-tooltip-text="{{strip.delve.tips.carry}}">
       <span class="stat-label">{{localize "ACKS-FORMATION.app.carry"}}</span>
       <span class="value">{{strip.delve.carryFeet}}'</span>
       <span class="sub">{{localize "ACKS-FORMATION.app.carryHint"}}</span>
     </div>
+    {{/unless}}
   </div>
   {{#if strip.supplies.known}}
   <p class="hint acks-extras-strip-supplies {{#if strip.supplies.short}}acks-extras-formation-camp-short{{/if}}" data-tooltip-text="{{strip.supplies.tip}}" data-tooltip-class="acks-extras-camp-tip">

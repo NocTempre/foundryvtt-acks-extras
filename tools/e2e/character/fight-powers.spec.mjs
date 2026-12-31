@@ -31,7 +31,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {() => string} tagOf
  * @property {(why: string) => never} blocked
  */
-const { expect } = fixtures;
+const { expect, stage } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, label, indexRows, wholeOf, openSheet, opens, tab, shut, stored, rig, sidebarTab, viewScene, tagOf, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -138,7 +138,7 @@ test("Ambushing stands in the ordinary bonus's place on a prone or flanked targe
     const target = await token(foe, 400, 400, { disposition: -1, rotation: 0 });
     const prone = (/** @type {boolean} */ active) => marked(judge, foe.uuid, "prone", active);
 
-    await test.step("prone, in melee", async () => {
+    await stage("prone, in melee", async () => {
       await prone(true);
       const hit = await strike(judge, hero, blade, target);
       expect(hit.text).toContain(row);
@@ -146,12 +146,12 @@ test("Ambushing stands in the ordinary bonus's place on a prone or flanked targe
       expect(hit.rolled, "the weapon's die and one more").toBe(8);
     });
 
-    await test.step("Backstab picked", async () => {
+    await stage("Backstab picked", async () => {
       const hit = await strike(judge, hero, blade, target, (window) => window.locator("label").filter({ has: judge.locator('input[name="direction"][value="backstab"]') }).click());
       expect(hit.text).not.toContain(row);
     });
 
-    await test.step("with a bow, by range, without and with Sniping", async () => {
+    await stage("with a bow, by range, without and with Sniping", async () => {
       const bows = [];
       // The foe stands twenty feet off, so each bow puts it in a band of its own.
       for (const [band, range] of /** @type {const} */ ([["short", { short: 30, medium: 60, long: 90 }], ["medium", { short: 10, medium: 30, long: 60 }], ["long", { short: 5, medium: 10, long: 30 }]])) {
@@ -170,7 +170,7 @@ test("Ambushing stands in the ordinary bonus's place on a prone or flanked targe
       await put(judge, target.uuid, { y: 400 });
     });
 
-    await test.step("behind an engaged target, Flank / Rear picked for the attacker", async () => {
+    await stage("behind an engaged target, Flank / Rear picked for the attacker", async () => {
       await prone(false);
       // The friend stands before the foe and faces it, which engages it.
       await token(friend, 400, 500, { disposition: 1, rotation: 180 });
@@ -255,7 +255,7 @@ test("Arcane Striking spends a slot from a melee hit's card onto its own card, w
 
     await put(judge, foe.uuid, { "system.hp.value": 40, "system.hp.max": 40 });
 
-    await test.step("the right click's board saves the dice, or rolls them once", async () => {
+    await stage("the right click's board saves the dice, or rolls them once", async () => {
       const second = await strike(judge, hero, blade, target);
       const saving = await opens(press(judge, second.id, power.name), "right");
       await expect(saving.locator('select[name="slot"]')).toBeVisible();
@@ -271,7 +271,7 @@ test("Arcane Striking spends a slot from a melee hit's card onto its own card, w
       await stored(judge, `ChatMessage.${card}`, "flags.acks-extras.attackApply.rolled").toBe(8);
     });
 
-    await test.step("a ranged hit offers nothing", async () => {
+    await stage("a ranged hit offers nothing", async () => {
       await setRecord(judge, hero.uuid, "classes.pools", { arcane: { s1: 0 } });
       const bow = await give(ledger, hero, weapon(`Slot bow ${tag}`, { short: 30, medium: 60, long: 90 }));
       const shot = await strike(judge, hero, bow, target);
@@ -279,7 +279,7 @@ test("Arcane Striking spends a slot from a melee hit's card onto its own card, w
       await expect(press(judge, shot.id, power.name)).toHaveCount(0);
     });
 
-    await test.step("with no slot left a melee hit offers nothing", async () => {
+    await stage("with no slot left a melee hit offers nothing", async () => {
       await setRecord(judge, hero.uuid, "classes.pools", { arcane: { s1: 2 } });
       const dry = await strike(judge, hero, blade, target);
       await expect(inLog(judge, dry.id)).toBeVisible();

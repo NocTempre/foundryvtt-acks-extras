@@ -44,6 +44,7 @@ import { gameOver, getFlag, id16, MockFolder, MockPack, noticesTo } from "./worl
 import { MockActor } from "./actor-mock.mjs";
 import { partyFoundry } from "../foundry-mock.mjs";
 import { failed, softHolds as ok, softSame as check } from "../suite.mjs";
+import { Semaphore } from "../semaphore-mock.mjs";
 
 const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol;
 
@@ -370,7 +371,7 @@ const BOOK_FILES = {
   },
   st: {
     schema: SCHEMA, book: { id: "st" },
-    entries: { "st.region": loc("Region — Overview"), "st.site1": { ...loc("Region — Sites"), name: "Later Site" } },
+    entries: { "st.region": loc("Region — Overview"), "st.site1": { ...loc("Region — Sites"), name: "Later Site", occupantsInText: [{ ref: "st.guard" }] } },
   },
   // Four sites the later book pq prints, each one an earlier book's: pa prints
   // only that site, pb adds an overview, pm adds a region map, pd adds a site of its own.
@@ -491,7 +492,7 @@ globalThis.fromUuidSync = resolve;
 globalThis.fromUuid = async (uuid) => resolve(uuid);
 globalThis.foundry = {
   ...partyFoundry(),
-  utils: { fetchJsonWithTimeout: serving({}, BOOK_FILES, { tables: { countWord: { three: 3, five: 5, seven: 7 }, tradeWord: { carts: "road" } } }) },
+  utils: { Semaphore, fetchJsonWithTimeout: serving({}, BOOK_FILES, { tables: { countWord: { three: 3, five: 5, seven: 7 }, tradeWord: { carts: "road" } } }) },
   documents: { Level: { metadata: { label: "Level" } } },
 };
 
@@ -953,7 +954,7 @@ const first = await cookbookImportScenes();
   check("the copy is left as it stood", [claimIdsOf(copy), copy.system.notes === copyNotes], [["uu.site1", "vv.l1"], true]);
 
   // The earlier book first: the later row takes its place over.
-  for (const d of pack.docs.filter((x) => ["uu", "vv"].includes(x.flags?.[MODULE_ID]?.cookbook?.book))) pack.docs.delete(d.id);
+  for (const d of pack.docs.filter((x) => ["uu", "vv"].includes(String(x.flags?.[MODULE_ID]?.cookbook?.book)))) pack.docs.delete(d.id);
   forgetImportedIndex();
   await cookbookImportPoiPlaces({ books: ["vv"] });
   const earlier = shelved("vv.l1");
@@ -992,7 +993,7 @@ const first = await cookbookImportScenes();
   check("the earlier book's own site stands in that book's region", idOf(docOf(shelved("ss.site2")?.system.parentUuid)), "ss.region");
   check("the run lists its region and its own site, never the place it joined", bound.created.places, [shelved("ss.region")?.uuid, shelved("ss.site2")?.uuid]);
 
-  for (const d of pack.docs.filter((x) => ["ss", "st"].includes(x.flags?.[MODULE_ID]?.cookbook?.book))) pack.docs.delete(d.id);
+  for (const d of pack.docs.filter((x) => ["ss", "st"].includes(String(x.flags?.[MODULE_ID]?.cookbook?.book)))) pack.docs.delete(d.id);
   forgetImportedIndex();
   await cookbookImportPoiPlaces({ books: ["ss"] });
   const earlier = shelved("ss.site1");
@@ -1000,6 +1001,17 @@ const first = await cookbookImportScenes();
   const took = await cookbookImportPoiPlaces({ books: ["st"] });
   ok("the later book's site takes the earlier one over", took.paired === 1 && shelved("st.site1") === earlier && !shelved("ss.site1"));
   check("and is the site the other order makes, moved into the later book's region", shape(earlier), bindShape);
+
+  // The later book counts a creature in the site's text, the earlier one names the site alone.
+  await MockActor.create({ name: "Invented Guard", type: "monster", flags: { [MODULE_ID]: { cookbook: { id: "st.guard", book: "st" } } } }, { pack: ACTOR_PACK });
+  const guards = () => (shelved("st.site1")?.system.roster ?? []).map(({ name }) => name);
+  await cookbookImportPoiPlaces({ books: ["st"] });
+  check("a site imported without its creatures is given them by the next import", guards(), ["Invented Guard"]);
+  for (const d of pack.docs.filter((x) => ["ss.site1", "st.site1"].includes(idOf(x)))) pack.docs.delete(d.id);
+  forgetImportedIndex();
+  await cookbookImportPoiPlaces({ books: ["ss"] });
+  await cookbookImportPoiPlaces({ books: ["st"] });
+  check("a site the later book takes over holds the creatures its row counts", guards(), ["Invented Guard"]);
   sessions.delete("ss");
   sessions.delete("st");
 }
@@ -1040,7 +1052,7 @@ const first = await cookbookImportScenes();
   check("the run lists the region before its site, and not the joined place", own.created.places, [shelved("pd.region")?.uuid, site?.uuid]);
 
   // A joined place that holds no parent is owed the region, and the region is made for it.
-  for (const d of pack.docs.filter((x) => ["pq", "pa"].includes(x.flags?.[MODULE_ID]?.cookbook?.book))) pack.docs.delete(d.id);
+  for (const d of pack.docs.filter((x) => ["pq", "pa"].includes(String(x.flags?.[MODULE_ID]?.cookbook?.book)))) pack.docs.delete(d.id);
   forgetImportedIndex();
   await cookbookImportPoiPlaces({ books: ["pq"] });
   const bare = shelved("pq.site1");
@@ -1300,7 +1312,7 @@ function marketBooks(later) {
     [shape(shelved("er.mkt1")), shape(shelved("er.mkt2"))],
     [{ blocks: ["er.site1", "er.mkt1#erratum"], ...figures }, { blocks: ["er.site2", "er.mkt2#erratum"], ...none }]);
   check("both count as updated, and nothing conflicts", [run.updated, run.made, run.conflicts], [2, 0, []]);
-  const note = /<div[^>]*data-acks-entry="er\.mkt2#erratum"[\s\S]*?<\/div>/.exec(shelved("er.mkt2")?.system.notes ?? "")?.[0] ?? "";
+  const note = /<div[^>]*data-acks-entry="er\.mkt2#erratum"[\s\S]*?<\/div>/.exec(String(shelved("er.mkt2")?.system.notes ?? ""))?.[0] ?? "";
   ok("the note links the page the correction is read off", note.includes('data-book="er"') && note.includes('data-page="1"'));
   await cookbookImportMarketProfiles();
   await cookbookImportPoiPlaces({ books: ["er"] });
@@ -1338,6 +1350,64 @@ function marketBooks(later) {
   delete BOOK_FILES.er;
 }
 
+// --- a market only a record prints: a line of a liege's list, or a sentence of another book -----
+{
+  const line = "Kept as a Class V place";
+  const box = (/** @type {number} */ y) => ({ x0: 0, x1: 400, y0: y - 5, y1: y + 5 });
+  const stated = (/** @type {number[]} */ at) => ({
+    kind: "kind.marketRecord", name: "Record", cite: "S 1", pages: [1], meta: { market: "mkt2", place: "fm.site2" },
+    fields: { marketClass: { op: "text", page: 1, paras: [{ box: box(100) }] } }, figureSpans: { marketClass: { hash: textHash(line), at } },
+  });
+  const listed = (/** @type {string} */ market, /** @type {number} */ y) => ({
+    kind: "kind.marketRecord", name: "Record", cite: "F 2", pages: [1], meta: { market, listed: true },
+    fields: { name: { op: "heading", page: 1, box: { ...box(y), x1: 190 }, hash: printKey(`Ruler (${market})`) }, families: { op: "value", page: 1, box: { ...box(y), x0: 200 }, pattern: "raw" } },
+  });
+  BOOK_FILES.fm = {
+    schema: SCHEMA, book: { id: "fm" },
+    entries: {
+      "fm.region": loc("Region — Overview"),
+      "fm.site1": { ...loc("Region — Sites", { market: "mkt1" }), name: "First Site" },
+      "fm.site2": { ...loc("Region — Sites"), name: "Second Site" },
+      "fm.mkt1": listed("mkt1", 300),
+      "fm.mkt2": listed("mkt2", 330),
+      "fm.grid1": {
+        kind: "kind.marketGrid", name: "Grid", cite: "F 1", pages: [1], meta: { markets: { mkt2: { place: "fm.site2" } }, errata: { mkt2: "fm-1" } },
+        fields: { "grids.markets": { op: "grid", page: 1, box: { x0: 0, x1: 400, y0: 200, y1: 220 }, rowBands: [{ key: "mkt1", y0: 205, y1: 215 }], cols: [{ key: "salt", x0: 100, x1: 190, pattern: "raw" }, { key: "marketClass", x0: 300, x1: 390, pattern: "raw" }] } },
+      },
+    },
+  };
+  BOOK_FILES.fs = { schema: SCHEMA, book: { id: "fs" }, entries: { "fs.mkt2": stated([16, 17]) } };
+  const open = async (text = line) => {
+    await loadCookbook();
+    sessions.set("fm", { doc: textPdf([["+3", 110, 210], ["VI", 310, 210], ["Ruler (mkt1)", 10, 300], ["900/70", 210, 300], ["Ruler (mkt2)", 10, 330], ["1,000/80", 210, 330]]) });
+    sessions.set("fs", { doc: textPdf([[text, 10, 100]]) });
+  };
+  const town = (/** @type {string} */ id) => game.packs.get(ACTOR_PACK).docs.find((d) => flagOf(d).id === id);
+  const figures = (/** @type {string} */ id) => [town(id)?.name, town(id)?.system.market?.marketClassOverride ?? null, town(id)?.system.market?.urbanFamilies ?? null];
+
+  await open();
+  const early = await cookbookImportMarketProfiles({ books: ["fs"] });
+  check("a sentence makes no place: with none held it waits", [early.waiting, early.made, town("fm.site2")], [1, 0, undefined]);
+  await cookbookImportPoiPlaces({ books: ["fm"] });
+  await cookbookImportMarketProfiles({ books: ["fm"] });
+  check("a liege's list gives each market its urban families and no name", [figures("fm.mkt1"), figures("fm.site2")], [["First Site", 6, 70], ["Second Site", null, 80]]);
+  await open("Another printing of it");
+  const other = await cookbookImportMarketProfiles({ books: ["fs"] });
+  check("another printing's sentence is refused and writes nothing", [other.refused, figures("fm.site2")[1]], [1, null]);
+  await open();
+  await cookbookImportMarketProfiles({ books: ["fs"] });
+  check("the sentence's class lands on the place another book made", figures("fm.site2"), ["Second Site", 5, 80]);
+  await town("fm.site2").update({ "system.market.urbanFamilies": 95 });
+  await cookbookImportMarketProfiles();
+  check("a count the Judge typed stands", figures("fm.site2"), ["Second Site", 5, 95]);
+  await cookbookImportMarketProfiles({ books: ["fm"], repair: mergedTally("take") });
+  check("until a repair takes the page's", figures("fm.site2")[2], 80);
+  sessions.delete("fm");
+  sessions.delete("fs");
+  delete BOOK_FILES.fm;
+  delete BOOK_FILES.fs;
+}
+
 // --- a market place's name: the market step's read name stands in either run order, and a repair refreshes it ----
 {
   // Two markets bound by a site each. The first has a record that prints a heading; the second has none, so
@@ -1369,7 +1439,7 @@ function marketBooks(later) {
   const shelf = game.packs.get(ACTOR_PACK);
   const shelved = (cbId) => shelf.docs.find((d) => flagOf(d).id === cbId);
   const names = () => [shelved("nm.mkt1")?.name, shelved("nm.mkt2")?.name];
-  const load = async (heading) => {
+  const load = async (/** @type {string} */ heading) => {
     BOOK_FILES.nm = bookOf(heading);
     await loadCookbook();
     sessions.set("nm", {

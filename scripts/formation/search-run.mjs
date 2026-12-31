@@ -19,7 +19,7 @@ import { makeLoc, escape as esc } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { paintedTerrainAt } from "../battlemap/terrain-paint.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { expeditionMiles } from "./formation-view.mjs";
 import { getFormation, getMemberActor, getPartyActor, getPartyScene, realMembers } from "./formation-model.mjs";
 import { holdsAbility } from "./ability-bridge.mjs";
@@ -33,7 +33,7 @@ import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { postEncounterThrow } from "./encounter-card.mjs";
 import { announce } from "./announce.mjs";
-import { addSighting } from "./sightings.mjs";
+import { addSighting } from "./sighting-store.mjs";
 import { unfoundPoints } from "./hex-stock.mjs";
 import {
   creditSearchHere, markPointFound, readStock, surveyHex, surveyorOf, trueHexOf,

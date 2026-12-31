@@ -9,7 +9,7 @@
  * any object with `numPages`, `getPage(n).getAnnotations()` and, for a write,
  * `annotationStorage.setValue` and `saveDocument`.
  */
-import { hash36 } from "../../importer/printed-name.mjs";
+import { hash36 } from "../../lib/source-stamp.mjs";
 import { FORM_FIELDS } from "./form-keys.mjs";
 
 /** Field kinds, as the key table writes them. */

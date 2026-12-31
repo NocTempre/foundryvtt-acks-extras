@@ -2,28 +2,32 @@
  * Importing runtime: import targets: the world or a compendium, the item shelves, the library name index.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
+import { UNFINISHED, heldUnfinished, markedUnfinished, runStands } from "../import-run.mjs";
 import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { blockDigest, bookTextBlock } from "../prose.mjs";
-import { answersFor, claimIds, rowBlockPatch } from "../place-pair.mjs";
+import { rowBlockPatch } from "../place-pair.mjs";
+import { answersFor, claimIds, stampOf, withRun } from "../../lib/source-stamp.mjs";
+import { isOwnImport, ourPacksOfType, sidebarImports, underOwnId } from "../../lib/imported-items.mjs";
 import {
   actorPolicy, decidedPolicy, handWrittenProse, judgedProse, refreshImported, policyFor, countLeft, countRepair, unrepaired, withBlockSums,
   gateChangedActor,
 } from "../refresh.mjs";
 import { coversFigure, decides, heldEdit } from "../held-edits.mjs";
-import { libraryPackLabel, findLibraryPack, isWorldCopy, shelfIndex } from "../../lib/library.mjs";
+import { libraryPackLabel, findLibraryPack, shelfIndex } from "../../lib/library.mjs";
 import { ensureLibraryPack, ensureFolderIn } from "../../lib/library-target.mjs";
 import { stableDocId } from "../adventure-binding.mjs";
-import { stampOf, withRun } from "../../lib/source-stamp.mjs";
 import { storedForm } from "../../lib/stored-form.mjs";
-import { nameKeys } from "../../lib/vocab.mjs";
+import { nameKeys, PHYSICAL_ITEM_TYPES } from "../../lib/vocab.mjs";
+import { takeKeptGood } from "../../lib/kept-ids.mjs";
 import { getPath } from "../../lib/dotted-path.mjs";
 import { TEMPLATE_PART } from "../../classes/template-packages.mjs";
 import {
-  FOLDER_NAME, lineOf, bookOfCookbookId, lineOfClaim, lineOfData, data, ctx, cookbookEntry, bookOf, bookLabel,
-  claimedId, actorKindOf, canImportAnimals, isAnimalEntry, cookbookEquipmentIds, statLinePlace,
+  lineOf, bookOfCookbookId, lineOfClaim, lineOfData, data, ctx, cookbookEntry, bookOf, bookLabel,
+  claimedId, actorKindOf, ENGINE_GROUP, isActorEntry, isAnimalEntry, cookbookEquipmentIds, statLinePlace,
 } from "./state.mjs";
 import { notifyFault } from "../../lib/notify.mjs";
+import { newItemBatch, standingBatch } from "./item-batch.mjs";
 
 /* -------------------------------------------- */
 /*  Import target folders (one tree per type)   */
@@ -62,33 +66,6 @@ export const packCache = new Map();
  * docs/importer/DECISIONS.md, "The prefix is load-bearing."
  */
 export const packLabel = libraryPackLabel;
-
-/**
- * Every world pack of a type this module owns, whatever line it holds. The
- * read counterpart of `packFor`: a presence check asks every shelf.
- */
-export const ourPacksOfType = (type) =>
-  game.packs.filter(
-    (p) =>
-      p.metadata.packageType === "world"
-      && p.documentName === type
-      && String(p.metadata.label ?? "").startsWith(`${FOLDER_NAME} — `),
-  );
-
-/**
- * The sidebar documents this module stamped, recognised by the cookbook flag
- * as `cookbookRemoveImports` does. Never the class templates' own copies,
- * which inherit the definition's cookbook id, and never a copy of an import
- * (`isWorldCopy`), which is the Judge's. See
- * docs/importer/DECISIONS.md, "The library is the packs AND the sidebar this
- * module stamped".
- */
-const sidebarImports = (type) => {
-  const world = { Actor: game.actors, Item: game.items, JournalEntry: game.journal, RollTable: game.tables }[type];
-  return [...(world ?? [])].filter(
-    (d) => d.getFlag(MODULE_ID, "cookbook") && !d.flags?.[MODULE_ID]?.templatePart && !isWorldCopy(d),
-  );
-};
 
 /**
  * The pack collection id imports of this type and line go to, or null if it
@@ -487,29 +464,22 @@ function stamped(type, data) {
  * document's own cookbook flag, not passed in." The
  * document is created with the module version in `cookbook.run` (`stamped`);
  * a write over a held document (a rewrite) leaves `run` as it stands.
+ * `unfinished` marks a document that takes later writes until its last one
+ * (`import-run.mjs`). An item made in a batch's step waits there (`itemBatch`).
  */
-export const createDoc = async (cls, data, { line = null, ...opts } = {}) => {
+export const createDoc = async (cls, data, { unfinished = false, ...given } = {}) => {
   const held = rewriteTarget(cls, data);
   if (held) return rewriteHeld(held, data);
-  data = stamped(cls.documentName, storedForm(data));
-  const packOptions = await packOpts(cls.documentName, lineOfData(data) ?? line);
-  warnStrayFolder(cls.documentName, data, packOptions.pack ?? null);
+  const type = String(cls.documentName);
+  const batch = type === "Item" && Object.keys(given).length === 0 ? standingBatch() : null;
+  if (batch) return batch.add(data, unfinished);
+  const { line = null, ...opts } = given;
+  data = markedUnfinished(stamped(type, storedForm(data)), unfinished);
+  const packOptions = await packOpts(type, lineOfData(data) ?? line);
+  warnStrayFolder(type, data, packOptions.pack ?? null);
   // A new document records the digest of each block it is written with (`withBlockSums`).
-  const [row] = itemIds([withBlockSums(data)], { type: cls.documentName, pack: packOptions.pack ?? null, keepId: Boolean(opts.keepId) });
-  return remembered(await cls.create(row, { ...opts, keepId: true, ...packOptions }));
-};
-
-/**
- * The id each imported document stood under, by type then cookbook id,
- * recorded as `deleteImported` removes it and taken by the create that puts
- * it back.
- */
-const deletedIds = new Map();
-
-/** The id record of one document type. */
-const deletedIdsOf = (type) => {
-  if (!deletedIds.has(type)) deletedIds.set(type, new Map());
-  return deletedIds.get(type);
+  const [row] = itemIds([withBlockSums(data)], { type, pack: packOptions.pack ?? null, keepId: Boolean(opts.keepId) });
+  return heldUnfinished(remembered(await cls.create(row, { ...opts, keepId: true, ...packOptions })));
 };
 
 /** Whether the collection a write lands in already holds a document id: the pack's index, else the sidebar's. */
@@ -518,11 +488,11 @@ const holdsIn = (type, pack) => (id) =>
 
 /**
  * Imported documents' creation data under the ids they are written with
- * `keepId`: first the id the entry's document stood under before a rebuild
- * deleted it, else the one its cookbook id derives (`stableDocId`), so a
- * rebuild keeps every uuid that pointed at it. An id the target already
- * holds, or that an earlier row of the same write took, is passed over, and a
- * row left with neither gets core's own: one duplicate id rejects a whole
+ * `keepId`: the one its cookbook id derives (`stableDocId`), which is how the
+ * import knows its own (`isOwnImport`) and how a repair keeps every uuid that
+ * pointed at it. An id the target already
+ * holds, or that an earlier row of the same write took, is passed over, and
+ * the row gets core's own: one duplicate id rejects a whole
  * write. A caller's `_id` stands only under its own `keepId`; otherwise it is
  * dropped, as a write without `keepId` drops it. Named for the Items it was
  * written for; every type `createDoc` writes goes through it. See
@@ -530,13 +500,12 @@ const holdsIn = (type, pack) => (id) =>
  * rebuilt document keeps its id".
  *
  * @param {object[]} dataList creation data, one per document
- * @param {{type?: string, pack?: string|null, keepId?: boolean, has?: (id: string) => boolean, deleted?: Map<string, string>}} [opts]
+ * @param {{type?: string, pack?: string|null, keepId?: boolean, has?: (id: string) => boolean}} [opts]
  *   `type` is the document type (Item), `pack` names the target (null: the
- *   sidebar), `has` overrides the lookup in it, `deleted` the type's id
- *   record, `keepId` is the caller's own option.
+ *   sidebar), `has` overrides the lookup in it, `keepId` is the caller's own option.
  * @returns {object[]} new creation data, in input order
  */
-export function itemIds(dataList, { type = "Item", pack = null, keepId = false, has = holdsIn(type, pack), deleted = deletedIdsOf(type) } = {}) {
+export function itemIds(dataList, { type = "Item", pack = null, keepId = false, has = holdsIn(type, pack) } = {}) {
   const taken = new Set();
   return dataList.map((data) => {
     if (keepId && data?._id) {
@@ -546,10 +515,8 @@ export function itemIds(dataList, { type = "Item", pack = null, keepId = false, 
     const { _id: _dropped, ...row } = data ?? {};
     const claim = row.flags?.[MODULE_ID]?.cookbook?.id;
     if (!claim) return row;
-    const was = deleted.get(claim);
-    deleted.delete(claim);
-    const _id = [was, stableDocId(claim)].find((id) => id && !taken.has(id) && !has(id));
-    if (!_id) return row;
+    const _id = stableDocId(claim);
+    if (taken.has(_id) || has(_id)) return row;
     taken.add(_id);
     return { ...row, _id };
   });
@@ -592,7 +559,8 @@ export const WRITE_CHUNK = 50;
 /** Creates documents in chunks per line, each with `cookbook.run` (`stamped`), and returns one slot per input, null where none was created. */
 export async function createDocs(cls, dataList, opts = {}) {
   if (!dataList.length) return [];
-  dataList = dataList.map((data) => stamped(cls.documentName, storedForm(data)));
+  const type = String(cls.documentName);
+  dataList = dataList.map((data) => stamped(type, storedForm(data)));
   // One slot per input, null where not created; paired by cookbook id, never by
   // position. See docs/importer/DECISIONS.md, "A batched write files by
   // identity, never by position".
@@ -610,10 +578,11 @@ export async function createDocs(cls, dataList, opts = {}) {
   const { line: _ignored, ...callerOpts } = opts;
   const createOpts = { ...callerOpts, keepId: true };
   for (const { line, entries: given } of byLine.values()) {
-    const packOptions = await packOpts(cls.documentName, line);
+    const packOptions = await packOpts(type, line);
     // Ids are settled over the whole line at once, so no two chunks hand out the same one.
-    const rows = itemIds(given.map((e) => withBlockSums(e.data)), { type: cls.documentName, pack: packOptions.pack ?? null, keepId: Boolean(callerOpts.keepId) });
+    const rows = itemIds(given.map((e) => withBlockSums(e.data)), { type, pack: packOptions.pack ?? null, keepId: Boolean(callerOpts.keepId) });
     const entries = given.map((e, n) => ({ ...e, data: rows[n] }));
+    for (const row of rows) warnStrayFolder(type, row, packOptions.pack ?? null);
     for (let i = 0; i < entries.length; i += WRITE_CHUNK) {
       const chunk = entries.slice(i, i + WRITE_CHUNK);
       const made = await cls
@@ -660,6 +629,15 @@ export async function createDocs(cls, dataList, opts = {}) {
   return out;
 }
 
+/**
+ * Saves the items a loop makes up to `WRITE_CHUNK` at a time (`newItemBatch`): what `createDoc` is handed inside a `step` waits there.
+ */
+export const itemBatch = () => newItemBatch(WRITE_CHUNK, async (rows) => {
+  /** @type {unknown[]} */
+  const docs = await createDocs(Item, rows.map((row) => markedUnfinished(/** @type {object} */ (row.data), row.unfinished)));
+  return docs.map((doc) => heldUnfinished(doc));
+});
+
 /** A pack's documents as the collection's own instances, the ones a later server write updates; `query` is `getDocuments`'. */
 export const heldDocs = async (collection, ...query) => (await collection.getDocuments(...query)).map((doc) => collection.get?.(doc.id) ?? doc);
 /** `heldDocs`, with a pack that cannot be read answering as an empty one. */
@@ -685,7 +663,7 @@ export async function importedIndex() {
   for (const doc of docs) {
     // A class template's part is a copy that kept its definition's claim and never answers
     // for the id ("A template part is not an import", docs/importer/DECISIONS.md).
-    if (doc.getFlag(MODULE_ID, TEMPLATE_PART)) continue;
+    if (doc.getFlag(MODULE_ID, TEMPLATE_PART) || !isOwnImport(doc)) continue;
     const flag = doc.getFlag(MODULE_ID, "cookbook");
     // Every id the document answers for: its own and any it absorbed on merge.
     for (const key of [flag?.id, ...(flag?.merged ?? [])]) if (key && !byId.has(key)) byId.set(key, doc);
@@ -743,11 +721,14 @@ export async function claimActorImport(id, build) {
 async function claimed(id, present, remember, build) {
   // A document held for rewriting is built again, and the create under `build` writes over it.
   if (isRewriting(id)) return remember(id, await build());
-  const existing = await present(id);
-  if (existing) return existing;
   const inflight = inflightImports.get(id);
-  if (inflight) return inflight;
-  const pending = (async () => remember(id, await build()))();
+  if (inflight) {
+    // The one being built may wait in the batch its asker is worked in.
+    await standingBatch()?.write();
+    return /** @type {unknown} */ (inflight);
+  }
+  // Claimed before the look, which waits: a build that ends during another caller's look would be missed by both of its checks.
+  const pending = (async () => (await present(id)) ?? remember(id, await build()))();
   inflightImports.set(id, pending);
   try {
     return await pending;
@@ -781,34 +762,6 @@ export async function importedKey(id) {
   return item && { uuid: item.uuid, name: item.name, source: null };
 }
 
-/**
- * The uuid of the imported item for a cookbook id, or null, answered from the
- * shelves' indexes with no document loaded or instantiated: what a binding that
- * only links to the item asks, where `importedItemFor` would load every Item
- * shelf to hand back a document. It reads as `importedIndex` does: the shelves
- * first, in `ourPacksOfType` order, then the sidebar's imports; a class
- * template's part never answers; an id another document absorbed on merge
- * answers with the document that took it. An index carries the stamp, the merged
- * ids and the part flag only where `LIBRARY_INDEX_FIELDS` declares them. A
- * shelf whose index cannot be read is skipped, so an item
- * held only there answers null.
- */
-export async function importedItemUuid(id) {
-  if (!id) return null;
-  for (const pack of ourPacksOfType("Item")) {
-    const index = await shelfIndex(pack).catch((error) => {
-      console.warn(`${MODULE_ID} | importedItemUuid: index of ${pack.collection} unreadable`, error);
-      return null;
-    });
-    for (const row of index?.values?.() ?? []) {
-      const flags = row.flags?.[MODULE_ID];
-      if (flags?.[TEMPLATE_PART]) continue;
-      if (answersFor(flags?.cookbook, id)) return row.uuid ?? `Compendium.${pack.collection}.Item.${row._id}`;
-    }
-  }
-  return sidebarImports("Item").find((doc) => answersFor(doc.getFlag(MODULE_ID, "cookbook"), id))?.uuid ?? null;
-}
-
 /** What an item made for a place is a part of (`templatePart`): no shop, deal or typed name reads it as the library's own. */
 export const PLACE_GOOD = "placeGood";
 
@@ -833,27 +786,45 @@ export async function placeGoods() {
 }
 
 /**
- * The item already made for a place under `id` from the printed name `name`, or null. Of several, which an earlier
- * repair left behind, it is the one the text `listed` names, else the one under the id its import derives, else the first.
+ * The item a place already made from the printed name `name`, with the id it was made under, or null. One the place's
+ * own list names comes first, whatever its ordinal: an ordinal moves when a good before it is found in the library.
+ * Without one it is the item under `id`, the one its import derives before any other, and where a repair deleted it, the
+ * id it stood under.
+ * @param {{id: string, listed: string, taken: Set<string>}} place its id, its own list as text, and the items this pass has given out, which this adds to
  * @param {string} id
  * @param {string} name
- * @param {string} [listed] the place's own list, as text
- * @returns {Promise<PartDoc|null>}
+ * @returns {Promise<{claim: string, doc: PartDoc|null}|null>}
  */
-export async function placeGoodHeld(id, name, listed = "") {
-  const held = (await placeGoods()).filter(({ claim, printed }) => claim === id && printed === name);
-  const one = held.find(({ row }) => listed.includes(row._id)) ?? held.find(({ row }) => row._id === stableDocId(id)) ?? held[0];
-  return one ? one.shelf.getDocument(one.row._id) : null;
+export async function placeGoodHeld(place, id, name) {
+  const held = (await placeGoods()).filter(({ claim, printed, row }) => underOwnId(row) && printed === name && isPlaceClaim(place.id, claim) && !place.taken.has(row._id));
+  const under = held.filter(({ claim }) => claim === id);
+  const listed = (/** @type {{row: PartRow}} */ { row }) => place.listed.includes(row._id);
+  const one = under.find(listed) ?? held.find(listed) ?? under.find(({ row }) => row._id === stableDocId(id)) ?? under[0];
+  if (!one) {
+    const claim = takeKeptGood(place.id, name);
+    return claim === null ? null : { claim, doc: null };
+  }
+  place.taken.add(one.row._id);
+  return { claim: one.claim, doc: await one.shelf.getDocument(one.row._id) };
 }
 
+/** Whether `claim` is one a place gives the items it makes for itself: its id and an ordinal. */
+const isPlaceClaim = (/** @type {string} */ place, /** @type {string} */ claim) => claim.startsWith(`${place}-t`) && /^\d+$/u.test(claim.slice(place.length + 2));
+
 /**
- * The item a place made under `id`, whatever its name: the one under the id its import derives, else the first.
+ * The document ids of the items a place made for itself.
+ * @param {string} place its cookbook id
+ * @returns {Promise<Set<string>>}
+ */
+export const placeGoodIds = async (place) => new Set((await placeGoods()).filter(({ claim, row }) => underOwnId(row) && isPlaceClaim(place, claim)).map(({ row }) => row._id));
+
+/**
+ * The item a place made under `id`, whatever its name.
  * @param {string} id
  * @returns {Promise<PartDoc|null>}
  */
-async function placeGoodUnder(id) {
-  const held = (await placeGoods()).filter(({ claim }) => claim === id);
-  const one = held.find(({ row }) => row._id === stableDocId(id)) ?? held[0];
+export async function placeGoodUnder(id) {
+  const one = (await placeGoods()).find(({ claim, row }) => claim === id && underOwnId(row));
   return one ? one.shelf.getDocument(one.row._id) : null;
 }
 
@@ -890,7 +861,7 @@ const matching = (docs, query) => (query ? docs.filter((d) => Object.entries(que
 async function readLibrary(type, query) {
   const packed = (await Promise.all(ourPacksOfType(type).map((c) => (query ? readPack(c, query) : readPack(c))))).flat();
   // The server's answer is held to the same test, so a query it reads otherwise (a key it drops) widens nothing.
-  return matching([...packed, ...sidebarImports(type)], query);
+  return matching([...packed.filter((doc) => underOwnId(doc)), ...sidebarImports(type)], query);
 }
 
 /** One reading of the library per type, or per type and query, while `holdingLibrary` runs, else null. */
@@ -912,6 +883,53 @@ export async function holdingLibrary(pass) {
   }
 }
 
+/**
+ * Whether a document a list was made of still stands, for a loop that may have waited since: a Judge may delete one
+ * while an import is paused.
+ * @param {unknown} given
+ * @returns {boolean}
+ */
+export function stillHeld(given) {
+  if (!runStands()) return true;
+  const doc = /** @type {{id: string, pack?: string|null, documentName: string, parent?: {items?: {has: (id: string) => boolean}}|null}} */ (given);
+  if (doc.parent) return stillHeld(doc.parent) && Boolean(doc.parent.items?.has(doc.id));
+  return holdsIn(doc.documentName, doc.pack ?? null)(doc.id);
+}
+
+/** Forget what this seat remembers of the library, which may have changed under a paused import. */
+export function forgetLibrary() {
+  forgetImportedIndex();
+  folderCache.clear();
+  packCache.clear();
+}
+
+/**
+ * The marked documents of the module's own shelves whose making was cut off, by type.
+ * @type {(type: string) => Promise<object[]>}
+ */
+async function cutOff(type) {
+  const found = await Promise.all(ourPacksOfType(type).map(async (pack) => {
+    const index = await pack.getIndex({ fields: [UNFINISHED] });
+    const ids = [...index].filter((row) => row.flags?.[MODULE_ID]?.cookbook?.unfinished === true).map((row) => row._id);
+    return Promise.all(ids.map((id) => pack.getDocument(id)));
+  }));
+  return found.flat().filter(Boolean);
+}
+
+/**
+ * Removes what a closed browser left half made, so the import makes it again under the id it had. A world copy is never one.
+ * @returns {Promise<number>} how many went
+ */
+export async function removeUnfinished() {
+  let gone = 0;
+  for (const type of ["Actor", "Item"]) {
+    const removed = /** @type {number} */ (await deleteImported(type, await cutOff(type)));
+    gone += removed;
+  }
+  if (gone) forgetImportedIndex();
+  return gone;
+}
+
 /** Delete imported documents of a type from wherever the library lives. */
 export async function deleteImported(type, docs) {
   if (!docs.length) return 0;
@@ -924,11 +942,11 @@ export async function deleteImported(type, docs) {
   }
   const cls = foundry.utils.getDocumentClass(type);
   for (const [pack, ids] of byPack) {
-    const gone = await cls
+    await cls
       .deleteDocuments(ids, pack ? { pack } : {})
-      .catch((error) => (console.warn(`${MODULE_ID} | delete ${ids.length} ${type}(s) from ${pack || "the sidebar"}`, error), null));
-    // What the rebuild puts back takes the id this one stood under (`itemIds`).
-    for (const doc of gone ?? []) if (claimedId(doc)) deletedIdsOf(type).set(claimedId(doc), doc.id);
+      .catch((error) => {
+        console.warn(`${MODULE_ID} | delete ${ids.length} ${type}(s) from ${pack || "the sidebar"}`, error);
+      });
   }
   return docs.length;
 }
@@ -1019,7 +1037,7 @@ const firstMade = (rows, id) => rows.find((r) => r._id === stableDocId(id)) ?? r
 export async function importedActor(id, { copies = true } = {}) {
   // A place another book took over answers for the id it was made under too (`merged`).
   const world = firstMade(game.actors.filter(
-    (a) => answersFor(a.getFlag(MODULE_ID, "cookbook"), id) && !a.flags?.[MODULE_ID]?.templateFor && (copies || !isWorldCopy(a)),
+    (a) => answersFor(a.getFlag(MODULE_ID, "cookbook"), id) && !a.flags?.[MODULE_ID]?.templateFor && (copies || isOwnImport(a)),
   ), id);
   if (world) return world;
   // Its own shelf first (where `createDoc` put it), then the others.
@@ -1029,7 +1047,24 @@ export async function importedActor(id, { copies = true } = {}) {
   for (const collection of collections) {
     // The cookbook flag is not a default index field, so it is asked for.
     const index = await collection.getIndex({ fields: [`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`] }).catch(() => null);
-    const row = firstMade([...(index ?? [])].filter((r) => answersFor(r.flags?.[MODULE_ID]?.cookbook, id)), id);
+    const row = firstMade([...(index ?? [])].filter((r) => isOwnImport(r) && answersFor(r.flags?.[MODULE_ID]?.cookbook, id)), id);
+    if (row) return collection.getDocument(row._id);
+  }
+  return null;
+}
+
+/**
+ * The imported roll table for a cookbook id — the world's own first, then the
+ * shelves — or null. A link (a scene's incident list, a zone's table) takes
+ * whichever answers; `copies: false` asks for the library's own table and
+ * passes over a copy (`isOwnImport`), which is what a write wants.
+ */
+export async function importedTable(id, { copies = true } = {}) {
+  const world = game.tables.find((t) => t.getFlag(MODULE_ID, "cookbook")?.id === id && (copies || isOwnImport(t)));
+  if (world) return world;
+  for (const collection of ourPacksOfType("RollTable")) {
+    const index = await collection.getIndex({ fields: [`flags.${MODULE_ID}.cookbook.id`] }).catch(() => null);
+    const row = /** @type {{_id: string, flags?: Record<string, {cookbook?: {id?: string}}>}[]} */ ([...(index ?? [])]).find((r) => r.flags?.[MODULE_ID]?.cookbook?.id === id && isOwnImport(r));
     if (row) return collection.getDocument(row._id);
   }
   return null;
@@ -1077,7 +1112,7 @@ export async function importedIdsOfType(type, worldCollection) {
   // Every id a document answers for, a merged one included (`claimIds`).
   const ids = new Set(
     [...worldCollection]
-      .filter((d) => !part(d.flags) && !isWorldCopy(d))
+      .filter((d) => !part(d.flags) && isOwnImport(d))
       .flatMap((d) => claimIds(d.getFlag(MODULE_ID, "cookbook"))),
   );
   // Every shelf: a batch mixes lines.
@@ -1093,7 +1128,7 @@ export async function importedIdsOfType(type, worldCollection) {
         return null;
       });
     for (const row of index ?? []) {
-      if (part(row.flags)) continue;
+      if (part(row.flags) || !underOwnId(row)) continue;
       for (const id of claimIds(row.flags?.[MODULE_ID]?.cookbook)) ids.add(id);
     }
   }
@@ -1106,17 +1141,22 @@ export async function importedIdsOfType(type, worldCollection) {
  */
 export const importedIdSet = () => importedIdsOfType("Actor", game.actors);
 
+/** Whether an actor is a creature made from an adventure's own line, and so holds that line's figures and not the creature's. */
+const isFromLine = (/** @type {unknown} */ actor) => {
+  const { type, flags } = /** @type {{type?: string, flags?: Record<string, {cookbook?: {kind?: string}} | undefined>}} */ (actor);
+  return type === "monster" && flags?.[MODULE_ID]?.cookbook?.kind === "kind.npc";
+};
+
 /**
  * Imported actors of one type, wherever imports live (sidebar and packs). Never
  * one that carries no claim, which a person made, never a copy
  * dragged out of the library (`isWorldCopy`), which is the Judge's, and never a
- * creature made from a room's own stat line (`statLinePlace`), which answers for
- * that room and not for its name. Of two under one claim, `firstMade`'s alone.
+ * creature made from a room's own stat line (`statLinePlace`) or an adventure's
+ * (`isFromLine`), which answers for it and not for its name. Of two under one claim, `firstMade`'s alone.
  */
 export async function importedActorsOfType(type) {
-  const world = game.actors.filter((a) => a.type === type && !isWorldCopy(a));
   const docs = (await Promise.all(ourPacksOfType("Actor").map((c) => readPack(c, { type })))).flat();
-  const imports = [...world, ...docs].filter((a) => claimedId(a) && !statLinePlace(claimedId(a)));
+  const imports = [...game.actors.filter((a) => a.type === type), ...docs].filter((a) => isOwnImport(a) && !statLinePlace(claimedId(a)) && !isFromLine(a));
   const byClaim = Map.groupBy(imports, claimedId);
   return imports.filter((a) => a === firstMade(byClaim.get(claimedId(a)) ?? [], claimedId(a)));
 }
@@ -1163,6 +1203,7 @@ const typeFolderOf = (key) => (key ? TYPE_FOLDER[String(key).toLowerCase()] ?? n
  */
 function actorGroupOf(found, id, { type = null } = {}) {
   const authored = found?.entry?.meta?.group;
+  if (authored === ENGINE_GROUP) return "Vehicles";
   if (authored) return authored;
   const kind = found?.entry?.kind;
   // A family or monster template is a generator with no stat block to type.
@@ -1181,8 +1222,9 @@ function actorGroupOf(found, id, { type = null } = {}) {
  */
 export function actorFolderFor(id, found = cookbookEntry(id), opts = {}) {
   // The Animals shelf is cross-book but built in the pack the entry's own book writes to.
-  if (isAnimalEntry(found?.entry)) return ensureFolderPath("Actor", ["Animals"], lineOfClaim(id, bookOf(found)));
-  return targetFolder("Actor", bookOf(found), actorGroupOf(found, id, opts));
+  const path = isAnimalEntry(found?.entry) ? ["Animals"] : [bookLabel(bookOf(found)), actorGroupOf(found, id, opts)];
+  // The claim's line, as the write takes it: an engine stands on its series' open shelf, not the Judge's.
+  return ensureFolderPath("Actor", path, lineOfClaim(id, bookOf(found)));
 }
 
 /** Pre-create every folder a batch will need, before the workers fan out. */
@@ -1235,6 +1277,9 @@ export function familyMemberIds() {
 export const sysObject = (doc) =>
   typeof doc?.system?.toObject === "function" ? doc.system.toObject() : foundry.utils.deepClone(doc?.system ?? {});
 
+/** The shelf of the magic items made from the books' lists. */
+export const LISTED_SHELF = "Listed Magic Items";
+
 /**
  * Items are filed by content type, not by book. The id's namespace picks the
  * shelf.
@@ -1256,6 +1301,8 @@ export const ITEM_SHELF = {
   "def.merchandise": "Merchandise",
   // The price list's own rows cannot join the described entries' group shelves (see importPriceList).
   "def.priced": "Equipment",
+  // Potions and arms the books only list by name; no entry describes one.
+  "def.magicrow": LISTED_SHELF,
   // Races are `acks-extras.race` items the class builder binds.
   "def.race": "Races",
 };
@@ -1346,8 +1393,8 @@ export async function prepareItemShelves() {
   const groups = new Set();
   for (const id of cookbookEquipmentIds()) {
     const entry = cookbookEntry(id)?.entry;
-    // Animals file under Actors when the world can hold them (`canImportAnimals`).
-    if (isAnimalEntry(entry) && canImportAnimals()) continue;
+    // Animals and artillery file under Actors when the world can hold them (`isActorEntry`).
+    if (isActorEntry(entry)) continue;
     const g = entry?.meta?.group;
     if (GROUP_SHELF[g]) groups.add(GROUP_SHELF[g]);
   }
@@ -1359,17 +1406,28 @@ export async function prepareItemShelves() {
 /* -------------------------------------------- */
 
 /**
- * Library documents keyed by every printed form of their name. Cached beside
+ * Whether the name index holds an item: gear alone, since a trap or an ability of the same name is another thing; and no
+ * class's copy, which is not a definition.
+ * @param {unknown} doc
+ * @returns {boolean}
+ */
+const isNamedGear = (doc) => {
+  const { type, flags } = /** @type {{type: string, flags?: Record<string, {templatePart?: object}|undefined>}} */ (doc);
+  return /** @type {readonly string[]} */ (PHYSICAL_ITEM_TYPES).includes(type) && !flags?.[MODULE_ID]?.templatePart;
+};
+
+/**
+ * The library's gear keyed by every printed form of its name. Cached beside
  * `importedIndex` and dropped by the same `forgetImportedIndex`; `rememberName`
  * keeps it current as documents arrive.
  */
 let nameIndexCache = null;
-/** The imported Items grouped by name key, built once and shared by the run. */
+/** The imported gear grouped by name key, built once and shared by the run. */
 export async function libraryNameIndex() {
   if (nameIndexCache) return nameIndexCache;
   const map = new Map();
   for (const doc of await importedDocs("Item")) {
-    if (doc.flags?.[MODULE_ID]?.templatePart) continue; // a class's copy, not a definition
+    if (!isNamedGear(doc)) continue;
     for (const k of nameKeys(printedName(doc))) {
       if (!map.has(k)) map.set(k, []);
       map.get(k).push(doc);
@@ -1382,7 +1440,7 @@ export async function libraryNameIndex() {
 /** Teach the name index about a document, so the next import sees it. */
 function rememberName(doc) {
   if (!nameIndexCache || !doc?.name) return doc;
-  if (doc.flags?.[MODULE_ID]?.templatePart) return doc;
+  if (!isNamedGear(doc)) return doc;
   for (const k of nameKeys(printedName(doc))) {
     if (!nameIndexCache.has(k)) nameIndexCache.set(k, []);
     if (!nameIndexCache.get(k).includes(doc)) nameIndexCache.get(k).push(doc);

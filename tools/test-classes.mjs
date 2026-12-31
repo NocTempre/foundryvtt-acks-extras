@@ -56,6 +56,7 @@ import {
 } from "../scripts/classes/hitpoints.mjs";
 import { adjusted, freeScore, newAdjusting } from "../scripts/classes/score-adjust.mjs";
 import { registerTable, unregisterTable, PRIORITY } from "../scripts/lib/tables.mjs";
+import { matchSelectionKey, selectionLabel } from "../scripts/lib/vocab.mjs";
 import { choiceOptions } from "../scripts/lib/choice-spec.mjs";
 import { libraryPackLabel } from "../scripts/lib/library.mjs";
 import { isOffer, offerKey } from "../scripts/classes/pending-choices.mjs";
@@ -1383,6 +1384,7 @@ await atest("a tradition's list narrows the spell offer and its grid caps it by 
 const {
   templateItemName,
   isPlainBase,
+  sharedPartsLeft,
   sharedPartKey,
   describedName,
   planKitEntry,
@@ -1624,6 +1626,53 @@ test("a shared part's key names what it is and no class", () => {
     sharedPartKey({ kind: "ability", source, selection: "Beta" }),
   );
   assert.equal(sharedPartKey({ kind: "spell", source }), sharedPartKey({ kind: "spell", source }));
+  const styles = { uuid: "Item.styles", name: "Fighting Style Specialization" };
+  /** @type {(selection: string) => string} */
+  const pickKey = (selection) => sharedPartKey({ kind: "ability", source: styles, selection });
+  assert.equal(pickKey("dual weapons"), pickKey("dual weapon"), "two spellings of one pick are one part");
+  assert.notEqual(pickKey("dual weapon"), pickKey("single weapon"));
+});
+
+test("a pick outside an open list answers to the longest entry its own words open with, never to one inside a word", () => {
+  const vocab = { open: true, mith: { label: "Mith" }, oremith: { label: "Oremith" } };
+  assert.equal(matchSelectionKey(vocab, "ore-mithing"), "oremith");
+  assert.equal(matchSelectionKey(vocab, "fine mithing"), "mith");
+  assert.equal(matchSelectionKey(vocab, "lanmithing"), null, "another thing, written as printed");
+  assert.equal(matchSelectionKey({ ...vocab, open: false }, "lanmithing"), "mith", "a closed list holds every pick there is");
+});
+
+test("a smith's work and the smith are one pick of an open list, and one shared copy", () => {
+  const open = { open: true };
+  assert.equal(selectionLabel(open, "oresmithing"), "oresmith");
+  assert.equal(selectionLabel(open, "oresmith"), "oresmith");
+  assert.equal(selectionLabel(open, "smithing"), "smithing", "no smith of a named kind");
+  assert.equal(selectionLabel(open, "ore-carving"), "ore-carving", "another word is written as typed");
+  assert.equal(selectionLabel({}, "oresmithing"), "oresmithing", "a closed list has its own words");
+  const source = { uuid: "Item.craft", name: "Art/Craft" };
+  const key = (/** @type {string} */ selection) => sharedPartKey({ kind: "ability", source, selection });
+  assert.equal(key("Oresmithing"), key("oresmith"));
+  assert.notEqual(key("oresmith"), key("tinsmith"));
+});
+
+await atest("a repair takes every shared part nothing left in the world links, whether or not a book's mark is on it", async () => {
+  const at = (/** @type {string} */ name) => name.replace(" ", "").padEnd(16, "x");
+  const part = (/** @type {string} */ name, /** @type {string} */ kind, asImported = name) => ({
+    id: at(name), uuid: `Compendium.w.p.Item.${at(name)}`, name, type: "x", system: {}, flags: { "acks-extras": { templatePart: { kind, key: `${kind}|root:x|${name}` }, asImported: { name: asImported } } },
+    toObject: () => ({ name }),
+  });
+  const linking = (/** @type {object} */ data) => ({ toObject: () => data });
+  const items = [part("copy", "ability"), part("cloak", "gear"), part("old cloak", "gear"), part("spell", "spell"), part("hers", "gear", "as made"), part("place good", "placeGood"), part("stocked", "gear"), part("told", "gear")];
+  const staying = [
+    ...items,
+    linking({ system: { stock: [{ uuid: `Compendium.w.p.Item.${at("stocked")}` }] } }),
+    linking({ text: `<p>@UUID[Compendium.w.p.Item.${at("told")}]</p>` }),
+    linking({ _stats: { compendiumSource: `Compendium.w.p.Item.${at("cloak")}` } }),
+  ];
+  const held = globalThis.foundry;
+  globalThis.foundry = /** @type {typeof foundry} */ (/** @type {unknown} */ ({ utils: { filterObject: (/** @type {{name: string}} */ { name }) => ({ name }), equals: isDeepStrictEqual } }));
+  const left = await sharedPartsLeft(items, staying);
+  globalThis.foundry = held;
+  assert.deepEqual(left.map(({ doc }) => doc.id), ["copy", "cloak", "old cloak", "spell"].map((name) => at(name)));
 });
 
 test("one unit of a counted entry is named in the singular, and shares the part of the entry that prints one", () => {
@@ -2496,7 +2545,9 @@ test("a write that sets the level, or opts out, keeps its experience", () => {
     const unbound = { system: { details: { xp: { value: 5000 } } } };
     guardLevelWrite({ ...boundAt(1, 0), getFlag: () => undefined }, unbound, {});
     assert.equal(unbound.system.details.xp.value, 5000);
-    assert.equal(toasts.length, 0);
+    // The raised level alone says what it leaves undone; no experience was cut back.
+    assert.equal(toasts.length, 1);
+    assert.ok(String(toasts[0]).startsWith("ACKS-CLASSES.levelup.typed "));
   });
 });
 
@@ -2539,6 +2590,7 @@ test("a level set with a rebuilt maximum keeps that maximum and starts the recor
     const raised = { system: { details: { level: 5 }, hp: { max: 30, value: 30 } } };
     guardLevelWrite(boundAt(3, 400, flag), raised, {});
     assert.deepEqual(flagOf(raised).hpAt, [{ level: 5, max: 30 }]);
+    assert.equal(toasts.length, 0, "a write bringing its own maximum leaves nothing to say");
     assert.equal(flagOf(raised).awardsTaken, undefined, "raising a level reopens nothing");
   });
 });
@@ -3054,11 +3106,9 @@ await atest("a kept roll recorded without its faces counts only for the modifier
 
 // An invented level gain, held for one test: the figure a world imports, which
 // no assertion here takes from the page.
-const withGain = async (minimum, fn) => {
+const withGain = async (minimum, /** @type {() => unknown} */ fn) => {
   registerTable({ id: HITPOINTS_DOC, tables: { levelGain: { minimum } } }, { priority: PRIORITY.WORLD });
-  await until(() => unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD }), async () => {
-    await fn();
-  });
+  await until(() => unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD }), fn);
 };
 
 await atest("past the last die level a climb rolls the whole pool, and keeps the better of it and the old maximum plus the gain", () => withGain(2, async () => {

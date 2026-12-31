@@ -15,7 +15,7 @@ import { byCookbookIdAsync } from "../lib/library.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
 import { SECONDS_PER_DAY as DAY_SECONDS } from "../lib/time-unit.mjs";
 import { readFormations, patchFormation, partyHeadcount, realMembers, getMemberActor, getPartyActor } from "./formation-model.mjs";
-import { NAVIGATION_THROW, slotsKnown, storedTravelOf, travelOf } from "./travel.mjs";
+import { NAVIGATION_THROW, slotsKnown, storedTravelOf, travelOf } from "./travel-state.mjs";
 import {
   advanceSettlementTurn, advanceSettlementDays, citySpec, streetCadence,
   resolveCityCadence, cadenceAttribution, pickIncidentSource, settlementEncounter, readIncident,
@@ -32,7 +32,7 @@ import { cityQuietBy } from "./encounter-use.mjs";
 import { encounterTableDue } from "../location/fire/store.mjs";
 import { diceFormula } from "./constants.mjs";
 import { sceneIncidents } from "../battlemap/scene-setup.mjs";
-import { dropIncidentNote } from "./poi.mjs";
+import { dropIncidentNote } from "./place-token.mjs";
 import { linkCreatureNames } from "./creature-link.mjs";
 import { chooseLine, tellMet } from "./street-met.mjs";
 import { hunterName, withHunt } from "./hunt.mjs";

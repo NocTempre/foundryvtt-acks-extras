@@ -7,23 +7,26 @@
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { askOne } from "../../lib/ask.mjs";
 import { DASH, gpLabel, gpText } from "../../lib/figure-text.mjs";
+import { onPress, passedBy, passOf } from "../../lib/greyed.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { citeOf } from "../../lib/tables.mjs";
 import { asksBoard, mayEditThrows } from "../../lib/throw-dialog.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { daysUntil } from "../../lib/world-time.mjs";
-import { LOCATION_TYPE } from "../../location/constants.mjs";
+import { LOCATION_TYPE } from "../../lib/place-kind.mjs";
 import { contractPage } from "../engine/carriage-contract.mjs";
 import { loadStones, offerFeeCp, upFrontCp, performCarriage, PLAN_FLAGS, proofOf, rationsLine, standingFor, tripParts, tripsOf } from "../engine/carriage.mjs";
 import { marketKnownTo } from "../engine/known-market.mjs";
 import { suggestedMiles } from "../engine/market-miles.mjs";
 import { printedError, rangeOfTradeFor } from "../engine/printed.mjs";
-import { refusalText } from "../engine/refusal.mjs";
+import { err } from "../engine/market-writes.mjs";
+import { refusalText, whyShut } from "../engine/refusal.mjs";
+import { awayRule } from "../engine/why-not.mjs";
 import { routeItems } from "../engine/steady-routes.mjs";
 import { performVentureAction } from "../engine/ventures.mjs";
 import { marketSets } from "../rules.mjs";
-import { askDay } from "./figures-form.mjs";
+import { askDay, typedOver } from "./figures-form.mjs";
 import { askMarketForm } from "./market-form.mjs";
 
 const loc = makeLoc(LANG);
@@ -38,7 +41,7 @@ const WAYS = /** @type {const} */ (["road", "river", "sea"]);
  * @typedef {import("../engine/carriage.mjs").Venture} Venture
  * @typedef {import("./venture-entry.mjs").Holder} Holder
  * @typedef {{uuid: string, label: string, selected: boolean}} Hold
- * @typedef {{kind: string, tripId: string, etaDays: number}} QueuedDay
+ * @typedef {{kind: string, tripId: string, left: {days: number, hours: number | null}}} QueuedDay
  * @typedef {{uuid: string, name: string, img: string, type: string, system: {marketClass: number | null, market: object | null}}} Place
  * @typedef {{actor: Place, element: HTMLElement, render: () => unknown}} CarriageSheet
  * @typedef {{trader: Holder | null, venture: Venture | null, queued: QueuedDay[], isGM: boolean, hold?: {used: number, total: number}}} View
@@ -79,7 +82,7 @@ function offerRow(trip, offer, place, { trader, isGM }) {
     asked: state === "asked",
     proof: state === "proof",
     proofKnown: proof ? loc(`carriage.proof.${proof}`) : "",
-    canProve: isGM || proof !== "",
+    whyProof: proof || isGM ? "" : whyShut(err("proofJudge")),
     agreed,
   };
 }
@@ -107,11 +110,11 @@ function tripRow(trip, place, view) {
       { label: loc("carriage.milesLabel"), value: WAYS.filter((way) => trip.miles[way] > 0).map((way) => loc(`carriage.miles.${way}`, { n: trip.miles[way] })).join(", ") || DASH, tip: loc("carriage.milesTip") },
       { label: loc("carriage.classLabel"), value: trip.destClass === null ? DASH : loc("trade.classLabel", { n: trip.destClass }), tip: loc("carriage.destClassTip") },
     ],
-    days: days.map(({ kind, etaDays }) => `${loc(`ventures.kind.${kind}`)}, ${loc("imports.etaDays", { days: etaDays })}`),
+    days: days.map(({ kind, left: { days: n, hours } }) => `${loc(`ventures.kind.${kind}`)}, ${hours === null ? loc("imports.etaDays", { days: n }) : loc("imports.etaHours", { hours })}`),
     asks: at && !charter ? ["shippers", "travellers"].filter((kind) => days.every((day) => day.kind !== kind)).map((kind) => ({ kind, label: loc(`carriage.ask.${kind}`), tip: loc("carriage.askTip") })) : [],
     offers: trip.offers.map((offer) => offerRow(trip, offer, place, view)),
     canEdit: !taken.length,
-    canDrop: !taken.length || isGM,
+    whyDrop: taken.length ? whyShut(err("tripTaken")) : "",
     canDeliver: taken.length > 0 && isGM,
     owed: gpLabel(owedCp(trip) / CP_PER_GP),
   };
@@ -263,12 +266,13 @@ async function plan(sheet, trader, trip, seed = null) {
       label: loc(trip ? "carriage.save" : "carriage.announce"),
       icon: "fas fa-route",
       size: "form",
+      why: () => awayRule(place, trader.uuid),
     })
   );
   if (!data) return;
   const answered = planFrom(place, data);
   if (!trip) answered.flags = [...new Set([...(answered.flags ?? []), ...knownFlags(place, /** @type {Trip} */ (answered), trader)])];
-  await report(sheet, performCarriage(place, "plan", { actorUuid: trader.uuid, trip: { ...answered, id: trip?.id ?? "" }, resolutionId: foundry.utils.randomID() }), trip ? "" : loc("carriage.announced"));
+  await report(sheet, performCarriage(place, "plan", { actorUuid: trader.uuid, trip: { ...answered, id: trip?.id ?? "" }, resolutionId: foundry.utils.randomID(), ...passedBy(data) }), trip ? "" : loc("carriage.announced"));
 }
 
 /** @type {(sheet: CarriageSheet, trader: Holder, to: Partial<Trip>) => Promise<void>} Announce a new trip to a market already picked. */
@@ -283,7 +287,7 @@ export const planCarriage = (sheet, trader, to) => plan(sheet, trader, undefined
  */
 async function take(sheet, trip, offer, holds) {
   const { amount, kind } = offer;
-  const data = /** @type {{amount?: number, feeGp?: string, holdUuid?: string, foodDays?: number} | null} */ (
+  const data = /** @type {{amount?: number, feeGp?: string, holdUuid?: string, foodDays?: number, passes?: boolean} | null} */ (
     await askMarketForm({
       title: loc("carriage.takeTitle", { destination: trip.destination }),
       template: `modules/${MODULE_ID}/templates/markets/carriage-take.hbs`,
@@ -298,10 +302,11 @@ async function take(sheet, trip, offer, holds) {
       },
       label: loc("carriage.take"),
       icon: "fas fa-wagon-covered acks-extras-gi--old-wagon",
+      why: (asked) => awayRule(sheet.actor, trip.actorUuid) ?? (Number(asked["amount"]) > amount ? err("tooMuchOffered", { remaining: amount }) : null),
     })
   );
   if (!data) return;
-  await report(sheet, performCarriage(sheet.actor, "take", { tripId: trip.id, offerId: offer.id, amount: Number(data.amount), feeGp: data.feeGp ? Number(data.feeGp) : null, holdUuid: data.holdUuid ?? "", foodDays: Math.max(0, data.foodDays ?? 0) }));
+  await report(sheet, performCarriage(sheet.actor, "take", { tripId: trip.id, offerId: offer.id, amount: Number(data.amount), feeGp: data.feeGp ? Number(data.feeGp) : null, holdUuid: data.holdUuid ?? "", foodDays: Math.max(0, data.foodDays ?? 0), passes: data.passes }));
 }
 
 /**
@@ -309,23 +314,23 @@ async function take(sheet, trip, offer, holds) {
  * @param {CarriageSheet} sheet
  * @param {Place} from the market the trip was announced at
  * @param {string} tripId
- * @param {boolean} board
+ * @param {Event} event
  */
-async function deliver(sheet, from, tripId, board) {
+async function deliver(sheet, from, tripId, event) {
   const trip = tripsOf(from).find(({ id }) => id === tripId);
   if (!trip) return;
-  const typed = board && mayEditThrows(game.user)
+  const typed = asksBoard(event) && mayEditThrows(game.user)
     ? await askOne({ title: loc("carriage.deliverTitle", { destination: trip.destination }), label: loc("carriage.restLabel"), type: "number", value: owedCp(trip) / CP_PER_GP, attrs: { min: 0, step: "any" }, okLabel: loc("carriage.deliver") })
     : "";
   if (typed === null) return;
-  await report(sheet, performCarriage(from, "deliver", { tripId, restGp: typed === "" ? null : Number(typed) }));
+  await report(sheet, performCarriage(from, "deliver", { tripId, restGp: typedOver(typed), ...passOf(event) }));
 }
 
 /**
  * Roll the contract of carriage as it stands, or open its page on a right click.
  * @param {CarriageSheet} sheet
  * @param {Holder} trader
- * @param {{tripId: string, offerId: string}} offer
+ * @param {{tripId: string, offerId: string, passes?: boolean}} offer
  * @param {boolean} board
  */
 async function contract(sheet, trader, offer, board) {
@@ -349,33 +354,31 @@ export function bindCarriage(sheet, trader, holds) {
   if (!desk || !trader) return;
   for (const bar of /** @type {NodeListOf<HTMLElement>} */ (desk.querySelectorAll("[data-hold-fill]"))) bar.style.setProperty("--acks-extras-fill", `${bar.dataset["holdFill"]}%`);
   const place = sheet.actor;
-  /** @type {Record<string, (at: {trip: Trip | undefined, offer: Offer | undefined, data: DOMStringMap, board: boolean}) => Promise<unknown> | undefined>} */
+  /** @type {Record<string, (at: {trip: Trip | undefined, offer: Offer | undefined, data: DOMStringMap, board: boolean, event: Event}) => Promise<unknown> | undefined>} */
   const acts = {
     plan: ({ trip }) => plan(sheet, trader, trip),
-    ask: async ({ trip, data, board }) => {
+    ask: async ({ trip, data, board, event }) => {
       const use = board && trip ? await askDay(place, trader, { tripId: trip.id }) : {};
-      if (use) await report(sheet, postDay(/** @type {never} */ (place), { kind: data["kind"], tripId: trip?.id, actorUuid: trader.uuid, resolutionId: foundry.utils.randomID(), ...use }), loc("ventures.posted"));
+      if (use) await report(sheet, postDay(/** @type {never} */ (place), { kind: data["kind"], tripId: trip?.id, actorUuid: trader.uuid, resolutionId: foundry.utils.randomID(), ...use, ...passOf(event) }), loc("ventures.posted"));
     },
-    contract: ({ trip, offer, board }) => trip && offer && contract(sheet, trader, { tripId: trip.id, offerId: offer.id }, board),
-    answer: ({ trip, offer, data }) => report(sheet, performCarriage(place, "answer", { tripId: trip?.id, offerId: offer?.id, yes: data["yes"] === "1" })),
+    contract: ({ trip, offer, board, event }) => trip && offer && contract(sheet, trader, { tripId: trip.id, offerId: offer.id, ...passOf(event) }, board),
+    answer: ({ trip, offer, data, event }) => report(sheet, performCarriage(place, "answer", { tripId: trip?.id, offerId: offer?.id, yes: data["yes"] === "1", ...passOf(event) })),
     take: ({ trip, offer }) => trip && offer && take(sheet, trip, offer, holds),
-    deliver: ({ data, board }) => {
+    deliver: ({ data, event }) => {
       const from = markets().find(({ uuid }) => uuid === (data["from"] ?? place.uuid));
-      return from && deliver(sheet, from, data["trip"] ?? "", board);
+      return from && deliver(sheet, from, data["trip"] ?? "", event);
     },
-    drop: ({ trip }) => report(sheet, performCarriage(place, "drop", { tripId: trip?.id })),
+    drop: ({ trip, event }) => report(sheet, performCarriage(place, "drop", { tripId: trip?.id, ...passOf(event) })),
   };
   for (const button of /** @type {NodeListOf<HTMLElement>} */ (desk.querySelectorAll("[data-carriage]"))) {
     const { dataset } = button;
     const act = dataset["carriage"] ?? "";
-    const press = (/** @type {Event} */ event) => {
-      event.preventDefault();
+    onPress(button, (event) => {
       const trip = tripsOf(place).find(({ id }) => id === dataset["trip"]);
-      const work = acts[act]?.({ trip, offer: trip?.offers.find(({ id }) => id === dataset["offer"]), data: dataset, board: asksBoard(event) });
+      const work = acts[act]?.({ trip, offer: trip?.offers.find(({ id }) => id === dataset["offer"]), data: dataset, board: asksBoard(event), event });
       work?.catch((/** @type {unknown} */ error) => {
         console.error(`${MODULE_ID} | a carriage act failed`, error);
       });
-    };
-    for (const type of ["ask", "contract", "deliver"].includes(act) ? ["click", "contextmenu"] : ["click"]) button.addEventListener(type, press);
+    }, ["ask", "contract", "deliver"].includes(act));
   }
 }

@@ -38,7 +38,7 @@ import { citeOf, optTable } from "../lib/tables.mjs";
 import { loadVariantCreatures } from "../lib/template-variants.mjs";
 import { tableTip } from "./figure-tip.mjs";
 import { DELVE_ENCOUNTER_DOC, importedEncounterCadence } from "./constants.mjs";
-import { travelOf, trueTravelOf, storedTravelOf, DAY_KINDS } from "./travel.mjs";
+import { travelOf, trueTravelOf, storedTravelOf, DAY_KINDS } from "./travel-state.mjs";
 import { roadUsed, wideCost } from "./wide-march.mjs";
 import {
   ENCOUNTERS_DOC,
@@ -54,7 +54,7 @@ import {
   sightLoss,
 } from "./encounters.mjs";
 import { encounterSight } from "./night-sight.mjs";
-import { encounterTerrainOf } from "./encounter-terrains.mjs";
+import { encounterTerrainOf } from "../lib/encounter-terrains.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
 import { SECONDS_PER_HOUR, turnSeconds as importedTurnSeconds } from "../lib/time-unit.mjs";
 import { cadenceOf } from "./march.mjs";
@@ -68,11 +68,11 @@ import { cellBodies, getMemberActor, getPartyScene, patchFormation, realMembers 
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { holdsAbility } from "./ability-bridge.mjs";
 import { mountOf } from "../lib/mount.mjs";
-import { outcomeLabel } from "./encounter-keys.mjs";
+import { outcomeLabel } from "../lib/encounter-keys.mjs";
 import { askJourney, throwJourney } from "./encounter-journey.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { journeyGround, journeyZones } from "./encounter-zone.mjs";
-import { addSighting } from "./sightings.mjs";
+import { addSighting } from "./sighting-store.mjs";
 import { meetOnJourney } from "./encounter-lines.mjs";
 import { findButtons } from "./terrain-finds.mjs";
 
@@ -268,8 +268,10 @@ function creatureHeads(actor) {
  * Where the zone or the scene is marked "No roll" nothing is thrown: a `manual`
  * throw says who marked it and answers `{noRoll: true}`, any other answers null.
  * `over` is the board's answer for this one throw (`askJourneyEncounter`).
+ * `ahead` is this very night thrown for before its hours run (`rest-stop.mjs`): the hours of it that are over, and what keeps the
+ * Judge's own feed entry until the hour comes, since every client holds the party's record.
  */
-export const postEncounterThrow = formationSets.encounters.command(async (formation, { activity = "travel", night = false, hex = null, nights = 0, rng = uniform, day = null, manual = false, over = null } = {}) => {
+export const postEncounterThrow = formationSets.encounters.command(async (formation, { activity = "travel", night = false, hex = null, nights = 0, rng = uniform, day = null, manual = false, over = null, ahead = null } = {}) => {
   const travel = trueTravelOf(formation);
   const zones = journeyZones(formation, { night });
   const inTheDark = night && activity !== "rest";
@@ -283,7 +285,7 @@ export const postEncounterThrow = formationSets.encounters.command(async (format
   });
   if (!thrown) return manual ? { noRoll: true } : null;
   const { chain, zoneDraw, terrain } = thrown;
-  chain.message = await postEncounterCard(formation, chain, { terrain, activity, night, hex, travel, zones, zoneDraw, nights, rng, day });
+  chain.message = await postEncounterCard(formation, chain, { terrain, activity, night, hex, travel, zones, zoneDraw, nights, rng, day, ahead });
   return chain;
 }, { refuse: refuseQuiet });
 
@@ -320,12 +322,13 @@ export const askJourneyEncounter = (formation) =>
  * @param {number} [o.turnSeconds]
  * @param {object|null} [o.clock]
  * @param {number} [o.nights]
+ * @param {number} [o.gone] the hours of the night that are over when it is thrown, which it cannot fall in
  * @param {() => number} [o.rng]
  * @returns {Array<{key: string, n: number, of?: number}>}
  */
 export function encounterWhen({
   activity, night = false, mileHex = null, secondsPerHour = null, turnSeconds = importedTurnSeconds(),
-  clock = null, nights = 0, rng = uniform,
+  clock = null, nights = 0, gone = 0, rng = uniform,
 } = {}) {
   if (activity === "travel") {
     const miles = numOrNull(mileHex);
@@ -348,7 +351,7 @@ export function encounterWhen({
     const from = night ? dusk : dawn;
     const to = night ? dawn : dusk;
     const span = Math.floor((((to - from) % perDay) + perDay) % perDay);
-    if (span >= 1) lines.push({ key: night ? "hourDusk" : "hourDawn", n: die(span, rng) });
+    if (span >= 1) lines.push({ key: night ? "hourDusk" : "hourDawn", n: gone > 0 && gone < span ? gone + die(span - gone, rng) : die(span, rng) });
   }
   return lines;
 }
@@ -409,7 +412,7 @@ function thrownSide(lines, creature) {
  * @returns the created ChatMessage
  */
 export const postEncounterCard = formationSets.encounters.command(async (formation, chain, {
-  terrain, activity, night, hex = null, travel, zones = null, zoneDraw = null, nights = 0, rng = uniform, day = null,
+  terrain, activity, night, hex = null, travel, zones = null, zoneDraw = null, nights = 0, rng = uniform, day = null, ahead = null,
 } = {}) => {
   await loadVariantCreatures();
   const outcomeKey = chain.outcome ?? chain.territory?.outcome ?? "none";
@@ -462,7 +465,7 @@ export const postEncounterCard = formationSets.encounters.command(async (formati
     });
     const clock = clockReading();
     whenLines = encounterWhen({
-      activity, night, mileHex: cadence.miles, secondsPerHour: clock?.secondsPerHour ?? null, clock, nights, rng,
+      activity, night, mileHex: cadence.miles, secondsPerHour: clock?.secondsPerHour ?? null, clock, nights: ahead ? 0 : nights, gone: ahead?.gone ?? 0, rng,
     });
     when = whenLines.map((line) => loc(`travel.enc.when.${line.key}`, { n: line.n, of: line.of }));
   }
@@ -580,7 +583,8 @@ export const postEncounterCard = formationSets.encounters.command(async (formati
   if (!missingThrow) {
     const told = await addSighting(formation, { kind: "encounter", summary: "encounter", data: { night: Boolean(night) }, day });
     if (!isNone) {
-      await addSighting(formation, {
+      /** @type {Parameters<typeof addSighting>[1]} */
+      const entry = {
         kind: "encounter",
         summary: "encounterJudge",
         secret: true,
@@ -598,7 +602,10 @@ export const postEncounterCard = formationSets.encounters.command(async (formati
           publicId: told?.id ?? null,
           resolved: null,
         },
-      });
+      };
+      const held = /** @type {Ahead | null} */ (ahead);
+      if (held) await held.keep(/** @type {ChatMessage.Implementation} */ (/** @type {unknown} */ (message)), whenLines, entry);
+      else await addSighting(formation, entry);
     }
   }
   return message;
@@ -648,6 +655,17 @@ export async function maybeHexThrow(formation, { night = false, hex = null, acti
   return postEncounterThrow(formation, { activity, night, hex });
 }
 
+/** @typedef {{gone: number, keep: (card: ChatMessage.Implementation, when: unknown, entry: Parameters<typeof addSighting>[1]) => Promise<unknown>}} Ahead */
+/**
+ * What a rest's night owes, thrown before its hours run. The day is still open, so its number is the open one's.
+ * @param {{id: string, name: string}} formation
+ * @param {Ahead} ahead what `postEncounterThrow` takes
+ */
+export async function rollNightEncounters(formation, ahead) {
+  if (!encountersOn() || trueTravelOf(formation).mode !== "journey") return;
+  await nightWithTables(formation, { day: (Number(travelOf(formation).dayCount) || 0) + 1, ahead });
+}
+
 /**
  * End Day's owed throws, from the imported frequency table and the finished
  * day's own slots: one per hunt or search hour, and the camp's resting
@@ -693,7 +711,6 @@ const rollDayWithTables = formationSets.encounters.command(async (formation, ent
   const zone = journeyZones(formation).fields;
   const periods = zone.journeyCadence === "periods";
   const dayThrows = periods ? zone.dayThrows : 0;
-  const nightThrows = periods ? zone.nightThrows : 0;
   const travelled = DAY_KINDS[entry?.dayKind]?.travels !== false;
 
   const freq = optTable(TRAVEL_DOC, "encounterFrequency");
@@ -701,7 +718,7 @@ const rollDayWithTables = formationSets.encounters.command(async (formation, ent
 
   // A hidden camp is found by nobody, so what its rest owes is not thrown (JJ p. 64).
   const { haven } = journeyGround(formation);
-  if (haven) await postHaven(formation, haven);
+  if (haven && !entry?.nightThrown) await postHaven(formation, haven);
 
   if (dayThrows && (travelled || !haven)) {
     for (let n = 0; n < dayThrows; n++) await postEncounterThrow(formation, { activity: travelled ? "travel" : "rest", rng, day: closedDay });
@@ -732,15 +749,33 @@ const rollDayWithTables = formationSets.encounters.command(async (formation, ent
     }
   }
 
-  if (haven) return;
+  if (!haven && !entry?.nightThrown) await throwNight(formation, { rng, day: closedDay });
+}, { refuse: refuseQuiet });
+
+/** The night's throws alone, for a rest that is about to begin; a hidden camp's Judge is told there are none. */
+const nightWithTables = formationSets.encounters.command(async (formation, thrown) => {
+  const { haven } = journeyGround(formation);
+  if (haven) await postHaven(formation, haven);
+  else await throwNight(formation, thrown);
+}, { refuse: refuseQuiet });
+
+/**
+ * One night's owed throws, with the tables in hand.
+ * @param {{id: string, name: string}} formation
+ * @param {{rng?: () => number, day: number | null, ahead?: Ahead | null}} thrown
+ */
+async function throwNight(formation, { rng = uniform, day, ahead = null }) {
+  const zone = journeyZones(formation).fields;
+  const nightThrows = zone.journeyCadence === "periods" ? zone.nightThrows : 0;
+  const freq = optTable(TRAVEL_DOC, "encounterFrequency");
   if (nightThrows) {
-    for (let n = 0; n < nightThrows; n++) await postEncounterThrow(formation, { activity: "rest", night: true, rng, day: closedDay });
+    for (let n = 0; n < nightThrows; n++) await postEncounterThrow(formation, { activity: "rest", night: true, rng, day, ahead });
   } else if (freq) {
-    const nightCell = cell("restingNight");
+    const nightCell = freq.restingNight?.[trueTravelOf(formation).territory];
     if (nightCell?.kind === "perPeriod") {
       const nights = Number(nightCell.nights) || 0;
       const due = nights <= 1 || Math.floor(rng() * nights) === 0;
-      if (due) await postEncounterThrow(formation, { activity: "rest", night: true, nights, rng, day: closedDay });
+      if (due) await postEncounterThrow(formation, { activity: "rest", night: true, nights, rng, day, ahead });
     }
   }
-}, { refuse: refuseQuiet });
+}

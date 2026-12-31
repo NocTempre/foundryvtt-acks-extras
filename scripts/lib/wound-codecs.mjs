@@ -12,7 +12,7 @@
  * `OPEN_END`, and its text is that label, with the band's condition cell in the
  * row column `cond`. A band table's six results are its faces, `part` the face's
  * digit, each holding the cell's text and, in the row column `spans`, the
- * parts the cell states by position (`transforms/wound-cells.mjs`), or, on the
+ * parts the cell states by position (`wound-cells.mjs`), or, on the
  * two death bands, `death` true where the cell is the death sentinel (a bare
  * string does not fit a `json` column). A band the read marked missing is a
  * parent result with the `missing` column set, no band table and no edges. Scarring is
@@ -30,7 +30,7 @@ import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { htmlOf, rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
 import { LISTED, MISSING_COLUMN, bySub, col, isMissingResult, missingResult, partOf, say, uuidOf } from "./table-shapes.mjs";
 import { SCARRING_TABLE, WOUNDS_DOC, WOUND_TABLES } from "./wounds.mjs";
-import { WOUND_FACES, woundBand } from "../importer/transforms/wound-cells.mjs";
+import { WOUND_FACES, woundBand } from "./wound-cells.mjs";
 
 /** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
 /** @typedef {import("./table-codecs.mjs").ResultData} ResultData */
@@ -42,7 +42,7 @@ const WOUND_LANG_PREFIX = `${LANG_PREFIX}.wounds`;
 /** The five figures of the scarring table, in the order its rows stand. */
 export const SCARRING_KEYS = Object.freeze(["minorsPerNotable", "notablesPerGruesome", "notableImpersonation", "gruesomeIntimidation", "gruesomeOtherReactions"]);
 
-/** What a death band's cell states in place of parts (`transforms/wound-cells.mjs`). */
+/** What a death band's cell states in place of parts (`wound-cells.mjs`). */
 const DEATH = "death";
 
 /** The bands of a wound table. */

@@ -5,7 +5,7 @@
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { BOOKS } from "../books.mjs";
 import { executeEntry } from "../executor.mjs";
-import { progressBar } from "../progress.mjs";
+import { progressBar } from "../../lib/progress.mjs";
 import { escape as esc } from "../../lib/util.mjs";
 import { data, ctx, cookbookEntry, bookOf, bookLabel, actorKindOf } from "./state.mjs";
 import { runPageCache } from "./read.mjs";
@@ -253,7 +253,7 @@ export async function cookbookImportIds(ids) {
   // Already-present ids are filtered out: a monster import always creates, so
   // an unfiltered list would leave two actors claiming one cookbook id.
   const present = await importedIdSet();
-  return importMany(wanted.filter((id) => !present.has(id)), game.i18n.localize(`${LANG_PREFIX}.ui.cookbookWorking`));
+  return importMany(wanted.filter((/** @type {string} */ id) => !present.has(id)), game.i18n.localize(`${LANG_PREFIX}.ui.cookbookWorking`));
 }
 
 /** Opens the actor import dialog listing the entries of every open book; GM only. */
@@ -329,7 +329,7 @@ export async function cookbookImport() {
         if (!picked.length) return notifyGuidance("warn", notice("nothingSelected"));
         // Re-read: an import may have happened since the marks were drawn.
         const present = await importedIdSet();
-        const todo = picked.filter((id) => !present.has(id));
+        const todo = picked.filter((/** @type {string} */ id) => !present.has(id));
         const done = await importMany(todo, game.i18n.localize(`${LANG_PREFIX}.ui.cookbookWorking`));
         reportImport(done, picked.length, picked.length - todo.length, todo);
       },

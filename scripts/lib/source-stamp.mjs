@@ -10,10 +10,12 @@
  * `STAMP_KEYS` is the allowlist, by part. `tools/importer/check-source-stamp.mjs`
  * holds every writer under a `cookbook` key to it, so a key added anywhere else
  * is a failed gate before it is a second shape. Pure: no Foundry import, and
- * the module version and the importer's book lookup are read from `globalThis`
- * when called.
+ * the module version is read from `globalThis` when called.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { REGISTRY } from "./books.mjs";
+import { bookOfCite } from "./cites.mjs";
+import { printedText } from "./words.mjs";
 
 /**
  * Every key a `cookbook` stamp may carry, by part:
@@ -24,7 +26,8 @@ import { MODULE_ID } from "./constants.mjs";
  *  - `optional`  `merged` (ids a merged entry absorbed), `edition`, `url`.
  *  - `record`    what repair compares a Judge's edit against: block digests,
  *    the figures the page gave, the printed name and who printed it, the
- *    assembled Adventure's own record, and the rows a faction was given once.
+ *    assembled Adventure's own record, the rows a faction was given once, and
+ *    `unfinished` until an import's last write.
  *  - `relations` ids of the documents this one points at.
  *  - `scene`     a scene's own part keys (a zone, its sludge, a link, a light and its ordinal).
  *  - `row`       `part`, the key a table row carries: its engine key or ordinal.
@@ -35,7 +38,7 @@ import { MODULE_ID } from "./constants.mjs";
 export const STAMP_KEYS = Object.freeze({
   identity: Object.freeze(["id", "book", "kind", "cite", "run"]),
   optional: Object.freeze(["merged", "edition", "url"]),
-  record: Object.freeze(["sums", "sum", "read", "printed", "printedBy", "type", "writtenAt", "sourcesHash", "given"]),
+  record: Object.freeze(["sums", "sum", "read", "printed", "printedBy", "type", "writtenAt", "sourcesHash", "given", "unfinished"]),
   relations: Object.freeze(["sibling", "follows", "leadersOf", "controls", "contents", "maps"]),
   scene: Object.freeze(["zone", "sludge", "link", "links", "light", "n", "indoors", "place", "pixelsPerPoint"]),
   row: Object.freeze(["part", "added"]),
@@ -155,6 +158,18 @@ const FNV_PRIME = 0x01_00_01_93;
 const HASH_RADIX = 36;
 
 /**
+ * FNV-1a over a text, one step a unit of it, as an unsigned 32-bit number.
+ * @param {string} text
+ * @param {(at: number) => number} unitAt the unit standing at a UTF-16 place
+ * @param {(unit: number) => number} width how many places the unit takes
+ */
+function fnv(text, unitAt, width) {
+  let hash = FNV_OFFSET_BASIS;
+  for (let i = 0; i < text.length; i += width(unitAt(i))) hash = Math.imul(hash ^ unitAt(i), FNV_PRIME) >>> 0;
+  return hash;
+}
+
+/**
  * FNV-1a over a string's UTF-16 units, in base 36: a short key, not a secret.
  * It is what an id built from a name holds in place of the name.
  * @param {string | number | null | undefined} text
@@ -162,10 +177,39 @@ const HASH_RADIX = 36;
  */
 export function hash36(text) {
   const s = String(text ?? "");
-  let hash = FNV_OFFSET_BASIS;
+  return fnv(s, (i) => s.charCodeAt(i), () => 1).toString(HASH_RADIX);
+}
 
-  for (let i = 0; i < s.length; i++) hash = Math.imul(hash ^ s.charCodeAt(i), FNV_PRIME) >>> 0;
-  return hash.toString(HASH_RADIX);
+/** How many characters each of an id's three hashes gives, and how long a document id is. */
+const HASH_DIGITS = 7;
+const ID_LENGTH = 16;
+
+/**
+ * A document id derived from a seed, the same in every world: what an import
+ * writes each document under, from the document's own claim.
+ * @param {string} seed
+ * @returns {string}
+ */
+export function stableDocId(seed) {
+  return ["a", "b", "c"].map((salt) => hash36(`${salt}|${seed}`).padStart(HASH_DIGITS, "0")).join("").slice(0, ID_LENGTH);
+}
+
+/** The last code point one UTF-16 unit holds. */
+const LAST_UNIT = 0xFF_FF;
+/** The base a block's sum is written in, and its digits. */
+const SUM_RADIX = 16;
+const SUM_DIGITS = 8;
+
+/**
+ * A short checksum of a written text block (FNV-1a over its code points, hex): the read
+ * stamp a block write records, so a later write can tell a Judge's edit inside
+ * the block from the block as the import wrote it.
+ * @param {unknown} text
+ * @returns {string}
+ */
+export function blockSum(text) {
+  const s = printedText(text);
+  return fnv(s, (i) => s.codePointAt(i) ?? 0, (point) => (point > LAST_UNIT ? 2 : 1)).toString(SUM_RADIX).padStart(SUM_DIGITS, "0");
 }
 
 /** The `kind` of a folder's stamp. */
@@ -213,17 +257,44 @@ export const stampOf = (doc) => {
   return stamp && typeof stamp === "object" ? /** @type {Stamp} */ (stamp) : null;
 };
 
+/**
+ * Every id a stamp answers for: its own, then those merged into it.
+ * @param {unknown} stamp
+ * @returns {string[]}
+ */
+export function claimIds(stamp) {
+  const held = /** @type {Stamp | null | undefined} */ (stamp);
+  const merged = held?.["merged"];
+  return [held?.["id"], ...(Array.isArray(merged) ? /** @type {unknown[]} */ (merged) : [])].filter(Boolean).map(String);
+}
+
+/**
+ * Whether a stamp answers for `id`, as its own or a merged one.
+ * @param {unknown} stamp
+ * @param {unknown} id
+ * @returns {boolean}
+ */
+export const answersFor = (stamp, id) => Boolean(id) && claimIds(stamp).includes(String(id));
+
 /** The identity and optional keys a row takes from its table's stamp where it states none. */
 const INHERITED = [...STAMP_KEYS.identity, ...STAMP_KEYS.optional];
+
+/**
+ * The book a stamp with no `book` was read from: the one its id opens with, else the one its page names.
+ * @param {Stamp} stamp
+ * @returns {string | null}
+ */
+function bookOfClaim(stamp) {
+  const opens = textOf(stamp["id"]).split(".", 1)[0] ?? "";
+  return Object.hasOwn(REGISTRY, opens) ? opens : bookOfCite(textOf(stamp["cite"]));
+}
 
 /**
  * The source of a document or of a plain index row, as one object: its stamp's
  * keys (a copy, `{}` where it has none). A row given its `parent` table takes
  * the table's identity and optional keys where it states none of its own. A
- * missing `book` is computed as the importer's `claimBook` does, through
- * `acksExtras.importer` (nothing is computed where the importer is not loaded),
- * unless `lookup` is false: a read that runs per index row passes it, and
- * never triggers a lookup.
+ * missing `book` is worked out from its id and its page (`bookOfClaim`), unless
+ * `lookup` is false, which a read that runs per index row passes.
  *
  * @param {Stamped|null} doc a document or an index row
  * @param {Stamped|null} [parent] the table document or row a table row belongs to
@@ -238,13 +309,7 @@ export function sourceOf(doc, parent = null, { lookup = true } = {}) {
   if (up) for (const key of INHERITED) if (up[key] !== undefined) out[key] = up[key];
   if (own) Object.assign(out, own);
   if (lookup && out["book"] === undefined && out["id"]) {
-    const world = /** @type {{acksExtras?: {importer?: {claimBook?: (id: unknown) => unknown}}}} */ (globalThis);
-    let book;
-    try {
-      book = world.acksExtras?.importer?.claimBook?.(out["id"]);
-    } catch {
-      book = undefined;
-    }
+    const book = bookOfClaim(out);
     if (book) out["book"] = book;
   }
   return out;
@@ -274,8 +339,8 @@ export function sourcePageOf(doc, { field = "cite" } = {}) {
 
 /**
  * The book a document answers for: the Judge's own `system.source.book` when
- * non-empty, else the stamp's `book` (computed through the importer's
- * `claimBook` where the stamp names none, unless `lookup` is false), else "".
+ * non-empty, else the stamp's `book` (worked out where the stamp names none,
+ * unless `lookup` is false), else "".
  *
  * @param {Stamped|null} doc a document or a plain row with `system` and `flags`
  * @param {{lookup?: boolean}} [options] as `sourceOf`

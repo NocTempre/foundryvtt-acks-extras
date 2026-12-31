@@ -14,8 +14,10 @@
 import { citeOf, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
 import { mergePatch } from "../lib/template-logic.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
-import { leaderCell, splitWeaponModifier, STANDARD_ROLE } from "../importer/leader-roles.mjs";
-import { roleNamed } from "../importer/placed-values.mjs";
+import { leaderCell, splitWeaponModifier } from "./leader-cell.mjs";
+import { STANDARD_ROLE } from "./roles.mjs";
+import { roleNamed } from "../lib/placed-values.mjs";
+import { namesakeAbility } from "../lib/namesake-ability.mjs";
 import { MODULE_ID, FLAG_EXTRAS, MONSTER_TYPE } from "./constants.mjs";
 import { clampScore, moraleBounds } from "../lib/score-bounds.mjs";
 import { damageModOf, UNARMOURED } from "./kits.mjs";
@@ -23,17 +25,16 @@ import { circumstanceOf, matchCondition } from "../lib/conditions.mjs";
 import { foldName, matchProficiency } from "../lib/name-match.mjs";
 import { escape as escapeHtml, numOrNull as figure } from "../lib/util.mjs";
 import { RANGE_BANDS } from "../lib/roll-gate-kinds.mjs";
-import { namesakeAbility } from "../importer/stats-map.mjs";
 import { MANEUVER_TABLES } from "../equipment/overlays/maneuvers.mjs";
-import { EFFECT_DOMAINS, EFFECT_PREFIX, ITEM_FLAGS } from "../equipment/constants.mjs";
+import { EFFECT_DOMAINS, EFFECT_PREFIX } from "../equipment/constants.mjs";
+import { ITEM_FLAGS } from "../lib/item-flags.mjs";
 import { shotStack } from "../equipment/ammo.mjs";
 import { classifyWeapon } from "../equipment/profiles.mjs";
-import { DEFAULT_IMG } from "../importer/constants.mjs";
 import { gearRunItem, refTo } from "./gear-run.mjs";
 import { RACE_CATEGORIES, matchKinds } from "../lib/actor-read.mjs";
 import { CHANGE } from "../lib/effect-scan.mjs";
 import { MONSTER_TYPES } from "./config.mjs";
-import { FLAG_ITEM_RUN } from "../lib/constants.mjs";
+import { FLAG_ITEM_RUN, DEFAULT_IMG } from "../lib/constants.mjs";
 
 /** The `MONSTER_TYPES` key of the creature kind this organisation describes: the own kind a drink flag carries, and the kind a body must answer to for the flag to apply. */
 export const BEASTMAN_KIND = "beastman";

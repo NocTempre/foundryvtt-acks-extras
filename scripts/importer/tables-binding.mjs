@@ -7,6 +7,7 @@
  * Tables MERGE into any doc already imported, so coverage grows one book or
  * one table at a time.
  */
+import { pausePoint } from "./import-run.mjs";
 import { tableDocs, tablePress } from "./table-press.mjs";
 import { tableDocument } from "./transforms/rules-tables.mjs";
 import { isRawTable } from "../lib/table-codecs.mjs";
@@ -30,6 +31,27 @@ export function ownTables(docId, P) {
   }
   const same = (k, v) => k in beneath && JSON.stringify(beneath[k]) === JSON.stringify(v);
   return Object.fromEntries(Object.entries(getLayer(docId, P)?.tables ?? {}).filter(([k, v]) => !isRawTable(docId, k) && !same(k, v)));
+}
+
+/**
+ * Reads the page reads of these documents again and holds them for the session: a reload lets go of them, and no
+ * finished table is written.
+ * @param {string[]} docIds
+ * @returns {Promise<string[]>} the labels of the books they want that this seat has not connected
+ */
+export async function holdPageReads(docIds) {
+  const provider = /** @type {{importDoc: (doc: object) => Promise<unknown>}|null|undefined} */ (services.get("ruledata-import"));
+  const labels = /** @type {Record<string, {label: string}|undefined>} */ (BOOKS);
+  const press = tablePress();
+  const wanted = /** @type {Set<string>} */ (new Set());
+  for (const { docId, source } of tableDocs().filter((doc) => docIds.includes(doc.docId))) {
+    await pausePoint();
+    const { records, closed } = await press(docId);
+    for (const { book, optional } of closed) if (!optional) wanted.add(labels[book]?.label ?? book);
+    const made = tableDocument(records.filter(({ field }) => isRawTable(docId, field)), { docId, source }, { tables: {}, cites: {} });
+    if (made) await provider?.importDoc(made.doc);
+  }
+  return [...wanted];
 }
 
 /**
@@ -68,6 +90,7 @@ export async function importTables({ priority, onProgress, only = null } = {}) {
 
   for (const { docId, source } of tableDocs()) {
     if (pick && !pick.has(docId)) continue;
+    await pausePoint();
     const { records, gaps, closed } = await press(docId);
     report.missingTables.push(...gaps);
     for (const { book, optional } of closed) (optional ? optionalBooks : report.missingBooks).add(book);

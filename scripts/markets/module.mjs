@@ -69,11 +69,13 @@ import "./route-module.mjs";
 import "./gate-toll-figures.mjs";
 import "./treasure-tax-figures.mjs";
 import { merchandiseCatalog, merchandiseFor, primeMerchandiseCatalog, buildMerchandiseFromTables } from "./engine/merchandise.mjs";
+import { foundLoad, goodsOffered, matchGood } from "./engine/trade-goods.mjs";
 import { isTrader } from "./apps/trader-tab.mjs";
 import * as services from "../lib/services.mjs";
 import { installClassShifts, shiftButton } from "./engine/class-shifts.mjs";
 import { installRouteWatch } from "./engine/route-watch.mjs";
 import { installMarketCards } from "./engine/receipt.mjs";
+import { installSmuggling } from "./engine/smuggling.mjs";
 import { installTreasureTax } from "./engine/treasure-sale.mjs";
 import { installRoutesMode } from "./map-mode.mjs";
 import { openTradeRoutes } from "./apps/routes-window.mjs";
@@ -84,11 +86,13 @@ Hooks.once("init", () => {
   registerSettings();
   installMarketCards();
   installTreasureTax();
+  installSmuggling();
   installNewMarket();
   installClassShifts();
   installRouteWatch();
   installRoutesMode();
   services.register("market-shift", { button: shiftButton });
+  services.register("trade-goods", marketSets.catalogue.api({ goods: goodsOffered, match: matchGood, load: foundLoad }));
 
   // Uuids carry dots, which expandObject would split; the party-config
   // form encodes them as pipes and decodes on submit.
@@ -130,6 +134,7 @@ Hooks.once("init", () => {
       `${T}/trade-picker.hbs`,
       `${T}/trade-header.hbs`,
       `${T}/trade-history.hbs`,
+      `${T}/magic-sales.hbs`,
       `${T}/spell-desk.hbs`,
       `${T}/catalog-sources.hbs`,
       `${T}/purchase-dialog.hbs`,

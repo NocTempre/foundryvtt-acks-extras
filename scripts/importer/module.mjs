@@ -36,54 +36,58 @@
  *                    documents (the world's books stay readable)
  *   cookbookCite(id) the page reference a cookbook entry prints on, "" when unknown
  */
+import { ImportStopped, followSavedRun, guardedApi, untilStopped } from "./import-run.mjs";
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
-import { CITE_CLASS, CITE_LINK_CLASS, REF_ENTRY_ATTR, installRefTargets } from "./prose.mjs";
-import { importedAs, refTarget } from "./importing/ref-targets.mjs";
-import { BOOKS, REGISTRY, bookIsForm, bookIsJudges, fingerprintProblems, parseCite, shelfBooksToOpen } from "./books.mjs";
+import { installRefTargets } from "./prose.mjs";
+import { openBookPage } from "../lib/book-links.mjs";
+import { progressBar } from "../lib/progress.mjs";
+import { refTarget } from "./importing/ref-targets.mjs";
+import { BOOKS, REGISTRY, bookIsForm, bookIsJudges, fingerprintProblems, shelfBooksToOpen } from "./books.mjs";
 import { matchFilesToBooks } from "./book-match.mjs";
 import { bookHandle, connectBytes, logUnopened, openChecked, readAgain, releaseBook, spreadsNote } from "./open-books.mjs";
 import { saidError, uiText } from "./ui-text.mjs";
 import { ParsedBooks } from "./parsed-book.mjs";
 import { createTextSaver } from "./book-save.mjs";
-import { SHELF_FLAG, fileName, filePicker, makeDirectory, putRecord, serverFiles, shelfFolder } from "./world-write.mjs";
+import { SHELF_FLAG, recordReadable, shelf, shelfJournal, shelfPage, shelfReadable } from "../lib/shelf-records.mjs";
+import {
+  DIR_KEY, IDB_BYTES, IDB_STORE, SETTING_DISMISSED, bytesClear, bytesGet, bytesPut, cacheWindowMs, gettingStartedDismissed, idb, idbOp,
+  stampClear, stampGet, stampPut, startCacheHeartbeat, startSeatBooks,
+} from "../lib/seat-books.mjs";
+import { fileName, filePicker, makeDirectory, putRecord, serverFiles, shelfFolder } from "./world-write.mjs";
 import { stableDocId } from "./adventure-binding.mjs";
 import { refusalKind, rowActions, tally, textState } from "./book-text.mjs";
 import { foldSummaryHtml, shelfRowHtml, shelfRowView } from "./book-rows.mjs";
 import { STORES, buyHtml, comingGroupHtml } from "./book-stores.mjs";
-import { extractPageArt, extractPageArtRegion, extractPageMap, wirePdfjs } from "./extract.mjs";
+import { extractPageArt, extractPageArtRegion, extractPageMap } from "./extract.mjs";
 import { placedPicture, pictureBlob, cropBox } from "./extract.mjs";
 import { sceneFrame, turnMatrix } from "./scene-binding.mjs";
 import { importTables } from "./tables-binding.mjs";
 import { tableExtractionBooks, tableExtractionCount } from "./table-press.mjs";
-import { progressBar } from "./progress.mjs";
 import { assembleReadTables, applyReadTables } from "./tables-phases.mjs";
 import {
   initCookbook, loadCookbook, cookbookImport, cookbookImportIds, cookbookImportMonsters, cookbookRemoveImports, cookbookImportAbilities, cookbookImportAbilitiesDialog, cookbookUpdateAbilities,
-  cookbookFillCompanions, cookbookPruneAbilities, registerAbilityDirectoryButtons, importAbility, cookbookDebug,
-  cookbookCount, cookbookCite, cookbookFamilyOf, claimBook, cookbookScenePages, cookbookWalledScenes, cookbookBookFile, refillMonster, resolveAbilities,
+  cookbookFillCompanions, cookbookPruneAbilities, importAbility, cookbookDebug,
+  cookbookCount, cookbookCite, cookbookFamilyOf, claimBook, cookbookScenePages, cookbookWalledScenes, cookbookBookFile, refillMonster,
   importEquipment, importAllEquipment, cookbookEquipmentIds,
   importWeapons, importArmor,
   importClasses, cookbookUpdateClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
   cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportDomains, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit, cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,
-  cookbookImportAdventures, bookCensus, adventureShelf, placeMap, takeOutMaps, restoreMissing, clearUnused, cookbookReimportAdventure, adventureBooks, rebuildOptions, runRebuildPick,
-  cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, importBookDoors, cookbookItemsProvider, cookbookImportLinks, cookbookReimportEverything,
+  cookbookImportAdventures, bookCensus, adventureShelf, takeOutMaps, restoreMissing, clearUnused, cookbookReimportAdventure, adventureBooks, rebuildOptions, runRebuildPick,
+  cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, importMagicRows, importBookDoors, cookbookImportLinks, cookbookReimportEverything,
 } from "./importing.mjs";
-import { registerMarksRepairCheck } from "./marks-repair.mjs";
-import { registerGettingStartedSettings, runImportEverything, runImportStep, GM_STEPS, gettingStartedDismissed, SETTING_DISMISSED } from "./getting-started.mjs";
-import { ImportManagerMenu, installImportManager, openImportManager } from "./apps/import-manager.mjs";
-import "./apps/region-picture.mjs";
-import { tokenArtSources, applyTokenArt, restoreTokenArt, hasTokenArtFlag, declareTokenArtIndexField } from "./token-art.mjs";
+import { RUN_CHANGED } from "../lib/saved-import.mjs";
+import { runImportEverything, runImportStep, GM_STEPS } from "./getting-started.mjs";
+import { followRun, installImportManager, openImportManager } from "./apps/import-manager.mjs";
+import { tokenArtSources, applyTokenArt, restoreTokenArt, hasTokenArtFlag } from "./token-art.mjs";
 import { acksExtras } from "../namespace.mjs";
 import * as services from "../lib/services.mjs";
 import { escape as esc } from "../lib/util.mjs";
-import { installPageLinks } from "./page-links.mjs";
-import { clientPages } from "../lib/client-pins.mjs";
 import { registerBookAdventureHooks } from "./book-adventure.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { noticingOwed, oweTables } from "./importing/read.mjs";
-
-const SETTING_REFRESH_CACHE = "refreshCacheSeconds";
+import { PdfPlaces } from "./pdf-place.mjs";
+import { unreadFiles } from "./importing/state.mjs";
 
 /**
  * The books this session can read: bookId -> { doc, title }. `doc` is a
@@ -95,53 +99,7 @@ const sessionDocs = new Map();
 /*  Remembered book locations (IndexedDB)       */
 /* -------------------------------------------- */
 
-/**
- * Where each book lives ON THIS SEAT, so the next session can offer to reopen
- * it. The location persists on the seat, never the file. A shelved book's
- * parsed text is the world's, on the server (`parsed-book.mjs`), not the seat's.
- *
- * Three kinds, one per way a seat can reach its own PDF:
- *
- *   handle  a FileSystemFileHandle (Chromium on a secure origin). Reopens after
- *           the one permission click browsers require per page load.
- *   url     a path this seat can fetch (a copy staged on the host). The only
- *           kind that reconnects with no gesture.
- *   file    the identity of a file picked through <input type="file"> (name,
- *           size, mtime). No browser reopens it from storage, so it is a
- *           reminder: on join the exact file is named and a picker offered. It
- *           is the only kind available where the File System Access API is
- *           absent (an insecure origin, Firefox).
- */
-const IDB_STORE = "bookHandles"; // every remembered book lives here; renaming it strands them
-const IDB_BYTES = "bookBytes"; // refresh bridge only — swept on every join, see below
-const IDB_VERSION = 2; // never lowered: opening below a seat's stored version throws
-const TOUCH_KEY = "touched";
-
-function idb() {
-  return new Promise((resolve, reject) => {
-    const rq = indexedDB.open(MODULE_ID, IDB_VERSION);
-    rq.onupgradeneeded = () => {
-      const db = rq.result;
-      // Additive and guarded per store: an existing bookHandles store survives untouched.
-      for (const name of [IDB_STORE, IDB_BYTES]) {
-        if (!db.objectStoreNames.contains(name)) db.createObjectStore(name);
-      }
-    };
-    rq.onsuccess = () => resolve(rq.result);
-    rq.onerror = () => reject(rq.error);
-  });
-}
-
-async function idbOp(mode, fn, store = IDB_STORE) {
-  const db = await idb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, mode);
-    const rq = fn(tx.objectStore(store));
-    tx.oncomplete = () => resolve(rq?.result);
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
+/** @type {(bookId: string, record: object) => Promise<unknown>} */
 const locationPut = (bookId, record) => idbOp("readwrite", (s) => s.put(record, bookId));
 const locationClear = () => idbOp("readwrite", (s) => s.clear());
 
@@ -166,7 +124,7 @@ async function locations() {
       // One transaction for both, so the two arrays are guaranteed to line up.
       const k = store.getAllKeys();
       const v = store.getAll();
-      tx.oncomplete = () => resolve([k.result ?? [], v.result ?? []]);
+      tx.oncomplete = () => resolve([k.result, v.result]);
       tx.onerror = () => reject(tx.error);
     });
   } catch (err) {
@@ -204,7 +162,6 @@ const rememberFile = (bookId, file) =>
  * once and every book inside re-reads from it. `locationClear` sweeps it with
  * the rest of the store.
  */
-const DIR_KEY = "__folder__";
 const dirPut = (handle) =>
   idbOp("readwrite", (s) => s.put({ kind: "dir", handle, name: handle.name ?? null }, DIR_KEY)).catch((err) =>
     console.warn(`${MODULE_ID} | could not remember the folder`, err),
@@ -237,179 +194,6 @@ async function dirGet() {
  * See docs/importer/DECISIONS.md, "A book the server holds is a journal (2026-09-03)".
  */
 const SHELF_DIR = "acks-extras-books";
-
-/**
- * The journal that holds one book, or null. A book can have more than one
- * record (a staging and a text-only record written at the same moment); the one
- * with a PDF page is the book's, and a text-only record answers only where no
- * staged one stands.
- */
-function shelfJournal(bookId) {
-  let found = null;
-  for (const journal of game.journal) {
-    if (journal.getFlag(MODULE_ID, SHELF_FLAG)?.book !== bookId) continue;
-    if (shelfPage(journal)) return journal;
-    found ??= journal;
-  }
-  return found;
-}
-
-/** The PDF page of a shelf journal — the one that carries the staged path. */
-const shelfPage = (journal) => journal?.pages.find((p) => p.type === "pdf") ?? null;
-
-/**
- * Whether this seat may read a shelved book: its PDF page is open to the user
- * at Observer, the test a citation applies too. A player's client holds every
- * shelf journal, withheld or not, so the journal's presence is no answer.
- */
-const shelfReadable = (record) =>
-  !!shelfPage(game.journal.get(record.journalId))?.testUserPermission(game.user, "OBSERVER");
-
-/**
- * Whether this seat may read a book's record, which is what makes its path and
- * its saved text this seat's to use: the PDF page's permission where the
- * journal has a page, else the journal's own, at Observer. A record that fails
- * answers no path and no pointer (`parsedBooks`), so a player reads nothing of
- * a journal the Judge has not shared.
- */
-const recordReadable = (journal) => !!journal && (shelfPage(journal) ?? journal).testUserPermission(game.user, "OBSERVER");
-
-/**
- * Open the shelved copy of a book at one PDF page — what a citation does when
- * it is pressed.
- *
- * The shelf journal's PDF page is rendered by core's own sheet. A viewer not
- * yet loaded is opened by pressing that page's own Load PDF button, so core
- * builds the frame, and this puts the page fragment on it; a viewer already
- * open turns by its hash. A book not on the shelf, or one this user may not
- * observe, is refused with a notice.
- *
- * @param {string} bookId register book id ("rr")
- * @param {number} pdfPage 1-based PDF page — the register's page, not the printed folio
- * @returns {Promise<boolean>} whether a viewer was opened at the page
- */
-export async function openBookPage(bookId, pdfPage) {
-  const label = REGISTRY[bookId]?.label ?? bookId;
-  const journal = shelfJournal(bookId);
-  const page = shelfPage(journal);
-  if (!page?.src) {
-    if (game.user.isGM) openBooksDialog({ notice: noticeText("citeNoBook", { book: label }) });
-    else notifyGuidance("warn", noticeText("citeNoBook", { book: label }));
-    return false;
-  }
-  if (!page.testUserPermission(game.user, "OBSERVER")) {
-    notifyGuidance("warn", noticeText("citeNoAccess", { book: label }));
-    return false;
-  }
-  const n = Math.max(1, Math.trunc(Number(pdfPage) || 1));
-  const sheet = journal.sheet;
-  // A viewer already open turns to the page; a closed one opens on it.
-  if (sheet.rendered && typeof sheet.goToPage === "function") await sheet.goToPage(page.id);
-  else await sheet.render({ force: true, pageId: page.id });
-  const view = sheet.element?.querySelector?.(`.journal-entry-page[data-page-id="${page.id}"]`);
-  let frame = view?.querySelector("iframe");
-  if (frame) {
-    try {
-      frame.contentWindow.location.hash = `page=${n}`;
-      return true;
-    } catch {
-      // A frame whose document this window cannot reach falls through and is turned by its URL.
-    }
-  } else {
-    const press = view?.querySelector('.load-pdf [data-action="loadPDF"]');
-    if (!press) return false;
-    // Never await between the press and the src below: core's frame has not
-    // committed its first navigation yet, so setting src replaces it.
-    press.click();
-    frame = view.querySelector("iframe");
-    if (!frame) return false;
-  }
-  frame.src = `${frame.src.replace(/#.*$/, "")}#page=${n}`;
-  return true;
-}
-
-/**
- * The book and PDF page a citation element names: a link carries its own
- * target; a plain reference names the book and folio only, which `parseCite`
- * turns back into a page.
- */
-function citeTarget(el) {
-  const book = el.dataset?.book;
-  const page = Number(el.dataset?.page);
-  if (book && Number.isInteger(page) && page > 0) return { book, page };
-  return parseCite(el.textContent);
-}
-
-/**
- * Opens what a reference stands for: the entry it names (`REF_ENTRY_ATTR`),
- * where that is imported and this seat may see it, else the page itself.
- * @param {string | null} entry
- * @param {{book: string, page: number}} target
- * @returns {Promise<unknown>}
- */
-async function openReference(entry, { book, page }) {
-  const uuid = entry ? importedAs([entry]).get(entry)?.uuid : null;
-  const doc = uuid ? /** @type {Actor | Item | RollTable | null} */ (await fromUuid(uuid)) : null;
-  if (doc?.visible) return doc.sheet?.render({ force: true });
-  return openBookPage(book, page);
-}
-
-/**
- * Opens the cited page for every citation this module wrote. One listener on
- * each page of the client (`listenForCites`), because the references live in sheets, journal pages and chat
- * cards this module does not render; in the capture phase, so core's own
- * `a[href]` listener never sees the click. A reference naming no shelvable
- * book, or one inside an open editor, is left alone.
- * See docs/importer/DECISIONS.md, "A citation click runs before core's hyperlink handler (2026-09-11)".
- */
-function onCiteClick(event) {
-  const el = event.target?.closest?.(`a.${CITE_LINK_CLASS}, p.${CITE_CLASS}`);
-  if (!el || el.closest(".editor-content.ProseMirror")) return;
-  const target = citeTarget(el);
-  if (!target) return;
-  event.preventDefault();
-  event.stopPropagation();
-  openReference(el.getAttribute(REF_ENTRY_ATTR), target).catch((err) => console.error(`${MODULE_ID} | could not open the cited page`, err));
-}
-
-/** Each page already carrying the citation listener. */
-const citeListening = new WeakSet();
-
-/**
- * Puts the citation listener on every page this client draws in. A detached
- * browser window is a document of its own, so a listener on the main page
- * never sees a click inside it; each page is wired once, when it opens.
- */
-function listenForCites() {
-  for (const page of clientPages()) {
-    if (citeListening.has(page)) continue;
-    citeListening.add(page);
-    page.addEventListener("click", onCiteClick, { capture: true });
-  }
-}
-
-/**
- * The world's staged books: bookId → { path, name, size, journalId }, read off
- * the shelf journals. A journal whose PDF page is gone stages no book: the page
- * is the record, so nothing else can vouch for a path. A journal holding saved
- * text alone is a world book (`worldBooks`) and has no entry here.
- */
-function shelf() {
-  const out = {};
-  for (const journal of game.journal) {
-    const stamp = journal.getFlag(MODULE_ID, SHELF_FLAG);
-    if (!stamp?.book || out[stamp.book]) continue;
-    const page = shelfPage(journal);
-    if (!page?.src) continue;
-    out[stamp.book] = {
-      path: page.src,
-      name: stamp.name ?? page.src.split("/").pop(),
-      size: stamp.size ?? 0,
-      journalId: journal.id,
-    };
-  }
-  return out;
-}
 
 /** The PDF page a shelf journal carries: named for the book, pointed at the staged file. */
 const shelfPageData = (label, path) => ({ name: label, type: "pdf", src: path });
@@ -1062,70 +846,6 @@ function watchShelf() {
 /* -------------------------------------------- */
 
 /**
- * The refresh bridge: the bytes of an open book are cached across a page
- * reload, and only across the reload. Where no browser hands a picked file back
- * from storage (an insecure origin, Firefox), a reload would otherwise cost a
- * trip through the file picker per book.
- *
- *   • while a page with books open is alive it stamps the clock every 20s, and
- *     once more as it goes away;
- *   • the next page load compares that stamp against the moment IT started.
- *     Inside the window (`SETTING_REFRESH_CACHE`) the cached bytes are reopened
- *     with no gesture;
- *   • outside it, the bytes are deleted before anything else happens and the
- *     seat goes through the normal reconnect gesture.
- *
- * The stamp lives in localStorage, because it is written from `pagehide`, where
- * an async IndexedDB transaction never commits. The comparison is against
- * `performance.timeOrigin` (when this document started), not the time this code
- * runs, so the window measures how long the seat was away and not Foundry's boot.
- * Forget Books empties the cache.
- * See docs/importer/DECISIONS.md, "The refresh bridge: bytes may cross a reload, and nothing longer (2026-07-29)".
- */
-const CACHE_HEARTBEAT_MS = 20_000;
-const STAMP_KEY = "acks-extras.bridgeTouched";
-/** How far ahead of this document a stamp may sit before it means clock drift. */
-const CLOCK_TOLERANCE_MS = 5_000;
-
-/** Configured bridge window in ms; 0 (or an unregistered setting) disables it. */
-function cacheWindowMs() {
-  try {
-    return Math.max(0, Number(game.settings.get(MODULE_ID, SETTING_REFRESH_CACHE)) || 0) * 1000;
-  } catch {
-    return 0; // called before init registered it — treat as off rather than throw
-  }
-}
-
-const bytesPut = (bookId, blob) => idbOp("readwrite", (s) => s.put(blob, bookId), IDB_BYTES);
-const bytesGet = (bookId) => idbOp("readonly", (s) => s.get(bookId), IDB_BYTES);
-const bytesClear = () => idbOp("readwrite", (s) => s.clear(), IDB_BYTES);
-/**
- * The stamp, read synchronously (see the refresh bridge note). A profile with
- * storage blocked throws on access, and a bridge that cannot stamp never hits.
- */
-function stampGet() {
-  try {
-    return Number(localStorage.getItem(STAMP_KEY)) || 0;
-  } catch {
-    return 0;
-  }
-}
-function stampPut(at) {
-  try {
-    localStorage.setItem(STAMP_KEY, String(at));
-  } catch {
-    /* storage blocked or full: the bridge just misses */
-  }
-}
-function stampClear() {
-  try {
-    localStorage.removeItem(STAMP_KEY);
-  } catch {
-    /* nothing to do */
-  }
-}
-
-/**
  * Stash the bytes this seat just read, so a reload inside the window is free.
  *
  * Takes the File/Blob the caller holds, not the ArrayBuffer given to the
@@ -1154,60 +874,6 @@ async function bridgedBlob(bookId) {
     console.warn(`${MODULE_ID} | could not read the refresh bridge for ${bookId}`, err);
     return null;
   }
-}
-
-/**
- * Drop the bridge unless the last page died inside the window. Runs before
- * anything else on join, so a real session gap can never read stale bytes.
- */
-async function sweepCache() {
-  const windowMs = cacheWindowMs();
-  const stamp = stampGet();
-  // How long the seat was away: the old page's last stamp to this document's start.
-  const away = performance.timeOrigin - stamp;
-  // An ordinary reload yields a gap a few milliseconds negative; only a stamp
-  // far ahead of this document means the clock moved.
-  const skewed = away < -CLOCK_TOLERANCE_MS;
-  if (windowMs && stamp && !skewed && away <= windowMs) {
-    console.log(
-      `${MODULE_ID} | page was away ${Math.max(0, away / 1000).toFixed(1)}s (window ${windowMs / 1000}s) — books open at the time are restored without a gesture.`,
-    );
-    return true;
-  }
-  if (stamp) {
-    console.log(
-      `${MODULE_ID} | refresh bridge expired — page was away ${(away / 1000).toFixed(1)}s, window is ${windowMs / 1000}s${skewed ? " (stamp is in the future — clock changed?)" : ""}. Books come back through the reconnect dialog.`,
-    );
-  }
-  await bytesClear().catch((err) =>
-    console.debug(`${MODULE_ID} | expired refresh-bridge bytes could not be cleared`, err),
-  );
-  await stampClear();
-  return false;
-}
-
-let heartbeat = null;
-
-/**
- * Keeps the stamp current while this page is alive and books are open, so the
- * window is measured from the last heartbeat and not from the connect.
- */
-function startCacheHeartbeat() {
-  if (heartbeat) return;
-  const touch = () => {
-    if (!sessionDocs.size || !cacheWindowMs()) return;
-    stampPut(Date.now());
-  };
-  heartbeat = setInterval(touch, CACHE_HEARTBEAT_MS);
-  // pagehide covers reload, navigation, tab close and the back/forward cache;
-  // its write must be synchronous.
-  window.addEventListener("pagehide", touch);
-  // pagehide is not guaranteed on mobile; hidden is the last moment such a page
-  // is certain to get.
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") touch();
-  });
-  touch();
 }
 
 /* -------------------------------------------- */
@@ -1349,6 +1015,7 @@ async function cookbookImportTables(only = null, { repair = null, phase = "both"
   try {
     report = await importTables({ onProgress: (name) => bar.step(name), only });
   } catch (err) {
+    if (err instanceof ImportStopped) throw err;
     console.error(`${MODULE_ID} | table import`, err);
     ui.notifications.error(noticeText("tablesFailed", { error: err?.message || String(err) }));
     return null;
@@ -1620,11 +1287,16 @@ function holdsFile(bookId) {
 /**
  * Whether a PDF of the book is within this seat's reach: one it holds, the
  * staged file its handle can fetch, or a remembered one it can read without
- * asking (`localSource`).
+ * asking (`localSource`). A place an import found empty counts as none.
+ * @param {string} bookId
+ * @param {Map<string, object>|null} [records]
  */
 async function pdfHere(bookId, records = null) {
-  return holdsFile(bookId) || (await localSource(bookId, records));
+  return !pdfPlaces.isEmpty(bookId) && (holdsFile(bookId) || (await localSource(bookId, records)));
 }
+
+/** Asks this seat's places whether a book's PDF still opens. */
+const pdfPlaces = new PdfPlaces({ sessions: sessionDocs, bridged: bridgedBlob, remembered: locations, granted: localSource });
 
 /**
  * Reopen everything this seat remembers, silently. Runs on join: whatever can
@@ -1640,6 +1312,7 @@ async function restoreBooks() {
   }
   const pending = [];
   for (const [bookId, record] of records) {
+    if (!Object.hasOwn(BOOKS, String(bookId))) continue;
     // A served path is reached when a read needs its pixels, so a book whose text the world holds fetches nothing now.
     if (record.kind === "url" && sessionDocs.has(bookId)) continue;
     if (!(await openRemembered(bookId, record)) && !sessionDocs.has(bookId)) pending.push(bookId);
@@ -1770,7 +1443,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   const nothingYet = !sessionDocs.size && !records.size && !Object.keys(staged).length && !textOnly.length;
   const startOpen = (firstRun || nothingYet) && !gettingStartedDismissed();
   const gmBand = isGM ? `<h4>${G("gmHead")}</h4><p>${G("gmBody")}</p>` : "";
-  const intro = `<details class="acks-extras-importer-gs"${startOpen ? " open" : ""}>
+  const intro = `<details class="acks-extras-importer-gs" data-books-fold="intro"${startOpen ? " open" : ""}>
     <summary>${G("title")}</summary>
     <p>${G("intro")}</p>
     ${gmBand}
@@ -1823,7 +1496,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   const shelfList = !shelfRows
     ? `<p class="notes">${L(isGM ? "shelfEmpty" : "shelfEmptyPlayer")}</p>`
     : stagedIds.length + textOnly.length > 4
-      ? `<details class="acks-extras-importer-book-group"><summary data-shelf-count>${foldSummaryHtml({ count: stagedIds.length, textOnly: textOnly.length, tally: bookTextTally([...stagedIds, ...textOnly]), esc, L })}</summary>${shelfRows}</details>`
+      ? `<details class="acks-extras-importer-book-group" data-books-fold="shelf"><summary data-shelf-count>${foldSummaryHtml({ count: stagedIds.length, textOnly: textOnly.length, tally: bookTextTally([...stagedIds, ...textOnly]), esc, L })}</summary>${shelfRows}</details>`
       : shelfRows;
   const shelfBand = `<section class="acks-extras-importer-band">
     <h4>${L("shelfHead")}</h4>
@@ -1941,7 +1614,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   const bookBands = groups
     .filter(([, list]) => list.length)
     .map(
-      ([key, list, open, tip]) => `<details class="acks-extras-importer-book-group"${open ? " open" : ""}>
+      ([key, list, open, tip]) => `<details class="acks-extras-importer-book-group" data-books-fold="${esc(key)}"${open ? " open" : ""}>
         <summary><span data-tooltip-text="${esc(L(tip))}">${L(key, { count: list.length })}</span></summary>
         ${list.map(([id, book]) => row(id, book)).join("")}
       </details>`,
@@ -1955,7 +1628,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   const cached = await idbOp("readonly", (s) => s.getAllKeys(), IDB_BYTES).catch(() => []);
   const bridge = !windowMs
     ? "refresh bridge: off — every page reload re-picks"
-    : `refresh bridge: ${windowMs / 1000}s window, ${cached?.length ?? 0} book(s) bridged` +
+    : `refresh bridge: ${windowMs / 1000}s window, ${cached.length} book(s) bridged` +
       // The away figure belongs to the join-time sweep (sweepCache); measured here it is meaningless.
       (stamp ? `, stamped ${Math.round((Date.now() - stamp) / 1000)}s ago` : ", not stamped yet");
   const stateOf = (id) =>
@@ -2772,53 +2445,28 @@ async function applyStats() {
   if (touched) ui.notifications.info(noticeText(touched === 1 ? "applyStatsRefilledOne" : "applyStatsRefilledMany", { n: touched }));
 }
 
+export { openRegionPicture } from "./apps/region-picture.mjs";
+export { warmForImport } from "./book-adventure.mjs";
+
 /* -------------------------------------------- */
 /*  Boot                                        */
 /* -------------------------------------------- */
 
-Hooks.once("init", () => {
-  registerMarksRepairCheck();
-  // The refresh bridge window; client scope, since it is per seat.
-  game.settings.register(MODULE_ID, SETTING_REFRESH_CACHE, {
-    name: `${LANG_PREFIX}.cache.settingName`,
-    hint: `${LANG_PREFIX}.cache.settingHint`,
-    scope: "client",
-    config: true,
-    type: Number,
-    range: { min: 0, max: 300, step: 10 },
-    default: 60,
-    onChange: (value) => {
-      // Turning it off clears the cached bytes now, not at the next join.
-      if (!Number(value)) {
-        bytesClear().catch((err) =>
-          console.warn(`${MODULE_ID} | bridged book bytes could not be cleared after disabling the refresh bridge`, err),
-        );
-        stampClear();
-      }
-    },
-  });
-  registerGettingStartedSettings();
-  // The token-art mark joins the Actor index fields, so Restore is found without loading a monster.
-  declareTokenArtIndexField();
-  // The GM's way in from settings to every import control.
-  game.settings.registerMenu(MODULE_ID, "importManager", {
-    name: `${LANG_PREFIX}.manager.menuName`,
-    label: `${LANG_PREFIX}.manager.menuLabel`,
-    hint: `${LANG_PREFIX}.manager.menuHint`,
-    icon: "fa-solid fa-sign-hanging",
-    type: ImportManagerMenu,
-    restricted: true,
-  });
-  // An Adventure the importer wrote imports as a fill, never an overwrite.
-  registerBookAdventureHooks();
-  wirePdfjs();
-});
-
-Hooks.once("ready", async () => {
+/**
+ * Starts the importer: loads its data, puts its api in place of the stand-in
+ * and registers the books this seat can read. Called once, by
+ * `importer-stub/loader.mjs`, the first time something asks for the importer.
+ * @returns {Promise<{api: object, pending: string[]}>} `pending` are the
+ *   remembered books that need a gesture to reopen
+ */
+export async function startImporter() {
   installRefTargets(refTarget);
-  initCookbook({ sessionDocs, uploadPageArt, cachedArt, uploadBookPicture, keepPicture, keptPicture });
-  registerAbilityDirectoryButtons();
+  initCookbook({ sessionDocs, pdfBooks: booksWithPdf, pdfAnswers: pdfPlaces.answers, uploadPageArt, cachedArt, uploadBookPicture, keepPicture, keptPicture });
   await loadCookbook();
+  // With a file missing, what was imported from it reads as unknown, and a prune would offer to delete it.
+  if (unreadFiles().length) throw new Error(`the cookbook could not be read: ${unreadFiles().join(", ")}`);
+  // An Adventure the importer wrote imports as a fill, never an overwrite. A start that failed has registered nothing.
+  registerBookAdventureHooks();
   const api = {
     connectBook, connectBookUrl, reconnectBooks, applyStats, bookStatus, forgetBooks,
     /** Put a book on the server from a File this seat holds: read here, checked here, uploaded only then. */
@@ -2831,11 +2479,11 @@ Hooks.once("ready", async () => {
     bookBytes: openBookBytes,
     cookbookImport, cookbookImportIds, cookbookImportMonsters, cookbookRemoveImports, cookbookImportAbilities, cookbookImportAbilitiesDialog, cookbookUpdateAbilities, cookbookFillCompanions, cookbookPruneAbilities,
     importAbility, cookbookDebug, cookbookCount,
-    /** The page reference a cookbook entry prints on, "" where the id is unknown: lib reads it through the api, never by import. */
+    /** The page reference a cookbook entry prints on, "" where the id is unknown. */
     cookbookCite,
     /** The family template and variant an entry is folded into, null for an entry of its own. */
     cookbookFamilyOf,
-    /** The book an entry's claim is read from, undefined where its id names none: `lib/source-stamp.mjs` computes a stamp's missing `book` through it. */
+    /** The book an entry's claim is read from, undefined where its id names none. */
     claimBook,
     cookbookImportTables: (/** @type {Parameters<typeof cookbookImportTables>} */ ...args) => noticingOwed(async () => {
       const report = /** @type {{missingBooks?: string[]}|null} */ (await cookbookImportTables(...args));
@@ -2843,25 +2491,28 @@ Hooks.once("ready", async () => {
       return report;
     }),
     cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportDomains, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit,
-    cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,
+    cookbookReimportShelf: (/** @type {string|undefined} */ name) => untilStopped(() => cookbookReimportShelf(name)),
+    cookbookReimportBook: (/** @type {string} */ book) => untilStopped(() => cookbookReimportBook(book)),
+    reimportableShelves, reimportableBooks, cookbookReimportEntries,
     /** What the rebuild control offers (shelves, books, tables), and the run of one of its values. */
-    rebuildOptions, runRebuildPick,
+    rebuildOptions, runRebuildPick: (/** @type {string} */ pick) => untilStopped(() => Promise.resolve(runRebuildPick(pick))),
     cookbookImportAdventures, bookCensus,
     /** Maps taken out of a book's Adventure into the world, and what a hand deletion took mended (GM seat). */
     takeOutMaps, restoreMissing,
     /** The importer documents nothing uses and a stored Adventure can bring back: listed (`dryRun`, the default) or removed from the active Judge's seat. */
     clearUnused,
-    /** The Adventures tab's books with their maps (`adventureShelf`), and the map a place of the world is (`placeMap`). */
-    adventureShelf, placeMap,
-    /** An adventure book repaired in place as one unit, and the books it offers. */
-    cookbookReimportAdventure, adventureBooks,
-    cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, importBookDoors, cookbookImportLinks,
+    /** The Adventures tab's books with their maps. */
+    adventureShelf,
+    /** An adventure book repaired as one unit, and the books it offers. */
+    cookbookReimportAdventure: (/** @type {string} */ book) => untilStopped(() => cookbookReimportAdventure(book)),
+    adventureBooks,
+    cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, importMagicRows, importBookDoors, cookbookImportLinks,
     /** The whole import chain, in dependency order — the "Import Everything" control. */
-    importEverything: () => runImportEverything(),
-    /** Every open book and adventure book repaired in place, asked once; `mode` is ignored. */
-    reimportEverything: (mode, opts) => cookbookReimportEverything(mode, opts),
+    importEverything: () => untilStopped(() => runImportEverything()),
+    /** Everything the import made from the open books, deleted and imported again, asked once. */
+    reimportEverything: () => untilStopped(cookbookReimportEverything),
     /** One step of the chain by its `GM_STEPS` key. */
-    importStep: runImportStep,
+    importStep: (/** @type {string} */ key) => untilStopped(() => runImportStep(key)),
     /** The import manager window, on `tab` when given. */
     openImportManager,
     importEquipment, importAllEquipment, cookbookEquipmentIds,
@@ -2881,44 +2532,31 @@ Hooks.once("ready", async () => {
     },
     BOOKS,
   };
-  acksExtras.importer = api;
+  guardedApi(api);
   installImportManager({
     api,
     booksPanel,
     steps: GM_STEPS,
     runStep: runImportStep,
     // "import" is the chain; any other mode is the repair over every open book.
-    runEverything: (mode = "import") => (mode === "import" ? runImportEverything() : api.reimportEverything()),
+    runEverything: (mode = "import") => (mode === "import" ? runImportEverything() : cookbookReimportEverything()),
     merchandise: () => acksExtras.markets?.buildMerchandiseFromTables?.(),
     lib: () => acksExtras.lib,
     tokenArt: { sources: tokenArtSources, apply: applyTokenArt, restore: restoreTokenArt, hasFlag: hasTokenArtFlag },
   });
-  listenForCites();
-  Hooks.on("openDetachedWindow", listenForCites);
-  // A Judge with no PDF of the book is taken to the Books tab, to add it.
-  installPageLinks((book) => game.user.isGM || shelfReadable({ journalId: shelfJournal(book)?.id }));
-
-  // The ability-resolution contract (docs/lib/API.md), through which other
-  // features embed proficiency packages without naming this feature.
-  services.register("ability-provider", { resolve: resolveAbilities });
-  // The cookbook-items contract: the Item made of a cookbook entry, for a roll that links its row.
-  services.register("cookbook-items", cookbookItemsProvider);
-  console.log(
-    `${MODULE_ID} | ready. Macros in the "ACKS Extras Macros" compendium (folders "Your Books" and "Import from your books"), or: acksExtras.importer.bookStatus() · acksExtras.importer.cookbookImport() · acksExtras.importer.cookbookImportAbilitiesDialog() · acksExtras.importer.cookbookUpdateAbilities() · acksExtras.importer.importClasses() · acksExtras.importer.cookbookUpdateClasses().`,
-  );
-
   // Before anything reads bytes: empty the bridge unless this load is a reload inside its window.
-  await sweepCache();
-  startCacheHeartbeat();
+  await startSeatBooks();
+  startCacheHeartbeat(() => sessionDocs.size > 0);
 
   // The world's books first, so none waits for a gesture, and followed from here
-  // on; then what this browser remembers. The same window opens for whatever is
-  // left, or with its walkthrough open on a seat with nothing anywhere.
+  // on; then what this browser remembers.
   watchShelf();
   await restoreShelf();
   const pending = await restoreBooks();
-  if (pending.length) await openBooksDialog();
-  else if (!sessionDocs.size && !(await locations()).size && !Object.keys(shelf()).length && !gettingStartedDismissed()) {
-    await openBooksDialog({ firstRun: true });
-  }
-});
+  acksExtras.importer = api;
+  Hooks.on(RUN_CHANGED, () => {
+    followSavedRun();
+    followRun();
+  });
+  return { api, pending };
+}

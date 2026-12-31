@@ -26,11 +26,10 @@ import { formulaKind, subjectFits, writesSubject } from "./research-kinds.mjs";
 import { formulasOf, recordedFormulas, subjectTypeOf, typeAsSubject, writeFormulas } from "./research-formulas.mjs";
 import { kindOfRow, POWER_ROW_PREFIX } from "./power-ledger.mjs";
 import { cookbookId } from "../lib/library.mjs";
-import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
+import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { isMagical, magicKindOf } from "../lib/item-model.mjs";
 import { itemWorthTrue } from "../lib/item-worth.mjs";
-import { xpAwardOf } from "../lib/monster-xp.mjs";
-import { ITEM_FLAG } from "../markets/constants.mjs";
+import { ITEM_FLAG } from "../lib/market-item.mjs";
 import { docOf as resolve, makeLoc } from "../lib/util.mjs";
 import { postInChatMode } from "../lib/roll-audience.mjs";
 import { gpText } from "../lib/figure-text.mjs";
@@ -55,16 +54,13 @@ const resolveAsync = (uuid) => (uuid ? fromUuid(uuid).catch(() => null) : Promis
 export const cookbookOf = (uuid) => cookbookId(resolve(uuid));
 
 /**
- * What a ritual values a component document by: null for a document that is no component, else `{xp, effects}` where the
- * part was taken from a monster (the monster's own XP award, null while it is not read: the default zero is not an award)
- * and the part's `researchEffects` for the fit match. A component with no monster behind it carries no XP, so it is blank.
+ * The effects a monster's part may be used for, none for any other document.
+ * @param {{documentName?: string, flags?: Record<string, {component?: boolean, researchEffects?: string[]} | undefined>}} doc
+ * @returns {string[]}
  */
-export function partXpOf(doc) {
-  const flags = doc?.flags?.[MODULE_ID];
-  if (doc?.documentName !== "Item" || !flags?.component) return null;
-  /** @type {{system?: unknown} | null} */
-  const monster = doc.parent?.documentName === "Actor" && doc.parent.type === ACTOR_TYPE.monster ? doc.parent : null;
-  return { xp: xpAwardOf(monster), effects: Array.isArray(flags.researchEffects) ? flags.researchEffects : [] };
+export function partEffectsOf(doc) {
+  const flags = doc.documentName === "Item" ? doc.flags?.[MODULE_ID] : null;
+  return flags?.component && Array.isArray(flags.researchEffects) ? flags.researchEffects : [];
 }
 
 /**
@@ -79,7 +75,7 @@ export function partXpOf(doc) {
  */
 export async function projectEntries(project, { settle = false } = {}) {
   const { entriesFromAnswer } = await import("../lib/bucket.mjs");
-  const policy = componentPolicy(project, { cite: loc("cite.costs"), partXp: partXpOf });
+  const policy = componentPolicy(project, { cite: loc("cite.costs"), effectsOf: partEffectsOf });
   if (settle) policy.worth = itemWorthTrue;
   const docs = (await entriesFromAnswer(project.bucket, resolveAsync, { policy })).entries;
   const { powerApi } = await import("./power-ledger-live.mjs");
@@ -119,25 +115,6 @@ export function heldItemInfo(doc) {
 }
 
 /**
- * Take the effect of a cast ritual at once: the researcher's own spell item (the project's subject where it is theirs, else
- * the one of that name they hold) goes through the ordinary cast with nothing spent (`castFromProject`). Runs on the
- * requester's own client, since the cast opens a dialog there; a cancel answers `{ok: false, reason: "cancelled"}`.
- * @param {{researcher: string, subject: {uuid: string, name: string}}} project
- * @param {Event} [event]  the press, whose right click opens the whole cast window
- */
-export async function takeEffectNow(project, event) {
-  const actor = resolve(project.researcher);
-  let spell = await resolveAsync(project.subject.uuid);
-  if (spell?.parent !== actor) {
-    const { foldName } = await import("../lib/spell-sources.mjs");
-    spell = [...(actor?.items ?? [])].find((i) => i.type === "spell" && foldName(i.name) === foldName(project.subject.name)) ?? null;
-  }
-  if (!spell || spell.parent !== actor) return { ok: false, reason: "spellGone" };
-  const { castFromProject } = await import("./cast-spell.mjs");
-  return castFromProject(spell, undefined, event);
-}
-
-/**
  * The writers and the card, in the shape `projectOps`'s `deps.outcome` takes.
  * @param {{chatMode?: string|null}} [o] `chatMode`: the chat message mode of the seat that asked, for a Finish relayed here
  */
@@ -171,7 +148,7 @@ export function outcomeDeps({ chatMode = null } = {}) {
     identify: async (project) => {
       const { doc, actor } = await parties(project);
       const { markIdentified } = await import("../lib/item-model.mjs");
-      const { ITEM_FLAG, HOOKS } = await import("../markets/constants.mjs");
+      const { ITEM_FLAG, HOOKS } = await import("../lib/market-item.mjs");
       await doc.setFlag(MODULE_ID, ITEM_FLAG, markIdentified(doc.getFlag(MODULE_ID, ITEM_FLAG) ?? {}, "full"));
       // The markets' own listener lifts the item's mask on the client that wrote the mark.
       // hook-ok: HOOKS.IDENTIFIED is the markets' namespaced constant, imported dynamically so the check cannot follow it.

@@ -20,14 +20,17 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(key: string, data?: Record<string, unknown>) => string} label
  * @property {(page: Page, text: string) => Locator} dialog
  * @property {(page: Page) => Promise<void>} openBooks
- * @property {(page: Page) => Promise<Record<"own" | "other", { id: string, file: { name: string, mimeType: string, buffer: Buffer } }>>} shelfBooks
+ * @property {(page: Page) => Promise<Record<"own" | "other", { id: string, file: string }>>} shelfBooks
+ * @property {(page: Page, id: string) => Promise<void>} offServer
+ * @property {(page: Page) => Promise<void>} backOnServer
  * @property {(page: Page, key: string) => Promise<{ uuid: string, name: string } | null>} rulesTable
  * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
  * @property {(why: string) => never} blocked
+ * @property {(page: Page) => Promise<void>} agreeRepair
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, label, dialog, openBooks, shelfBooks, rulesTable, wholeOf, blocked } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, label, dialog, openBooks, shelfBooks, offServer, backOnServer, rulesTable, wholeOf, blocked, agreeRepair } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -36,9 +39,13 @@ const NEW = { annotation: { type: "replaces", description: "none: new surface" }
 const U = (key, data) => label(`ACKS-IMPORTER.ui.${key}`, data);
 const panel = (/** @type {Page} */ page) => page.locator("[data-books-panel]");
 const rowOf = (/** @type {Page} */ page, /** @type {string} */ id) => panel(page).locator(`[data-row="${id}"]`);
-/** Unfold every group of the tab, so that a row's words are drawn. */
+/** Unfold every group of the tab, so that a row's words are drawn. An opened group leaves the closed ones, so the first is always the next. */
 async function unfold(/** @type {Page} */ page) {
-  for (const fold of await panel(page).locator("details:not([open]) > summary").all()) await fold.click({ force: true });
+  const closed = panel(page).locator("details:not([open]) > summary");
+  for (let left = await closed.count(); left > 0; left--) {
+    await closed.first().click({ force: true });
+    await expect(closed).toHaveCount(left - 1);
+  }
 }
 /** Forget this browser's books, and draw the tab again. */
 async function forget(/** @type {Page} */ page) {
@@ -48,28 +55,36 @@ async function forget(/** @type {Page} */ page) {
   await expect(panel(page).locator("[data-forget-status]")).toHaveText(U("forgetDone"));
 }
 
+test.afterEach(async ({ judge }) => {
+  test.setTimeout(test.info().timeout + 360_000);
+  await backOnServer(judge);
+});
+
 test("a seat forgets its books and connects one again from its file @world-wide @corpus", NEW, async ({ judge }) => {
   test.slow();
-  const { own } = await shelfBooks(judge);
+  const { own, other } = await shelfBooks(judge);
+  await offServer(judge, own.id);
   await forget(judge);
   // The world's own copy stays: what was forgotten is this browser's.
-  await expect(panel(judge).locator(`[data-shelf-row="${own.id}"]`)).toBeAttached();
+  await expect(panel(judge).locator(`[data-shelf-row="${other.id}"]`)).toBeAttached();
   await openBooks(judge);
   await unfold(judge);
   const row = rowOf(judge, own.id);
   const input = row.locator(`input[type="file"][data-book="${own.id}"]`);
-  if (await input.count()) await input.setInputFiles(own.file);
-  else await panel(judge).locator('input[type="file"][data-bulk]').setInputFiles(own.file);
-  await expect(row.or(panel(judge).locator("[data-status-bulk]")).filter({ hasText: new RegExp(`${U("reconnectOpened")}|${U("reconnectAllDone", { count: 1 }).replaceAll(/[()]/gu, "\\$&")}`, "u") }).first()).toBeAttached({ timeout: 120_000 });
+  await input.setInputFiles(own.file);
+  await expect(row, "the book is open").toHaveClass(/\backs-extras-importer-reconnect-done\b/u, { timeout: 120_000 });
 });
 
 test("a file handed to another book's row is refused by its own name, and nothing is read from it @world-wide @corpus", NEW, async ({ judge }) => {
-  const { own, other } = await shelfBooks(judge);
+  const { other } = await shelfBooks(judge);
   await forget(judge);
   await openBooks(judge);
   await unfold(judge);
-  const row = rowOf(judge, own.id);
-  const input = row.locator(`input[type="file"][data-book="${own.id}"]`);
+  await openBooks(judge);
+  await expect(panel(judge).locator('details[data-books-fold="coming"]'), "a group opened stays open when the tab is drawn again").toHaveAttribute("open", "");
+  // A book the server keeps is read from there, and its row asks for no file.
+  const row = panel(judge).locator("[data-row]").filter({ has: judge.locator('input[type="file"][data-book]') }).first();
+  const input = row.locator('input[type="file"][data-book]');
   await expect(input, "the row takes a file").toBeAttached();
   const [mine, theirs] = [await row.locator("strong").first().innerText(), await rowOf(judge, other.id).locator("strong").first().innerText()];
   await input.setInputFiles(other.file);
@@ -92,6 +107,7 @@ function widePdf() {
 }
 
 test("the Oyster's two-page-spread copy is refused with the copy to use, from its row and among several files @world-wide", NEW, async ({ judge }) => {
+  await offServer(judge, "oys");
   await forget(judge);
   await openBooks(judge);
   await unfold(judge);
@@ -130,6 +146,7 @@ test("with the Judge's own books forgotten, the treasure tables read again keep 
   const form = judge.locator("[data-rebuild-form]");
   await form.locator('select[name="pick"]').selectOption("tables:treasure");
   await form.locator('[data-action="rebuild"]').click();
+  await agreeRepair(judge);
   await expect(form.locator('[data-action="rebuild"]')).toBeDisabled();
   await expect(form.locator('[data-action="rebuild"]')).toBeEnabled({ timeout: 180_000 });
   expect(await Promise.all(tables.map(rowsOf))).toEqual(before);

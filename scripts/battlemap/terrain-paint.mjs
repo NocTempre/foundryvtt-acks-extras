@@ -1,55 +1,45 @@
-/* global game, canvas, foundry, PIXI, CONST, Hooks, ui, document */
+/* global game, CONST, Hooks */
 /**
- * Hex terrain painting — map prep for the overland journey. A hex-gridded
- * scene's terrain is painted into scene REGIONS: one region per terrain
- * kind, flagged `terrain: <key>` and tinted, whose shape is core's own `grid`
- * shape (`GridShapeData`) holding the painted cells as grid offsets. "What
- * terrain is this hex?" is core's `testPoint` on those shapes, and a Judge
- * adds or removes a cell with core's grid tool as readily as the brush does.
- * One terrain per hex; painting is GM-only, hex grids only. The PAINT SESSION
- * is armed by the battlemap control group's terrain tool, a screen-space
- * pointer catcher (lib/pointer-catcher.mjs) turning clicks and drags into cell
- * writes, one queued write per cell.
+ * The country of a hex map, said by scene REGIONS: a Region whose module flag
+ * names a terrain, a territory or a domain answers for every hex whose centre
+ * lies inside it, whatever its shape, holes left out. A Judge draws, reshapes
+ * and deletes it with core's own Region tools and says what it is in the
+ * Region's window (region-country.mjs), and it is fitted to the hexes it holds
+ * (region-fit.mjs). Where two Regions of one layer hold a hex, the one made
+ * last answers. Hex grids only.
  *
- * Terrain is one LAYER of a registry (`registerPaintLayer`): territory is
- * painted the same way into regions of its own, under flags of its own, one
- * value per hex per layer, and a feature adds a layer of its own by
- * registering it. A layer may DERIVE a country key — a hex painted into a
- * domain takes the domain's class as its territory — which the territory
- * painted on the hex overrides. The climate is no layer: it is the map's,
- * never a hex's. The terrain names below keep their meaning; each
+ * Terrain is one LAYER of a registry (`registerPaintLayer`): territory is said
+ * the same way under a flag of its own, and a feature adds a layer of its own
+ * by registering it. A layer may DERIVE a country key — a hex in a domain takes
+ * the domain's class as its territory — which a territory stated on the hex
+ * overrides. The climate is no layer: it is the map's, never a hex's. Each
  * layer-aware form takes a trailing `layer`, "terrain" by default.
  *
- * See docs/battlemap/DECISIONS.md, "Paint is a core grid shape per value."
+ * See docs/battlemap/DECISIONS.md, "A Region says its country in its own window."
  */
-import { MODULE_ID, LANG_PREFIX, CONTROL_GROUP, TOOL_OFF, PALETTE_ID } from "./constants.mjs";
-import { TERRAIN, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
+import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
+import { TERRAIN } from "../lib/vehicle-terrain.mjs";
 import { optTable, peeking } from "../lib/tables.mjs";
-import { ENCOUNTER_TERRAINS } from "../formation/encounter-terrains.mjs";
-import { TERRITORY_KEYS } from "../formation/country-keys.mjs";
-import { CLIMATES } from "../formation/weather.mjs";
+import { ENCOUNTER_TERRAINS } from "../lib/encounter-terrains.mjs";
+import { TERRITORY_KEYS } from "../lib/country-keys.mjs";
+import { CLIMATES } from "../lib/climates.mjs";
 import { lighten } from "../lib/color.mjs";
 import { gridCellsOf } from "../lib/regions.mjs";
-import { buildPointerCatcher, onBoard } from "../lib/pointer-catcher.mjs";
-import { isEditableTarget } from "./capture.mjs";
-import { keyedLanes, serialLane } from "../lib/lanes.mjs";
-import { notifyGuidance } from "../lib/notify.mjs";
-
-export { onBoard };
+import { keyedLanes } from "../lib/lanes.mjs";
 
 /** The region flag naming the terrain kind a terrain region paints. */
 export const TERRAIN_FLAG = "terrain";
 
 /**
  * Every registered layer's entry, by key, in registration order. A layer is a
- * region flag (the value a region paints; its cells are the region's own grid
- * shapes) and the functions that say what its brush may lay down. A hex holds
- * one value per layer, and a layer's write never touches another's regions: a
- * terrain and a territory answer different questions about the same hex.
+ * region flag (the value a Region says) and the functions that say what values
+ * it may name. A hex holds one value per layer: a terrain and a territory
+ * answer different questions about the same hex, and one Region may say both.
  */
 const layers = new Map();
 
-/** The entry of a layer the brush knows, or null. */
+/** The entry of a registered layer, or null. */
 const layerSpec = (layer) => layers.get(layer) ?? null;
 
 /**
@@ -65,11 +55,11 @@ const derivingLayer = (key) => [...layers.values()].find((l) => l.derives?.key =
 /**
  * The hook a feature calls (through `paintLayerChanged`) when what a layer's
  * values MEAN has changed with no region written — a domain renamed, given
- * another liege or another class. The map modes and an open palette redraw on it.
+ * another liege or another class. The map modes redraw on it.
  */
 export const PAINT_LAYER_CHANGED_HOOK = "acksExtrasPaintLayerChanged";
 
-/** Tell the map modes and the palette that a layer's labels, colours or derived values have changed. */
+/** Tell the map modes that a layer's labels, colours or derived values have changed. */
 export function paintLayerChanged(layer) {
   Hooks.callAll(PAINT_LAYER_CHANGED_HOOK, layer);
 }
@@ -96,29 +86,29 @@ export const PAINT_LAYERS = new Proxy({}, {
 });
 
 /**
- * Register a layer for the country brush. The key and the flag are the
+ * Register a layer. The key and the flag are the
  * layer's alone: a key or a flag another layer holds is refused with a throw,
- * since two layers on one flag would read and erase each other's regions.
+ * since two layers on one flag would read each other's regions.
  * @param {object} layer
- * @param {string} layer.key          the layer's name, as the palette and `openCountryBrush` give it
+ * @param {string} layer.key          the layer's name
  * @param {string} layer.flag         the module flag a region carries to name its value
- * @param {() => string[]} layer.values  every value the brush may lay down now; a layer with none is left out of the palette
+ * @param {() => string[]} layer.values  every value a Region may name now; a layer with none is left out of the Region's window
  * @param {(value: string) => string} layer.label  a value's name
- * @param {(value: string) => string} layer.color  a value's swatch and region colour
+ * @param {(value: string) => string} layer.color  a value's colour
  * @param {boolean} [layer.visible]  whether its regions are drawn for players; the Judge's alone by default
  * @param {boolean} [layer.regionsOnly]  whether its regions are drawn only on the Regions control, for a
  *   layer a map mode draws instead (map-modes.mjs); never with `visible`
- * @param {string} [layer.title]  the i18n key of its palette pill, `<LANG_PREFIX>.terrain.layer.<key>` by default
- * @param {{of: (value: string) => string, label: (group: string) => string}} [layer.groups]
- *   how its swatches are grouped in the palette, in order of first appearance
+ * @param {string} [layer.title]  the i18n key of its field in the Region's window, `<LANG_PREFIX>.terrain.layer.<key>` by default
+ * @param {(write: (uuid: string) => unknown) => import("../lib/document-socket.mjs").Socket} [layer.socket]
+ *   the socket its field is, for a layer whose values are documents; a drop-down without it
  * @param {{key: string, of: (value: string) => string|null}} [layer.derives]
  *   a country key a hex painted on this layer answers (`DERIVED_KEYS`), and the
  *   key's value for a value of this layer, or null where it implies none; one
  *   layer derives a key
- * @returns {() => void} removes the layer again; the brush returns to terrain if it was on it
+ * @returns {() => void} removes the layer again
  */
 export function registerPaintLayer({
-  key, flag, values, label, color, visible = false, regionsOnly = false, title = null, groups = null,
+  key, flag, values, label, color, visible = false, regionsOnly = false, title = null, socket = null,
   derives = null,
 } = {}) {
   const refuse = (why) => {
@@ -130,9 +120,7 @@ export function registerPaintLayer({
   for (const [name, fn] of Object.entries({ values, label, color })) {
     if (typeof fn !== "function") refuse(`${name} must be a function`);
   }
-  if (groups && (typeof groups.of !== "function" || typeof groups.label !== "function")) {
-    refuse("groups needs an `of` and a `label` function");
-  }
+  if (socket && typeof socket !== "function") refuse("socket must be a function");
   if (derives) {
     if (!DERIVED_KEYS.includes(derives.key)) refuse(`derives names no key a reader asks (${DERIVED_KEYS.join(", ")})`);
     if (typeof derives.of !== "function") refuse("derives needs an `of` function");
@@ -143,20 +131,18 @@ export function registerPaintLayer({
   if (visible && regionsOnly) refuse("visible and regionsOnly cannot both hold");
   if ([...layers.values()].some((l) => l.flag === flag)) refuse("a flag is shared with another layer");
   const entry = Object.freeze({
-    key, flag, values, label, color, visible: Boolean(visible), regionsOnly: Boolean(regionsOnly), title, groups,
+    key, flag, values, label, color, visible: Boolean(visible), regionsOnly: Boolean(regionsOnly), title: title ?? `${LANG_PREFIX}.terrain.layer.${key}`, socket,
     derives: derives ? Object.freeze({ key: derives.key, of: derives.of }) : null,
     pair: Object.freeze({ flag }),
   });
   layers.set(key, entry);
   return () => {
-    if (layers.get(key) !== entry) return;
-    layers.delete(key);
-    if (terrainPaint.layer === key) terrainPaint.setLayer("terrain");
+    if (layers.get(key) === entry) layers.delete(key);
   };
 }
 
 /**
- * Terrain kinds the brush refuses even though they are valid terrain: mud
+ * Terrain kinds no Region is offered even though they are valid terrain: mud
  * and snow describe what the weather has left, and the footing state
  * machine already derives them daily. See docs/battlemap/DECISIONS.md,
  * "Mud and snow leave the brush."
@@ -166,7 +152,7 @@ export const UNPAINTABLE = Object.freeze(["mud", "snow"]);
 /**
  * The palette — a fixed UI colour per terrain key. Presentation, not rules:
  * the keys are the structural terrain vocabularies, the encounter terrains
- * (tinted by family) and the bare grounds a map painted before the brush
+ * (tinted by family) and the bare grounds a map painted before the module
  * took the book's grain still carries; the colours are ours.
  *
  * An imported kind the module has never heard of gets a derived hue instead
@@ -209,7 +195,7 @@ export const TERRAIN_COLORS = Object.freeze({
 });
 
 /**
- * Every terrain the brush may lay down: the encounter terrains — the book's
+ * Every terrain a Region may name: the encounter terrains — the book's
  * own grain, each standing on a travel ground — plus any key the imported
  * multiplier table carries that no encounter terrain covers, minus the ones
  * weather owns. A bare ground an encounter terrain covers is never a brush:
@@ -290,17 +276,31 @@ export function climateLabelFor(code) {
   return CLIMATES[code] ? `${code} — ${game.i18n.localize(CLIMATES[code].label)}` : String(code ?? "");
 }
 
-/** Every value a layer's brush may lay down: its registered `values()`, or none for a layer the brush does not know. */
+/**
+ * Every value a Region may name on a layer: its registered `values()`, or none for an unknown layer.
+ * @param {string} [layer]
+ * @returns {string[]}
+ */
 export function paintableValues(layer = "terrain") {
   return Array.from(layerSpec(layer)?.values() ?? []);
 }
 
-/** A layer value's colour, by the layer's registered `color`; a layer the brush does not know takes the terrain palette. */
+/**
+ * A layer value's colour, by the layer's registered `color`; an unknown layer takes the terrain colours.
+ * @param {string} key
+ * @param {string} [layer]
+ * @returns {string}
+ */
 export function layerColorFor(key, layer = "terrain") {
   return (layerSpec(layer)?.color ?? colorFor)(key);
 }
 
-/** A layer value's label, by the layer's registered `label`; a layer the brush does not know takes the terrain label. */
+/**
+ * A layer value's label, by the layer's registered `label`; an unknown layer takes the terrain label.
+ * @param {string} key
+ * @param {string} [layer]
+ * @returns {string}
+ */
 export function layerLabelFor(key, layer = "terrain") {
   return (layerSpec(layer)?.label ?? labelFor)(key);
 }
@@ -351,36 +351,6 @@ export function hexLabelFromOffset(offset) {
 }
 
 /**
- * Cells taken out of a region's shape data: out of every non-hole `grid`
- * shape that holds any of them, a grid shape left with no cell dropped. Other
- * shapes (a hole, a polygon a Judge drew) are passed through untouched, so a
- * rewrite of the array loses nothing it did not mean to.
- * @param {object[]} shapes the region's `shapes` as plain data
- * @param {string[]} keys the cells' `i:j` keys
- * @returns {{shapes: object[], changed: boolean}} `shapes` is empty when nothing is left of the region
- */
-export function withCellsRemoved(shapes, keys) {
-  const gone = new Set(keys);
-  let changed = false;
-  const next = [];
-  for (const shape of shapes ?? []) {
-    if (shape?.type !== "grid" || shape.hole || (shape.offsets ?? []).every((o) => !gone.has(hexKeyOf(o)))) {
-      next.push(shape);
-      continue;
-    }
-    changed = true;
-    const offsets = shape.offsets.filter((o) => !gone.has(hexKeyOf(o)));
-    if (offsets.length) next.push({ ...shape, offsets });
-  }
-  return { shapes: changed ? next : shapes, changed };
-}
-
-/** One cell taken out of a region's shape data; `withCellsRemoved` for a single key. */
-export function withCellRemoved(shapes, key) {
-  return withCellsRemoved(shapes, [key]);
-}
-
-/**
  * Cells added to a region's shape data: to the first non-hole `grid` shape, or
  * to a new one where the region holds none. A cell a non-hole grid shape
  * already holds is not added twice; unchanged when every one is held.
@@ -403,50 +373,6 @@ export function withCellsAdded(shapes, keys) {
     shapes: list.map((s, n) => (n === at ? { ...s, offsets: [...(s.offsets ?? []), ...offsets] } : s)),
     changed: true,
   };
-}
-
-/** One cell added to a region's shape data; `withCellsAdded` for a single key. */
-export function withCellAdded(shapes, key) {
-  return withCellsAdded(shapes, [key]);
-}
-
-/**
- * The brush radii the palette offers, in rings of hexes around the centre one:
- * the hex alone, with the ring around it, with two rings.
- */
-export const BRUSH_RADII = Object.freeze([0, 1, 2]);
-
-/** How many hexes a brush of `radius` rings covers: the centre and 6k hexes in ring k, 1 + 3r(r + 1). */
-export const brushCellCount = (radius) => 1 + 3 * radius * (radius + 1);
-
-/**
- * The cells a brush of `radius` rings covers around `centre`: a breadth-first
- * walk over `adjacentOf` to that depth, each cell once, the centre first. The
- * grid answers the adjacency (core's `getAdjacentOffsets`), so every hex layout
- * is right with no parity arithmetic here; a radius of 0 never asks it.
- * @param {{i: number, j: number}} centre
- * @param {number} radius
- * @param {(offset: {i: number, j: number}) => Array<{i: number, j: number}>} adjacentOf
- * @returns {Array<{i: number, j: number}>}
- */
-export function footprintOffsets(centre, radius, adjacentOf) {
-  const first = { i: centre.i, j: centre.j };
-  const seen = new Map([[hexKeyOf(first), first]]);
-  let ring = [first];
-  for (let depth = 0; depth < radius; depth++) {
-    const next = [];
-    for (const offset of ring) {
-      for (const n of adjacentOf(offset) ?? []) {
-        const key = hexKeyOf(n);
-        if (seen.has(key)) continue;
-        const cell = { i: n.i, j: n.j };
-        seen.set(key, cell);
-        next.push(cell);
-      }
-    }
-    ring = next;
-  }
-  return [...seen.values()];
 }
 
 /**
@@ -500,56 +426,61 @@ export function rekeyGridCells(regions, { offsetOf, centreOf }) {
 /*  Scene reads                                                          */
 /* -------------------------------------------------------------------- */
 
-/** Is this scene's grid one the painter works in? */
+/** Is this scene's grid one whose hexes hold a country? */
 export function isHexScene(scene) {
   return scene?.grid?.isHexagonal === true;
 }
 
-/**
- * The lang key that says why the brush cannot paint on a scene, or null where
- * it can. The first-click refusal and the toolbar's off state both read this,
- * so they cannot disagree.
- */
-export function brushRefusalKey(scene) {
-  return isHexScene(scene) ? null : `${LANG_PREFIX}.terrain.hexOnly`;
-}
+/** @typedef {{key: string, flag: string, title: string, socket: ((write: (uuid: string) => unknown) => import("../lib/document-socket.mjs").Socket) | null}} LayerField */
 
 /**
- * Draw the Country brush's toolbar button off, with its reason, where the
- * scene refuses the brush, and on again where it does not. Core's tool
- * template carries no disabled state, so the button is marked after each
- * render. The pointer passes through the off button (its CSS class) to the list
- * item, which carries the reason as tooltip text; a press cannot arm it.
- * `root` is the scene controls' element.
+ * Every layer as the Region's window draws it.
+ * @returns {LayerField[]}
  */
-export function markBrushControl(root, scene) {
-  const button = root?.querySelector?.(`button.tool[data-tool="${BRUSH_TOOL}"]`);
-  if (!button) return;
-  const key = brushRefusalKey(scene);
-  const off = key !== null;
-  const reason = off ? game.i18n.localize(key) : null;
-  const item = button.parentElement;
-  button.disabled = off;
-  button.classList.toggle("acks-extras-brush-off", off);
-  const put = (el, name, value) => (value === null ? el.removeAttribute(name) : el.setAttribute(name, value));
-  put(button, "aria-disabled", off ? "true" : null);
-  put(button, "aria-description", reason);
-  if (item) {
-    put(item, "data-tooltip-text", reason);
-    put(item, "data-tooltip-direction", off ? "RIGHT" : null);
-  }
-}
+export const layerFields = () => [...layers.values()].map(({ key, flag, title, socket }) => ({ key, flag, title, socket }));
 
-/**
- * Every region a layer has painted on a scene, in the scene's order: one that
- * carries the layer's value flag and at least one `grid` shape. A region the
- * flag names but no grid shape backs paints nothing.
- */
+/** Every Region of a scene that says a value on a layer, in the scene's order, the one made last at the end. */
 export function layerRegionsOf(scene, layer = "terrain") {
   const spec = layerSpec(layer);
   if (!spec) return [];
-  return (scene?.regions ?? []).filter((r) => Boolean(r.getFlag?.(MODULE_ID, spec.flag)) && (r.shapes ?? []).some((s) => s.type === "grid"));
+  return (scene?.regions ?? []).filter((r) => Boolean(r.getFlag?.(MODULE_ID, spec.flag)) && [...(r.shapes ?? [])].length > 0);
 }
+
+/** Whether a Region is core `grid` shapes alone, with no hole and clipped by no wall: its offsets are its hexes. */
+export const isPlainCells = (region) => !region.restriction?.enabled && [...region.shapes].every((s) => s.type === "grid" && !s.hole);
+
+/** The hexes found inside a drawn Region, by its polygon tree, which core makes anew when the shapes change. */
+const drawnCells = new WeakMap();
+
+/**
+ * The keys of the hexes on the map whose centre lies inside a Region of any
+ * shape, holes left out. Hexes of the padding around the map are none of its.
+ */
+function drawnKeysOf(region, scene) {
+  const { grid } = scene;
+  const tree = region.polygonTree;
+  if (!tree || !isHexScene(scene)) return new Set();
+  const known = drawnCells.get(tree);
+  if (known?.grid === grid) return known.keys;
+  const keys = new Set();
+  const map = scene.dimensions?.sceneRect;
+  const [i0, j0, i1, j1] = grid.getOffsetRange(region.bounds);
+  for (let i = i0; i < i1; i++) {
+    for (let j = j0; j < j1; j++) {
+      const c = grid.getCenterPoint({ i, j });
+      const onMap = !map || (c.x >= map.x && c.x < map.x + map.width && c.y >= map.y && c.y < map.y + map.height);
+      if (onMap && tree.testPoint({ x: c.x, y: c.y })) keys.add(hexKeyOf({ i, j }));
+    }
+  }
+  drawnCells.set(tree, { grid, keys });
+  return keys;
+}
+
+/**
+ * The keys of the hexes a Region answers for.
+ * @type {(region: object, scene: object) => Iterable<string>}
+ */
+export const keysOf = (region, scene) => (isPlainCells(region) ? gridCellsOf(region).map(hexKeyOf) : drawnKeysOf(region, scene));
 
 /** Every terrain region of a scene. */
 export function terrainRegionsOf(scene) {
@@ -557,44 +488,34 @@ export function terrainRegionsOf(scene) {
 }
 
 /**
- * Every cell a layer holds on a scene: `[{key, value, region}]`, one per cell,
- * its region the first of the layer (in the scene's order) to claim it. This
- * is the one enumeration behind the map modes, the derived hexes and a
- * domain's painted hexes, and it agrees with `layerValueAt` where a hand edit
- * has left two regions claiming a cell: both answer with the first.
+ * Every hex a layer holds on a scene: `[{key, value, region}]`, one per hex,
+ * its region the last made of those that hold it. The one enumeration behind
+ * the map modes, the derived hexes and a domain's hexes; it agrees with
+ * `layerValueAt`.
+ * @returns {{key: string, value: string, region: object}[]}
  */
 export function layerCellsOf(scene, layer = "terrain") {
   const spec = layerSpec(layer);
   if (!spec) return [];
-  const seen = new Set();
-  const out = [];
+  const held = new Map();
   for (const region of layerRegionsOf(scene, layer)) {
     const value = region.getFlag(MODULE_ID, spec.flag);
-    for (const cell of gridCellsOf(region)) {
-      const key = hexKeyOf(cell);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push({ key, value, region });
-    }
+    for (const key of keysOf(region, scene)) held.set(key, { key, value, region });
   }
-  return out;
+  return [...held.values()];
 }
 
 /**
- * A layer's painted value in the hex containing `point`, or null: core's
- * `testPoint` on each of the layer's non-hole `grid` shapes, the regions in the
- * scene's order, the first to claim the hex answering. Canvas-free, so the
- * journey's movement handler can ask it on any client.
+ * A layer's value in the hex containing `point`, or null: the last made of the
+ * layer's Regions that hold the hex answers. Canvas-free, so the journey's
+ * movement handler can ask it on any client.
  */
 export function layerValueAt(scene, point, layer = "terrain") {
   const spec = layerSpec(layer);
   if (!spec || !isHexScene(scene)) return null;
-  for (const region of layerRegionsOf(scene, layer)) {
-    if (region.shapes.some((s) => s.type === "grid" && !s.hole && s.testPoint(point))) {
-      return region.getFlag(MODULE_ID, spec.flag);
-    }
-  }
-  return null;
+  const key = hexKeyOf(scene.grid.getOffset(point));
+  const holds = (region) => (isPlainCells(region) ? region.shapes.some((s) => s.testPoint(point)) : drawnKeysOf(region, scene).has(key));
+  return layerRegionsOf(scene, layer).findLast(holds)?.getFlag(MODULE_ID, spec.flag) ?? null;
 }
 
 /**
@@ -614,8 +535,7 @@ export function derivedValueAt(scene, point, key) {
 /**
  * Every hex of a scene for which a layer derives `key`: `[{key, value, layer}]`
  * by offset key, as `derivedValueAt` would answer at each, so a map mode can
- * draw them all without asking hex by hex. A hex is the layer's first claim
- * before it is derived from, so one the layer holds twice answers once.
+ * draw them all without asking hex by hex.
  */
 export function derivedHexes(scene, key) {
   const spec = derivingLayer(key);
@@ -637,7 +557,7 @@ export function terrainAtPoint(scene, point) {
  * `ground` the travel ground it stands on (null when the key names none —
  * a river, or nothing painted) and `encounterTerrain` the encounter pick it
  * names ("" for a bare ground, whose pick stays the Judge's or the ground's
- * default). A bare ground is a map painted before the brush took the book's
+ * default). A bare ground is a map painted before terrain took the book's
  * grain, or an imported kind no encounter terrain covers.
  */
 export function paintedTerrainAt(scene, point) {
@@ -655,56 +575,41 @@ export function paintedTerrainAt(scene, point) {
 /** Each scene's write queue. */
 const sceneWrites = keyedLanes();
 
-/**
- * Run a write after every write queued before it on the same scene. The
- * brush fires one write per pointer move without awaiting it, and a cell's
- * write reads the regions as the last one left them: run side by side, two
- * writes each start from the same stale shapes and one cell is lost. A write
- * that throws rejects to its own caller and leaves the queue running.
- */
-function serialized(scene, task) {
+/** Run a write after every write queued before it on the same scene, since each rewrites shapes it read. */
+export function serialized(scene, task) {
   return sceneWrites(scene, task);
 }
 
-/** Send a batch of region writes: updates in one call, then deletions. */
-async function sendRegionWrites(scene, { updates = [], removals = [] }) {
-  if (updates.length) await scene.updateEmbeddedDocuments("Region", updates);
+/** The operation option that marks a write of this feature's own, which fits no Region again. */
+export const OWN_WRITE = "acksExtrasRegionFit";
+
+/**
+ * Send a batch of region writes: updates in one call, then deletions.
+ * @param {object} scene
+ * @param {{updates?: object[], removals?: string[]}} writes
+ */
+export async function sendRegionWrites(scene, { updates = [], removals = [] }) {
+  if (updates.length) await scene.updateEmbeddedDocuments("Region", updates, { [OWN_WRITE]: true });
   if (removals.length) await scene.deleteEmbeddedDocuments("Region", removals);
 }
 
-/**
- * The writes that take cells out of a layer's regions, `except` one aside:
- * each region still holding other cells is updated once, with its shapes
- * rewritten for all the cells, one left with nothing is deleted.
- */
-function cellStrips(regions, keys, except = null) {
-  const updates = [];
-  const removals = [];
-  for (const region of regions) {
-    if (region === except) continue;
-    const next = withCellsRemoved(region.toObject().shapes ?? [], keys);
-    if (!next.changed) continue;
-    if (next.shapes.length) updates.push({ _id: region.id, shapes: next.shapes });
-    else removals.push(region.id);
-  }
-  return { updates, removals };
-}
-
 /** The visibility a layer's regions are made with: everyone's, the Regions control's alone, or a GM's. */
-function regionVisibilityOf(spec) {
+function visibilityOfSpec(spec) {
   const V = CONST.REGION_VISIBILITY ?? {};
   if (spec.visible) return V.ALWAYS ?? 2;
   if (spec.regionsOnly) return V.LAYER ?? 0;
   return V.GAMEMASTER ?? 1;
 }
 
+/** The visibility a Region that says a value on `layer` is given. */
+export const layerVisibility = (/** @type {string} */ layer) => /** @type {number} */ (visibilityOfSpec(layerSpec(layer)));
+
 /**
  * The data of a Region that holds a layer's value over cells: named and tinted by
  * the layer's own label and colour functions (never the frozen maps: an imported
  * terrain has no entry in either, and `TERRAIN[key].label` would throw on it),
- * one core `grid` shape of the cells, the layer's value flag. The brush's own
- * Regions are unlocked, so core's grid tool reaches the cells, and take the
- * layer's visibility; an import draws its Regions locked and may state theirs.
+ * one core `grid` shape of the cells, the layer's value flag. Unlocked and of
+ * the layer's visibility unless stated; an import draws its Regions locked.
  * @param {string} layer a registered layer's key
  * @param {*} value the layer's value the cells hold
  * @param {string[]} keys the cells' `i:j` keys
@@ -716,87 +621,11 @@ export function layerRegionData(layer, value, keys, { locked = false, visibility
   return {
     name: layerLabelFor(value, layer),
     color: layerColorFor(value, layer),
-    visibility: visibility ?? regionVisibilityOf(spec),
+    visibility: visibility ?? visibilityOfSpec(spec),
     locked,
     shapes: withCellsAdded([], keys).shapes,
     flags: { [MODULE_ID]: { [spec.flag]: value } },
   };
-}
-
-/**
- * A brush's cells painted together, read and written as one step of the
- * scene's queue: the cells leave the layer's other regions and join the
- * value's in one update call, a region left empty goes in one delete call, and
- * a value with no region yet gets one create holding every cell. A null value
- * erases the cells from the layer.
- */
-async function paintCells(scene, spec, keys, value, layer) {
-  const regions = layerRegionsOf(scene, layer);
-  if (value == null) {
-    await sendRegionWrites(scene, cellStrips(regions, keys));
-    return true;
-  }
-  const target = regions.find((r) => r.getFlag(MODULE_ID, spec.flag) === value) ?? null;
-  const { updates, removals } = cellStrips(regions, keys, target);
-  if (target) {
-    const next = withCellsAdded(target.toObject().shapes ?? [], keys);
-    if (!next.changed && !updates.length && !removals.length) return false;
-    if (next.changed) updates.push({ _id: target.id, shapes: next.shapes });
-    await sendRegionWrites(scene, { updates, removals });
-    return true;
-  }
-  await sendRegionWrites(scene, { updates, removals });
-  await scene.createEmbeddedDocuments("Region", [layerRegionData(layer, value, keys)]);
-  return true;
-}
-
-/**
- * The cells a brush of `radius` rings paints around the hex containing
- * `point`: the grid's own footprint (`footprintOffsets`), the centre hex first.
- * A ring cell whose centre lies outside the scene's own rectangle
- * (`sceneRect`, the map without core's padding around it) is dropped, so a
- * stroke at the edge paints no hex off the map; the centre hex, the one under
- * the pointer, always stays. A scene that states no rectangle keeps every
- * cell.
- */
-function brushKeys(scene, point, radius) {
-  const reach = Math.min(BRUSH_RADII.at(-1), Math.max(0, Math.round(Number(radius)) || 0));
-  const centre = scene.grid.getOffset(point);
-  const rect = scene.dimensions?.sceneRect;
-  const inside = (offset) => {
-    if (!rect) return true;
-    const c = scene.grid.getCenterPoint(offset);
-    return c.x >= rect.x && c.x < rect.x + rect.width && c.y >= rect.y && c.y < rect.y + rect.height;
-  };
-  return footprintOffsets(centre, reach, (o) => scene.grid.getAdjacentOffsets(o))
-    .filter((offset, n) => n === 0 || inside(offset))
-    .map(hexKeyOf);
-}
-
-/**
- * Paint the hexes a brush of `radius` rings covers around the hex containing
- * `point` with a layer's value (or erase them from that layer, when `value` is
- * null). One value per hex per layer: the cells are taken out of the layer's
- * other regions and added to the value's region, in one region update, the
- * region created on first use and tinted, and one left with no cell deleted.
- * A region is visible to everyone where its layer is registered `visible` (a
- * hex map's terrain is the map), only on the Regions control where it is
- * `regionsOnly` (a territory, which its map mode draws), and for a GM
- * otherwise. Writes to a scene run one after another, so a drag that fires
- * faster than the server answers loses no cell.
- * @returns {Promise<boolean>} whether anything was written
- */
-export async function paintHexesAt(scene, point, value, layer = "terrain", radius = 0) {
-  const spec = layerSpec(layer);
-  if (!spec || !game.user.isGM || !isHexScene(scene)) return false;
-  if (value != null && !paintableValues(layer).includes(value)) return false;
-  const keys = brushKeys(scene, point, radius);
-  return serialized(scene, () => paintCells(scene, spec, keys, value, layer));
-}
-
-/** Paint, or erase, the one hex containing `point`; `paintHexesAt` at radius 0. */
-export function paintHexAt(scene, point, value, layer = "terrain") {
-  return paintHexesAt(scene, point, value, layer, 0);
 }
 
 /**
@@ -883,353 +712,4 @@ export async function rekeyPaintedHexes(scene, captured) {
     await sendRegionWrites(scene, { updates, removals });
     return updates.length + removals.length;
   });
-}
-
-/* -------------------------------------------------------------------- */
-/*  The paint session and its canvas catcher                            */
-/* -------------------------------------------------------------------- */
-
-class TerrainPaintSession {
-  /** The brush: a value of the current layer, "erase", or null (disarmed). */
-  brush = null;
-
-  /** The layer the brush paints, a registered layer's key; this session's own, never stored. */
-  layer = "terrain";
-
-  /** The brush's size in rings of hexes around the one under the pointer (`BRUSH_RADII`); this session's own, never stored. */
-  radius = 0;
-
-  /**
-   * What armed the brush: "tool" (the toolbar's terrain tool, which disarms it
-   * when toggled off), "sheet" (a party sheet's paint chip) or "palette" (a
-   * swatch picked while disarmed). Closing the palette disarms the brush
-   * whatever armed it; one the tool armed also puts the toolbar back on its
-   * resting tool, since a lit tool cannot be pressed again to reopen the palette.
-   */
-  armedBy = null;
-
-  #container = null;
-  #lastKey = null;
-  /** Whether the pointer went down on the board itself, which is what opens a drag stroke. */
-  #stroking = false;
-  /** The stroke's cell writes, which run one after another. */
-  #paintLane = serialLane();
-  #listeners = new Set();
-  #strokeListeners = new Set();
-  /** The last value picked on each layer, so a layer switch or a re-arm comes back to it. */
-  #lastBrush = { terrain: "grassland" };
-
-  onChange(fn) {
-    this.#listeners.add(fn);
-    return () => this.#listeners.delete(fn);
-  }
-
-  #notify() {
-    for (const fn of this.#listeners) fn(this.brush);
-  }
-
-  /**
-   * Call `fn(layer)` as each stroke opens: a press on the board of a hex scene
-   * with the brush armed, erase included, before the first cell is written. A
-   * drag's later cells announce nothing. Returns the unsubscribe.
-   */
-  onStroke(fn) {
-    this.#strokeListeners.add(fn);
-    return () => this.#strokeListeners.delete(fn);
-  }
-
-  /**
-   * Arm the brush on a layer: `brush` null takes the layer's last value, or
-   * its first.
-   */
-  arm(brush = null, { layer = this.layer, by = "tool" } = {}) {
-    this.layer = layerSpec(layer) ? layer : "terrain";
-    this.brush = brush ?? this.#remembered(this.layer);
-    this.armedBy = by;
-    if (this.brush && this.brush !== "erase") this.#lastBrush[this.layer] = this.brush;
-    if (!this.#container) this.#build();
-    this.#notify();
-  }
-
-  disarm() {
-    if (!this.brush && !this.#container) return;
-    this.brush = null;
-    this.armedBy = null;
-    this.#teardown();
-    this.#notify();
-  }
-
-  /** The palette changes the brush without re-arming the catcher. */
-  setBrush(brush) {
-    if (!this.brush) return this.arm(brush, { by: "palette" });
-    this.brush = brush;
-    if (brush !== "erase") this.#lastBrush[this.layer] = brush;
-    this.#notify();
-  }
-
-  /** Switch the layer; an armed brush moves to that layer's last value. */
-  setLayer(layer) {
-    if (!layerSpec(layer) || layer === this.layer) return;
-    this.layer = layer;
-    if (this.brush) this.brush = this.#remembered(layer);
-    this.#notify();
-  }
-
-  /** Set the brush size, held to the radii the palette offers; the palette redraws when it changed. */
-  setRadius(radius) {
-    const n = Math.round(Number(radius));
-    const next = Math.min(BRUSH_RADII.at(-1), Math.max(BRUSH_RADII[0], Number.isFinite(n) ? n : 0));
-    if (next === this.radius) return;
-    this.radius = next;
-    this.#notify();
-  }
-
-  #remembered(layer) {
-    const values = paintableValues(layer);
-    const last = this.#lastBrush[layer];
-    return values.includes(last) ? last : (values[0] ?? null);
-  }
-
-  #build() {
-    if (!canvas?.stage) return;
-    const container = (this.#container = canvas.stage.addChild(new PIXI.Container()));
-    container.eventMode = "passive";
-    container.zIndex = 10_000;
-    // The shared screen-space catcher swallows canvas pointer events while the
-    // brush is armed and hands a press or move over the board alone (a swatch
-    // clicked with a pixel of travel, the palette dragged by its header, never
-    // paint). A move paints only inside a stroke the board's own press opened.
-    buildPointerCatcher(container, {
-      down: (ev) => {
-        this.#stroking = true;
-        if (this.brush && isHexScene(canvas?.scene)) for (const fn of this.#strokeListeners) fn(this.layer);
-        this.#paintAt(ev);
-      },
-      move: (ev) => {
-        if (this.#stroking && ev.buttons & 1) this.#paintAt(ev);
-      },
-      up: () => {
-        this.#stroking = false;
-        this.#lastKey = null;
-      },
-    });
-    document.addEventListener("keydown", this.#keyHandler);
-  }
-
-  /**
-   * Escape puts the brush down and leaves the palette open: the key is taken
-   * before core's dismiss binding, which would close every window with it. A key
-   * from a field the user is typing in passes untouched. A brush the toolbar
-   * armed also puts the toolbar at rest.
-   */
-  #keyHandler = (ev) => {
-    if (ev.code !== "Escape" || isEditableTarget(ev)) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    const byTool = this.armedBy === "tool";
-    this.disarm();
-    if (byTool) restGroupAtOff();
-  };
-
-  #teardown() {
-    if (this.#container) document.removeEventListener("keydown", this.#keyHandler);
-    this.#container?.destroy({ children: true });
-    this.#container = null;
-    this.#lastKey = null;
-    this.#stroking = false;
-  }
-
-  /**
-   * Read everything the write needs from the event synchronously (PIXI may
-   * reuse the event object), then queue only the write: each write reads the
-   * region and rewrites it, so overlapping writes would drop cells.
-   */
-  #paintAt(ev) {
-    if (!this.brush || !canvas?.scene) return;
-    const point = ev.getLocalPosition(canvas.stage);
-    const refusal = brushRefusalKey(canvas.scene);
-    if (refusal) {
-      // The backstop for a brush armed without the toolbar button (a script, a
-      // sheet chip). Once per STROKE, not once per pointermove: the sentinel
-      // is cleared by pointerup, and checked before the warning re-fires.
-      if (this.#lastKey !== "warned") {
-        notifyGuidance("warn", game.i18n.localize(refusal));
-        this.#lastKey = "warned";
-      }
-      return;
-    }
-    const key = hexKeyOf(canvas.scene.grid.getOffset(point));
-    if (key === this.#lastKey) return; // drag-paint: one write per cell
-    this.#lastKey = key;
-    const scene = canvas.scene;
-    const value = this.brush === "erase" ? null : this.brush;
-    const layer = this.layer;
-    const radius = this.radius;
-    this.#paintLane(() => paintHexesAt(scene, point, value, layer, radius)).catch((error) => console.error(`${MODULE_ID} | terrain paint failed`, error));
-  }
-}
-
-/** The Battlemap group's Country brush tool, the one that arms `terrainPaint` with `by: "tool"`. */
-const BRUSH_TOOL = "terrain";
-
-/**
- * Put the Battlemap group on its resting tool, but only while the group is the
- * current control and the Country brush is its active tool. Core ignores a
- * press on the tool already active, so a lit brush over a closed palette
- * cannot be pressed to reopen it; a group already left, or a tool already
- * changed, is the GM's own choice and is not touched. Selecting a tool within
- * the group never switches the GM to it from another control.
- */
-function restGroupAtOff() {
-  const controls = globalThis.ui?.controls;
-  if (controls?.control?.name !== CONTROL_GROUP || controls.tool?.name !== BRUSH_TOOL) return;
-  controls.activate({ tool: TOOL_OFF });
-}
-
-/** The one terrain-paint session the scene controls drive. */
-export const terrainPaint = new TerrainPaintSession();
-
-/**
- * A scene change tears the catcher down; the toolbar re-arms it. Registered
- * by battlemap's module.mjs — never at module scope, so the travel engine's
- * Node test graph can import the pure half of this file.
- */
-export function registerTerrainPaintHooks() {
-  Hooks.on("canvasReady", () => terrainPaint.disarm());
-}
-
-/* -------------------------------------------------------------------- */
-/*  The palette                                                          */
-/* -------------------------------------------------------------------- */
-
-// Dereferenced at module scope with a stand-in for Node (the family
-// convention): the class is only ever instantiated by Foundry.
-const { ApplicationV2, HandlebarsApplicationMixin } = globalThis.foundry?.applications?.api ?? {
-  ApplicationV2: class {},
-  HandlebarsApplicationMixin: (cls) => cls,
-};
-
-/**
- * The brush picker: the registered layers as tabs at its head (a layer with
- * no value to paint is left out), then one swatch per value of the chosen
- * layer (grouped where the layer registers groups), the eraser, and the
- * brush's size.
- */
-export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) {
-  static DEFAULT_OPTIONS = {
-    id: PALETTE_ID,
-    classes: ["acks-ui", "acks-extras", "acks-extras-terrain-palette", "acks-extras-scroll", "acks-extras-win--slim", "acks-extras-least--page"],
-    // Beside the scene controls, so the map stays free to paint on.
-    position: { left: 120, top: 70 },
-    window: { title: "ACKS-BATTLEMAP.terrain.palette", icon: "fa-solid fa-paintbrush" },
-    actions: {
-      pickBrush: TerrainPaletteApp.#pickBrush,
-      pickLayer: TerrainPaletteApp.#pickLayer,
-      pickSize: TerrainPaletteApp.#pickSize,
-    },
-  };
-
-  static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/battlemap/terrain-palette.hbs` },
-  };
-
-  #unsubscribe = null;
-  /** The hook id of the palette's redraw on a layer whose values changed meaning (`paintLayerChanged`). */
-  #layerHook = null;
-
-  async _prepareContext() {
-    // Before the first read, so a brush armed while the palette draws is drawn after.
-    this.#unsubscribe ??= terrainPaint.onChange(() => this.render());
-    const layer = terrainPaint.layer;
-    const swatch = (key) => ({
-      key,
-      label: layerLabelFor(key, layer),
-      color: layerColorFor(key, layer),
-      active: terrainPaint.brush === key,
-    });
-    const values = paintableValues(layer);
-    const by = layerSpec(layer)?.groups;
-    const groups = by
-      ? [...new Set(values.map((k) => by.of(k)))].map((group) => ({
-          label: by.label(group),
-          swatches: values.filter((k) => by.of(k) === group).map(swatch),
-        }))
-      : [{ label: null, swatches: values.map(swatch) }];
-    return {
-      layers: [...layers.values()].filter((l) => paintableValues(l.key).length).map((l) => ({
-        key: l.key,
-        label: game.i18n.localize(l.title ?? `${LANG_PREFIX}.terrain.layer.${l.key}`),
-        active: l.key === layer,
-      })),
-      groups,
-      // The label's count is computed, so the lang holds no figure of its own.
-      sizes: BRUSH_RADII.map((radius) => {
-        const cells = brushCellCount(radius);
-        return {
-          radius,
-          label: cells === 1
-            ? game.i18n.localize(`${LANG_PREFIX}.terrain.sizeHex`)
-            : game.i18n.format(`${LANG_PREFIX}.terrain.sizeHexes`, { n: cells }),
-          tip: `${LANG_PREFIX}.terrain.sizeTip${radius}`,
-          active: terrainPaint.radius === radius,
-        };
-      }),
-      erasing: terrainPaint.brush === "erase",
-      armed: Boolean(terrainPaint.brush),
-    };
-  }
-
-  _onRender(context, options) {
-    // A swatch names and colours a value as its layer does now: a domain renamed redraws it.
-    this.#layerHook ??= Hooks.on(PAINT_LAYER_CHANGED_HOOK, () => {
-      if (this.rendered) this.render();
-    });
-    void super._onRender(context, options);
-  }
-
-  _onClose(options) {
-    super._onClose?.(options);
-    this.#unsubscribe?.();
-    this.#unsubscribe = null;
-    if (this.#layerHook != null) Hooks.off(PAINT_LAYER_CHANGED_HOOK, this.#layerHook);
-    this.#layerHook = null;
-    // The subscription is already gone, so the disarm's notice cannot render
-    // this closing window back open.
-    const byTool = terrainPaint.armedBy === "tool";
-    terrainPaint.disarm();
-    if (byTool) restGroupAtOff();
-  }
-
-  static async #pickBrush(_event, target) {
-    terrainPaint.setBrush(target.dataset.brush);
-  }
-
-  static async #pickLayer(_event, target) {
-    terrainPaint.setLayer(target.dataset.layer);
-  }
-
-  static async #pickSize(_event, target) {
-    terrainPaint.setRadius(Number(target.dataset.radius));
-  }
-}
-
-/** @type {foundry.applications.api.ApplicationV2.Any | null} */
-let palette = null;
-
-/** Open (or front) the palette, clear of the Map modes window. */
-export function openTerrainPalette() {
-  palette ??= new TerrainPaletteApp();
-  void palette.render({ force: true });
-  return palette;
-}
-
-/**
- * Arm the brush and open the palette: the toolbar's terrain tool and a party
- * sheet's paint chip both come through here. `layer` and `brush` default to
- * the session's own; `by` says who armed it (`terrainPaint.armedBy`). Arming
- * writes nothing — a hex is painted only by a click on the map.
- */
-export function openCountryBrush({ layer = null, brush = null, by = "tool" } = {}) {
-  terrainPaint.arm(brush, { layer: layer ?? terrainPaint.layer, by });
-  return openTerrainPalette();
 }

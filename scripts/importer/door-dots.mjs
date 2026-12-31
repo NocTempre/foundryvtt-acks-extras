@@ -4,17 +4,19 @@
  * the door nearest to it and no more: where that door stands and how it lies are
  * the trace's (`wall-trace.mjs`), and a dot is laid some way off its door. An
  * entry with no dot is the book's general rule for the map: it reaches every
- * ordinary door no dot names, never a secret one.
+ * ordinary door no dot names, never a secret one. A map whose walls are not
+ * traced can hold a door all the same: its entry states the `line` it stands on.
  */
 import { linkBoxOnFirstStorey } from "./scene-binding.mjs";
 
 /** @typedef {[number, number]} Point a page point */
-/** @typedef {{type?: string, at?: Point, storey?: number, locked?: boolean, stuck?: boolean, open?: boolean, double?: boolean, key?: string|string[]}} DoorEntry `type` is a door type's cookbook id, `key` that of the item which opens it, or of each that does */
+/** @typedef {[number, number, number, number]} Line a door's two ends, in page points */
+/** @typedef {{type?: string, at?: Point, line?: Line, storey?: number, locked?: boolean, stuck?: boolean, open?: boolean, double?: boolean, key?: string|string[]}} DoorEntry `type` is a door type's cookbook id, `key` that of the item which opens it, or of each that does; `line` where the map has no walls to find the door in */
 /** @typedef {{uuid: string, name: string, source: string|null}} DoorKey */
 /** @typedef {{c: [number, number, number, number], door: number, storey?: number}} Traced one traced segment, in the first storey's page points */
-/** @typedef {{doors?: DoorEntry[], levels?: object[], crop?: {x: number, y: number, w: number, h: number}}} DoorMap */
+/** @typedef {{doors?: DoorEntry[], walls?: unknown, levels?: object[], crop?: {x: number, y: number, w: number, h: number}}} DoorMap */
 
-const KEYS = Object.freeze(["type", "at", "storey", "locked", "stuck", "open", "double", "key"]);
+const KEYS = Object.freeze(["type", "at", "line", "storey", "locked", "stuck", "open", "double", "key"]);
 const MARKS = Object.freeze(["locked", "stuck", "open", "double"]);
 /** Core's state of a door by the mark that sets it; a door is one of these at most, and shut without. */
 const STATES = Object.freeze({ open: 1, locked: 2, stuck: 2 });
@@ -26,6 +28,12 @@ const keysOf = (key) => (key === undefined ? [] : [key].flat());
 
 /** @param {unknown} v */
 const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite);
+
+/** @param {unknown} v */
+const isLine = (v) => Array.isArray(v) && isPoint(v.slice(0, 2)) && isPoint(v.slice(2)) && String(v.slice(0, 2)) !== String(v.slice(2));
+
+/** @type {(entry: DoorEntry) => DoorEntry} an entry that states its own line, as a dot on the middle of it */
+const dotted = ({ line, ...entry }) => (line ? { ...entry, at: [(line[0] + line[2]) / 2, (line[1] + line[3]) / 2] } : entry);
 
 /**
  * What is wrong with one entry's own keys.
@@ -43,6 +51,7 @@ function entryProblems(entry, storeys) {
     ...(Object.keys(STATES).filter((key) => entry[key]).length > 1 ? ["is open, locked or stuck, and only one of them"] : []),
     ...(entry["key"] !== undefined && !(entry["locked"] && [entry["key"]].flat().every((id) => typeof id === "string" && id)) ? [".key must be an item's id, or a list of them, on a locked door"] : []),
     ...(at !== undefined && !isPoint(at) ? [".at must be [x, y]"] : []),
+    ...(entry["line"] !== undefined && !isLine(entry["line"]) ? [".line must be [x0, y0, x1, y1]"] : []),
     ...(storey !== undefined && !(Number.isInteger(storey) && Number(storey) >= 0 && Number(storey) <= storeys) ? [`.storey must be a whole number from 0 to ${storeys}`] : []),
   ];
 }
@@ -56,9 +65,9 @@ function entryProblems(entry, storeys) {
 export function doorsProblems(doors, extraction) {
   if (!Array.isArray(doors) || !doors.length) return ["doors must list at least one door"];
   const storeys = extraction.levels?.length ?? 0;
-  const listed = /** @type {({at?: unknown, storey?: unknown}|null)[]} */ (doors);
+  const listed = /** @type {({at?: unknown, line?: unknown, storey?: unknown}|null)[]} */ (doors);
   const out = listed.flatMap((entry, i) => (entry && typeof entry === "object" ? entryProblems(entry, storeys).map((said) => `doors[${i}]${said.startsWith(".") ? "" : " "}${said.trim()}`) : [`doors[${i}] must be an object`]));
-  const general = listed.filter((entry) => entry?.at === undefined).map((entry) => entry?.storey ?? "all");
+  const general = listed.filter((entry) => entry?.at === undefined && entry?.line === undefined).map((entry) => entry?.storey ?? "all");
   if (new Set(general).size !== general.length) out.push("doors states two general rules for one storey");
   return out;
 }
@@ -71,8 +80,18 @@ export function doorsProblems(doors, extraction) {
 export function mapDoorsProblems(scene) {
   const { doors, ...extraction } = /** @type {DoorMap & {walls?: unknown}} */ (scene ?? {});
   if (doors === undefined) return [];
-  return [...(extraction.walls ? [] : ["doors needs the walls that hold them"]), ...doorsProblems(doors, extraction)];
+  const stated = /** @type {(DoorEntry|null)[]} */ ([doors].flat()).filter((entry) => entry?.line).length;
+  const misplaced = extraction.walls ? stated > 0 && "doors states a line on a map whose walls are traced" : stated < [doors].flat().length && "doors needs the walls that hold them, or each door's own line";
+  return [...(misplaced ? [misplaced] : []), ...doorsProblems(doors, extraction)];
 }
+
+/**
+ * The doors a map states by their own lines, as the trace would give them; none on a map whose walls are traced.
+ * @param {DoorMap} extraction
+ * @returns {Traced[]}
+ */
+export const standingDoors = ({ walls, doors = [] }) =>
+  (walls ? [] : doors.flatMap(({ line, storey }) => (line ? [{ c: line, door: 1, ...(storey && { storey }) }] : [])));
 
 /**
  * How far a point stands from a segment.
@@ -93,7 +112,7 @@ function reach([px, py], [x0, y0, x1, y1]) {
  * @returns {{named: Map<Traced, DoorEntry>, unclear: number[], bare: Traced[]}} `unclear` holds places in the `doors` list
  */
 export function readDots(walls, extraction) {
-  const { doors: entries = [] } = extraction;
+  const entries = (extraction.doors ?? []).map((entry) => dotted(entry));
   const standing = walls.filter(({ door }) => door > 0);
   /** @type {Map<Traced, DoorEntry>} */
   const named = new Map();

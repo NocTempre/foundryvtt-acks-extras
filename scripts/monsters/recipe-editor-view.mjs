@@ -14,7 +14,7 @@ import { RECIPE_BODIES, RECIPE_ROLES, RECIPE_ROUNDS } from "./config.mjs";
 import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { axesOf } from "../lib/template-logic.mjs";
-import { partKind } from "../importer/ecology-recipe.mjs";
+import { partKind } from "./recipe-parts.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { LINKED_ROLES, RECIPE_TEXT, editorRows, handCount, laid, mountBeastLink, parseCount, recipeTarget, validatePart } from "./recipe-editor-logic.mjs";
 

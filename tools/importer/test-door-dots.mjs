@@ -12,9 +12,9 @@ import { passed, test, testAsync } from "../suite.mjs";
 
 Object.assign(globalThis, { foundry: { utils: {}, data: {}, applications: {} }, game: { i18n: { localize: String }, settings: { get: () => null } } });
 
-const { doorsProblems, readDots, typedDoors } = await import("../../scripts/importer/door-dots.mjs");
+const { doorsProblems, mapDoorsProblems, readDots, standingDoors, typedDoors } = await import("../../scripts/importer/door-dots.mjs");
 const { doorFigures, doorFiguresProblems } = await import("../../scripts/importer/transforms/door-figures.mjs");
-const { wallSources } = await import("../../scripts/importer/scene-binding.mjs");
+const { sceneData, wallSources } = await import("../../scripts/importer/scene-binding.mjs");
 const { MODULE_ID } = await import("../../scripts/formation/constants.mjs");
 
 /* A map of two storeys: two doors far apart, a pair of leaves, a secret door, and one door upstairs. */
@@ -84,6 +84,21 @@ await testAsync("a locked door lists the key its row names, and none where the w
   assert.deepEqual((await typedDoors(traced, { ...map, doors: [{ ...doors[0], key: ["place.1-t0", "place.1-t1"] }] }, none, held))?.find((wall) => wall.held)?.held?.state, { keys: [key] }, "of several keys, those the world holds");
   assert.deepEqual(await state(undefined), { ds: 2, state: {} });
   assert.deepEqual(doorsProblems([{ at: [1, 1], key: "place.1-t0" }], map).length, 2, "a key alone opens nothing");
+});
+
+await testAsync("a map with no traced walls holds a door that states its own line, and stays out of doors", async () => {
+  const plan = { ...map, doors: [{ line: /** @type {[number, number, number, number]} */ ([10, 40, 20, 40]), locked: true, key: "place.1-t0" }] };
+  assert.deepEqual(mapDoorsProblems(plan), []);
+  assert.equal(mapDoorsProblems({ ...plan, walls: {} }).length, 1, "a traced map finds its doors itself");
+  assert.equal(mapDoorsProblems({ ...map, doors: [...plan.doors, { at: [1, 1], locked: true }] }).length, 1, "a dot needs walls");
+  assert.equal(mapDoorsProblems({ ...map, doors: [{ line: [1, 1, 1, 1], locked: true }] }).length, 1);
+  assert.deepEqual(standingDoors({ ...plan, walls: {} }), []);
+  const key = { uuid: "Item.key", name: "A key", source: null };
+  const doors = await typedDoors(standingDoors(plan), plan, none, () => Promise.resolve(key));
+  const routes = wallSources(/** @type {never} */ (doors), /** @type {never} */ (frame));
+  assert.deepEqual(routes, [{ c: [10, 40, 20, 40], door: 1, ds: 2, flags: { [MODULE_ID]: { door: { keys: [key] } } } }]);
+  const scene = /** @type {{walls: object[], regions: object[], tokenVision: boolean}} */ (/** @type {unknown} */ (sceneData(/** @type {never} */ ({ id: "a.plan", book: "a", name: "A plan", extraction: { ...plan, feetPerPoint: 1 }, src: "a.webp", routes }))));
+  assert.deepEqual([scene.walls, scene.regions, scene.tokenVision], [routes, [], false]);
 });
 
 const text = "The gate takes -9 to shift; up to four may push, six at both leaves, and 15% stand open.";

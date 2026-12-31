@@ -33,7 +33,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { notRun } from "./book-checks.mjs";
-import { booksMissing } from "./reference-lib.mjs";
+import { booksMissing, booksOn } from "./reference-lib.mjs";
 import { compileInputsMoved } from "./cookbook-inputs.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -126,8 +126,10 @@ try {
     compilerError = String(error.stderr ?? error.message).trim().split("\n").slice(-20).join("\n");
   }
 
-  const committed = compilerError ? [] : jsonFiles(COOKBOOK);
-  const compiled = compilerError ? [] : jsonFiles(tmp);
+  const on = new Set(booksOn("cookbook drift", jsonFiles(COOKBOOK).map((f) => path.basename(f, ".json"))));
+  const judged = (/** @type {string} */ dir) => (compilerError ? [] : jsonFiles(dir).filter((f) => on.has(path.basename(f, ".json")) || !fs.existsSync(path.join(COOKBOOK, f))));
+  const committed = judged(COOKBOOK);
+  const compiled = judged(tmp);
   for (const f of compiled) {
     if (!committed.includes(f)) drift.push(`${f}: compiles but is NOT committed`);
   }

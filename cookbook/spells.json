@@ -61037,7 +61037,7 @@
               "from": [
                 {
                   "into": "save.category",
-                  "pattern": "(Death|Paralysis|Blast|Implements|Spells?)\\s*saving"
+                  "pattern": "(Death|Paralysis|Blast|Implements|Spells?)\\s*sav(?:e|ing)"
                 }
               ]
             }

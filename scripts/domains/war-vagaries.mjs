@@ -121,7 +121,10 @@ async function throwDue(/** @type {number} */ now, /** @type {number} */ dt) {
   if (armed.length === 0) return;
   await vagarySet.load();
   await each(armed, async (group) => {
-    for (const at of throwsBetween(recordOf(group), { from: now - dt, to: now, ...times() })) await throwWar(group, {}, at);
+    for (const at of throwsBetween(recordOf(group), { from: now - dt, to: now, ...times() })) {
+      await writeRecord(group, () => ({ thrownTo: at }));
+      await throwWar(group, {}, at);
+    }
   });
 }
 
@@ -187,7 +190,7 @@ export function installVagaries() {
     void throwOwed(now, dt);
   }));
   onWorldTimeAdvanced(automated("automateWarVagaries", (now, dt) => {
-    throwing = throwDue(now, dt).catch(console.error);
+    throwing = throwing.then(() => throwDue(now, dt)).catch(console.error);
   }));
   onWorldTimeAdvanced(automated("automateVagaryEnds", () => {
     void throwing.then(settleOver);

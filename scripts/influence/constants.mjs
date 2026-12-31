@@ -11,7 +11,10 @@
 import { MODULE_ID } from "../lib/constants.mjs";
 import { attemptSpan, spanText } from "./attempt-time.mjs";
 import { citeOf, getDoc as getTableDoc, hasDoc as hasTableDoc } from "../lib/tables.mjs";
-import { henchmanWage, henchmanWageImported, payPeriodCost, signingBonusCite, signingBonusCost } from "../henchmen/rules/wages.mjs";
+import { henchmanWageImported, payPeriodCost, signingBonusCite, signingBonusCost } from "../henchmen/rules/wages.mjs";
+import { henchmanWage } from "../lib/henchman-wage.mjs";
+
+export { HOOKS } from "../lib/influence-hooks.mjs";
 export { MODULE_ID };
 
 /** Lang root for this feature's own keys. */
@@ -19,18 +22,6 @@ const LANG_PREFIX = "ACKS-INFLUENCE";
 
 /** Ruledata document holding this feature's printed tables, once imported. */
 export const INFLUENCE_DOC = "influence";
-
-/** camelCased module id — the namespace custom hooks fire under (TOOLCHAIN §5b). */
-const NAMESPACE = "acksExtras";
-
-/** Custom hooks fired by this feature. */
-export const HOOKS = Object.freeze({
-  // Fired before the roller opens: listeners push {label, value} entries onto
-  // the shared `modifiers` array to inject a flat external contribution (a
-  // district's reaction figure, a settlement's slander penalty). Sourced from
-  // where the party stands, never from the target — see module.mjs.
-  INFLUENCE_MODIFIERS: `${NAMESPACE}.influenceModifiers`,
-});
 
 /**
  * Active Effect convention: an effect on any item/actor with a change keyed

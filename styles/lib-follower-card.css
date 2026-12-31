@@ -14,6 +14,7 @@
 
 .acks-lib-follower-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--acks-sp-3);
   min-width: 0;
   color: var(--acks-ink);
@@ -41,7 +42,7 @@
    row as the rail holds. */
 .acks-lib-follower-card__scores {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(92px * var(--acks-extras-k)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(calc(72px * var(--acks-extras-k)), 1fr));
   gap: var(--acks-sp-3);
   padding-block-start: var(--acks-sp-4);
 }
@@ -63,13 +64,16 @@
 }
 
 .acks-extras-frame .acks-input.acks-lib-follower-card__score-v.acks-lib-follower-card__score-v {
-  width: calc(36px * var(--acks-extras-k));
+  width: calc(28px * var(--acks-extras-k));
+  height: calc(24px * var(--acks-extras-k));
+  min-height: 0;
+  padding: var(--acks-sp-1);
   text-align: center;
 }
 
 .acks-lib-follower-card__score-mod {
-  min-width: calc(22px * var(--acks-extras-k));
   text-align: start;
+  white-space: nowrap;
   font-family: var(--acks-font-ui);
   font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink-soft);
@@ -199,12 +203,15 @@
   gap: var(--acks-sp-1);
 }
 
-/* The name opens the follower: a button, so the keyboard reaches it. */
+/* The name opens the follower: a button, so the keyboard reaches it. A long one
+   wraps, so it is read whole and the card keeps its width. */
 .acks-lib-follower-card__name {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--acks-sp-2);
   max-width: 100%;
+  height: auto;
   padding: 0;
   border: none;
   background: none;
@@ -212,10 +219,9 @@
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
+  line-height: var(--acks-lh-snug);
   text-align: start;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 

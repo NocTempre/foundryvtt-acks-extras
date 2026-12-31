@@ -5,21 +5,12 @@
  * Pure: every printed figure is passed in.
  */
 
+export { levelFor } from "../../lib/commission-level.mjs";
+
 /**
  * @typedef {{level: number, rate: number, throw: number}} ResearchRow a caster's level, the gp a day their work on a magic item goes by, and the throw
  * @typedef {{days: number, upfrontCp: number, researchCp: number, target: number}} EnchantPlan
  */
-
-/** The kinds of magic item the lower of the two printed caster levels may make. */
-const SMALL_KINDS = new Set(["potion", "scroll"]);
-
-/**
- * The lowest caster level that makes an item of this kind.
- * @param {string} kind
- * @param {{smallItemLevel: number, itemLevel: number}} levels
- * @returns {number}
- */
-export const levelFor = (kind, { smallItemLevel, itemLevel }) => (SMALL_KINDS.has(kind) ? smallItemLevel : itemLevel);
 
 /**
  * Plan a magic item of base cost `costCp`. Its material, component and research

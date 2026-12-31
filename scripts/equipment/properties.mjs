@@ -24,7 +24,7 @@ import { provenanceTip, sourceOf } from "./printed-layers.mjs";
 import { unlockedBonuses } from "./overlays/named.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { sumDeltas, entryOf, definitionFrom, familyOf } from "./variations.mjs";
-import { variationItemsOf, variationsFor, visibleVariationsOf } from "./variation-items.mjs";
+import { variationItemsOf, variationsFor, visibleVariationsOf } from "../lib/variation-read.mjs";
 import { costInputsFrom, worthSeenFrom } from "./item-sheet/price-ledger.mjs";
 
 /** The flag holding the item's unmodified field values. */

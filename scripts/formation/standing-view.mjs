@@ -6,14 +6,14 @@
  * file only sets them side by side.
  */
 import { ANIMAL_TYPE } from "../lib/constants.mjs";
-import { FACTION_TYPE } from "../factions/constants.mjs";
+import { FACTION_TYPE, isJudge } from "../lib/faction-kind.mjs";
 import { GROUP_ACTOR_TYPE } from "../lib/group-logic.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { recordAbout } from "../factions/apps/standing-tab.mjs";
 import { districtUnder } from "../factions/influence-listener.mjs";
 import { subjectsOf } from "../factions/standing-logic.mjs";
-import { factionsAt, factionsControlling, factionsOfMember, isJudge, mayCurate } from "../factions/standing.mjs";
+import { factionsAt, factionsControlling, factionsOfMember, mayCurate } from "../factions/standing.mjs";
 import { animalRows, companiesOf, companyRow, knownMember, peopleRows, seenFactions, standingOf } from "../influence/regard.mjs";
 import { getPartyActor } from "./formation-model.mjs";
 import { bodiesOf } from "./party-record.mjs";

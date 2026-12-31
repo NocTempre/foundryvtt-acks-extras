@@ -11,6 +11,7 @@
  * `coin` is the worth's coin. `weight` is the places of a whole, a fraction or
  * both, in stone (`items`: in items), for each piece, for `per` pieces, or for
  * `perGp` of worth; `limp` marks a weight that counts only for the insensible.
+ * `or` is what the result offers in its own place, a count and a kind.
  * `cover` is the span of the figures no fact reads. `check-treasure-tables.mjs` holds
  * every printing to them.
  */
@@ -112,14 +113,14 @@ export const SPECIAL_SPANS = {
     },
     specialGemMoreRaw: {
       b0: {count: {at: 0}, noun: {from: 1, to: 5}, worth: {at: 6}, coin: 7, weight: {whole: 9}, per: 12, n: 14},
-      b1: {count: {at: 0}, kind: "gem", n: 5, cover: {from: 3, to: 4}},
+      b1: {count: {at: 0}, kind: "gem", or: {count: {at: 3}, kind: "ornamental"}, n: 5},
     },
     specialBrilliantRaw: {
       b0: {count: {at: 0}, noun: {from: 1, to: 8}, worth: {at: 9}, coin: 10, weight: {whole: 12}, items: true, per: 15, n: 17},
       b1: {count: {at: 0}, noun: {from: 1, to: 6}, worth: {at: 7}, coin: 8, weight: {whole: 10}, items: true, n: 13},
       b2: {count: {at: 0}, noun: {from: 1, to: 9}, worth: {at: 10}, coin: 11, weight: {whole: 13}, items: true, per: 16, n: 18},
       b3: {count: {at: 0}, noun: {from: 1, to: 7}, worth: {at: 8}, coin: 9, weight: {whole: 11}, items: true, per: 14, n: 16},
-      b4: {count: {at: 0}, kind: "brilliant", n: 5, cover: {from: 3, to: 4}},
+      b4: {count: {at: 0}, kind: "brilliant", or: {count: {at: 3}, kind: "gem"}, n: 5},
     },
     specialTrinketRaw: {
       b0: {count: {at: 0}, noun: {from: 1, to: 5}, worth: {at: 7}, coin: 8, weight: {whole: 9}, items: true, n: 12},
@@ -244,7 +245,7 @@ export const SPECIAL_SPANS = {
       b1: {count: {at: 0}, noun: {from: 1, to: 6}, worth: {at: 7}, coin: 8, weight: {part: 10, over: 11}, n: 14},
       b2: {count: {at: 0}, noun: {from: 1, to: 9}, worth: {at: 10}, coin: 11, weight: {part: 13, over: 14}, per: 17, n: 19},
       b3: {count: {at: 0}, noun: {from: 1, to: 7}, worth: {at: 8}, coin: 9, weight: {part: 11, over: 12}, per: 15, n: 17},
-      b4: {count: {at: 0}, kind: "brilliant", n: 5, cover: {from: 3, to: 4}},
+      b4: {count: {at: 0}, kind: "brilliant", or: {count: {at: 3}, kind: "gem"}, n: 5},
     },
     specialTrinketRaw: {
       b0: {count: {at: 0}, noun: {from: 1, to: 5}, worth: {at: 7}, coin: 8, weight: {part: 9, over: 10}, n: 13},

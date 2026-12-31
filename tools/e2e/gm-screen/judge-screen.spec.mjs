@@ -116,7 +116,6 @@ test("a panel added and panels closed are kept after a reload, and the last cann
       await expect(drawer(judge).locator("[data-open]")).toHaveCount(left);
     }
     await expect(drawer(judge).locator('[data-action="shut"]')).toBeDisabled();
-    await judge.reload();
     await rejoin(judge);
     await expect(drawer(judge).locator("[data-open]")).toHaveCount(1);
   } finally {
@@ -187,7 +186,6 @@ test("the tab clears the player list and the hotbar, drags along the foot of the
     await tab.press("ArrowRight");
     await expect.poll(async () => Math.round((await at()).x - before.x)).toBeGreaterThan(300);
     const kept = Math.round((await at()).x);
-    await judge.reload();
     await rejoin(judge);
     await expect.poll(async () => Math.round((await at()).x)).toBe(kept);
     await dragged(judge, tab, { x: 1200 });
@@ -212,7 +210,6 @@ test("the pages' upper edge drags for their height, and is kept @corpus", NEW, a
     await edge.press("ArrowUp");
     await expect.poll(tall).toBeGreaterThan(dragDown);
     const kept = await tall();
-    await judge.reload();
     await rejoin(judge);
     await expect.poll(async () => Math.abs(kept - await tall()) <= 1, "kept after a reload").toBe(true);
     await dragged(judge, edge, { y: 350 });
@@ -221,6 +218,39 @@ test("the pages' upper edge drags for their height, and is kept @corpus", NEW, a
   } finally {
     await lower();
     await putSetting(judge, "acks-extras", "judgeScreenPlace", was);
+  }
+});
+
+test("the pages' type is left alone while their size holds, and is sized again once it changes @corpus", NEW, async ({ judge }) => {
+  const lower = await raised(judge, PANELS);
+  try {
+    await expect(panels(judge).locator("[data-page]").first()).toBeVisible();
+    // Low enough that the window's height, and not the panel's width, says how large a page is: the sidebar's width changes none.
+    const width = judge.viewportSize()?.width ?? 1920;
+    await judge.setViewportSize({ width, height: 700 });
+    const fold = async () => {
+      const from = await screen.sidebarEdge(judge);
+      await judge.locator('#sidebar [data-action="toggleState"]').click();
+      await expect.poll(() => screen.sidebarEdge(judge)).not.toBe(from);
+      await screen.sidebarStill(judge);
+    };
+    // Each move once first: a font it is the first to load sizes the pages again, as it should.
+    const moves = async () => {
+      for (const id of ["actors", "items", "chat"]) await sidebarTab(judge, id);
+      await fold();
+      await fold();
+    };
+    await moves();
+    const before = await screen.typeSizes(panels(judge));
+    expect(before.filter(Boolean).length, "a page's type is drawn smaller to fit, or its sizing would not show").toBeGreaterThan(0);
+    const sizings = await screen.typeSizings(judge);
+    await moves();
+    expect(await sizings(), "no page is sized again as the sidebar turns its tabs, folds and opens").toBe(0);
+    expect(await screen.typeSizes(panels(judge))).toEqual(before);
+    await judge.setViewportSize({ width, height: 800 });
+    await expect.poll(sizings, "a larger page is sized again").toBeGreaterThan(0);
+  } finally {
+    await lower();
   }
 });
 

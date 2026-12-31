@@ -5,7 +5,7 @@
  * dealings with where they stand there. Once the world holds a copy of one, the organisation names the copy.
  */
 import { MODULE_ID, FACTION_TYPE } from "./constants.mjs";
-import { LOCATION_TYPE } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
 import { unswitched } from "../lib/automations.mjs";
 import { isPrimaryGM } from "../lib/util.mjs";
 

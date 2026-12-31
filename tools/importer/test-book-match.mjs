@@ -92,7 +92,7 @@ sameAs(named(ax), {
   ax6: "AX6_Sepulcher_of_the_Sorceress-Queen.pdf",
 });
 check("every AX download placed, none left over", !ax.unmatched.length);
-check("the printed AX5 title also names the book", BOOKS.ax5.titleRe.test("Eyrie of the Dread Eye"));
+check("the printed AX5 title also names the book", REGISTRY.ax5.titleRe.test("Eyrie of the Dread Eye"));
 
 /* The ACKS I supplement carries no metadata title either: its stock filename
  * names it, and no AX book's. */

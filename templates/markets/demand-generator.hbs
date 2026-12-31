@@ -1,42 +1,33 @@
-{{!-- The demand generator part drawn from stored data: the settlement inputs, which read the market's profile and the age-headers setting. The races, rolls, land picks, preview and Apply are `demand-generator-catalog.hbs`. --}}
-<div class="acks-extras-markets-generator-settings">
+{{!-- The demand generator page drawn from stored data: the settlement inputs, which read the market's profile and the age-headers setting. --}}
+<section class="tab acks-extras-page acks-extras-markets-generator-page {{tabs.settlement.cssClass}}" data-group="primary" data-tab="settlement">
   <p class="hint">{{localize "ACKS-MARKETS.demand.intro"}}</p>
 
-  <fieldset>
-    <legend>{{localize "ACKS-MARKETS.demand.legend.settlement"}}</legend>
-    <div class="acks-extras-markets-generator-grid">
-      <label class="acks-extras-markets-generator-field">
-        <span>{{localize "ACKS-MARKETS.demand.ageBand"}}</span>
-        <select name="ageBand">
-          {{#each ageOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-      </label>
-      <label class="acks-extras-markets-generator-field">
-        <span>{{localize "ACKS-MARKETS.demand.elevation"}}</span>
-        <select name="elevation">
-          {{#each elevationOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-      </label>
-      <label class="acks-extras-markets-generator-field">
-        <span>{{localize "ACKS-MARKETS.demand.landRevenue"}}</span>
-        <input type="number" name="landRevenueGp" min="0" step="1" value="{{landRevenueGp}}">
-      </label>
-    </div>
-    <p class="hint">{{localize "ACKS-MARKETS.demand.ageHint"}}</p>
-
-    <h4 class="acks-extras-markets-generator-subhead">{{localize "ACKS-MARKETS.demand.water"}}</h4>
-    <div class="acks-extras-markets-generator-checks">
-      {{#each waterBoxes}}
-      <label class="checkbox"><input type="checkbox" name="water.{{key}}" {{#if checked}}checked{{/if}}> {{label}}</label>
-      {{/each}}
-    </div>
-
-    <h4 class="acks-extras-markets-generator-subhead">{{localize "ACKS-MARKETS.demand.biome"}}</h4>
-    <div class="acks-extras-markets-generator-checks">
-      {{#each biomeBoxes}}
-      <label class="checkbox"><input type="checkbox" name="biome.{{key}}" {{#if checked}}checked{{/if}}> {{label}}</label>
-      {{/each}}
-    </div>
-    <p class="hint">{{localize "ACKS-MARKETS.demand.terrainHint"}}</p>
-  </fieldset>
-</div>
+  <div class="acks-extras-markets-generator-grid">
+    <label class="acks-extras-markets-generator-field">
+      <span>{{localize "ACKS-MARKETS.demand.ageBand"}}</span>
+      <select name="ageBand">
+        {{#each ageOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+    <label class="acks-extras-markets-generator-field">
+      <span>{{localize "ACKS-MARKETS.demand.elevation"}}</span>
+      <select name="elevation">
+        {{#each elevationOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+  </div>
+  <p class="hint">{{localize "ACKS-MARKETS.demand.ageHint"}}</p>
+  <h4 class="acks-extras-markets-generator-subhead">{{localize "ACKS-MARKETS.demand.water"}}</h4>
+  <div class="acks-extras-markets-generator-checks">
+    {{#each waterBoxes}}
+    <label class="checkbox"><input type="checkbox" name="water.{{key}}" {{#if checked}}checked{{/if}}> {{label}}</label>
+    {{/each}}
+  </div>
+  <h4 class="acks-extras-markets-generator-subhead">{{localize "ACKS-MARKETS.demand.biome"}}</h4>
+  <div class="acks-extras-markets-generator-checks">
+    {{#each biomeBoxes}}
+    <label class="checkbox"><input type="checkbox" name="biome.{{key}}" {{#if checked}}checked{{/if}}> {{label}}</label>
+    {{/each}}
+  </div>
+  <p class="hint">{{localize "ACKS-MARKETS.demand.terrainHint"}}</p>
+</section>

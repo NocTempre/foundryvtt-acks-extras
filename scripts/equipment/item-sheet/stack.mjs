@@ -36,6 +36,8 @@ import { setPath } from "../../lib/dotted-path.mjs";
 import { wearableSlots } from "../profiles.mjs";
 import { unstowOnUse } from "../containers.mjs";
 
+export { divertsEquip } from "../../lib/equip-divert.mjs";
+
 /** The flag naming the stack a split item came from. */
 export const SPLIT_FROM = "splitFrom";
 
@@ -58,23 +60,6 @@ function wearSlotFor(item) {
 export function canSplit(item) {
   const qty = stackCountOf(item);
   return isStackable(item) && !isEquippable(item) && Number.isFinite(qty) && qty > bundleSizeOf(item) && Boolean(wearSlotFor(item)) && Boolean(siblingsOf(item)) && !holdsVariation(item);
-}
-
-/**
- * Is this pending write an equip that must take one off its stack first? A row
- * held by an actor, core-equippable and resting, going to equipped, that
- * `canDivide` accepts (two or more, nothing stored inside it), where the write
- * does not touch the count itself: `takeOneToEquip`'s own write carries
- * quantity 1, so it is never diverted again.
- * @param {Item.Stored} item the row about to be updated
- * @param {object} changes the pending update, expanded
- */
-export function divertsEquip(item, changes) {
-  if (item?.parent?.documentName !== "Actor" || !isEquippable(item) || item.system.equipped) return false;
-  if (foundry.utils.getProperty(changes, "system.equipped") !== true) return false;
-  const q = quantityOf(item);
-  if (!q || foundry.utils.hasProperty(changes, q.path)) return false;
-  return canDivide(item);
 }
 
 /**

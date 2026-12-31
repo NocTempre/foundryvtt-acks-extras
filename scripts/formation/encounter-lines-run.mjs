@@ -9,6 +9,7 @@ import { isHexScene } from "../battlemap/terrain-paint.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
 import { makeEncounter } from "../lib/group-encounter.mjs";
 import { addStack, deploy } from "../lib/group.mjs";
+import { placeBodies } from "../lib/body-placement.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { countCard } from "../lib/occupant-count.mjs";
 import { addOccupant } from "../lib/place.mjs";
@@ -18,10 +19,11 @@ import { isRecord } from "../lib/sheet-rows.mjs";
 import { askBoard, asksBoard } from "../lib/throw-dialog.mjs";
 import { loadVariantCreatures, makeVariant } from "../lib/template-variants.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
+import { importPerson } from "../lib/world-person.mjs";
 import { ENCOUNTER_DRAWN, MODULE_ID } from "./constants.mjs";
-import { MET_FLAG, MET_PREFIX, actorOf, creaturesIn, metButtons, metFlags, metIn, metOf, rollMet, standing } from "./encounter-lines.mjs";
+import { MET_FLAG, MET_PREFIX, actorOf, creaturesDrawn, metButtons, metFlags, metIn, metOf, rollMet, standing } from "./encounter-lines.mjs";
 import { getFormation } from "./formation-model.mjs";
-import { addSighting, patchSighting, sightingsOf } from "./sightings.mjs";
+import { addSighting, patchSighting, sightingsOf } from "./sighting-store.mjs";
 
 /** @typedef {import("./encounter-lines.mjs").Formation} Formation */
 /** @typedef {import("./encounter-lines.mjs").MetLine} MetLine */
@@ -78,9 +80,29 @@ async function keepLines(met, lines) {
   return kept ? place.name : "";
 }
 
+/** The side a met character stands on, the creatures' own. A character's token is friendly, so the surprise roll, the experience and the search of the fallen would take one met on the way for the party's. */
+const metSide = () => ({ disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE });
+
 /**
- * Make one encounter group of the lines and put it on the party's map, hidden: its bodies
- * beside the party or its base, or on a hex map the group's one token.
+ * Put a person on the map beside where the encounter stands, as a token of their own sheet. One who stands there already is not put out twice.
+ * @param {Actor} person
+ * @param {import("./encounter-lines.mjs").PartyPoint} at
+ * @param {{hidden: boolean, elevation: number, level?: string}} stand
+ * @returns {Promise<number>} how many of them stand there now
+ */
+async function placePerson(person, { scene, point }, stand) {
+  const actor = await importPerson(null, person);
+  if (!actor) return 0;
+  if (scene.tokens.some((token) => token.actorLink && token.actorId === actor.id)) return 1;
+  const { width: w, height: h } = actor.prototypeToken;
+  const [spot] = placeBodies(scene, { ...scene.grid.getTopLeftPoint(point), ...stand }, [{ w, h }]);
+  const token = await actor.getTokenDocument({ ...stand, ...spot, ...metSide(), actorLink: true }, /** @type {never} */ ({ parent: scene }));
+  return (await scene.createEmbeddedDocuments("Token", [token.toObject()])).length;
+}
+
+/**
+ * Put the lines on the party's map, hidden: each person as their own token, and the creatures as one
+ * encounter group, its bodies beside the party or its base, or on a hex map the group's one token.
  * @param {Formation} formation
  * @param {Met} met
  * @param {MetLine[]} lines
@@ -88,20 +110,28 @@ async function keepLines(met, lines) {
  */
 async function placeLines(formation, met, lines) {
   const at = standing(formation, met.base);
-  const [first, ...rest] = await bodiesIn(lines);
-  if (!at || !first) return "";
+  if (!at) return "";
   const { scene, elevation } = at;
+  const stand = { hidden: true, elevation, ...(at.level ? { level: at.level } : {}) };
+  const bodies = await bodiesIn(lines);
+  /** @type {(body: {actor: Actor, line: MetLine}) => boolean} A person met alone, and not one sheet that stands for several. */
+  const alone = ({ actor, line }) => actor.type === "character" && line.count === 1;
+  let placed = 0;
+  for (const { actor } of bodies.filter(alone)) placed += await placePerson(actor, at, stand);
+  const [first, ...rest] = bodies.filter((body) => !alone(body));
+  if (!first) return placed ? scene.name : "";
   const group = await makeEncounter(first.actor, { count: first.line.count, lair: first.line.lair });
   if (!group) return "";
   for (const { actor, line } of rest) await addStack(group, /** @type {Actor.Stored} */ (actor), { count: line.count, lair: line.lair });
   const corner = scene.grid.getTopLeftPoint(at.point);
-  const stand = { hidden: true, elevation, ...(at.level ? { level: at.level } : {}) };
   if (isHexScene(scene)) {
     const token = await group.getTokenDocument({ ...corner, ...stand }, /** @type {never} */ ({ parent: scene }));
     return (await scene.createEmbeddedDocuments("Token", [token.toObject()])).length ? scene.name : "";
   }
-  let placed = 0;
-  for (const { key, size } of group.system.stacks) placed += (await deploy(/** @type {never} */ (group), scene, { stackKey: key, count: size.current, ...corner, stand })).length;
+  for (const { key, size, template } of group.system.stacks) {
+    const side = /** @type {{type?: string} | undefined} */ (template?.snapshot)?.type === "character" ? metSide() : {};
+    placed += (await deploy(/** @type {never} */ (group), scene, { stackKey: key, count: size.current, ...corner, stand: { ...stand, ...side } })).length;
+  }
   return placed ? scene.name : "";
 }
 
@@ -174,7 +204,7 @@ function metFlag(message) {
 async function postMet({ formation, results, distance, base }) {
   // Most of a bestiary's families are one template each, and its members are read only once it is loaded.
   await loadVariantCreatures();
-  const lines = await rollMet(creaturesIn(results ?? []), "dungeon", standing(formation, base));
+  const lines = await rollMet(await creaturesDrawn(results ?? []), "dungeon", standing(formation, base));
   if (!lines.length) return;
   const met = metOf(formation, lines, base);
   const message = await postToJudges({

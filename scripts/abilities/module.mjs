@@ -19,7 +19,7 @@ import { companionSlots, openCompanionPicker, bindCompanion, releaseCompanion, r
 import { registerReadersRepairCheck } from "./readers-repair.mjs";
 import { coreItemSheetFor } from "../lib/util.mjs";
 import { stateForm } from "../lib/stored-form.mjs";
-import { initLadders } from "./skill-ladders.mjs";
+import { initLadders } from "../lib/skill-ladders.mjs";
 
 /** The dynamically-created sheet class (base is resolved at ready). */
 let AcksAbilitySheet = null;

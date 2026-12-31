@@ -38,9 +38,9 @@ import { composeRowControls, registerRowControlSource } from "./row-controls.mjs
 import { serviceRowControls } from "../henchmen/service-row.mjs";
 import { trainRowControls } from "../henchmen/train-row.mjs";
 import { registerKitSuits } from "./kit-suits.mjs";
-import { importedThrowLadder } from "../importer/leader-roles.mjs";
+import { importedThrowLadder } from "./attack-ladder.mjs";
 import { dropGroupLines } from "./role-encounter.mjs";
-import { applyAbilities } from "../importer/template-abilities.mjs";
+import { applyAbilities } from "./template-abilities.mjs";
 import { libraryDocsWhere, libraryHeld } from "../lib/library.mjs";
 import { addGenerateReady } from "../lib/template-generate.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
@@ -135,6 +135,7 @@ Hooks.once("init", () => {
   services.register("org-chart", orgChartService);
   // The Group generator window, opened by the Actors directory's header button, by the organisation chart's Generate… and by any feature that starts a group (contract `group-generator`, docs/lib/API.md).
   services.register("group-generator", { open: openGroupGenerator });
+  services.register("troop-body", { make: async (/** @type {string} */ people, /** @type {string} */ type) => (await import("./troop-body.mjs")).troopBody(people, type) });
   installGroupGenerator();
   // What a body of a generated stack carries when it is sent out (lib's deploy asks per `gen.carry` row).
   registerCarryResolver(carriedFor);

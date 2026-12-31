@@ -7,6 +7,7 @@
     {{#unless gone}}
     <div class="acks-extras-frame__rule is-wrapped"><h3 class="acks-extras-frame__rule-title">{{title}}</h3>{{#if cite}}<span class="acks-extras-pages" data-cited="{{cite}}">{{cite}}</span>{{/if}}
       <span class="acks-extras-routes__toggle is-end" role="group" aria-label="{{localize 'ACKS-MARKETS.routes.readAt'}}">{{#each sides}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="readAt" data-uuid="{{uuid}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{name}}</button>{{/each}}</span></div>
+    <div class="acks-extras-routes__list">
     <table class="acks-table acks-table--compact acks-extras-routes__demand">
       <thead><tr><th scope="col">{{localize "ACKS-MARKETS.routes.goods"}}</th><th scope="col" class="acks-nums" data-tooltip-text="{{localize 'ACKS-MARKETS.routes.mateTip' name=mate}}">{{localize "ACKS-MARKETS.routes.there"}}</th><th scope="col" class="acks-nums" data-tooltip="ACKS-MARKETS.routes.ownTip">{{localize "ACKS-MARKETS.routes.own"}}</th><th scope="col" class="acks-nums" data-tooltip="ACKS-MARKETS.routes.shiftTip">{{localize "ACKS-MARKETS.routes.shift"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.routes.now"}}</th></tr></thead>
       <tbody>
@@ -22,6 +23,7 @@
         {{/each}}
       </tbody>
     </table>
+    </div>
     {{#if unknown}}<p class="is-quiet"><i class="fa-solid fa-eye-slash" inert></i> {{unknown}}</p>{{/if}}
     {{#if pager}}<div class="acks-extras-routes__pager"><button type="button" class="acks-extras-ctl" data-action="turnGoods" data-first="{{pager.back}}" aria-label="{{localize 'ACKS-MARKETS.routes.back'}}" {{#if pager.first}}disabled{{/if}}><i class="fa-solid fa-chevron-left" inert></i></button><span class="acks-nums">{{pager.text}}</span><button type="button" class="acks-extras-ctl" data-action="turnGoods" data-first="{{pager.on}}" aria-label="{{localize 'ACKS-MARKETS.routes.onward'}}" {{#if pager.last}}disabled{{/if}}><i class="fa-solid fa-chevron-right" inert></i></button></div>{{/if}}
     {{#if sources}}

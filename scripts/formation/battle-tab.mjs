@@ -7,7 +7,8 @@
  * its figures first. A field writes by its own listener and stops the event
  * there, so the sheet's own form never sees it.
  */
-import { troopRow } from "../henchmen/rules/troops.mjs";
+import { serviceFigures } from "../henchmen/rules/troops.mjs";
+import { peopleName } from "../henchmen/spec-label.mjs";
 import { automationOn } from "../lib/automations.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { bindHeld, bindSockets, heldView, socketView } from "../lib/document-socket.mjs";
@@ -299,11 +300,11 @@ const freshUnit = (side) => ({ id: foundry.utils.randomID(), side, name: "", kin
  */
 function raised({ side, people, troop, units, troops }) {
   const kind = TROOPS.find(({ id }) => id === troop);
-  const row = people === "human" ? troopRow({ type: troop }) : null;
+  const paid = serviceFigures({ type: troop, people });
   const unit = {
-    ...freshUnit(side), name: loc("unitName", { people: loc(`people.${people}`), troop: loc(`troop.${troop}`) }), troops,
+    ...freshUnit(side), name: loc("unitName", { people: peopleName(people), troop: loc(`troop.${troop}`) }), troops,
     kind: kind?.kind ?? "infantry", missile: kind?.missile === true, loose: kind?.loose === true,
-    br: ratingRows().find(({ id }) => id === troop)?.[people] ?? null, morale: row?.morale ?? 0, wage: row?.wage ?? null,
+    br: ratingRows().find(({ id }) => id === troop)?.[people] ?? null, morale: paid?.morale ?? 0, wage: paid?.each ?? null,
   };
   return Array.from({ length: Math.max(1, units) }, () => ({ ...unit, id: foundry.utils.randomID() }));
 }
@@ -312,7 +313,7 @@ function raised({ side, people, troop, units, troops }) {
 async function askUnits(/** @type {SideKey} */ side) {
   const said = await /** @type {Promise<Raise | null>} */ (askBoard({
     title: loc("addUnits"),
-    content: `${hint(loc("board.unitsHint"))}${pickRow("people", options("people", PEOPLES, "human"))}${pickRow("troop", options("troop", TROOPS.map(({ id }) => id), "heavyInfantry"))}${numberRow("units", { value: 1 })}${numberRow("troops")}`,
+    content: `${hint(loc("board.unitsHint"))}${pickRow("people", PEOPLES.map((value) => ({ value, label: peopleName(value), selected: value === "human" })))}${pickRow("troop", options("troop", TROOPS.map(({ id }) => id), "heavyInfantry"))}${numberRow("units", { value: 1 })}${numberRow("troops")}`,
     read: (valueOf) => ({ side, people: /** @type {string} */ (valueOf("people")), troop: /** @type {string} */ (valueOf("troop")), units: numOrNull(valueOf("units")) ?? 1, troops: numOrNull(valueOf("troops")) }),
     once: ADD(),
   }));

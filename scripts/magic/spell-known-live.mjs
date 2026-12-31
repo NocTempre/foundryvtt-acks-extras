@@ -5,12 +5,12 @@
  * deity of a prayed list, the starting book of a new caster, and the note a spell keeps of a book it was lost from.
  */
 import { classForActor } from "../classes/registry.mjs";
-import { FACTION_TYPE } from "../factions/constants.mjs";
-import { allFactions, factionsOfMember, isFaction } from "../factions/standing.mjs";
+import { FACTION_TYPE, allFactions } from "../lib/faction-kind.mjs";
+import { factionsOfMember, isFaction } from "../factions/standing.mjs";
 import { isSpellbook, pagesCapacity, pagesUsed, setSpellbookSpells, spellbookOf, spellbookSpells, spellRowOf } from "../equipment/spellbook.mjs";
 import { asksBoard } from "../lib/throw-dialog.mjs";
 import { automationOn, unswitched } from "../lib/automations.mjs";
-import { ITEM_FLAGS } from "../equipment/constants.mjs";
+import { ITEM_FLAGS } from "../lib/item-flags.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { drawSocket, socketView } from "../lib/document-socket.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";

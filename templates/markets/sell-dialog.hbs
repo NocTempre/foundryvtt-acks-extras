@@ -17,8 +17,8 @@
       <img src="{{item.img}}" width="28" height="28" alt="">
       <strong>{{item.name}}</strong>
       {{#if item.costGp}}<span data-tooltip="ACKS-MARKETS.tip.cost">{{item.costGp}}{{localize "ACKS-LIB.unit.gp"}}</span>{{/if}}
+      {{#unless treasure}}<span class="hint">{{basis}}</span>{{/unless}}
       <span class="hint">{{availability}}</span>
-      {{#unless treasure}}<span class="hint" data-tooltip="ACKS-MARKETS.tip.sellPreview">{{localize "ACKS-MARKETS.sale.previewLabel"}}: {{previewGp}}{{localize "ACKS-LIB.unit.gp"}} ({{basis}})</span>{{/unless}}
     </div>
     {{#if treasure}}
     <label class="checkbox"><input type="checkbox" name="found" {{checked treasure.found}}> {{localize "ACKS-MARKETS.treasure.found"}}</label>
@@ -49,6 +49,7 @@
       {{> "modules/acks-extras/templates/markets/trade-price.hbs"}}
     </div>
 
+    <p data-trade-line role="status" data-tooltip="ACKS-MARKETS.terms.lineTip"></p>
     {{> "modules/acks-extras/templates/markets/trade-terms.hbs"}}
 
     <p class="hint">{{localize "ACKS-MARKETS.sale.destroyHint"}}</p>

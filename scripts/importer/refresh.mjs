@@ -15,12 +15,14 @@
  * true})`, `policyFor`) lifts the hand-written prose guard and a spell's held rows
  * and leaves (a Judge's own `_` rows stay), and nothing else.
  */
+import { finishingPatch } from "./import-run.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { FLAG_ITEM_RUN, TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { PRINTED_ORIGIN, REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
-import { blockSums, editedInBlocks, readableText, stripBookText } from "./prose.mjs";
+import { blockSums, editedInBlocks, stripBookText } from "./prose.mjs";
+import { readableText } from "../lib/book-prose.mjs";
 import { bookTag } from "./books.mjs";
-import { LOCATION_TYPE } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
 import { actorChange, asRead, coversFigure, decides, heldEdit, playStamp, readPath, sameValue } from "./held-edits.mjs";
 import { describeSpellEffect } from "../magic/describe.mjs";
@@ -1095,9 +1097,9 @@ const DEFERRED = Object.freeze({ deferred: true, update: {}, retract: [], replac
  * later repair tells an actor changed since from one as written.
  * @param {foundry.abstract.Document|null} doc
  */
-export async function stampPlay(doc) {
+export async function stampPlay(doc, { last = true } = {}) {
   if (!doc?.update || !doc.toObject) return;
-  await doc.update({ [`flags.${MODULE_ID}.playStamp`]: playStamp(doc.toObject()) });
+  await doc.update({ [`flags.${MODULE_ID}.playStamp`]: playStamp(doc.toObject()), ...(last ? finishingPatch(doc) : {}) });
 }
 
 /**

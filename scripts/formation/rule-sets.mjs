@@ -21,6 +21,7 @@
 export default {
   encounters: { docs: ["encounters", "travel", "delveEncounters", "weather"] },
   evasion: { docs: ["encounters", "travel", "formation", "survival", "monsters", "conditions", "weather", "voyages", "light", "senses", "throws"] },
+  sleep: { docs: ["survival"] },
   stock: { docs: ["encounters"] },
   forays: { docs: ["forays", "experience"] },
   npcs: { docs: ["npcs"] },

@@ -23,11 +23,29 @@ These steps start on the sheet of a domain that has a ruler and peasant families
 - Those called are listed as **On the way** above the companies, a row for each part
   that comes. Each part joins when its day passes. The arrow on a row brings that part in at once.
 - The domain's morale changes the morale and loyalty of those it gives. A right
-  click on **Call up** opens the number, the troop type and that change first.
+  click on **Call up** opens the number, the people, the troop type and that change first.
 - While the militia is away, their families bring in no revenue and the domain's
   base morale is lower (RR 432). The house on their row sends them home: they
   keep their training and gear and draw no wages. The flag calls them back.
 - Asking for more than the domain has left warns you and goes ahead.
+
+## Whose troops they are
+
+A domain gives troops of its own people, and seeks mercenaries of them. They are
+the ones under **People** on the domain's sheet, **Territory → People** tab. At
+its first choice, a vault's people are dwarves, a fastness's are elves and
+everybody else's are humans.
+
+- The types offered are those that people fields (RR 429). A type the table leaves
+  blank for them is not in the list.
+- Any window that raises troops has its own **People**, filled in with the
+  domain's, for a company of other blood. A vassal's troops start with the
+  vassal's own people.
+- The table of companies shows each one's **People** and **Quality**: untrained,
+  regular, veteran or elite. Dwarven and elven mercenaries are always veterans
+  (RR 430), so **Veterans** is ticked and greyed out for them.
+- A town the domain holds has the same people to hire
+  (see [Say what a market offers](location.md#say-what-a-market-offers)).
 
 ## Other troops
 
@@ -44,8 +62,8 @@ The castle on a company's row counts it as the domain's **garrison**. The line
 under the table adds up the wages, the garrison and a week's supplies in the
 field (RR 450).
 
-Conscripts and militia arrive untrained. Their company's own sheet trains and
-equips them.
+Conscripts and militia arrive untrained, except the militia of a vault or a
+fastness (RR 354-355). Their company's own sheet trains and equips them.
 
 ## Take companies into a battle
 

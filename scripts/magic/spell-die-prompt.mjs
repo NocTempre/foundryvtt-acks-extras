@@ -1,4 +1,4 @@
-/* global game, ui, ChatMessage, Roll */
+/* global game, ui, ChatMessage */
 /**
  * The damage prompt of a spell whose damage row states no die: the window a
  * cast opens in place of a throw or a roll with no damage in it, and the card
@@ -23,6 +23,7 @@
  */
 import { SPELL_DIE_OFFER_FLAG } from "./constants.mjs";
 import { endBusy } from "../lib/busy-mark.mjs";
+import { throwsAsDamage } from "../lib/dice-parts.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { askDie, bindOffer, drawOffer, judgeSeats, offerMarkup, offerParts, postOffer, registerOfferCard } from "../lib/die-offer.mjs";
 import { addAttackContributor, carrierOf } from "../lib/patches/attack-throw.mjs";
@@ -81,7 +82,7 @@ function formulaOf(text) {
   const formula = String(text ?? "").trim();
   if (!formula) return null;
   try {
-    return Roll.validate(formula) ? formula : null;
+    return throwsAsDamage(formula) ? formula : null;
   } catch {
     return null;
   }

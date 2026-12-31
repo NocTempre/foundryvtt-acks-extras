@@ -15,6 +15,7 @@ import { materializeEffects } from "../../scripts/importer/executor.mjs";
 import { kindOf } from "../../scripts/influence/racial.mjs";
 import { MONSTER_TYPES } from "../../scripts/monsters/config.mjs";
 import { inCropOf, isLinkRow, isRegionInput, isRegionOutput, isSceneExtraction, isZoneRow, linkBoxOnFirstStorey, outputProblems, rangesOfSection } from "../../scripts/importer/scene-binding.mjs";
+import { linkEndBox } from "../../scripts/importer/stair-link.mjs";
 import { regionInputProblems } from "./register-rules.mjs";
 import { holds as check, passed as pass } from "../suite.mjs";
 
@@ -198,7 +199,7 @@ for (const l of links) {
     const level = end.level ?? 0;
     const storeys = 1 + (extraction?.levels?.length ?? 0);
     check(`${l.id}: end ${i}'s level ${level} is one of ${end.scene}'s ${storeys} storey(s)`, Number.isInteger(level) && level >= 0 && level < storeys);
-    const onFirst = extraction ? linkBoxOnFirstStorey(end.box, extraction, level) : null;
+    const onFirst = extraction ? linkBoxOnFirstStorey(linkEndBox(end), extraction, level) : null;
     const inCrop = extraction?.crop ? inCropOf(extraction.crop) : null;
     check(`${l.id}: end ${i}'s box lies on ${end.scene}'s storey ${level}`, Boolean(onFirst) && inCrop(onFirst.x0, onFirst.y0) && inCrop(onFirst.x1, onFirst.y1));
   }

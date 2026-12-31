@@ -15,79 +15,12 @@
  * Rulings: docs/importer/DECISIONS.md, 2026-11-04 entries.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { parseHitDice } from "./stats.mjs";
-import { monsterSaveRow } from "../monsters/save-progressions.mjs";
-import { hdFormula } from "../lib/actor-read.mjs";
+import { ROLE_LABELS, ROLE_ORDER, STANDARD_ROLE, YOUNG_ROLES } from "../monsters/roles.mjs";
+import { memberBase, damageTotal, leaderCell } from "../monsters/leader-cell.mjs";
+import { hdOf, ratingText } from "../monsters/hit-dice.mjs";
+import { throwStep, importedThrowLadder, ladderThrowAt } from "../monsters/attack-ladder.mjs";
+import { roleNamed } from "../lib/placed-values.mjs";
 import { combatOfRun } from "../lib/movement-scales.mjs";
-import { roleNamed, wieldedNamed } from "./placed-values.mjs";
-import { citeOf, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
-
-/** A Hit Dice rating as `{count, bonus}`: parsed text, a number, or an already-parsed rating. */
-export function hdOf(hd) {
-  if (hd == null || hd === "") return null;
-  if (typeof hd === "number") return Number.isFinite(hd) && hd > 0 ? { count: hd, bonus: null } : null;
-  if (typeof hd === "object") return Number(hd.count) > 0 ? { count: Number(hd.count), bonus: hd.bonus ?? null } : null;
-  return parseHitDice(String(hd).replace(/^(\d+)\s*\+\s*$/, "$1+1"));
-}
-
-/**
- * The row of the attack-throw ladder a rating stands on, counted in rows from
- * 1 HD (RR ch. 6, Attack Throws by Level and HD): a fraction of a die is the
- * row below 1-1, 1-1 the row below 1, and a hit-point bonus rounds the dice up
- * a row, which a penalty does not. Null for no rating.
- */
-export function throwStep(hd) {
-  const r = hdOf(hd);
-  if (!r) return null;
-  if (r.count < 1) return -1;
-  const n = Math.floor(r.count);
-  if (r.bonus > 0) return n + 1;
-  if (r.bonus < 0 && n === 1) return 0;
-  return n;
-}
-
-/** The registry document monster tables are imported into. */
-export const MONSTERS_DOC = "monsters";
-
-/**
- * The attack-throw ladder's table key: the Monster HD column of RR ch. 6,
- * Attack Throws by Level and HD, one row per `throwStep`, each `{throw}`.
- */
-export const THROW_LADDER_TABLE = "attackThrowByHd";
-
-/** A ladder row's key for a `throwStep`: the fraction row, the 1-1 row, then one per whole die. */
-export const ladderKey = (step) => (step < 0 ? "half" : step === 0 ? "oneLess" : `hd${step}`);
-
-/**
- * The attack-throw ladder as the Judge's world holds it (an override over the
- * imported layer), with the citation of the layer it comes from; `null` rows
- * where nothing is imported.
- */
-export function importedThrowLadder() {
-  if (!hasDoc(MONSTERS_DOC)) return { rows: null, cite: null };
-  const rows = getDoc(MONSTERS_DOC)?.tables?.[THROW_LADDER_TABLE] ?? null;
-  return { rows: rows && typeof rows === "object" ? rows : null, cite: citeOf(MONSTERS_DOC, THROW_LADDER_TABLE) };
-}
-
-/**
- * The throw a ladder gives a rating's row. A rating above the ladder's last
- * whole-die row takes that row, which the page prints open-ended. Null with no
- * ladder, no rating, or no figure on the row.
- */
-export function ladderThrowAt(rows, step) {
-  if (!rows || step == null) return null;
-  const figure = (key) => {
-    const row = rows[key];
-    if (row == null || isMissingRow(row)) return null;
-    const v = Number(typeof row === "object" ? row.throw : row);
-    return Number.isFinite(v) ? v : null;
-  };
-  if (step > 0 && figure(ladderKey(step)) == null) {
-    const top = Math.max(0, ...Object.keys(rows).map((k) => /^hd(\d+)$/.exec(k)?.[1]).filter(Boolean).map(Number));
-    if (top && step > top) return figure(ladderKey(top));
-  }
-  return figure(ladderKey(step));
-}
 
 /**
  * A monster's attack throw by Hit Dice where nothing printed anchors it: the
@@ -110,74 +43,6 @@ export function ladderAttack(hd) {
 }
 
 /**
- * A leader's attack throw: the member's own printed throw, moved by what the
- * ladder adds between the member's row and the leader's, so the anchor is
- * always the page's. Without a printed throw, the leader's own ladder row.
- * `{value, rows}` (`rows` the ladder rows moved), or null with no ladder.
- */
-export function leaderThrow(baseThrow, baseHd, leaderHd, ladder = null) {
-  const from = throwStep(baseHd);
-  const to = throwStep(leaderHd);
-  const at = ladderThrowAt(ladder, to);
-  if (at == null) return null;
-  const was = ladderThrowAt(ladder, from);
-  if (Number.isFinite(baseThrow) && was != null) return { value: baseThrow + (at - was), rows: to - from };
-  return { value: at, rows: null };
-}
-
-/**
- * The level a rating saves at, for a creature that saves at its Hit Dice: the
- * whole dice, less one for a hit-point penalty, and none below 1 HD.
- */
-export function saveLevelOf(hd) {
-  const r = hdOf(hd);
-  if (!r) return null;
-  if (r.count < 1) return 0;
-  const n = Math.floor(r.count);
-  return Math.max(0, r.bonus < 0 ? n - 1 : n);
-}
-
-/** A save row as the actor's `system.saves` holds it, `{<save>: {value}}`; empty for no row. */
-export const saveValues = (row) => Object.fromEntries(Object.entries(row ?? {}).map(([k, v]) => [k, { value: v }]));
-
-/**
- * A leader's saves: the member's own save class, at its own save level moved
- * by the difference the two ratings make (`saveLevelOf`), so a creature that
- * saves above or below its dice keeps that offset. `{saveAs, saves}`, where
- * `saves` is `system.saves`' shape, empty where nothing is imported for the
- * class and level. Null for a member that states no class.
- */
-export function leaderSaves(baseSaveAs, baseHd, leaderHd) {
-  const from = saveLevelOf(baseHd);
-  const to = saveLevelOf(leaderHd);
-  if (from == null || to == null || !baseSaveAs?.class) return null;
-  const level = Math.max(0, (Number.isInteger(baseSaveAs.level) ? baseSaveAs.level : from) + (to - from));
-  return { saveAs: { class: baseSaveAs.class, level }, saves: saveValues(monsterSaveRow({ class: baseSaveAs.class, level })) };
-}
-
-/**
- * A stat line's "by weapon ±N" damage, split into the die part a weapon item
- * holds and the creature's own modifier, which belongs on `system.damage.mod`
- * where every weapon the creature swings adds it. Null for any other damage
- * (a die of a natural attack keeps its own modifier).
- */
-export function splitWeaponModifier(damage) {
-  const [, dealt, sign, figure] = /^([^+-]*)(?:([+-])\s*(\d+))?\s*$/.exec(String(damage ?? "")) ?? [];
-  const formula = wieldedNamed(dealt);
-  if (!formula) return null;
-  return { formula, mod: sign ? (sign === "-" ? -1 : 1) * parseInt(figure, 10) : 0 };
-}
-
-/** The role keys, in the order the sheet lists them. */
-export const ROLE_ORDER = Object.freeze(["champion", "subChieftain", "chieftain", "shaman", "witchDoctor", "drudge", "whelp"]);
-
-/** The young, the mates and the others a page gives a stat block of their own (`young-roles.mjs`), in the sheet's order. */
-export const YOUNG_ROLES = Object.freeze(["mare", "tritone", "foal", "juvenile", "baby", "hatchling", "larva", "tadpole", "noncombatant"]);
-
-/** The role an unpinned generation takes. */
-export const STANDARD_ROLE = "standard";
-
-/**
  * An XP cell that prints one figure per role, "N (role)" or "(role) N" in
  * either order, as `{roleKey: N}`. Roles it does not know are left out.
  */
@@ -197,104 +62,7 @@ export function roleXp(text) {
 
 const capitalize = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
-/** What a member's option already says about itself: its rating, throw, save class and XP. */
-function memberBase(option) {
-  const extras = option.flags?.[MODULE_ID]?.extras ?? {};
-  return {
-    hd: hdOf(extras.hd),
-    throw: option.merge?.attack?.throw,
-    saveAs: extras.saveAs ?? null,
-  };
-}
-
-/** The damage modifier a cell or a stat line writes as a total: both kinds of attack alike. */
-export const damageTotal = (n) => ({ mod: { melee: n, missile: n } });
-
-/** A rating as the page prints it: "3+2", "1-1", "1/2". */
-export function ratingText(hd) {
-  const r = hdOf(hd);
-  if (!r) return "";
-  const whole = r.count < 1 ? "1/2" : String(r.count);
-  return r.bonus ? `${whole}${r.bonus > 0 ? "+" : ""}${r.bonus}` : whole;
-}
-
-/**
- * What a derived throw and save row were worked out from, stored on the
- * generated actor (`extras.derived`) so its sheet can name the parts: the
- * figure written, the member's figure and rating it moved from, the rating it
- * moved to, the ladder rows between, and the ladder's citation. A throw the
- * ladder could not give is `{missing: true}`.
- */
-function derivation({ thr, sv, base, hd, ladderCite }) {
-  const throwPart = thr
-    ? { value: thr.value, base: Number.isFinite(base.throw) && thr.rows != null ? base.throw : null, baseHd: ratingText(base.hd), hd: ratingText(hd), rows: thr.rows, cite: ladderCite ?? "" }
-    : { missing: true };
-  const savesPart = sv
-    ? { level: sv.saveAs.level, baseLevel: Number.isInteger(base.saveAs?.level) ? base.saveAs.level : null, baseHd: ratingText(base.hd), hd: ratingText(hd) }
-    : null;
-  return { throw: throwPart, ...(savesPart ? { saves: savesPart } : {}) };
-}
-
-/** @type {(n: number) => string} A modifier as a stat line prints it after its damage; none prints nothing. */
-const printedModifier = (n) => (n ? ` ${n > 0 ? "+" : ""}${n}` : "");
-
-/** @typedef {{merge?: {attacks?: string, attack?: {throw?: number}, damage?: {mod?: {melee?: number}}}, items?: {type?: string}[]}} MemberOption */
-
-/**
- * The member's printed attack line with a leader's own throw and damage bonus
- * in the places of the member's. The line stands as printed where the member
- * has more than one attack, or its line does not hold the member's own figures.
- * @param {MemberOption} option
- * @param {number} thr
- * @param {number} dmg
- * @returns {string|undefined}
- */
-function leaderAttackLine({ merge = {}, items = [] }, thr, dmg) {
-  const line = merge.attacks;
-  const held = `${merge.attack?.throw}+`;
-  const [routine = "", damage = "", ...more] = line?.split(" — ") ?? [];
-  const modifier = printedModifier(merge.damage?.mod?.melee ?? 0);
-  if (more.length || !routine.includes(held) || !damage.endsWith(modifier) || items.filter((item) => item.type === "weapon").length !== 1) return line;
-  return `${routine.replace(held, `${thr}+`)} — ${damage.slice(0, damage.length - modifier.length)}${printedModifier(dmg)}`;
-}
-
-/**
- * One leader's cell from its sentence: the printed AC, hit points, rating and
- * damage total (none printed is a total of 0), the throw and saves carried
- * over from the member's own block, and the role's printed XP where the XP
- * cell lists one. `ladder` is the imported attack-throw ladder's rows and
- * `ladderCite` its citation; without the ladder the cell writes no throw and
- * records that it could not. A sentence printing no hit points leaves them to
- * be rolled from the rating. `leader` is where the leader's own figures came
- * from (`extras.derived.leader`: `{source: "printed", cite}` or the procedure's
- * parts), which the sheet names.
- */
-export function leaderCell(option, fig, { xp = null, ladder = null, ladderCite = null, leader = null } = {}) {
-  const base = memberBase(option);
-  const hd = hdOf(fig.hd);
-  const merge = {
-    ac: { value: fig.ac },
-    damage: damageTotal(fig.dmg ?? 0),
-  };
-  if (hd) {
-    merge.hp = { hd: hdFormula({ count: hd.count, dieType: 8, bonus: hd.bonus ?? 0 }) };
-    if (Number.isFinite(fig.hp)) Object.assign(merge.hp, { value: fig.hp, max: fig.hp });
-  }
-  const thr = hd ? leaderThrow(base.throw, base.hd, hd, ladder) : null;
-  if (thr) merge.attack = { throw: thr.value };
-  /** @type {{option: MemberOption, value: number, dmg: number}|null} */
-  const line = thr && option.merge?.attacks ? { option, value: thr.value, dmg: fig.dmg ?? 0 } : null;
-  if (line) merge.attacks = leaderAttackLine(line.option, line.value, line.dmg);
-  const sv = hd && base.hd ? leaderSaves(base.saveAs, base.hd, hd) : null;
-  if (sv && Object.keys(sv.saves).length) merge.saves = sv.saves;
-  if (Number.isInteger(xp)) merge.details = { xp };
-  const extras = {};
-  if (hd) extras.hd = { count: hd.count, bonus: hd.bonus ?? null };
-  if (sv) extras.saveAs = sv.saveAs;
-  if (hd) extras.derived = derivation({ thr, sv, base, hd, ladderCite });
-  if (leader) (extras.derived ??= {}).leader = leader;
-  return { merge, flags: Object.keys(extras).length ? { [MODULE_ID]: { extras } } : {} };
-}
+/** @typedef {import("../monsters/leader-cell.mjs").MemberOption} MemberOption */
 
 /**
  * A dependant that does not fight: its printed speed, AC, hit points and morale, and none of the member's weapons.
@@ -392,14 +160,6 @@ export function statedLeaderRoles({ options, memberRoles, memberXp = new Map(), 
   if (!found.size) return;
   roleAxis(axes, found, out);
 }
-
-/** The Role axis's option labels by role key; the standard rank has none here, being the axis's default. */
-export const ROLE_LABELS = {
-  champion: "Champion", subChieftain: "Sub-Chieftain", chieftain: "Chieftain",
-  shaman: "Shaman", witchDoctor: "Witch Doctor", drudge: "Drudge", whelp: "Whelp",
-  mare: "Mare", tritone: "Tritone", foal: "Foal", juvenile: "Juvenile", baby: "Baby",
-  hatchling: "Hatchling", larva: "Larva", tadpole: "Tadpole", noncombatant: "Noncombatant",
-};
 
 /**
  * Whether a template's axes offer a leader or a dependant of the beastmen's list.

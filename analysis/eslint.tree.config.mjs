@@ -5,7 +5,7 @@
  * import each other in a ring, a pattern that can hang or cannot match, markup
  * written unescaped, a
  * comment that points at a file or a section that is not there, a
- * core method wrapped twice, a book table read before it is loaded, a word a reader sees outside `lang/en.json`, and the
+ * core method wrapped twice, a book table read before it is loaded, a market's list written outside its acts, a word a reader sees outside `lang/en.json`, and the
  * module's own refusals in `scripts/`, the importer's among them
  * (`eslint.importer.config.mjs`). Each is legal to `node --check` and
  * shows only in a running world.
@@ -25,6 +25,7 @@ import { coldTables } from "./cold-tables.mjs";
 import globals from "./globals.json" with { type: "json" };
 import { errataNamed } from "./errata-notes.mjs";
 import { iconNames } from "./icon-names.mjs";
+import { marketLists } from "./market-lists.mjs";
 import { noticeWords } from "./notice-words.mjs";
 import { oneOwner } from "./one-owner.mjs";
 import { pointerResolves } from "./pointers.mjs";
@@ -230,7 +231,7 @@ export default [
   { ignores: ["**/*.workflow.mjs", "tools/rules-tests/**"] },
   {
     files: ["**/*.mjs"],
-    plugins: { "import-x": importX, "no-unsanitized": noUnsanitized, "own": { rules: { automations, "cold-tables": coldTables, "errata-named": errataNamed, "icon-names": iconNames, "notice-words": noticeWords, "one-owner": oneOwner, "pointer-resolves": pointerResolves, "window-class": windowClass } }, regexp },
+    plugins: { "import-x": importX, "no-unsanitized": noUnsanitized, "own": { rules: { automations, "cold-tables": coldTables, "errata-named": errataNamed, "icon-names": iconNames, "market-lists": marketLists, "notice-words": noticeWords, "one-owner": oneOwner, "pointer-resolves": pointerResolves, "window-class": windowClass } }, regexp },
     languageOptions: { globals: readable(globals.shared) },
     settings: { "import-x/resolver-next": [createNodeResolver()] },
     rules: {
@@ -251,14 +252,14 @@ export default [
     },
   },
   { files: ["scripts/**/*.mjs"], languageOptions: { globals: readable(globals.scripts) }, rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE] } },
-  { files: ["scripts/**/*.mjs"], rules: { "own/automations": "error", "own/cold-tables": "error", "own/icon-names": "error", "own/notice-words": "error", "own/one-owner": "error", "own/window-class": "error" } },
+  { files: ["scripts/**/*.mjs"], rules: { "own/automations": "error", "own/cold-tables": "error", "own/icon-names": "error", "own/market-lists": "error", "own/notice-words": "error", "own/one-owner": "error", "own/window-class": "error" } },
   { files: ["scripts/lib/notify.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...LANGUAGE, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE] } },
   // The library itself, and two whose actions await `loadLibrary` before each read.
   { files: ["scripts/lib/library.mjs", "scripts/classes/template-packages.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...NOTICES, ...LANGUAGE, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE] } },
   { files: ["scripts/lib/stock-dice.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS] } },
   { files: ["scripts/importer/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...NOTICES, ...SPOKEN, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE, ...MAP_READERS, ...BOOK_ROLES] } },
   // A book's own folder, and the registry that declares the ids.
-  { files: ["scripts/importer/books/**/*.mjs", "scripts/importer/books.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...NOTICES, ...SPOKEN, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE, ...MAP_READERS] } },
+  { files: ["scripts/importer/books/**/*.mjs", "scripts/lib/books.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...NOTICES, ...SPOKEN, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE, ...MAP_READERS] } },
   // The table catalog's data files (`scripts/lib/rules/catalog.mjs` builds the codecs from them).
   { files: ["scripts/lib/rules/catalog/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...RENDER_PASS, ...RUNG_WINDOWS, ...DROP_DOWNS, ...TYPED_DICE, ...CATALOG] } },
   { files: ["tools/**/*.mjs", ".claude/**/*.mjs"], rules: { "no-restricted-syntax": ["error", COMPUTED] } },

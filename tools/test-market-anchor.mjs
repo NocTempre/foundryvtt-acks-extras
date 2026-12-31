@@ -22,8 +22,9 @@ globalThis.foundry = marketFoundry();
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
 
 const cards = flatDice();
-stage({ game: {
-  time: { calendar: CALENDAR },
+const people = [{ uuid: "Actor.e", name: "Employer", testUserPermission: () => true }, { uuid: "Actor.s", name: "Sam", img: "" }];
+stage({ fromUuid: (uuid) => Promise.resolve(people.find((one) => one.uuid === uuid) ?? null), game: {
+  user: { id: "gm", isGM: true }, time: { calendar: CALENDAR },
   settings: { get: (_mod, key) => (key === "enableSlavery" ? true : null) },
   users: { filter: () => [], get: () => null },
 } });
@@ -34,35 +35,19 @@ const TABLES = {
   "availability.searchFees": { byMarketClass: { 3: "7" } },
   "slavery.commonSlaves": { laborerCost: 1 },
 };
-globalThis.acksExtras = {
-  lib: {
-    tables: statedTables(TABLES),
-    money: { transferCoin: async () => ({ ok: true }) },
-  },
-};
+globalThis.acksExtras = { lib: { tables: statedTables(TABLES), money: { transferCoin: async () => ({ ok: true }) } } };
 
 const { marketAnchored, nextMarketRollTime } = await import("../scripts/henchmen/time.mjs");
 const { processLocation, createPosting } = await import("../scripts/henchmen/engine/recruitment.mjs");
-const { addSpecialHire } = await import("../scripts/henchmen/engine/hire.mjs");
+const { addSpecialHire } = await import("../scripts/henchmen/engine/market-lists.mjs");
 
-const FIELDS = new Set(["monthAnchorTime", "marketRolls", "marketLog", "postings", "candidates", "networkRolls", "searchLedger", "specialHires"]);
+const LISTS = ["marketRolls", "marketLog", "postings", "candidates", "networkRolls", "searchLedger", "specialHires"];
+const FIELDS = new Set(["monthAnchorTime", ...LISTS]);
 
 /** A place whose market holds `market`; `update` writes into `system` as Foundry would and records each write. */
 function place(market = {}) {
   const writes = [];
-  const system = {
-    hasMarket: true,
-    marketClass: 3,
-    monthAnchorTime: 0,
-    marketRolls: [],
-    marketLog: [],
-    postings: [],
-    candidates: [],
-    networkRolls: [],
-    searchLedger: [],
-    specialHires: [],
-    ...market,
-  };
+  const system = { hasMarket: true, marketClass: 3, monthAnchorTime: 0, ...Object.fromEntries(LISTS.map((key) => [key, []])), ...market };
   system.market = system;
   return {
     writes,
@@ -168,27 +153,27 @@ assert.strictEqual(nextMarketRollTime(month(1) + DAY), month(2), "and from a lat
 
 // ---- createPosting: an anchored market at 0 is not rolled again by a posting ----
 {
-  const employer = { uuid: "Actor.e", name: "Employer", testUserPermission: () => true };
+  const [employer] = people;
   const level2 = { kind: "henchman", level: 2 };
   const rolled = place({ marketLog: [ROLL_ENTRY], marketRolls: [{ segment: "henchman:2", monthStartTime: 0, total: 3, detail: "2: 3" }] });
   game.time.worldTime = 2 * DAY;
   const posted = await createPosting(rolled, level2, employer, {});
   assert.strictEqual(posted.error, undefined, "a post on a market anchored at 0 is made");
-  const written = rolled.writes[0];
-  assert.strictEqual("system.market.marketRolls" in written, false, "the market's month is not rolled again");
-  assert.strictEqual("system.market.candidates" in written, false, "and no candidates are written");
+  const writesOf = (/** @type {{writes: object[]}} */ loc, /** @type {string} */ field) => loc.writes.filter((data) => `system.market.${field}` in data).length;
+  assert.strictEqual(writesOf(rolled, "postings"), 1, "with one write of the posting");
+  assert.deepStrictEqual([writesOf(rolled, "marketRolls"), writesOf(rolled, "candidates")], [0, 0], "no write of the press rolls the market's month again or adds candidates");
   assert.strictEqual(posted.posting.totalAvailable, 3, "the pool read is the month already on file");
 
   const fresh = place();
   const first = await createPosting(fresh, level2, employer, {});
   assert.strictEqual(first.error, undefined, "a post on a never-rolled market is made");
-  assert.strictEqual("system.market.marketRolls" in fresh.writes[0], true, "and rolls its month once");
+  assert.strictEqual(writesOf(fresh, "marketRolls"), 1, "and rolls its month once");
   game.time.worldTime = 0;
 }
 
 // ---- addSpecialHire: a found recruit expires at the calendar month's end ----
 {
-  const actor = { uuid: "Actor.s", name: "Sam", img: "" };
+  const [, actor] = people;
   game.time.worldTime = 5 * DAY;
   const anchoredAtZero = place({ marketLog: [ROLL_ENTRY] });
   const found = await addSpecialHire(anchoredAtZero, actor, { origin: "found" });

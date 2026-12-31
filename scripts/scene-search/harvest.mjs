@@ -28,7 +28,7 @@ import { HARVEST, LAYER, SESSION_REFUSAL } from "./constants.mjs";
 import { partOfOption, partOption, partRefusal, partsOf, takingOf, withPartEdit } from "./harvest-logic.mjs";
 import { addSceneLots } from "./haul.mjs";
 import { isVisible } from "./scene-logic.mjs";
-import { plateNamesOf, readWorld, writeEntryState, writeSession } from "./session.mjs";
+import { plateNamesOf, readWorld, worldOfPlan, writeEntryState, writeSession } from "./session.mjs";
 
 /** @typedef {import("./constants.mjs").SceneEntry} SceneEntry */
 /** @typedef {import("./constants.mjs").SceneParty} SceneParty */
@@ -38,7 +38,7 @@ import { plateNamesOf, readWorld, writeEntryState, writeSession } from "./sessio
 /** @typedef {{uuid: string, isToken: boolean, flags?: Record<string, {extras?: {types?: string[]}}|undefined>, items: {contents: BodyItem[]}}} BodyActor */
 /** @typedef {{id: string|null, name: string, items: {contents: Array<{name: string}>}}} Harvester  A member of the party. */
 /** @typedef {(pile: unknown, only: {cardIds: string[]}) => Promise<number>} TakeOff */
-/** @typedef {{formation?: SceneParty, user?: {isGM: boolean}}} PlanContext */
+/** @typedef {{formation?: SceneParty, user?: {isGM: boolean}, sceneMemo?: Map<string, unknown>}} PlanContext */
 
 const HARVEST_PREFIX = "ACKS-LOCATION.sceneSearch.harvest";
 const say = makeLoc(HARVEST_PREFIX);
@@ -140,12 +140,12 @@ export function partRefusals(entry, actor) {
 
 /**
  * The body and part a plan option names in the world as it stands.
- * @param {SceneParty} formation
+ * @param {PlanContext} ctx
  * @param {unknown} option
  */
-function resolveOption(formation, option) {
+function resolveOption(ctx, option) {
   const named = partOfOption(option);
-  const world = named ? readWorld(formation) : null;
+  const world = named ? worldOfPlan(ctx) : null;
   const entry = world?.entries.find((e) => e.key === named?.key) ?? null;
   return { world, entry, part: entry ? bodyParts(entry).find((p) => p.id === named?.partId) : undefined };
 }
@@ -239,7 +239,7 @@ export async function takeDose({ formation, key, actor, dose }) {
  */
 export async function harvestPart({ formation, option, actor, byHand = false }) {
   if (!game.user.isGM) return { ok: false, reason: SESSION_REFUSAL.NOT_ALLOWED };
-  const { world, entry, part } = resolveOption(formation, option);
+  const { world, entry, part } = resolveOption({ formation }, option);
   if (!world) return { ok: false, reason: SESSION_REFUSAL.NO_SESSION };
   if (!entry || !part || part.done) return { ok: false, reason: SESSION_REFUSAL.UNKNOWN_ENTRY };
   const refusal = byHand ? null : partRefusal(part, harvesterOf(actor));
@@ -325,19 +325,19 @@ export function registerHarvestActivity({ takeOff }) {
     length: "turn",
     label: `ACKS-LOCATION.sceneSearch.activity.${HARVEST.LAYER}`,
     options: (_actor, /** @type {PlanContext} */ ctx) => {
-      const world = ctx.formation ? readWorld(ctx.formation) : null;
+      const world = worldOfPlan(ctx);
       if (!world) return [];
       const isGM = (ctx.user ?? game.user).isGM;
       const names = plateNamesOf(world.entries);
       return world.entries.flatMap((entry) => seatParts(entry, { isGM }).filter((part) => !part.done).map((part) => ({ id: partOption(entry.key, part.id), label: `${names.get(entry.key)}: ${part.name}` })));
     },
     turns: (actor, option, /** @type {PlanContext} */ ctx) => {
-      const { part } = ctx.formation ? resolveOption(ctx.formation, option.id) : {};
+      const { part } = resolveOption(ctx, option.id);
       return part ? takingOf(part, harvesterOf(/** @type {Harvester} */ (actor))).turns : null;
     },
     blocked: (actor, option, /** @type {PlanContext} */ ctx) => {
       if (!ctx.formation) return { reason: SESSION_REFUSAL.NO_SESSION, missing: [] };
-      const reason = partRefusal(resolveOption(ctx.formation, option.id).part, harvesterOf(/** @type {Harvester} */ (actor)));
+      const reason = partRefusal(resolveOption(ctx, option.id).part, harvesterOf(/** @type {Harvester} */ (actor)));
       return reason ? { reason, missing: [] } : null;
     },
     resolve: (actor, option, /** @type {PlanContext} */ ctx) => (ctx.formation ? harvestPart({ formation: ctx.formation, option: option.id, actor: /** @type {Harvester} */ (actor) }) : null),

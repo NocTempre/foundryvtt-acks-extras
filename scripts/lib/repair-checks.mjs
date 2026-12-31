@@ -15,7 +15,7 @@ import { danglingRefCheck, fixEach, registerRepairCheck, worldActors } from "./r
 import { resolveBundleRow, unpackEmbeddedBundle } from "./bundles.mjs";
 import { bundleRows, unpackStage } from "./bundles-logic.mjs";
 import { ATTACH_FLAG, ATTACH_ROLES, attachmentOf } from "./attachment.mjs";
-import { resolveActorSync } from "./storage.mjs";
+import { resolveActorSync } from "./storage-read.mjs";
 import { distinctPaths, missingPaths, planRepair } from "./missing-images.mjs";
 import { suppressedByWear } from "./patches/worn-effects.mjs";
 import { isManagedEffect } from "./managed-effects.mjs";

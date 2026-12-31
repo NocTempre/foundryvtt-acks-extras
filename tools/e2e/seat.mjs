@@ -83,6 +83,8 @@ export function markSeat({ dir = seatDir(), origin, user, port, session = proces
   return unmark;
 }
 
+/** Logged errors and warnings that are not a failure, by their exact text. */
+export const ALLOWED = new Set();
 /** How many console entries a seat's ring keeps. */
 const RING_MAX = 400;
 /** The ring of each browser context, so a second window of a seat writes to the seat's own. */
@@ -97,6 +99,8 @@ const rings = new WeakMap();
  * (the origin is left off), null where Playwright gives none; `win` names the
  * window. `mark()` is the count now, `since(n)` the entries from that count,
  * and `format` renders entries as text, one line each.
+ * @param {import("@playwright/test").BrowserContext} context
+ * @returns {{ log: object[], mark: () => number, since: (from: number) => object[], add: (entry: object) => void, format: (entries: object[]) => string }}
  */
 export function ringOf(context) {
   if (!rings.has(context)) {

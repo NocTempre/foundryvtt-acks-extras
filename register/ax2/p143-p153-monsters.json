@@ -166,6 +166,7 @@
   },
   {
     "id": "ax2.flailingSpirit",
+    "attackCells": [{"strikes": [{"name": [5, 12], "dice": [0, 3]}]}],
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Flailing Spirit",
@@ -234,6 +235,7 @@
   },
   {
     "id": "ax2.hydropion",
+    "attackCells": [{"strikes": [{"name": [22, 27], "as": "claw", "dice": [0, 4]}, {"name": [22, 27], "as": "claw", "dice": [0, 4]}, {"name": [34, 42], "as": "sting", "dice": [15, 18]}]}],
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Hydropion",
@@ -256,6 +258,7 @@
   },
   {
     "id": "ax2.incarnationOfTerror",
+    "attackCells": [{"strikes": [{"dice": [0, 4]}]}],
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Incarnation of Terror",
@@ -297,6 +300,7 @@
   },
   {
     "id": "ax2.mummyBaboon",
+    "attackCells": [{"strikes": [{"name": [3, 7], "as": "claw", "dice": [0, 3]}, {"name": [9, 13], "as": "bite", "dice": [4, 7]}]}],
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Mummy, Baboon",
@@ -327,6 +331,7 @@
   },
   {
     "id": "ax2.mummyCat",
+    "attackCells": [{"strikes": [{"name": [5, 10], "as": "claw", "dice": [0, 1]}, {"name": [5, 10], "as": "claw", "dice": [2, 3]}, {"name": [14, 18], "as": "bite", "dice": [4, 7]}]}],
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Mummy, Cat",
@@ -417,6 +422,7 @@
   },
   {
     "id": "ax2.mummyPanther",
+    "attackCells": [{"strikes": [{"name": [5, 10], "as": "claw", "dice": [0, 3]}, {"name": [5, 10], "as": "claw", "dice": [4, 7]}, {"name": [14, 18], "as": "bite", "dice": [8, 12]}]}],
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Mummy, Panther",

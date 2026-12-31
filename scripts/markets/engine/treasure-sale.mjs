@@ -7,7 +7,7 @@
  * the city's share is taken only as a Judge presses for it.
  */
 import { LANG, MODULE_ID } from "../constants.mjs";
-import { spendGold } from "../../henchmen/acks-adapter.mjs";
+import { spendGold } from "../../lib/spend-gold.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { automationOn } from "../../lib/automations.mjs";
 import { bindCardButtons } from "../../lib/card-buttons.mjs";
@@ -22,7 +22,7 @@ import { partyOf } from "./parties.mjs";
 import { fenceTerms, monthSeconds, soldHere, taxTerms, treasureGoods } from "./treasure-terms.mjs";
 
 /** @typedef {{uuid: string, name: string}} Named */
-/** @typedef {{unitCp: number, bandValueGp: number, breakdown: {label: string, cp: number}[], missing: string | null}} Plan */
+/** @typedef {{unitCp: number, exactCp?: number, bandValueGp: number, breakdown: {label: string, cp: number}[], missing: string | null}} Plan */
 /** @typedef {{route: string, partyId: string, sold: number}} Treasure a sale of found treasure: how it is sold, whose party, and what that party sold before it */
 /** @typedef {{market: string, sellerUuid: string, seller: string, goods: string, valueGp: number, sold: number, chance: number, target: number | null, steps: number, step: number, share: number | null, taxGp: number | null, rolled: number | null, trace: string, taken: number | null, cite: string}} Asked what the Judges' card holds */
 
@@ -60,7 +60,7 @@ export function routePrice(plan, location, treasure) {
   if (treasure?.route !== TREASURE_ROUTES.fence) return plan;
   const { pays } = fenceTerms(location, treasure.partyId);
   const cp = Math.round((shareOf(plan.bandValueGp, pays) ?? 0) * 100);
-  return { ...plan, unitCp: cp, missing: null, breakdown: [{ label: "fence", cp }] };
+  return { ...plan, unitCp: cp, exactCp: cp, missing: null, breakdown: [{ label: "fence", cp }] };
 }
 
 /**

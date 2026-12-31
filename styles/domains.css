@@ -180,7 +180,7 @@
   gap: var(--acks-sp-2);
   width: auto;
   height: auto;
-  min-height: 0;
+  min-height: calc(var(--acks-extras-win-press) * var(--acks-extras-k));
   margin: 0;
   padding: var(--acks-sp-2) var(--acks-sp-4);
   border: var(--acks-rule-hair) solid var(--acks-spot);
@@ -233,6 +233,16 @@
   min-width: 0;
 }
 
+/* The lines a Judge adds have no natural end: their table scrolls, and what adds one stays in view. */
+.acks-extras-domain-sheet__block:has(> .acks-extras-page__list) {
+  min-height: 0;
+}
+
+.acks-extras-domain-sheet__block > :not(.acks-extras-page__list) {
+  flex-shrink: 0;
+  max-width: none;
+}
+
 .acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__block-title {
   margin: 0;
   padding: 0 0 var(--acks-sp-1);
@@ -252,6 +262,20 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--acks-sp-4);
   align-items: start;
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-column {
+  display: grid;
+  gap: var(--acks-sp-4);
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-pair .acks-extras-domain-table {
+  margin-block: 0;
+}
+
+/* A step is as wide as its word, so a long one keeps to one line. */
+.acks-extras.acks-extras-domain-sheet .acks-extras-scale__step {
+  flex-basis: auto;
 }
 
 /* What waits for the ruler: a mark, what it is, and its press at the row's end. */

@@ -17,7 +17,7 @@ import {
   PRODUCES, artCite, booksWithArt, bookArtClaim, bookOfArtClaim, bookArtProblems, planBookArt, bookArtRows, bookArtDoc, refusedArtRows,
   CROP_LIMITS, cropProblems, isCropRow,
 } from "../../scripts/importer/book-art-binding.mjs";
-import { BOOK_ART_DOC, artRowProblems } from "../../scripts/lib/book-art.mjs";
+import { ART_BOOKS, BOOK_ART_DOC, artRowProblems } from "../../scripts/lib/book-art.mjs";
 import { citeFor, parseCite, BOOKS } from "../../scripts/importer/books.mjs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
 import { POOL, BAND_COUNT } from "../../scripts/treasure/constants.mjs";
@@ -265,6 +265,7 @@ ok("booksWithArt reads the manifest: a book declares art with a bookArt array, e
   assert.equal(bookOfArtClaim("zc.bookArt", manifest), "zc");
   assert.equal(bookOfArtClaim("zb.bookArt", manifest), null);
   assert.equal(bookOfArtClaim("za.art1", manifest), null);
+  assert.deepEqual(new Set(ART_BOOKS), new Set(booksWithArt(BOOK_CODE)), "the index names the books that declare art");
   assert.deepEqual(booksWithArt(null), []);
   assert.deepEqual(booksWithArt(undefined), booksWithArt(BOOK_CODE), "no manifest given reads the real one");
 });

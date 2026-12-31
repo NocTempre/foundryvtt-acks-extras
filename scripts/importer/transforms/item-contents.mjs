@@ -5,11 +5,11 @@
  * (`table-extractions-item-contents.mjs`) and nowhere else.
  */
 import { hoardTokenRuns } from "./hoard-cells.mjs";
-import { parseDice } from "../../treasure/hoard-logic.mjs";
+import { parseDice } from "../../lib/dice-parts.mjs";
 
 /**
  * @typedef {{n?: number, noun?: {from: number, to: number}, plural?: boolean, levels?: number, ritual?: number | true, types?: {from: number, to: number}, times?: number, count?: number, mask?: string, notArcane?: boolean}} Places
- * @typedef {{kind: "scroll" | "map", name: string, count?: string, levels?: number, ritual?: number | null, types?: string[], times?: number}} Holds
+ * @typedef {import("../../magic-items/chain-logic.mjs").Holds} Holds
  */
 
 /** A treasure type as a page names one: a single capital. */

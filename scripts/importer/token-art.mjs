@@ -195,17 +195,6 @@ export async function restoreTokenArt() {
 }
 
 /**
- * Add the mark's path to the Actor index fields, once. Run at `init`: a pack's
- * `getIndex()` reads the list when it is called, so `hasTokenArtFlag` can test
- * the mark on an index row without loading a monster.
- */
-export function declareTokenArtIndexField() {
-  const fields = globalThis.CONFIG?.Actor?.compendiumIndexFields;
-  const path = `flags.${MODULE_ID}.${FLAG}`;
-  if (Array.isArray(fields) && !fields.includes(path)) fields.push(path);
-}
-
-/**
  * Whether any imported monster, the library's or a world copy, carries this
  * feature's flag, so Restore is offered. It reads the Actor index rows and loads
  * no document; a shelf whose index is not read yet is awaited once and asked

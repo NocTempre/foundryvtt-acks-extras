@@ -14,7 +14,7 @@
 import { splitQualifier } from "./proficiency-qualifier.mjs";
 import { readAttacks } from "./transforms/attack-records.mjs";
 import { mergeDefenses } from "./transforms/defense-bands.mjs";
-import { pageItems, pageArtInfo, SPOIL_RE } from "./extract.mjs";
+import { pageItems, pageArtInfo, spoilsIn } from "./extract.mjs";
 import { verifyDoc } from "./book-handle.mjs";
 import { rowsByY, applyCellPattern, slugLabel, joinRuns as joinCellRuns } from "./table-extract.mjs";
 import { opensWithNumber } from "./printed-name.mjs";
@@ -25,8 +25,8 @@ import { CONDITIONS } from "../lib/conditions.mjs";
 import { printedFrequencyText } from "../lib/magic-vocab.mjs";
 import { foldName } from "../lib/name-match.mjs";
 import { ceilingOf } from "../equipment/armour-limits.mjs";
-import { SIZES } from "../monsters/config.mjs";
-import { LIMIT_PERIODS } from "../magic/item-power.mjs";
+import { SIZES } from "../lib/sizes.mjs";
+import { LIMIT_PERIODS } from "../lib/ability-powers.mjs";
 import { effectsOriginOf } from "./effects-origin.mjs";
 import { alternativesHeld } from "./character-binding.mjs";
 
@@ -974,12 +974,18 @@ function textWithin(paras, sections, marked = false) {
   return read.map((p) => (typeof p === "string" ? p : ((marked ? p.marked : undefined) ?? p.text))).join(" ");
 }
 
+/**
+ * A locator's expression, its flags `i` where it names none. An apostrophe after a letter finds the curly one a page prints as well.
+ * @param {{pattern: string, flags?: string}} locator
+ */
+const locatorOf = ({ pattern, flags = "i" }) => new RegExp(pattern.replaceAll(/(?<=[a-z])'/giu, "['\u{2019}]"), flags);
+
 /** Every match of an `each` locator in `text`, in page order; none when it names no pattern, is malformed or the page is blank. */
 function eachMatches(/** @type {{pattern?: string, flags?: string}|null|undefined} */ each, /** @type {string} */ text) {
   if (!each?.pattern || !text) return [];
   const flags = each.flags ?? "i";
   try {
-    return [...text.matchAll(new RegExp(each.pattern, flags.includes("g") ? flags : `${flags}g`))];
+    return [...text.matchAll(locatorOf({ pattern: each.pattern, flags: flags.includes("g") ? flags : `${flags}g` }))];
   } catch {
     return []; // a malformed locator never throws at the table
   }
@@ -1003,7 +1009,7 @@ function materializeRow(base, locators, clauses, blank, text, perOption, marked 
     if (!kind) return null; // a field that is not locatable drops the row
     let m = null;
     try {
-      m = text ? new RegExp(loc.pattern, loc.flags ?? "i").exec(into === "extraordinary" ? marked : text) : null;
+      m = text ? locatorOf(loc).exec(into === "extraordinary" ? marked : text) : null;
     } catch {
       m = null; // a malformed locator never throws at the table
     }
@@ -1686,19 +1692,11 @@ function applyPattern(raw, instr, registers, misses) {
         .map((t) => (instr.parenTable ? lookup(registers, instr.parenTable, t, misses) : { text: t }));
       return { ...main, ...(paren.length ? { paren } : {}) };
     }
-    case "spoilList": {
-      const spoils = [];
-      for (const m of text.matchAll(SPOIL_RE)) {
-        spoils.push({
-          name: m[1].trim(),
-          weight6: (m[2] ? parseInt(m[2], 10) : 0) * 6 + (m[3] ? parseInt(m[3], 10) : 0),
-          cost: parseInt(m[4].replace(/,/g, ""), 10),
-          effects: splitTop(m[5] ?? "")
-            .map((t) => (instr.effectsTable ? lookup(registers, instr.effectsTable, t, misses) : { text: t })),
-        });
-      }
-      return spoils;
-    }
+    case "spoilList":
+      return spoilsIn(text).map((part) => ({
+        ...part,
+        effects: splitTop(part.effects).map((t) => (instr.effectsTable ? lookup(registers, instr.effectsTable, t, misses) : { text: t })),
+      }));
     case "statline":
       return parseStatline(text);
     case "writeup":

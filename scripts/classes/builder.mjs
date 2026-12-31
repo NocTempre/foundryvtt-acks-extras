@@ -10,7 +10,7 @@
  */
 import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
 import { BUILDER_DOC_ID, BUILDER_TABLE_IDS, derivePlan } from "./builder-logic.mjs";
-import { importedSkillFor, skillKeyOf, skillLadderRungs } from "../abilities/skill-ladders.mjs";
+import { importedSkillFor, skillKeyOf, skillLadderRungs } from "../lib/skill-ladders.mjs";
 import { castingEntries } from "./builder-powers.mjs";
 import { chassisKeyMap, heldParts, partLines, powerDocs, powerDocsReady } from "./builder-held.mjs";
 import { classByKey, classByPrintedName, classDocuments, findByRef, ladderRungs, laddersOf, chassisBands, redrawClassReaders } from "./registry.mjs";

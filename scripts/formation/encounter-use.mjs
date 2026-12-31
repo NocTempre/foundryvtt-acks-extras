@@ -16,55 +16,21 @@ import { rowOf } from "../lib/table-codecs.mjs";
 import { faultText, stepRows, walkChoice } from "../lib/table-rows.mjs";
 import { isJudge } from "../lib/throw-dialog.mjs";
 import { loadVariantCreatures } from "../lib/template-variants.mjs";
-import { makeLoc } from "../lib/util.mjs";
 import { encounterTableDue } from "../location/fire/store.mjs";
-import { TERRAIN } from "../vehicles/vehicle-speed.mjs";
 import { MODULE_ID } from "./constants.mjs";
-import { TERRITORY_KEYS } from "./country-keys.mjs";
 import { linkCreatureNames } from "./creature-link.mjs";
 import { announceShift, shiftSources } from "./encounter-scaling.mjs";
 import { encounterTableUuid } from "./encounter-table.mjs";
-import { ENCOUNTER_TERRAINS } from "./encounter-terrains.mjs";
-import { ENCOUNTER_COLUMNS } from "./encounter-keys.mjs";
 import { zoneAnswers } from "./zone-layers.mjs";
+import { loc } from "../lib/encounter-facts.mjs";
+
+export { encounterFacts } from "../lib/encounter-facts.mjs";
 
 /** @typedef {import("../lib/table-rows.mjs").TableChoice} TableChoice */
 /** @typedef {import("../lib/table-walk.mjs").Facts} Facts */
 /** @typedef {{update: (data: object) => Promise<unknown>, name: string}} Holder */
 /** @typedef {{area?: number, fields: Record<string, unknown>, region: {name: string}, behavior: Holder | null, scene?: Holder}} Layer */
 /** @typedef {{choice: TableChoice, from: "zone" | "scene" | "party" | "book" | "district", name: string}} EncounterUse `name` is the zone's or the scene's */
-
-const LANG_PREFIX = "ACKS-FORMATION.encounterUse";
-const loc = makeLoc(LANG_PREFIX);
-const say = makeLoc("ACKS-FORMATION");
-
-/** The deepest level a zone or a scene may state. */
-const DEEPEST = 20;
-
-/**
- * The facts of a place a table's rows may be picked by; "" stands for one that is not known there.
- * @param {{dungeonLevel?: number, terrain?: string, territory?: string, column?: string}} [here]
- * @returns {Facts}
- */
-export function encounterFacts({ dungeonLevel = 0, terrain = "", territory = "", column = "" } = {}) {
-  const named = (/** @type {readonly string[]} */ keys, /** @type {string} */ root) => keys.map((key) => ({ key, label: say(`${root}.${key}`) }));
-  return {
-    dungeonLevel: {
-      label: loc("fact.dungeonLevel"),
-      when: loc("when.dungeonLevel"),
-      value: dungeonLevel > 0 ? String(dungeonLevel) : "",
-      values: Array.from({ length: DEEPEST }, (_, i) => ({ key: String(i + 1), label: String(i + 1) })),
-    },
-    territory: { label: loc("fact.territory"), when: loc("when.territory"), value: territory, values: named(TERRITORY_KEYS, "travel.territory") },
-    column: { label: loc("fact.column"), when: loc("when.column"), value: column, values: named(ENCOUNTER_COLUMNS, "travel.enc.column") },
-    terrain: {
-      label: loc("fact.terrain"),
-      when: loc("when.terrain"),
-      value: terrain,
-      values: Object.entries(ENCOUNTER_TERRAINS).map(([key, { label, ground, monsters, civilized }]) => ({ key, label: game.i18n.localize(label), match: [monsters, civilized], family: game.i18n.localize(ground ? TERRAIN[/** @type {keyof typeof TERRAIN} */ (ground)].label : ENCOUNTER_TERRAINS.riverLand.label) })),
-    },
-  };
-}
 
 /**
  * The table the next encounter is read from.

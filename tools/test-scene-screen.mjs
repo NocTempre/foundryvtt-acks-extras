@@ -167,6 +167,8 @@ const card = (model, key) => model.cards.find((c) => c.key === key);
   const state = (extra) => ({ read: { entries: read.entries.map((e) => (e.key === "thing:chest" ? { ...e, state: { layers: { hasty: { done: true }, methodical: { done: true, found: true, by: ["m1"] } } }, moreRemains: false } : e)) }, lookerId: "m1", options, ...extra });
   const over = build(true, state({}));
   eq([over.done.map((d) => d.key), card(over, "thing:chest")], [["thing:chest"], undefined], "an entry with nothing left leaves the board for the looked-through list");
+  const glanced = { state: { layers: { hasty: { done: true } } }, hidden: true, more: ["reveal"], moreRemains: false };
+  ok(card(build(true, { lookerId: "m1", options, read: { entries: read.entries.map((e) => (e.key === "thing:chest" ? { ...e, ...glanced } : e)) } }), "thing:chest"), "a hidden entry that was only glanced at stays on the Judge's board");
   const again = card(build(true, state({ reopened: ["thing:chest"] })), "thing:chest").rows[1];
   eq([again.sub, again.assign, again.barred], ["result.foundBy[who=Sela]", "", true], "opened again it says who found it, and a found check offers no assigning");
 }

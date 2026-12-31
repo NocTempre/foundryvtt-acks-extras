@@ -41,6 +41,7 @@ async function postAssessmentDay(payload) {
     resolutionId: foundry.utils.randomID(),
     roll: { natural: payload.natural, total: payload.total },
     bribeGp: payload.bribe?.fee ?? 0,
+    passes: context.passes === true,
   });
   if (result?.error) {
     const text = refusalText(result.error, result);

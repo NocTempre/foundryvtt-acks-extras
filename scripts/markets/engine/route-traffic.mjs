@@ -68,8 +68,13 @@ export function trafficOn({ owner, other, loads }) {
  * @param {string} partyId
  * @param {number | null} stones
  */
-export function setLoad({ id, loads }, partyId, stones) {
+export function setLoad({ id }, partyId, stones) {
+  return changeTradeRoute(id, ({ loads }) => ({ loads: loadsWith(loads, partyId, stones) }));
+}
+
+/** @type {(loads: import("./trade-routes.mjs").LoadRow[], partyId: string, stones: number | null) => import("./trade-routes.mjs").LoadRow[]} a route's typed loads with a covenant's figure for this month put in, or taken out */
+function loadsWith(loads, partyId, stones) {
   const month = marketMonthStart();
   const others = loads.filter((load) => load.partyId !== partyId || load.month !== month).map((load) => ({ partyId: load.partyId, month: load.month, stones: load.stones }));
-  return changeTradeRoute(id, { loads: stones === null ? others : [...others, { partyId, month, stones }] });
+  return stones === null ? others : [...others, { partyId, month, stones }];
 }

@@ -28,21 +28,22 @@
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { LAIR_KEY, lairForCopy } from "../lib/lair-logic.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
-import { SCENE_LINK_FLAG, SCENE_PART_FLAG } from "../location/constants.mjs";
+import { SCENE_LINK_FLAG, SCENE_PART_FLAG } from "../lib/place-kind.mjs";
 import { isKeyedPlace, isMapPlace, isPoiEntry, isRegionSite, keySpacesOf, poiGroupOf } from "./poi-binding.mjs";
 import { hash36 } from "./printed-name.mjs";
 import { gridTypeFor } from "../battlemap/constants.mjs";
 import { coverProblems } from "../battlemap/map-cover-logic.mjs";
 import { DOOR_FLAG } from "../formation/constants.mjs";
 import { DISTANCE_UNITS } from "../lib/distance-units.mjs";
+import { isIndoors } from "../lib/vocab.mjs";
 import { wallsProblems } from "./wall-trace.mjs";
 import { tightWalls } from "./wall-tight.mjs";
-import { storeyProblems } from "./wall-storeys.mjs";
+import { pointInRing, storeyProblems } from "./wall-storeys.mjs";
 import { polygonArea } from "../formation/zone-layers.mjs";
 import { regionColors } from "./region-colors.mjs";
 import { LIGHT_KIND_KEYS, lightLook, lightTones } from "../lib/light-kinds.mjs";
 
-export { storeyCrops } from "./wall-storeys.mjs";
+export { pointInRing, storeyCrops } from "./wall-storeys.mjs";
 
 /** The register kind a scene extraction is filed under. */
 export const SCENE_KIND = "kind.scene";
@@ -75,7 +76,7 @@ export const ZONE_CADENCES = Object.freeze(["", "entry", "periods"]);
 /** Core's `REGION_VISIBILITY.GAMEMASTER`, spelled out because this file loads without Foundry. */
 const REGION_VISIBILITY_GAMEMASTER = 1;
 /** Core's `REGION_VISIBILITY.LAYER`, spelled out for the same reason: drawn only while the Regions layer is active. */
-const REGION_VISIBILITY_LAYER = 0;
+export const REGION_VISIBILITY_LAYER = 0;
 
 /** The Region behaviour type formation registers as its encounter zone (`encounter-zone.mjs`). */
 const ZONE_BEHAVIOR_TYPE = `${MODULE_ID}.encounterZone`;
@@ -83,7 +84,7 @@ const ZONE_BEHAVIOR_TYPE = `${MODULE_ID}.encounterZone`;
 /** What a map as a whole says of lairs: a plan its page calls a lair is one, and whoever a dungeon's rooms hold throws their own chance (JJ 237). */
 function planSays(/** @type {{lair?: boolean}} */ { lair }, /** @type {unknown} */ mapSystem) {
   if (lair) return "in";
-  return mapSystem === "delve" ? "roll" : "";
+  return isIndoors(mapSystem) ? "roll" : "";
 }
 
 /** Whether a row states a lair as anything but `true`, or without the shape that carries it. */
@@ -293,19 +294,8 @@ export function ringToScene(ring, frame) {
   return out;
 }
 
-/** Whether a point lies inside a flat `[x, y, …]` ring (even-odd). */
-export function pointInRing(x, y, ring) {
-  let inside = false;
-  const n = Math.floor((ring?.length ?? 0) / 2);
-  for (let i = 0, j = n - 1; i < n; j = i++) {
-    const xi = ring[i * 2];
-    const yi = ring[i * 2 + 1];
-    const xj = ring[j * 2];
-    const yj = ring[j * 2 + 1];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
+/** @type {(ring: unknown, at: unknown) => boolean} Whether a row's ring, where it states one, holds a point. */
+const ringHolds = (ring, at) => Array.isArray(ring) && Array.isArray(at) && pointInRing(Number(at[0]), Number(at[1]), ring.map(Number));
 
 /**
  * The grid offsets whose cell centre lies inside a ring — how a zone's outline
@@ -1035,7 +1025,7 @@ export function extractionProblems(extraction, entries = {}) {
     out.push(...roomProblems(p, where, inCrop));
     if (!districts.length) return;
     const own = quarterOf(p.id);
-    const under = districts.filter((d) => Array.isArray(d?.outline) && pointInRing(p.at[0], p.at[1], d.outline)).map((d) => quarterOf(d.place));
+    const under = districts.filter((d) => ringHolds(d?.outline, p.at)).map((d) => quarterOf(d.place));
     if (under.length !== 1 || under[0] !== own) {
       out.push(`${where} "${p.id}" belongs to ${own} and stands in ${under.length ? under.join(" and ") : "no quarter"}`);
     }
@@ -1627,11 +1617,12 @@ export function spanOf(rects) {
 /**
  * A link end's identity: its scene, storey and box carried to the first
  * storey (`linkBoxOnFirstStorey`), so that two rows naming one spot share it.
- * A level link's one region is keyed by its scene and that box alone.
+ * A level link's one region is keyed by its scene and that box alone, and a
+ * landing says it is one, since the way back may start from the same box.
  */
-export function linkEndKey(scene, box, level = null) {
+export function linkEndKey(scene, box, level = null, mode = "") {
   const r = (v) => Math.round(Number(v) * 100) / 100;
-  return `${scene}|${level === null ? "levels" : Number(level) || 0}|${[box.x0, box.y0, box.x1, box.y1].map(r).join(",")}`;
+  return `${scene}|${level === null ? "levels" : Number(level) || 0}|${[box.x0, box.y0, box.x1, box.y1].map(r).join(",")}${mode === "landing" ? "|landing" : ""}`;
 }
 
 /** The lang keys a link's teleport asks with: one way on, or a choice between several. */
@@ -1661,14 +1652,20 @@ export function linkQuestion(system, n) {
  * other ends' region uuids, placed at random in the arrival box; it asks first
  * when `choice` is set, through a lang key core localizes as it shows the
  * dialog. A `level` end carries core's `changeLevel`, which offers every other
- * level the region stands on and keeps the token's spot. A `secret` end's
+ * level the region stands on and keeps the token's spot. A `stair` end is a
+ * `teleport` that never asks: it stands on its `band` alone and sets the token
+ * down on the same spot of the other level, off the grid's centers, since the
+ * nearest one may lie on the way back; a `landing` is that spot's outline and
+ * carries no behaviour. A `secret` end's
  * behaviour is made switched off, for the Judge to switch on once it is found.
  *
  * @param {object} p
  * @param {string} p.name
  * @param {{x: number, y: number, width: number, height: number}} p.rect
  * @param {string[]} [p.levels] the scene level ids it stands on
- * @param {"teleport"|"level"} p.mode
+ * @param {"teleport"|"level"|"stair"|"landing"} p.mode
+ * @param {number[]|null} [p.band] a stair's outline in scene pixels, in place of `rect`
+ * @param {{bottom: number, top: number}|null} [p.elevation] the span a stair's end stands in (`stairRegion`)
  * @param {string[]} [p.destinations]
  * @param {boolean} [p.choice]
  * @param {boolean} [p.secret]
@@ -1676,7 +1673,7 @@ export function linkQuestion(system, n) {
  * @param {string[]} p.links the link rows it serves
  * @param {string} p.book the book of the first of them
  */
-export function linkRegionData({ name, rect, levels = [], mode, destinations = [], choice = false, secret = false, end, links, book }) {
+export function linkRegionData({ name, rect, levels = [], mode, band = null, elevation = null, destinations = [], choice = false, secret = false, end, links, book }) {
   const behavior = mode === "level"
     ? { type: "changeLevel", name, system: { movementActions: [] } }
     : {
@@ -1684,8 +1681,8 @@ export function linkRegionData({ name, rect, levels = [], mode, destinations = [
         name,
         system: {
           destinations: [...destinations],
-          placement: "random",
-          snap: true,
+          placement: mode === "stair" ? "relative" : "random",
+          snap: mode !== "stair",
           choice: Boolean(choice),
           revealed: true,
           dialog: { revealed: choice ? (destinations.length > 1 ? LINK_ASK.several : LINK_ASK.one) : null, unrevealed: null },
@@ -1695,9 +1692,12 @@ export function linkRegionData({ name, rect, levels = [], mode, destinations = [
     name,
     visibility: REGION_VISIBILITY_GAMEMASTER,
     locked: true,
-    shapes: [{ type: "rectangle", x: rect.x, y: rect.y, width: rect.width, height: rect.height, rotation: 0, hole: false }],
+    shapes: [band
+      ? { type: "polygon", points: [...band], hole: false }
+      : { type: "rectangle", x: rect.x, y: rect.y, width: rect.width, height: rect.height, rotation: 0, hole: false }],
     ...(levels.length ? { levels: [...levels] } : {}),
-    behaviors: [secret ? { ...behavior, disabled: true } : behavior],
+    ...(elevation ? { elevation: { bottom: elevation.bottom, top: elevation.top } } : {}),
+    behaviors: mode === "landing" ? [] : [secret ? { ...behavior, disabled: true } : behavior],
     flags: { [MODULE_ID]: { cookbook: { link: end, links: [...links], book } } },
   };
 }

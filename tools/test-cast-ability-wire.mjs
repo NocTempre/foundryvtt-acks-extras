@@ -385,7 +385,7 @@ await ta("an owner of the caster who did not author the card presses Apply to my
   game.user.targets = new Set();
   assert.deepEqual(updates, [], "nothing is written from the presser's own client");
   assert.deepEqual(emitted.map((e) => [e.action, e.payload]), [["acks-extras.magicCastWrite", { op: "targets", messageId: "m5", tokenUuids: [token.uuid] }]]);
-  const { magicCastWrite } = await import("../scripts/magic/cast-apply.mjs");
+  const { magicCastWrite } = await import("../scripts/magic/cast-relay.mjs");
   await holding(game, { users: { get: (id) => ({ id, isGM: id === "gm" }), activeGM: { id: "gm" } }, messages: { get: (id) => (id === "m5" ? message : undefined) } }, async () => {
     const sent = { op: "targets", messageId: "m5", tokenUuids: [token.uuid] };
     assert.deepEqual(await magicCastWrite({ ...sent, requestUserId: "p2" }), { ok: false, reason: "notOwner" }, "a user who owns the caster is the only sender");
@@ -419,7 +419,7 @@ await ta("the GM's client writes a relayed Throw from the throw's figures alone:
   };
   const updates = [];
   const message = { id: "m6", author: { id: "gm" }, flags: { "acks-extras": { castCard: card } }, update: async (u) => void updates.push(u) };
-  const { magicCastWrite } = await import("../scripts/magic/cast-apply.mjs");
+  const { magicCastWrite } = await import("../scripts/magic/cast-relay.mjs");
   await holding(game, { users: { get: (id) => ({ id, isGM: id === "gm" }), activeGM: { id: "gm" } }, messages: { get: (id) => (id === "m6" ? message : undefined) } }, async () => {
     const forged = [{ ...resolved, rolled: 99 }, { state: "pending", rolled: 4, critical: true, throw: { total: 18, target: 10, hit: true, critical: true, extra: "x" }, injected: 1 }];
     assert.deepEqual(await magicCastWrite({ op: "throw", messageId: "m6", requestUserId: "p1", rowKey: "burn", targetKey: "t1", instances: forged, row: {} }), { ok: false, reason: "thrown" }, "a resolved instance that came back changed");

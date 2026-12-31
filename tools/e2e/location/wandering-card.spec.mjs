@@ -26,6 +26,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator, id: string) => Promise<void>} tab
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
  * @property {(win: Locator) => Promise<void>} shut
+ * @property {(win: Locator) => Promise<void>} pressTitle
  * @property {(page: Page, text: string) => Promise<Locator>} card
  * @property {(page: Page, text?: string) => Promise<number>} cardsHolding
  * @property {(page: Page, uuid: string, at: string) => { toBe: (want: unknown) => Promise<void>, toEqual: (want: unknown) => Promise<void>, toHaveLength: (n: number) => Promise<void>, toBeTruthy: () => Promise<void> }} stored
@@ -42,7 +43,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 const { expect, pickFrom } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, opens, shut, card, cardsHolding, stored, walkToken, partyOf, playerIds, numbersMet, importedVariant, actorsNamed, actorIds, tokensOn, tokenPoint, viewScene } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, opens, shut, pressTitle, card, cardsHolding, stored, walkToken, partyOf, playerIds, numbersMet, importedVariant, actorsNamed, actorIds, tokensOn, tokenPoint, viewScene } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -90,6 +91,8 @@ async function ground(judge, ledger, { room = false, grid = {}, row } = {}) {
 /** Meet an encounter with no throw for it, and answer the Judge's card of who was met. */
 async function meet(/** @type {Page} */ judge, /** @type {Locator} */ sheet) {
   const before = await cardsHolding(judge, M("title"));
+  // A window opened since stands over the party's.
+  await pressTitle(sheet);
   const board = await opens(sheet.locator('[data-action="encounterNow"]').first(), "right");
   await board.locator('select[name="met"]').selectOption("1");
   await board.locator('button[data-action="once"]').click();

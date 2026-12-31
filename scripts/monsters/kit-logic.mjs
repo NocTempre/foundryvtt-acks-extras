@@ -8,11 +8,11 @@
  * what it suits filled in by hand.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { STANDARD_ROLE } from "../importer/leader-roles.mjs";
+import { STANDARD_ROLE } from "./roles.mjs";
 import { KIT_RANKS, kitArmourClass, kitDamage } from "./kits.mjs";
 import { NO_TROOP } from "./organisation.mjs";
 import { groupTree } from "../lib/group-logic.mjs";
-import { HUMAN_VARIANT, troopKitKey } from "../henchmen/rules/troops.mjs";
+import { peopleOf, troopKitKey } from "../henchmen/rules/troops.mjs";
 
 /** The flag key a bundle carries its kit data under. */
 export const KIT_FLAG = "kit";
@@ -90,14 +90,14 @@ export function kitOf(item) {
  * generation chose them (`flags.acks-extras.generated.choices`). A creature
  * nothing generated gives blanks, which no list names, except that a stack with no
  * generated variant that records the troop type it was hired as (`service.type`, with
- * `service.veteran` where it is one) reads as the human variant and that troop's key
+ * `service.veteran` where it is one) reads as the variant of its people and that troop's key
  * (`troopKitKey`); the generation stamp is never written for it.
  * @param {object|null} generated
- * @param {{type?: string, veteran?: boolean}|null} [service] what a stack records of its hire
+ * @param {{type?: string, veteran?: boolean, people?: string}|null} [service] what a stack records of its hire
  */
 export function factsOf(generated, service = null) {
   const choices = generated?.choices ?? {};
-  const hired = !choices.variant && service?.type ? { variant: HUMAN_VARIANT, troop: troopKitKey({ type: service.type, veteran: service.veteran === true }) } : null;
+  const hired = !choices.variant && service?.type ? { variant: peopleOf(service), troop: troopKitKey({ type: service.type, veteran: service.veteran === true }) } : null;
   return { variant: fold(choices.variant) || fold(hired?.variant), role: fold(choices.role) || STANDARD_ROLE, troop: fold(choices.troop) || fold(hired?.troop) || NO_TROOP };
 }
 

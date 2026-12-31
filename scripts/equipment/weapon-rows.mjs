@@ -21,12 +21,19 @@ const ROWS_DEBOUNCE_MS = 50;
 const MINTED_PREFIX = "def.weapon.";
 
 /**
+ * Whether a library row is a weapon the importer minted from the weapon lists.
+ * @param {{type?: string | undefined, flags?: import("../lib/library.mjs").LibraryDoc["flags"]}} row
+ * @returns {boolean}
+ */
+export const isMintedWeapon = (row) => row.type === ITEM_TYPE.weapon && cookbookId(row).startsWith(MINTED_PREFIX);
+
+/**
  * What the rows need from the library: the minted weapons and every variation (the masterwork figure reads those).
  * @param {import("../lib/library.mjs").LibraryDoc} row
  * @returns {boolean}
  */
 export const isRowSource = (row) =>
-  isLibraryVariation(row) || (row.type === ITEM_TYPE.weapon && cookbookId(row).startsWith(MINTED_PREFIX));
+  isLibraryVariation(row) || isMintedWeapon(row);
 
 /** The sizes the system's weapon schema names; its `na` is no size. */
 const SIZES = Object.freeze(["tiny", "small", "medium", "large"]);
@@ -103,7 +110,7 @@ export const keyOfItem = (item) => slug(cookbookId(item).slice(MINTED_PREFIX.len
 export function weaponRows(docs) {
   const rows = {};
   for (const item of docs ?? []) {
-    if (item.type !== ITEM_TYPE.weapon || !cookbookId(item).startsWith(MINTED_PREFIX)) continue;
+    if (!isMintedWeapon(item)) continue;
     const key = keyOfItem(item);
     if (!key || key in rows) continue;
     const row = rowOf(item);
@@ -163,7 +170,7 @@ export async function rowsSettled() {
 
 /** Is this a library weapon, the only kind whose change moves the rows? */
 const isLibraryWeapon = (item) =>
-  item?.type === ITEM_TYPE.weapon && !item.parent && cookbookId(item).startsWith(MINTED_PREFIX);
+  Boolean(item) && !item.parent && isMintedWeapon(item);
 
 /** Read the rows again when a library weapon is created, updated or deleted. */
 export function watchWeaponItems() {

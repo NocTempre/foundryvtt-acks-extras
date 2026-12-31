@@ -7,16 +7,18 @@
  * census over the reference, and that the formulas roll is the live recipe's.
  */
 import assert from "node:assert/strict";
+import "./foundry-mock.mjs";
 import {
   parseEncounterLine,
   appearingFormula,
   countText,
   appearingChanges,
 } from "../scripts/lib/encounter-line.mjs";
-import { namedCreatures } from "../scripts/formation/creature-link.mjs";
+import { creaturesDrawn, rollMet } from "../scripts/formation/encounter-lines.mjs";
+import { listedLinks, namedCreatures } from "../scripts/formation/creature-link.mjs";
 import { sizeFromEcology } from "../scripts/lib/group-logic.mjs";
 import { statBlockExtras, statExtras } from "../scripts/importer/transforms/stat-block.mjs";
-import { passed, test as ok } from "./suite.mjs";
+import { passed, test as ok, testAsync } from "./suite.mjs";
 
 const side = (noun, number, unit = "") => ({ noun, number, unit });
 const blank = side("", "");
@@ -172,6 +174,52 @@ ok("a counted name ends where its sentence runs on, and a word more of a name do
   assert.deepEqual(named("<strong>1 Dun Ooze</strong> pours out"), [["d", "1"]]);
   assert.deepEqual(named("1 Dun Ooze pours from the wall"), [["d", "1"]]);
   assert.deepEqual(named("1 Orc warrior"), [], "a name of more words is another creature's");
+});
+
+ok("a paragraph that is a label and links lists them with their counts, and a link in a sentence lists nobody", () => {
+  const text = "3 lanterns by @UUID[Actor.keeper]{the keeper}, p. 7 @UUID[Actor.moth]{Moth}.<p>On the map: 2d4 @UUID[Compendium.world.shelf.Actor.wick]{Wicks, lit}, (1d4)*2 @UUID[Actor.moth]{Moths}, @UUID[RollTable.lamp]{Lamp (4)}</p>";
+  assert.deepEqual(listedLinks(text), [
+    { uuid: "Compendium.world.shelf.Actor.wick", type: "Actor", formula: "2d4" },
+    { uuid: "Actor.moth", type: "Actor", formula: "(1d4)*2" },
+    { uuid: "RollTable.lamp", type: "RollTable", formula: "" },
+  ]);
+  for (const other of ["On 1-3 @UUID[Actor.moth]{Moth}", "<p>See: 2 @UUID[Actor.moth]{Moths} by the gate</p>", "Moths: 1,000 @UUID[Actor.moth]{Moths}", ""]) assert.deepEqual(listedLinks(other), [], other);
+});
+
+/** @type {(description: string) => object} */
+const row = (description) => ({ name: "", description, documentUuid: null });
+/** @type {Record<string, object>} */
+const held = {
+  "Actor.keeper": { documentName: "Actor", type: "character", name: "Keeper" },
+  "Actor.moth": { documentName: "Actor", type: "monster", name: "Moth" },
+  "Actor.barn": { documentName: "Actor", type: "acks-extras.location", name: "Barn" },
+  "RollTable.lamp": { roll: () => Promise.resolve({ results: [row("Lamp: 2 @UUID[Actor.moth]{Moth}"), row("Lamp: @UUID[RollTable.lamp]{again}")] }) },
+};
+/** @type {{fromUuid: unknown}} */ (/** @type {unknown} */ (globalThis)).fromUuid = (/** @type {string} */ uuid) => Promise.resolve(held[uuid] ?? null);
+
+await testAsync("a result's listed links are who it brings, a linked table is thrown on once, and a link to nothing brings nobody", async () => {
+  const drawn = await creaturesDrawn(/** @type {never} */ ([row("A lamp. <p>Here: @UUID[Actor.keeper]{Keeper}, @UUID[RollTable.lamp]{Lamp}, @UUID[RollTable.gone]{Gone}</p>")]));
+  assert.deepEqual(drawn, [{ uuid: "Actor.keeper", formula: "", linked: true }, { uuid: "Actor.moth", formula: "2", linked: true }]);
+});
+
+Object.assign(globalThis, {
+  game: { i18n: { localize: String, format: String } },
+  Roll: class {
+    constructor(/** @type {string} */ formula) {
+      this.formula = formula;
+    }
+
+    evaluate() {
+      return Promise.resolve({ total: Number(this.formula) });
+    }
+  },
+});
+
+await testAsync("a linked person is met alone, a person only named or a linked place is not", async () => {
+  const met = await rollMet([{ uuid: "Actor.keeper", formula: "", linked: true }, { uuid: "Actor.keeper", formula: "2" }, { uuid: "Actor.barn", formula: "", linked: true }], "wilderness", null);
+  assert.deepEqual(met.map(({ name, count, lair, source }) => [name, count, lair, source]), [["Keeper", 1, false, ""]]);
+  const [guards] = await rollMet([{ uuid: "Actor.keeper", formula: "12", linked: true }], "wilderness", null);
+  assert.deepEqual([guards?.count, guards?.formula], [12, "12"], "one sheet that stands for several comes as many");
 });
 
 console.log(`\n${passed} encounter-line checks passed`);

@@ -7,8 +7,8 @@
  * them, and nothing is written at warning level (an NPC's proficiency the library lacks is told apart, by
  * `noteUnfound`). Inside an open tally the entry is also
  * counted, once however many parts or passes note it, and the run's one notice
- * (`ACKS-IMPORTER.ui.blankReads`, raised by `noticingOwed` in `importing/read.mjs`) says how
- * many entries were counted. With no tally open, as when the compile loads a transform in
+ * (`ACKS-IMPORTER.ui.blankReads`, raised by `noticingOwed` in `importing/read.mjs`) counts and
+ * names them. With no tally open, as when the compile loads a transform in
  * Node, the debug line is all there is.
  *
  * Foundry-free, so a transform imports it without touching the interface.
@@ -55,6 +55,12 @@ export function noteLost(id) {
  * @returns {string[]}
  */
 export const lostEntries = () => [...(tally?.lost ?? new Set())];
+
+/**
+ * The entries with a blank part in the open tally, read before `takeBlanks` closes it.
+ * @returns {string[]}
+ */
+export const blankEntries = () => [...(tally?.ids ?? [])];
 
 /** @type {(ids: string[]) => void} Warn once on the console of the people in want of a proficiency, by id. */
 export const warnUnfound = (ids) => {

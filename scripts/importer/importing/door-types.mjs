@@ -6,8 +6,10 @@
  * type the world holds is passed over, so a Judge's changes stand. Beside it, the
  * kinds of door a book describes itself, and the doors of a map pointed at them.
  */
+import { pausePoint } from "../import-run.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { DOOR_ITEM_TYPE, FORMATION_DOC } from "../../formation/constants.mjs";
+import { DOOR_ITEM_TYPE } from "../../formation/constants.mjs";
+import { FORMATION_DOC } from "../../lib/formation-kind.mjs";
 import { doorRows } from "../../formation/doors.mjs";
 import { DOOR_IMG } from "../../formation/door-types.mjs";
 import { citeOf, ensure } from "../../lib/tables.mjs";
@@ -20,7 +22,8 @@ import { nodeOfPress } from "../transforms/records.mjs";
 import { bookOf, bookOfCookbookId, cookbookEntry, ctx, data, entriesOfKind, lineOfClaim } from "./state.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem, importedKey } from "./target.mjs";
 import { importNotice, notice, tablesFirst } from "../notice.mjs";
-import { typedDoors } from "../door-dots.mjs";
+import { standingDoors, typedDoors } from "../door-dots.mjs";
+import { wallSources } from "../scene-binding.mjs";
 import { printedNameOf } from "../printed-name.mjs";
 import { entryText } from "../prose.mjs";
 import { figureTexts } from "../text-spans.mjs";
@@ -56,6 +59,7 @@ export async function importDoorTypes({ quiet = false } = {}) {
   const made = /** @type {unknown[]} */ ([]);
   let present = 0;
   for (const { ordinal, label, batter } of doorRows()) {
+    await pausePoint();
     const id = gridDoorId(ordinal);
     if (await importedItem(id)) {
       present++;
@@ -121,7 +125,10 @@ export async function importBookDoors({ only = null, books = null, repair = null
   });
   if (!rows.length) return [];
   const made = await importEntries({ ...DOORS, entries: () => rows }, { repair });
-  for (const [id, row] of rows) await pictureDoor(id, row);
+  for (const [id, row] of rows) {
+    await pausePoint();
+    await pictureDoor(id, row);
+  }
   return made;
 }
 
@@ -156,3 +163,16 @@ export const wallsWithDoors = (walls, extraction) => typedDoors(
   },
   importedKey,
 );
+
+/** @typedef {{gridPixels: number, toScene: (x: number, y: number) => [number, number]}} Frame the frame a map's picture is placed by */
+
+/**
+ * A map's walls as the scene stores them, and apart from them the doors it states with no walls traced.
+ * @param {{walls: unknown, extraction: unknown, frame: unknown, levelIds: string[]|null}} map
+ * @returns {Promise<{wallData: object[], lone: object[]}>}
+ */
+export async function doorWalls({ walls, extraction, frame, levelIds }) {
+  const placed = /** @type {Frame} */ (frame);
+  const laid = async (/** @type {unknown} */ segments) => wallSources((await wallsWithDoors(segments, extraction)) ?? [], placed, levelIds);
+  return { wallData: await laid(walls), lone: await laid(standingDoors(/** @type {import("../door-dots.mjs").DoorMap} */ (extraction))) };
+}

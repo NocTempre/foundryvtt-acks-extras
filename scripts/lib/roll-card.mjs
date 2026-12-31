@@ -43,6 +43,7 @@ const EMPHASIS = /** @type {Readonly<Record<string, string | undefined>>} */ (
  * @property {string} [tooltip]
  * @property {string} [ariaLabel] The button's accessible name where its face does not name it in full.
  * @property {boolean} [disabled]
+ * @property {boolean} [harm]  drawn in the ink of an act that takes a thing for good
  * @property {boolean} [locked]  drawn greyed and still heard, for a press a Judge's right click overrides
  */
 
@@ -96,6 +97,7 @@ const EMPHASIS = /** @type {Readonly<Record<string, string | undefined>>} */ (
  * @property {string} [outcome]    The verdict, already localized; the last
  *                                 column is headed Result where some row in the
  *                                 section has one.
+ * @property {string} [outcomeIcon] A Font Awesome class line drawn before the verdict.
  * @property {string} [outcomeTooltip] Hover text for the verdict, assembled at
  *                                 render and written as text, never read as a
  *                                 lang key.
@@ -133,11 +135,11 @@ const EMPHASIS = /** @type {Readonly<Record<string, string | undefined>>} */ (
 const dataName = (key) => `data-${key.replaceAll(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
 
 /**
- * One button of a row or of the card's footer.
+ * One button of a row or of the card's footer, for a card of another frame too.
  * @param {RollCardAction} button
  * @returns {string}
  */
-function buttonHtml({ action, label, icon, rolls, data, tooltip, ariaLabel, disabled, locked }) {
+export function buttonHtml({ action, label, icon, rolls, harm, data, tooltip, ariaLabel, disabled, locked }) {
   let attrs = ` data-action="${esc(action)}"`;
   if (ariaLabel) attrs += ` aria-label="${esc(ariaLabel)}"`;
   for (const [key, value] of Object.entries(data ?? {})) attrs += ` ${esc(dataName(key))}="${esc(value)}"`;
@@ -146,7 +148,7 @@ function buttonHtml({ action, label, icon, rolls, data, tooltip, ariaLabel, disa
   if (locked) attrs += ' aria-disabled="true"';
   const glyph = icon ? `<i class="${esc(icon)}" inert></i>` : "";
   const face = rolls || /\bfa-dice/u.test(icon ?? "") ? " acks-btn--roll" : "";
-  return `<button type="button" class="acks-extras-roll-action${face}${locked ? " is-locked" : ""}"${attrs}>${glyph}<span>${esc(label)}</span></button>`;
+  return `<button type="button" class="acks-extras-roll-action${face}${harm ? " acks-extras-harm-btn" : ""}${locked ? " is-locked" : ""}"${attrs}>${glyph}<span>${esc(label)}</span></button>`;
 }
 
 /**
@@ -246,7 +248,8 @@ function targetCell(row) {
 function resultCell(row) {
   const tip = row.outcome && row.outcomeTooltip ? ` data-tooltip-text="${esc(row.outcomeTooltip)}"` : "";
   const bold = row.emphasis === "success" || row.emphasis === "neutral";
-  const verdict = row.outcome && bold ? `<strong>${esc(row.outcome)}</strong>` : esc(row.outcome);
+  const words = `${row.outcomeIcon ? `<i class="${esc(row.outcomeIcon)}" inert></i> ` : ""}${esc(row.outcome)}`;
+  const verdict = row.outcome && bold ? `<strong>${words}</strong>` : words;
   const presses = row.actions?.length ? `<div class="acks-extras-roll-presses">${row.actions.map(buttonHtml).join("")}</div>` : "";
   return `<td${tip}>${verdict}${presses}</td>`;
 }

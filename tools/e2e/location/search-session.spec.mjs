@@ -10,7 +10,7 @@
  * the Judge's seat. Every name is the test's own and every document is swept at
  * its end.
  */
-import { test, expect, live, label, openSheet, opens, tab, shut, sidebarTab, stored, rig, card, travelMode, storedSetting, actorRows, playerIds, tagOf, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, opens, tab, shut, sidebarTab, stored, rig, card, travelMode, storedSetting, actorRows, playerIds, tagOf, viewScene, coreLabel, wholeOf, OWNER } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -26,7 +26,7 @@ const THINGS = "flags.acks-extras.things";
 const RECORD = "flags.acks-extras.formationId";
 /** @type {(key: string, data?: Record<string, unknown>) => string} */
 const S = (key, data) => label(`ACKS-LOCATION.sceneSearch.screen.${key}`, data);
-const SCREEN = '[id^="acks-extras-scene-search-"]:not([id*="-body"])';
+const SCREEN = '[id^="acks-extras-scene-search-"]:has(> header)';
 /** @type {(win: Locator, key: string) => Locator} An entry still to look into. */
 const entry = (win, key) => win.locator(`article[data-drop-entry="${key}"]`);
 /** @type {(win: Locator, member: Doc) => Locator} */
@@ -53,7 +53,7 @@ async function ground(judge, ledger) {
   const hand = await ledger.create("Actor", { name: `Search hand ${tag}`, type: "character", system: { adventuring: { searching: 14 } }, ownership: { default: NONE } });
   const party = await ledger.create("Actor", { name: `Search party ${tag}`, type: "acks-extras.party", ownership: { default: OBSERVER } });
   const place = await ledger.create("Actor", { name: `Search place ${tag}`, type: "acks-extras.location", ownership: { default: OBSERVER } });
-  await ledger.create("Token", { name: party.name, actorId: party.id, x: 600, y: 600 }, { parent: scene.uuid });
+  const crew = await ledger.create("Token", { name: party.name, actorId: party.id, x: 600, y: 600 }, { parent: scene.uuid });
   await ledger.create("Token", { name: place.name, actorId: place.id, x: 600, y: 600 }, { parent: scene.uuid });
   const front = await ledger.create("Item", { name: `Search front ${tag}`, type: "acks-extras.trap" });
   const back = await ledger.create("Item", { name: `Search back ${tag}`, type: "acks-extras.trap" });
@@ -109,7 +109,7 @@ async function ground(judge, ledger) {
   await stored(judge, place.uuid, THINGS).toContainEqual(expect.objectContaining({ ref: back.uuid, layers: expect.objectContaining({ hasty: expect.objectContaining({ yields: expect.objectContaining({ clue: clues.back }) }) }) }));
   await shut(home);
 
-  return { tag, ids, party, fighter, hand, place, front, back, clues, sheet, held, frontKey: await keyOf(front), backKey: await keyOf(back), frontId: await idOf(front), backId: await idOf(back) };
+  return { tag, ids, scene, party, crew, fighter, hand, place, front, back, clues, sheet, held, frontKey: await keyOf(front), backKey: await keyOf(back), frontId: await idOf(front), backId: await idOf(back) };
 }
 
 /** @type {(win: Locator, key: string, member: Doc, layer?: string) => Promise<void>} Assign: press who is looking, then the check lit for them. */
@@ -242,5 +242,74 @@ test("a player's seat is shown the scene without the hidden thing, declares its 
   await shut(pwin);
   await shut(jwin);
   await shut(seat);
+  await shut(g.sheet);
+});
+
+/**
+ * A creature that carries one thing falls to the party on the ground's scene, and the fight is ended from the tracker, so its card is posted. The party's
+ * token joins the fight as a Judge's would: it hides while its members stand on the map, and shows again once they are back in it.
+ * @param {Page} judge
+ * @param {Ledger & { track: (uuid: string, kind: string) => unknown }} ledger
+ * @param {Awaited<ReturnType<typeof ground>>} g
+ * @param {string} name
+ */
+async function fightOver(judge, ledger, g, name) {
+  const foe = await ledger.create("Actor", { name: `${name} ${g.tag}`, type: "monster", items: [{ name: `${name} cup ${g.tag}`, type: "item" }] });
+  const token = await ledger.create("Token", { name: foe.name, actorId: foe.id, actorLink: true, disposition: -1, x: 700, y: 600 }, { parent: g.scene.uuid });
+  const combat = await ledger.create("Combat", { scene: g.scene.id, active: true });
+  const fallen = await ledger.create("Combatant", { tokenId: token.id, sceneId: g.scene.id, actorId: foe.id }, { parent: combat.uuid });
+  await ledger.create("Combatant", { tokenId: g.crew.id, sceneId: g.scene.id, actorId: g.party.id }, { parent: combat.uuid });
+  await stored(judge, g.crew.uuid, "hidden").toBe(true);
+  await sidebarTab(judge, "combat");
+  /** @type {(key: string) => Promise<void>} */
+  const press = async (key) => judge.locator("#combat").getByRole("button", { name: await coreLabel(judge, key), exact: true }).click();
+  await press("COMBAT.Begin");
+  await judge.locator('[data-action="rollSurprise"][data-adventurer-status="fore"][data-monster-status="fore"]').click();
+  await judge.locator('button[data-action="yes"]').click();
+  await stored(judge, combat.uuid, "round").toBe(1);
+  await judge.locator(`#combat [data-combatant-id="${fallen.id}"] [data-action="toggleDefeated"]`).click();
+  await stored(judge, fallen.uuid, "defeated").toBe(true);
+  await press("COMBAT.End");
+  await judge.locator('button[data-action="yes"]').click();
+  await stored(judge, combat.uuid, "round").toBe(null);
+  await stored(judge, g.crew.uuid, "hidden").toBe(false);
+  await sidebarTab(judge, "chat");
+  const posted = judge.locator("#chat article").filter({ hasText: foe.name });
+  await expect(posted.locator('[data-action="searchScene"]')).toBeVisible();
+  return { key: `body:${fallen.id}`, posted };
+}
+
+test("the fallen are in the search opened by Search here, and those of a fight fought meanwhile join it", NEW, async ({ judge, ledger }) => {
+  test.setTimeout(300_000);
+  const g = await ground(judge, ledger);
+  await viewScene(judge, g.scene.id);
+  const first = await fightOver(judge, ledger, g, "Search reed");
+
+  // Search here is pressed and not the card: the fallen is there, and the card says its scene is open.
+  const win = await opens(g.sheet.locator('[data-action="searchHere"]'));
+  await expect(entry(win, first.key)).toBeVisible();
+  await expect(first.posted.locator('[data-action="searchScene"]')).toHaveText(label("ACKS-TREASURE.search.open"));
+  /** @type {unknown} */
+  const whole = JSON.parse(await wholeOf(judge, g.party.uuid));
+  const { potUuid } = /** @type {{ flags: { "acks-extras": { sceneSearch: { potUuid: string } } } }} */ (whole).flags["acks-extras"].sceneSearch;
+  await ledger.track(potUuid, "Cards");
+  await assign(win, g.frontKey, g.hand);
+  await win.locator('[data-action="sceneRound"]').click();
+  await stored(judge, g.place.uuid, THINGS).toContainEqual(layerOf(g.frontId, { found: true }));
+  await assign(win, first.key, g.hand);
+  await win.locator('[data-action="sceneRound"]').click();
+  await expect(lit(win, first.key)).toHaveCount(0);
+
+  // A second fight while the search is open: its card brings its fallen in, and what was found stays found.
+  const second = await fightOver(judge, ledger, g, "Search moss");
+  await second.posted.locator('[data-action="searchScene"]').click();
+  await expect(entry(win, second.key)).toBeVisible();
+  await stored(judge, g.party.uuid, "flags.acks-extras.sceneSearch").toMatchObject({ potUuid, bodies: [{ state: { layers: { hasty: { found: true } } } }, { state: {} }] });
+  await stored(judge, g.place.uuid, THINGS).toContainEqual(layerOf(g.frontId, { found: true }));
+  await assign(win, second.key, g.hand);
+  await win.locator('[data-action="sceneRound"]').click();
+  await tab(win, "found");
+  for (const cup of ["Search reed cup", "Search moss cup"]) await expect(win.getByRole("listitem").filter({ hasText: `${cup} ${g.tag}` })).toHaveCount(1);
+  await shut(win);
   await shut(g.sheet);
 });

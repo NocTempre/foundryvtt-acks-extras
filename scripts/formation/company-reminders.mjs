@@ -16,7 +16,7 @@ import { isPrimaryGM, makeLoc } from "../lib/util.mjs";
 import { getFormations, SETTING_FORMATIONS } from "./formation-model.mjs";
 import { unsureBeast } from "./burden-beasts.mjs";
 import { bodiesOf, isParty } from "./party-record.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 
 const HIRED_PREFIX = "ACKS-FORMATION.hiredTroops";
 const BEASTS_PREFIX = "ACKS-FORMATION.burdenBeasts";

@@ -273,7 +273,10 @@ async function whisperSave({ message, key, subjectToken, item, rowKey, activatio
   if (whisper?.id) await patchCard(message, { [`entries.${key}.whisperId`]: whisper.id });
 }
 
-/** A once-only use's card: who got the part (Undo for a Judge), or who is asked for a save, with the subjects the filter could not settle listed. */
+/**
+ * A once-only use's card: who got the part (Undo for a Judge), or who is asked for a save, with the subjects the filter could not settle listed.
+ * @param {{itemUuid?: string, rowKey?: string, activationId?: string, title?: string, card?: {title: string, subtitle: string}, area?: import("./card-area-logic.mjs").CardArea | null, subjects?: {key: string, name: string, immune?: boolean}[], written?: {key: string, recordIds?: string[]}[], undetermined?: {key: string, name: string}[]}} result
+ */
 async function postOnce(result) {
   const item = fromUuidSync(result.itemUuid ?? "") ?? null;
   const subjects = result.subjects ?? [];
@@ -281,7 +284,7 @@ async function postOnce(result) {
   if (!result.card) {
     for (const s of result.written ?? []) entries[safeKey(s.key)] = { subject: s.key, state: "applied", recordIds: s.recordIds ?? [] };
   }
-  const card = { ...newCard({ itemUuid: result.itemUuid ?? "", rowKey: result.rowKey, activationId: result.activationId, kind: "once", bearer: { uuid: "", name: result.card?.subtitle ?? "" }, cardId: foundry.utils.randomID() }), direct: !result.card, title: result.card?.title ?? result.title ?? "", subjects: Object.fromEntries(subjects.map((s) => [safeKey(s.key), { uuid: s.key, name: s.name, state: "in", latest: "" }])), undetermined: Object.fromEntries((result.undetermined ?? []).map((s) => [safeKey(s.key), { uuid: s.key, name: s.name }])), entries };
+  const card = { ...newCard({ itemUuid: result.itemUuid ?? "", rowKey: result.rowKey, activationId: result.activationId, kind: "once", bearer: { uuid: "", name: result.card?.subtitle ?? "" }, cardId: foundry.utils.randomID() }), direct: !result.card, area: result.area ?? null, title: result.card?.title ?? result.title ?? "", subjects: Object.fromEntries(subjects.map((s) => [safeKey(s.key), { uuid: s.key, name: s.name, state: "in", latest: "", ...(s.immune ? { immune: true } : {}) }])), undetermined: Object.fromEntries((result.undetermined ?? []).map((s) => [safeKey(s.key), { uuid: s.key, name: s.name }])), entries };
   card.title ||= referredName(item);
   await ChatMessage.create({ content: storedContent(card.title, card.bearer.name), flags: { [MODULE_ID]: { [FLAG_ITEM_RUN_CARD]: card } } });
 }
@@ -314,7 +317,7 @@ function burstPatch(result) {
   const title = result.itemName ?? "";
   if (result.blank) return { kind: "burst", burned: true, title, blankWhy: result.why ?? "figure", subjects: {}, vehicles: {}, entries: {} };
   return {
-    kind: "burst", burned: true, title, rowKey: result.rowKey, rolled: result.rolled, dice: result.dice, types: result.types ?? [], radius: result.radius, spot: result.spot, reduction: result.reduction ?? null, saveName: result.saveName ?? "", actorUuid: result.actorUuid ?? "",
+    kind: "burst", burned: true, title, area: result.area ?? null, rowKey: result.rowKey, rolled: result.rolled, dice: result.dice, types: result.types ?? [], radius: result.radius, spot: result.spot, reduction: result.reduction ?? null, saveName: result.saveName ?? "", actorUuid: result.actorUuid ?? "",
     subjects: Object.fromEntries((result.subjects ?? []).map((s) => [safeKey(s.key), { uuid: s.key, name: s.name, state: "in", latest: "" }])),
     vehicles: Object.fromEntries((result.vehicles ?? []).map((v) => [safeKey(v.uuid), { uuid: v.uuid, name: v.name, state: "open" }])),
     entries: {},
@@ -385,7 +388,7 @@ async function postOutcome(result) {
   const bearer = { uuid: result.actorUuid ?? "", name: result.actorName ?? "" };
   const card = {
     ...newCard({ itemUuid: result.itemUuid ?? "", rowKey: result.rowKey, activationId: result.activationId, kind: result.kind, bearer, cardId: foundry.utils.randomID() }),
-    title: result.itemName ?? "", subtitle: result.subtitle || bearer.name, ...result.facts, saveName: result.saveName ?? "", saveMod: result.saveMod ?? null, actorUuid: bearer.uuid,
+    title: result.itemName ?? "", subtitle: result.subtitle || bearer.name, ...result.facts, ...(result.area ? { area: result.area } : {}), saveName: result.saveName ?? "", saveMod: result.saveMod ?? null, actorUuid: bearer.uuid,
     subjects: Object.fromEntries((result.subjects ?? []).map((s) => [safeKey(s.key), { uuid: s.key, name: s.name, state: "in", latest: "" }])), entries: {},
   };
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker?.({ actor: actorOfUuid(bearer.uuid) }), content: storedContent(card.title, card.subtitle), flags: { [MODULE_ID]: { [FLAG_ITEM_RUN_CARD]: card } } });

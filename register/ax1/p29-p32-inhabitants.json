@@ -1,6 +1,7 @@
 [
   {
     "id": "ax1.npc1",
+    "lines": {"line": {"list": [173, 266], "profs": [{"name": [173, 182]}, {"name": [184, 191]}, {"name": [193, 207], "selection": [209, 226]}, {"name": [229, 239]}, {"name": [241, 258]}, {"name": [260, 266]}]}},
     "kind": "kind.npc",
     "book": "ax1",
     "name": "NPC 1",
@@ -22,7 +23,7 @@
   },
   {
     "id": "ax1.npc2",
-    "lines": {"line": {"attacks": [{"name": [43, 49], "dmg": [38, 41]}]}},
+    "lines": {"line": {"attacks": [{"name": [43, 49], "dmg": [38, 41]}], "list": [95, 196], "profs": [{"name": [95, 105]}, {"name": [107, 116]}, {"name": [118, 127], "selection": [129, 139]}, {"name": [142, 151], "selection": [153, 163]}, {"name": [166, 176], "selection": [178, 195]}]}},
     "kind": "kind.npc",
     "book": "ax1",
     "name": "NPC 2",
@@ -38,6 +39,7 @@
   },
   {
     "id": "ax1.npc3",
+    "lines": {"line": {"list": [182, 220], "profs": [{"name": [182, 197]}, {"name": [199, 206], "rank": [207, 208]}, {"name": [210, 220]}]}},
     "kind": "kind.npc",
     "book": "ax1",
     "name": "NPC 3",
@@ -58,6 +60,7 @@
   },
   {
     "id": "ax1.npc4",
+    "lines": {"line": {"list": [172, 240], "profs": [{"name": [172, 179], "rank": [180, 181]}, {"name": [183, 202]}, {"name": [204, 220]}, {"name": [222, 240]}]}},
     "kind": "kind.npc",
     "book": "ax1",
     "name": "NPC 4",
@@ -77,6 +80,7 @@
   },
   {
     "id": "ax1.npc5",
+    "lines": {"line": {"list": [199, 277], "profs": [{"name": [199, 206]}, {"name": [208, 222], "selection": [224, 241]}, {"name": [244, 258]}, {"name": [260, 277]}]}},
     "kind": "kind.npc",
     "book": "ax1",
     "name": "NPC 5",
@@ -95,6 +99,7 @@
   },
   {
     "id": "ax1.npc6",
+    "lines": {"line": {"list": [152, 199], "profs": [{"name": [152, 162]}, {"name": [164, 174]}, {"name": [176, 186], "selection": [188, 196], "rank": [198, 199]}]}},
     "kind": "kind.npc",
     "book": "ax1",
     "name": "NPC 6",
@@ -115,6 +120,7 @@
   },
   {
     "id": "ax1.npc7",
+    "lines": {"line": {"list": [153, 243], "profs": [{"name": [153, 172]}, {"name": [174, 183], "selection": [185, 192], "rank": [194, 195]}, {"name": [197, 214]}, {"name": [216, 227], "selection": [229, 240], "rank": [242, 243]}]}},
     "kind": "kind.npc",
     "book": "ax1",
     "name": "NPC 7",
@@ -133,6 +139,7 @@
   },
   {
     "id": "ax1.npc8",
+    "lines": {"line": {"list": [178, 235], "profs": [{"name": [178, 188]}, {"name": [190, 207]}, {"name": [209, 219], "selection": [221, 234]}]}},
     "kind": "kind.npc",
     "book": "ax1",
     "name": "NPC 8",
@@ -151,6 +158,7 @@
   },
   {
     "id": "ax1.npc9",
+    "lines": {"line": {"list": [206, 232], "profs": [{"name": [206, 215]}, {"name": [217, 224]}, {"name": [226, 232]}]}},
     "kind": "kind.npc",
     "book": "ax1",
     "name": "NPC 9",
@@ -171,6 +179,7 @@
   },
   {
     "id": "ax1.npc10",
+    "lines": {"line": {"list": [180, 237], "profs": [{"name": [180, 187]}, {"name": [189, 203], "selection": [205, 220]}, {"name": [223, 237]}]}},
     "kind": "kind.npc",
     "book": "ax1",
     "name": "NPC 10",

@@ -5,7 +5,7 @@
  * nothing at runtime calls them, so they live here and not in the shipped
  * importer.
  */
-import { colOf, SPOIL_RE } from "../../scripts/importer/extract.mjs";
+import { colOf, spoilsIn } from "../../scripts/importer/extract.mjs";
 
 const HEADING_MIN_H = 12; // display headings are >=14pt; body is 9-10pt
 const BIN = 10; // the width a run's start is rounded to in the histogram
@@ -318,17 +318,7 @@ export function extractSpoils({ items, height }) {
     .sort((a, b) => a.y - b.y)[0];
   const yMax = stop ? stop.y : height;
   const text = joinProse(items.filter((it) => colOf(it.x, cols) === col && it.y > anchor.y && it.y < yMax));
-  const spoils = [];
-  for (const m of text.matchAll(SPOIL_RE)) {
-    const stone = m[2] ? parseInt(m[2], 10) : 0; // whole-stone part is optional
-    spoils.push({
-      name: m[1].trim(),
-      weight6: stone * 6 + (m[3] ? parseInt(m[3], 10) : 0),
-      cost: parseInt(m[4].replaceAll(",", ""), 10),
-      effects: (m[5] ?? "").split(",").map((s) => s.trim()).filter(Boolean),
-    });
-  }
-  return spoils;
+  return spoilsIn(text).map((part) => ({ ...part, effects: part.effects.split(",").map((s) => s.trim()).filter(Boolean) }));
 }
 
 const LABEL_RE = /^[A-Z][A-Za-z ()'/]{0,28}:$/;

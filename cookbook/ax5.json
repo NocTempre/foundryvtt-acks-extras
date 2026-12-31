@@ -772,6 +772,45 @@
         }
       }
     },
+    "ax5.mkt25": {
+      "id": "ax5.mkt25",
+      "kind": "kind.marketRecord",
+      "name": "Market 25",
+      "book": "ax5",
+      "cite": "AX5 p.6",
+      "pages": [
+        8
+      ],
+      "meta": {
+        "market": "mkt25",
+        "place": "jj.settlement44"
+      },
+      "fields": {
+        "marketClass": {
+          "op": "text",
+          "page": 8,
+          "paras": [
+            {
+              "box": {
+                "x0": 320.5,
+                "x1": 576,
+                "y0": 90.8,
+                "y1": 95.8
+              }
+            }
+          ]
+        }
+      },
+      "figureSpans": {
+        "marketClass": {
+          "hash": "1hxj025",
+          "at": [
+            20,
+            21
+          ]
+        }
+      }
+    },
     "ax5.npc1": {
       "kind": "kind.npc",
       "name": "NPC 1",
@@ -3350,6 +3389,20 @@
                 72,
                 75
               ]
+            },
+            {
+              "name": [
+                78,
+                88
+              ],
+              "throw": [
+                63,
+                64
+              ],
+              "dmg": [
+                102,
+                105
+              ]
             }
           ]
         }
@@ -5113,7 +5166,7 @@
                 2156
               ],
               "magic": true,
-              "item": "jj.item22"
+              "item": "def.magicrow.potion-invisibility"
             },
             {
               "good": [
@@ -21260,6 +21313,32 @@
           ]
         }
       },
+      "attackCells": [
+        {
+          "strikes": [
+            {
+              "name": [
+                3,
+                17
+              ],
+              "dice": [
+                0,
+                6
+              ]
+            },
+            {
+              "name": [
+                22,
+                30
+              ],
+              "words": [
+                8,
+                15
+              ]
+            }
+          ]
+        }
+      ],
       "defenseCells": {
         "immunities": {
           "damage": [

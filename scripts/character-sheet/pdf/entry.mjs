@@ -6,8 +6,8 @@
  */
 import { elementOf } from "../../lib/util.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { wirePdfjs } from "../../importer/extract.mjs";
-import { LANG } from "../constants.mjs";
+import { wirePdfjs } from "../../lib/pdf.mjs";
+import { LANG } from "../../lib/sheet-names.mjs";
 import { openSheetPdf } from "./app.mjs";
 import { importSheet, keepSheetValue } from "./apply.mjs";
 import { exportSheet, sheetValues } from "./export.mjs";

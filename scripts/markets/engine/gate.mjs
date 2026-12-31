@@ -32,7 +32,9 @@ import { judgeDeclares, requesterOf } from "../../lib/sockets.mjs";
 import { costSeenBy } from "../../equipment/properties.mjs";
 import { holdOf } from "../../vehicles/hold.mjs";
 import { merchandiseFor } from "./merchandise.mjs";
-import { manifestOf } from "./manifest.mjs";
+import { withCaravan } from "./caravan-company.mjs";
+import { CARGO, cargoAboard } from "./carried-cargo.mjs";
+import { merchandiseBrought } from "./manifest.mjs";
 import { partyOf, partyMembers } from "./parties.mjs";
 import { categoryOf, marketMonthStart, buyQuote } from "./trade.mjs";
 import { tariffDice, printedError, stayRates } from "./printed.mjs";
@@ -58,13 +60,17 @@ export function gateParty(trader, user = game.user) {
   return party;
 }
 
+/** `withCaravan`, over the system's own actors. */
+const companions = /** @type {(trader: unknown, present: unknown, user: unknown) => Actor[]} */ (/** @type {unknown} */ (withCaravan));
+
 /**
- * Whose packs come through the gate with the party: the trader, and every
- * other member of the party (`gateParty`) who stands at the market
- * (`coinReach`). A member elsewhere is not arriving with it.
+ * Whose packs come through the gate with the party: the trader, every other
+ * member of the party (`gateParty`) who stands at the market (`coinReach`),
+ * and those who came in the trader's caravan. A member elsewhere is not
+ * arriving with it.
  */
 export function enteringMembers(location, trader, user = game.user) {
-  return gateParty(trader, user).filter((a) => a.uuid === trader.uuid || coinReach(a, location).can);
+  return companions(trader, gateParty(trader, user).filter((a) => a.uuid === trader.uuid || coinReach(a, location).can), user);
 }
 
 /**
@@ -73,12 +79,13 @@ export function enteringMembers(location, trader, user = game.user) {
  * entering holds do. Entering as one, both are the members entering
  * (`enteringMembers`). Entering separately (RR ch. 8, Entering the Market,
  * step 2, Parties), the packs are the entrant's own, and a hold still brings
- * in the loads of every member arriving.
+ * in the loads of every member arriving. Who is `leftOut` stays outside with
+ * their pack.
  * @returns {{members: Actor[], owners: Actor[]}}
  */
-export function gateHolders(location, trader, { separately = false, user = game.user } = {}) {
+export function gateHolders(location, trader, { separately = false, leftOut = [], user = game.user } = {}) {
   const owners = enteringMembers(location, trader, user);
-  return { members: separately ? [trader] : owners, owners };
+  return { members: separately ? [trader] : owners.filter((a) => a.uuid === trader.uuid || !leftOut.includes(a.uuid)), owners };
 }
 
 /** The key a good at the gate goes by in `forSale` and `smuggled`: its holder's uuid and its item id. */
@@ -114,9 +121,9 @@ export function saleCandidates(member, { gm = false } = {}) {
 /**
  * What the gate looks at, sorted into what it assesses (`loads`) and what is
  * smuggled past it (`smuggled`):
- * - every merchandise load in the packs of `members` and in the holds of the
- *   vehicles entering, unstamped or stamped for one of `owners`. A load kept
- *   for anybody else is left out;
+ * - every merchandise load they bring (`merchandiseBrought`). A load kept for
+ *   anybody but `owners` is left out;
+ * - every load they carry for others (`cargoAboard`), which owes no tariff;
  * - every item `members` bring to sell (`saleCandidates`): declared in
  *   `forSale`, or named in `smuggled`.
  * A good named in `smuggled` (`goodKey`) is smuggled, and so is everything
@@ -142,11 +149,12 @@ export function enteringLoads({ members, owners = members, vehicles = [], forSal
     const good = merchandiseFor(category);
     return { good, tier: good?.tier ?? merchandiseTierOf(category) ?? "common", exempt: Boolean(good?.tariffExempt) };
   };
-  for (const row of manifestOf([...members, ...vehicles], { traderUuid: owners.map((a) => a.uuid) }).rows) {
+  for (const row of merchandiseBrought({ members, owners, vehicles })) {
     const { good, tier, exempt } = goodOf(row.category);
     const basePriceGp = Number(good?.pricePerStoneGp) || row.unitGp;
     place({ key: goodKey(row.holderUuid, row.itemId), category: row.category, label: row.label, holderName: row.holderName, stones: row.stones, basePriceGp, tier, exempt, kind: "load" });
   }
+  for (const row of cargoAboard(members, vehicles)) place({ ...row, key: goodKey(row.holderUuid, row.itemId), category: "", basePriceGp: 0, tier: "common", exempt: true, kind: CARGO });
   const brought = new Set([...(forSale ?? []), ...hidden]);
   for (const member of members) {
     for (const c of saleCandidates(member, { gm })) {
@@ -205,6 +213,9 @@ function stayOf(vehicles, { at, animals, stabled }) {
   return stayPerDay({ rates: stayRates(), at, ships, vehicles: land, animals });
 }
 
+/** What vehicles are charged a day where a visit waits, in coppers; 0 where the page is not imported. */
+export const stayFeeOf = (vehicles, at) => /** @type {(vehicles: unknown, o: {at: string}) => {cpPerDay: number | null}} */ (stayOf)(vehicles, { at }).cpPerDay ?? 0;
+
 /** Which charge a market's gate takes: `"city"` where its goods say so, else the class's (`"class"`). */
 export const gateTollOf = (location) => (location?.system?.market?.goods?.gateToll === "city" ? "city" : "class");
 
@@ -240,7 +251,9 @@ function cityCharges({ location, loads, prices, tolls }) {
   const monthStart = marketMonthStart();
   const goods = location.system.market?.goods;
   const unpriced = [];
-  const lines = loads.map((l) => {
+  // Cargo carried for others is not theirs to be taxed on: it only weighs (RR 372, 382).
+  const lines = loads.flatMap((l) => {
+    if (l.kind === CARGO) return [];
     const stones = Math.max(0, Number(l.stones) || 0);
     let unitCp = null;
     if (l.kind === "item") {
@@ -253,7 +266,7 @@ function cityCharges({ location, loads, prices, tolls }) {
     }
     const known = Number.isFinite(unitCp) && unitCp >= 0;
     if (!known && !unpriced.includes(l.category)) unpriced.push(l.category);
-    return { category: l.category, label: l.label, holderName: l.holderName ?? "", kind: l.kind ?? "load", stones, valueCp: known ? stones * unitCp : null };
+    return [{ category: l.category, label: l.label, holderName: l.holderName ?? "", kind: l.kind ?? "load", stones, valueCp: known ? stones * unitCp : null }];
   });
   const pctRange = formulaBounds(tolls.duty.dicePercent);
   const at = (end) => dutyOn(lines, pctRange[end]).totalCp;
@@ -327,15 +340,16 @@ export const extraCpOf = (quote) => (quote?.extra ?? []).reduce((n, c) => n + c.
  * @param {"berth"|"anchor"} [o.stayAt] - within the market, or outside it (`STAY_AT`)
  * @param {Record<string, number>} [o.animals] - animals brought besides the vehicles' teams, by `STAY_ANIMALS` key
  * @param {Record<string, string>} [o.stabled] - how each land vehicle is stabled, by uuid (`STABLED_AS`)
+ * @param {string[]} [o.leftOut] - uuids of the caravan's people who do not go in
  * @param {string|null} [o.requestUserId] - the seat declaring, whose sight bounds the party (`gateParty`)
  * @param {object[]} [o.prices] - the market's `merchPrices` rows the duty prices loads from; the location's own where omitted
  * @returns {{error: string, table?: string, vehicle?: string}|{capacitySt: number, sneaked: boolean, gateToll: "class"|"city", privilege: {uuid: string, name: string}|null, tollCp: number|null, toll: {dice: string, perStones: number, merchandiseSt: number, units: number, formula: string|null, range: {minCp: number, maxCp: number}}|null, duty: {dice: string, pctRange: {min: number, max: number}|null, lines: object[], range: {minCp: number, maxCp: number}|null, unpriced: string[]}|null, loads: object[], smuggled: object[], rates: {precious: number, common: number}|null, dice: {precious: string|null, common: string|null}|null, range: {minCp: number, maxCp: number}|null, tariff: {totalCp: number, lines: object[]}|null, stay: {at: string, cpPerDay: number, lines: object[], privilege: {uuid: string, name: string}|null}, extra: {label: string, cp: number}[]}}
  */
-export function entryQuote(location, trader, { vehicles = [], otherSt = 0, forSale = [], smuggled = [], sneak = false, separately = false, stayAt = "berth", animals = {}, stabled = {}, requestUserId = null, prices = location.system.market?.goods?.merchPrices ?? [] } = {}) {
+export function entryQuote(location, trader, { vehicles = [], otherSt = 0, forSale = [], smuggled = [], sneak = false, separately = false, stayAt = "berth", animals = {}, stabled = {}, leftOut = [], requestUserId = null, prices = location.system.market?.goods?.merchPrices ?? [] } = {}) {
   const capacitySt = Math.round(Math.round(Math.max(0, Number(otherSt) || 0)) + vehicles.reduce((n, v) => n + Math.max(0, holdOf(v)?.capacity ?? 0), 0));
   const ch = characteristicsFor(location.system.marketClass);
   if (!ch) return { error: "noCharacteristics" };
-  const { members, owners } = gateHolders(location, trader, { separately, user: requesterOf(requestUserId) });
+  const { members, owners } = gateHolders(location, trader, { separately, leftOut, user: requesterOf(requestUserId) });
   const sneaked = Boolean(sneak);
   const sorted = enteringLoads({ members, owners, vehicles, forSale, smuggled, sneak: sneaked, gm: judgeDeclares(requestUserId) });
   const stay = stayOf(vehicles, { at: stayAt, animals, stabled });
@@ -379,16 +393,20 @@ export function entryQuote(location, trader, { vehicles = [], otherSt = 0, forSa
 /** The coppers a quote's stay is charged per day: none where the privilege waives it. */
 export const stayCpPerDayOf = (quote) => (quote?.stay && !quote.stay.privilege ? quote.stay.cpPerDay : 0);
 
+/** @type {(slot: string, formula: string) => Promise<number>} a gate's throw where nobody keeps it: `slot` says which of its throws it is */
+const throwTotal = async (_slot, formula) => (await new Roll(formula).evaluate()).total;
+
 /**
  * The toll the gate takes on a quote, in coppers: the class's as quoted, or
  * the city's thrown now, one throw of the scaled dice in gp. Nothing is thrown
  * where no unit of stones is owed. `roll` records the throw, null where none was.
+ * `thrown` makes the throw, for an entry that keeps it should the gate refuse.
  * @returns {Promise<{tollCp: number, roll: {formula: string, total: number}|null}>}
  */
-export async function settleToll(quote) {
+export async function settleToll(quote, thrown = throwTotal) {
   if (!quote.toll) return { tollCp: quote.tollCp, roll: null };
   if (!quote.toll.formula) return { tollCp: 0, roll: null };
-  const total = (await new Roll(quote.toll.formula).evaluate()).total;
+  const total = await thrown("toll", quote.toll.formula);
   return { tollCp: Math.max(0, Math.round(total * 100)), roll: { formula: quote.toll.formula, total } };
 }
 
@@ -397,14 +415,14 @@ export async function settleToll(quote) {
  * or thrown now — once per tier the quote has dice for and a good to tax —
  * where the Judge randomizes it. A city quote throws its duty's percent once,
  * and only where it has a good to assess, applying it to every line
- * (`dutyOn`), the same rate under both tiers. `rolls` records each throw.
+ * (`dutyOn`), the same rate under both tiers. `rolls` records each throw, made by `thrown`.
  * @returns {Promise<{totalCp: number, lines: object[], rates: {precious: number, common: number}, rolls: {tier: string, formula: string, total: number}[]}>}
  */
-export async function settleTariff(quote) {
+export async function settleTariff(quote, thrown = throwTotal) {
   if (quote.toll) {
     const lines = quote.duty?.lines ?? [];
     if (!lines.length) return { totalCp: 0, lines: [], rates: { precious: 0, common: 0 }, rolls: [] };
-    const total = (await new Roll(quote.duty.dice).evaluate()).total;
+    const total = await thrown("duty", quote.duty.dice);
     const pct = Math.max(0, total);
     return { ...dutyOn(lines, pct), rates: { precious: pct, common: pct }, rolls: [{ tier: "duty", formula: quote.duty.dice, total }] };
   }
@@ -414,7 +432,7 @@ export async function settleTariff(quote) {
   for (const tier of TIERS) {
     const formula = quote.dice[tier];
     if (!formula || quote.loads.every((l) => !(tierOf(l) === tier && !l.exempt && l.stones > 0))) continue;
-    const total = (await new Roll(formula).evaluate()).total;
+    const total = await thrown(tier, formula);
     rates[tier] = total;
     rolls.push({ tier, formula, total });
   }

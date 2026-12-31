@@ -8,14 +8,13 @@
  *
  * The file is read the moment it is picked, and the window shows what it
  * will match before anything is written. An export writes into the official
- * sheet the importer holds open on this seat (`blankSheet`), from Your Books
- * on the server or connected on this seat, and the window re-renders when a
+ * sheet (`blankSheet`), from Your Books on the server or connected on this
+ * seat, and the window re-renders when a
  * book opens so its state is current.
  */
 import { countKey, makeLoc } from "../../lib/util.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { openBook } from "../../importer/extract.mjs";
-import { releaseDoc } from "../../importer/release-doc.mjs";
+import { openPdf, releaseDoc } from "../../lib/pdf.mjs";
 import { LANG, MODULE_ID } from "../constants.mjs";
 import { readForm } from "./form.mjs";
 import { buildPlan } from "./plan.mjs";
@@ -24,8 +23,10 @@ import { domainWritable, importSheet, keepSheetValue } from "./apply.mjs";
 import { exportSheet, saveExport, sheetDomain } from "./export.mjs";
 import { clean } from "./parse.mjs";
 import { sizeKeyOfText } from "../vitals-form.mjs";
-import { SHEET_BOOK, blankSheet } from "./blank.mjs";
+import { BOOKS } from "../../lib/books.mjs";
+import { SHEET_BOOK, blankSheet, sheetOnSeat, sheetOpen } from "./blank.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { shelfStamp } from "../../lib/shelf-records.mjs";
 import { characterSheetSets, refuseThrow } from "../rules.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -45,11 +46,11 @@ function newWindowId() {
 }
 
 /** The importer's api, absent while it is not running on this seat. */
-const importer = () => globalThis.acksExtras?.importer ?? null;
+const importer = () => /** @type {import("./blank.mjs").Importer | undefined} */ (globalThis.acksExtras?.importer) ?? null;
 
 /** Open a PDF's bytes in pdf.js, hand the document to `use`, and release it. */
 async function withPdf(bytes, use) {
-  const { doc } = await openBook(bytes);
+  const { doc } = await openPdf(bytes);
   try {
     return await use(doc);
   } finally {
@@ -149,7 +150,8 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #kept = new Set();
   #exportNote = null;
   #busy = false;
-  #bookHook = null;
+  /** @type {[string, number][]} the hooks that tell of a sheet opened or staged */
+  #bookHooks = [];
   /** The key this window is kept under in `windows`; options are frozen after construction, so it cannot live there. */
   #windowKey = "";
 
@@ -170,8 +172,8 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const actor = this.#actor;
     const report = this.#report;
     const books = importer();
-    const sheetOpen = Boolean(books?.bookOpen?.(SHEET_BOOK));
-    const book = books?.BOOKS?.[SHEET_BOOK]?.label ?? "";
+    const open = sheetOpen(books);
+    const book = BOOKS[SHEET_BOOK].label;
     return {
       importHint: actor ? loc("pdf.import.hintUpdate", { name: actor.name }) : loc("pdf.import.hintCreate"),
       fileName: this.#read?.name ?? "",
@@ -196,13 +198,13 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
         },
       },
       canExport: Boolean(actor?.isOwner),
-      sheetOpen,
-      sheetNote: !books ? loc("pdf.export.noImporter") : loc(sheetOpen ? "pdf.export.sheetOpen" : "pdf.export.sheetClosed", { book }),
+      sheetOpen: open,
+      sheetNote: !books ? loc("pdf.export.noImporter") : loc(open ? "pdf.export.sheetOpen" : "pdf.export.sheetClosed", { book }),
       canOpenBooks: typeof books?.bookStatus === "function",
       exportNote: this.#exportNote,
       busy: this.#busy,
       buttons: [{ type: "button", action: "import", icon: "fa-solid fa-file-import", label: "ACKS-CHARACTER.pdf.import.button", disabled: this.#busy || !this.#read?.isForm }],
-      cannotExport: this.#busy || !sheetOpen,
+      cannotExport: this.#busy || !open,
     };
   }
 
@@ -210,16 +212,25 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
     this.element.addEventListener("change", (event) => this.#onChange(event));
-    this.#bookHook = Hooks.on("acksExtras.bookOpened", (bookId) => {
+    const redraw = (/** @type {unknown} */ bookId) => {
       if (bookId === SHEET_BOOK && !this.#busy) this.render();
-    });
+    };
+    const staged = (/** @type {{parent?: unknown}} */ page) => {
+      if (page.parent) redraw(shelfStamp(page.parent)?.book);
+    };
+    const filed = (/** @type {unknown} */ entry) => {
+      redraw(shelfStamp(entry)?.book);
+    };
+    this.#bookHooks = Object.entries({ "acksExtras.bookOpened": redraw, "createJournalEntryPage": staged, "updateJournalEntryPage": staged, "createJournalEntry": filed }).map(([name, fn]) => [name, Hooks.on(/** @type {never} */ (name), /** @type {never} */ (fn))]);
+    // A sheet only this browser knows is opened by the importer, which redraws the window through the first hook.
+    await sheetOnSeat(importer()).then((held) => held && importer()?.load?.()).catch(() => null);
   }
 
   /** @override */
   _onClose(options) {
     super._onClose(options);
-    if (this.#bookHook !== null) Hooks.off("acksExtras.bookOpened", this.#bookHook);
-    this.#bookHook = null;
+    for (const [name, id] of this.#bookHooks) Hooks.off(/** @type {never} */ (name), id);
+    this.#bookHooks = [];
     if (windows.get(this.#key) === this) windows.delete(this.#key);
   }
 
@@ -315,7 +326,7 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     try {
       const blank = await blankSheet(importer());
       if (!blank) {
-        this.#exportNote = { error: true, text: loc("pdf.export.sheetClosed", { book: importer()?.BOOKS?.[SHEET_BOOK]?.label ?? "" }) };
+        this.#exportNote = { error: true, text: loc("pdf.export.sheetClosed", { book: BOOKS[SHEET_BOOK].label }) };
         return;
       }
       const result = await withPdf(blank.bytes, (doc) => exportSheet(this.#actor, doc));

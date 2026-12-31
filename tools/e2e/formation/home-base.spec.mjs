@@ -6,7 +6,7 @@
  * base moved, everyone gathered in; the same with a wagon, set up from the party
  * and from the wagon; and what a player may press.
  */
-import { test, expect, live, play } from "../fixtures.mjs";
+import { test, expect, live, play, stage } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -65,12 +65,12 @@ async function answers(page, { who, things = {}, there, back }, action) {
   let asks = await opens(page.locator(`[data-action="${action}"]`));
   const first = asks.locator('select[name="who"]');
   if (who && await first.count()) {
-    await first.selectOption(who);
+    await pickFrom(first, who);
     await asks.locator(ONCE).click();
     asks = page.page().locator("dialog.application").filter({ has: page.page().locator('input[name^="n."]') });
     await expect(asks).toBeVisible();
   }
-  for (const [id, n] of Object.entries(things)) await asks.locator(`input[name="n.${id}"]`).fill(String(n));
+  for (const [name, n] of Object.entries(things)) await asks.locator("div:has(> label)").filter({ hasText: name }).locator('input[name^="n."]').fill(String(n));
   if (there) await asks.locator('input[name="there"]').fill(String(there));
   if (back) await asks.locator('input[name="back"]').fill(String(back));
   await asks.locator(ONCE).click();
@@ -82,15 +82,15 @@ test("a camp keeps a guard and gear, says how far off it is, sends a member back
   const { made, scene, token, guard, runner, rope, base } = at;
   const load = async () => Number(await worked(judge, runner.uuid, "system.encumbrance.value"));
   const before = await load();
-  await test.step("set up", async () => {
+  await stage("set up", async () => {
     await setUp(at);
     expect(await tokensOn(judge, scene.uuid)).toHaveLength(2);
     await tab(made.sheet, "order");
     await expect(made.sheet.getByText(guard.name).filter({ visible: true }).first()).toBeVisible();
     await expect(made.sheet.locator(`li[data-actor-id="${guard.id}"] [data-action="toggleDetach"]`), "out of the marching order").toHaveCount(0);
   });
-  await test.step("leave gear", async () => {
-    await answers(await base(), { who: runner.id, things: { [rope.id]: 2 } }, "baseGear");
+  await stage("leave gear", async () => {
+    await answers(await base(), { who: runner.id, things: { [rope.name]: 2 } }, "baseGear");
     await expect.poll(() => countOf(judge, runner.uuid, rope.name)).toBe(1);
     await expect.poll(load).toBeLessThan(before);
     const page = await base();
@@ -98,12 +98,13 @@ test("a camp keeps a guard and gear, says how far off it is, sends a member back
     await expect(camp).toContainText(rope.name);
     await camp.locator('[data-action="close"]').first().click();
   });
-  await test.step("walk away", async () => {
+  await stage("walk away", async () => {
     await drag(judge, token.uuid, { x: 1500, y: 500 });
-    await expect(await base()).toContainText(B("feetBack", { n: 50 }));
+    // The camp stands in the square on the party's right, so ten squares' walk leaves nine between them.
+    await expect(await base()).toContainText(B("feetBack", { n: 45 }));
   });
-  await test.step("send someone back", async () => {
-    await answers(await base(), { who: runner.id, things: { [rope.id]: 0 }, there: 1, back: 1 }, "baseSend");
+  await stage("send someone back", async () => {
+    await answers(await base(), { who: runner.id, things: { [rope.name]: 1 }, there: 1, back: 1 }, "baseSend");
     const page = await base();
     await expect(page.locator(`[data-action="baseBring"][data-actor-id="${runner.id}"]`)).toBeVisible();
     await tab(made.sheet, "mode");
@@ -111,8 +112,9 @@ test("a camp keeps a guard and gear, says how far off it is, sends a member back
     await press.click();
     await press.click();
     await expect((await base()).locator(`[data-action="baseBring"][data-actor-id="${runner.id}"]`)).toHaveCount(0);
+    await expect.poll(() => countOf(judge, runner.uuid, rope.name), "it comes back with one of the two left there").toBe(2);
   });
-  await test.step("the guards on the map and off, and the base moved", async () => {
+  await stage("the guards on the map and off, and the base moved", async () => {
     const page = await base();
     const stand = page.locator('[data-action="baseStand"]');
     await expect(stand).toHaveText(B("standOut"));
@@ -122,9 +124,9 @@ test("a camp keeps a guard and gear, says how far off it is, sends a member back
     await stand.click();
     await expect.poll(async () => (await tokensOn(judge, scene.uuid)).some(({ actorId }) => actorId === guard.id)).toBe(false);
     await page.locator('[data-action="baseMove"]').click();
-    await expect(page).not.toContainText(B("feetBack", { n: 50 }));
+    await expect(page, "beside the party again").toContainText(new RegExp(`(?<!\\d)${B("feetBack", { n: 5 })}`, "u"));
   });
-  await test.step("gather in", async () => {
+  await stage("gather in", async () => {
     const page = await base();
     const asks = await opens(page.locator('[data-action="baseGather"]'));
     await asks.locator('input[name="stores"]').setChecked(true);

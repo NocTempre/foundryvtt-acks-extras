@@ -381,14 +381,14 @@ ok("Remove market on a seat that is not a Judge's counts no slander and still re
 ok("a dropped place or hire needs the place's owner and the dropped actor's owner", async () => {
   const { calls, spy } = spies();
   const places = { isLocation: (a) => a.isLocation, setParent: spy("setParent") };
-  const addSpecialHire = spy("addSpecialHire", { id: "s1" });
+  const offerSpecialHire = spy("offerSpecialHire", { ok: true });
   const globals = {
     acksExtras: {},
     ui: { notifications: { info: () => {}, warn: () => {} } },
     game: { user: { isGM: false }, i18n: { format: (k) => k } },
     LANG_PREFIX: "L",
     places,
-    addSpecialHire,
+    offerSpecialHire, refused: () => false,
   };
   const drop = rebuild("_onDropActor", globals);
   const place = (isOwner) => ({ uuid: "Actor.p", isLocation: true, isOwner });
@@ -403,7 +403,7 @@ ok("a dropped place or hire needs the place's owner and the dropped actor's owne
   assert.deepEqual(calls.splice(0), [], "a place the seat only observes is not nested, and nothing nests under one it does not own");
 
   await dropOn(onSheet(true, "special"), npc(true));
-  assert.deepEqual(calls.splice(0), ["addSpecialHire"], "an owner lists its own NPC for hire");
+  assert.deepEqual(calls.splice(0), ["offerSpecialHire"], "an owner lists its own NPC for hire");
   await dropOn(onSheet(true, "special"), npc(false));
   await dropOn(onSheet(false, "special"), npc(true));
   assert.deepEqual(calls.splice(0), [], "an NPC the seat only observes is not offered, and a place the seat does not own lists none");

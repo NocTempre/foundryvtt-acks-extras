@@ -17,15 +17,15 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
-import { libraryRows, byCookbookIdAsync } from "../lib/library.mjs";
+import { byCookbookIdAsync } from "../lib/library.mjs";
 import { homelandLanguageRef, homelandOf, vitalsOf } from "../lib/vitals.mjs";
-import { printKey } from "../importer/printed-name.mjs";
+import { printKey } from "../lib/printed-words.mjs";
 import { characterSheetSets } from "../character-sheet/rules.mjs";
 import { settleHomelandFigure } from "../character-sheet/homeland-figure.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
+import { LANGUAGE_TYPE, languageRows, worldLanguages } from "../lib/world-languages.mjs";
 
-/** The system's item type for a language. */
-export const LANGUAGE_TYPE = "language";
+export { LANGUAGE_TYPE, worldLanguages } from "../lib/world-languages.mjs";
 
 /** Where the system keeps its printed languages, for adoption. */
 const SYSTEM_PACK = "acks.acks-languages";
@@ -106,33 +106,6 @@ export function languageGrant({
 /* ------------------------------------------------------------------ */
 /*  Finding a language before building one                             */
 /* ------------------------------------------------------------------ */
-
-/** The library's language index rows, read once its shelves' indexes have landed. */
-async function languageRows() {
-  const isLanguage = (row) => row.type === LANGUAGE_TYPE;
-  let rows = libraryRows("Item", isLanguage);
-  if (rows.pending) {
-    await rows.pending;
-    rows = libraryRows("Item", isLanguage);
-  }
-  return rows;
-}
-
-/**
- * Every language the library holds as an index row (`{uuid, name, …}`, never a
- * document), one per name, sorted by name. Waits for the shelves' indexes, so
- * the list is whole on a page that has not read them yet.
- *
- * @returns {Promise<{ uuid: string, name: string }[]>}
- */
-export async function worldLanguages() {
-  const seen = new Map();
-  for (const row of await languageRows()) {
-    const key = row.name.toLowerCase();
-    if (!seen.has(key)) seen.set(key, row);
-  }
-  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
-}
 
 /**
  * The languages a Judge may pair a people with, `[{uuid, name}]`, one per name,

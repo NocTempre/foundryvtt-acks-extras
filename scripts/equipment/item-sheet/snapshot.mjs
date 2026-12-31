@@ -16,7 +16,8 @@ import { isDisguised, readiedWeaponData } from "../actions.mjs";
 import { trueIdentityOf } from "../disguise-logic.mjs";
 import { scavengedOf, itemLossAcOf, pristineOf, layerDeltas, priceInputsOf } from "../properties.mjs";
 import { capacityTip } from "../printed-layers.mjs";
-import { variationItemsOf, itemBaseType } from "../variation-items.mjs";
+import { itemBaseType } from "../variation-items.mjs";
+import { variationItemsOf } from "../../lib/variation-read.mjs";
 import { containerOf, isContainer, isLocked, canSeeInside } from "../containers.mjs";
 import { isSpellbook, spellbookSpells, pagesUsed, pagesCapacity, spellbookFigureTip } from "../spellbook.mjs";
 import * as named from "../overlays/named.mjs";
@@ -31,7 +32,7 @@ import { classForActor } from "../../classes/registry.mjs";
 import { abilityGrants } from "../../lib/proficiency-strip.mjs";
 import { isSilvered, platingOf } from "../silver.mjs";
 import { shaftFact } from "../long-weapon.mjs";
-import { ITEM_FLAG as MARKETS_FLAG } from "../../markets/constants.mjs";
+import { ITEM_FLAG as MARKETS_FLAG } from "../../lib/market-item.mjs";
 import {
   isWearable, isWorn, wornSlotOf, sheathedSlotOf, capacityOf, contentsIn, contentsWeight6, siblingsOf, weight6Of, bundleSizeOf, isClothing, isAmmoItem, STONE,
   isCurrency, perStoneOf, systemCoinsPerStone, stackCountOf, gearOf, holdsGear, magicKnowledge, curseKnowledge, apparentValueOf, ownNameOf, madeName,

@@ -11,19 +11,20 @@
  * decisions; this file reads the world and writes it.
  * See docs/importer/DECISIONS.md, "A domain record is a register row read into a domain actor".
  */
+import { pausePoint } from "../import-run.mjs";
 import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { entryText } from "../prose.mjs";
 import { printedNameOf } from "../printed-name.mjs";
 import { placeName } from "../market-profile-binding.mjs";
 import { pressEntry } from "../entry-press.mjs";
-import { progressBar } from "../progress.mjs";
+import { progressBar } from "../../lib/progress.mjs";
 import {
   isDomainRow, domainPlan, liegesFirst, domainRecordData, promotedFrom, vassalRowOf, linkVerdict, seededRowId,
 } from "../domain-record-binding.mjs";
 import { ENTRIES, domainRead } from "../transforms/domain-records.mjs";
 import { isRecord } from "../../lib/sheet-rows.mjs";
-import { DOMAIN_TYPE } from "../../domains/constants.mjs";
+import { DOMAIN_TYPE } from "../../lib/realm.mjs";
 import { domainRecord, holdConflict, holdsIn, ROW_LISTS } from "../../domains/domain-logic.mjs";
 import { sameValue } from "../held-edits.mjs";
 import { lineOf, data, ctx, bookLabel } from "./state.mjs";
@@ -164,6 +165,7 @@ async function importBook({ bookId, entries, rows }, counts, bar) {
   const held = (id) => docs.get(id) ?? importedActor(id, { copies: false });
 
   for (const id of order) {
+    await pausePoint();
     const { plan, e } = byId.get(id);
     bar.step(e.name);
     const got = reads.get(id);

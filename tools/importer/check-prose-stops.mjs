@@ -14,7 +14,7 @@
  * set no smaller than the passage, that no other entry has claimed. Where the next line belongs to a neighbour,
  * or the column simply ends, the geometry says nothing about whether the
  * passage continued, and the entry gets NO VERDICT rather than a guess. That is
- * why the pass line reports how many descriptions reached a discrimination
+ * why the pass line reports how many ends reached a discrimination
  * rather than how many exist: most do not reach one.
  *
  * A stop is open only when both halves agree the sentence runs on — the last
@@ -41,7 +41,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { notRun } from "./book-checks.mjs";
-import { FILES, COMMUNITY_FILES, booksMissing } from "./reference-lib.mjs";
+import { FILES, COMMUNITY_FILES, booksMissing, booksOn } from "./reference-lib.mjs";
 import { proseStopsInputsMoved } from "./cookbook-inputs.mjs";
 import { openBook, pageItems, colOf } from "../../scripts/importer/extract.mjs";
 import { detectColumns } from "./page-anchors.mjs";
@@ -76,7 +76,15 @@ const BODY_MAX_H = 11.5;
 const X_SLACK = 12;
 /** The next line has to be within a line or two, or it is a different block. */
 const NEXT_MAX_GAP = 26;
+/** The farthest a passage's next line stands below its last, in type sizes; a table's heading stands farther. */
+const LINE_PITCH = 1.5;
+/** How far apart two runs of one line may stand. */
+const SAME_LINE = 3;
 
+/** @typedef {{x0: number, x1: number, y0: number, y1: number, page: number, para: number}} Box */
+/** @typedef {{str: string, x: number, y: number, h: number}} Run */
+
+/** @type {{id: string, book: string, last: Box, next?: Box}[]} */
 const entries = [];
 /** book -> page -> every box any entry claims, so a neighbour's line is recognisable. */
 const claims = new Map();
@@ -107,16 +115,39 @@ for (const f of fs.readdirSync(COOKBOOK).sort()) {
     for (const b of every) claim(book, b.page, b, id);
     const d = e.fields?.description;
     if (e.aliasOf || d?.op !== "text" || !d.paras?.length) continue;
-    // A paragraph read through `boxes` ends in its lowest one.
-    const boxes = d.paras.flatMap((p) => (p.boxes ?? [p.box]).map((b) => ({ ...b, page: p.page ?? d.page })));
-    const last = boxes.reduce((a, b) => (b.page > a.page || (b.page === a.page && b.y1 > a.y1) ? b : a));
-    entries.push({ id, book, last });
+    /** @type {Box[]} */
+    const boxes = d.paras.flatMap((p, para) => (p.boxes ?? [p.box]).map((b) => ({ ...b, page: p.page ?? d.page, para })));
+    /** @type {(list: Box[]) => Box} */
+    const lowest = (list) => list.reduce((a, b) => (b.page > a.page || (b.page === a.page && b.y1 > a.y1) ? b : a), list[0]);
+    // The passage ends in its final paragraph, read through `boxes` in the lowest one. Its lowest box is asked too:
+    // in a page's first column it is no end where the sentence runs on into the box after it (`next`).
+    const end = lowest(boxes.filter((b) => b.para === d.paras.length - 1));
+    const low = lowest(boxes);
+    entries.push({ id, book, last: end });
+    if (low !== end) entries.push({ id, book, last: low, next: boxes[boxes.indexOf(low) + 1] });
   }
 }
 
-const lineOf = (items) => items.map((i) => String(i.str)).join(" ").replaceAll(/\s+/g, " ").trim();
+/** @type {(items: Run[]) => string} */
+const lineOf = (items) => items.map((i) => i.str).join(" ").replaceAll(/\s+/g, " ").trim();
 /** A clause that has closed. Quotes and brackets close one as surely as a stop does. */
 const CLOSED = /[.!?:;»”’"')\]]$/u;
+
+/**
+ * The runs of text in a box.
+ * @type {(items: Run[], box: Box) => Run[]}
+ */
+const runsIn = (items, box) =>
+  items.filter((i) => i.str.trim() && i.y >= box.y0 - 1 && i.y <= box.y1 + 1 && i.x >= box.x0 - 1 && i.x <= box.x1 + 1);
+/**
+ * Whether the first line in `box` opens lower-case, carrying on the sentence before it.
+ * @type {(items: Run[], box: Box) => boolean}
+ */
+const carriesOn = (items, box) => {
+  const held = runsIn(items, box);
+  const top = Math.min(...held.map((i) => i.y));
+  return /^[a-z]/u.test(lineOf(held.filter((i) => i.y - top < SAME_LINE).sort((a, b) => a.x - b.x)));
+};
 
 const open = [];
 const waivedSeen = new Set();
@@ -125,7 +156,7 @@ let noNext = 0;
 let neighbour = 0;
 const cache = new Map();
 
-for (const book of [...new Set(entries.map((e) => e.book))].sort()) {
+for (const book of booksOn("prose stops", [...new Set(entries.map((e) => e.book))].sort())) {
   const file = ALL[book];
   if (!file || booksMissing(`prose stops, ${book}`, [book])) continue;
   const { doc } = await openBook(fs.readFileSync(file), { book });
@@ -138,7 +169,9 @@ for (const book of [...new Set(entries.map((e) => e.book))].sort()) {
       cache.set(key, { pd, cols: detectColumns(pd.items) });
     }
     const { pd, cols } = cache.get(key);
-    const col = colOf(last.x0, cols);
+    // The column its text stands in: a box's own edge can lie in the gutter, on the other column's side.
+    const col = colOf(Math.min(...runsIn(pd.items, last).map((i) => i.x)), cols);
+    /** @type {Run[]} */
     const body = pd.items.filter(
       (i) => String(i.str).trim() && i.h >= BODY_MIN_H && i.h <= BODY_MAX_H && colOf(i.x, cols) === col,
     );
@@ -157,7 +190,7 @@ for (const book of [...new Set(entries.map((e) => e.book))].sort()) {
       continue;
     }
     const nextY = first.y;
-    const nextLine = below.filter((i) => Math.abs(i.y - nextY) < 3).sort((a, b) => a.x - b.x);
+    const nextLine = below.filter((i) => Math.abs(i.y - nextY) < SAME_LINE).sort((a, b) => a.x - b.x);
     const taken = (claims.get(book)?.get(last.page) ?? []).some(
       (c) =>
         c.id !== e.id
@@ -173,6 +206,9 @@ for (const book of [...new Set(entries.map((e) => e.book))].sort()) {
     decided++;
     if (CLOSED.test(lineOf(mine))) continue;
     if (!/^[a-z]/.test(lineOf(nextLine))) continue;
+    // A line set directly under the box is its own passage cut short, wherever the next box goes on.
+    const apart = nextY - Math.max(...mine.map((i) => i.y)) > size * LINE_PITCH;
+    if (apart && e.next && carriesOn((await pageItems(doc, e.next.page)).items, e.next)) continue;
     if (ledger.waived?.[e.id]) {
       waivedSeen.add(e.id);
       continue;
@@ -188,7 +224,7 @@ for (const o of open) {
   else console.error(`prose stops: ${line}`);
 }
 const tally
-  = `${decided} of ${entries.length} descriptions reached a stop discrimination; `
+  = `${decided} of ${entries.length} ends reached a stop discrimination; `
     + `${open.length} open (${open.length - fresh.length} known, ${fresh.length} new), ${waivedSeen.size} waived; `
     + `${neighbour + noNext} gave no verdict (next line claimed by a neighbour ${neighbour}, column ends ${noNext})`;
 if (fresh.length) {

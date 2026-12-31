@@ -27,7 +27,7 @@ import { CAPABILITY, CHECK, CODE, LAYER, LAYER_OF_ACTIVITY, REFUSAL, SESSION_REF
 import { isRoom, layerOptions, layerRefusal, seatView } from "./scene-logic.mjs";
 import { skillConfig, skillFigures } from "./lore-logic.mjs";
 import { HAND_STATE, applyCheck, applyHand, capabilitiesWanted, logRowOf } from "./session-logic.mjs";
-import { logCheck, plateNamesOf, readWorld, reachContext, toolsOf, writeEntryState } from "./session.mjs";
+import { logCheck, plateNamesOf, readOnce, readWorld, reachContext, toolsOf, worldOfPlan, writeEntryState } from "./session.mjs";
 import { markSceneFound } from "./haul.mjs";
 import { revealExit } from "./seams.mjs";
 import { markLotsUnfound } from "../treasure/pot.mjs";
@@ -297,7 +297,7 @@ export async function setSceneCheck({ formation, key, layer, to, actor = null })
   const world = readWorld(formation);
   if (!world) return { ok: false, reason: SESSION_REFUSAL.NO_SESSION };
   const entry = world.entries.find((e) => e.key === key);
-  const applied = applyHand({ entries: world.entries, key, layer, to, actorId: actor?.id ?? null });
+  const applied = applyHand({ entries: world.entries, key, layer, to, actorId: actor?.id ?? null, reach: reachContext(formation, world.session, actor?.id ?? null) });
   if (applied.outcome.refusal) return { ok: false, reason: applied.outcome.refusal };
   const member = { id: actor?.id ?? null };
   if (to !== HAND_STATE.FOUND) {
@@ -344,21 +344,31 @@ const turnsOf = (layer, name) => (name === LAYER.HASTY ? 1 : (layer.turns ?? 1))
 /** Does the seat that asked see Judge-only entries? The user a lock's `ctx` names (`ctx.user`) where it names one, else the seat this runs on: a player's own client refuses a hidden entry here, and a request relayed to a Judge's client is held back at resolution (`namedBeyondSight`). */
 const askerIsJudge = (ctx) => Boolean((ctx?.user ?? game.user)?.isGM);
 
+/** @typedef {{formation: SceneParty, user?: {isGM: boolean}, sceneMemo?: Map<string, unknown>}} PlanCtx */
+
+/**
+ * The entries the seat that asked sees.
+ * @param {PlanCtx} ctx
+ * @param {SceneWorld} world
+ */
+const seenIn = (ctx, world) => readOnce(ctx, "seen", () => seatView(world.entries, { isGM: askerIsJudge(ctx) }));
+
 /**
  * The registry's reason for a refusal: the `scene:` code and what the member lacks. An entry the asker cannot see is refused as unknown.
- * @param {SceneParty} formation
+ * @param {PlanCtx} ctx
  * @param {Actor.Stored} actor
  * @param {string} optionId
  * @param {string} name
- * @param {boolean} judge
  */
-function blockedOf(formation, actor, optionId, name, judge) {
-  const world = readWorld(formation);
+function blockedOf(ctx, actor, optionId, name) {
+  const { formation } = ctx;
+  const world = worldOfPlan(ctx);
   if (!world) return { reason: SESSION_REFUSAL.NO_SESSION, missing: [] };
-  const entry = seatView(world.entries, { isGM: judge }).find((e) => e.key === optionId);
+  const entry = seenIn(ctx, world).find((e) => e.key === optionId);
   if (!entry) return { reason: SESSION_REFUSAL.UNKNOWN_ENTRY, missing: [] };
   if (name === LAYER.HASTY && entry.layers.hasty.check === CHECK.SEARCH && isHurried(formation)) return { reason: "hurried", missing: [] };
-  const refused = layerRefusal(entry, name, memberOf(actor, world.entries), contextOf(formation, world, actor));
+  const { member, context } = readOnce(ctx, `member.${actor.id}`, () => ({ member: memberOf(actor, world.entries), context: contextOf(formation, world, actor) }));
+  const refused = layerRefusal(entry, name, member, context);
   return refused ? { reason: refused.refusal, missing: refused.missing ?? [] } : null;
 }
 
@@ -377,17 +387,17 @@ export function registerSceneActivities() {
       label: `${LANG_ACTIVITY}${name}`,
       covers: [(item) => itemHasCapability(item, CAPABILITY.SEARCHING)],
       options: (_actor, ctx) => {
-        const world = ctx?.formation ? readWorld(ctx.formation) : null;
+        const world = worldOfPlan(ctx);
         if (!world) return [];
-        const seen = seatView(world.entries, { isGM: askerIsJudge(ctx) });
-        const names = plateNamesOf(seen);
+        const seen = seenIn(ctx, world);
+        const names = readOnce(ctx, "names", () => plateNamesOf(seen));
         return seen.map((entry) => ({ id: entry.key, label: names.get(entry.key) }));
       },
       turns: (_actor, option, ctx) => {
-        const entry = ctx?.formation ? readWorld(ctx.formation)?.entries.find((e) => e.key === option?.id) : null;
+        const entry = worldOfPlan(ctx)?.entries.find((e) => e.key === option?.id);
         return entry ? turnsOf(entry.layers[name], name) : null;
       },
-      blocked: (actor, option, ctx) => (ctx?.formation ? blockedOf(ctx.formation, actor, option?.id, name, askerIsJudge(ctx)) : { reason: SESSION_REFUSAL.NO_SESSION, missing: [] }),
+      blocked: (actor, option, ctx) => (ctx?.formation ? blockedOf(ctx, actor, option?.id, name) : { reason: SESSION_REFUSAL.NO_SESSION, missing: [] }),
       resolve: (actor, option, ctx) => resolveSceneCheck({ formation: ctx.formation, actor, key: option.id, layer: name, edit: ctx.edits?.[actor.id] ?? null }),
     }),
   );

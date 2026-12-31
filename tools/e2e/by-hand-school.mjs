@@ -181,6 +181,7 @@ export async function gamesByHand(page, name, want) {
 
   await tab(form, "bill");
   for (const key of /** @type {const} */ (["heading", "line"])) await set(key, want[key]);
+  await set("xpBy", want.xpBy);
   await tab(form, "pictures");
   for (const [key, value] of [["paper", want.paper], ["mark", want.mark], ...pictured(want)]) await set(/** @type {string} */ (key), value);
   for (const [i, mark] of want.marks.entries()) {
@@ -223,7 +224,6 @@ export async function gamesByHand(page, name, want) {
     await has(`crowd.map.${i}.verdict`, verdict);
   }
   for (const [key, value] of Object.entries(figures)) await set(`crowd.${key}`, value);
-  await set("xpBy", want.xpBy);
   await tab(form, "sponsor");
   const { open, plan: _plan, ...costs } = want.sponsoring;
   await set("sponsoring.open", open);

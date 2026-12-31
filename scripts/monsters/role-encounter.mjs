@@ -1,7 +1,7 @@
 // @ts-check
 /** A page's number appearing and lair chance are its ordinary creature's, never its leaders', casters' or dependants'. */
 import { MODULE_ID } from "./constants.mjs";
-import { STANDARD_ROLE } from "../importer/leader-roles.mjs";
+import { STANDARD_ROLE } from "./roles.mjs";
 
 /** @typedef {{system?: {details?: {appearing?: object}}, flags?: {[scope: string]: {extras?: {encounter?: object}}}}} Resolved the generated creature, as far as this reads it */
 

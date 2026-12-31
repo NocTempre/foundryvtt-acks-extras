@@ -5,7 +5,7 @@ import { draftPullOf } from "../vehicles/occupants.mjs";
 import { holdOf } from "../vehicles/hold.mjs";
 import { isEngine } from "../vehicles/engine.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
-import { borneWeight6, creatureLoad, load6, loadStone, speedsOf } from "../lib/capacity.mjs";
+import { borneWeight6, load6, loadStone, speedsOf } from "../lib/capacity.mjs";
 import { STONE } from "../lib/item-model.mjs";
 import { tenths } from "../lib/util.mjs";
 import {
@@ -21,15 +21,14 @@ import {
   SETTING_PARTY_TOKEN_SHAPE,
 } from "./constants.mjs";
 import { holdsAbility } from "./ability-bridge.mjs";
-import { SUMMON_COPY_FLAG, isTemporaryAlly, summonOfData } from "../lib/summons-logic.mjs";
+import { isTemporaryAlly, summonOfData } from "../lib/summons-logic.mjs";
 import { KEEP_HIT_POINTS_OPTION } from "../lib/constants.mjs";
-import { atRestKnown } from "./at-rest.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
 import { atBase, awayOf, baseLast, marchLength } from "./base-logic.mjs";
 import { bodyCount, isGroupActor } from "../lib/group-logic.mjs";
 import { bodyDown, tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
 import { canSeeInDark } from "../lib/senses.mjs";
-import { LIGHT_STATE, actorFlagLights, lightLevelOf, magicLights, sceneIsDark, writeActorLights } from "../lib/light.mjs";
+import { LIGHT_STATE, lightLevelOf, magicLights, sceneIsDark } from "../lib/light.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
 import { conditionValues, speedMath } from "../lib/conditions.mjs";
 import { carriesItem, findCarried } from "../lib/item-model.mjs";
@@ -38,16 +37,16 @@ import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { placeBodies } from "../lib/body-placement.mjs";
 import { equipForRole } from "./judge-override.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
-import { clearShadows } from "./shadow.mjs";
-import { sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { combatSpeedAtPace } from "../lib/capacity.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
-import { saveSubgroupRoles, takeSubgroupRoles } from "./subgroups.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { storedPosition } from "../lib/token-centre.mjs";
-import { isSceneLeaving, isTokenLeaving } from "../lib/leaving.mjs";
+import { isTokenLeaving } from "../lib/leaving.mjs";
+import { explorationSpeedOf, getMemberActor, underLoad } from "../lib/member-speed.mjs";
+
+export { explorationSpeedOf, getMemberActor } from "../lib/member-speed.mjs";
 
 /** World-setting key holding all formation records, keyed by formation id. */
 export const SETTING_FORMATIONS = "formations";
@@ -94,7 +93,7 @@ export function getFormations() {
  * it is handed out by the model. A writer's own clone or spread of a copy has
  * none, and is written whole.
  */
-const readAs = new WeakMap();
+export const readAs = new WeakMap();
 /** @typedef {{members: ({actorId?: string, blank?: boolean, roles?: string[]} | null)[], subgroups?: unknown}} MemberRecord a stored party, as a joining reads it */
 
 /**
@@ -595,16 +594,6 @@ export function formationForToken(tokenDoc) {
 /* -------------------------------------------- */
 
 /**
- * The world actor a member entry is made from, or null. A summon member's own
- * `actorId` is minted for it, since several of one creature's tokens share one
- * world copy, and `baseActorId` names that copy; every other member's `actorId`
- * is the actor.
- */
-export function getMemberActor(member) {
-  return game.actors.get(member?.baseActorId ?? member?.actorId) ?? null;
-}
-
-/**
  * The world actor behind the member `formation` holds under this row id, for
  * the plan rows, trap victims and other payloads that carry an id and not the
  * member. An id no member holds reads as the actor of that id.
@@ -687,27 +676,6 @@ const paceBearing = (actor, stone) => {
   const max = maxStoneOf(actor);
   return max == null ? null : explorationSpeedBearing({ stone, max, mod: actor?.system?.movement?.mod });
 };
-
-const FINE = 1e6;
-/**
- * A creature's speed under what it bears, its rider and packs included (lib's
- * `creatureLoad`); its own speed where its load or the load rule is unknown. A
- * character's speeds already answer to their load.
- * @returns {number | null}
- */
-const underLoad = (actor, speed) => {
-  if (typeof speed !== "number") return null;
-  const share = actor?.type === ACTOR_TYPE.character ? null : creatureLoad(actor).speedFactor;
-  // Rounded first, so that a third of a speed never falls a foot short.
-  return share === null ? speed : Math.floor(Math.round(speed * share * FINE) / FINE);
-};
-
-/**
- * Exploration speed in feet/turn (lib's `speedsOf`), a creature's under its load.
- */
-export function explorationSpeedOf(actor) {
-  return underLoad(actor, speedsOf(actor).exploration) ?? 0;
-}
 
 /**
  * The combat speed in feet per round of a character bearing `stone`, as the
@@ -1370,12 +1338,12 @@ async function ensurePartyActor(formation) {
   return actor;
 }
 
-/** Create the party token at a position (usually the first member's token). */
-export async function ensurePartyToken(formation, scene, x, y) {
+/** Create the party token at a position (usually the first member's token), on a `floor` (`partyFloor`, `floorInView`) where its map has several. */
+export async function ensurePartyToken(formation, scene, x, y, /** @type {{level?: string | undefined, elevation?: number}} */ floor = {}) {
   if (getPartyToken(formation)) return getPartyToken(formation);
   const actor = await ensurePartyActor(formation);
 
-  const tokenData = (await actor.getTokenDocument({ x, y })).toObject();
+  const tokenData = (await actor.getTokenDocument({ x, y, ...floor })).toObject();
   delete tokenData._id;
   foundry.utils.setProperty(tokenData, `flags.${MODULE_ID}.${FLAG_FORMATION_ID}`, formation.id);
   const [tokenDoc] = await scene.createEmbeddedDocuments("Token", [tokenData]);
@@ -1432,144 +1400,6 @@ const syncSpeedWithTables = formationSets.party.command(async (formation) => {
 /* -------------------------------------------- */
 /*  Membership                                  */
 /* -------------------------------------------- */
-
-/**
- * Add an actor to a formation. If a canvas token for the actor is supplied
- * (or found on the current scene), it is stashed for later restoration and
- * removed from the canvas. The first member's token position seeds the party
- * token.
- *
- * While the party's combat is running the token is kept instead: it may be a
- * combatant's, and a combatant with no token cannot roll initiative. The
- * member is recorded as deployed in that combat, with the token and scene it
- * stands as, which is what the combat's end gathers.
- *
- * An actor another party holds is refused, unless `judge` is set: the Judge's
- * own press moves the actor out of that party (`removeMember`, nothing
- * restored) and warns which party it left. The flag is the caller's to pass,
- * for the Judge's own press only, because this runs on the Judge's client for
- * a player's request too.
- *
- * ORDERING INVARIANT (data-loss guard): the member record — including the
- * stashed token — is PERSISTED to the world setting BEFORE the canvas token
- * is deleted, and before a mover leaves its old party. Anything that fails or
- * interleaves after that point can at worst leave a duplicate, never lose the
- * character.
- */
-export async function addMember(formation, actor, tokenDoc = null, { scene: searched = game.scenes.viewed ?? getPartyScene(formation), judge = false } = {}) {
-  if (!actor) return formation;
-  // A summoning cast's creature joins under an id of its own, and the copy it
-  // was made from never joins: both checks below key on the actor's id, which
-  // every wolf of one copy shares.
-  if (actor.getFlag?.(MODULE_ID, SUMMON_COPY_FLAG)) {
-    const token = tokenDoc ?? actor.token ?? null;
-    const { summonedBy, summon } = token ? summonOfData(token.toObject?.() ?? token) : {};
-    // A party in a fight is no place a summoning joins, whoever drops it: the
-    // token stays in the fight and nothing is written.
-    if (summon && formation.combat?.active) {
-      notifyGuidance("warn", game.i18n.format("ACKS-FORMATION.warn.summonInCombat", { name: actor.name, party: formation.name }));
-      return formation;
-    }
-    // A summon marches only in its own summoner's party.
-    const summonerIn = summon && formation.members.some((m) => m?.actorId && !isSummonMember(m) && `Actor.${m.actorId}` === summonedBy);
-    if (summonerIn) return addSummonMembers(formation.id, [token], formation);
-    notifyGuidance("warn", game.i18n.format(summon ? "ACKS-FORMATION.warn.summonerAbsent" : "ACKS-FORMATION.warn.summonCopy", { name: actor.name }));
-    return formation;
-  }
-  if (formation.members.some((m) => m.actorId === actor.id)) {
-    notifyGuidance("warn", game.i18n.format("ACKS-FORMATION.warn.alreadyMember", { name: actor.name }));
-    return formation;
-  }
-  // One party at a time. A player's request is refused when another party holds
-  // the actor (`membership.bringInRefusal`). The Judge's own press (`judge`,
-  // never read off `game.user`: the Judge's client also writes a player's
-  // request) moves the actor and says which party it left, unless a fight, a
-  // camp or a stack out on the map holds the member (`heldFast`).
-  const holding = Object.values(getFormations()).find((f) => f.id !== formation.id && f.members.some((m) => m?.actorId === actor.id));
-  const leaving = holding?.members.find((m) => m?.actorId === actor.id) ?? null;
-  if (holding && (!judge || heldFast(holding, leaving))) {
-    notifyGuidance("warn", game.i18n.format("ACKS-FORMATION.membership.refused.inParty", { name: actor.name, party: holding.name }));
-    return formation;
-  }
-
-  // Find the actor's token on its scene if not given one explicitly. Never a
-  // summon's: another character's creature is no stand-in for this actor.
-  tokenDoc ??= searched?.tokens?.find((t) => t.actorId === actor.id && !t.getFlag(MODULE_ID, FLAG_FORMATION_ID) && !summonOfData(t.toObject()).summonedBy) ?? null;
-  // A member out on the map under a token of the old party stands as that
-  // token wherever it is, so it is the one stashed and the map keeps no second.
-  if (leaving?.deployedTokenId) tokenDoc ??= game.scenes.get(leaving.deployedSceneId)?.tokens.get(leaving.deployedTokenId) ?? null;
-
-  // With no token in hand a mover brings the stash the old party held.
-  const member = { actorId: actor.id, roles: [], tokenData: tokenDoc ? tokenDoc.toObject() : (leaving ? memberStash(leaving) : null) };
-  const inFight = Boolean(tokenDoc) && Boolean(formation.combat?.active) && Boolean(formation.combat.combatId);
-  if (inFight) {
-    member.deployedTokenId = tokenDoc.id;
-    member.deployedSceneId = tokenDoc.parent?.id;
-    member.deployedCombatId = formation.combat.combatId;
-  }
-
-  // Stash before destroy: the member (and its token snapshot) hit storage now.
-  // Placed in the record read inside the lock: a whole `members` list written
-  // from this copy would drop whoever joined since it was read.
-  const outcome = { joined: false };
-  const stored = /** @type {MemberRecord | null} */ (await patchFormation(formation.id, (/** @type {MemberRecord} */ record) => {
-    if (record.members.some((m) => m?.actorId === actor.id)) return false;
-    // A group that named this actor kept the roles it held when it left; they
-    // come back where its kit allows, and the entry is emptied.
-    member.roles = takeSubgroupRoles(record, actor.id, (role) => missingRoleGear(actor, role).length === 0);
-    // New members fill the first empty slot in the grid, else march at the rear.
-    const blankIndex = record.members.findIndex((m) => m?.blank);
-    if (blankIndex === -1) record.members.push(member);
-    else record.members[blankIndex] = member;
-    outcome.joined = true;
-    return true;
-  }));
-  if (stored) {
-    const copies = /** @type {(MemberRecord | undefined)[]} */ ([formation, readAs.get(formation)]);
-    for (const held of copies.filter((copy) => copy !== undefined)) {
-      held.members = foundry.utils.deepClone(stored.members);
-      held.subgroups = foundry.utils.deepClone(stored.subgroups);
-    }
-  }
-  if (!outcome.joined) return formation;
-  for (const role of member.roles) Hooks.callAll("acksExtras.roleChanged", actor, { actorId: actor.id, role, held: true });
-
-  // The mover leaves the old party only now that the new record holds them and
-  // their stash, so a failed write can leave a duplicate, never a lost
-  // character. Nothing is restored: the stash is the new record's. The old
-  // party's lights, spells and roles for them go with the member.
-  if (holding) {
-    await removeMember(getFormation(holding.id) ?? holding, actor.id, { restore: false });
-    notifyGuidance("warn", game.i18n.format("ACKS-FORMATION.membership.moved", { name: actor.name, party: holding.name, into: formation.name }));
-  }
-
-  // The lights the actor carries on its own flag (struck alone, or handed back
-  // by the party it just left) burn with this party from here. Stored first and
-  // the flag emptied after, so a failed write leaves a duplicate and never
-  // loses a light.
-  const carried = actorFlagLights(actor);
-  if (carried.length) {
-    formation.lights.push(...carried.map((l) => ({ ...l, bearerId: actor.id })));
-    await updateFormation(formation);
-    await writeActorLights(actor, []);
-  }
-
-  if (tokenDoc) {
-    const scene = tokenDoc.parent;
-    // The first stashed token seeds the party token, wherever it stood.
-    const needsPartyToken = !getPartyToken(formation);
-    const { x, y } = storedPosition(tokenDoc);
-    if (!inFight) await scene.deleteEmbeddedDocuments("Token", [tokenDoc.id]);
-    if (needsPartyToken) await ensurePartyToken(formation, scene, x, y);
-  }
-
-  // No second write: the member is already stored, and `ensurePartyToken`
-  // persists its own linkage. Re-saving the record here would only replay a
-  // copy that is now older than what those steps wrote.
-  await syncPartyActorSpeed(formation);
-  Hooks.callAll("acksExtras.memberJoined", { formationId: formation.id, actorId: actor.id });
-  return formation;
-}
 
 /**
  * Bring summoned creatures into a formation as members, one each. A summon is
@@ -1745,13 +1575,24 @@ export async function ejectSummonMembers(formationId, actorIds, edit) {
  * corner and the level and elevation it is on, so a body put beside it reads the
  * walls and the floor the party does.
  */
-function partyAnchor(partyToken) {
+export function partyAnchor(partyToken) {
   const source = partyToken._source ?? partyToken;
   return { x: partyToken.x, y: partyToken.y, elevation: source.elevation ?? 0, level: typeof source.level === "string" ? source.level : undefined };
 }
 
+/**
+ * The floor a party token is on, for a body taken out of it: a stash keeps the floor, or the other map's level, it was last on.
+ * @param {unknown} partyToken the party's token
+ * @returns {{elevation: number, level: string | undefined}}
+ */
+export function partyFloor(partyToken) {
+  /** @type {{elevation: number, level: string | undefined}} */
+  const at = partyAnchor(partyToken);
+  return { elevation: at.elevation, level: at.level };
+}
+
 /** A token's size in squares, from its data. */
-const tokenSquares = (data) => ({ w: data?.width ?? 1, h: data?.height ?? 1 });
+export const tokenSquares = (data) => ({ w: data?.width ?? 1, h: data?.height ?? 1 });
 
 /**
  * Is this member out of the party token, standing on the map rather than
@@ -1769,7 +1610,7 @@ export const isMemberDeployed = (member) => Boolean(member?.deployedTokenId || m
  * detach and no leave counts as the running combat's. Declared here because
  * `combat-bridge.mjs` imports this file.
  */
-function heldByFight(formation, member) {
+export function heldByFight(formation, member) {
   const fight = formation.combat;
   if (!fight?.active || !isMemberDeployed(member)) return false;
   if (member.deployedCombatId) return member.deployedCombatId === fight.combatId;
@@ -1786,36 +1627,6 @@ function heldByFight(formation, member) {
 export const heldFast = (formation, member) => Boolean(member) && (heldByFight(formation, member) || Boolean(member.camped) || Boolean(member.deployedStack));
 
 /**
- * Bring every deployed member of `members` back inside the party token before
- * their stashes are read.
- *
- * `tokenData` and `deployedTokenId` are two records of one fact — where this
- * member's body is — and only the recall knows they are mutually exclusive. It
- * refreshes the stash from the LIVE token before deleting it, so damage and
- * effects taken while detached survive into the restored token.
- *
- * Imported lazily: `deployment.mjs` imports this file, so a static import here
- * would close a cycle.
- */
-async function recallDeployed(formation, members) {
-  // A member asleep in the party token is recalled too: the recall wakes it.
-  const deployed = (members ?? []).filter((m) => isMemberDeployed(m) || m?.camped);
-  if (!deployed.length) return;
-  try {
-    // A camper wakes first, from the bodies the camp laid inside the party token.
-    const { campActors, wakeBody } = await import("./camp-sleep.mjs");
-    const { deployedTokens, recallMembers } = await import("./deployment.mjs");
-    for (const member of deployed.filter((m) => m.camped)) {
-      for (const actor of campActors(member, deployedTokens(member, getPartyScene(formation)))) await wakeBody(actor);
-      delete member.camped;
-    }
-    await recallMembers(formation, { members: deployed });
-  } catch (error) {
-    console.error(`${MODULE_ID} | failed to recall deployed members before restoring their tokens`, error);
-  }
-}
-
-/**
  * A member's stashed token as data to create again: a copy, or null when the
  * member has none or the stash names another actor. A stash is placed only
  * for the actor it names, so a member whose stash is another's is placed
@@ -1825,214 +1636,6 @@ export function memberStash(member) {
   const data = member?.tokenData;
   if (!data || (data.actorId && data.actorId !== (member.baseActorId ?? member.actorId))) return null;
   return foundry.utils.deepClone(data);
-}
-
-/**
- * Put stashed member tokens back on the map in one creation call. `grid`
- * restores the marching-order shape; otherwise each token takes the next
- * free square spiralling out from the party. Either way the block is
- * fitted to the scene. Consumes `tokenData` on the member records it is
- * given, clearing the stash as the cue that these characters are back on
- * the canvas.
- *
- * @param {object[]} members the member records to restore
- * @returns {Promise<number>} how many tokens were created
- */
-async function restoreMemberTokens(formation, members, { grid = false } = {}) {
-  // A stash whose actor is gone cannot be re-created (core's own
-  // TokenDocument._preCreate resolves it to null), and Foundry creates the
-  // batch in one call, so one dead member would abort every live one too.
-  // A deployed member's stash is the stale pre-detach snapshot; callers
-  // recall first (`recallDeployed`), and this filter guards the rest.
-  const stashed = members.filter((m) => m?.tokenData && !isMemberDeployed(m) && getMemberActor(m));
-  if (!stashed.length) return 0;
-  const scene = getPartyScene(formation) ?? game.scenes.viewed;
-  if (!scene) return 0;
-
-  const partyToken = getPartyToken(formation);
-  const anchor = partyToken ? { x: partyToken.x, y: partyToken.y } : null;
-  // Read once and passed down.
-  const heading = snapHeading(partyToken?.rotation);
-  const origin = anchor && grid ? blockOrigin(formation, scene, anchor, { heading }) : null;
-  // A column that walked a bend restores onto its own cells, a spaced one onto
-  // its points where the token fits. Imported here, not at the top: column.mjs
-  // imports this file.
-  const columns = anchor && grid && partyToken.parent?.id === scene.id ? await import("./column.mjs") : null;
-  const column = columns?.columnPlacement(formation, partyToken) ?? null;
-  const fits = column ? columns.spotFits(formation, partyToken) : null;
-
-  const toCreate = [];
-  for (const member of stashed) {
-    const data = memberStash(member) ?? (await getMemberActor(member).getTokenDocument()).toObject();
-    delete data._id;
-    toCreate.push(data);
-  }
-  // Off the grid of the marching order the members stand on the free squares beside the party token, all laid out at once.
-  const spots = anchor && !grid ? placeBodies(scene, partyAnchor(partyToken), toCreate.map(tokenSquares)) : null;
-  if (anchor) {
-    stashed.forEach((member, i) => {
-      const data = toCreate[i];
-      const cell = formation.members.indexOf(member);
-      const spot = column?.[cell]?.[0];
-      const { x, y } = grid
-        ? (spot ? columns.deploySpot(spot, { w: data.width, h: data.height, gs: Number(scene.grid?.size), fits }) : cellPosition(formation, scene, origin, cell, heading))
-        : spots[i];
-      data.x = x;
-      data.y = y;
-    });
-  }
-
-  await scene.createEmbeddedDocuments("Token", toCreate, { [KEEP_HIT_POINTS_OPTION]: true });
-  for (const member of stashed) member.tokenData = null;
-  return toCreate.length;
-}
-
-/**
- * Hand the lights each of these members bears back to the member's own flag,
- * where `bearerLights` reads them once the member is in no party. A summon bears
- * none of its own: its actor is the copy every creature of its kind shares.
- */
-async function handBackLights(formation, members) {
-  for (const member of members) {
-    if (!member?.actorId || isSummonMember(member)) continue;
-    const lights = (formation.lights ?? []).filter((l) => l.bearerId === member.actorId);
-    const actor = lights.length ? getMemberActor(member) : null;
-    if (actor) await writeActorLights(actor, [...actorFlagLights(actor), ...lights]);
-  }
-}
-
-/**
- * Take several members out of the formation at the cost of ONE write.
- *
- * The batched primitive: every departing member's token is restored in one
- * creation call and the record is saved once, so the sheet refresh and the
- * environment sync that ride on that save happen once too — not once per
- * character. `removeMember` is this called with a single id.
- *
- * @param {string[]} actorIds the actors to drop
- * @param {object} [opts]
- * @param {boolean} [opts.restore] put their stashed tokens back on the map. A
- *   member the party's running combat deployed is neither recalled nor restored:
- *   its token stays where it stands, since its combatant stands on it.
- */
-export async function removeMembers(formation, actorIds, { restore = true } = {}) {
-  const leaving = new Set((actorIds ?? []).filter(Boolean));
-  if (!leaving.size) return formation;
-  // A summoner takes its summons with it. The stash names the summoner, a
-  // deployed summon's included: its pre-deploy stash is kept until recall.
-  const summoners = new Set([...leaving].map((id) => `Actor.${id}`));
-  for (const m of formation.members) {
-    if (isSummonMember(m) && m.actorId && summoners.has(summonOfData(m.tokenData).summonedBy)) leaving.add(m.actorId);
-  }
-  const departing = formation.members.filter((m) => m?.actorId && leaving.has(m.actorId));
-  if (!departing.length) return formation;
-
-  // The recall finds a member only while the record still lists it, so a
-  // deployed member's token is brought in before the member is dropped.
-  const returning = restore ? departing.filter((m) => !heldByFight(formation, m)) : [];
-  await recallDeployed(formation, returning);
-
-  // A group that names a departing member keeps the roles it held, for a bring-in.
-  for (const m of departing) saveSubgroupRoles(formation, m.actorId, m.roles);
-  formation.members = formation.members.filter((m) => !(m?.actorId && leaving.has(m.actorId)));
-  // A leaver's lights go back to its own flag; spells cast by the departing members are dropped.
-  await handBackLights(formation, departing);
-  formation.lights = formation.lights.filter((l) => !leaving.has(l.bearerId));
-  formation.spells = (formation.spells ?? []).filter((s) => !leaving.has(s.casterId));
-
-  if (restore) await restoreMemberTokens(formation, returning);
-  await syncPartyActorSpeed(formation);
-  await updateFormation(formation);
-  return formation;
-}
-
-/** Removes one member from the formation, restoring its token unless `restore` is false; see `removeMembers`. */
-export async function removeMember(formation, actorId, { restore = true } = {}) {
-  return removeMembers(formation, [actorId], { restore });
-}
-
-/** Whether the scene the party stood on is deleted, or its delete is on its way. A party never placed on one has none to lose. */
-const partySceneGone = (formation) => Boolean(formation.sceneId) && (!getPartyScene(formation) || isSceneLeaving(formation.sceneId));
-
-/**
- * Dissolve a formation without touching its party actor: restore every
- * stashed member token, remove the party token, and delete the record. With the
- * party's scene deleted no token is put back, and the Judge is told.
- * Both the second half of `disband` and the cleanup for a formation whose
- * party actor is already gone. See docs/formation/DECISIONS.md, "Phantom
- * records are pruned before anything else".
- */
-export async function dissolveFormation(formation) {
-  // A lost party's true-position markers have no episode once the record goes.
-  await clearShadows(formation.id).catch((error) => console.error(`${MODULE_ID} | failed to clear shadow tokens`, error));
-  try {
-    await recallDeployed(formation, formation.members);
-    // Read after the recall, which waits on the server while a scene can go.
-    const stranded = partySceneGone(formation) && formation.members.some((m) => m?.tokenData);
-    if (stranded) notifyGuidance("warn", game.i18n.format("ACKS-FORMATION.warn.disbandSceneGone", { name: formation.name }));
-    const restored = stranded ? 0 : await restoreMemberTokens(formation, formation.members, { grid: true });
-    // Clear every stash in one write, and only when there was a stash to clear.
-    // The creation above is a single call, so there is no half-restored state to
-    // guard against: either the tokens are on the canvas and the stashes go, or
-    // nothing happened and a retry starts over from an untouched record.
-    if (restored) {
-      await patchFormation(formation.id, (rec) => {
-        for (const stored of rec.members ?? []) stored.tokenData = null;
-      });
-    }
-  } catch (error) {
-    console.error(`${MODULE_ID} | failed to restore member tokens`, error);
-  }
-  try {
-    await handBackLights(formation, formation.members);
-  } catch (error) {
-    console.error(`${MODULE_ID} | failed to hand the members' lights back`, error);
-  }
-  // The scene can vanish while the restoration above awaits, and its delete can
-  // throw regardless; the record goes either way, or it is left orphaned. A
-  // scene whose delete this client has sent takes the token with it, and a
-  // write to it now reaches the server after that delete and fails there.
-  try {
-    const scene = getPartyScene(formation);
-    const live = scene && !isSceneLeaving(scene.id) ? game.scenes.get(scene.id) : null;
-    if (live && formation.tokenId && live.tokens.get(formation.tokenId)) {
-      await live.deleteEmbeddedDocuments("Token", [formation.tokenId]);
-    }
-  } catch (error) {
-    console.error(`${MODULE_ID} | failed to delete the party token`, error);
-  } finally {
-    await deleteFormationRecord(formation.id);
-  }
-}
-
-/** Restore all member tokens, then remove the party token, actor, and record. */
-export async function disband(formation) {
-  await dissolveFormation(formation);
-  // The record is already gone, so the deleteActor cleanup hook finds nothing
-  // to do — no recursion.
-  const actor = getPartyActor(formation);
-  if (actor) await actor.delete();
-}
-
-/**
- * Drop every formation whose party actor no longer exists (restoring
- * anything stashed inside first). Runs once at ready on the primary GM,
- * the backstop for a record orphaned by a crash mid-flow, and again when the
- * column's stored frontage lands. Restoring member tokens places them by the
- * column's spacing, so it waits until that is known (`atRestKnown`)
- * and puts nobody back by an unspaced layout.
- */
-export async function pruneFormations() {
-  for (const formation of Object.values(getFormations())) {
-    if (formation.actorId && game.actors.get(formation.actorId)) continue;
-    if (!atRestKnown(formation)) return;
-    console.info(`${MODULE_ID} | pruning formation "${formation.name}" — its party actor is gone`);
-    try {
-      await dissolveFormation(formation);
-    } catch (error) {
-      console.error(`${MODULE_ID} | failed to prune formation "${formation.name}"`, error);
-    }
-  }
 }
 
 /** Swap two grid cells (member↔member or member↔blank). */
@@ -2118,40 +1721,6 @@ export function arrowDelta(frontage, index, dir) {
  */
 export function partyDepth(formation, count = formationBodies(formation)) {
   return Math.max(1, Math.ceil(Math.max(count, 1) / getFrontage(formation)));
-}
-
-/**
- * The marching order as the column lays it on the party token's scene: the
- * rows `marchingOrder` gives, with each member's rank and file taken from the
- * seat of the member's first body (`columnFor`), so a blank square and every
- * body of a stack take their ground and a file a wall squeezes out stands a
- * rank back. Internal: the trap sequence reads it, and `marchingOrder`, the
- * published contract, stays as it is.
- *
- * Where no column is laid (no party token on its scene, or a scene that lays
- * none) the answer is `marchingOrder`. `rankFeet` is the imported rank
- * interval where the scene is spaced, else the scene's own cell in feet (an
- * unspaced column lays one body per cell), else null where the scene says
- * neither.
- * @param {object} formation
- * @returns {Promise<{order: object[], rankFeet: number|null}>}
- */
-export async function laidOrder(formation) {
-  const token = getPartyToken(formation);
-  const cellFeet = sceneFeetPerCell(token?.parent) || null;
-  // column.mjs imports this file; loaded here, after both have evaluated.
-  const laid = token ? (await import("./column.mjs")).columnFor(formation, token) : null;
-  if (!laid?.column) return { order: marchingOrder(formation), rankFeet: cellFeet };
-  const order = [];
-  let body = 0;
-  for (const member of formation.members ?? []) {
-    if (member && !member.blank && member.actorId) {
-      const seat = laid.seats[body] ?? { rank: 0, file: 0 };
-      order.push({ actorId: member.actorId, name: getMemberActor(member)?.name ?? null, roles: [...(member.roles ?? [])], rank: seat.rank, file: seat.file });
-    }
-    body += cellBodies(member);
-  }
-  return { order, rankFeet: laid.rankFeet ?? cellFeet };
 }
 
 /**
@@ -2574,33 +2143,3 @@ export async function toggleRole(formation, actorId, role, { override = false } 
   });
   return formation;
 }
-
-/** Formation records and members, spread at the top of `acksExtras.formation`. */
-export const publicApi = {
-  getFormation,
-  marchingOrder,
-  getFormations,
-  // Drops several members in one write.
-  removeMembers,
-  // Hand integration for the equipment feature: `handsOccupied` is how many
-  // hands the mapper's kit fills, `kitInHand` the items it lists at them;
-  // `getFormationForActor` and the light mutators let equipment's sheet
-  // controls light, douse and shutter by actor.
-  handsOccupied,
-  heldLightCount,
-  kitInHand,
-  getFormationForActor,
-  // Vehicles reach formation through here, not by import, since formation
-  // imports vehicles (vehicles/deploy.mjs stands a deployed place beside the
-  // party whose train it is in).
-  formationCarrying,
-  getPartyToken,
-  // lib/light.mjs reads this, through the namespace, to decide which record
-  // owns an actor's lights; removing it sends every member's token back to
-  // its own empty actor flag.
-  lightsForBearer,
-  // lib/carried-light-figure.mjs recomputes the radii every light entry stores
-  // through these two.
-  lightRecords,
-  storeLightRadii,
-};

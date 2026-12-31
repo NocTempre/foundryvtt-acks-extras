@@ -19,6 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createSeatElection, SEAT_TIMINGS } from "../scripts/lib/automation-client-logic.mjs";
+import { onceBus } from "./foundry-mock.mjs";
 import { failed, passed, testAsync as test } from "./suite.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -455,18 +456,8 @@ await test("random joins, closes, crashes, freezes, drops and throttles never do
 /* -------------------------------------------- */
 
 await test("a relayed request runs on the seat's lead alone; a broadcast runs anywhere", async () => {
-  const once = new Map();
-  globalThis.Hooks = {
-    once(name, fn) {
-      if (!once.has(name)) once.set(name, []);
-      once.get(name).push(fn);
-    },
-    on() {},
-  };
-  const fire = (name) => {
-    for (const fn of once.get(name) ?? []) fn();
-    once.delete(name);
-  };
+  const { fire, Hooks } = onceBus();
+  globalThis.Hooks = Hooks;
   globalThis.CONFIG = { queries: {} };
   const listeners = new Map();
   const emitted = [];

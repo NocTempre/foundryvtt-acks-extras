@@ -10,6 +10,7 @@
 import { creatureKeys } from "../../scripts/lib/vocab.mjs";
 import { hash36 } from "../../scripts/importer/printed-name.mjs";
 import { replacementOf, poiLocationData } from "../../scripts/importer/poi-binding.mjs";
+import { stableDocId } from "../../scripts/lib/source-stamp.mjs";
 import { LAIR_KEY } from "../../scripts/lib/lair-logic.mjs";
 import { keyedOccupantRows } from "../../scripts/importer/importing/adventure-places.mjs";
 import { data } from "../../scripts/importer/importing/state.mjs";
@@ -37,7 +38,7 @@ same("no table has none", replacementOf("Ember Wisps", null, "zz"), null);
 
 /** A library actor the importer stamped with a cookbook id. */
 const actor = (id, name, type = "monster") => ({
-  id: id.replaceAll(/\W/g, "_"), uuid: `Actor.${id.replaceAll(/\W/g, "_")}`, name, img: "", type, system: {},
+  id: stableDocId(String(id)), uuid: `Actor.${id.replaceAll(/\W/g, "_")}`, name, img: "", type, system: {},
   flags: { "acks-extras": { cookbook: { id } } },
   getFlag(scope, key) { return this.flags[scope]?.[key]; },
 });
@@ -88,10 +89,12 @@ libraryOf(wisp, moth, host);
   same("a lair with no stat lines has an empty roster", rows, []);
 }
 
-libraryOf(moth, elsewhere);
+const line = actor("yy.moth", "Dust Moth");
+line.flags["acks-extras"].cookbook.kind = "kind.npc";
+libraryOf(moth, elsewhere, line);
 {
   const creatures = /** @type {{uuid: string}[]} */ (await importedActorsOfType("monster"));
-  same("a label is matched to the library's monsters, never to a creature made from another room's line", creatures.map(({ uuid }) => uuid), ["Actor.zz_dustMoth"]);
+  same("a label is matched to the library's monsters, never to a creature made from another room's or adventure's line", creatures.map(({ uuid }) => uuid), ["Actor.zz_dustMoth"]);
 }
 
 /* --- the lair flag --- */

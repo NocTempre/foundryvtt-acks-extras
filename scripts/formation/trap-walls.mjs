@@ -13,6 +13,7 @@ import {
   wallNear,
   wallSheetFields,
 } from "../lib/wall-layers.mjs";
+import { onLevels } from "../lib/regions.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
 import { docOf, elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { dropOnMapPlace } from "./region-place-row.mjs";
@@ -215,11 +216,17 @@ export async function regionFromSelection({ trapUuid = "", name = "" } = {}) {
 
 /**
  * Every armed trap wall the party crossed on this move, nearest crossing first
- * (the order the party meets them; the first to go off stops it).
+ * (the order the party meets them; the first to go off stops it). A wall of
+ * another `level` than the party's is not crossed.
+ * @param {{walls?: Iterable<WallDocument.Implementation>} | null | undefined} scene
+ * @param {{x: number, y: number}} from
+ * @param {{x: number, y: number}} to
+ * @param {string | null} [level]
  */
-export function trapWallsCrossed(scene, from, to) {
+export function trapWallsCrossed(scene, from, to, level = "") {
   const hits = [];
   for (const wall of scene?.walls ?? []) {
+    if (!onLevels(wall, [level])) continue;
     const trap = wallTrap(wall);
     if (!trap || trap.state !== STATES.armed) continue;
     const at = segmentCrossing(from, to, wall.c);

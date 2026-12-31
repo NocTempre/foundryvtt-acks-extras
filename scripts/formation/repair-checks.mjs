@@ -30,7 +30,8 @@ import {
 } from "./formation-model.mjs";
 import { SHADOW_FLAG, shadowsOn } from "./shadow.mjs";
 import { lostOf } from "./lost.mjs";
-import { adoptSceneSystem, travelOf } from "./travel.mjs";
+import { adoptSceneSystem } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { episodeScene } from "./lost-episode.mjs";
 import { PartySheet } from "./party-actor.mjs";
 import { STOCK_FLAG } from "./hex-stock-run.mjs";

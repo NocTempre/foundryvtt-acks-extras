@@ -12,8 +12,9 @@ import { feetFrom, footprintFeet, hasOverride, tokenSpan } from "./footprint.mjs
 import { battlemapSets, refuseQuiet } from "./rules.mjs";
 import { sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { FLAG_EXTRAS } from "../monsters/constants.mjs";
-import { SIZE_DOC, SIZING_TABLES, SQUARE_FEET, frontageOf, sizeSquares } from "../monsters/sizes.mjs";
-import { FLAG_FORMATION_ID, PARTY_TYPE } from "../formation/constants.mjs";
+import { SIZING_TABLES, SQUARE_FEET, frontageOf, sizeSquares } from "../monsters/sizes.mjs";
+import { SIZE_DOC } from "../lib/size-bands.mjs";
+import { FLAG_FORMATION_ID, PARTY_TYPE } from "../lib/formation-kind.mjs";
 import { unset } from "../lib/util.mjs";
 import { isMarkerActor } from "../lib/place.mjs";
 import { StoredFigure, ABSENT } from "../lib/rules/stored-figure.mjs";

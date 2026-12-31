@@ -27,8 +27,9 @@ const optionsOf = (rows, picked) => Object.entries(rows).map(([value, { label }]
 /** The word for a picked value, blank for none. */
 const wordOf = (/** @type {Record<string, {label: string}>} */ rows, /** @type {string} */ picked) => (rows[picked] ? game.i18n.localize(rows[picked].label) : "");
 
-/** The number boxes of the figures, in the order they are read. */
-const NUMBERS = Object.freeze(["weightStone", "ammoStone", "rangeMinFt", "rangeMaxFt", "areaFt", "areaWideFt", "wood", "stone"]);
+/** The number boxes of the engine itself, then of its shot, in the order they are read. */
+const BODY = Object.freeze(["costGp", "weightStone"]);
+const NUMBERS = Object.freeze(["ammoStone", "rangeMinFt", "rangeMaxFt", "areaFt", "areaWideFt", "wood", "stone"]);
 /** The dice boxes. */
 const DICE = Object.freeze(["damage", "pitchDamage"]);
 
@@ -87,6 +88,7 @@ export function engineView(actor, occupants) {
     damageAuto: wordOf(DAMAGE_TYPES, printed.damageType),
     shapes: optionsOf(AREA_SHAPES, system.engine?.areaShape),
     shapeAuto: wordOf(AREA_SHAPES, printed.areaShape),
+    body: BODY.map((key) => box(key)),
     boxes: [...DICE.map((key) => box(key, true)), ...NUMBERS.map((key) => box(key))],
     acNow: shown(figures.ac),
     shpNow: figures.shp === null ? "" : `${system.shp?.value ?? figures.shp} / ${figures.shp}`,

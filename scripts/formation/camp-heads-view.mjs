@@ -18,7 +18,7 @@ import { headOf } from "./camp-head.mjs";
 import { mouthsOf, restsAwake } from "./formation-model.mjs";
 import { healerChoices } from "./healers.mjs";
 import { sheltered } from "./provision-day.mjs";
-import { underRoof } from "./travel.mjs";
+import { underRoof } from "./travel-state.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
 import { exposureBites, heatBurden } from "../lib/survival.mjs";

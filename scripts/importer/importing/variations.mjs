@@ -33,7 +33,7 @@ import { statedSpellOf } from "../transforms/listed-spells.mjs";
 import { bindPrintedBuild, builtByHand } from "../transforms/printed-builds.mjs";
 import * as spellRecords from "../transforms/spell-records.mjs";
 import * as merchandiseRecords from "../transforms/merchandise-records.mjs";
-import { createDoc, claimImport, importedItem, importedActor, importedDocs, ensureItemFolder } from "./target.mjs";
+import { createDoc, itemBatch, claimImport, importedItem, importedActor, importedDocs, ensureItemFolder } from "./target.mjs";
 import { normalizeRef } from "../../lib/summons-logic.mjs";
 import { variantByStamp } from "../../lib/template-variants.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
@@ -81,7 +81,7 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
   // The demand layers belong to the goods the demand table prints; a table that holds only
   // another good (a class's own page) leaves them, and the book that prints them, alone.
   let tabled = false;
-  for (const [id, entry] of counted(MERCHANDISE_SPEC.label, wanted(MERCHANDISE_SPEC, merchandiseEntries("kind.merchandise"), only))) {
+  for await (const [id, entry] of counted(MERCHANDISE_SPEC.label, wanted(MERCHANDISE_SPEC, merchandiseEntries("kind.merchandise"), only))) {
     ran = true;
     const { node, reason } = await pressedNode(id, MERCHANDISE_SPEC);
     if (!node) {
@@ -592,22 +592,28 @@ function spellsWithoutEffects(library) {
  */
 export async function importSpells({ only = null, repair = null } = {}) {
   if (!game.user.isGM) return notifyGuidance("warn", notice("gmItems"));
+  /** @type {Item[]} */
   const made = [];
   /** @type {Item[]} */
   const held = [];
   const passed = passedOver();
   /** @type {Set<string>} */
   const open = new Set();
-  for (const [id, entry] of counted("spells", wanted(SPELLS, spellEntries(), only))) {
+  const batch = itemBatch();
+  for await (const [id, entry] of counted("spells", wanted(SPELLS, spellEntries(), only), batch.drain)) {
+    await batch.clear([id]);
     const have = await importedItem(id);
     if (have) {
       held.push(/** @type {Item} */ (/** @type {unknown} */ (have)));
       if (repair) countRepair(repair, await repairFromPress(have, id, (node) => bindSpellNamed(entry, node, id, { held: have, open }), REPAIR.spell, repair, spellRecords.nodeOf));
       continue;
     }
-    const doc = await importSpellEntry(id, entry, passed, open);
-    if (doc) made.push(doc);
+    await batch.step([id], async () => {
+      const doc = /** @type {Item | null} */ (await importSpellEntry(id, entry, passed, open));
+      if (doc) made.push(doc);
+    });
   }
+  await batch.drain();
   if (repair) await repairCarriedSpells({ only, repair });
   ui.notifications?.info(
     importNotice("spells", made.length, held.length, [repair ? said("repaired") : tallied("spellsWithoutEffects", spellsWithoutEffects(held)), open.size > 0 ? said("spellBuildsOpen", { names: [...open].join(", ") }) : "", ...passed.lines]),

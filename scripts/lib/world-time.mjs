@@ -156,11 +156,22 @@ export function isDarkAt(hour, { dawn, dusk }) {
  * dark now. Null when the clock keeps no calendar to read an hour from.
  * @returns {ClockReading|null}
  */
-export function clockReading() {
-  const time = clock();
-  const days = time?.calendar?.days;
+export const clockReading = () => readingOf(clock()?.components ?? null);
+
+/**
+ * `clockReading` for another moment of the world.
+ * @param {number} at world seconds
+ * @returns {ClockReading|null}
+ */
+export const clockReadingAt = (at) => readingOf(/** @type {{timeToComponents?: (time: number) => {hour?: unknown, minute?: unknown, second?: unknown}} | null | undefined} */ (clock()?.calendar)?.timeToComponents?.(at) ?? null);
+
+/**
+ * @param {{hour?: unknown, minute?: unknown, second?: unknown} | null} components
+ * @returns {ClockReading|null}
+ */
+function readingOf(components) {
+  const days = clock()?.calendar?.days;
   const hoursPerDay = Number(days?.hoursPerDay);
-  const components = time?.components ?? null;
   const hour = Number(components?.hour);
   if (!Number.isFinite(hoursPerDay) || !Number.isFinite(hour)) return null;
   const bounds = darkBounds(hoursPerDay, {

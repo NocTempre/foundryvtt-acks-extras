@@ -10,13 +10,13 @@ import { hexLabelFromOffset, isHexScene } from "../../battlemap/terrain-paint.mj
 import { TRAVEL_OPTION } from "../../formation/poi.mjs";
 import { formationSets } from "../../formation/rules.mjs";
 import { renderRollCard } from "../../lib/roll-card.mjs";
-import { tokenCorner } from "../../lib/token-centre.mjs";
+import { setTokenDown, tokenCorner } from "../../lib/token-centre.mjs";
 import { gmIds, makeLoc } from "../../lib/util.mjs";
 import { LANG } from "../constants.mjs";
 import { marketSets } from "../rules.mjs";
 import { formation } from "./caravan-party.mjs";
 import { dayAhead, tenth, WATER } from "../rules/caravan-trip.mjs";
-import { barredOn, daysIn, journeyOf, partiesSeen, performCaravan, todayOf, tripOf, writeTrip } from "./caravan-trips.mjs";
+import { barredOn, daysIn, journeyOf, partiesSeen, performCaravan, todayOf, tripOf, rewriteTrip } from "./caravan-trips.mjs";
 import { pointOn } from "./route-grounds.mjs";
 import { tradeRoutes } from "./trade-routes.mjs";
 
@@ -45,7 +45,7 @@ async function placeAt(/** @type {Party} */ party, /** @type {Journey} */ journe
   if (!token || !point) return null;
   const corner = tokenCorner(point, /** @type {never} */ (token), /** @type {never} */ (journey.way.scene));
   const at = { x: Math.round(corner.x), y: Math.round(corner.y) };
-  await token.update(at, { animate: false, [TRAVEL_OPTION]: true });
+  await setTokenDown(token, at, { [TRAVEL_OPTION]: true });
   return at;
 }
 
@@ -282,7 +282,7 @@ async function takeDay(partyUuid, asked) {
   const there = journey.done + walk.miles >= journey.whole - NEAR;
   const over = !there && !walk.met;
   const days = walked(tripOf(actor) ?? trip, day, walk.miles);
-  await writeTrip(actor, { ...trip, stage: there ? "arrived" : "underway", days, used: over ? 0 : 1 - walk.left });
+  await rewriteTrip(actor, (held) => ({ ...held, stage: there ? "arrived" : "underway", days: walked(held, day, walk.miles), used: over ? 0 : 1 - walk.left }));
   await tell(party.name, walk.pieces, { day: daysIn(days), miles: walk.miles, left: Math.max(0, journey.whole - journey.done - walk.miles), line: endLine({ there, rests }) });
   // That something was met, or the way lost, is the Judge's to say.
   if (walk.met && !there) await ChatMessage.create(/** @type {never} */ ({ speaker: { alias: party.name }, whisper: gmIds(), content: foundry.utils.escapeHTML(loc("card.met")) }));
@@ -293,13 +293,11 @@ async function takeDay(partyUuid, asked) {
 
 /** Set down where a caravan stands in the world's time: the clock's, or the dawn after its last day where the clock was ahead of it. */
 async function keepTime(/** @type {Caravan["actor"]} */ actor, /** @type {Party} */ party, /** @type {CaravanTrip} */ { clock: before }, /** @type {boolean} */ passed) {
-  const trip = tripOf(actor);
-  if (!trip) return;
   const day = formation.travelOf(formation.getFormation(party.id) ?? party).dayCount;
   const spent = before !== null && day > before.day;
   let at = game.time.worldTime;
   if (passed && before) at = spent ? formation.dawnAfter(before.at) : before.at;
-  await writeTrip(actor, { ...trip, clock: { at, day } });
+  await rewriteTrip(actor, (trip) => ({ ...trip, clock: { at, day } }));
 }
 
 /** The parties whose day is being walked: a second press waits for the first. */
@@ -333,12 +331,12 @@ export const nextDay = /** @type {Walks} */ (/** @type {import("../../lib/rules/
 export async function moveByHand(partyUuid, miles) {
   const on = onTheRoad(partyUuid);
   if (!game.user.isGM || !on) return { error: game.user.isGM ? "noCaravan" : "tripJudge" };
-  const { actor, party, trip } = on.caravan;
+  const { actor, party } = on.caravan;
   const journey = journeyOf(on.route, on.caravan);
   const to = Math.min(journey.whole, Math.max(0, miles));
   await placeAt(party, journey, to);
   const clock = { at: game.time.worldTime, day: formation.travelOf(party).dayCount };
-  await writeTrip(actor, { ...trip, clock, stage: to >= journey.whole - NEAR ? "arrived" : "underway", ...(to < journey.done ? wentBack(trip, journey.done - to) : { days: walked(trip, dayOf(party), to - journey.done) }) });
+  await rewriteTrip(actor, (trip) => ({ ...trip, clock, stage: to >= journey.whole - NEAR ? "arrived" : "underway", ...(to < journey.done ? wentBack(trip, journey.done - to) : { days: walked(trip, dayOf(party), to - journey.done) }) }));
   return { ok: true };
 }
 
@@ -355,7 +353,7 @@ export async function changeDay(partyUuid, log) {
     const journey = journeyOf(on.route, on.caravan);
     await placeAt(on.caravan.party, journey, journey.done);
     const there = journey.done >= journey.whole - NEAR;
-    if (on.caravan.trip.stage !== "planning") await writeTrip(on.caravan.actor, { ...on.caravan.trip, stage: there ? "arrived" : "underway" });
+    if (on.caravan.trip.stage !== "planning") await rewriteTrip(on.caravan.actor, (trip) => ({ ...trip, stage: there ? "arrived" : "underway" }));
   }
   return answer;
 }

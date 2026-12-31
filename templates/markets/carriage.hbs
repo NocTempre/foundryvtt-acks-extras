@@ -26,13 +26,11 @@
       {{#each days}}<span class="acks-tag">{{this}}</span>{{/each}}
       <span class="acks-extras-ctls">
         {{#if canEdit}}<button type="button" class="acks-extras-ctl" data-carriage="plan" data-trip="{{id}}" data-tooltip="ACKS-MARKETS.carriage.edit" aria-label="{{localize 'ACKS-MARKETS.carriage.edit'}}"><i class="fas fa-pen" inert></i></button>{{/if}}
-        {{#if canDrop}}
-        <button type="button" class="acks-extras-ctl acks-extras-markets-queue-cancel" data-ask data-tooltip="ACKS-MARKETS.carriage.drop" aria-label="{{localize 'ACKS-MARKETS.carriage.drop'}}"><i class="fas fa-xmark" inert></i></button>
+        <button type="button" class="acks-extras-ctl acks-extras-markets-queue-cancel" data-ask="drop {{id}}" data-tooltip="ACKS-MARKETS.carriage.drop" aria-label="{{localize 'ACKS-MARKETS.carriage.drop'}}"><i class="fas fa-xmark" inert></i></button>
         <span class="acks-extras-markets-ask" hidden>{{localize "ACKS-MARKETS.carriage.dropBody"}}
-          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-carriage="drop" data-trip="{{id}}">{{localize "ACKS-MARKETS.carriage.drop"}}</button>
+          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-carriage="drop" data-trip="{{id}}"{{#if whyDrop}} aria-disabled="true" data-tooltip-text="{{whyDrop}}"{{/if}}>{{localize "ACKS-MARKETS.carriage.drop"}}</button>
           <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-ask-no>{{localize "ACKS-MARKETS.ventures.desk.no"}}</button>
         </span>
-        {{/if}}
       </span>
     </div>
     {{> "modules/acks-extras/templates/markets/facts.hbs" facts=facts}}
@@ -71,7 +69,7 @@
     {{/if}}{{#if proof}}
     <div class="acks-callout acks-callout--warning"><span class="acks-callout-label">{{localize "ACKS-MARKETS.carriage.wantsProof" amount=amount}}</span> {{proofKnown}}
       <div class="acks-extras-markets-toolbar">
-        {{#if canProve}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-carriage="answer" data-yes="1" data-trip="{{../id}}" data-offer="{{id}}">{{localize "ACKS-MARKETS.carriage.proven"}}</button>{{/if}}
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-carriage="answer" data-yes="1" data-trip="{{../id}}" data-offer="{{id}}"{{#if whyProof}} aria-disabled="true" data-tooltip-text="{{whyProof}}"{{/if}}>{{localize "ACKS-MARKETS.carriage.proven"}}</button>
         <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-carriage="answer" data-yes="0" data-trip="{{../id}}" data-offer="{{id}}">{{localize "ACKS-MARKETS.carriage.unproven"}}</button>
       </div>
     </div>

@@ -43,7 +43,7 @@ const { zoneAnswers, atHour } = await import("../scripts/formation/zone-layers.m
 const { walkChoice, faultText } = await import("../scripts/lib/table-rows.mjs");
 await import("../scripts/lib/rules/catalog.mjs");
 const { codecFor, makeReader, tableStampId, toDocsOf } = await import("../scripts/lib/table-codecs.mjs");
-const { ENCOUNTER_COLUMNS } = await import("../scripts/formation/encounter-keys.mjs");
+const { ENCOUNTER_COLUMNS } = await import("../scripts/lib/encounter-keys.mjs");
 const { MONSTER_RAW_KEYS } = await import("../scripts/importer/encounters-binding.mjs");
 
 /** @type {<T>(held: T) => T} */

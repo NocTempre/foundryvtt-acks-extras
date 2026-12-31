@@ -7,12 +7,15 @@ import { repairWrite } from "../refresh.mjs";
 import { executeEntry } from "../executor.mjs";
 import { holdingLive, verifyDoc } from "../book-handle.mjs";
 import { holdingPresses } from "../entry-press.mjs";
-import { data, ctx, cookbookEntry, bookOf, bookLabel } from "./state.mjs";
+import { wipedNames } from "./wiped-names.mjs";
+import { api, data, ctx, cookbookEntry, bookOf, bookLabel } from "./state.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import * as services from "../../lib/services.mjs";
-import { lostEntries, startBlanks, takeBlanks, unfoundIn, warnUnfound } from "../blank-reads.mjs";
+import { blankEntries, lostEntries, startBlanks, takeBlanks, unfoundIn, warnUnfound } from "../blank-reads.mjs";
 import { runLost, runNotes } from "../progress.mjs";
 import { said } from "../notice.mjs";
+import { BOOKS } from "../books.mjs";
+import { betweenSteps, heldTablesAnswered, liveRun, noteOwed } from "../import-run.mjs";
 
 /** The open read hold (`holdingReads`): executed nodes by session doc, then entry id, and the counts it logs. */
 let heldReads = null;
@@ -30,14 +33,15 @@ let owedScopes = 0;
 const LOST_NAMED = 12;
 
 /**
- * The line that counts and names the entries a run could not write.
+ * The line that counts entries and names the first of them.
+ * @param {"lostEntries"|"blankReads"} key
  * @param {string[]} ids
  * @returns {string}
  */
-function lostLine(ids) {
-  const names = ids.slice(0, LOST_NAMED).map((id) => /** @type {{entry?: {name?: string}}|null} */ (cookbookEntry(id))?.entry?.name ?? id).join(", ");
+function namedLine(key, ids) {
+  const names = ids.slice(0, LOST_NAMED).map((id) => wipedNames.get(id) ?? /** @type {{entry?: {name?: string}}|null} */ (cookbookEntry(id))?.entry?.name ?? id).join(", ");
   const more = ids.length - LOST_NAMED;
-  return game.i18n.format(`${LANG_PREFIX}.ui.${more > 0 ? "lostEntriesMore" : "lostEntries"}`, { n: ids.length, names, more });
+  return game.i18n.format(`${LANG_PREFIX}.ui.${more > 0 ? `${key}More` : key}`, { n: ids.length, names, more });
 }
 
 /**
@@ -58,10 +62,11 @@ function sayOwed() {
   };
   const lost = lostEntries();
   const unfound = unfoundIn();
-  const blanks = takeBlanks();
+  const blanks = blankEntries();
+  const closed = takeBlanks();
   try {
     if (lost.length) {
-      const line = lostLine(lost);
+      const line = namedLine("lostEntries", lost);
       for (const id of lost) runLost.add(id);
       runNotes.push(line);
       notifyFault("warn", `${MODULE_ID} | ${line}`);
@@ -74,7 +79,7 @@ function sayOwed() {
       tell(game.i18n.format(`${LANG_PREFIX}.ui.unfoundProficiencies`, { n: unfound.length }));
       warnUnfound(unfound);
     }
-    if (blanks) tell(game.i18n.format(`${LANG_PREFIX}.ui.blankReads`, { n: blanks }));
+    if (closed) tell(namedLine("blankReads", blanks));
   } finally {
     owed.clear();
     owedTables.clear();
@@ -90,8 +95,26 @@ function owe(bookId, field, n) {
   if (!owedScopes) sayOwed();
 }
 
-/** Count `n` pictures of `bookId` that could not be read for want of the PDF. */
-export const owePictures = (bookId, n = 1) => owe(bookId, "pictures", n);
+/**
+ * Count `n` pictures of `bookId` that could not be read for want of the PDF; `id` and `field` name the one picture of an
+ * entry, which an import that waits fills once the PDF is here. A run of pictures with no entry is its step's to make again.
+ * @param {unknown} bookId
+ * @param {number} [n]
+ * @param {{id?: unknown, field?: unknown}} [of]
+ * @returns {void}
+ */
+export function owePictures(bookId, n = 1, { id = "", field = "art" } = {}) {
+  const book = String(bookId);
+  noteOwed({ what: "picture", book, id: String(id), field: String(field), n });
+  owe(book, "pictures", n);
+}
+
+/**
+ * The id of the book a label names, or the label where no book has it.
+ * @param {string} label
+ * @returns {string}
+ */
+const bookLabelled = (label) => Object.keys(BOOKS).find((id) => bookLabel(id) === label) ?? label;
 
 /**
  * Count the books, by label, that a rules-table read wanted and this seat has not connected.
@@ -99,7 +122,10 @@ export const owePictures = (bookId, n = 1) => owe(bookId, "pictures", n);
  * @returns {void}
  */
 export function oweTables(labels = []) {
-  for (const label of labels) owedTables.add(label);
+  for (const label of labels) {
+    owedTables.add(label);
+    noteOwed({ what: "tables", book: bookLabelled(label), id: "" });
+  }
   if (!owedScopes) sayOwed();
 }
 
@@ -115,7 +141,24 @@ const owedIds = /** @type {Set<string>} */ (new Set());
 export function oweEntry(bookId, id) {
   if (owedIds.has(String(id))) return;
   owedIds.add(String(id));
+  noteOwed({ what: "entry", book: String(bookId), id: String(id) });
   owe(bookId, "entries", 1);
+}
+
+/**
+ * Counts what an import owes from its own rows alone: one that went on after a pause has paid some of what it counted,
+ * and holds rows from before a reload.
+ * @returns {void}
+ */
+export function restateOwed() {
+  owed.clear();
+  owedTables.clear();
+  owedIds.clear();
+  for (const { what, book, id, field, n } of liveRun()?.owed ?? []) {
+    if (what === "picture") owePictures(book, n, { id, field });
+    else if (what === "entry") oweEntry(book, id);
+    else if (what === "tables") oweTables([bookLabel(book)]);
+  }
 }
 
 /**
@@ -131,18 +174,36 @@ export function oweUnread(reason, bookId, id) {
 
 /**
  * Puts to the Judge the changes to the rules tables a run left standing, and brings what is built from a
- * table they reset up to it. Never awaited: an import left running alone ends with the question open.
+ * table they reset up to it, between two steps where an import runs. Never awaited: an import left running alone ends with the question open.
  * @returns {Promise<void>}
  */
-async function askHeldTables() {
+export async function askHeldTables() {
+  if (liveRun()?.heldAsked) return;
   try {
     const provider = /** @type {{askHeld?: () => Promise<string[]>} | null | undefined} */ (services.get("ruledata-import"));
     const imported = ((await provider?.askHeld?.()) ?? []).map((docId) => ({ docId, tables: [] }));
-    const { importer } = /** @type {{importer: {cookbookImportTables: (only: null, options: object) => Promise<unknown>}}} */ (/** @type {unknown} */ (globalThis.acksExtras));
-    if (imported.length) await importer.cookbookImportTables(null, { phase: "apply", read: { imported } });
+    const importer = /** @type {{cookbookImportTables: (only: null, options: object) => Promise<unknown>}} */ (api());
+    heldTablesAnswered();
+    if (imported.length) await betweenSteps(() => importer.cookbookImportTables(null, { phase: "apply", read: { imported } }));
   } catch (error) {
     console.error(`${MODULE_ID} | asking about the edited rules tables failed`, error);
     notifyFault("error", `${MODULE_ID} | ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/**
+ * Runs `work` with every rules table it reads written over the Judge's changes, unasked.
+ * @template T
+ * @param {() => Promise<T>} work
+ * @returns {Promise<T>}
+ */
+export async function takingTables(work) {
+  const tables = /** @type {{restoreAll?: (on: boolean) => void}|null|undefined} */ (services.get("ruledata-import"));
+  tables?.restoreAll?.(true);
+  try {
+    return await work();
+  } finally {
+    tables?.restoreAll?.(false);
   }
 }
 
@@ -181,7 +242,7 @@ export async function pictureOwed(bookId, node, id, field = "art") {
   const read = node?.fields?.[field];
   if (!read?.unread) return false;
   if (await ctx.cachedArt?.(id).catch(() => null)) return false;
-  if (read.owed) owePictures(bookId);
+  if (read.owed) owePictures(bookId, 1, { id, field });
   return true;
 }
 

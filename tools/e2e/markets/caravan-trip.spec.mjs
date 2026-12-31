@@ -191,3 +191,33 @@ test("a player follows their own caravan, and neither moves it nor is told what 
   await expect(player.getByLabel(label("ACKS-MARKETS.trip.withThrows"))).toHaveCount(0);
   await tripAt(judge, party.uuid, "days.length").toBe(1);
 });
+
+test("setting out leaves the market, and the gate at the far end is filled in from the caravan", NEW, async ({ judge, ledger }) => {
+  /** @type {Made[]} */
+  const people = [];
+  const { party, ford, harbor, scene } = await onTheRoute(judge, ledger, async () => {
+    people.push(await play.person(ledger, "Ada"), await play.person(ledger, "Bo"));
+    return people;
+  });
+  const [ada, bo] = people.map(({ uuid }) => uuid);
+  // Ada stands at the market she enters; Bo, of her covenant and her caravan, is in on the same visit and goes with her.
+  await ledger.create("Token", { actorId: people[0]?.id, actorLink: true, x: 300, y: 300 }, { parent: scene.uuid });
+  await planTrip(judge, party.uuid);
+  await shut(await trading.throughTheGate(judge, ford.uuid, ada ?? ""));
+  await play.posts(judge, label("ACKS-MARKETS.trip.hasLeft", { market: "Old ford", names: "Ada, Bo" }), () => setOut(judge, party.uuid));
+  await fixtures.stored(judge, ford.uuid, "system.market.goods.ventures.0.entered").toBe(false);
+
+  await moveTo(judge, party.uuid, WAY);
+  await turnTo(judge, "log");
+  await pane(judge, "log").locator('[data-action="openGate"]').click();
+  const gate = judge.locator("[data-venture-entry]");
+  const rider = gate.locator(`[data-entry="rider"][value="${bo}"]`);
+  await expect(gate.locator("[data-entry-refill]")).toBeVisible();
+  await expect(rider).toBeChecked();
+  await rider.uncheck();
+  await expect(rider).not.toBeChecked();
+  await gate.locator("[data-entry-refill]").click();
+  await expect(rider).toBeChecked();
+  // Nothing is entered until the button is pressed.
+  await fixtures.stored(judge, harbor.uuid, "system.market.goods.ventures.length").toBe(0);
+});

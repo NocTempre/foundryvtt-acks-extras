@@ -5,10 +5,12 @@ name: Live walks
 # and the browser, so the repository names none. The node serves another tree,
 # so the seats load this commit's scripts, styles and lang (E2E_SERVE_TREE); a
 # commit whose templates or manifest differ from what the node serves is not
-# judged, and neither is a run while anyone is seated there. No artifact is
-# uploaded and the reporter prints only test titles: the repository is public.
+# judged, and neither is a run while anyone is seated there: such a run ends as
+# cancelled, which is neither a pass nor a failure. No artifact is uploaded and
+# the reporter prints only test titles: the repository is public.
 # Runs on a push to main that changes what a walk loads or the walks
-# themselves, and by hand.
+# themselves, with the smoke and the files of the project `push`
+# (tools/e2e/playwright.config.mjs), and by hand, with those or with every spec.
 
 on:
   push:
@@ -25,6 +27,12 @@ on:
       - "docs/guides/**"
       - ".github/workflows/live-walks.yml"
   workflow_dispatch:
+    inputs:
+      walks:
+        description: "push: the short set. specs: every spec, for hours."
+        type: choice
+        options: [push, specs]
+        default: push
 
 concurrency:
   group: live-walks
@@ -35,9 +43,11 @@ permissions: {}
 jobs:
   walks:
     runs-on: acks-e2e
-    timeout-minutes: 120
+    timeout-minutes: ${{ inputs.walks == 'specs' && 720 || 60 }}
     permissions:
       contents: read
+    outputs:
+      judged: ${{ steps.walk.outputs.judged }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -53,16 +63,35 @@ jobs:
         run: npm ci
 
       - name: Smoke and specs
+        id: walk
         env:
           E2E_SERVE_TREE: "1"
           E2E_DRAFT: "1"
           FIXTURE_OWN: ci
+          WALKS: ${{ inputs.walks || 'push' }}
         run: |
           out="$RUNNER_TEMP/walks.txt"
-          npx playwright test -c tools/e2e/playwright.config.mjs --project=smoke --project=specs > "$out" 2>&1 && code=0 || code=$?
-          cat "$out"
+          set -o pipefail
+          npx playwright test -c tools/e2e/playwright.config.mjs --project=smoke --project="$WALKS" 2>&1 | tee "$out" && code=0 || code=$?
           if [ "$code" -ne 0 ] && grep -q "^blocked  *before any test" "$out"; then
             echo "::notice::Not judged: the node was busy or serves other templates or another manifest."
+            echo "judged=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           exit "$code"
+
+  not-judged:
+    needs: walks
+    if: ${{ needs.walks.outputs.judged == 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: End the run as cancelled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
+          sleep 240
+          exit 1

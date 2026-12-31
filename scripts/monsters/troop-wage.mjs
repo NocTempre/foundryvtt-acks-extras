@@ -17,7 +17,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { NO_TROOP } from "./organisation.mjs";
-import { STANDARD_ROLE } from "../importer/leader-roles.mjs";
+import { STANDARD_ROLE } from "./roles.mjs";
 import { eliteAddition } from "../henchmen/rules/troops.mjs";
 import { peeking } from "../lib/tables.mjs";
 

@@ -33,6 +33,7 @@ globalThis.CONFIG = { RegionBehavior: { dataModels: {}, typeIcons: {} } };
 const { patchThing } = await import("../scripts/lib/place-things-logic.mjs");
 const { thingsOf, updateThingOn } = await import("../scripts/lib/place-things.mjs");
 const { thingPlacement, livePlacements, allPlacements, placementsNear, placementNearByUuid, hastySearchLocked, recordHastySearchFailure, sweepForTraps } = await import("../scripts/formation/trap-zone.mjs");
+const { trapWallsCrossed } = await import("../scripts/formation/trap-walls.mjs");
 const { STATES, stackStops, walkTrapStack } = await import("../scripts/formation/trap-rules.mjs");
 
 /* --- fixtures --------------------------------------------------------------- */
@@ -245,6 +246,18 @@ await ok("allPlacements lists every trap thing of each linked place once, whatev
   assert.deepEqual(all.map((p) => p.uuid), ["zone.a", "Actor.P1::thing-1", "Actor.P1::thing-2", "Actor.P2::thing-1"]);
   assert.deepEqual(all.filter((p) => p.kind === "thing").map((p) => [p.state, p.known]), [["armed", true], ["discharged", false], ["armed", true]]);
   assert.equal(allPlacements(null).length, 0);
+});
+
+await ok("a trap on another floor is neither met nor searched for", () => {
+  const upstairs = makePlace("Actor.P1", [trapThing("thing-1")]);
+  const here = mockRegion({ id: "here", rings: [rect(0, 0, 100, 100)], levels: ["ground"], behaviors: [trapZoneBehavior("zone.here")] });
+  const above = mockRegion({ id: "above", rings: [rect(0, 0, 100, 100)], levels: ["upper"], behaviors: [trapZoneBehavior("zone.above")] });
+  const { scene } = makeWorld({ regions: [here, above], links: new Map([[above, upstairs]]) });
+  const line = (/** @type {string[]} */ levels) => ({ c: [50, -50, 50, 50], levels, uuid: `Wall.${levels.join()}`, getFlag: () => ({ state: "armed" }), flags: { "acks-extras": { trap: { state: "armed" } } } });
+  scene.walls = [line(["ground"]), line(["upper"]), line([])];
+  assert.deepEqual(allPlacements(scene, "ground").map((p) => p.uuid), ["Wall.ground", "Wall.", "zone.here"]);
+  const crossed = trapWallsCrossed(scene, { x: 0, y: 0 }, { x: 100, y: 0 }, "ground");
+  assert.deepEqual(crossed.map(({ wall }) => wall.uuid), ["Wall.ground", "Wall."]);
 });
 
 await ok("a thing's distance is measured through its Region, and placementNearByUuid finds it", async () => {

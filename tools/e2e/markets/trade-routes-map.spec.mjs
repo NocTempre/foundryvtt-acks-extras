@@ -4,7 +4,7 @@
  * and as a player sees them whose trader has been to no market. Every document is the test's own, and so
  * is every figure typed.
  */
-import { test, expect, live, drawRoad, fillSocket, headerMenu, label, openSheet, playerIds, pressMap, shut, stored, tab, viewScene, trading } from "../fixtures.mjs";
+import { test, expect, live, drawRoad, fillSocket, headerMenu, label, openSheet, playerIds, pressMap, rejoin, shut, stored, tab, viewScene, trading } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -105,7 +105,7 @@ test("the map draws the routes, and a press on a line picks one", NEW, async ({ 
   await expect(pane(judge, "demand")).toBeVisible();
 
   // The mode is kept, so the world opens on it before its tables are read; an error logged there fails the test.
-  await judge.reload();
+  await rejoin(judge);
   await viewScene(judge, scene.id);
   await judge.locator('button[data-action="control"][data-control="acksBattlemap"]').click();
   await judge.locator('button[data-tool="mapModes"]').click();

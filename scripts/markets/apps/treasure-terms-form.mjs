@@ -7,13 +7,12 @@
  * the imported one back.
  */
 import { LANG } from "../constants.mjs";
-import { now } from "../../henchmen/time.mjs";
 import { fieldHtml } from "../../lib/roll-dialog.mjs";
 import { askBoard } from "../../lib/throw-dialog.mjs";
 import { escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
 import { DEFAULT_PARTY_ID, partiesConfig } from "../engine/parties.mjs";
-import { fenceTerms, monthSeconds, soldHere, taxTerms, treasureGoods } from "../engine/treasure-terms.mjs";
-import { recentSales } from "../rules/treasure-tax.mjs";
+import { fenceTerms, performTerms, soldHere, taxTerms, treasureGoods } from "../engine/treasure-terms.mjs";
+import { report } from "./carriage-desk.mjs";
 
 /** @typedef {{id: string, name: string, update: (data: object) => Promise<unknown>}} Market */
 /** @typedef {(name: string) => string | null} ValueOf */
@@ -40,24 +39,25 @@ function figureIn(valueOf, name, opened, stored) {
 
 /**
  * Open the form and keep what it says.
- * @param {Market} market
+ * @param {{actor: Market}} sheet
  */
-async function askTreasureTerms(market) {
+async function askTreasureTerms(sheet) {
   if (!game.user.isGM) return;
+  const { actor: market } = sheet;
   const tax = taxTerms(market);
   const fence = fenceTerms(market, DEFAULT_PARTY_ID);
   const held = treasureGoods(market);
   const who = parties();
+  const opened = new Map(who.map(({ id }) => [id, soldHere(market, id)]));
   const number = (/** @type {string} */ group, /** @type {string} */ key, /** @type {number | null} */ value) => fieldHtml({ name: `${group}.${key}`, label: loc(`${group}.${key}`), value: value ?? "" });
   const rows = who.map(({ id, name }, at) => `<tr><th scope="row">${esc(name)}</th><td><input type="number" step="any" min="0" name="sold.${at}" value="${soldHere(market, id)}" aria-label="${esc(loc("soldBy", { name }))}"></td><td><input type="checkbox" name="friend.${at}" value="1"${held.treasureFence.friends.includes(id) ? " checked" : ""} aria-label="${esc(loc("friendOf", { name }))}"></td></tr>`);
-  const said = /** @type {object | null} */ (await askBoard({
+  const said = /** @type {import("../engine/treasure-terms.mjs").Terms | null} */ (await askBoard({
     title: loc("termsTitle", { name: market.name }),
     content: `<div class="acks-extras-sale-form"><fieldset><legend>${esc(loc("taxHead"))}</legend>${TAX.map((key) => number("tax", key, tax[key])).join("")}<div class="form-group"><label>${esc(loc("picture"))}</label><div class="form-fields"><file-picker name="picture" type="image" value="${esc(tax.picture)}"></file-picker></div></div></fieldset><fieldset><legend>${esc(loc("fenceHead"))}</legend>${FENCE.map((key) => number("fence", key, fence[key])).join("")}${fieldHtml({ name: "refusesLawful", kind: "checkbox", label: loc("refusesLawful"), value: fence.refusesLawful })}</fieldset></div><table class="acks-table acks-table--compact"><thead><tr><th scope="col">${esc(loc("party"))}</th><th scope="col">${esc(loc("soldHead"))}</th><th scope="col">${esc(loc("friend"))}</th></tr></thead><tbody>${rows.join("")}</tbody></table><p class="hint">${esc(loc("termsHint"))}</p>`,
     read: (valueOf) => {
-      const time = now();
-      const corrections = who.flatMap(({ id }, at) => {
-        const by = Math.max(0, numOrNull(valueOf(`sold.${at}`)) ?? 0) - soldHere(market, id);
-        return by === 0 ? [] : [{ partyId: id, time, gp: by }];
+      const typed = who.flatMap(({ id }, at) => {
+        const gp = Math.max(0, numOrNull(valueOf(`sold.${at}`)) ?? 0);
+        return gp === opened.get(id) ? [] : [/** @type {[string, number]} */ ([id, gp])];
       });
       return {
         treasureTax: { ...Object.fromEntries(TAX.map((key) => [key, figureIn(valueOf, `tax.${key}`, tax[key], held.treasureTax[key])])), picture: valueOf("picture") ?? "" },
@@ -66,13 +66,13 @@ async function askTreasureTerms(market) {
           refusesLawful: Boolean(valueOf("refusesLawful")),
           friends: who.filter((_party, at) => valueOf(`friend.${at}`)).map(({ id }) => id),
         },
-        treasureSales: [...recentSales(treasureGoods(market).treasureSales, time, monthSeconds()), ...corrections],
+        sold: Object.fromEntries(typed),
       };
     },
     once: { icon: "fa-solid fa-floppy-disk", label: loc("keep") },
     cancel: true,
   }));
-  if (said) await market.update({ system: { market: { goods: said } } });
+  if (said) await report(/** @type {never} */ (sheet), performTerms(market, said));
 }
 
 /** The place sheet's presses; the sheet calls each with itself as `this`. */
@@ -83,6 +83,6 @@ export const TREASURE_ACTIONS = {
   },
   /** @this {{actor: Market}} */
   async treasureTerms() {
-    await askTreasureTerms(this.actor);
+    await askTreasureTerms(this);
   },
 };

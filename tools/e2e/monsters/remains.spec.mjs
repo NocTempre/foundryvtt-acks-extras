@@ -44,7 +44,7 @@ live(import.meta.url);
 
 const OWNER = 3;
 const SEARCH_PREFIX = "ACKS-LOCATION.sceneSearch";
-const SCREEN = '[id^="acks-extras-scene-search-"]:not([id*="-body"])';
+const SCREEN = '[id^="acks-extras-scene-search-"]:has(> header)';
 const SESSION = "flags.acks-extras.sceneSearch";
 /** Common words for creatures that carry a venom. */
 const VENOMOUS = /snake|spider|viper|scorpion/iu;
@@ -106,10 +106,11 @@ test("a fallen venomous creature is worked out, told, drained once, skinned and 
   await viewScene(judge, scene.id);
 
   const sheet = await openSheet(judge, party.uuid);
+  await tab(sheet, "order");
   const actors = await sidebarTab(judge, "actors");
   for (const [member, name] of /** @type {const} */ ([[keeper, KEEPER], [hand, HAND]])) {
     await actors.locator(`[data-entry-id="${member.id}"]`).dragTo(sheet);
-    await expect(sheet.getByText(name).first()).toBeVisible();
+    await expect(sheet.locator(`li[data-actor-id="${member.id}"]`)).toContainText(name);
   }
 
   // The fight: begun, the creature marked defeated from the tracker, and ended.
@@ -129,13 +130,7 @@ test("a fallen venomous creature is worked out, told, drained once, skinned and 
 
   // The search of the place the party stands in lists the body.
   await sidebarTab(judge, "chat");
-  const offered = judge.locator('#chat [data-action="searchScene"]').last();
-  if ((await offered.count()) > 0) {
-    await offered.click();
-  } else {
-    await tab(sheet, "plan");
-    await sheet.locator('[data-action="searchHere"]').click();
-  }
+  await judge.locator("#chat article").filter({ hasText: BEAST }).locator('[data-action="searchScene"]').click();
   const win = judge.locator(SCREEN);
   const choose = dialog(judge, label(`${SEARCH_PREFIX}.choose.title`));
   await expect(win.or(choose).first()).toBeVisible();
@@ -147,13 +142,13 @@ test("a fallen venomous creature is worked out, told, drained once, skinned and 
   const body = win.locator('[data-action="select"][data-key^="body:"]').first();
   await body.click();
 
-  // Its venom asks who is looking, refuses one without the trade, and says so each time.
+  // The first of the party is looking from the start. Its venom refuses one without the trade, and says so.
   const draw = win.locator('[data-action="drawVenom"]');
   const notices = judge.locator("#notifications");
-  await draw.click();
-  await expect(notices.getByText(label(`${SEARCH_PREFIX}.venom.noLooker`)).last()).toBeVisible();
   const looks = (/** @type {{ id: string }} */ who) => win.locator(`[data-action="look"][data-actor-id="${who.id}"]`);
+  await expect(looks(keeper)).toHaveAttribute("aria-current", "true");
   await looks(hand).click();
+  await expect(looks(hand)).toHaveAttribute("aria-current", "true");
   await draw.click();
   await expect(notices.getByText(label(`${SEARCH_PREFIX}.venom.noTrade`, { name: HAND, trade: TRADE })).last()).toBeVisible();
 

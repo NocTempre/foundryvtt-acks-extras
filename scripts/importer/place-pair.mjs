@@ -16,21 +16,17 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { isPlaceRole } from "../location/constants.mjs";
-import { blockDigest, blockSums, bookTextBlock, insertBookTextAfter, keepParagraphs, sumKey, swapBookText } from "./prose.mjs";
+import { blockDigest, blockSums, bookTextBlock, insertBookTextAfter, sumKey, swapBookText } from "./prose.mjs";
+import { keepParagraphs } from "../lib/book-prose.mjs";
 import { heldErratumNotes } from "./market-profile-binding.mjs";
 import { marketPlaceId, regionSiteClaim } from "./poi-binding.mjs";
 import { laterBook } from "./books.mjs";
 import { decides, heldEdit } from "./held-edits.mjs";
 import { handWrittenProse } from "./refresh.mjs";
+import { answersFor, claimIds } from "../lib/source-stamp.mjs";
 
 /** A stamped block's opening tag: notes that carry one hold some row's text. */
 const BLOCK_MARK = /data-acks-entry=/i;
-
-/** Every id a stamped document answers for: its own, then those merged into it. */
-export const claimIds = (flag) => [flag?.id, ...(flag?.merged ?? [])].filter(Boolean);
-
-/** Whether a stamped document answers for `id`, as its own or a merged one. */
-export const answersFor = (flag, id) => Boolean(id) && claimIds(flag).includes(id);
 
 /** The book id a cookbook id opens with, or "" when it has no stop. */
 const bookOfId = (id) => id.slice(0, Math.max(0, id.indexOf(".")));
@@ -103,11 +99,11 @@ export function placePairs(books) {
  * earlier block in the notes gives way to the later block followed by the
  * earlier block's unique paragraphs, and every byte outside it stays. The
  * parent and region follow the later build only while they still hold what the
- * earlier build wrote; a role is written only where none is set. Ownership,
- * folder, image, roster and every play field stay.
+ * earlier build wrote; a role or roster is written only where none is set.
+ * Ownership, folder, image and every play field stay.
  *
  * @param {object} source the held place's stored data (`toObject()`)
- * @param {{id: string, book: string, name: string, notes: string, parentUuid?: string, region?: string, role?: string}} later
+ * @param {{id: string, book: string, name: string, notes: string, parentUuid?: string, region?: string, role?: string, roster?: object[]}} later
  *   the later row's build
  * @param {{id: string, parentUuid?: string, region?: string, unique?: number[]}} earlier
  *   the earlier row, what its build wrote for parent and region, and its unique paragraphs
@@ -137,6 +133,8 @@ export function takeoverPatch(source, later, earlier) {
   }
   if (later.region && stillEarlier(sys.region, earlier.region)) patch["system.region"] = later.region;
   if (isPlaceRole(later.role) && !sys.role) patch["system.role"] = later.role;
+  const { system: stored } = /** @type {{system?: {roster?: object[]}}} */ (source);
+  if (later.roster?.length && !stored?.roster?.length) patch["system.roster"] = later.roster;
   return patch;
 }
 

@@ -24,7 +24,7 @@ import { billedGroups, rosterOf } from "./service-tree.mjs";
 import { MOUNTED_TYPES, billedRootOf, dressStack, troopBodyFlags } from "./hire-group.mjs";
 import { troopCapability } from "./troop-capability.mjs";
 import { roleOfType } from "../rules/troop-capability.mjs";
-import { CONSCRIPT_TYPE, originOf, printedHp, serviceIn, serviceMorale, serviceOfKind, troopClassName, troopRow } from "../rules/troops.mjs";
+import { CONSCRIPT_TYPE, originOf, peopleOf, printedHp, serviceIn, serviceMorale, serviceOfKind, troopClassName, troopRow } from "../rules/troops.mjs";
 import { inspectionFigures, qualifying, trainingFigures, trainingProblems } from "../rules/training.mjs";
 import { now } from "../time.mjs";
 import { noticeCard } from "../../lib/roll-card.mjs";
@@ -33,7 +33,6 @@ import { spanSeconds } from "../../lib/world-time.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { splitPlan } from "../../lib/group-logic.mjs";
 import { countKey, docOf, locOr, makeLoc } from "../../lib/util.mjs";
-import * as services from "../../lib/services.mjs";
 import { henchmenSets, refuseNotDone } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { STOCK_HIT_DICE } from "../../lib/stock-dice.mjs";
@@ -45,7 +44,7 @@ const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
 const acksGroups = () => globalThis.acksExtras?.lib?.groups ?? null;
 
 /** Say a refusal or a warning in the module's words. */
-const tell = (level, key, data) => notifyGuidance(level, loc(key, data));
+const tell = (/** @type {"info" | "warn" | "error"} */ level, key, data) => notifyGuidance(level, loc(key, data));
 
 /** The employer a group's stacks are paid by: its billed root's, or null where none stands. */
 function employerOf(group) {
@@ -97,7 +96,7 @@ export function heldInTraining(group, trainerUuid) {
  */
 export function trainingPlan(group, stack, { type, count, trainer }) {
   const figures = trainingFigures(type, count);
-  const share = qualifying(type, { current: stack.size?.current ?? 0, trained: stack.service?.trained ?? {}, factor: serviceIn(stack).qualify });
+  const share = qualifying(type, { current: stack.size?.current ?? 0, trained: stack.service?.trained ?? {}, factor: serviceIn(stack).qualify, people: peopleOf(serviceIn(stack)) });
   const max = trainer ? troopCapability(trainer).train.max : null;
   const room = max === null ? null : Math.max(0, max - heldInTraining(group, trainer.uuid));
   const deployed = (stack.roster ?? []).filter((m) => m.state === "deployed").length;
@@ -208,7 +207,7 @@ export const finishTraining = henchmenSets.wages.command(async (group, stackKey)
     return { ok: false, reason: "count" };
   }
   const type = batch.type;
-  const row = troopRow({ type });
+  const row = troopRow({ type, people: peopleOf(serviceIn(stack)) });
   const service = { type, ...serviceOfKind("regular"), ...originOf(serviceIn(stack)) };
   const baseMorale = serviceMorale(service);
   const key = await acksGroups().splitStack(group, stackKey, n, (made, from) => {
@@ -313,16 +312,3 @@ export function inspectionOf(stack) {
   const i = stack?.inspected;
   return i?.until != null && i.bonus != null && now() < i.until ? { bonus: i.bonus, until: i.until } : null;
 }
-
-// The lib service the group sheet's Unit section asks for its Inspect press: a label and a tooltip for a hired
-// unit this seat owns that has an inspector to pick, and the press itself. The dialog is opened lazily so a
-// world that never inspects never loads it.
-services.register("unit-inspect", {
-  of(group) {
-    if (!group?.isOwner || !group.system?.unit?.employerUuid || !group.system.stacks?.some((s) => s.service?.type)) return null;
-    return { label: loc("inspect"), tip: loc("inspectTip") };
-  },
-  async press(group) {
-    await (await import("../apps/train-dialog.mjs")).openInspectDialog(group);
-  },
-});

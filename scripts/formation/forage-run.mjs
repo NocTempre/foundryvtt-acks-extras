@@ -16,7 +16,7 @@ import { figureOf, tidy } from "./provisions.mjs";
 import { getMemberActor, getPartyActor, realMembers, isDown, mouthsOf } from "./formation-model.mjs";
 import { isParty } from "./party-record.mjs";
 import { holdsAbility } from "../lib/capabilities.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf } from "./travel-state.mjs";
 import { forageSpecsOf, huntSpec, forageYield, partyGroups, standingWaterOf, yieldDays, FORAGE_KINDS } from "./foraging.mjs";
 import { markFed } from "./provision-spend.mjs";
 import { refillVessels } from "./provision-day.mjs";
@@ -27,7 +27,8 @@ import { askThrows, editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { headOf } from "./camp-head.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, foragePenalty } from "./weather-effects.mjs";
-import { addSighting, sightingLines } from "./sightings.mjs";
+import { sightingLines } from "./sightings.mjs";
+import { addSighting } from "./sighting-store.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 

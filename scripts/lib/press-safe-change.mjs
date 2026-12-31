@@ -91,6 +91,9 @@ export function writeOnChange(root, write, controls) {
 
 /** @typedef {{_renderHTML: (context: object, options: object) => unknown}} DrawnWindow */
 
+/** @type {WeakMap<DrawnWindow, DrawnWindow["_renderHTML"]>} each window's own draw, so one opened again is not wrapped twice */
+const ownDraw = new WeakMap();
+
 /**
  * Have a window's redraws wait for a press anywhere in it. The change is
  * written at once, so what is pressed reads it. The step is taken on the
@@ -99,7 +102,8 @@ export function writeOnChange(root, write, controls) {
  * @param {PressRoot} root  the window's element, which outlives its redraws
  */
 export function keepPress(app, root) {
-  const draw = app._renderHTML;
+  const draw = ownDraw.get(app) ?? app._renderHTML;
+  ownDraw.set(app, draw);
   const calm = afterPress(root, "*");
   app._renderHTML = async function _renderHTML(context, options) {
     const drawn = await draw.call(this, context, options);

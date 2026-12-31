@@ -15,7 +15,8 @@
 import { optCite } from "./tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { roundHalfEven } from "../../lib/hp-logic.mjs";
-import { mercenaryMorale, mercenaryWage } from "./wages.mjs";
+import { HUMAN, isDemiHuman, peopleIn, peopleKept } from "../../lib/peoples.mjs";
+import { armyTypes, fightsAs, mercenaryMorale, peopleWage } from "./wages.mjs";
 
 /** A finite number from a stored cell, or null for a blank, a dash, a word or a non-finite figure. */
 function figure(v) {
@@ -25,7 +26,7 @@ function figure(v) {
 }
 
 /** The read rows of one table, a missing-row placeholder left out; empty where the table is absent or holds no rows. */
-function rowsOf(tableId) {
+function rowsOf(/** @type {string} */ tableId) {
   const rows = optTable("wages", tableId)?.rows;
   return Array.isArray(rows) ? rows.filter((r) => r && typeof r === "object" && !r.__missing) : [];
 }
@@ -47,7 +48,9 @@ function pairOf(rider, mount, read) {
  * null where the table is not imported, holds no such row, or the row is
  * unread. The loadout letter defaults to "A" (RR 438: the others are at the
  * Judge's discretion); a type that prints one loadout answers to any letter.
- * There is no veteran conscript.
+ * There is no veteran conscript. Dwarves and elves have rows of their own and no
+ * veteran ones, since all of theirs are veterans (RR 430, 439); conscripts are
+ * the same of every people. A beastman has no row here.
  *
  * A mounted row prints its rider's figure and its mount's, stored as cells apart:
  * `ac`, `hd` and `hp` are each `{rider, mount}`, `mount` null for a foot row, whose
@@ -64,16 +67,16 @@ function pairOf(rider, mount, read) {
  * row's single `wage` is returned as printed. The grids' attack, damage and
  * battle rating columns are stored and have no reader here.
  *
- * @param {{type: string, veteran?: boolean, loadout?: string|null}} spec
+ * @param {{type: string, veteran?: boolean, loadout?: string|null, people?: string}} spec
  * @returns {{key: string, type: string, veteran: boolean, loadout: string|null, mounted: boolean, crewed: boolean,
  *   ac: {rider: number|null, mount: number|null}|null, move: number|null,
  *   hd: {rider: string|null, mount: string|null}|null, hp: {rider: number|null, mount: number|null}|null,
  *   saveClass: string|null, level: number|null, morale: number|null, wage: number|null,
- *   note: string|null}|null}
+ *   note: string|null, people?: string}|null}
  */
-export function troopRow({ type, veteran = false, loadout = "A" } = {}) {
+export function troopRow({ type, veteran = false, loadout = "A", people = HUMAN } = {}) {
   if (!type) return null;
-  const rows = rowsOf(veteran ? "humanTroopsVeteran" : "humanTroops").filter((r) => r.type === type);
+  const rows = rowsOf(troopTable({ type, veteran, people })).filter((r) => r.type === type && peopleIn(r.people) === (type === CONSCRIPT_TYPE ? HUMAN : people));
   const letter = loadout === null || loadout === undefined ? "A" : String(loadout).toUpperCase();
   const row = rows.find((r) => (r.loadout ?? null) === letter) ?? (rows.length === 1 && (rows[0].loadout ?? null) === null ? rows[0] : null);
   if (!row) return null;
@@ -82,6 +85,7 @@ export function troopRow({ type, veteran = false, loadout = "A" } = {}) {
     type,
     veteran: Boolean(veteran),
     loadout: row.loadout ?? null,
+    ...peopleKept(peopleIn(row.people)),
     mounted: row.mounted === true,
     crewed: row.crewed === true,
     ac: pairOf(row.ac, row.acMount, figure),
@@ -96,23 +100,27 @@ export function troopRow({ type, veteran = false, loadout = "A" } = {}) {
   };
 }
 
+/** The table a troop's row stands in; "" for a people that has none here. */
+function troopTable({ type = "", veteran = false, people = HUMAN }) {
+  if (people === HUMAN || type === CONSCRIPT_TYPE) return veteran ? "humanTroopsVeteran" : "humanTroops";
+  return isDemiHuman(people) ? "demiHumanTroops" : "";
+}
+
 /**
- * Every stored row of the regular or the veteran grid as `troopRow` reads it, in
+ * Every stored row of one people's grid, for humans the regular or the veteran one, as `troopRow` reads it, in
  * table order, the crewed rows included; empty where the table is not imported.
- * @param {{veteran?: boolean}} [opts]
+ * @param {{veteran?: boolean, people?: string}} [opts]
  * @returns {NonNullable<ReturnType<typeof troopRow>>[]}
  */
-export function troopRows({ veteran = false } = {}) {
-  return rowsOf(veteran ? "humanTroopsVeteran" : "humanTroops")
-    .map((r) => troopRow({ type: r.type, veteran, loadout: r.loadout ?? null }))
+export function troopRows({ veteran = false, people = HUMAN } = {}) {
+  return rowsOf(troopTable({ veteran, people }))
+    .filter((r) => peopleIn(r.people) === people)
+    .map(({ type, loadout }) => troopRow({ type, veteran, loadout: loadout ?? null, people }))
     .filter(Boolean);
 }
 
 /** The cookbook id of the kit bundle minted for one stored troop row (`row.key`), so the import that mints it and the hire that gives it meet on the row. */
-export const troopKitRef = (rowKey) => `def.kit.human.${rowKey}`;
-
-/** The variant key a hired human troop's kit suits (`suits.variants`), and the variant a stack with no generation stamp reads as when it records a troop type. */
-export const HUMAN_VARIANT = "human";
+export const troopKitRef = (rowKey, people = HUMAN) => `def.kit.${people}.${rowKey}`;
 
 /**
  * The troop key a kit suits and a hired stack reads as (`suits.troops`, the stack's service facts): the
@@ -120,14 +128,14 @@ export const HUMAN_VARIANT = "human";
  */
 export const troopKitKey = ({ type, veteran = false }) => (veteran ? `veteran.${type}` : String(type ?? ""));
 
-/** The class a save cell's letter names; the Human Troops grids print one letter, and a letter not named here has no class. */
-const SAVE_CLASS = Object.freeze({ F: "fighter" });
+/** The class a save cell's letter names; the troop grids print one letter, some in small capitals, and a letter not named here has no class. */
+const SAVE_CLASS = Object.freeze({ F: "fighter", D: "dwarven vaultguard", E: "elven spellsword" });
 
 /** The hit points a troop row prints for each body of it (RR 438-440), the rider's of a mounted one; null where none is read. */
 export const printedHp = (row) => (Number.isInteger(row?.hp?.rider) && row.hp.rider >= 1 ? row.hp.rider : null);
 
 /** The class name a body of this row stands as, from its save cell, or null where the cell is blank or opens with a letter this table does not name. */
-export const troopClassName = (row) => SAVE_CLASS[row?.saveClass] ?? null;
+export const troopClassName = (/** @type {{saveClass?: string | null} | null | undefined} */ row) => /** @type {Record<string, string | undefined>} */ (SAVE_CLASS)[(row?.saveClass ?? "").toUpperCase()] ?? null;
 
 /**
  * The share of hired human mercenaries who may be veterans (RR 430), as a
@@ -278,13 +286,13 @@ export function trainableTypes({ ranks, riding = false, missile = false } = {}) 
 
 /**
  * The fraction of a pool of conscripts that qualifies for a troop type (RR 431),
- * the human column over the pool the table is headed by, or null where either is
+ * the column of their people over the pool the table is headed by, or null where either is
  * not imported or the type is not in the table.
  */
-export function conscriptShare(type) {
+export function conscriptShare(type, people = HUMAN) {
   const row = rowsOf("conscriptShares").find((r) => r.type === type);
   const pool = figure(optTable("wages", "conscriptPool")?.pool);
-  const qualifying = figure(row?.human);
+  const qualifying = figure(/** @type {Record<string, unknown> | undefined} */ (row)?.[people]);
   return qualifying === null || pool === null || !(pool > 0) ? null : qualifying / pool;
 }
 
@@ -308,22 +316,27 @@ export function troopTraining(type) {
   };
 }
 
-/** The page a troop table or figure was read from (`mercenaryWages`, `humanTroops`, `humanTroopsVeteran`, `veteranShare`, `eliteTroops`, `eliteMarines`, `commonGear`, `manualOfArms`, `conscriptShares`, `troopTraining`); null where none is recorded. */
+/** The page a troop table or figure was read from (`mercenaryWages`, `humanTroops`, `demiHumanTroops`, `humanTroopsVeteran`, `veteranShare`, `eliteTroops`, `eliteMarines`, `commonGear`, `manualOfArms`, `conscriptShares`, `troopTraining`); null where none is recorded. */
 export function troopCite(tableId) {
   return optTable("wages", tableId) ? optCite("wages", tableId) : null;
 }
 
 /**
- * The troop types a hired human stack can be of, as the stored tables name them:
- * the mercenary wage grid's types in table order, then the Human Troops rows' types
- * it does not hold (the untrained line among them). Empty where neither is imported.
+ * The troop types a hired stack of a people can be of, as the stored tables name them:
+ * the mercenary wage grid's types in table order, then those of the people's own rows and of
+ * the armies' table it does not hold, and the untrained line. A type the page prints a dash for is
+ * left out. Empty where neither is imported.
+ * @param {string} [people]
  * @returns {string[]}
  */
-export function troopTypes() {
+export function troopTypes(people = HUMAN) {
   const grid = optTable("wages", "mercenaryWages")?.rows;
+  /** @type {Set<string>} */
   const types = new Set((Array.isArray(grid) ? grid : []).map((r) => r?.type).filter((t) => typeof t === "string" && t));
-  for (const r of rowsOf("humanTroops")) if (typeof r.type === "string" && r.type) types.add(r.type);
-  return [...types];
+  for (const r of troopRows({ people })) if (r.type) types.add(r.type);
+  if (people !== HUMAN) for (const type of armyTypes(people)) types.add(type);
+  if (people !== HUMAN && troopRow({ type: CONSCRIPT_TYPE })) types.add(CONSCRIPT_TYPE);
+  return [...types].filter((type) => fightsAs(type, people));
 }
 
 /** The kinds of hired human troop, in the order the Kind select lists them: the wage row a kind reads is `serviceFigures`'. */
@@ -351,10 +364,31 @@ export function serviceOfKind(kind) {
   return { veteran: kind === "veteran", special: kind === "elite" || kind === "eliteMarine" ? kind : null };
 }
 
-/** What a stack keeps of where its troops came from, whatever they are trained into (`engine/army.mjs`). */
-const ORIGIN_KEYS = Object.freeze(/** @type {const} */ (["source", "domain", "raisedAt", "shift", "qualify", "unpaid", "home"]));
+/** The trained militia of a dwarven vault or an elven fastness (RR 341, 439). */
+export const MILITIA_TYPE = "militia";
 
-/** @typedef {{type?: string, veteran?: boolean, special?: string | null, source?: string, domain?: string, raisedAt?: number, shift?: number, qualify?: number, unpaid?: boolean, home?: boolean}} Service */
+/** The people a stack's `service` says it is of, human where it says none. */
+export const peopleOf = (/** @type {Service | null | undefined} */ service) => peopleIn(service?.people);
+
+/**
+ * How good a body of troops is, in one word, or "" where its `service` names no type: a dwarf's
+ * or an elf's mercenary is a veteran and its militia a regular's equal (RR 430).
+ * @param {Service | null | undefined} service
+ * @returns {"" | "untrained" | "regular" | "veteran" | "elite" | "eliteMarine"}
+ */
+export function qualityOf(service) {
+  if (!service?.type) return "";
+  if (service.type === CONSCRIPT_TYPE) return "untrained";
+  const kind = kindOf(service);
+  if (kind === "elite" || kind === "eliteMarine") return kind;
+  if (isDemiHuman(peopleOf(service))) return service.type === MILITIA_TYPE ? "regular" : "veteran";
+  return service.veteran ? "veteran" : "regular";
+}
+
+/** What a stack keeps of where its troops came from, whatever they are trained into (`engine/army.mjs`). */
+const ORIGIN_KEYS = Object.freeze(/** @type {const} */ (["source", "domain", "raisedAt", "shift", "qualify", "unpaid", "home", "people"]));
+
+/** @typedef {{type?: string, veteran?: boolean, special?: string | null, source?: string, domain?: string, raisedAt?: number, shift?: number, qualify?: number, unpaid?: boolean, home?: boolean, people?: string}} Service */
 
 /** @type {(stack: unknown) => Service} What a stack's `service` says; nothing for a stack that has none. */
 export const serviceIn = (stack) => /** @type {{service?: Service} | null | undefined} */ (stack)?.service ?? {};
@@ -377,33 +411,38 @@ export function serviceMorale(/** @type {Service} */ service) {
  * addition (`eliteAddition` over the elite figures, RR 434, or the marines'
  * wage extra, RR 316) at the regular morale. A figure that is not read is null,
  * never the regular one standing in: a stack whose figure is null bills nothing.
- * Null where `service` names no type.
+ * Null where `service` names no type. A people other than human is read from its
+ * own columns and rows (RR 429, 439): a dwarven or elven veteran is the row all
+ * of theirs stand in, and no page prints a beastman veteran.
  *
  * `base` is the regular wage an addition stands on, `extra` the addition, and
  * `cite` and `extraCite` the pages they were read from (null where none is
  * recorded). `reason` is blank where the wage is read, else `kind` (both a veteran
  * and a special troop recorded), `noRow` (no veteran row), `noBase` (no regular
  * wage) or `noExtra` (no addition).
- * @param {{type?: string, veteran?: boolean, special?: string|null}|null|undefined} service
+ * @param {{type?: string, veteran?: boolean, special?: string|null, people?: string}|null|undefined} service
  * @returns {{kind: string|null, each: number|null, morale: number|null, base: number|null, extra: number|null,
  *   cite: string|null, extraCite: string|null, reason: string}|null}
  */
 export function serviceFigures(service) {
   const type = service?.type ? String(service.type) : "";
   if (!type) return null;
-  const kind = kindOf(service);
+  const stated = kindOf(service);
+  const people = peopleOf(service);
+  const kind = stated === "veteran" && isDemiHuman(people) ? "regular" : stated;
   const out = { kind, each: null, morale: null, base: null, extra: null, cite: null, extraCite: null, reason: "" };
   if (kind === null) return { ...out, reason: "kind" };
-  const gridWage = figure(mercenaryWage(type));
-  const rowWage = gridWage === null ? troopRow({ type })?.wage ?? null : null;
+  const gridWage = figure(peopleWage(type, people));
+  const row = troopRow({ type, people });
+  const rowWage = gridWage === null ? row?.wage ?? null : null;
   const regular = gridWage ?? rowWage;
-  const regularCite = gridWage !== null ? troopCite("mercenaryWages") : rowWage !== null ? troopCite("humanTroops") : null;
-  const regularMorale = mercenaryMorale(type);
+  const regularCite = gridWage !== null ? troopCite("mercenaryWages") : rowWage !== null ? troopCite(troopTable({ type, people })) : null;
+  const regularMorale = mercenaryMorale(type, people) ?? (people === HUMAN ? null : row?.morale ?? null);
   if (kind === "regular") return { ...out, each: regular, morale: regularMorale, base: regular, cite: regularCite, reason: regular === null ? "noBase" : "" };
   if (kind === "veteran") {
-    const row = troopRow({ type, veteran: true });
-    const each = row?.wage ?? null;
-    return { ...out, each, morale: row?.morale ?? null, cite: troopCite("humanTroopsVeteran"), reason: !row ? "noRow" : each === null ? "noBase" : "" };
+    const veteran = troopRow({ type, veteran: true, people });
+    const each = veteran?.wage ?? null;
+    return { ...out, each, morale: veteran?.morale ?? null, cite: troopCite("humanTroopsVeteran"), reason: !veteran ? "noRow" : each === null ? "noBase" : "" };
   }
   const extra = regular === null ? null : kind === "elite" ? eliteAddition(regular, eliteFigures()) : eliteMarines()?.wageExtra ?? null;
   const reason = regular === null ? "noBase" : extra === null ? "noExtra" : "";
@@ -445,14 +484,14 @@ export function lineLimit({ cap, rowOthers, allOthers, otherVeterans, kind, judg
  * every kind, a Player's the regular and the veteran only. A kind is `unread`
  * where the figure it bills is not stored (a Judge is warned, and a Player's is
  * held off, `disabled`), and a Player's veteran is held off as well where the
- * share is not imported.
+ * share is not imported. The veterans apart are the humans' alone (RR 430).
  * @param {string} type
- * @param {{judge: boolean}} seat
+ * @param {{judge: boolean, people?: string}} seat
  * @returns {{kind: string, unread: boolean, disabled: boolean}[]}
  */
-export function kindOptions(type, { judge }) {
-  const unread = (kind) => serviceFigures({ type, ...serviceOfKind(kind) })?.each == null;
-  return TROOP_KINDS.filter((kind) => judge || kind === "regular" || kind === "veteran").map((kind) => {
+export function kindOptions(type, { judge, people = HUMAN }) {
+  const unread = (kind) => serviceFigures({ type, people, ...serviceOfKind(kind) })?.each == null;
+  return TROOP_KINDS.filter((kind) => people === HUMAN || kind !== "veteran").filter((kind) => judge || kind === "regular" || kind === "veteran").map((kind) => {
     const gone = kind !== "regular" && unread(kind);
     const heldOff = kind === "veteran" && veteranShare() === null;
     return { kind, unread: gone, disabled: !judge && kind !== "regular" && (gone || heldOff) };

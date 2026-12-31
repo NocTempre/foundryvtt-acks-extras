@@ -19,23 +19,13 @@ import { loadNamed, packDocsWhere } from "../lib/library.mjs";
 import { rowsOf } from "../lib/sheet-rows.mjs";
 import { allPlaces, placePackOf } from "../lib/place.mjs";
 import { creatorOwns, docOf } from "../lib/util.mjs";
-import { LOCATION_TYPE } from "../location/constants.mjs";
+import { LOCATION_TYPE } from "../lib/place-kind.mjs";
+import { allDomains, isDomain, seenVassalsOf, uuidOf, vassalsOf } from "../lib/realm.mjs";
+
+export { allDomains, isDomain, seenVassalsOf, vassalsOf } from "../lib/realm.mjs";
 
 /** The picture a founded settlement is made with: core's village. */
 export const SETTLEMENT_IMG = "icons/svg/village.svg";
-
-/** Is this document a domain actor? */
-export const isDomain = (doc) => doc?.documentName === "Actor" && doc?.type === DOMAIN_TYPE;
-
-/**
- * Every domain in the world. Compendium domains are not consulted: a realm is the world's.
- * @returns {Actor.Implementation[]}
- */
-export function allDomains() {
-  return (game.actors ?? []).filter((a) => a.type === DOMAIN_TYPE);
-}
-
-const uuidOf = (docOrUuid) => (typeof docOrUuid === "string" ? docOrUuid : (docOrUuid?.uuid ?? ""));
 
 /** Is this place held by any domain in the world? The empty-location prune asks this before it deletes. */
 export function holdsPlace(placeOrUuid) {
@@ -76,21 +66,6 @@ export function domainsRuledBy(actorOrUuid) {
   return uuid ? allDomains().filter((d) => d.system.rulerUuid === uuid) : [];
 }
 
-/** The domains the compendium holds that this compendium domain's own pack has loaded; none for a world domain. */
-const shelfDomainsOf = (domain) => (domain?.pack ? (domain.collection?.contents ?? []).filter(isDomain) : []);
-
-/**
- * The vassal domains that name this one as their liege: the world's, and for a
- * domain that lives in a compendium the ones its own pack holds (`shelfRealmReady`
- * loads them). A realm is the world's otherwise, and `allDomains` stays so.
- */
-export function vassalsOf(domainOrUuid) {
-  const uuid = uuidOf(domainOrUuid);
-  if (!uuid) return [];
-  const domain = typeof domainOrUuid === "string" ? docOf(domainOrUuid) : domainOrUuid;
-  return [...allDomains(), ...shelfDomainsOf(domain)].filter((d) => d.system.parentUuid === uuid);
-}
-
 /**
  * Loads what a domain's sheet reads synchronously: its ruler and its lord, and for a
  * compendium domain the pack's other domains, for its vassals, and the places it and they hold, for their families.
@@ -107,14 +82,6 @@ export async function shelfRealmReady(domain) {
   } catch (error) {
     console.warn(`${MODULE_ID} | domain shelf: the realm could not be loaded`, error);
   }
-}
-
-/**
- * The vassal domains of this one that the seat may see (limited or better;
- * every one for the Judge), for a list that names them.
- */
-export function seenVassalsOf(domainOrUuid) {
-  return vassalsOf(domainOrUuid).filter((d) => d.testUserPermission(game.user, "LIMITED"));
 }
 
 /**

@@ -68,7 +68,7 @@ export const PEOPLE = [
   openRow({ name: "recipe editor", shows: "RecipeEditor", kind: "Actor", data: { type: "monster" }, file: "monsters/recipe-editor.mjs", opener: "openRecipeEditor" }),
   openRow({ name: "kits", shows: "KitsWindow", kind: "Actor", data: BAND, file: "monsters/kits-app.mjs", opener: "openKits", args: (uuid) => [{ doc: uuid }, { scope: "stack" }] }),
   openRow({ name: "congregation", shows: "DevotionWindow", kind: "Actor", data: CASTER, file: "magic/apps/devotion-window.mjs", opener: "openDevotion" }),
-  openRow({ name: "blood sacrifice", shows: "SacrificeWindow", kind: "Actor", data: CASTER, file: "magic/sacrifice-record-live.mjs", opener: "openSacrifice" }),
+  openRow({ name: "blood sacrifice", shows: "SacrificeWindow", kind: "Actor", data: CASTER, file: "magic/sacrifice-open.mjs", opener: "openSacrifice" }),
   {
     name: "cast", shows: "CastDialog",
     ground: async ({ judge, ledger, tag }) => {

@@ -59,6 +59,13 @@ export const sold = (page, uuid, sales) => page.evaluate(async ([ref, rows]) => 
   await (await read(ref)).update({ "system.market.marketLog": rows.map((row) => ({ ...row, type: "ventureTrade", time: game.time.worldTime })) });
 }, /** @type {[string, typeof sales]} */ ([uuid, sales]));
 
+/** @type {(page: Page, uuid: string) => Promise<number[]>} The coin each venture traded at a market moved, oldest first, by its whole ledger: the rows in its journal and those still on the place. */
+export const traded = (page, uuid) => page.evaluate(async (ref) => {
+  const { marketLedger } = /** @type {typeof import("../../scripts/location/data/market-log.mjs")} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/location/data/market-log.mjs")));
+  const place = /** @type {{ fromUuidSync: (uuid: string) => unknown }} */ (/** @type {unknown} */ (globalThis)).fromUuidSync(ref);
+  return marketLedger(place).filter((row) => row["type"] === "ventureTrade").map((row) => Number(row["gp"]));
+}, uuid);
+
 /** @type {(page: Page, report: { marketUuid: string, marketName: string, assessorUuid: string, ownerUuid: string, partyId?: string, picks?: number, beliefs: { category: string, dm: number, own: number | null, label: string }[] }) => Promise<string>} Give a trader a market report, as the Judge's side writes one; its uuid. */
 export const reported = (page, report) => page.evaluate(async (data) => {
   const { writeReport } = /** @type {{ writeReport: (data: object) => Promise<{ item?: { uuid: string }, error?: string }> }} */ (/** @type {unknown} */ (await import("/modules/acks-extras/scripts/markets/engine/trade-objects.mjs")));
@@ -72,8 +79,7 @@ export const reported = (page, report) => page.evaluate(async (data) => {
 export async function duplicate(page, uuid) {
   const actors = await sidebarTab(page, "actors");
   const before = await entriesOf(actors);
-  await actors.locator(`[data-entry-id="${uuid.replace(/^Actor\./u, "")}"]`).click({ button: "right" });
-  await page.locator("#context-menu .context-item").filter({ hasText: await coreLabel(page, "SIDEBAR.Duplicate") }).click();
+  await helpers.pressMenu(page, actors.locator(`[data-entry-id="${uuid.replace(/^Actor\./u, "")}"]`), await coreLabel(page, "SIDEBAR.Duplicate"));
   return newEntry(actors, before);
 }
 
@@ -582,6 +588,7 @@ async function enter(judge, win, cargo = 0) {
     await room.fill(String(cargo));
     await expect(win.locator('[data-entry-live="quote"]')).toContainText(label("ACKS-MARKETS.ventures.desk.stone", { n: cargo }));
   }
+  await win.locator('[data-entry-fold="counts"] > summary').click();
   const said = await win.locator('[data-entry-live="quote"]').innerText();
   await win.locator('[data-action="ventureEnter"]').click();
   await dayWorked(judge, win);

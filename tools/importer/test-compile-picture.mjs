@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import { OPS } from "../../vendor/pdfjs/pdf.mjs";
 import { compilePictureRow, ocrEntry, ocrInstruction, pictureBlock, PICTURE_KIND } from "./compile-picture.mjs";
+import { LINE, statedLine } from "../../scripts/importer/transforms/line-figures.mjs";
 import { passed as n, testAsync as t } from "../suite.mjs";
 
 const col = (x0, x1, y0, y1) => ({ x0, x1, y0, y1 });
@@ -128,6 +129,21 @@ await t("lines no entry selects are reported by run index", async () => {
   const reads = [{ ...READ[0], lines: [...READ[0].lines, line("An orphan line.", 20, 300, 200, 320)] }];
   const { warnings } = await compile([pictureRow(), placeRow()], held(reads));
   assert.deepEqual(warnings, ["zz.picture7: 1 line(s) of the read are selected by no entry (runs 2)"]);
+});
+
+await t("a person whose line prints proficiencies states them, and ships them", async () => {
+  const text = "Mage 3; AC 1, hp 9; Proficiencies: Reefing -4+, Knotwork 2; Equipment: rope";
+  const reads = [{ ...READ[0], lines: [line("Pim", 20, 20, 60, 24), line(text, 20, 60, 300, 80)] }];
+  /** @type {(word: string) => [number, number]} */
+  const at = (word) => [text.indexOf(word), text.indexOf(word) + word.length];
+  const lines = { line: { list: at("Reefing -4+, Knotwork 2"), profs: [{ name: at("Reefing"), throw: at("-4") }, { name: at("Knotwork"), rank: [at("2;")[0], at("2;")[1] - 1] }] } };
+  const personRow = (/** @type {object} */ more) => ({ ...placeRow(), id: "zz.npc1", kind: "kind.npc", ocr: { name: { op: "heading", box: col(0, 400, 0, 25), text: "Pim" }, statline: { op: "value", pattern: "statline", box: col(0, 400, 25, 90) } }, ...more });
+  const blank = await compile([pictureRow({ corrections: [] }), personRow({})], held(reads));
+  assert.ok(String(blank.warnings).includes("lines line: the row states none of the proficiencies the line prints"), String(blank.warnings));
+  const { out, warnings } = await compile([pictureRow({ corrections: [] }), personRow({ lines })], held(reads));
+  const entries = /** @type {Record<string, object>} */ (out.entries);
+  assert.doesNotMatch(String(warnings), /lines|proficienc/u);
+  assert.deepEqual(statedLine(entries["zz.npc1"], LINE, { text, proficiencies: ["as read"] }, "zz.npc1").proficiencies, ["Reefing -4+", "Knotwork 2"]);
 });
 
 await t("a retired entry row is not replayed", async () => {

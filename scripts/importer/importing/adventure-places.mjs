@@ -3,6 +3,9 @@
  * keyed places and markets are written by `region-places.mjs`, which this file routes to.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
+import { isOwnImport } from "../../lib/imported-items.mjs";
+import { takeKeptId } from "../../lib/kept-ids.mjs";
+import { finished, finishingPatch, pausePoint } from "../import-run.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { bookText, entryText, entryTable, escapeText, sumsUpdate } from "../prose.mjs";
 import { placePairs } from "../place-pair.mjs";
@@ -18,7 +21,8 @@ import {
 } from "../faction-binding.mjs";
 import { printedNameOf, withoutKeyNumber } from "../printed-name.mjs";
 import { isSceneExtraction, isRegionExtraction } from "../scene-binding.mjs";
-import { FACTION_TYPE, NOBODY } from "../../factions/constants.mjs";
+import { NOBODY } from "../../factions/constants.mjs";
+import { FACTION_TYPE } from "../../lib/faction-kind.mjs";
 import { setGroundHolder } from "../../factions/standing.mjs";
 import { isPlaceRole } from "../../location/constants.mjs";
 import { hitDiceOrLevel } from "../../lib/actor-read.mjs";
@@ -27,7 +31,7 @@ import { docOf } from "../../lib/util.mjs";
 import { isWorldCopy } from "../../lib/library.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import { BOOKS, laterBook } from "../books.mjs";
-import { progressBar } from "../progress.mjs";
+import { progressBar } from "../../lib/progress.mjs";
 import { journalCookbookId } from "../adventure-binding.mjs";
 import { nameKeys, creatureKeys } from "../../lib/vocab.mjs";
 import { lineOf, bookOfCookbookId, data, ctx, bookLabel, ACTOR_KINDS, stampForEntry, capitalize } from "./state.mjs";
@@ -37,17 +41,19 @@ import * as journalRecords from "../transforms/journal-records.mjs";
 import * as factionRecords from "../transforms/faction-records.mjs";
 import { noteBlank } from "../blank-reads.mjs";
 import { descriptionText } from "../text-spans.mjs";
-import { statedLine } from "../transforms/line-figures.mjs";
+import { creatureLine } from "../transforms/line-figures.mjs";
 import * as poiRecords from "../transforms/poi-records.mjs";
 import { placeOccupants, textOccupants } from "../transforms/place-occupants.mjs";
 import { makeNamedMembers, memberLabelled } from "./family-members.mjs";
 import { rosterLinkRows } from "./roster-links.mjs";
+import { lineAnswered } from "./wiped.mjs";
 import {
   packFor, rewriteScope, isRewriting, blockTarget, writeRowBlock, keepsJudgeFigure, blockDigestIn, writeJournalPage,
-  wasRewritten, createDoc, claimActorImport, creatureHeld, importedActor, ensureFolderPath, importedActorsOfType, heldDocs,
+  wasRewritten, stillHeld, createDoc, claimActorImport, creatureHeld, importedActor, ensureFolderPath, importedActorsOfType, heldDocs,
 } from "./target.mjs";
 import { bindNpc } from "./monster.mjs";
 import { giveSpells, resolveAbilities } from "./actor-import.mjs";
+import { heldMapOf } from "../../location/shelf-map.mjs";
 import { countedRoster, holdThings, pairRow, writeRegionPlace, writeKeyedRegionPlace } from "./region-places.mjs";
 import { owesThings } from "./place-things.mjs";
 import { openRegionBook } from "../region-press.mjs";
@@ -141,7 +147,7 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
       for (const [group, list] of groups) {
         // The cookbook id is what a book's Adventure carries a document by.
         const journalId = journalCookbookId(bookId, group);
-        let journal = journals.find((j) => j.getFlag(MODULE_ID, "cookbook")?.id === journalId);
+        let journal = journals.find((j) => j.getFlag(MODULE_ID, "cookbook")?.id === journalId && isOwnImport(j));
         if (journal) {
           // Re-file and re-title a journal whose folder or name is not the book's current one.
           const move = {};
@@ -159,6 +165,7 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
         list.sort((a, b) => (a[1].pages[0] - b[1].pages[0]) || a[0].localeCompare(b[0]));
         let sort = 0;
         for (const [id, e] of list) {
+          await pausePoint();
           sort += 100;
           if (!listed(JOURNAL_SPEC, id)) {
             bar.step(e.name);
@@ -195,13 +202,14 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
           } else {
             await journal.createEmbeddedDocuments("JournalEntryPage", [
               {
+                ...takeKeptId(id),
                 name: journalPageName(e),
                 type: "text",
                 sort,
                 text: { content, format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML },
                 flags: { [MODULE_ID]: { cookbook: stampForEntry(e, { id, cite: e.cite ?? "", book: bookId, sum: blockDigestIn(content, id) }) } },
               },
-            ]);
+            ], { keepId: true });
             made++;
           }
           bar.step(e.name);
@@ -285,6 +293,7 @@ export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet 
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressPoi`), jobs.length);
   try {
     for (const job of jobs) {
+      await pausePoint();
       const { bookId, id, e, group } = job;
       bar.step(e.name);
       if (job.region) {
@@ -399,6 +408,7 @@ function keyedRun(tally) {
     tally,
     pairs: placePairs(data.books),
     created: { places: [], creatures: [] },
+    unmade: new Set(),
     spacesOf: (/** @type {string} */ bookId) => {
       if (!spaces.has(bookId)) spaces.set(bookId, keySpacesOf(data.books.get(bookId)?.entries));
       return spaces.get(bookId);
@@ -415,7 +425,7 @@ function keyedRun(tally) {
       if (!members.has(bookId)) members.set(bookId, makeNamedMembers(bookId));
       return members.get(bookId);
     },
-    occupantRows: async (/** @type {string} */ bookId, /** @type {string} */ id, /** @type {object} */ node) => (await statedOccupantRows(bookId, id, node, run)) ?? keyedOccupantRows(bookId, id, node, run),
+    occupantRows: async (/** @type {string} */ bookId, /** @type {string} */ id, /** @type {object} */ node) => (await statedOccupantRows(bookId, id, node, run)) ?? answeredKeyedRows(bookId, id, node, run),
     roomRows: (/** @type {string} */ bookId, /** @type {string} */ id, /** @type {Occupant[]} */ occupants, /** @type {object} */ node) => roomOccupantRows(bookId, id, occupants, node, run),
     linkRows: (/** @type {{meta?: {roster?: string[]}}} */ row, /** @type {{uuid: string}[]} */ rows) => rosterLinkRows(row, rows, tally),
     bookPlaceFor: (/** @type {string} */ bookId) => {
@@ -515,6 +525,23 @@ export async function keyedOccupantRows(bookId, id, node, run) {
   return rows;
 }
 
+/**
+ * `keyedOccupantRows`, each line somebody stands for told to the repair that deleted its own sheet (`lineAnswered`).
+ * A line stands empty only where its own creature could not be made (`run.unmade`).
+ * @param {string} bookId
+ * @param {string} id
+ * @param {{fields: object}} node
+ * @param {{unmade: Set<string>}} run
+ * @returns {Promise<object[]>}
+ */
+export async function answeredKeyedRows(bookId, id, node, run) {
+  /** @type {object[]} */
+  const rows = await keyedOccupantRows(bookId, id, node, run);
+  const lines = /** @type {{index: number}[]} */ (occupantsOf(node.fields)).map(({ index }) => `${id}-o${index}`);
+  for (const line of lines) if (!run.unmade.has(line)) await lineAnswered(line);
+  return rows;
+}
+
 /** @typedef {import("../transforms/place-rooms.mjs").Occupant} Occupant */
 
 /**
@@ -533,6 +560,7 @@ async function roomOccupantRows(bookId, id, occupants, node, run) {
   for (const occ of occupants) {
     const actor = await make(bookId, id, occ, node, run);
     if (!actor) continue;
+    await lineAnswered(`${id}-o${occ.index}`);
     const { quantity, formula, hp, note } = occ;
     const points = hp.length ? game.i18n.format(`${LANG_PREFIX}.ui.poiOccupantHp`, { hp: hp.join(", ") }) : "";
     rows.push(occupantRow(actor, { quantity, notes: [points, note].filter(Boolean).join("; "), hidden: true, hp, formula }));
@@ -551,7 +579,7 @@ async function roomOccupantRows(bookId, id, occupants, node, run) {
  * @param {{tally: {rostered: number}}} run
  * @returns {Promise<object[]|null>}
  */
-async function statedOccupantRows(bookId, id, node, run) {
+export async function statedOccupantRows(bookId, id, node, run) {
   /** @type {{meta?: {roster?: string[]}, occupantsInText?: import("../transforms/place-occupants.mjs").TextOccupantRow[]}|undefined} */
   const entry = data.books.get(bookId)?.entries?.[id];
   const occupants = placeOccupants(id, entry, node) ?? (entry?.occupantsInText ? [] : null);
@@ -563,19 +591,27 @@ async function statedOccupantRows(bookId, id, node, run) {
     const named = /** @type {object|null} */ (ref ? await creatureHeld(ref) : null);
     const actor = named ?? /** @type {object|null} */ (await statLineCreature(bookId, id, occ, node, run));
     if (!actor) continue;
+    await lineAnswered(`${id}-o${occ.index}`);
     const points = hp.length ? game.i18n.format(`${LANG_PREFIX}.ui.poiOccupantHp`, { hp: hp.join(", ") }) : "";
     rows.push(occupantRow(actor, { quantity, notes: [printed, points, note].filter(Boolean).join("; "), hidden: true, hp, formula }));
     run.tally.rostered++;
   }
   /** @type {(book: string, place: string, occ: object, at: object, of: object) => Promise<object|null>} */
   const unlined = statLineCreature;
-  /** @type {(who: {of: string, index: number, name: string}) => Promise<object|null>} */
-  const namedActor = async ({ of, index, name }) => (name ? unlined(bookId, of || id, { index, name: { text: capitalize(name) }, stats: null }, node, run) : null);
+  /** @type {(who: {of: string, index: number, name: string, line?: number}) => Promise<object|null>} */
+  const namedActor = async ({ of, index, name, line }) => (name ? unlined(bookId, of || id, { index, line, name: { text: capitalize(name) }, stats: node.fields?.occupants?.[`${line}.stats`] ?? null, ref: null }, node, run) : null);
   const counted = textOccupants(entry?.occupantsInText, descriptionText(node.fields?.description ?? []));
   for (const problem of counted.problems) noteBlank(id, `${problem} at its stated position, left out`);
-  for (const { ref, of, index, name, quantity, formula, note } of counted.occupants) {
-    const held = /** @type {object|null} */ (ref ? await creatureHeld(ref) : null);
-    const actor = held ?? (await namedActor({ of, index, name }));
+  /** @type {(who: import("../transforms/place-occupants.mjs").TextOccupant) => Promise<object|null>} */
+  const counts = async (who) => {
+    const held = /** @type {object|null} */ (who.ref ? await creatureHeld(who.ref) : null);
+    // A row that names nobody states no index: its 0 is no line of the place.
+    if (held && who.name) await lineAnswered(`${who.of || id}-o${who.index}`);
+    return held ?? namedActor(who);
+  };
+  for (const who of counted.occupants) {
+    const { quantity, formula, note } = who;
+    const actor = await counts(who);
     if (!actor) continue;
     rows.push(occupantRow(actor, { quantity, formula, notes: [formula, note].filter(Boolean).join("; "), hidden: true }));
     run.tally.rostered++;
@@ -597,10 +633,17 @@ async function giveListed(bound, names = []) {
 
 /**
  * The creature of a room's stat line: the family member its label names (`memberLabelled`), else one made from the line (`lineCreature`).
- * @param {[bookId: string, placeId: string, occ: Parameters<typeof memberLabelled>[1] & {index: number}, node: object, run: object]} line
+ * A line that makes nobody is noted on the run's `unmade`.
+ * @param {[bookId: string, placeId: string, occ: Parameters<typeof memberLabelled>[1] & {index: number}, node: object, run: {unmade?: Set<string>}]} line
  * @returns {Promise<object|null>}
  */
-export const statLineCreature = async (...line) => (await memberLabelled(line[0], line[2])) ?? lineCreature(...line);
+export const statLineCreature = async (...line) => {
+  /** @type {(...of: typeof line) => Promise<object|null>} */
+  const make = lineCreature;
+  const made = (await memberLabelled(line[0], line[2])) ?? (await make(...line));
+  if (!made) line[4].unmade?.add(`${line[1]}-o${line[2].index}`);
+  return made;
+};
 
 /**
  * A creature made from a room's own stat line, for a label nothing else
@@ -615,11 +658,11 @@ async function lineCreature(bookId, placeId, occ, node, run) {
   if (held) return held;
   const folder = (await ensureFolderPath("Actor", [bookLabel(bookId), "Creatures"], lineOf(bookId)))?.id ?? null;
   const entry = /** @type {{cite?: string}|undefined} */ (data.books.get(bookId)?.entries?.[placeId]);
-  const { index, stats } = /** @type {{index: number, stats?: {text?: string, proficiencies?: string[]}}} */ (occ);
-  const stated = statedLine(entry, index, stats, placeId);
+  const { index, line: at = index, stats } = /** @type {{index: number, line?: number, stats?: {text?: string}}} */ (occ);
+  const stated = creatureLine(entry, at, stats, placeId);
   const bound = bindNpc({ fields: { statline: stated } });
   await giveSpells(bound, stated.casts, { id: oid, bookId });
-  await giveListed(bound, stats?.proficiencies);
+  await giveListed(bound, stated.proficiencies);
   // A held creature's items the build also makes and that carry no stamp are
   // stamped first, so the write below replaces them (`unstampedTwins`).
   const standing = rewriteScope?.held.get(oid);
@@ -645,24 +688,6 @@ async function lineCreature(bookId, placeId, occ, node, run) {
   }
   return made;
 }
-
-/**
- * Every world map carrying an extraction id, in the world's order: the imports,
- * where the world holds any (a twin, an import beside another, follows the
- * first), else the first copy (`isWorldCopy`). Empty where the world holds no
- * map for it.
- */
-export const heldMapsOf = (sceneId) => {
-  const mine = game.scenes.filter((s) => s.getFlag(MODULE_ID, "cookbook")?.id === sceneId);
-  const imports = mine.filter((s) => !isWorldCopy(s));
-  return imports.length ? imports : mine.slice(0, 1);
-};
-
-/**
- * The world's map for an extraction id: an import before any copy of one
- * (`isWorldCopy`), or null. The first of `heldMapsOf`.
- */
-export const heldMapOf = (sceneId) => heldMapsOf(sceneId)[0] ?? null;
 
 /**
  * The quarter place ids a settlement extraction draws, one per `extraction.districts`
@@ -821,7 +846,8 @@ export async function cookbookImportFactions({ books = null } = {}) {
       held.add(person.uuid);
       added++;
     }
-    if (added) await faction.update({ "system.members": rows });
+    if (added || JSON.stringify(given) !== JSON.stringify(givenTo(faction))) await faction.update({ ...(added ? { "system.members": rows } : {}), [`flags.${MODULE_ID}.cookbook.given`]: given, ...finishingPatch(faction) });
+    else await finished(faction);
     counts.rostered += added;
   };
 
@@ -836,6 +862,7 @@ export async function cookbookImportFactions({ books = null } = {}) {
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressFactions`), authored.length);
   try {
     for (const { bookId, id, e, plan } of authored) {
+      await pausePoint();
       bar.step(e.name);
       const label = bookLabel(bookId);
       const folder = (await ensureFolderPath("Actor", [label, "Factions"], lineOf(bookId)))?.id ?? null;
@@ -884,7 +911,7 @@ export async function cookbookImportFactions({ books = null } = {}) {
             gmNotes: entryText(node, id, e.cite), seatUuid: (keyed ?? quarter)?.uuid ?? "", leaderUuid: leader?.uuid ?? "",
             holdings, aims: aimsData(node, plan.aims), dealings: dealingsData(node, e.organisation), council, folderId: folder,
             stamp: stampForEntry(e, { id, cite: e.cite ?? "", book: bookId, kind: "kind.faction", ...(plan.controls.length ? { controls: plan.controls } : {}) }),
-          })));
+          }), { unfinished: true }));
         if (!faction) continue;
         await leaveUnheld(plan.unheld);
         if (isRewriting(id)) counts.rewritten++;
@@ -896,6 +923,8 @@ export async function cookbookImportFactions({ books = null } = {}) {
     }
 
     for (const { id, faction, plan, read, given, cite } of built) {
+      await pausePoint();
+      if (!stillHeld(faction)) continue;
       const planned = plan.relations.filter((r) => !(given.relations ?? []).includes(r.to));
       /** @type {Map<string, {uuid: string, name: string}>} */
       const others = new Map();
@@ -904,17 +933,22 @@ export async function cookbookImportFactions({ books = null } = {}) {
         if (other) others.set(r.to, { uuid: other.uuid, name: other.name });
       }
       given.relations = [...new Set([...given.relations ?? [], ...others.keys()])];
-      if (JSON.stringify(given) !== JSON.stringify(givenTo(/** @type {Actor.Stored} */ (faction)))) await faction.update({ [`flags.${MODULE_ID}.cookbook.given`]: given });
+      // What was given is written with the relations themselves, so an import cut off between the two gives them again.
+      const givenPatch = JSON.stringify(given) === JSON.stringify(givenTo(/** @type {Actor.Stored} */ (faction))) ? {} : { [`flags.${MODULE_ID}.cookbook.given`]: given };
       const held = (faction.system.relations ?? []).map((r) => r.toObject?.() ?? r);
-      if (!owedRelations(held, planned, others).length) continue;
+      if (!owedRelations(held, planned, others).length) {
+        if (Object.keys(givenPatch).length) await faction.update(givenPatch);
+        continue;
+      }
       const node = plan.relations.some((r) => r.source) ? await read() : null;
       const owed = owedRelations(held, planned.map((r) => ({ ...r, note: relationNote(node, r, cite) })), others);
       // Under a decision, a held body that lacks relations the page gives holds the Judge's deletion: listed, not put back.
       if (isRewriting(id) && keepsJudgeFigure(faction, "system.relations", held, [...held, ...owed], cite ?? "")) {
+        if (Object.keys(givenPatch).length) await faction.update(givenPatch);
         counts.relationsKept++;
         continue;
       }
-      await faction.update({ "system.relations": [...held, ...owed] });
+      await faction.update({ "system.relations": [...held, ...owed], ...givenPatch });
       counts.related += owed.length;
     }
 
@@ -922,6 +956,7 @@ export async function cookbookImportFactions({ books = null } = {}) {
     // the factions its block names; a faction that already carries figures keeps
     // them. A column disagreeing with the page's total row is a debug line.
     for (const { bookId, id, e, plan } of grids) {
+      await pausePoint();
       if (!plan.owners.size) continue;
       const { node } = await pressedNode(id, FACTION_SPEC);
       const grid = node?.fields?.grids?.strength ?? null;

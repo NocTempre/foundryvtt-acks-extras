@@ -1,0 +1,13 @@
+{{!-- The buttons of the table's question and of the hours that run; the main act stands last. An answer is one of two, filled once picked. --}}
+<footer class="form-footer">
+  {{#if asking}}
+  <button type="button" class="acks-btn acks-btn--secondary" data-action="start"{{#unless isJudge}} data-tooltip-text="{{localize "ACKS-LIB.tableCount.startLocked"}}"{{/unless}}{{#unless (and isJudge hasLength)}} disabled{{/unless}}>{{localize "ACKS-LIB.tableCount.start"}}</button>
+  <button type="button" class="acks-btn acks-btn--secondary" data-action="no" aria-pressed="{{#if (eq answer 'no')}}true{{else}}false{{/if}}"{{#unless answers}} disabled{{/unless}}>{{localize "ACKS-LIB.tableCount.zone.no"}}</button>
+  <button type="button" class="acks-btn acks-btn--secondary" data-action="yes" aria-pressed="{{#if (eq answer 'yes')}}true{{else}}false{{/if}}"{{#unless answers}} disabled{{/unless}}>{{localize "ACKS-LIB.tableCount.zone.yes"}}</button>
+  {{else if running}}
+  <button type="button" class="acks-btn acks-btn--secondary" data-action="stop"{{#if ending}} disabled{{/if}}><i class="fa-solid fa-hand" inert></i> {{localize "ACKS-LIB.tableCount.stop"}}</button>
+  {{else}}
+  <button type="button" class="acks-btn acks-btn--secondary" data-action="end"{{#unless isJudge}} data-tooltip-text="{{endLocked}}" disabled{{/unless}}>{{words.end}}</button>
+  <button type="button" class="acks-btn" data-action="more">{{words.more}}</button>
+  {{/if}}
+</footer>

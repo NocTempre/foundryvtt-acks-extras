@@ -541,6 +541,15 @@ one off the item's Quantity once its effect is written, and at none the item
 stays in the inventory reading Used up, with its Use press off. A refused or
 failed use spends nothing, and the Quantity stays editable.
 
+A burst, a flask's splash, an engine's shot and a power used once show their area
+on the scene while their card is open, as a Region that holds the bodies the card
+asks, red for harm and black for a power used once. It goes a few seconds after the last of them has its result. The Judge
+alone sees the area of a hidden thrower, of a private roll, or where no player's
+character is involved; an effect row's **Players see the ring** decides for its own.
+**Take the area off the map** on the Judge's card deletes it sooner and leaves the
+rows as they are. **Areas drawn while their card is open** (Settings tab → Game
+Settings → ACKS II — Extras → Automations) turns the drawing off.
+
 An item with nothing to roll, no effects, no durability and no contents — coin,
 gems, a trinket — drops the tabs and the state rail entirely; a quiet **Details**
 button opens its pages.
