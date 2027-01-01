@@ -1,0 +1,51 @@
+{{!-- The head of the Ventures tab (`scripts/ventures/floor.mjs`): where the visit stands, its four steps, and the work under way. --}}
+<header class="acks-marketplace-banner">
+  <div>
+    <span class="acks-marketplace-kicker">{{localize "ACKS-MARKETPLACE.floor.kicker"}}</span>
+    <h2>{{marketName}}</h2>
+    <p>{{localize "ACKS-MARKETPLACE.floor.trading" name=traderName}}{{#if purse}} · <i class="fas fa-coins" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.purse" gp=purse}}{{/if}}</p>
+  </div>
+  <div class="acks-marketplace-banner-side">
+    {{#each chips}}<span class="acks-marketplace-chip {{tone}}" data-tooltip-text="{{tip}}">{{label}}</span>{{/each}}
+    {{#if knownHere}}<button type="button" class="acks-marketplace-chip acks-marketplace-chip-btn" data-action="toggleKnownMarket" aria-pressed="{{knownHere.on}}" data-tooltip="ACKS-MARKETS.trade.knownMarketHint"><i class="fas fa-map-pin" aria-hidden="true"></i> {{localize "ACKS-MARKETS.trade.knownMarket"}}</button>{{/if}}
+  </div>
+</header>
+
+{{#if clock}}<p class="acks-marketplace-clockline {{#unless clock.mine}}is-elsewhere{{/unless}}"><i class="fas fa-clock" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.clocks.tabLine" party=clock.name date=clock.date}}{{#unless clock.mine}} · <strong>{{localize "ACKS-MARKETPLACE.clocks.notYourParty"}}</strong>{{/unless}}</p>{{/if}}
+
+{{#if facts}}
+<div class="acks-marketplace-stats">
+  {{#each facts}}<article data-tooltip-text="{{tip}}"><span>{{label}}</span><strong>{{value}}</strong>{{#if chip}}<em>{{chip}}</em>{{/if}}</article>{{/each}}
+</div>
+{{/if}}
+
+<ol class="acks-marketplace-stages">
+  {{#each stages}}
+  <li class="{{state}}">
+    <span class="acks-marketplace-stage-n">{{n}}</span>
+    <div><strong>{{title}}</strong><small>{{text}}</small></div>
+    {{#if assess}}<button type="button" class="acks-marketplace-btn is-quiet" data-action="ventureAssess" data-tooltip="ACKS-MARKETPLACE.floor.assessTip"><i class="fas fa-magnifying-glass-chart" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.assess"}}</button>{{/if}}
+    {{#if leave}}<button type="button" class="acks-marketplace-btn is-quiet" data-marketplace-action="askLeave"><i class="fas fa-door-closed" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.leave"}}</button>{{/if}}
+  </li>
+  {{/each}}
+</ol>
+
+{{#if entered}}
+<div class="acks-marketplace-callout is-warn" data-marketplace-leave hidden>
+  <span>{{leaveText}}</span>
+  <button type="button" class="acks-marketplace-btn" data-action="ventureLeave">{{localize "ACKS-MARKETPLACE.floor.leaveYes"}}</button>
+  <button type="button" class="acks-marketplace-btn is-quiet" data-marketplace-action="askLeave">{{localize "ACKS-MARKETPLACE.floor.leaveNo"}}</button>
+</div>
+{{/if}}
+
+{{#if pending}}
+<div class="acks-marketplace-day">
+  <span class="acks-marketplace-day-title"><i class="fas fa-hourglass-half" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.underWay"}}</span>
+  <ul>
+    {{#each pending}}<li><i class="fas {{icon}}" aria-hidden="true"></i> <strong>{{label}}</strong>{{#if who}} <span>{{who}}</span>{{/if}} <em>{{when}}</em> <button type="button" class="acks-marketplace-x" data-marketplace-action="cancelDay" data-id="{{id}}" aria-label="{{localize 'ACKS-MARKETS.ventures.cancel'}}"><i class="fas fa-xmark" inert></i></button></li>{{/each}}
+  </ul>
+  {{#if settleAt}}<button type="button" class="acks-marketplace-btn is-quiet" data-marketplace-action="endDay" data-due="{{settleAt}}" data-tooltip="ACKS-MARKETPLACE.floor.endDayTip"><i class="fas fa-sun" aria-hidden="true"></i> {{endHint}}</button>{{/if}}
+</div>
+{{/if}}
+
+{{#if waitingEntry}}<p class="acks-marketplace-callout">{{localize "ACKS-MARKETPLACE.floor.enterBelow"}}</p>{{/if}}

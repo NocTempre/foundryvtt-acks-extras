@@ -1,0 +1,62 @@
+{{!-- One good on the table. `data-good`, `data-offer` and `data-offer-way` are what acks-extras's own trade and haggle actions read. --}}
+<article class="acks-marketplace-offer {{#if offer.locked}}is-locked{{/if}}" data-good="{{key}}" {{#if offer}}data-open="{{offer.open}}" data-buy-cp="{{offer.buyCp}}" data-sell-cp="{{offer.sellCp}}" data-pay-cp="{{offer.payCp}}" data-get-cp="{{offer.getCp}}" data-labour="{{offer.labour}}" data-place="{{offer.place}}" data-purse="{{offer.purse}}"{{/if}}>
+  <header>
+    {{> "modules/acks-extras/templates/marketplace/ventures-glyph.hbs" glyph}}
+    <div class="acks-marketplace-offer-name">
+      <strong>{{label}}</strong>
+      <span>{{#if route}}<b class="acks-marketplace-chip is-gold" data-tooltip="ACKS-MARKETS.ventures.route.tip"><i class="fas fa-route" aria-hidden="true"></i> {{route}}</b>{{/if}}{{#if charter}}<b class="acks-marketplace-chip is-gold" data-tooltip="ACKS-MARKETS.ventures.charter.tip"><i class="fas fa-scroll" aria-hidden="true"></i> {{charter}}</b>{{/if}}{{#if known}}<b class="acks-marketplace-chip {{known.tone}}" data-tooltip-text="{{known.tip}}">{{known.moodText}} {{known.text}}</b>{{/if}}{{#if haggle}}<b class="acks-marketplace-chip {{haggle.tone}}">{{haggle.text}}</b>{{/if}}</span>
+    </div>
+    {{#if priced}}
+    <div class="acks-marketplace-price is-{{mood}}">
+      {{#if spread}}<strong><small>{{localize "ACKS-MARKETPLACE.floor.buyAt"}}</small> {{buy}} <small>{{localize "ACKS-MARKETPLACE.floor.sellAt"}}</small> {{sell}}</strong>{{else}}<strong>{{sell}}</strong>{{/if}}
+      <span>{{localize "ACKS-MARKETPLACE.floor.aStone"}}{{#if was}} · <s>{{was}}</s>{{/if}}</span>
+      <em data-tooltip="{{localize 'ACKS-MARKETPLACE.floor.baseTip' gp=base step=step}}">{{moodText}}</em>
+    </div>
+    {{/if}}
+  </header>
+
+  <div class="acks-marketplace-offer-facts">
+    {{#if open}}<span><i class="fas fa-users" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.openStones" n=open}}</span>{{/if}}
+    {{#if gathered}}<span data-tooltip="ACKS-MARKETS.goods.gatheringTip"><i class="fas fa-users" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.gathering"}}</span>{{/if}}
+    {{#if held}}<span><i class="fas fa-box" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.heldAt" n=held gp=cost}}</span>{{/if}}
+    {{#if paper}}<span class="{{paper.tone}}">{{localize "ACKS-MARKETPLACE.floor.onPaper" gp=paper.text}}</span>{{/if}}
+    {{#if queued}}<span class="acks-marketplace-asking"><i class="fas fa-hourglass-half" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.asking" when=queued.when}}</span>{{/if}}
+    {{#if elsewhere}}<span class="acks-marketplace-elsewhere"><i class="fas fa-map" aria-hidden="true"></i> {{elsewhere}}</span>{{/if}}
+  </div>
+
+  {{#if offer.asked}}
+  <div class="acks-marketplace-callout is-warn">
+    <span>{{localize "ACKS-MARKETPLACE.floor.concession" gp=offer.askedGp}}</span>
+    <button type="button" class="acks-marketplace-btn" data-action="ventureHaggle" data-answer="accept">{{localize "ACKS-MARKETS.ventures.haggle.accept"}}</button>
+    <button type="button" class="acks-marketplace-btn is-quiet" data-action="ventureHaggle" data-answer="decline">{{localize "ACKS-MARKETS.ventures.haggle.decline"}}</button>
+  </div>
+  {{/if}}
+
+  {{#if offer}}
+  {{#if offer.locked}}<p class="acks-marketplace-callout is-bad"><i class="fas fa-ban" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.lockedOut"}}</p>{{/if}}
+  <div class="acks-marketplace-trade" {{#if offer.locked}}hidden{{/if}}>
+    <div class="acks-marketplace-ways" role="group" aria-label="{{localize 'ACKS-MARKETS.ventures.direction'}}">
+      <button type="button" data-offer-way data-marketplace-action="way" value="buy" aria-pressed="{{offer.buying}}">{{localize "ACKS-MARKETPLACE.floor.buy"}}</button>
+      <button type="button" data-offer-way data-marketplace-action="way" value="sell" aria-pressed="{{offer.selling}}" {{#unless offer.sellable}}disabled{{/unless}}>{{localize "ACKS-MARKETPLACE.floor.sell"}}</button>
+    </div>
+    <div class="acks-marketplace-stones">
+      <input type="range" data-marketplace-slide min="1" max="{{offer.max}}" step="1" value="{{offer.stones}}" aria-label="{{localize 'ACKS-MARKETS.ventures.stones'}}">
+      <input type="number" data-offer="stones" min="1" max="{{offer.open}}" step="1" value="{{offer.stones}}" aria-label="{{localize 'ACKS-MARKETS.ventures.stones'}}">
+      <button type="button" class="acks-marketplace-btn is-quiet" data-marketplace-action="max">{{localize "ACKS-MARKETPLACE.floor.max"}}</button>
+    </div>
+    <label class="acks-marketplace-hold"><span data-marketplace-say="hold">{{localize "ACKS-MARKETPLACE.floor.into"}}</span>
+      <select data-offer="hold">{{#each offer.holds}}<option value="{{uuid}}" data-held="{{held}}" data-free="{{free}}" data-cost="{{costCp}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+    </label>
+    <div class="acks-marketplace-acts">
+      {{#if offer.canHaggle}}<button type="button" class="acks-marketplace-btn is-quiet" data-action="ventureHaggle" data-tooltip="ACKS-MARKETPLACE.floor.haggleTip"><i class="fas fa-handshake" aria-hidden="true"></i> {{#if offer.again}}{{localize "ACKS-MARKETPLACE.floor.haggleAgain"}}{{else}}{{localize "ACKS-MARKETPLACE.floor.haggleStart"}}{{/if}}</button>{{/if}}
+      <button type="button" class="acks-marketplace-btn is-primary" data-action="ventureTrade" data-tooltip="ACKS-MARKETS.goods.tradeTip"><i class="fas fa-scale-balanced" aria-hidden="true"></i> <span data-marketplace-say="act"></span></button>
+    </div>
+    <p class="acks-marketplace-offer-note" data-marketplace-say="note" aria-live="polite"></p>
+  </div>
+  {{/if}}
+
+  <footer>
+    {{#if canSeek}}<button type="button" class="acks-marketplace-link" data-action="ventureSolicit" data-category="{{key}}" data-tooltip="ACKS-MARKETS.ventures.solicitHint"><i class="fas fa-bullhorn" aria-hidden="true"></i> {{#if open}}{{localize "ACKS-MARKETPLACE.floor.seekMore"}}{{else}}{{localize "ACKS-MARKETPLACE.floor.seek"}}{{/if}}{{#if perDay}} <small>{{localize "ACKS-MARKETPLACE.floor.perDay" n=perDay}}</small>{{/if}}</button>{{/if}}
+    {{#if offer.canClear}}<button type="button" class="acks-marketplace-link" data-action="ventureHaggle" data-answer="clear"><i class="fas fa-rotate-left" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.clearTalks"}}</button>{{/if}}
+  </footer>
+</article>

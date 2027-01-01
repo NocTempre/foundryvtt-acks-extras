@@ -1,0 +1,594 @@
+/* The marketplace: the Ventures tab as a market floor, its cards, and the party clocks. */
+.acks-marketplace-ventures {
+  --acks-marketplace-ink: #2b1d14;
+  --acks-marketplace-muted: #6b5442;
+  --acks-marketplace-wine: #6e1a2b;
+  --acks-marketplace-wine-2: #8f2a3d;
+  --acks-marketplace-gold: #b07a1e;
+  --acks-marketplace-up: #2f6b34;
+  --acks-marketplace-down: #9c2f22;
+  --acks-marketplace-line: rgb(91 58 27 / 20%);
+  --acks-marketplace-card: #fffaf0;
+  --acks-marketplace-paper: linear-gradient(180deg, #fff9ea, #f0e1c6);
+
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-5);
+  padding: var(--acks-sp-5);
+  border: 1px solid var(--acks-marketplace-line);
+  border-radius: 14px;
+  background: #f6ead4;
+  color: var(--acks-marketplace-ink);
+  font-size: var(--acks-fs-body);
+}
+
+.acks-marketplace-ventures:empty,
+.acks-marketplace-ventures [hidden],
+.acks-marketplace-replaced {
+  display: none !important;
+}
+
+.acks-marketplace-ventures h2,
+.acks-marketplace-ventures h3,
+.acks-marketplace-ventures p,
+.acks-marketplace-ventures ul,
+.acks-marketplace-ventures ol {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  list-style: none;
+}
+
+.acks-marketplace-ventures h2,
+.acks-marketplace-ventures h3 {
+  color: var(--acks-marketplace-ink);
+  text-shadow: none;
+}
+
+.acks-marketplace-ventures small {
+  font-size: var(--acks-extras-fs-row);
+}
+.acks-marketplace-ventures .is-up { color: var(--acks-marketplace-up); }
+.acks-marketplace-ventures .is-down { color: var(--acks-marketplace-down); }
+
+.acks-marketplace-kicker {
+  color: var(--acks-marketplace-wine);
+  font-size: var(--acks-extras-fs-row);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: var(--acks-caps);
+}
+
+.acks-marketplace-hint {
+  color: var(--acks-marketplace-muted);
+  font-size: var(--acks-fs-label);
+}
+
+.acks-marketplace-ventures small,
+.acks-marketplace-ventures small.acks-marketplace-muted { color: var(--acks-marketplace-muted); }
+
+.acks-marketplace-demand-cell small { display: block; color: var(--acks-marketplace-muted); }
+
+.acks-marketplace-reveal-name small { display: block; }
+
+.acks-marketplace-price strong small { font-size: var(--acks-extras-fs-row); font-weight: 600; }
+
+/* Buttons */
+.acks-marketplace-ventures button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--acks-sp-2);
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.acks-marketplace-reveal-tools button { width: auto; height: auto; min-height: 0; padding: var(--acks-sp-1) var(--acks-sp-4); font-size: var(--acks-fs-label); }
+
+.acks-marketplace-stages li > button { grid-column: 1 / -1; margin-top: var(--acks-sp-2); }
+
+.acks-marketplace-ventures .acks-marketplace-btn {
+  padding: var(--acks-sp-3) var(--acks-sp-5);
+  border: 1px solid rgb(60 14 24 / 50%);
+  border-radius: 9px;
+  background: linear-gradient(180deg, var(--acks-marketplace-wine-2), var(--acks-marketplace-wine));
+  box-shadow: 0 1px 2px rgb(60 20 20 / 25%);
+  color: #fff6e3;
+  font-size: var(--acks-fs-label);
+  font-weight: 700;
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 90ms ease;
+}
+
+.acks-marketplace-ventures .acks-marketplace-btn.is-primary {
+  padding: var(--acks-sp-4) var(--acks-sp-6);
+  background: linear-gradient(180deg, #c8912c, #9a6512);
+  border-color: rgb(92 58 8 / 60%);
+  font-size: var(--acks-fs-body);
+}
+
+.acks-marketplace-ventures .acks-marketplace-btn.is-quiet {
+  border-color: var(--acks-marketplace-line);
+  background: var(--acks-marketplace-card);
+  box-shadow: none;
+  color: var(--acks-marketplace-wine);
+}
+
+.acks-marketplace-ventures .acks-marketplace-link {
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--acks-marketplace-wine);
+  font-size: var(--acks-fs-label);
+  font-weight: 700;
+}
+.acks-marketplace-ventures .acks-marketplace-link:hover { text-decoration: underline; text-shadow: none; }
+
+.acks-marketplace-ventures .acks-marketplace-x {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(110 26 43 / 10%);
+  box-shadow: none;
+  color: var(--acks-marketplace-wine);
+  font-size: var(--acks-extras-fs-small);
+}
+
+.acks-marketplace-ventures .acks-marketplace-x:hover,
+.acks-marketplace-ventures .acks-marketplace-x.is-on { background: var(--acks-marketplace-wine); color: #fff6e3; }
+
+.acks-marketplace-ways {
+  display: inline-flex;
+  padding: var(--acks-sp-1);
+  border: 1px solid var(--acks-marketplace-line);
+  border-radius: 10px;
+  background: rgb(91 58 27 / 10%);
+}
+
+.acks-marketplace-ventures .acks-marketplace-ways button:where(:not([class*="fa-"])) {
+  padding: var(--acks-sp-2) var(--acks-sp-5);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--acks-marketplace-ink);
+  font-size: var(--acks-fs-label);
+  font-weight: 700;
+}
+.acks-marketplace-ventures .acks-marketplace-ways button[aria-pressed="true"] { background: var(--acks-marketplace-wine); color: #fff6e3; }
+
+.acks-marketplace-ventures input:not([type="checkbox"], [type="radio"], [type="range"]),
+.acks-marketplace-ventures select {
+  height: 30px;
+  border: 1px solid var(--acks-marketplace-line);
+  border-radius: 8px;
+  background: #fffdf7;
+  color: var(--acks-marketplace-ink);
+}
+.acks-marketplace-ventures select option { background: #fffdf7; color: var(--acks-marketplace-ink); }
+
+.acks-marketplace-ventures input[type="range"] {
+  accent-color: var(--acks-marketplace-wine);
+
+  --range-track-color: rgb(91 58 27 / 30%);
+  --range-fill-color: var(--acks-marketplace-wine);
+  --range-thumb-background-color: var(--acks-marketplace-wine);
+  --range-thumb-border-color: var(--acks-marketplace-gold);
+
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Chips and coins */
+.acks-marketplace-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-1) var(--acks-sp-4);
+  border: 1px solid var(--acks-marketplace-line);
+  border-radius: 999px;
+  background: rgb(255 253 246 / 85%);
+  color: var(--acks-marketplace-ink);
+  font-size: var(--acks-extras-fs-row);
+  font-weight: 700;
+  line-height: 1.55;
+}
+.acks-marketplace-chip.is-gold { border-color: rgb(176 122 30 / 50%); background: #fbe9bf; color: #6b4708; }
+.acks-marketplace-chip.is-warn { border-color: rgb(176 98 30 / 50%); background: #fbdcb4; color: #7a3d08; }
+.acks-marketplace-chip.is-bad { border-color: rgb(156 47 34 / 45%); background: #f7d3cb; color: #7c1f14; }
+.acks-marketplace-ventures .acks-marketplace-chip.is-up { border-color: rgb(47 107 52 / 40%); background: #ddeed6; color: #24572a; }
+.acks-marketplace-ventures .acks-marketplace-chip.is-down { border-color: rgb(38 86 120 / 40%); background: #d9e8f1; color: #1f4c69; }
+.acks-marketplace-chip.is-judge { border-style: dashed; background: none; }
+.acks-marketplace-ventures .acks-marketplace-chip-btn { min-height: 26px; padding: var(--acks-sp-1) var(--acks-sp-5); cursor: pointer; }
+.acks-marketplace-chip-btn[aria-pressed="true"] { background: #fbe9bf; }
+
+.acks-marketplace-coin {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid rgb(176 122 30 / 55%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #ecd3a0);
+  color: var(--acks-marketplace-wine);
+  font-size: var(--acks-extras-fs-title);
+}
+.acks-marketplace-coin .acks-extras-glyph { width: 1.4em; height: 1.4em; vertical-align: 0; }
+
+/* Head */
+.acks-marketplace-ventures.is-head { background: linear-gradient(180deg, #fbf1dc, #efdfc2); }
+.acks-marketplace-banner { display: flex; flex-wrap: wrap; gap: var(--acks-sp-4); align-items: flex-start; justify-content: space-between; }
+.acks-marketplace-banner h2 { font-size: var(--acks-fs-h2); line-height: 1.15; }
+.acks-marketplace-banner p { color: var(--acks-marketplace-muted); }
+.acks-marketplace-banner-side { display: flex; flex-wrap: wrap; gap: var(--acks-sp-2); justify-content: flex-end; max-width: 60%; }
+.acks-marketplace-clockline { color: var(--acks-marketplace-muted); font-size: var(--acks-fs-label); }
+.acks-marketplace-clockline.is-elsewhere { color: var(--acks-marketplace-down); }
+.acks-marketplace-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: var(--acks-sp-3); }
+
+.acks-marketplace-stats article {
+  display: flex;
+  flex-direction: column;
+  padding: var(--acks-sp-3) var(--acks-sp-4);
+  border: 1px solid var(--acks-marketplace-line);
+  border-radius: 11px;
+  background: rgb(255 252 245 / 80%);
+}
+.acks-marketplace-stats span { color: var(--acks-marketplace-muted); font-size: var(--acks-extras-fs-row); font-weight: 800; letter-spacing: 0.06em; text-transform: var(--acks-caps); }
+.acks-marketplace-stats strong { font-size: var(--acks-extras-fs-title); }
+.acks-marketplace-stats em { color: var(--acks-marketplace-gold); font-size: var(--acks-fs-label); font-style: normal; font-weight: 700; }
+.acks-marketplace-stats .is-total { border-color: rgb(176 122 30 / 60%); background: #fbefcf; }
+
+/* The four steps */
+.acks-marketplace-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--acks-sp-3); }
+
+.acks-marketplace-stages li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--acks-sp-1) var(--acks-sp-4);
+  align-content: start;
+  padding: var(--acks-sp-4) var(--acks-sp-4);
+  border: 1px solid var(--acks-marketplace-line);
+  border-radius: 12px;
+  background: rgb(255 252 245 / 70%);
+}
+
+.acks-marketplace-stage-n {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgb(91 58 27 / 18%);
+  color: var(--acks-marketplace-ink);
+  font-weight: 800;
+}
+.acks-marketplace-stages .is-now { border-color: var(--acks-marketplace-wine); background: #fffaf0; box-shadow: 0 0 0 1px var(--acks-marketplace-wine), 0 5px 14px rgb(110 26 43 / 16%); }
+.acks-marketplace-stages .is-now .acks-marketplace-stage-n { background: var(--acks-marketplace-wine); color: #fff6e3; }
+.acks-marketplace-stages .is-done .acks-marketplace-stage-n { background: var(--acks-marketplace-up); color: #fff; }
+.acks-marketplace-stages .is-later { border-style: dashed; color: var(--acks-marketplace-muted); }
+
+/* Work under way, questions and warnings */
+.acks-marketplace-day,
+.acks-marketplace-callout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-3) var(--acks-sp-4);
+  align-items: center;
+  padding: var(--acks-sp-4) var(--acks-sp-5);
+  border: 1px solid rgb(176 122 30 / 45%);
+  border-radius: 11px;
+  background: #fcefcf;
+}
+.acks-marketplace-ventures p.acks-marketplace-callout { padding: var(--acks-sp-4) var(--acks-sp-5); }
+.acks-marketplace-callout.is-warn { border-color: rgb(176 98 30 / 50%); background: #fbe1bf; }
+.acks-marketplace-callout.is-bad { border-color: rgb(156 47 34 / 45%); background: #f7d8d0; color: #7c1f14; }
+.acks-marketplace-day-title { color: var(--acks-marketplace-wine); font-weight: 800; }
+.acks-marketplace-day ul { display: flex; flex: 1; flex-wrap: wrap; gap: var(--acks-sp-2) var(--acks-sp-5); }
+.acks-marketplace-day li { display: inline-flex; gap: var(--acks-sp-2); align-items: center; margin: 0; }
+.acks-marketplace-day em { color: var(--acks-marketplace-muted); }
+
+/* Panels, titles, the Judge's bar */
+.acks-marketplace-panel { display: flex; flex-direction: column; gap: var(--acks-sp-3); padding: var(--acks-sp-5) var(--acks-sp-5); border: 1px solid var(--acks-marketplace-line); border-radius: 13px; background: var(--acks-marketplace-paper); }
+
+.acks-marketplace-panel h3,
+.acks-marketplace-title { font-size: var(--acks-fs-quote); font-weight: 700; }
+
+.acks-marketplace-title-row { display: flex; flex-wrap: wrap; gap: var(--acks-sp-4); align-items: center; }
+.acks-marketplace-title-row .acks-marketplace-title { flex: 1; }
+.acks-marketplace-title-row input[type="search"] { width: 160px; }
+.acks-marketplace-judge { display: flex; flex-wrap: wrap; gap: var(--acks-sp-3); align-items: center; padding: var(--acks-sp-3) var(--acks-sp-4); border: 1px dashed rgb(110 26 43 / 40%); border-radius: 11px; }
+.acks-marketplace-pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--acks-sp-1) var(--acks-sp-4); }
+.acks-marketplace-pick-list label { display: flex; gap: var(--acks-sp-2); align-items: center; }
+.acks-marketplace-picks .acks-marketplace-btn { align-self: flex-start; }
+
+/* A good on the table */
+.acks-marketplace-offers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: var(--acks-sp-4); align-items: start; }
+
+.acks-marketplace-offer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-5) var(--acks-sp-5) var(--acks-sp-4);
+  border: 1px solid var(--acks-marketplace-line);
+  border-left: 4px solid var(--acks-marketplace-gold);
+  border-radius: 13px;
+  background: var(--acks-marketplace-paper);
+  box-shadow: 0 4px 12px rgb(66 39 14 / 10%);
+}
+.acks-marketplace-offer.is-selling { border-left-color: var(--acks-marketplace-up); }
+.acks-marketplace-offer.is-locked { border-left-color: var(--acks-marketplace-down); }
+.acks-marketplace-offer header { display: flex; gap: var(--acks-sp-4); align-items: flex-start; }
+.acks-marketplace-offer-name { display: flex; flex: 1; flex-direction: column; gap: var(--acks-sp-1); min-width: 0; }
+.acks-marketplace-offer-name > strong { font-size: var(--acks-fs-quote); line-height: 1.2; }
+.acks-marketplace-offer-name > span { display: flex; flex-wrap: wrap; gap: var(--acks-sp-1); }
+.acks-marketplace-price { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; text-align: right; }
+.acks-marketplace-price strong { font-size: var(--acks-fs-h2); white-space: nowrap; }
+
+.acks-marketplace-price span { color: var(--acks-marketplace-muted); font-size: var(--acks-fs-label); }
+.acks-marketplace-price em { font-size: var(--acks-fs-label); font-style: normal; font-weight: 800; }
+.acks-marketplace-price.is-dear em { color: var(--acks-marketplace-up); }
+.acks-marketplace-price.is-cheap em { color: #1f4c69; }
+.acks-marketplace-price.is-fair em { color: var(--acks-marketplace-muted); font-weight: 600; }
+.acks-marketplace-offer-facts { display: flex; flex-wrap: wrap; gap: var(--acks-sp-1) var(--acks-sp-5); font-size: var(--acks-fs-label); }
+
+.acks-marketplace-offer-facts .is-up,
+.acks-marketplace-offer-facts .is-down { font-weight: 700; }
+.acks-marketplace-asking { color: var(--acks-marketplace-wine); font-weight: 700; }
+.acks-marketplace-elsewhere { color: #1f4c69; }
+.acks-marketplace-trade { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--acks-sp-3) var(--acks-sp-4); align-items: center; padding: var(--acks-sp-4); border-radius: 10px; background: rgb(255 253 247 / 75%); }
+.acks-marketplace-stones { display: flex; gap: var(--acks-sp-3); align-items: center; min-width: 0; }
+.acks-marketplace-stones input[type="range"] { flex: 1; min-width: 40px; }
+.acks-marketplace-ventures .acks-marketplace-stones input[type="number"] { flex: none; width: 66px; text-align: right; }
+.acks-marketplace-ventures .acks-marketplace-stones .acks-marketplace-btn { padding: var(--acks-sp-2) var(--acks-sp-4); }
+.acks-marketplace-hold { display: flex; grid-column: 1 / -1; gap: var(--acks-sp-3); align-items: center; color: var(--acks-marketplace-muted); font-size: var(--acks-fs-label); white-space: nowrap; }
+.acks-marketplace-hold select { flex: 1; min-width: 0; }
+.acks-marketplace-acts { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: var(--acks-sp-3); }
+.acks-marketplace-acts .is-primary { flex: 1; }
+.acks-marketplace-ventures .acks-marketplace-offer-note { grid-column: 1 / -1; min-height: 1.3em; font-size: var(--acks-fs-label); font-weight: 600; text-align: center; }
+.acks-marketplace-offer footer { display: flex; gap: var(--acks-sp-4); margin-top: auto; }
+
+/* The market's other goods */
+.acks-marketplace-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr)); gap: var(--acks-sp-3); margin-top: var(--acks-sp-3); }
+
+.acks-marketplace-tile {
+  display: flex;
+  gap: var(--acks-sp-4);
+  align-items: center;
+  padding: var(--acks-sp-4) var(--acks-sp-4);
+  border: 1px solid var(--acks-marketplace-line);
+  border-radius: 12px;
+  background: var(--acks-marketplace-card);
+  transition: box-shadow 120ms ease;
+}
+.acks-marketplace-tile:hover { box-shadow: 0 4px 12px rgb(66 39 14 / 14%); }
+.acks-marketplace-ventures .acks-marketplace-tile { color: var(--acks-marketplace-ink); }
+.acks-marketplace-tile > div { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.3; }
+.acks-marketplace-tile > div > span { color: var(--acks-marketplace-muted); font-size: var(--acks-fs-label); }
+.acks-marketplace-tile-chips { display: flex; flex-wrap: wrap; gap: var(--acks-sp-1); margin-top: var(--acks-sp-1); }
+.acks-marketplace-tile-chips:empty { display: none; }
+.acks-marketplace-ventures .acks-marketplace-tile .acks-marketplace-btn { flex-wrap: wrap; max-width: 92px; padding: var(--acks-sp-2) var(--acks-sp-4); }
+
+/* Tables: the Judge's workings, the cargo */
+.acks-marketplace-scroll { overflow-x: auto; }
+.acks-marketplace-ventures table { width: 100%; margin: 0; border: 0; border-collapse: collapse; background: var(--acks-marketplace-card); font-size: var(--acks-fs-label); }
+
+.acks-marketplace-ventures thead,
+.acks-marketplace-ventures tbody,
+.acks-marketplace-ventures tr { border: 0; background: none; text-shadow: none; }
+
+.acks-marketplace-ventures th,
+.acks-marketplace-ventures td { padding: var(--acks-sp-2) var(--acks-sp-3); border-top: 1px solid var(--acks-marketplace-line); color: inherit; text-align: center; white-space: nowrap; }
+.acks-marketplace-ventures thead th { border: 0; background: rgb(110 26 43 / 8%); color: var(--acks-marketplace-muted); font-size: var(--acks-extras-fs-row); font-weight: 800; letter-spacing: 0.04em; text-transform: var(--acks-caps); }
+
+.acks-marketplace-ventures tbody th { font-weight: 700; text-align: left; }
+.acks-marketplace-ventures tbody th small { display: block; color: #1f4c69; font-weight: 500; }
+.acks-marketplace-ventures table .acks-marketplace-coin { width: 26px; height: 26px; border-width: 1px; font-size: var(--acks-fs-label); vertical-align: middle; }
+.acks-marketplace-ventures thead th.is-lasting { background: #e9dcc0; }
+.acks-marketplace-ventures thead th.is-month { background: #d9e8f1; }
+.acks-marketplace-ventures thead th.is-trader { background: #fbe9bf; }
+.acks-marketplace-workings td.is-sum { background: rgb(176 122 30 / 9%); font-weight: 700; }
+.acks-marketplace-workings td.is-dear { color: var(--acks-marketplace-up); }
+.acks-marketplace-workings td.is-cheap { color: #1f4c69; }
+.acks-marketplace-workings tbody th { position: sticky; left: 0; background: var(--acks-marketplace-card); }
+.acks-marketplace-steps { display: inline-block; min-width: 1.7em; }
+.acks-marketplace-ventures .acks-marketplace-workings { font-size: var(--acks-fs-label); }
+
+.acks-marketplace-ventures .acks-marketplace-workings th,
+.acks-marketplace-ventures .acks-marketplace-workings td { padding: var(--acks-sp-1) var(--acks-sp-2); }
+.acks-marketplace-ventures .acks-marketplace-workings .acks-marketplace-x { width: 17px; height: 17px; margin: 0 var(--acks-sp-1); }
+.acks-marketplace-ventures .acks-marketplace-workings .acks-marketplace-x.acks-marketplace-roll { width: auto; min-width: 26px; height: 22px; padding: 0 var(--acks-sp-2); }
+
+.acks-marketplace-ventures .acks-marketplace-move { display: flex; gap: var(--acks-sp-2); align-items: center; justify-content: flex-end; }
+.acks-marketplace-ventures .acks-marketplace-move input { width: 60px; text-align: right; }
+.acks-marketplace-ventures .acks-marketplace-move select { width: 150px; }
+.acks-marketplace-ventures .acks-marketplace-trades { display: flex; flex-direction: column; gap: var(--acks-sp-1); font-size: var(--acks-fs-label); }
+
+/* What the sheet's own theme would otherwise colour, space or box for a dark page */
+
+.acks-marketplace-ventures p { max-width: none; }
+.acks-marketplace-ventures a { color: var(--acks-marketplace-wine); }
+
+.acks-marketplace-ventures .acks-extras-pick-socket { flex: 1; min-width: 0; }
+
+.acks-marketplace-ventures .acks-extras-bucket,
+.acks-marketplace-ventures .acks-extras-bucket button,
+.acks-marketplace-ventures .acks-extras-bucket__name,
+.acks-marketplace-ventures .acks-extras-bucket__line { color: var(--acks-marketplace-ink); opacity: 1; }
+.acks-marketplace-ventures .acks-extras-bucket .acks-extras-ctl { color: var(--acks-marketplace-wine); }
+.acks-marketplace-ventures .acks-marketplace-offer footer { flex-wrap: wrap; gap: var(--acks-sp-1) var(--acks-sp-4); }
+
+@container (max-width: 640px) {
+  .acks-marketplace-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acks-marketplace-banner-side { justify-content: flex-start; max-width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acks-marketplace-ventures .acks-marketplace-btn,
+  .acks-marketplace-tile { transition: none; }
+}
+
+/* The Judge's window for what a character learns */
+.acks-marketplace-reveal { display: flex; flex-direction: column; gap: var(--acks-sp-4); }
+.acks-marketplace-reveal-tools { display: flex; gap: var(--acks-sp-3); }
+
+.acks-marketplace-reveal-goods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--acks-sp-4); align-items: start; max-height: 56vh; overflow-y: auto; }
+.acks-marketplace-reveal-goods fieldset { margin: 0; padding: var(--acks-sp-2) var(--acks-sp-4) var(--acks-sp-3); }
+.acks-marketplace-reveal-good { display: flex; gap: var(--acks-sp-3); align-items: center; padding: var(--acks-sp-1) var(--acks-sp-2); border-radius: 6px; cursor: pointer; }
+.acks-marketplace-reveal-good.is-likely { background: rgb(200 145 44 / 20%); }
+.acks-marketplace-reveal-name { flex: 1; line-height: 1.2; }
+
+.acks-marketplace-reveal .is-up { color: var(--color-level-success, #2f6b34); }
+.acks-marketplace-reveal .is-down { color: var(--color-level-error, #9c2f22); }
+
+.acks-marketplace-clocks .acks-marketplace-clocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-3);
+}
+
+.acks-marketplace-clocks .acks-marketplace-clocks-now {
+  margin: 0;
+  font-size: var(--acks-fs-banner);
+}
+
+.acks-marketplace-clocks .acks-marketplace-clocks-hint {
+  margin: 0;
+  color: rgb(60 40 28 / 72%);
+  font-size: var(--acks-fs-label);
+}
+
+.acks-marketplace-clocks .acks-marketplace-clocks-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.acks-marketplace-clocks .acks-marketplace-clocks-table td,
+.acks-marketplace-clocks .acks-marketplace-clocks-table th {
+  padding: var(--acks-sp-2) var(--acks-sp-4);
+  border-bottom: 1px solid rgb(91 40 40 / 16%);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.acks-marketplace-clocks tr.is-active td {
+  background: rgb(60 90 140 / 10%);
+}
+
+.acks-marketplace-clocks .acks-marketplace-clocks-running {
+  color: #2b3f63;
+  font-weight: 700;
+}
+
+.acks-marketplace-clocks .acks-marketplace-clocks-tools {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.acks-marketplace-clocks .acks-marketplace-clocks-tools button,
+.acks-marketplace-clocks .acks-marketplace-clocks-footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  width: auto;
+  padding: var(--acks-sp-1) var(--acks-sp-4);
+}
+
+.acks-marketplace-clocks .acks-marketplace-clocks-footer {
+  display: flex;
+  gap: var(--acks-sp-4);
+  justify-content: space-between;
+}
+
+.acks-marketplace-card .acks-marketplace-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-3);
+  margin-bottom: var(--acks-sp-2);
+  padding-bottom: var(--acks-sp-2);
+  border-bottom: 1px solid var(--color-border-light-2, #999);
+  font-weight: bold;
+}
+
+.acks-marketplace-card .acks-marketplace-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2);
+  margin-top: var(--acks-sp-3);
+}
+
+.acks-marketplace-card .acks-marketplace-card-actions button {
+  flex: 1 1 auto;
+  width: auto;
+  line-height: 1.6;
+  font-size: var(--acks-fs-label);
+}
+
+.acks-marketplace-card .acks-marketplace-card-ruling,
+.acks-marketplace-ruling {
+  margin: var(--acks-sp-3) 0 0;
+  font-weight: bold;
+}
+
+.acks-marketplace-card-ruling.caught,
+.acks-marketplace-ruling.caught {
+  color: var(--color-level-error, #b22);
+}
+
+.acks-marketplace-card-ruling.through,
+.acks-marketplace-ruling.through {
+  color: var(--color-level-success, #2a7);
+}
+
+/* What a character learns of a market's demand, and the Judge's card for a trader's expertise. */
+.acks-marketplace-reading-card ul { margin: var(--acks-sp-2) 0 0; padding: 0; list-style: none; }
+.acks-marketplace-reading-card li { display: flex; justify-content: space-between; margin: 0; padding: var(--acks-sp-1) var(--acks-sp-2); border-top: 1px solid rgb(0 0 0 / 12%); }
+
+.acks-marketplace-reading-card p,
+.acks-marketplace-reveal-card p { margin: 0 0 var(--acks-sp-2); }
+.acks-marketplace-reading-card .is-up { color: var(--color-level-success, #2a7); }
+.acks-marketplace-reading-card .is-down { color: var(--color-level-error, #b22); }
+
+.acks-marketplace-hidden {
+  display: none !important;
+}
+
+/* Said last: these are the closer rules */
+.acks-marketplace-ventures .acks-marketplace-btn small { font-weight: 500; }
+
+.acks-marketplace-stages li > div { display: flex; flex-direction: column; line-height: 1.25; }
+
+.acks-marketplace-ventures section > .acks-marketplace-title { margin-bottom: var(--acks-sp-3); }
+
+.acks-marketplace-ventures thead th:first-child { text-align: left; }
+
+.acks-marketplace-ventures button:focus-visible,
+.acks-marketplace-ventures input:focus-visible,
+.acks-marketplace-ventures select:focus-visible {
+  outline: 2px solid var(--acks-marketplace-gold);
+  outline-offset: 1px;
+}
+
+.acks-marketplace-ventures .acks-marketplace-btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 7px rgb(60 20 20 / 25%);
+}
+
+.acks-marketplace-ventures button:disabled {
+  color: var(--acks-marketplace-muted);
+  cursor: default;
+}
+

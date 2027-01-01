@@ -1,0 +1,128 @@
+{{!-- The market floor (`scripts/ventures/floor.mjs`): the goods on the table, the market's others, the trader's cargo and the month's money. --}}
+{{#if isGM}}
+<div class="acks-marketplace-judge">
+  <span class="acks-marketplace-kicker"><i class="fas fa-gavel" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.judge"}}</span>
+  <button type="button" class="acks-marketplace-btn {{#unless showWorkings}}is-quiet{{/unless}}" data-marketplace-action="workings" aria-pressed="{{showWorkings}}"><i class="fas fa-layer-group" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.workings"}}</button>
+  <button type="button" class="acks-marketplace-btn is-quiet" data-marketplace-action="reveal"><i class="fas fa-eye" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.reveal"}}</button>
+  <button type="button" class="acks-marketplace-btn is-quiet" data-action="openDemandGenerator"><i class="fas fa-dice" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.generator"}}</button>
+  <button type="button" class="acks-marketplace-btn is-quiet" data-marketplace-action="clocks"><i class="fas fa-clock" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.clocks.title"}}</button>
+</div>
+{{/if}}
+
+{{#if workings}}
+<section class="acks-marketplace-panel">
+  <h3>{{localize "ACKS-MARKETPLACE.floor.workings"}}</h3>
+  <p class="acks-marketplace-hint">{{localize "ACKS-MARKETPLACE.floor.workingsHint"}}</p>
+  <div class="acks-marketplace-scroll">
+  <table class="acks-marketplace-workings">
+    <thead>
+      <tr><th rowspan="2">{{localize "ACKS-MARKETPLACE.floor.work.good"}}</th><th colspan="4" class="is-lasting">{{localize "ACKS-MARKETPLACE.floor.work.lasting"}}</th><th colspan="3" class="is-month">{{localize "ACKS-MARKETPLACE.floor.work.month"}}</th><th colspan="3" class="is-trader">{{localize "ACKS-MARKETPLACE.floor.work.trader" name=traderName}}</th><th rowspan="2">{{localize "ACKS-MARKETPLACE.floor.work.knows"}}</th></tr>
+      <tr>
+        <th class="is-lasting">{{localize "ACKS-MARKETPLACE.floor.work.base"}}</th><th class="is-lasting">{{localize "ACKS-MARKETPLACE.floor.work.demand"}}</th><th class="is-lasting">{{localize "ACKS-MARKETPLACE.floor.work.size"}}</th><th class="is-lasting">{{localize "ACKS-MARKETPLACE.floor.work.usual"}}</th>
+        <th class="is-month">{{localize "ACKS-MARKETPLACE.floor.work.roll"}}</th><th class="is-month">{{localize "ACKS-MARKETPLACE.floor.work.since"}}</th><th class="is-month">{{localize "ACKS-MARKETPLACE.floor.work.price"}}</th>
+        <th class="is-trader">{{localize "ACKS-MARKETPLACE.floor.work.haggled"}}</th><th class="is-trader">{{localize "ACKS-MARKETPLACE.floor.work.favour"}}</th><th class="is-trader">{{localize "ACKS-MARKETPLACE.floor.work.final"}}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each workings}}
+      <tr>
+        <th scope="row">{{> "modules/acks-extras/templates/marketplace/ventures-glyph.hbs" glyph}} {{label}}</th>
+        <td data-tooltip="{{localize 'ACKS-MARKETPLACE.floor.work.stepTip' gp=step}}">{{base}}</td>
+        <td class="acks-marketplace-demand-cell"><button type="button" class="acks-marketplace-x" data-action="stepDemand" data-category="{{key}}" data-delta="-1" aria-label="{{localize 'ACKS-MARKETPLACE.floor.work.lower' good=label}}"><i class="fas fa-minus" inert></i></button><b class="acks-marketplace-steps {{demand.tone}}" data-tooltip-text="{{demandTip}}">{{demand.text}}</b><button type="button" class="acks-marketplace-x" data-action="stepDemand" data-category="{{key}}" data-delta="1" aria-label="{{localize 'ACKS-MARKETPLACE.floor.work.raise' good=label}}"><i class="fas fa-plus" inert></i></button><button type="button" class="acks-marketplace-x {{#if pinned}}is-on{{/if}}" data-action="pinDemand" data-category="{{key}}" aria-pressed="{{pinned}}" aria-label="{{localize 'ACKS-MARKETPLACE.floor.work.pin' good=label}}"><i class="fas fa-thumbtack" inert></i></button>{{#if routes}}<small data-tooltip-text="{{demandTip}}">{{localize "ACKS-MARKETPLACE.floor.work.routes" n=routes}}</small>{{/if}}</td>
+        <td><b class="acks-marketplace-steps {{size.tone}}" data-tooltip-text="{{sizeTip}}">{{size.text}}</b></td>
+        <td class="is-sum">{{lasting}}</td>
+        <td><button type="button" class="acks-marketplace-x acks-marketplace-roll" data-marketplace-action="rollMonth" data-marketplace-roll data-category="{{key}}" aria-label="{{localize 'ACKS-MARKETPLACE.floor.work.roll'}}: {{label}}" data-tooltip-text="{{rollTip}}"><b class="acks-marketplace-steps {{roll.tone}}">{{#if market}}{{roll.text}}{{else}}<i class="fas fa-dice" inert></i>{{/if}}</b></button></td>
+        <td><b class="acks-marketplace-steps {{since.tone}}" data-tooltip-text="{{sinceTip}}">{{since.text}}</b>{{#if moved}} <i class="fas fa-triangle-exclamation" data-tooltip-text="{{moved}}"></i>{{/if}}</td>
+        <td class="is-sum {{#if mood}}is-{{mood}}{{/if}}">{{#if market}}{{market}}{{else}}<small>{{localize "ACKS-MARKETPLACE.floor.work.notYet"}}</small>{{/if}}</td>
+        <td><b class="acks-marketplace-steps {{haggled.tone}}">{{haggled.text}}</b></td>
+        <td><b class="acks-marketplace-steps {{favour.tone}}">{{favour.text}}</b></td>
+        <td class="is-sum">{{final}}</td>
+        <td>{{#if known}}<b class="acks-marketplace-steps {{known.tone}}" data-tooltip-text="{{known.tip}}">{{known.text}}</b>{{#if known.falsified}} <i class="fas fa-triangle-exclamation" data-tooltip="ACKS-MARKETPLACE.floor.work.false"></i>{{/if}}{{/if}} <button type="button" class="acks-marketplace-x" data-marketplace-action="revealOne" data-category="{{key}}" data-tooltip="{{localize 'ACKS-MARKETPLACE.floor.revealOne' name=@root.traderName good=label}}" aria-label="{{localize 'ACKS-MARKETPLACE.floor.revealOne' name=@root.traderName good=label}}"><i class="fas fa-eye" inert></i></button></td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  </div>
+</section>
+{{/if}}
+
+{{#if picks}}
+<section class="acks-marketplace-panel acks-marketplace-picks">
+  <h3><i class="fas fa-map" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.picksTitle"}}</h3>
+  <p class="acks-marketplace-hint">{{localize "ACKS-MARKETPLACE.demand.picks" n=picks}}{{#if picksFalse}} <strong>{{localize "ACKS-MARKETPLACE.demand.picksFalse"}}</strong>{{/if}}</p>
+  <div class="acks-marketplace-pick-list">{{#each choices}}<label><input type="checkbox" value="{{key}}" data-marketplace-choose> {{label}}</label>{{/each}}</div>
+  <button type="button" class="acks-marketplace-btn is-primary" data-marketplace-action="learn"><i class="fas fa-map" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.demand.learnChosen" n=picks}}</button>
+</section>
+{{/if}}
+
+{{#if table}}
+<section>
+  <h3 class="acks-marketplace-title">{{localize "ACKS-MARKETPLACE.floor.table"}}</h3>
+  <div class="acks-marketplace-offers">{{#each table}}{{> "modules/acks-extras/templates/marketplace/ventures-offer.hbs"}}{{/each}}</div>
+</section>
+{{/if}}
+
+<section>
+  <div class="acks-marketplace-title-row">
+    <h3 class="acks-marketplace-title">{{localize "ACKS-MARKETPLACE.floor.goods"}}</h3>
+    <input type="search" data-marketplace-field="find" value="{{find}}" placeholder="{{localize 'ACKS-MARKETPLACE.floor.find'}}" aria-label="{{localize 'ACKS-MARKETPLACE.floor.find'}}">
+    <div class="acks-marketplace-ways" role="group" aria-label="{{localize 'ACKS-MARKETPLACE.floor.show'}}">{{#each filters}}<button type="button" data-marketplace-action="filter" value="{{value}}" aria-pressed="{{on}}">{{label}}</button>{{/each}}</div>
+  </div>
+  <p class="acks-marketplace-hint">{{#if entered}}{{localize "ACKS-MARKETPLACE.floor.goodsHint"}}{{else}}{{localize "ACKS-MARKETPLACE.floor.goodsOutside"}}{{/if}}</p>
+  <div class="acks-marketplace-tiles">
+    {{#each others}}
+    <article class="acks-marketplace-tile {{#if known}}{{known.tone}}{{/if}}" data-marketplace-tile data-label="{{label}}" data-tier="{{tier}}" data-known="{{#if known}}true{{/if}}">
+      {{> "modules/acks-extras/templates/marketplace/ventures-glyph.hbs" glyph}}
+      <div>
+        <strong>{{label}}</strong>
+        <span data-tooltip="{{localize 'ACKS-MARKETPLACE.floor.baseTip' gp=base step=step}}">{{localize "ACKS-MARKETPLACE.floor.usually" gp=base}}</span>
+        <span class="acks-marketplace-tile-chips">{{#if known}}<b class="acks-marketplace-chip {{known.tone}}" data-tooltip-text="{{known.tip}}">{{known.moodText}} {{known.text}}</b>{{/if}}{{#if truth}}<b class="acks-marketplace-chip is-judge" data-tooltip="ACKS-MARKETPLACE.floor.truthTip"><i class="fas fa-gavel" aria-hidden="true"></i> {{truth.text}}</b>{{/if}}{{#if scarce}}<b class="acks-marketplace-chip" data-tooltip="ACKS-MARKETPLACE.floor.scarceTip">{{localize "ACKS-MARKETPLACE.floor.scarce"}}</b>{{/if}}</span>
+      </div>
+      {{#if canSeek}}<button type="button" class="acks-marketplace-btn" data-action="ventureSolicit" data-category="{{key}}" data-tooltip="ACKS-MARKETS.ventures.solicitHint"><i class="fas fa-bullhorn" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.seekShort"}}{{#if perDay}}<small>{{localize "ACKS-MARKETPLACE.floor.perDay" n=perDay}}</small>{{/if}}</button>{{/if}}
+    </article>
+    {{/each}}
+  </div>
+  <p class="acks-marketplace-hint" data-marketplace-none hidden>{{localize "ACKS-MARKETPLACE.floor.noMatch"}}</p>
+</section>
+
+{{#if cargo}}
+<section class="acks-marketplace-panel">
+  <h3><i class="fas fa-boxes-stacked" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.cargo" name=traderName n=cargoStones}}</h3>
+  <p class="acks-marketplace-hint">{{localize "ACKS-MARKETPLACE.floor.cargoHint"}}</p>
+  <div class="acks-marketplace-scroll">
+  <table>
+    <thead><tr><th>{{localize "ACKS-MARKETPLACE.floor.cargoCol.good"}}</th><th>{{localize "ACKS-MARKETPLACE.floor.cargoCol.where"}}</th><th>{{localize "ACKS-MARKETPLACE.floor.cargoCol.stones"}}</th><th>{{localize "ACKS-MARKETPLACE.floor.cargoCol.cost"}}</th><th>{{localize "ACKS-MARKETPLACE.floor.cargoCol.worth"}}</th><th>{{localize "ACKS-MARKETPLACE.floor.cargoCol.profit"}}</th><th>{{localize "ACKS-MARKETPLACE.floor.cargoCol.move"}}</th></tr></thead>
+    <tbody>
+      {{#each cargo}}
+      <tr data-marketplace-load="{{key}}" data-holder="{{holderUuid}}" data-label="{{label}}">
+        <th scope="row">{{> "modules/acks-extras/templates/marketplace/ventures-glyph.hbs" glyph}} {{label}}{{#if elsewhere}}<small><i class="fas fa-map" aria-hidden="true"></i> {{elsewhere}}</small>{{/if}}</th>
+        <td>{{where}}</td><td>{{stones}}</td><td>{{cost}}</td><td>{{#if worth}}{{worth}}{{else}}<small>{{localize "ACKS-MARKETPLACE.floor.notAsked"}}</small>{{/if}}</td><td class="{{tone}}"><strong>{{profit}}</strong></td>
+        <td class="acks-marketplace-move">{{#if targets}}<input type="number" data-marketplace-move="stones" min="1" max="{{stones}}" value="{{stones}}" aria-label="{{localize 'ACKS-MARKETS.ventures.stones'}}"><select data-marketplace-move="to" aria-label="{{localize 'ACKS-MARKETPLACE.floor.moveTo'}}">{{#each targets}}<option value="{{uuid}}">{{name}}</option>{{/each}}</select><button type="button" class="acks-marketplace-btn is-quiet" data-marketplace-action="move"><i class="fas fa-dolly" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.move"}}</button>{{/if}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  </div>
+</section>
+{{/if}}
+
+{{#if money.any}}
+<section class="acks-marketplace-panel">
+  <h3><i class="fas fa-coins" aria-hidden="true"></i> {{localize "ACKS-MARKETPLACE.floor.money" name=traderName}}</h3>
+  <div class="acks-marketplace-stats is-money">
+    <article data-tooltip="ACKS-MARKETPLACE.floor.moneyTip.sold"><span>{{localize "ACKS-MARKETPLACE.floor.moneyCol.sold"}}</span><strong>{{money.sold}}</strong></article>
+    <article data-tooltip="ACKS-MARKETPLACE.floor.moneyTip.cost"><span>{{localize "ACKS-MARKETPLACE.floor.moneyCol.cost"}}</span><strong>−{{money.cost}}</strong></article>
+    {{#if money.carried}}<article><span>{{localize "ACKS-MARKETPLACE.floor.moneyCol.carried"}}</span><strong>{{money.carried}}</strong></article>{{/if}}
+    <article data-tooltip="ACKS-MARKETPLACE.floor.moneyTip.fees"><span>{{localize "ACKS-MARKETPLACE.floor.moneyCol.fees"}}</span><strong>−{{money.fees}}</strong></article>
+    <article class="is-total {{money.profitTone}}" data-tooltip="ACKS-MARKETPLACE.floor.moneyTip.profit"><span>{{localize "ACKS-MARKETPLACE.floor.moneyCol.profit"}}</span><strong>{{money.profit}}</strong></article>
+    <article data-tooltip="ACKS-MARKETPLACE.floor.moneyTip.bought"><span>{{localize "ACKS-MARKETPLACE.floor.moneyCol.bought"}}</span><strong>{{money.bought}}</strong></article>
+    <article class="{{money.purseTone}}" data-tooltip="ACKS-MARKETPLACE.floor.moneyTip.purse"><span>{{localize "ACKS-MARKETPLACE.floor.moneyCol.purse"}}</span><strong>{{money.purse}}</strong></article>
+  </div>
+  {{#if money.trades}}
+  <ul class="acks-marketplace-trades">
+    {{#each money.trades}}<li><b class="acks-marketplace-chip {{#if selling}}is-gold{{/if}}">{{#if selling}}{{localize "ACKS-MARKETPLACE.floor.soldChip"}}{{else}}{{localize "ACKS-MARKETPLACE.floor.boughtChip"}}{{/if}}</b> {{localize "ACKS-MARKETPLACE.floor.tradeLine" n=stones good=label unit=unit gp=gp}}{{#if profitText}} <strong class="{{tone}}">{{profitText}}</strong>{{/if}}</li>{{/each}}
+  </ul>
+  {{#if money.more}}<p class="acks-marketplace-hint">{{localize "ACKS-MARKETPLACE.floor.moreTrades" n=money.more}}</p>{{/if}}
+  {{/if}}
+</section>
+{{/if}}
